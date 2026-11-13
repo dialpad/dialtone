@@ -3,7 +3,7 @@ import { hasNoValue, hasValue } from '@/src/lib/exclusion_rules';
 export default {
   defaults: {
     props: {
-      size: { initialValue: '200', tokenCategory: 'typography-size:label' },
+      size: { initialValue: '200', tokenCategory: 'component-typography:badge' },
       kind: { initialValue: 'status' },
       variant: { initialValue: 'neutral', tokenCategory: 'color:d-badge--:backgroundColor' },
       decoration: { tokenCategory: 'color:d-badge--decorate-:--badge-decorative-color' },

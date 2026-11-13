@@ -70,7 +70,8 @@ function formatPx (pxValue) {
 /**
  * Resolves a token value to a human-readable display string.
  *
- * @param {string} category - The token category (e.g. 'spacing', 'icon-size', 'typography-size', 'typography-variant')
+ * @param {string} category - The token category (e.g. 'spacing', 'icon-size', 'typography-size',
+ *   'typography-variant', 'component-typography:badge')
  * @param {string|number} value - The prop value (e.g. '200', '300')
  * @param {object} [propValues] - Current prop values (needed for typography-size to read 'kind' and 'variant')
  * @returns {string|null} Display string (e.g. '16px', '14px', '16px / 1.6') or null
@@ -102,6 +103,9 @@ export function resolveTokenValue (category, value, propValues) {
       break;
     case 'component-size':
       if (categoryArgs[0]) result = resolveComponentSize(categoryArgs[0], value);
+      break;
+    case 'component-typography':
+      if (categoryArgs[0]) result = resolveComponentTypography(categoryArgs[0], value);
       break;
     case 'color':
       if (categoryArgs[0]) result = resolveColor(categoryArgs[0], categoryArgs[1] || 'color', value);
@@ -270,6 +274,12 @@ function resolveComponentSize (componentClass, value) {
 
 function resolveLineHeight (value) {
   return resolveRootVar(`--dt-font-line-height-${value}`);
+}
+
+// Measures the font size and line-height a component's own size modifier produces,
+// instead of a generic text class the component may not use.
+function resolveComponentTypography (componentClass, value) {
+  return resolveTypographyMetrics(`d-${componentClass} d-${componentClass}--size-${value}`);
 }
 
 function resolveTypographyMetrics (className) {
