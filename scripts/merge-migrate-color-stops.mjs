@@ -17,7 +17,7 @@
  *   --help                  Show this help
  *
  * NOTE: This script is temporary for the staging→next migration period.
- * Delete it (and its mention in the migration-work skill) once the migration
+ * Delete it (and its mentions in the merge-next skill and its eval) once the migration
  * is complete.
  */
 
