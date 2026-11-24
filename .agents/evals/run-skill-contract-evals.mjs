@@ -185,6 +185,8 @@ const skills = {
       /BREAKING CHANGE:/,
       /only the person merging can keep it/,
       /A second run changes nothing/,
+      /### 5\. Writing a migration script/,
+      /`MIGRATIONS` array/,
     ],
     references: ['.agents/skills/pr-prep/references/specialists/codemods.md'],
   },
