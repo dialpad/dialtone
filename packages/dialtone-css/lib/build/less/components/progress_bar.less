@@ -102,10 +102,13 @@
 // centred segment reduced motion uses. Stopping partway through a sweep would
 // miss the centre, because the easing curve isn't symmetric. Under reduced
 // motion, two whole pulses (5s) end at full opacity.
+// The finite sweep has its own keyframe name: a renamed animation restarts,
+// so turning auto-stop on mid-sweep starts a fresh 5s instead of resuming the
+// running sweep's clock.
 .d-progress-bar--auto-stop {
   --progress-bar-indeterminate-iterations: 2;
   --progress-bar-fill-animation:
-    d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations),
+    d-progress-bar-sweep-finite var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations),
     d-progress-bar-settle calc(var(--progress-bar-indeterminate-duration) / 2) var(--ttf-in-out) calc(var(--progress-bar-indeterminate-duration) * var(--progress-bar-indeterminate-iterations));
 }
 
@@ -115,6 +118,12 @@
 //  past the inline-end edge.
 //  ----------------------------------------------------------------------------
 @keyframes d-progress-bar-sweep {
+  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
+  to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
+}
+
+// Same frames as d-progress-bar-sweep, for auto-stop
+@keyframes d-progress-bar-sweep-finite {
   from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
   to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
 }

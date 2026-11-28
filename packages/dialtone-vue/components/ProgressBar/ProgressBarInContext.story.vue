@@ -26,7 +26,7 @@
           kind="code"
           size="100"
         >
-          {{ kind }}
+          {{ kind }}, {{ progress }}%
         </dt-text>
       </dt-stack>
       <dt-slider

@@ -17,15 +17,15 @@
 
 <script setup lang="ts">
 // @ts-nocheck
+import { computed, useAttrs, watch } from 'vue';
+import { PROGRESS_BAR_KINDS, PROGRESS_BAR_KIND_DEFAULT } from './ProgressBarConstants';
+
 /**
  * Horizontal progress indicator for determinate or indeterminate progress.
  * Fills the inline size of its container. Space it with the parent's gap or
  * padding, not margins: a margin adds to its full width and makes it overflow.
  * @see https://dialtone.dialpad.com/components/progress-bar.html
  */
-import { computed, useAttrs, watch } from 'vue';
-import { PROGRESS_BAR_KINDS, PROGRESS_BAR_KIND_DEFAULT } from './ProgressBarConstants';
-
 defineOptions({ name: 'DtProgressBar' });
 
 const props = defineProps({
@@ -106,7 +106,7 @@ const valueStyle = computed(() => (
 // aria-labelledby is a fallthrough attribute, so a prop validator can't see it.
 if (process.env.NODE_ENV !== 'production') {
   watch(
-    () => Boolean(props.ariaLabel?.trim() || String(attrs['aria-labelledby'] ?? '').trim()),
+    () => Boolean(String(props.ariaLabel ?? '').trim() || String(attrs['aria-labelledby'] ?? '').trim()),
     (hasName) => {
       if (!hasName) {
         console.info('[Dialtone] DtProgressBar: provide aria-label or aria-labelledby for accessibility.');
