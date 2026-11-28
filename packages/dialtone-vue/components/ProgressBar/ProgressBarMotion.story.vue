@@ -86,8 +86,10 @@ const elapsed = ref(0);
 let startedAt = performance.now();
 let raf;
 
+// Only re-renders when the displayed tenth of a second changes
 function frame () {
-  elapsed.value = (performance.now() - startedAt) / 1000;
+  const next = Math.floor((performance.now() - startedAt) / 100) / 10;
+  if (next !== elapsed.value) elapsed.value = next;
   raf = requestAnimationFrame(frame);
 }
 
@@ -101,16 +103,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
 </script>
 
 <style>
-/* Story-only: mirrors the prefers-reduced-motion rules in progress_bar.less so they can be compared side by side. */
+/* Story-only: applies the prefers-reduced-motion rule from progress_bar.less so both can be compared side by side. */
 .progress-bar-story-reduced-motion .d-progress-bar--indeterminate {
-  --progress-bar-indeterminate-duration: 2500ms;
-  --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
-  --progress-bar-fill-animation:
-    d-loader-pulse var(--progress-bar-indeterminate-duration) var(--ttf-in-out)
-    var(--progress-bar-indeterminate-iterations) forwards;
-}
-
-.progress-bar-story-reduced-motion .d-progress-bar--auto-stop {
-  --progress-bar-indeterminate-iterations: 2;
+  --progress-bar-fill-animation: var(--progress-bar-indeterminate-pulse);
 }
 </style>

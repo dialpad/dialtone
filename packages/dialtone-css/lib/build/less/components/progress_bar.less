@@ -24,6 +24,8 @@
 @layer dialtone.components {
 .d-progress-bar {
   --progress-bar-color: var(--dt-color-border-bold);
+  // Read by the track height and by the minimum fill set inline from Vue
+  --progress-bar-size: var(--progress-bar-thickness, var(--dt-size-border-300));
   // translate has no logical form, so the sweep flips its sign in RTL
   --progress-bar-sweep-dir: 1;
 
@@ -55,7 +57,7 @@
 
 .d-progress-bar__track {
   overflow: hidden;
-  block-size: var(--progress-bar-thickness, var(--dt-size-border-300));
+  block-size: var(--progress-bar-size);
   background: color-mix(in oklch, var(--progress-bar-color) 25%, var(--dt-color-surface-primary));
   border-radius: var(--dt-size-radius-pill);
   // Lets the ai fill size its gradient to the whole track (100cqi)
@@ -86,20 +88,25 @@
   --progress-bar-indeterminate-duration: 2000ms;
   --progress-bar-indeterminate-iterations: infinite;
   --progress-bar-value: 40%;
+  // 75% of the 40% segment is 30% of the track, which centres it. Shows only
+  // when nothing animates translate: after auto-stop, and under reduced motion.
+  --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
   --progress-bar-fill-transition: none;
+  // DtLoader's 2500ms cadence; d-loader-pulse ships in the same bundle (loader.less)
+  --progress-bar-indeterminate-pulse: d-loader-pulse 2500ms var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
   --progress-bar-fill-animation: d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
 }
 
 // Declared after --indeterminate so the same-specificity override wins.
 // The settle has no end keyframe, so it lands on the resting offset: the same
 // centred segment reduced motion uses. Stopping partway through a sweep would
-// miss the centre, because the easing curve isn't symmetric.
+// miss the centre, because the easing curve isn't symmetric. Under reduced
+// motion, two whole pulses (5s) end at full opacity.
 .d-progress-bar--auto-stop {
-  // 75% of the 40% segment is 30% of the track, which centres it
-  --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
+  --progress-bar-indeterminate-iterations: 2;
   --progress-bar-fill-animation:
-    d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) 2,
-    d-progress-bar-settle calc(var(--progress-bar-indeterminate-duration) / 2) var(--ttf-in-out) calc(var(--progress-bar-indeterminate-duration) * 2);
+    d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations),
+    d-progress-bar-settle calc(var(--progress-bar-indeterminate-duration) / 2) var(--ttf-in-out) calc(var(--progress-bar-indeterminate-duration) * var(--progress-bar-indeterminate-iterations));
 }
 
 //  ============================================================================
@@ -121,21 +128,12 @@
 //  The segment pulses in place, centred on the track, instead of sweeping, so
 //  it never sits at the inline-start edge where it would read as 40%. The same
 //  auto-stop rule applies: it pulses until auto-stop ends it at full opacity.
-//  The pulse uses DtLoader's 2500ms cadence, and d-loader-pulse ships in the
-//  same bundle (loader.less).
+//  Declared after --auto-stop, so the pulse replaces its sweep and settle too.
 //  ----------------------------------------------------------------------------
 @media (prefers-reduced-motion: reduce) {
   .d-progress-bar { --progress-bar-fill-transition: none; }
 
-  .d-progress-bar--indeterminate {
-    --progress-bar-indeterminate-duration: 2500ms;
-    // 75% of the 40% segment is 30% of the track, which centres it
-    --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
-    --progress-bar-fill-animation: d-loader-pulse var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
-  }
-
-  // Two whole pulses (5s) end at full opacity
-  .d-progress-bar--auto-stop { --progress-bar-indeterminate-iterations: 2; }
+  .d-progress-bar--indeterminate { --progress-bar-fill-animation: var(--progress-bar-indeterminate-pulse); }
 }
 
 //  ============================================================================

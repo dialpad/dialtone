@@ -95,14 +95,13 @@ const rootClasses = computed(() => [
 const value = computed(() => Math.min(Math.max(props.progress, 0), 100) || 0);
 
 // Any value above 0 renders at least as wide as the bar is thick, so a tiny
-// value shows as a round dot rather than a sliver. aria-valuenow keeps the real value.
-const valueStyle = computed(() => {
-  if (props.indeterminate) return undefined;
-  const fill = value.value > 0
-    ? `max(var(--progress-bar-thickness, var(--dt-size-border-300)), ${value.value}%)`
-    : '0%';
-  return { '--progress-bar-value': fill };
-});
+// value shows as a round dot rather than a sliver; aria-valuenow keeps the real
+// value. With no inline value the fill falls back to 0%, or to the indeterminate 40%.
+const valueStyle = computed(() => (
+  !props.indeterminate && value.value > 0
+    ? { '--progress-bar-value': `max(var(--progress-bar-size), ${value.value}%)` }
+    : undefined
+));
 
 // aria-labelledby is a fallthrough attribute, so a prop validator can't see it.
 if (process.env.NODE_ENV !== 'production') {
