@@ -65,18 +65,24 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When autoStop is set', () => {
-      it('stops the indeterminate animation', () => {
+    describe('When indeterminate with autoStop', () => {
+      beforeEach(() => {
         mockProps = { indeterminate: true, autoStop: true };
         updateWrapper();
-
-        expect(bar.classes()).toContain('d-progress-bar--auto-stop');
       });
 
-      it('has no effect on a determinate bar', () => {
+      it('stops the indeterminate animation', () => {
+        expect(bar.classes()).toContain('d-progress-bar--auto-stop');
+      });
+    });
+
+    describe('When determinate with autoStop', () => {
+      beforeEach(() => {
         mockProps = { autoStop: true };
         updateWrapper();
+      });
 
+      it('ignores autoStop', () => {
         expect(bar.classes()).not.toContain('d-progress-bar--auto-stop');
       });
     });
