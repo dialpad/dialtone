@@ -18,11 +18,18 @@
           :progress="40"
           aria-label="RTL determinate"
         />
-        <dt-progress-bar
-          :progress="60"
-          kind="ai"
-          aria-label="RTL ai"
-        />
+        <dt-stack
+          direction="row"
+          gap="300"
+          align="center"
+        >
+          <dt-progress-bar
+            :progress="60"
+            kind="ai"
+            aria-label="RTL ai"
+          />
+          <span class="d-code--sm">60%</span>
+        </dt-stack>
         <dt-progress-bar
           :key="`rtl-${restartKey}`"
           indeterminate
@@ -58,11 +65,18 @@
           kind="brand"
           aria-label="Live dir indeterminate"
         />
-        <dt-progress-bar
-          :progress="40"
-          kind="ai"
-          aria-label="Live dir ai"
-        />
+        <dt-stack
+          direction="row"
+          gap="300"
+          align="center"
+        >
+          <dt-progress-bar
+            :progress="40"
+            kind="ai"
+            aria-label="Live dir ai"
+          />
+          <span class="d-code--sm">40%</span>
+        </dt-stack>
       </dt-stack>
     </dt-stack>
 

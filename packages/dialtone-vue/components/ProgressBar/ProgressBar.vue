@@ -6,7 +6,7 @@
     :aria-label="ariaLabel"
     aria-valuemin="0"
     aria-valuemax="100"
-    :aria-valuenow="indeterminate ? undefined : progress"
+    :aria-valuenow="indeterminate ? undefined : value"
     data-qa="dt-progress-bar"
   >
     <div class="d-progress-bar__track">
@@ -19,7 +19,8 @@
 // @ts-nocheck
 /**
  * Horizontal progress indicator for determinate or indeterminate progress.
- * Fills the inline size of its container.
+ * Fills the inline size of its container. Space it with the parent's gap or
+ * padding, not margins: a margin adds to its full width and makes it overflow.
  * @see https://dialtone.dialpad.com/components/progress-bar.html
  */
 import { computed, useAttrs, watch } from 'vue';
@@ -37,7 +38,8 @@ const props = defineProps({
   },
 
   /**
-   * Current progress value (0–100). Ignored visually while indeterminate.
+   * Current progress value (0–100). Out-of-range values warn and are clamped.
+   * Ignored while indeterminate.
    */
   progress: {
     type: Number,
@@ -67,7 +69,8 @@ const props = defineProps({
   },
 
   /**
-   * The color variant of the progress bar.
+   * The color variant of the progress bar. `ai` needs a visible value, such as
+   * a percentage beside the bar, because its gradient's gold end is low contrast.
    * @values default, brand, critical, positive, warning, info, ai
    */
   kind: {
@@ -88,20 +91,23 @@ const rootClasses = computed(() => [
   },
 ]);
 
+// NaN falls back to 0.
+const value = computed(() => Math.min(Math.max(props.progress, 0), 100) || 0);
+
 // Any value above 0 renders at least as wide as the bar is thick, so a tiny
 // value shows as a round dot rather than a sliver. aria-valuenow keeps the real value.
 const valueStyle = computed(() => {
   if (props.indeterminate) return undefined;
-  const value = props.progress > 0
-    ? `max(var(--progress-bar-thickness, var(--dt-size-border-300)), ${props.progress}%)`
+  const fill = value.value > 0
+    ? `max(var(--progress-bar-thickness, var(--dt-size-border-300)), ${value.value}%)`
     : '0%';
-  return { '--progress-bar-value': value };
+  return { '--progress-bar-value': fill };
 });
 
 // aria-labelledby is a fallthrough attribute, so a prop validator can't see it.
 if (process.env.NODE_ENV !== 'production') {
   watch(
-    () => Boolean(props.ariaLabel || attrs['aria-labelledby']),
+    () => Boolean(props.ariaLabel?.trim() || String(attrs['aria-labelledby'] ?? '').trim()),
     (hasName) => {
       if (!hasName) {
         console.info('[Dialtone] DtProgressBar: provide aria-label or aria-labelledby for accessibility.');

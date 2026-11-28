@@ -31,6 +31,10 @@
           :progress="66"
           :aria-label="`kind ${kind}`"
         />
+        <span
+          v-if="kind === 'ai'"
+          class="d-code--sm"
+        >66%</span>
       </dt-stack>
     </dt-stack>
     <dt-stack gap="200">

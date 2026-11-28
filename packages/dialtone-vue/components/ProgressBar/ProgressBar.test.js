@@ -52,6 +52,45 @@ describe('DtProgressBar Tests', () => {
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('0%');
       });
     });
+
+    describe('When indeterminate', () => {
+      beforeEach(() => {
+        mockProps = { progress: 40, indeterminate: true };
+        updateWrapper();
+      });
+
+      it('leaves the value to the indeterminate class', () => {
+        expect(bar.classes()).toContain('d-progress-bar--indeterminate');
+        expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('');
+      });
+    });
+
+    describe('When autoStop is set', () => {
+      it('stops the indeterminate animation', () => {
+        mockProps = { indeterminate: true, autoStop: true };
+        updateWrapper();
+
+        expect(bar.classes()).toContain('d-progress-bar--auto-stop');
+      });
+
+      it('has no effect on a determinate bar', () => {
+        mockProps = { autoStop: true };
+        updateWrapper();
+
+        expect(bar.classes()).not.toContain('d-progress-bar--auto-stop');
+      });
+    });
+
+    describe('When kind is set', () => {
+      beforeEach(() => {
+        mockProps = { kind: 'warning' };
+        updateWrapper();
+      });
+
+      it('applies the kind class', () => {
+        expect(bar.classes()).toContain('d-progress-bar--warning');
+      });
+    });
   });
 
   describe('Accessibility Tests', () => {
@@ -113,6 +152,44 @@ describe('DtProgressBar Tests', () => {
 
       it('does not warn', () => {
         expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When aria-label is only whitespace', () => {
+      beforeEach(() => {
+        mockProps = { ariaLabel: '  ' };
+        updateWrapper();
+      });
+
+      it('warns', () => {
+        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
+      });
+    });
+
+    describe('When aria-labelledby is only whitespace', () => {
+      beforeEach(() => {
+        mockProps = { ariaLabel: undefined };
+        mockAttrs = { 'aria-labelledby': ' ' };
+        updateWrapper();
+      });
+
+      it('warns', () => {
+        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
+      });
+    });
+
+    describe('When progress is outside 0 to 100', () => {
+      it.each([
+        [150, '100', 'max(var(--progress-bar-thickness, var(--dt-size-border-300)), 100%)'],
+        [-10, '0', '0%'],
+      ])('warns and clamps %s for the fill and aria-valuenow', (progress, valueNow, fill) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockProps = { progress };
+        updateWrapper();
+
+        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "progress"');
+        expect(bar.attributes('aria-valuenow')).toBe(valueNow);
+        expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe(fill);
       });
     });
 

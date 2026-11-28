@@ -77,9 +77,9 @@
 //  ============================================================================
 //  $   INDETERMINATE
 //  A 40% segment sweeps from the inline-start edge (aka left) to the
-//  inline-end edge (aka right) and loops. With auto-stop it stops after about
-//  5s, centred on the track, so the loop doesn't run indefinitely next to
-//  other content (WCAG 2.2.2).
+//  inline-end edge (aka right) and loops. With auto-stop it sweeps twice, then
+//  a half-length sweep eases into the centre and holds there after 5s, so the
+//  loop doesn't run indefinitely next to other content (WCAG 2.2.2).
 //  ----------------------------------------------------------------------------
 .d-progress-bar--indeterminate {
   // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
@@ -91,17 +91,29 @@
 }
 
 // Declared after --indeterminate so the same-specificity override wins.
-// 2.5 sweeps end halfway through one, where the segment is centred.
-.d-progress-bar--auto-stop { --progress-bar-indeterminate-iterations: 2.5; }
+// The settle has no end keyframe, so it lands on the resting offset: the same
+// centred segment reduced motion uses. Stopping partway through a sweep would
+// miss the centre, because the easing curve isn't symmetric.
+.d-progress-bar--auto-stop {
+  // 75% of the 40% segment is 30% of the track, which centres it
+  --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
+  --progress-bar-fill-animation:
+    d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) 2,
+    d-progress-bar-settle calc(var(--progress-bar-indeterminate-duration) / 2) var(--ttf-in-out) calc(var(--progress-bar-indeterminate-duration) * 2);
+}
 
 //  ============================================================================
 //  $   KEYFRAMES
 //  -100% starts the segment fully off the inline-start edge; 250% ends it fully
-//  past the inline-end edge. Halfway (where auto-stop holds) it is centred.
+//  past the inline-end edge.
 //  ----------------------------------------------------------------------------
 @keyframes d-progress-bar-sweep {
   from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
   to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
+}
+
+@keyframes d-progress-bar-settle {
+  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
 }
 
 //  ============================================================================
