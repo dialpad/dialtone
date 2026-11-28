@@ -15,7 +15,6 @@ export const argsData = {
   ariaLabel: 'Upload progress',
   progress: 50,
   indeterminate: false,
-  autoStop: false,
   kind: PROGRESS_BAR_KIND_DEFAULT,
 };
 
@@ -29,10 +28,6 @@ export const argTypesData = {
     table: { category: 'props', type: { summary: 'number' } },
   },
   indeterminate: {
-    control: 'boolean',
-    table: { category: 'props', type: { summary: 'boolean' } },
-  },
-  autoStop: {
     control: 'boolean',
     table: { category: 'props', type: { summary: 'boolean' } },
   },

@@ -8,7 +8,6 @@
       :aria-label="$attrs.ariaLabel"
       :progress="$attrs.progress"
       :indeterminate="$attrs.indeterminate"
-      :auto-stop="$attrs.autoStop"
       :kind="$attrs.kind"
     />
     <!-- ai needs a visible value: its gradient's gold end is low contrast -->

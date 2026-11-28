@@ -48,22 +48,13 @@ const props = defineProps({
   },
 
   /**
-   * Shows a looping segment instead of a value, and omits aria-valuenow.
+   * Shows a looping segment instead of a value, and omits aria-valuenow. The
+   * loop runs for as long as the bar is shown, so switch to determinate as soon
+   * as progress is known, and keep indeterminate to short or blocking waits
+   * (WCAG 2.2.2 Pause, Stop, Hide).
    * @values true, false
    */
   indeterminate: {
-    type: Boolean,
-    default: false,
-  },
-
-  /**
-   * Stops the indeterminate animation after about 5 seconds and holds a static
-   * segment centred on the track. Applies to the sweep and to the reduced-motion
-   * pulse. Use it, or switch to determinate, when a long indeterminate bar sits
-   * beside usable content (WCAG 2.2.2 Pause, Stop, Hide).
-   * @values true, false
-   */
-  autoStop: {
     type: Boolean,
     default: false,
   },
@@ -85,10 +76,7 @@ const attrs = useAttrs();
 const rootClasses = computed(() => [
   'd-progress-bar',
   PROGRESS_BAR_KINDS[props.kind],
-  {
-    'd-progress-bar--indeterminate': props.indeterminate,
-    'd-progress-bar--auto-stop': props.indeterminate && props.autoStop,
-  },
+  { 'd-progress-bar--indeterminate': props.indeterminate },
 ]);
 
 // NaN falls back to 0.

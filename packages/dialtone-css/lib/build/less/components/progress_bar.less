@@ -80,67 +80,34 @@
 //  ============================================================================
 //  $   INDETERMINATE
 //  A 40% segment sweeps from the inline-start edge (aka left) to the
-//  inline-end edge (aka right) and loops. With auto-stop it sweeps twice, then
-//  a half-length sweep eases into the centre and holds there after 5s, so the
-//  loop doesn't run indefinitely next to other content (WCAG 2.2.2).
+//  inline-end edge (aka right) and loops for as long as the bar is shown.
 //  ----------------------------------------------------------------------------
 .d-progress-bar--indeterminate {
-  // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
-  --progress-bar-indeterminate-duration: 2000ms;
-  --progress-bar-indeterminate-iterations: infinite;
   --progress-bar-value: 40%;
   // 75% of the 40% segment is 30% of the track, which centres it. Shows only
-  // when nothing animates translate: after auto-stop, and under reduced motion.
+  // when nothing animates translate: under reduced motion.
   --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
   --progress-bar-fill-transition: none;
   // DtLoader's 2500ms cadence; d-loader-pulse ships in the same bundle (loader.less)
-  --progress-bar-indeterminate-pulse: d-loader-pulse 2500ms var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
-  --progress-bar-fill-animation: d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
-}
-
-// Declared after --indeterminate so the same-specificity override wins.
-// The settle has no end keyframe, so it lands on the resting offset: the same
-// centred segment reduced motion uses. Stopping partway through a sweep would
-// miss the centre, because the easing curve isn't symmetric. Under reduced
-// motion, two whole pulses (5s) end at full opacity.
-// The finite sweep has its own keyframe name: a renamed animation restarts,
-// so turning auto-stop on mid-sweep starts a fresh 5s instead of resuming the
-// running sweep's clock.
-.d-progress-bar--auto-stop {
-  --progress-bar-indeterminate-iterations: 2;
-  --progress-bar-fill-animation:
-    d-progress-bar-sweep-finite var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations),
-    d-progress-bar-settle calc(var(--progress-bar-indeterminate-duration) / 2) var(--ttf-in-out) calc(var(--progress-bar-indeterminate-duration) * var(--progress-bar-indeterminate-iterations));
+  --progress-bar-indeterminate-pulse: d-loader-pulse 2500ms var(--ttf-in-out) infinite;
+  // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
+  --progress-bar-fill-animation: d-progress-bar-sweep 2000ms var(--ttf-in-out) infinite;
 }
 
 //  ============================================================================
 //  $   KEYFRAMES
 //  -100% starts the segment fully off the inline-start edge; 250% ends it fully
-//  past the inline-end edge. All three keyframes share these frames.
+//  past the inline-end edge.
 //  ----------------------------------------------------------------------------
-@progress-bar-sweep-from: calc(-100% * var(--progress-bar-sweep-dir)) 0;
-@progress-bar-sweep-to: calc(250% * var(--progress-bar-sweep-dir)) 0;
-
 @keyframes d-progress-bar-sweep {
-  from { translate: @progress-bar-sweep-from; }
-  to { translate: @progress-bar-sweep-to; }
-}
-
-@keyframes d-progress-bar-sweep-finite {
-  from { translate: @progress-bar-sweep-from; }
-  to { translate: @progress-bar-sweep-to; }
-}
-
-@keyframes d-progress-bar-settle {
-  from { translate: @progress-bar-sweep-from; }
+  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
+  to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
 }
 
 //  ============================================================================
 //  $   REDUCED MOTION
 //  The segment pulses in place, centred on the track, instead of sweeping, so
-//  it never sits at the inline-start edge where it would read as 40%. The same
-//  auto-stop rule applies: it pulses until auto-stop ends it at full opacity.
-//  Declared after --auto-stop, so the pulse replaces its sweep and settle too.
+//  it never sits at the inline-start edge where it would read as 40%.
 //  ----------------------------------------------------------------------------
 @media (prefers-reduced-motion: reduce) {
   .d-progress-bar { --progress-bar-fill-transition: none; }
