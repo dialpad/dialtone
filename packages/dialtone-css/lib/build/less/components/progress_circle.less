@@ -34,9 +34,6 @@
   &--critical { --progress-color: var(--dt-color-border-critical); }
   &--positive { --progress-color: var(--dt-color-border-positive); }
   &--warning { --progress-color: var(--dt-color-border-warning); }
-  // AI fill gradient is an SVG <linearGradient> applied in the Vue component;
-  // the track intentionally keeps the default border color.
-  &--ai { --progress-color: var(--dt-color-border-bold); }
   &--info { --progress-color: var(--dt-color-border-info); }
 }
 
@@ -49,7 +46,8 @@
 .d-progress-circle__shape {
   &--track {
     transition: stroke-dasharray var(--td200) linear, stroke-dashoffset var(--td200) linear;
-    stroke: color-mix(in oklch, var(--progress-color) 25%, var(--dt-color-surface-primary));
+    // Every kind shares the default track; only the fill takes the kind color
+    stroke: color-mix(in oklch, var(--dt-color-border-bold) 25%, var(--dt-color-surface-primary));
     stroke-dasharray: var(--track-dasharray);
     stroke-dashoffset: var(--track-dashoffset);
     stroke-linecap: round;
