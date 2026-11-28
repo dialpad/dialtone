@@ -25,8 +25,9 @@
         <dt-text
           kind="code"
           size="100"
+          class="d-wmn-100"
         >
-          {{ kind }}, {{ progress }}%
+          {{ kind }}
         </dt-text>
       </dt-stack>
       <dt-slider

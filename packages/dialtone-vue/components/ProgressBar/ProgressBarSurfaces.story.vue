@@ -39,13 +39,6 @@
               :progress="40"
               :aria-label="`${surface.label}, ${kind}`"
             />
-            <dt-text
-              v-if="kind === 'ai'"
-              kind="code"
-              size="100"
-            >
-              40%
-            </dt-text>
           </dt-stack>
         </dt-stack>
       </component>
