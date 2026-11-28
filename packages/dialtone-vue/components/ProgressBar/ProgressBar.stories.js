@@ -10,6 +10,7 @@ import DtProgressBarSurfacesTemplate from './ProgressBarSurfaces.story.vue';
 import DtProgressBarRtlTemplate from './ProgressBarRtl.story.vue';
 import DtProgressBarMotionTemplate from './ProgressBarMotion.story.vue';
 import DtProgressBarJumpyUploadTemplate from './ProgressBarJumpyUpload.story.vue';
+import DtProgressBarValueReadoutTemplate from './ProgressBarValueReadout.story.vue';
 
 export const argsData = {
   ariaLabel: 'Upload progress',
@@ -60,6 +61,7 @@ export const Variants = scenario(DtProgressBarVariantsTemplate);
 export const IndeterminateToDeterminate = scenario(DtProgressBarIndeterminateToDeterminateTemplate);
 export const LowProgress = scenario(DtProgressBarLowProgressTemplate);
 export const InContext = scenario(DtProgressBarInContextTemplate);
+export const ValueReadout = scenario(DtProgressBarValueReadoutTemplate);
 export const Surfaces = scenario(DtProgressBarSurfacesTemplate);
 export const RightToLeft = scenario(DtProgressBarRtlTemplate);
 export const Motion = scenario(DtProgressBarMotionTemplate);
