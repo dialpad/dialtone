@@ -44,7 +44,7 @@
   &--info { --progress-bar-color: var(--dt-color-border-info); }
 
   // The gradient is pinned to the full track, so its low-contrast gold end
-  // only shows near 100%. The track keeps the default color.
+  // only shows near 100%.
   &--ai {
     --progress-bar-fill: var(--dt-color-border-ai);
     --progress-bar-fill-size: 100cqi 100%;
@@ -58,7 +58,8 @@
 .d-progress-bar__track {
   overflow: hidden;
   block-size: var(--progress-bar-size);
-  background: color-mix(in oklch, var(--progress-bar-color) 25%, var(--dt-color-surface-primary));
+  // Every kind shares the default track; only the fill takes the kind color
+  background: color-mix(in oklch, var(--dt-color-border-bold) 25%, var(--dt-color-surface-primary));
   border-radius: var(--dt-size-radius-pill);
   // Lets the ai fill size its gradient to the whole track (100cqi)
   container-type: inline-size;
@@ -115,21 +116,23 @@
 //  ============================================================================
 //  $   KEYFRAMES
 //  -100% starts the segment fully off the inline-start edge; 250% ends it fully
-//  past the inline-end edge.
+//  past the inline-end edge. All three keyframes share these frames.
 //  ----------------------------------------------------------------------------
+@progress-bar-sweep-from: calc(-100% * var(--progress-bar-sweep-dir)) 0;
+@progress-bar-sweep-to: calc(250% * var(--progress-bar-sweep-dir)) 0;
+
 @keyframes d-progress-bar-sweep {
-  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
-  to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
+  from { translate: @progress-bar-sweep-from; }
+  to { translate: @progress-bar-sweep-to; }
 }
 
-// Same frames as d-progress-bar-sweep, for auto-stop
 @keyframes d-progress-bar-sweep-finite {
-  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
-  to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
+  from { translate: @progress-bar-sweep-from; }
+  to { translate: @progress-bar-sweep-to; }
 }
 
 @keyframes d-progress-bar-settle {
-  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
+  from { translate: @progress-bar-sweep-from; }
 }
 
 //  ============================================================================
