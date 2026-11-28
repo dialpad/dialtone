@@ -47,6 +47,29 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
+    describe('When progress is just below 100', () => {
+      beforeEach(() => {
+        mockProps = { progress: 99.5 };
+        updateWrapper();
+      });
+
+      it('keeps a thickness-wide piece of track rather than filling it', () => {
+        expect(bar.classes()).toContain('d-progress-bar--has-value');
+        expect(bar.classes()).not.toContain('d-progress-bar--complete');
+      });
+    });
+
+    describe('When progress is 100', () => {
+      beforeEach(() => {
+        mockProps = { progress: 100 };
+        updateWrapper();
+      });
+
+      it('fills the whole track', () => {
+        expect(bar.classes()).toContain('d-progress-bar--complete');
+      });
+    });
+
     describe('When progress is 0', () => {
       it('renders no fill', () => {
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('');
@@ -56,13 +79,14 @@ describe('DtProgressBar Tests', () => {
 
     describe('When indeterminate', () => {
       beforeEach(() => {
-        mockProps = { progress: 40, indeterminate: true };
+        mockProps = { progress: 100, indeterminate: true };
         updateWrapper();
       });
 
       it('leaves the value to the indeterminate class', () => {
         expect(bar.classes()).toContain('d-progress-bar--indeterminate');
         expect(bar.classes()).not.toContain('d-progress-bar--has-value');
+        expect(bar.classes()).not.toContain('d-progress-bar--complete');
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('');
       });
     });

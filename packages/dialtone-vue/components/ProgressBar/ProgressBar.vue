@@ -79,13 +79,15 @@ const rootClasses = computed(() => [
   {
     'd-progress-bar--indeterminate': props.indeterminate,
     'd-progress-bar--has-value': hasValue.value,
+    'd-progress-bar--complete': !props.indeterminate && value.value === 100,
   },
 ]);
 
 // NaN falls back to 0.
 const value = computed(() => Math.min(Math.max(props.progress, 0), 100) || 0);
 
-// --has-value gives a tiny value a minimum fill (a round dot) in the stylesheet;
+// --has-value keeps a tiny value at a round dot and leaves a dot of track below
+// 100; --complete fills the track. Both live in the stylesheet, and
 // aria-valuenow keeps the real value. With no inline value the fill falls back
 // to 0%, or to the indeterminate 40%.
 const hasValue = computed(() => !props.indeterminate && value.value > 0);
