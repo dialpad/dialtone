@@ -76,20 +76,20 @@ const attrs = useAttrs();
 const rootClasses = computed(() => [
   'd-progress-bar',
   PROGRESS_BAR_KINDS[props.kind],
-  { 'd-progress-bar--indeterminate': props.indeterminate },
+  {
+    'd-progress-bar--indeterminate': props.indeterminate,
+    'd-progress-bar--has-value': hasValue.value,
+  },
 ]);
 
 // NaN falls back to 0.
 const value = computed(() => Math.min(Math.max(props.progress, 0), 100) || 0);
 
-// Any value above 0 renders at least as wide as the bar is thick, so a tiny
-// value shows as a round dot rather than a sliver; aria-valuenow keeps the real
-// value. With no inline value the fill falls back to 0%, or to the indeterminate 40%.
-const valueStyle = computed(() => (
-  !props.indeterminate && value.value > 0
-    ? { '--progress-bar-value': `max(var(--progress-bar-size), ${value.value}%)` }
-    : undefined
-));
+// --has-value gives a tiny value a minimum fill (a round dot) in the stylesheet;
+// aria-valuenow keeps the real value. With no inline value the fill falls back
+// to 0%, or to the indeterminate 40%.
+const hasValue = computed(() => !props.indeterminate && value.value > 0);
+const valueStyle = computed(() => (hasValue.value ? { '--progress-bar-value': `${value.value}%` } : undefined));
 
 // aria-labelledby is a fallthrough attribute, so a prop validator can't see it.
 if (process.env.NODE_ENV !== 'production') {

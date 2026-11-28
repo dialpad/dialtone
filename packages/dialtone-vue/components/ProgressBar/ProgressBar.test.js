@@ -37,9 +37,9 @@ describe('DtProgressBar Tests', () => {
         updateWrapper();
       });
 
-      it('fills at least as wide as the bar is thick', () => {
-        expect(bar.element.style.getPropertyValue('--progress-bar-value'))
-          .toBe('max(var(--progress-bar-size), 1.5%)');
+      it('sets the value and the minimum-fill class', () => {
+        expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('1.5%');
+        expect(bar.classes()).toContain('d-progress-bar--has-value');
       });
 
       it('reports the real value', () => {
@@ -50,6 +50,7 @@ describe('DtProgressBar Tests', () => {
     describe('When progress is 0', () => {
       it('renders no fill', () => {
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('');
+        expect(bar.classes()).not.toContain('d-progress-bar--has-value');
       });
     });
 
@@ -61,6 +62,7 @@ describe('DtProgressBar Tests', () => {
 
       it('leaves the value to the indeterminate class', () => {
         expect(bar.classes()).toContain('d-progress-bar--indeterminate');
+        expect(bar.classes()).not.toContain('d-progress-bar--has-value');
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('');
       });
     });
@@ -176,7 +178,7 @@ describe('DtProgressBar Tests', () => {
 
     describe('When progress is outside 0 to 100', () => {
       it.each([
-        [150, '100', 'max(var(--progress-bar-size), 100%)'],
+        [150, '100', '100%'],
         [-10, '0', ''],
       ])('warns and clamps %s for the fill and aria-valuenow', (progress, valueNow, fill) => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

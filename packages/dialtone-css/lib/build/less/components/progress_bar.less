@@ -24,7 +24,7 @@
 @layer dialtone.components {
 .d-progress-bar {
   --progress-bar-color: var(--dt-color-border-bold);
-  // Read by the track height and by the minimum fill set inline from Vue
+  // Read by the track height and by the --has-value minimum fill
   --progress-bar-size: var(--progress-bar-thickness, var(--dt-size-border-300));
   // translate has no logical form, so the sweep flips its sign in RTL
   --progress-bar-sweep-dir: 1;
@@ -33,6 +33,11 @@
   inline-size: 100%;
 
   &:where(:dir(rtl)) { --progress-bar-sweep-dir: -1; }
+
+  // Any value above 0 fills at least as wide as the bar is thick, so a tiny
+  // value shows as a round dot rather than a sliver. Vue sets --progress-bar-value
+  // and this class only for a determinate value above 0.
+  &--has-value { --progress-bar-fill-inline-size: max(var(--progress-bar-size), var(--progress-bar-value)); }
 
   //  $$  KINDS
   //  `warning` uses a stronger fill than DtProgressCircle so the fill reaches
@@ -67,7 +72,7 @@
 
 .d-progress-bar__fill {
   block-size: 100%;
-  inline-size: var(--progress-bar-value, 0%);
+  inline-size: var(--progress-bar-fill-inline-size, var(--progress-bar-value, 0%));
   background: var(--progress-bar-fill, var(--progress-bar-color));
   background-size: var(--progress-bar-fill-size, auto);
   border-radius: inherit;
