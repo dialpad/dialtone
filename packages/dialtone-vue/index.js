@@ -47,6 +47,7 @@ export * from './components/ModeIsland';
 export * from './components/Notice';
 export * from './components/Pagination';
 export * from './components/Popover';
+export * from './components/ProgressBar';
 export * from './components/ProgressCircle';
 export * from './components/Presence';
 export * from './components/Prose';

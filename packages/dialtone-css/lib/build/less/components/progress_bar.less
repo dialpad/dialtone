@@ -1,0 +1,143 @@
+//
+//  DIALTONE
+//  COMPONENTS: PROGRESS BAR
+//
+//  https://dialtone.dialpad.com/components/progress-bar
+//
+//  TABLE OF CONTENTS
+//  • BASE
+//  • INDETERMINATE
+//  • KEYFRAMES
+//  • REDUCED MOTION
+//  • FORCED COLORS
+//
+//  Every selector stays at one class. Modifiers and media queries set
+//  --progress-bar-* custom properties that the track and fill read, rather
+//  than targeting descendants.
+//
+//  --progress-bar-thickness is public and never declared here, so a value set
+//  on the bar or on any parent is inherited.
+//
+//  ============================================================================
+//  $   BASE
+//  ----------------------------------------------------------------------------
+@layer dialtone.components {
+.d-progress-bar {
+  --progress-bar-color: var(--dt-color-border-bold);
+  // translate has no logical form, so the sweep flips its sign in RTL
+  --progress-bar-sweep-dir: 1;
+
+  display: block;
+  inline-size: 100%;
+
+  &:where(:dir(rtl)) { --progress-bar-sweep-dir: -1; }
+
+  //  $$  KINDS
+  //  `warning` uses a stronger fill than DtProgressCircle so the fill reaches
+  //  3:1 against its track in light themes.
+  &--brand { --progress-bar-color: var(--dt-color-border-brand); }
+  &--critical { --progress-bar-color: var(--dt-color-border-critical); }
+  &--positive { --progress-bar-color: var(--dt-color-border-positive); }
+  &--warning { --progress-bar-color: var(--dt-color-border-warning-strong); }
+  &--info { --progress-bar-color: var(--dt-color-border-info); }
+
+  // The gradient is pinned to the full track, so its low-contrast gold end
+  // only shows near 100%. The track keeps the default color.
+  &--ai {
+    --progress-bar-fill: var(--dt-color-border-ai);
+    --progress-bar-fill-size: 100cqi 100%;
+  }
+
+  // In RTL the fill grows from the inline-start (aka right) edge. Mirroring the
+  // fill keeps the gradient's start at that edge too.
+  &--ai:where(:dir(rtl)) { --progress-bar-fill-scale: -1 1; }
+}
+
+.d-progress-bar__track {
+  overflow: hidden;
+  block-size: var(--progress-bar-thickness, var(--dt-size-border-300));
+  background: color-mix(in oklch, var(--progress-bar-color) 25%, var(--dt-color-surface-primary));
+  border-radius: var(--dt-size-radius-pill);
+  // Lets the ai fill size its gradient to the whole track (100cqi)
+  container-type: inline-size;
+}
+
+.d-progress-bar__fill {
+  block-size: 100%;
+  inline-size: var(--progress-bar-value, 0%);
+  background: var(--progress-bar-fill, var(--progress-bar-color));
+  background-size: var(--progress-bar-fill-size, auto);
+  border-radius: inherit;
+  transition: var(--progress-bar-fill-transition, inline-size var(--td200) linear);
+  animation: var(--progress-bar-fill-animation, none);
+  translate: var(--progress-bar-fill-offset, none);
+  scale: var(--progress-bar-fill-scale, none);
+}
+
+//  ============================================================================
+//  $   INDETERMINATE
+//  A 40% segment sweeps from the inline-start edge (aka left) to the
+//  inline-end edge (aka right) and loops. With auto-stop it stops after about
+//  5s, centred on the track, so the loop doesn't run indefinitely next to
+//  other content (WCAG 2.2.2).
+//  ----------------------------------------------------------------------------
+.d-progress-bar--indeterminate {
+  // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
+  --progress-bar-indeterminate-duration: 2000ms;
+  --progress-bar-indeterminate-iterations: infinite;
+  --progress-bar-value: 40%;
+  --progress-bar-fill-transition: none;
+  --progress-bar-fill-animation: d-progress-bar-sweep var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
+}
+
+// Declared after --indeterminate so the same-specificity override wins.
+// 2.5 sweeps end halfway through one, where the segment is centred.
+.d-progress-bar--auto-stop { --progress-bar-indeterminate-iterations: 2.5; }
+
+//  ============================================================================
+//  $   KEYFRAMES
+//  -100% starts the segment fully off the inline-start edge; 250% ends it fully
+//  past the inline-end edge. Halfway (where auto-stop holds) it is centred.
+//  ----------------------------------------------------------------------------
+@keyframes d-progress-bar-sweep {
+  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
+  to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
+}
+
+//  ============================================================================
+//  $   REDUCED MOTION
+//  The segment pulses in place, centred on the track, instead of sweeping, so
+//  it never sits at the inline-start edge where it would read as 40%. The same
+//  auto-stop rule applies: it pulses until auto-stop ends it at full opacity.
+//  The pulse uses DtLoader's 2500ms cadence, and d-loader-pulse ships in the
+//  same bundle (loader.less).
+//  ----------------------------------------------------------------------------
+@media (prefers-reduced-motion: reduce) {
+  .d-progress-bar { --progress-bar-fill-transition: none; }
+
+  .d-progress-bar--indeterminate {
+    --progress-bar-indeterminate-duration: 2500ms;
+    // 75% of the 40% segment is 30% of the track, which centres it
+    --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
+    --progress-bar-fill-animation: d-loader-pulse var(--progress-bar-indeterminate-duration) var(--ttf-in-out) var(--progress-bar-indeterminate-iterations) forwards;
+  }
+
+  // Two whole pulses (5s) end at full opacity
+  .d-progress-bar--auto-stop { --progress-bar-indeterminate-iterations: 2; }
+}
+
+//  ============================================================================
+//  $   FORCED COLORS
+//  Backgrounds are dropped in forced colors, so the track gets an edge and the
+//  fill a system color, like DtSlider. An outline rather than a border, since a
+//  border would eat into the fill and hide it entirely on a 2px bar.
+//  ----------------------------------------------------------------------------
+@media (forced-colors: active) {
+  .d-progress-bar__track { outline: var(--dt-size-border-100) solid GrayText; }
+
+  .d-progress-bar__fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+}
