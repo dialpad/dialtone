@@ -56,7 +56,7 @@
 
 .d-progress-circle__shape {
   &--track {
-    transition: stroke-dasharray var(--td200) linear, stroke-dashoffset var(--td200) linear;
+    transition: var(--progress-circle-transition, stroke-dasharray var(--td200) linear, stroke-dashoffset var(--td200) linear);
     // Every kind shares the default track; only the fill takes the kind color
     stroke: var(--dt-color-border-subtle);
     stroke-dasharray: var(--track-dasharray);
@@ -67,14 +67,14 @@
   &--fill {
     transform: rotate(var(--fill-rotate));
     transform-origin: center;
-    transition: stroke-dashoffset var(--td200) linear;
+    transition: var(--progress-circle-transition, stroke-dashoffset var(--td200) linear);
+    animation: var(--progress-circle-fill-animation, none);
     // The ai kind sets --progress-circle-ai-stroke inline to its SVG gradient
     stroke: var(--progress-circle-ai-stroke, var(--progress-color));
     stroke-dasharray: var(--stroke-dasharray);
     stroke-dashoffset: var(--fill-dashoffset);
     stroke-linecap: round;
     rotate: var(--progress-circle-arc-start, 0deg);
-    animation: var(--progress-circle-fill-animation, none);
   }
 }
 
@@ -83,9 +83,12 @@
   to { rotate: calc(360deg * var(--progress-circle-spin-dir)); }
 }
 
-// No spin: the arc sits centred on 12 o'clock, so it can't read as a value
-// that starts there, and pulses in place.
+// Value changes jump instead of animating, like DtProgressBar. Indeterminate
+// doesn't spin: the arc sits centred on 12 o'clock, so it can't read as a
+// value that starts there, and pulses in place.
 @media (prefers-reduced-motion: reduce) {
+  .d-progress-circle { --progress-circle-transition: none; }
+
   .d-progress-circle--indeterminate {
     --progress-circle-fill-animation: var(--progress-circle-indeterminate-pulse);
     --progress-circle-arc-start: -45deg;
