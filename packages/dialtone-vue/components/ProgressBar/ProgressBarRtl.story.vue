@@ -5,7 +5,7 @@
   >
     <dt-text>
       The fill grows from the inline-start edge (aka right in RTL). The sweep enters and leaves
-      both ends cleanly. The ai gradient starts at the inline-start edge in both directions.
+      both ends cleanly.
     </dt-text>
 
     <dt-stack gap="200">
@@ -19,14 +19,8 @@
           aria-label="RTL determinate"
         />
         <dt-progress-bar
-          :progress="60"
-          kind="ai"
-          aria-label="RTL ai"
-        />
-        <dt-progress-bar
           :key="`rtl-${restartKey}`"
           indeterminate
-          kind="brand"
           aria-label="RTL indeterminate"
         />
       </dt-stack>
@@ -39,7 +33,6 @@
           <dt-progress-bar
             :key="`nested-${restartKey}`"
             indeterminate
-            kind="brand"
             aria-label="Nested LTR indeterminate"
           />
         </div>
@@ -55,13 +48,11 @@
         <dt-progress-bar
           :key="`live-${restartKey}`"
           indeterminate
-          kind="brand"
           aria-label="Live dir indeterminate"
         />
         <dt-progress-bar
           :progress="40"
-          kind="ai"
-          aria-label="Live dir ai"
+          aria-label="Live dir determinate"
         />
       </dt-stack>
     </dt-stack>

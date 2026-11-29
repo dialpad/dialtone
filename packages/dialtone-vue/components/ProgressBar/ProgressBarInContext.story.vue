@@ -6,29 +6,18 @@
     <dt-stack gap="200">
       <h4>Next to a 24px DtProgressCircle (size 500)</h4>
       <dt-stack
-        v-for="kind in ['default', 'brand', 'ai']"
-        :key="kind"
         direction="row"
         gap="300"
         align="center"
       >
         <dt-progress-circle
           :progress="progress"
-          :kind="kind"
-          :aria-label="`Circle, ${kind}`"
+          aria-label="Circle"
         />
         <dt-progress-bar
           :progress="progress"
-          :kind="kind"
-          :aria-label="`Bar, ${kind}`"
+          aria-label="Bar"
         />
-        <dt-text
-          kind="code"
-          size="100"
-          class="d-wmn-100"
-        >
-          {{ kind }}
-        </dt-text>
       </dt-stack>
       <dt-slider
         v-model="progress"
@@ -83,7 +72,6 @@
       </dt-text>
       <dt-progress-bar
         :progress="progress"
-        kind="positive"
         aria-label="Syncing"
       />
     </dt-stack>

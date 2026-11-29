@@ -36,7 +36,6 @@
           <dt-progress-bar
             :progress="v"
             :size="size.value"
-            kind="brand"
             :aria-label="`${v}% complete`"
           />
         </dt-stack>

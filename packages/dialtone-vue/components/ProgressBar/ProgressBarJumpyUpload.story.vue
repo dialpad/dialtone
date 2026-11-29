@@ -28,7 +28,6 @@
       </dt-stack>
       <dt-progress-bar
         :progress="progress"
-        kind="brand"
         aria-labelledby="jumpy-label"
       />
     </dt-stack>

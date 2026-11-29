@@ -22,7 +22,6 @@
         <h4>{{ column.label }}</h4>
         <dt-progress-bar
           indeterminate
-          kind="brand"
           :aria-label="column.label"
         />
       </dt-stack>
