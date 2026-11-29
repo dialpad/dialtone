@@ -63,9 +63,8 @@ describe('DtProgressCircle Tests', () => {
   describe('When indeterminate', () => {
     beforeEach(() => { mockProps = { indeterminate: true, value: 40 }; updateWrapper(); });
 
-    it('omits aria-valuenow', () => { expect(progressCircle.attributes('aria-valuenow')).toBeUndefined(); });
-
-    it('keeps aria-valuemin and aria-valuemax', () => {
+    it('omits aria-valuenow but keeps min and max', () => {
+      expect(progressCircle.attributes('aria-valuenow')).toBeUndefined();
       expect(progressCircle.attributes('aria-valuemin')).toBe('0');
       expect(progressCircle.attributes('aria-valuemax')).toBe('100');
     });
