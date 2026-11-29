@@ -13,7 +13,7 @@ combinator: DtLoader
 **Use DtLoader when:**
 
 - You need a simple, generic loading indicator
-- Loading time is short or indeterminate
+- Loading time is short and the operation can't report progress
 - You want to indicate that a process is running without showing layout structure
 - You need a compact loading indicator for buttons, small components, or overlays
 
@@ -44,7 +44,7 @@ The base loader should be the go-to loader for most of your needs. When in doubt
 
 The circular spinner from earlier versions of Dialtone. Use `kind="spinner"` only where a placement still needs it.
 
-For an operation that will report progress, use an indeterminate [Progress circle](/components/progress-circle.html) instead. It can switch to a value without being replaced.
+For an operation that will report progress, use an indeterminate [DtProgressCircle](/components/progress-circle.html) instead. It can switch to a value without being replaced.
 
 ```vue demo
 <dt-loader kind="spinner"></dt-loader>
