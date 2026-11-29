@@ -15,17 +15,15 @@
 //  --progress-bar-* custom properties that the track and fill read, rather
 //  than targeting descendants.
 //
-//  --progress-bar-thickness is public and never declared here, so a value set
-//  on the bar or on any parent is inherited.
-//
 //  ============================================================================
 //  $   BASE
 //  ----------------------------------------------------------------------------
 @layer dialtone.components {
 .d-progress-bar {
   --progress-bar-color: var(--dt-color-border-bold);
-  // Read by the track height and by the --has-value fill limits
-  --progress-bar-size: var(--progress-bar-thickness, var(--dt-size-border-300));
+  // Thickness, set by the size classes. Read by the track height and by the
+  // --has-value fill limits.
+  --progress-bar-size: calc(var(--dt-layout-25) / 4);
   // translate has no logical form, so the sweep flips its sign in RTL
   --progress-bar-sweep-dir: 1;
 
@@ -33,6 +31,14 @@
   inline-size: 100%;
 
   &:where(:dir(rtl)) { --progress-bar-sweep-dir: -1; }
+
+  //  $$  SIZES
+  //  Thickness, not diameter: these don't follow DtProgressCircle's icon scale.
+  &--size-200 { --progress-bar-size: var(--dt-layout-2px); }
+  &--size-300 { --progress-bar-size: calc(var(--dt-layout-25) / 4); }
+  &--size-400 { --progress-bar-size: var(--dt-layout-8px); }
+  &--size-450 { --progress-bar-size: calc(var(--dt-layout-25) * 0.75); }
+  &--size-500 { --progress-bar-size: var(--dt-layout-25); }
 
   // A value above 0 fills at least as wide as the bar is thick, so a tiny value
   // shows as a round dot rather than a sliver. Below 100 the fill also stops a

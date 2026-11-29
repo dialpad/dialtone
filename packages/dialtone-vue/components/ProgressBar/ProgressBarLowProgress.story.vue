@@ -8,12 +8,11 @@
       aria-valuenow still reports the real value.
     </dt-text>
     <dt-stack
-      v-for="thickness in thicknesses"
-      :key="thickness.label"
+      v-for="size in sizes"
+      :key="size.label"
       gap="200"
-      :style="thickness.style"
     >
-      <h4>{{ thickness.label }}</h4>
+      <h4>{{ size.label }}</h4>
       <dt-stack
         v-for="v in values"
         :key="v"
@@ -24,6 +23,7 @@
         <span class="d-code--sm d-wmn-100">{{ v }}%</span>
         <dt-progress-bar
           :progress="v"
+          :size="size.value"
           kind="brand"
           :aria-label="`${v}% complete`"
         />
@@ -38,8 +38,8 @@ import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 
 const values = [0, 0.5, 1, 2, 3, 5, 10];
-const thicknesses = [
-  { label: 'Default (4px)', style: undefined },
-  { label: '--progress-bar-thickness: var(--dt-size-border-400) (8px)', style: '--progress-bar-thickness: var(--dt-size-border-400)' },
+const sizes = [
+  { label: 'size 300, default (4px)', value: 300 },
+  { label: 'size 400 (8px)', value: 400 },
 ];
 </script>

@@ -18,7 +18,13 @@
 <script setup lang="ts">
 // @ts-nocheck
 import { computed, useAttrs, watch } from 'vue';
-import { PROGRESS_BAR_KINDS, PROGRESS_BAR_KIND_DEFAULT } from './ProgressBarConstants';
+import { ordinalSizeValidator } from '@/common/validators';
+import {
+  PROGRESS_BAR_KINDS,
+  PROGRESS_BAR_KIND_DEFAULT,
+  PROGRESS_BAR_SIZES,
+  PROGRESS_BAR_SIZE_DEFAULT,
+} from './ProgressBarConstants';
 
 /**
  * Horizontal progress indicator for determinate or indeterminate progress.
@@ -60,6 +66,18 @@ const props = defineProps({
   },
 
   /**
+   * Thickness of the bar: 2px, 4px, 8px, 12px or 16px. Unlike DtProgressCircle's
+   * `size`, which sets its diameter on the icon scale, this sets the track's
+   * height.
+   * @values 200, 300, 400, 450, 500
+   */
+  size: {
+    type: [String, Number],
+    default: PROGRESS_BAR_SIZE_DEFAULT,
+    validator: ordinalSizeValidator(PROGRESS_BAR_SIZES),
+  },
+
+  /**
    * The color variant of the progress bar. `ai` needs a visible value, such as
    * a percentage beside the bar, because its gradient's gold end is low contrast.
    * @values default, brand, critical, positive, warning, info, ai
@@ -75,6 +93,7 @@ const attrs = useAttrs();
 
 const rootClasses = computed(() => [
   'd-progress-bar',
+  PROGRESS_BAR_SIZES[props.size],
   PROGRESS_BAR_KINDS[props.kind],
   {
     'd-progress-bar--indeterminate': props.indeterminate,

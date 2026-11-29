@@ -91,6 +91,21 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
+    describe('When size is not set', () => {
+      it('uses size 300', () => {
+        expect(bar.classes()).toContain('d-progress-bar--size-300');
+      });
+    });
+
+    describe('When size is set', () => {
+      it.each([200, 300, 400, 450, 500])('applies the class for size %s', (size) => {
+        mockProps = { size };
+        updateWrapper();
+
+        expect(bar.classes()).toContain(`d-progress-bar--size-${size}`);
+      });
+    });
+
     describe('When kind is set', () => {
       beforeEach(() => {
         mockProps = { kind: 'warning' };
@@ -212,6 +227,16 @@ describe('DtProgressBar Tests', () => {
         expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "progress"');
         expect(bar.attributes('aria-valuenow')).toBe(valueNow);
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe(fill);
+      });
+    });
+
+    describe('When size is not a supported value', () => {
+      it('warns', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockProps = { size: 600 };
+        updateWrapper();
+
+        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "size"');
       });
     });
 

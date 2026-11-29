@@ -1,8 +1,14 @@
 import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import DtProgressBar from './ProgressBar.vue';
-import { PROGRESS_BAR_KINDS, PROGRESS_BAR_KIND_DEFAULT } from './ProgressBarConstants';
+import {
+  PROGRESS_BAR_KINDS,
+  PROGRESS_BAR_KIND_DEFAULT,
+  PROGRESS_BAR_SIZES,
+  PROGRESS_BAR_SIZE_DEFAULT,
+} from './ProgressBarConstants';
 import DtProgressBarDefaultTemplate from './ProgressBarDefault.story.vue';
 import DtProgressBarVariantsTemplate from './ProgressBarVariants.story.vue';
+import DtProgressBarSizesTemplate from './ProgressBarSizes.story.vue';
 import DtProgressBarIndeterminateToDeterminateTemplate from './ProgressBarIndeterminateToDeterminate.story.vue';
 import DtProgressBarLowProgressTemplate from './ProgressBarLowProgress.story.vue';
 import DtProgressBarInContextTemplate from './ProgressBarInContext.story.vue';
@@ -16,6 +22,7 @@ export const argsData = {
   ariaLabel: 'Upload progress',
   progress: 50,
   indeterminate: false,
+  size: PROGRESS_BAR_SIZE_DEFAULT,
   kind: PROGRESS_BAR_KIND_DEFAULT,
 };
 
@@ -31,6 +38,11 @@ export const argTypesData = {
   indeterminate: {
     control: 'boolean',
     table: { category: 'props', type: { summary: 'boolean' } },
+  },
+  size: {
+    options: Object.keys(PROGRESS_BAR_SIZES),
+    control: { type: 'select' },
+    table: { category: 'props', type: { summary: 'string | number' } },
   },
   kind: {
     options: Object.keys(PROGRESS_BAR_KINDS),
@@ -58,6 +70,7 @@ const scenario = (component) => ({
 
 export const Default = { render: template(DtProgressBarDefaultTemplate), args: {} };
 export const Variants = scenario(DtProgressBarVariantsTemplate);
+export const Sizes = scenario(DtProgressBarSizesTemplate);
 export const IndeterminateToDeterminate = scenario(DtProgressBarIndeterminateToDeterminateTemplate);
 export const LowProgress = scenario(DtProgressBarLowProgressTemplate);
 export const InContext = scenario(DtProgressBarInContextTemplate);

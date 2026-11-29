@@ -3,6 +3,7 @@
     :aria-label="$attrs.ariaLabel"
     :progress="$attrs.progress"
     :indeterminate="$attrs.indeterminate"
+    :size="$attrs.size"
     :kind="$attrs.kind"
   />
 </template>
