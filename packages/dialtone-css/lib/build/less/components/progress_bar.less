@@ -26,6 +26,10 @@
   --progress-bar-size: calc(var(--dt-layout-25) / 4);
   // translate has no logical form, so the sweep flips its sign in RTL
   --progress-bar-sweep-dir: 1;
+  // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
+  --progress-bar-duration: 2000ms;
+  // DtLoader's pulse cadence
+  --progress-bar-pulse-duration: 2500ms;
 
   display: block;
   inline-size: 100%;
@@ -100,10 +104,9 @@
   // when nothing animates translate: under reduced motion.
   --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
   --progress-bar-fill-transition: none;
-  // DtLoader's 2500ms cadence; d-loader-pulse ships in the same bundle (loader.less)
-  --progress-bar-indeterminate-pulse: d-loader-pulse 2500ms var(--ttf-in-out) infinite;
-  // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
-  --progress-bar-fill-animation: d-progress-bar-sweep 2000ms var(--ttf-in-out) infinite;
+  // d-loader-pulse ships in the same bundle (loader.less)
+  --progress-bar-indeterminate-pulse: d-loader-pulse var(--progress-bar-pulse-duration) var(--ttf-in-out) infinite;
+  --progress-bar-fill-animation: d-progress-bar-sweep var(--progress-bar-duration) var(--ttf-in-out) infinite;
 }
 
 //  ============================================================================
