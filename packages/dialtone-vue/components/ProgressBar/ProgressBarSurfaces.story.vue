@@ -4,8 +4,8 @@
     class="d-wmx-800"
   >
     <dt-text>
-      Every kind shares the default track, a 25% color-mix of border-bold into surface-primary. Check it
-      stays visible on surface-secondary and inside an inverted DtModeIsland.
+      Every kind shares the default track, border-default. Check it stays visible on
+      surface-secondary and inside an inverted DtModeIsland.
     </dt-text>
     <div
       v-for="surface in surfaces"
