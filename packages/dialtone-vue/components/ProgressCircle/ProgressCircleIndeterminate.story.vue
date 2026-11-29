@@ -171,14 +171,12 @@ export default {
 
 <style>
 /* Story-only overrides, so the options can be compared side by side. */
-@media (prefers-reduced-motion: no-preference) {
-  .progress-circle-story-speed-1000 .d-progress-circle--indeterminate {
-    --progress-circle-fill-animation: d-progress-circle-spin 1000ms linear infinite;
-  }
+.progress-circle-story-speed-1000 .d-progress-circle {
+  --progress-circle-duration: 1000ms;
+}
 
-  .progress-circle-story-speed-2000 .d-progress-circle--indeterminate {
-    --progress-circle-fill-animation: d-progress-circle-spin 2000ms linear infinite;
-  }
+.progress-circle-story-speed-2000 .d-progress-circle {
+  --progress-circle-duration: 2000ms;
 }
 
 /* Applies the prefers-reduced-motion rule from progress_circle.less. */

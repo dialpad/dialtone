@@ -20,6 +20,9 @@
   // Indeterminate spin direction; 1 is clockwise. RTL keeps clockwise for now.
   // To mirror it, set -1 under &:where(:dir(rtl)).
   --progress-circle-spin-dir: 1;
+  // One indeterminate turn, and DtLoader's pulse cadence for reduced motion
+  --progress-circle-duration: 1400ms;
+  --progress-circle-pulse-duration: 2500ms;
 
   block-size: var(--progress-size);
   inline-size: var(--progress-size);
@@ -40,8 +43,8 @@
   &--info { --progress-color: var(--dt-color-border-info); }
 
   &--indeterminate {
-    --progress-circle-indeterminate-pulse: d-loader-pulse 2500ms var(--ttf-in-out) infinite;
-    --progress-circle-fill-animation: d-progress-circle-spin 1400ms linear infinite;
+    --progress-circle-indeterminate-pulse: d-loader-pulse var(--progress-circle-pulse-duration) var(--ttf-in-out) infinite;
+    --progress-circle-fill-animation: d-progress-circle-spin var(--progress-circle-duration) linear infinite;
   }
 }
 
