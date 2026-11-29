@@ -20,12 +20,7 @@
 import { computed, useAttrs } from 'vue';
 import { ordinalSizeValidator } from '@/common/validators';
 import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
-import {
-  PROGRESS_BAR_KINDS,
-  PROGRESS_BAR_KIND_DEFAULT,
-  PROGRESS_BAR_SIZES,
-  PROGRESS_BAR_SIZE_DEFAULT,
-} from './ProgressBarConstants';
+import { PROGRESS_BAR_KINDS, PROGRESS_BAR_SIZES } from './ProgressBarConstants';
 
 /**
  * Horizontal progress indicator for determinate or indeterminate progress.
@@ -80,7 +75,7 @@ const props = defineProps({
    */
   size: {
     type: [String, Number],
-    default: PROGRESS_BAR_SIZE_DEFAULT,
+    default: 300,
     validator: ordinalSizeValidator(PROGRESS_BAR_SIZES),
   },
 
@@ -90,7 +85,7 @@ const props = defineProps({
    */
   kind: {
     type: String,
-    default: PROGRESS_BAR_KIND_DEFAULT,
+    default: 'default',
     validator: (k) => Object.keys(PROGRESS_BAR_KINDS).includes(k),
   },
 });
