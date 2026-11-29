@@ -40,6 +40,7 @@ module.exports = {
       'Components/Progress Bar: Motion',
       'Components/Progress Bar: Jumpy Upload',
       'Components/Progress Bar: Not Rounded',
+      'Components/Progress Circle: Indeterminate',
       'Components/Radio: Default',
       'Components/Radio Group: Default',
       'Components/Rich Text Editor',
