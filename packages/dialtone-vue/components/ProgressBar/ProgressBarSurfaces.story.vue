@@ -4,7 +4,7 @@
     class="d-wmx-800"
   >
     <dt-text>
-      Every kind shares the default track, border-default. Check it stays visible on
+      Every kind shares the default track, border-subtle. Check it stays visible on
       surface-secondary and inside an inverted DtModeIsland.
     </dt-text>
     <div
