@@ -10,7 +10,7 @@ combinator: DtProgressBar
 
 ## Usage
 
-Use a progress bar to show how far along an operation is, like a file upload, an import or a transcription. Set `value` when the operation reports how far along it is. Set `indeterminate` while it runs without one, and switch to `value` as soon as one arrives.
+Use a progress bar to show how far along an operation is, like a file upload, an import or a transcription. Set `value` when the operation reports how far along it is. Set `indeterminate` while it runs without one.
 
 DtProgressBar draws only the track and the fill. It has no slots: put a label or value beside it and connect them with `aria-labelledby`. See [Value readout](#value-readout).
 
@@ -72,7 +72,7 @@ DtProgressBar can look like a [DtSlider](/components/slider.html), but it does t
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMin" @click="setProgress(demoProgress - 10)">-10</dt-button>
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMax" @click="setProgress(demoProgress + 10)">+10</dt-button>
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMax" @click="setProgress(100)">100%</dt-button>
-    <dt-toggle v-model="demoIndeterminate" size="200" >Indeterminate</dt-toggle>
+    <dt-toggle v-model="demoIndeterminate" size="200">Indeterminate</dt-toggle>
   </dt-stack>
 </dt-stack>
 ```
@@ -96,43 +96,13 @@ DtProgressBar can look like a [DtSlider](/components/slider.html), but it does t
 
 ### Indeterminate
 
-Set `indeterminate` while an operation runs but can't report a value yet. A segment sweeps across the track for as long as the bar is shown, and `aria-valuenow` is left out. When a value arrives, set `value` and turn `indeterminate` off: the bar shrinks from the segment to the value in place. See [Indeterminate, then determinate](#indeterminate-then-determinate).
+Set `indeterminate` while an operation runs but can't report a value yet. A segment sweeps across the track for as long as the bar is shown, and `aria-valuenow` is left out. When `indeterminate` turns off, the bar shrinks from the segment to the value in place. See [Indeterminate, then determinate](#indeterminate-then-determinate).
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack class="d-w100p">
   <dt-progress-bar indeterminate aria-label="Importing contacts" />
 </dt-stack>
-```
-
-### Size
-
-`size` sets the bar's thickness: `200` (2px), `300` (4px, the default), `400` (8px) and `450` (12px). The minimum dot, the gap before 100% and the indeterminate segment all scale with it. These numbers don't line up with DtProgressCircle's sizes, which set a diameter on the icon scale.
-
-```vue demo
-<dt-stack gap="300" class="d-w100p">
-  <dt-stack direction="row" gap="300" align="center">
-    <dt-text variant="code-sm" class="d-wmn-100">200</dt-text>
-    <dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
-  </dt-stack>
-  <dt-stack direction="row" gap="300" align="center">
-    <dt-text variant="code-sm" class="d-wmn-100">300</dt-text>
-    <dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
-  </dt-stack>
-  <dt-stack direction="row" gap="300" align="center">
-    <dt-text variant="code-sm" class="d-wmn-100">400</dt-text>
-    <dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
-  </dt-stack>
-  <dt-stack direction="row" gap="300" align="center">
-    <dt-text variant="code-sm" class="d-wmn-100">450</dt-text>
-    <dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
-  </dt-stack>
-</dt-stack>
-<!-- @code -->
-<dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
-<dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
-<dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
-<dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
 ```
 
 ### Kind
@@ -180,11 +150,41 @@ Set `indeterminate` while an operation runs but can't report a value yet. A segm
 <dt-progress-bar kind="ai" :value="66" aria-label="Upload progress" />
 ```
 
+### Size
+
+`size` sets the bar's thickness: `200` (2px), `300` (4px, the default), `400` (8px) and `450` (12px). The minimum dot, the gap before 100% and the indeterminate segment all scale with it. These numbers don't line up with DtProgressCircle's sizes, which set a diameter on the icon scale.
+
+```vue demo
+<dt-stack gap="300" class="d-w100p">
+  <dt-stack direction="row" gap="300" align="center">
+    <dt-text variant="code-sm" class="d-wmn-100">200</dt-text>
+    <dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
+  </dt-stack>
+  <dt-stack direction="row" gap="300" align="center">
+    <dt-text variant="code-sm" class="d-wmn-100">300</dt-text>
+    <dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
+  </dt-stack>
+  <dt-stack direction="row" gap="300" align="center">
+    <dt-text variant="code-sm" class="d-wmn-100">400</dt-text>
+    <dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
+  </dt-stack>
+  <dt-stack direction="row" gap="300" align="center">
+    <dt-text variant="code-sm" class="d-wmn-100">450</dt-text>
+    <dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
+  </dt-stack>
+</dt-stack>
+<!-- @code -->
+<dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
+<dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
+<dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
+<dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
+```
+
 ## Behavior
 
 ### Small and nearly complete values
 
-Any value above 0 shows at least a dot as wide as the bar is thick, so a small value never disappears. Any value below 100 leaves a dot of track at the end, so the bar only looks full at exactly 100. `aria-valuenow` still reports the real value.
+Any value above 0 shows at least a dot as wide as the bar is thick, so a small value never disappears. Any value below 100 leaves a dot of track at the end, so the bar only looks full at exactly 100.
 
 Values outside 0–100 log a warning in development and are clamped, including `aria-valuenow`.
 
@@ -256,9 +256,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     aria-label="Uploading recording.mp3"
   />
   <div role="status" class="d-vi-visible-sr">{{ uploadDone ? 'Upload complete' : '' }}</div>
-  <dt-stack direction="row">
-    <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart Demo</dt-button>
-  </dt-stack>
+  <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart Demo</dt-button>
 </dt-stack>
 <!-- @code -->
 <dt-stack gap="50" class="d-w100p">
@@ -317,7 +315,7 @@ A readout that isn't a percentage. `aria-valuetext` replaces the announced perce
 
 ### Docked to a container's edge
 
-Set `:rounded="false"` when the bar runs edge to edge, like along the top of a card.
+Set `:rounded="false"` when the bar runs edge to edge, like along the top of a card. The track, the fill and the indeterminate segment get square ends.
 
 When a bar stands for a whole card loading, set `aria-busy="true"` on the card and point the card's `aria-describedby` at the bar. When loading finishes, remove `aria-busy` and the bar.
 
@@ -356,7 +354,7 @@ const uploaded = ref(null);
 const uploadDone = computed(() => uploaded.value === 100);
 let uploadTimer;
 function tickUpload () {
-  uploaded.value = Math.min(100, (uploaded.value ?? 0) + 10);
+  uploaded.value = (uploaded.value ?? 0) + 10;
   if (uploaded.value < 100) uploadTimer = setTimeout(tickUpload, 400);
 }
 function startUpload () {
