@@ -154,6 +154,25 @@ describe('DtProgressCircle Tests', () => {
       it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
     });
 
+    describe('When progress is out of range', () => {
+      it.each([
+        [150, '100', 100],
+        [-10, '0', 0],
+      ])('warns and clamps %s for the visuals and aria-valuenow', (progress, valueNow, clamped) => {
+        mockProps = { progress: clamped };
+        updateWrapper();
+        const clampedSvg = wrapper.find('.d-progress-circle__bar').html();
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockProps = { progress };
+        updateWrapper();
+
+        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "progress"');
+        expect(progressCircle.attributes('aria-valuenow')).toBe(valueNow);
+        expect(wrapper.find('.d-progress-circle__bar').html()).toBe(clampedSvg);
+      });
+    });
+
     describe('When aria-label is given', () => {
       beforeEach(() => { updateWrapper(); });
       it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
