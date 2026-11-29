@@ -7,6 +7,15 @@ export default {
     },
   },
 
+  // progress is ignored while indeterminate. Dependency inference only covers a
+  // falsy parent disabling its child, so this one needs an explicit rule.
+  exclusions: [
+    {
+      when: { indeterminate: true },
+      disable: { props: ['progress'] },
+    },
+  ],
+
   default: {
     props: {
       progress: {
@@ -60,6 +69,32 @@ export default {
       progress: { initialValue: 1 },
       size: { initialValue: '400' },
       kind: { initialValue: 'warning' },
+    },
+  },
+
+  indeterminate: {
+    props: {
+      ariaLabel: { initialValue: 'Loading attachments' },
+      indeterminate: { initialValue: true },
+    },
+  },
+
+  'brand indeterminate, small': {
+    props: {
+      ariaLabel: { initialValue: 'Uploading photo' },
+      indeterminate: { initialValue: true },
+      size: { initialValue: '300' },
+      kind: { initialValue: 'brand' },
+    },
+  },
+
+  'count with value text': {
+    props: {
+      ariaLabel: { initialValue: 'Uploading files' },
+      progress: { initialValue: 30 },
+    },
+    attributes: {
+      'aria-valuetext': { initialValue: '3 of 10 files' },
     },
   },
 };
