@@ -10,7 +10,7 @@ combinator: DtProgressCircle
 
 ## Usage
 
-Use a progress circle to show how far along an operation is in a small, fixed space, like an upload over an image thumbnail or beside a file name. Set `value` when the operation reports how far along it is. Set `indeterminate` while it runs without one.
+Use a progress circle to show how far along an operation is in a small, fixed space, like an upload [over an image thumbnail](#over-an-image) or beside a file name. Set `value` when the operation reports how far along it is. Set `indeterminate` while it runs without one.
 
 DtProgressCircle has no slots and no room for text inside it. Show a label or value beside it. See [Value readout](#value-readout).
 
@@ -146,6 +146,30 @@ The `kind` prop sets the color of the fill. Every kind shares the same track; on
 ```
 
 ## Examples
+
+### Over an image
+
+On an image thumbnail, put a size `300` circle (18px) on a 24px `surface="primary"` disc. The disc separates the ring from the photo behind it. Place it with `inset-block-start` and `inset-inline-end`, so it sits top right in left-to-right layouts and top left in right-to-left.
+
+Name the circle for the upload, like "Uploading headshot.png". When that name already identifies the file, mark the thumbnail decorative with `alt=""`. Otherwise, give it alt text that describes the image. Don't use the file name as alt text.
+
+```vue demo
+<dt-box position="relative" inline-size="150" block-size="150" border-radius="400" overflow="hidden">
+  <img src="/assets/images/person.png" alt="" class="d-w100p d-d-block">
+  <dt-box
+    position="absolute"
+    inset-block-start="50"
+    inset-inline-end="50"
+    inline-size="24px"
+    block-size="24px"
+    surface="primary"
+    border-radius="circle"
+    class="d-d-grid d-plc-center"
+  >
+    <dt-progress-circle size="300" :value="60" aria-label="Uploading headshot.png" />
+  </dt-box>
+</dt-box>
+```
 
 ### Value readout
 
