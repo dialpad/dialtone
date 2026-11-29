@@ -66,10 +66,10 @@ const props = defineProps({
   },
 
   /**
-   * Thickness of the bar: 2px, 4px, 8px, 12px or 16px. Unlike DtProgressCircle's
+   * Thickness of the bar: 2px, 4px, 8px or 12px. Unlike DtProgressCircle's
    * `size`, which sets its diameter on the icon scale, this sets the track's
    * height.
-   * @values 200, 300, 400, 450, 500
+   * @values 200, 300, 400, 450
    */
   size: {
     type: [String, Number],

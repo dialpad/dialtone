@@ -98,7 +98,7 @@ describe('DtProgressBar Tests', () => {
     });
 
     describe('When size is set', () => {
-      it.each([200, 300, 400, 450, 500])('applies the class for size %s', (size) => {
+      it.each([200, 300, 400, 450])('applies the class for size %s', (size) => {
         mockProps = { size };
         updateWrapper();
 
@@ -233,7 +233,7 @@ describe('DtProgressBar Tests', () => {
     describe('When size is not a supported value', () => {
       it('warns', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockProps = { size: 600 };
+        mockProps = { size: 500 };
         updateWrapper();
 
         expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "size"');

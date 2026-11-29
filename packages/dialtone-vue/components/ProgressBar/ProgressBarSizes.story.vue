@@ -43,7 +43,6 @@ const sizes = [
   { value: 300, px: '4px, default' },
   { value: 400, px: '8px' },
   { value: 450, px: '12px' },
-  { value: 500, px: '16px' },
 ];
 const rows = [
   { label: '40%', progress: 40 },
