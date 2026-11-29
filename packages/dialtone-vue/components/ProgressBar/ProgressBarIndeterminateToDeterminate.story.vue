@@ -5,7 +5,7 @@
   >
     <dt-text>
       Starts indeterminate, then switches in place when the first progress event arrives
-      after {{ waitMs / 1000 }}s. Watch the 200ms shrink from the 40% segment to the value.
+      after {{ waitMs / 1000 }}s. The fill then resizes from the segment's 40% to the value over 200ms.
     </dt-text>
     <dt-stack gap="200">
       <dt-text
