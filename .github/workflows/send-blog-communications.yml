@@ -67,12 +67,18 @@ jobs:
 
       - name: Set posts output
         id: set-posts
+        # Pass the file lists through env: an inline ${{ }} is pasted into the
+        # script before bash runs, and bash strips the JSON's quotes.
+        env:
+          DISPATCH_FILE: ${{ github.event.inputs.file_path }}
+          ADDED_FILES: ${{ steps.changed-files.outputs.added_files }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "posts=[\"${{ github.event.inputs.file_path }}\"]" >> $GITHUB_OUTPUT
+            posts=$(jq -cn --arg file "$DISPATCH_FILE" '[$file]')
           else
-            echo "posts=${{ steps.changed-files.outputs.added_files }}" >> $GITHUB_OUTPUT
+            posts=$(jq -c . <<< "$ADDED_FILES")
           fi
+          echo "posts=$posts" >> "$GITHUB_OUTPUT"
 
       - name: List all added posts
         run: echo '${{ steps.set-posts.outputs.posts }}'
