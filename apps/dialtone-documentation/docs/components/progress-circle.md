@@ -227,7 +227,7 @@ import { computed, ref } from 'vue';
 const uploaded = ref(null); // null until the first progress event
 const uploadDone = computed(() => uploaded.value === 100);
 
-// In your upload's progress handler: uploaded.value = Math.round(event.loaded / event.total * 100);
+// In your upload's progress handler: uploaded.value = Math.floor(event.loaded / event.total * 100);
 ```
 
 ```vue demo

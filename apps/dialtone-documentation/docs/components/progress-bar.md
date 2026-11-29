@@ -96,7 +96,7 @@ DtProgressBar can look like a [DtSlider](/components/slider.html), but it does t
 
 ### Indeterminate
 
-Set `indeterminate` while an operation runs but can't report a value yet. A segment sweeps across the track for as long as the bar is shown, and `aria-valuenow` is left out. When `indeterminate` turns off, the bar shrinks from the segment to the value in place. See [Indeterminate, then determinate](#indeterminate-then-determinate).
+Set `indeterminate` while an operation runs but can't report a value yet. A segment sweeps across the track for as long as the bar is shown, and `aria-valuenow` is left out. When `indeterminate` turns off, the same bar switches to the value. See [Indeterminate, then determinate](#indeterminate-then-determinate).
 
 ```vue demo
 <!-- @wrapper -->
@@ -244,7 +244,7 @@ import { computed, ref } from 'vue';
 const uploaded = ref(null); // null until the first progress event
 const uploadDone = computed(() => uploaded.value === 100);
 
-// In your upload's progress handler: uploaded.value = Math.round(event.loaded / event.total * 100);
+// In your upload's progress handler: uploaded.value = Math.floor(event.loaded / event.total * 100);
 ```
 
 ```vue demo
