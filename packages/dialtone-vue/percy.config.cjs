@@ -35,7 +35,6 @@ module.exports = {
       'Components/Presence: Default',
       'Components/Progress Bar: Indeterminate To Determinate',
       'Components/Progress Bar: Jumpy Upload',
-      'Components/Progress Circle: Indeterminate',
       'Components/Radio: Default',
       'Components/Radio Group: Default',
       'Components/Rich Text Editor',
@@ -75,9 +74,12 @@ module.exports = {
     enableJavaScript: true,
     // Freezes looping progress animations so their stories snapshot the same
     // every run. Unlayered, so it wins over the component layer. With nothing
-    // animating, the indeterminate segment sits centred on the track.
+    // animating, the indeterminate segment sits centred on the track, and the
+    // arc is centred on 12 o'clock as under reduced motion.
     percyCSS: [
       '.d-progress-bar, .d-progress-bar * { animation: none; transition: none; }',
+      '.d-progress-circle, .d-progress-circle * { animation: none; transition: none; }',
+      '.d-progress-circle--indeterminate { --progress-circle-arc-start: -45deg; }',
     ].join('\n'),
     widths: [1280],
   },
