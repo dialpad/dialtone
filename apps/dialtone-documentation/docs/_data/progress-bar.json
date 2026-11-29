@@ -46,6 +46,11 @@
       "description": "Sweeps a segment across the track instead of showing a value."
     },
     {
+      "class": "d-progress-bar--not-rounded",
+      "applies": ".d-progress-bar",
+      "description": "Squares the ends of the track, the fill and the indeterminate segment."
+    },
+    {
       "class": "d-progress-bar__track",
       "applies": ".d-progress-bar",
       "description": "Background track."

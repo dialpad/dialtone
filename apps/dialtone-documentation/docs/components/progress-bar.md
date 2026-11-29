@@ -317,6 +317,24 @@ A readout that isn't a percentage. `aria-valuetext` replaces the announced perce
 
 When more than one instance renders, give each label a unique `id`, for example from Vue's `useId()`.
 
+### Along a card's top edge
+
+Set `:rounded="false"` when the bar runs edge to edge, like along the top of a card. The track, the fill and the indeterminate segment get square ends, and a small value shows as a small square instead of a dot. The card clips the bar to its own corners.
+
+```vue demo
+<dt-card class="d-of-hidden d-w100p" header-class="d-p0">
+  <template #header>
+    <dt-progress-bar :rounded="false" :progress="40" aria-labelledby="contacts-card-title" aria-valuetext="1,240 of 3,100 contacts" />
+  </template>
+  <template #content>
+    <dt-stack gap="100">
+      <dt-text id="contacts-card-title" variant="headline-sm">Importing contacts</dt-text>
+      <dt-text tone="tertiary">1,240 of 3,100 contacts</dt-text>
+    </dt-stack>
+  </template>
+</dt-card>
+```
+
 ### Loading a region
 
 When a bar stands for a whole region loading, set `aria-busy="true"` on the region and point the region's `aria-describedby` at the bar. When loading finishes, remove `aria-busy` and the bar.

@@ -83,6 +83,15 @@ export default {
     },
   },
 
+  'not rounded': {
+    props: {
+      rounded: { initialValue: false },
+      progress: { initialValue: 40 },
+      size: { initialValue: '400' },
+      ariaLabel: { initialValue: 'Importing contacts' },
+    },
+  },
+
   'count with value text': {
     props: {
       progress: { initialValue: 30 },
