@@ -107,8 +107,6 @@ Set `indeterminate` while an operation runs but can't report a value yet. A segm
 
 `size` sets the bar's thickness: `200` (2px), `300` (4px, the default), `400` (8px) and `450` (12px). The minimum dot, the gap before 100% and the indeterminate segment all scale with it. These numbers don't line up with DtProgressCircle's sizes, which set a diameter on the icon scale.
 
-Use the default unless the layout needs a lighter or heavier bar. Set the thickness with `size`, not with CSS.
-
 ```vue demo
 <dt-stack gap="300" class="d-w100p">
   <dt-stack direction="row" gap="300" align="center">
