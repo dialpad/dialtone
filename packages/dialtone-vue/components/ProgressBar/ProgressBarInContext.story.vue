@@ -15,7 +15,7 @@
           aria-label="Circle"
         />
         <dt-progress-bar
-          :progress="progress"
+          :value="progress"
           aria-label="Bar"
         />
       </dt-stack>
@@ -48,7 +48,7 @@
           </dt-text>
         </dt-stack>
         <dt-progress-bar
-          :progress="progress"
+          :value="progress"
           aria-labelledby="ctx-file"
         />
       </dt-stack>
@@ -59,7 +59,7 @@
       >
         <dt-text>Transcribing call</dt-text>
         <dt-progress-bar
-          :progress="progress"
+          :value="progress"
           aria-label="Transcribing call"
         />
         <dt-text numeric>
@@ -71,7 +71,7 @@
         stroke of the type. The bar sits on its own line, full width of the column.
       </dt-text>
       <dt-progress-bar
-        :progress="progress"
+        :value="progress"
         aria-label="Syncing"
       />
     </dt-stack>

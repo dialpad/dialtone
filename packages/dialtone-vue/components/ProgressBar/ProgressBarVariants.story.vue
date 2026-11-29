@@ -11,7 +11,7 @@
       >
         <span class="d-code--sm d-wmn-100">{{ v }}%</span>
         <dt-progress-bar
-          :progress="v"
+          :value="v"
           :aria-label="`${v}% complete`"
         />
       </dt-stack>
@@ -28,7 +28,7 @@
         <span class="d-code--sm d-wmn-100">{{ kind }}</span>
         <dt-progress-bar
           :kind="kind"
-          :progress="66"
+          :value="66"
           :aria-label="`kind ${kind}`"
         />
       </dt-stack>

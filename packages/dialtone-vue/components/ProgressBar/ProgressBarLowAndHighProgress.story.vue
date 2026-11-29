@@ -34,7 +34,7 @@
         >
           <span class="d-code--sm d-wmn-100">{{ v }}%</span>
           <dt-progress-bar
-            :progress="v"
+            :value="v"
             :size="size.value"
             :aria-label="`${v}% complete`"
           />

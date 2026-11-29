@@ -27,7 +27,7 @@
         </dt-text>
       </dt-stack>
       <dt-progress-bar
-        :progress="progress"
+        :value="progress"
         aria-labelledby="jumpy-label"
       />
     </dt-stack>

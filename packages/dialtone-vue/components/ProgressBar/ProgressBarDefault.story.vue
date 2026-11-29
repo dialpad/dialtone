@@ -1,7 +1,7 @@
 <template>
   <dt-progress-bar
     :aria-label="$attrs.ariaLabel"
-    :progress="$attrs.progress"
+    :value="$attrs.value"
     :indeterminate="$attrs.indeterminate"
     :rounded="$attrs.rounded"
     :size="$attrs.size"

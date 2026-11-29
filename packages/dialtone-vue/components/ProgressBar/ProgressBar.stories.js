@@ -21,7 +21,7 @@ import DtProgressBarNotRoundedTemplate from './ProgressBarNotRounded.story.vue';
 
 export const argsData = {
   ariaLabel: 'Upload progress',
-  progress: 50,
+  value: 50,
   indeterminate: false,
   rounded: true,
   size: PROGRESS_BAR_SIZE_DEFAULT,
@@ -33,7 +33,7 @@ export const argTypesData = {
     control: 'text',
     table: { category: 'props', type: { summary: 'string' } },
   },
-  progress: {
+  value: {
     control: { type: 'range', min: 0, max: 100, step: 1 },
     table: { category: 'props', type: { summary: 'number' } },
   },

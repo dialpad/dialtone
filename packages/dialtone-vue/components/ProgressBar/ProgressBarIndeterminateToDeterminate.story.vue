@@ -17,7 +17,7 @@
       <dt-progress-bar
         v-if="!done"
         :indeterminate="uploaded === null"
-        :progress="uploaded ?? 0"
+        :value="uploaded ?? 0"
         aria-labelledby="itd-label"
       />
       <dt-text

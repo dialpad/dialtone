@@ -22,7 +22,7 @@
         align="center"
       >
         <dt-progress-bar
-          :progress="progress"
+          :value="progress"
           aria-label="Upload progress"
           class="d-fl-grow1"
         />
@@ -54,7 +54,7 @@
           </dt-text>
         </dt-stack>
         <dt-progress-bar
-          :progress="progress"
+          :value="progress"
           aria-labelledby="value-readout-label"
         />
       </dt-stack>
@@ -80,7 +80,7 @@
         </dt-stack>
         <!-- aria-valuetext replaces the announced percentage with the same words as the readout -->
         <dt-progress-bar
-          :progress="filesDone / FILES_TOTAL * 100"
+          :value="filesDone / FILES_TOTAL * 100"
           aria-labelledby="value-readout-files-label"
           :aria-valuetext="filesText"
         />

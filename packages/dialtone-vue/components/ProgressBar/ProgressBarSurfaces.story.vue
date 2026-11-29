@@ -36,7 +36,7 @@
             </dt-text>
             <dt-progress-bar
               :kind="kind"
-              :progress="40"
+              :value="40"
               :aria-label="`${surface.label}, ${kind}`"
             />
           </dt-stack>

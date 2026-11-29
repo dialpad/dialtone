@@ -6,7 +6,7 @@
     :aria-label="ariaLabel"
     aria-valuemin="0"
     aria-valuemax="100"
-    :aria-valuenow="indeterminate ? undefined : value"
+    :aria-valuenow="indeterminate ? undefined : clampedValue"
     data-qa="dt-progress-bar"
   >
     <div class="d-progress-bar__track">
@@ -50,7 +50,7 @@ const props = defineProps({
    * Current progress value (0–100). Out-of-range values warn and are clamped.
    * Ignored while indeterminate.
    */
-  progress: {
+  value: {
     type: Number,
     default: 0,
     validator: (v) => v >= 0 && v <= 100,
@@ -104,20 +104,20 @@ const rootClasses = computed(() => [
   {
     'd-progress-bar--indeterminate': props.indeterminate,
     'd-progress-bar--has-value': hasValue.value,
-    'd-progress-bar--complete': !props.indeterminate && value.value === 100,
+    'd-progress-bar--complete': !props.indeterminate && clampedValue.value === 100,
     'd-progress-bar--not-rounded': !props.rounded,
   },
 ]);
 
 // NaN falls back to 0.
-const value = computed(() => Math.min(Math.max(props.progress, 0), 100) || 0);
+const clampedValue = computed(() => Math.min(Math.max(props.value, 0), 100) || 0);
 
 // --has-value keeps a tiny value at a round dot and leaves a dot of track below
 // 100; --complete fills the track. Both live in the stylesheet, and
 // aria-valuenow keeps the real value. With no inline value the fill falls back
 // to 0%, or to the indeterminate 40%.
-const hasValue = computed(() => !props.indeterminate && value.value > 0);
-const valueStyle = computed(() => (hasValue.value ? { '--progress-bar-value': `${value.value}%` } : undefined));
+const hasValue = computed(() => !props.indeterminate && clampedValue.value > 0);
+const valueStyle = computed(() => (hasValue.value ? { '--progress-bar-value': `${clampedValue.value}%` } : undefined));
 
 useAccessibleNameWarning('DtProgressBar', () => props.ariaLabel, attrs);
 </script>

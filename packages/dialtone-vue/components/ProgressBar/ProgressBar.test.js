@@ -31,9 +31,9 @@ describe('DtProgressBar Tests', () => {
   });
 
   describe('Presentation Tests', () => {
-    describe('When progress is between 0 and the bar thickness', () => {
+    describe('When value is between 0 and the bar thickness', () => {
       beforeEach(() => {
-        mockProps = { progress: 1.5 };
+        mockProps = { value: 1.5 };
         updateWrapper();
       });
 
@@ -47,9 +47,9 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When progress is just below 100', () => {
+    describe('When value is just below 100', () => {
       beforeEach(() => {
-        mockProps = { progress: 99.5 };
+        mockProps = { value: 99.5 };
         updateWrapper();
       });
 
@@ -59,9 +59,9 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When progress is 100', () => {
+    describe('When value is 100', () => {
       beforeEach(() => {
-        mockProps = { progress: 100 };
+        mockProps = { value: 100 };
         updateWrapper();
       });
 
@@ -70,7 +70,7 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When progress is 0', () => {
+    describe('When value is 0', () => {
       it('renders no fill', () => {
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe('');
         expect(bar.classes()).not.toContain('d-progress-bar--has-value');
@@ -79,7 +79,7 @@ describe('DtProgressBar Tests', () => {
 
     describe('When indeterminate', () => {
       beforeEach(() => {
-        mockProps = { progress: 100, indeterminate: true };
+        mockProps = { value: 100, indeterminate: true };
         updateWrapper();
       });
 
@@ -138,7 +138,7 @@ describe('DtProgressBar Tests', () => {
   describe('Accessibility Tests', () => {
     describe('When determinate', () => {
       beforeEach(() => {
-        mockProps = { progress: 40 };
+        mockProps = { value: 40 };
         updateWrapper();
       });
 
@@ -155,7 +155,7 @@ describe('DtProgressBar Tests', () => {
 
     describe('When indeterminate', () => {
       beforeEach(() => {
-        mockProps = { progress: 40, indeterminate: true };
+        mockProps = { value: 40, indeterminate: true };
         updateWrapper();
       });
 
@@ -232,16 +232,16 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When progress is outside 0 to 100', () => {
+    describe('When value is outside 0 to 100', () => {
       it.each([
         [150, '100', '100%'],
         [-10, '0', ''],
-      ])('warns and clamps %s for the fill and aria-valuenow', (progress, valueNow, fill) => {
+      ])('warns and clamps %s for the fill and aria-valuenow', (value, valueNow, fill) => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockProps = { progress };
+        mockProps = { value };
         updateWrapper();
 
-        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "progress"');
+        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "value"');
         expect(bar.attributes('aria-valuenow')).toBe(valueNow);
         expect(bar.element.style.getPropertyValue('--progress-bar-value')).toBe(fill);
       });

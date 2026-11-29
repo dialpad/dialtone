@@ -15,7 +15,7 @@
         gap="200"
       >
         <dt-progress-bar
-          :progress="40"
+          :value="40"
           aria-label="RTL determinate"
         />
         <dt-progress-bar
@@ -51,7 +51,7 @@
           aria-label="Live dir indeterminate"
         />
         <dt-progress-bar
-          :progress="40"
+          :value="40"
           aria-label="Live dir determinate"
         />
       </dt-stack>

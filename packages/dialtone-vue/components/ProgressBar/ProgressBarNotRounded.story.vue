@@ -22,7 +22,7 @@
         <template #header>
           <dt-progress-bar
             :rounded="false"
-            :progress="card.progress"
+            :value="card.value"
             :indeterminate="card.indeterminate"
             :aria-labelledby="card.id"
           />
@@ -56,7 +56,7 @@
         <span class="d-code--sm d-wmn-50">{{ v }}%</span>
         <dt-progress-bar
           :rounded="false"
-          :progress="v"
+          :value="v"
           size="400"
           :aria-label="`${v}% complete, not rounded`"
         />
@@ -72,7 +72,7 @@ import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 
 const cards = [
-  { id: 'not-rounded-import', title: 'Importing contacts', detail: '1,240 of 3,100', progress: 40 },
+  { id: 'not-rounded-import', title: 'Importing contacts', detail: '1,240 of 3,100', value: 40 },
   { id: 'not-rounded-sync', title: 'Syncing calendar', detail: 'Waiting for the server', indeterminate: true },
 ];
 </script>

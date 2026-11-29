@@ -24,7 +24,7 @@
         <span class="d-code--sm d-wmn-100">{{ row.label }}</span>
         <dt-progress-bar
           :size="size.value"
-          :progress="row.progress"
+          :value="row.value"
           :indeterminate="row.indeterminate"
           :aria-label="`size ${size.value}, ${row.label}`"
         />
@@ -45,9 +45,9 @@ const sizes = [
   { value: 450, px: '12px' },
 ];
 const rows = [
-  { label: '40%', progress: 40 },
-  { label: '1%', progress: 1 },
-  { label: '99%', progress: 99 },
+  { label: '40%', value: 40 },
+  { label: '1%', value: 1 },
+  { label: '99%', value: 99 },
   { label: 'indeterminate', indeterminate: true },
 ];
 </script>
