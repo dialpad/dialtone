@@ -5,12 +5,16 @@
  */
 import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
 import { ordinalSizeValidator } from '@/common/validators';
+import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
 
 export default {
   name: 'DtProgressCircle',
   props: {
-    /** Accessible label read by screen readers. */
-    ariaLabel: { type: String, required: true },
+    /**
+     * Accessible label read by screen readers. Use aria-labelledby instead when a visible label exists.
+     * When both are given, aria-labelledby wins.
+     */
+    ariaLabel: { type: String, default: undefined },
     /** Current progress value (0–100). */
     progress: {
       type: Number,
@@ -37,6 +41,10 @@ export default {
       default: 'default',
       validator: (k) => Object.keys(PROGRESS_CIRCLE_KINDS).includes(k),
     },
+  },
+
+  setup (props, { attrs }) {
+    useAccessibleNameWarning('DtProgressCircle', () => props.ariaLabel, attrs);
   },
 
   data () {

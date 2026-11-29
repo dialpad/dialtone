@@ -2,8 +2,11 @@ import { mount } from '@vue/test-utils';
 import DtProgressCircle from './ProgressCircle.vue';
 import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_SIZE_DEFAULT, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
 
+const MISSING_NAME_WARNING = '[Dialtone] DtProgressCircle: provide aria-label or aria-labelledby for accessibility.';
+
 const baseProps = { ariaLabel: 'Upload progress' };
 let mockProps = {};
+let mockAttrs = {};
 
 describe('DtProgressCircle Tests', () => {
   let wrapper;
@@ -12,13 +15,14 @@ describe('DtProgressCircle Tests', () => {
   const updateWrapper = () => {
     wrapper = mount(DtProgressCircle, {
       props: { ...baseProps, ...mockProps },
+      attrs: mockAttrs,
       attachTo: document.body,
     });
     progressCircle = wrapper.find('[data-qa="dt-progress-circle"]');
   };
 
   beforeEach(() => { updateWrapper(); });
-  afterEach(() => { mockProps = {}; wrapper?.unmount(); });
+  afterEach(() => { mockProps = {}; mockAttrs = {}; wrapper?.unmount(); vi.restoreAllMocks(); });
 
   describe('Presentation Tests', () => {
     it('should render', () => { expect(progressCircle.exists()).toBe(true); });
@@ -111,5 +115,38 @@ describe('DtProgressCircle Tests', () => {
     it('has aria-valuemin="0"', () => { expect(progressCircle.attributes('aria-valuemin')).toBe('0'); });
     it('has aria-valuemax="100"', () => { expect(progressCircle.attributes('aria-valuemax')).toBe('100'); });
     it('applies ariaLabel prop', () => { expect(progressCircle.attributes('aria-label')).toBe('Upload progress'); });
+
+    describe('When aria-labelledby is given', () => {
+      beforeEach(() => { mockProps = { ariaLabel: undefined }; mockAttrs = { 'aria-labelledby': 'upload-label' }; updateWrapper(); });
+      it('lands on the progressbar element', () => {
+        expect(progressCircle.attributes('aria-labelledby')).toBe('upload-label');
+      });
+    });
+  });
+
+  describe('Validation Tests', () => {
+    let info;
+
+    beforeEach(() => { info = vi.spyOn(console, 'info').mockImplementation(() => {}); });
+
+    describe('When neither aria-label nor aria-labelledby is given', () => {
+      beforeEach(() => { mockProps = { ariaLabel: undefined }; updateWrapper(); });
+      it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
+    });
+
+    describe('When aria-label is only whitespace', () => {
+      beforeEach(() => { mockProps = { ariaLabel: '  ' }; updateWrapper(); });
+      it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
+    });
+
+    describe('When aria-label is given', () => {
+      beforeEach(() => { updateWrapper(); });
+      it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
+    });
+
+    describe('When aria-labelledby is given', () => {
+      beforeEach(() => { mockProps = { ariaLabel: undefined }; mockAttrs = { 'aria-labelledby': 'upload-label' }; updateWrapper(); });
+      it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
+    });
   });
 });
