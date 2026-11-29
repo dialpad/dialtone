@@ -78,8 +78,7 @@ const props = defineProps({
   },
 
   /**
-   * The color variant of the progress bar. `ai` needs a visible value, such as
-   * a percentage beside the bar, because its gradient's gold end is low contrast.
+   * The color variant of the progress bar.
    * @values default, brand, critical, positive, warning, info, ai
    */
   kind: {
