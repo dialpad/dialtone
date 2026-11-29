@@ -10,7 +10,7 @@ import DtProgressBarDefaultTemplate from './ProgressBarDefault.story.vue';
 import DtProgressBarVariantsTemplate from './ProgressBarVariants.story.vue';
 import DtProgressBarSizesTemplate from './ProgressBarSizes.story.vue';
 import DtProgressBarIndeterminateToDeterminateTemplate from './ProgressBarIndeterminateToDeterminate.story.vue';
-import DtProgressBarLowProgressTemplate from './ProgressBarLowProgress.story.vue';
+import DtProgressBarLowAndHighProgressTemplate from './ProgressBarLowAndHighProgress.story.vue';
 import DtProgressBarInContextTemplate from './ProgressBarInContext.story.vue';
 import DtProgressBarSurfacesTemplate from './ProgressBarSurfaces.story.vue';
 import DtProgressBarRtlTemplate from './ProgressBarRtl.story.vue';
@@ -72,7 +72,7 @@ export const Default = { render: template(DtProgressBarDefaultTemplate), args: {
 export const Variants = scenario(DtProgressBarVariantsTemplate);
 export const Sizes = scenario(DtProgressBarSizesTemplate);
 export const IndeterminateToDeterminate = scenario(DtProgressBarIndeterminateToDeterminateTemplate);
-export const LowProgress = scenario(DtProgressBarLowProgressTemplate);
+export const LowAndHighProgress = scenario(DtProgressBarLowAndHighProgressTemplate);
 export const InContext = scenario(DtProgressBarInContextTemplate);
 export const ValueReadout = scenario(DtProgressBarValueReadoutTemplate);
 export const Surfaces = scenario(DtProgressBarSurfacesTemplate);
