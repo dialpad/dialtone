@@ -16,14 +16,14 @@ keywords: ["loading placeholder", "shimmer", "ghost", "d-skeleton", "DtSkeleton"
 
 ## Skeleton vs Loader
 
-**Use Skeleton when:**
+**Use DtSkeleton when:**
 
 - Content is expected to take more than a few hundred milliseconds to load on average
 - You want to show the approximate layout and structure of content being loaded
 - Loading complex lists, cards, or detailed content where users benefit from seeing the expected layout
 - You need to maintain visual hierarchy during loading states
 
-**Use [Loader](/components/loader.html) when:**
+**Use [DtLoader](/components/loader.html) when:**
 
 - You need a simple, generic loading indicator
 - Loading time is short or indeterminate
