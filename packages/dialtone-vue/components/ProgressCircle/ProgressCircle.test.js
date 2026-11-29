@@ -76,31 +76,14 @@ describe('DtProgressCircle Tests', () => {
   });
 
   describe('Deprecated progress prop', () => {
-    const DEPRECATION_WARNING = '[Dialtone] DtProgressCircle: progress is deprecated; use value.';
-    let info;
-
-    beforeEach(() => { info = vi.spyOn(console, 'info').mockImplementation(() => {}); });
-
     describe('When only progress is given', () => {
       beforeEach(() => { mockProps = { progress: 40 }; updateWrapper(); });
-
       it('still sets the value', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('40'); });
-
-      it('warns once, even when it is removed and given again', async () => {
-        await wrapper.setProps({ progress: undefined });
-        await wrapper.setProps({ progress: 60 });
-        expect(info.mock.calls.filter(([m]) => m === DEPRECATION_WARNING)).toHaveLength(1);
-      });
     });
 
     describe('When value and progress are both given', () => {
       beforeEach(() => { mockProps = { value: 30, progress: 70 }; updateWrapper(); });
       it('uses value', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('30'); });
-    });
-
-    describe('When only value is given', () => {
-      beforeEach(() => { mockProps = { value: 40 }; updateWrapper(); });
-      it('does not warn', () => { expect(info).not.toHaveBeenCalledWith(DEPRECATION_WARNING); });
     });
   });
 

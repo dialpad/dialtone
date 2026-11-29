@@ -1,5 +1,4 @@
 <script>
-import { watch } from 'vue';
 import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
 import { ordinalSizeValidator } from '@/common/validators';
 import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
@@ -73,20 +72,6 @@ export default {
 
   setup (props, { attrs }) {
     useAccessibleNameWarning('DtProgressCircle', () => props.ariaLabel, attrs);
-
-    if (process.env.NODE_ENV !== 'production') {
-      let warned = false;
-      watch(
-        () => props.progress !== undefined,
-        (usesProgress) => {
-          if (usesProgress && !warned) {
-            warned = true;
-            console.info('[Dialtone] DtProgressCircle: progress is deprecated; use value.');
-          }
-        },
-        { immediate: true },
-      );
-    }
   },
 
   data () {
