@@ -35,7 +35,7 @@ DtProgressBar draws only the track and the fill. It has no slots: put a label or
 
 ### Choosing a progress indicator
 
-| | Progress bar | [Progress circle](/components/progress-circle.html) | [Loader](/components/loader.html) |
+| | DtProgressBar | [DtProgressCircle](/components/progress-circle.html) | [DtLoader](/components/loader.html) |
 | --- | --- | --- | --- |
 | Shows | One operation's progress, as a value or indeterminate | The same, in a small fixed space | That something is loading, with no value |
 | Size | Fills its container's width | 12px to 48px | 12px to 48px; takes the text color |
@@ -43,20 +43,20 @@ DtProgressBar draws only the track and the fill. It has no slots: put a label or
 | Role | `progressbar` | `progressbar` | `img`, named "loading" |
 | Typical place | Upload row, import dialog, page region | Attachment thumbnail, file list row | Button, small component, overlay |
 
-**Use an indeterminate progress bar or circle when:**
+**Use an indeterminate DtProgressBar or DtProgressCircle when:**
 
 - The operation will report progress, and you're waiting for the first value.
 - The indicator stands for one operation, like one file upload.
 
-**Use [Loader](/components/loader.html) when:**
+**Use [DtLoader](/components/loader.html) when:**
 
 - The wait has no measurable progress, like fetching data, saving a form or waiting for a reply.
 - The indicator sits inside a button or inline with text. DtButton's `loading` prop shows one for you.
 
 **Don't:**
 
-- Use an indeterminate progress bar or circle for a wait that will never report a value. Screen readers announce it as a progress bar that never moves.
-- Swap a Loader for a progress bar when the first value arrives. Turn off `indeterminate` and set `value` on the same component instead, so it doesn't jump or remount.
+- Use an indeterminate DtProgressBar or DtProgressCircle for a wait that will never report a value. Screen readers announce it as a progress bar that never moves.
+- Swap a DtLoader for a DtProgressBar when the first value arrives. Turn off `indeterminate` and set `value` on the same component instead, so it doesn't jump or remount.
 
 Use a progress bar when the indicator can span its container, like an upload row, a card or a dialog. Use a [progress circle](/components/progress-circle.html) in a small fixed space, like over a thumbnail or beside a file name in a dense list. Don't show both for the same operation.
 
