@@ -137,25 +137,24 @@ export default {
       return `M 12 ${top} A ${r} ${r} 0 0 1 12 ${bottom} A ${r} ${r} 0 0 1 12 ${top} Z`;
     },
 
-    // A fixed arc over a full track; the stylesheet spins it.
-    indeterminateCssVars () {
-      const C = this.circleCircumference;
-      return {
-        '--stroke-dasharray': `${C * INDETERMINATE_ARC} ${C}`,
-        '--fill-dashoffset': 0,
-        '--fill-rotate': '0deg',
-        '--track-dasharray': 'none',
-        '--track-dashoffset': 0,
-      };
-    },
-
-    svgStyle () {
-      return this.indeterminate ? this.indeterminateCssVars : this.cssVars;
-    },
-
     // stroke-dasharray/offset control how much of the circle is visually "filled".
     cssVars () {
       const C = this.circleCircumference;
+
+      // A fixed arc over a full track; the stylesheet spins it. The arc start
+      // centres the arc on 12 o'clock and shows only when nothing animates
+      // rotate: under reduced motion.
+      if (this.indeterminate) {
+        return {
+          '--stroke-dasharray': `${C * INDETERMINATE_ARC} ${C}`,
+          '--fill-dashoffset': 0,
+          '--fill-rotate': '0deg',
+          '--track-dasharray': 'none',
+          '--track-dashoffset': 0,
+          '--progress-circle-arc-start': `${-INDETERMINATE_ARC * 180}deg`,
+        };
+      }
+
       const MIN_VISUAL_PROGRESS = 5;
       const visualProgress = (this.clampedValue > 0 && this.clampedValue < MIN_VISUAL_PROGRESS)
         ? MIN_VISUAL_PROGRESS
@@ -173,10 +172,10 @@ export default {
 
       return {
         // Full-circle arcs use 'none' to avoid round-cap overlap at the path seam.
-        '--stroke-dasharray': (!both && this.clampedValue >= 100) ? 'none' : C,
+        '--stroke-dasharray': this.clampedValue === 100 ? 'none' : C,
         '--fill-dashoffset': C - Math.max(0, fillLength - adj),
         '--fill-rotate': `${both ? (capArc / C * 360) : 0}deg`,
-        '--track-dasharray': (!both && this.clampedValue <= 0) ? 'none' : `${Math.max(0, C - fillLength - adj)} ${C}`,
+        '--track-dasharray': this.clampedValue === 0 ? 'none' : `${Math.max(0, C - fillLength - adj)} ${C}`,
         '--track-dashoffset': -(fillLength + (both ? capArc : 0)),
       };
     },
@@ -198,8 +197,9 @@ export default {
     data-qa="dt-progress-circle"
   >
     <svg
+      :key="indeterminate"
       class="d-progress-circle__bar"
-      :style="svgStyle"
+      :style="cssVars"
       viewBox="0 0 24 24"
     >
       <defs v-if="isAi">
@@ -231,7 +231,6 @@ export default {
       </defs>
       <path
         v-if="showTrack"
-        :key="indeterminate ? 'track-indeterminate' : 'track'"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--track"
         data-qa="dt-progress-circle-track"
@@ -241,7 +240,6 @@ export default {
       />
       <path
         v-if="showFill"
-        :key="indeterminate ? 'fill-indeterminate' : 'fill'"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--fill"
         data-qa="dt-progress-circle-fill"

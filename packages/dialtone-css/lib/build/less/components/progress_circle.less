@@ -84,15 +84,12 @@
 }
 
 // Value changes jump instead of animating, like DtProgressBar. Indeterminate
-// doesn't spin: the arc sits centred on 12 o'clock, so it can't read as a
-// value that starts there, and pulses in place.
+// doesn't spin: the arc rests at --progress-circle-arc-start, centred on
+// 12 o'clock so it can't read as a value that starts there, and pulses.
 @media (prefers-reduced-motion: reduce) {
   .d-progress-circle { --progress-circle-transition: none; }
 
-  .d-progress-circle--indeterminate {
-    --progress-circle-fill-animation: var(--progress-circle-indeterminate-pulse);
-    --progress-circle-arc-start: -45deg;
-  }
+  .d-progress-circle--indeterminate { --progress-circle-fill-animation: var(--progress-circle-indeterminate-pulse); }
 }
 
 @media (forced-colors: active) {

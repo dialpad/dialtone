@@ -74,12 +74,11 @@ module.exports = {
     enableJavaScript: true,
     // Freezes looping progress animations so their stories snapshot the same
     // every run. Unlayered, so it wins over the component layer. With nothing
-    // animating, the indeterminate segment sits centred on the track, and the
-    // arc is centred on 12 o'clock as under reduced motion.
+    // animating, the indeterminate segment and arc rest centred, as under
+    // reduced motion.
     percyCSS: [
       '.d-progress-bar, .d-progress-bar * { animation: none; transition: none; }',
       '.d-progress-circle, .d-progress-circle * { animation: none; transition: none; }',
-      '.d-progress-circle--indeterminate { --progress-circle-arc-start: -45deg; }',
     ].join('\n'),
     widths: [1280],
   },

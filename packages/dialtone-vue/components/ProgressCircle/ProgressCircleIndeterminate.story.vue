@@ -182,7 +182,6 @@ export default {
 /* Applies the prefers-reduced-motion rule from progress_circle.less. */
 .progress-circle-story-reduced-motion .d-progress-circle--indeterminate {
   --progress-circle-fill-animation: var(--progress-circle-indeterminate-pulse);
-  --progress-circle-arc-start: -45deg;
 }
 
 .progress-circle-story-mirrored .d-progress-circle {
