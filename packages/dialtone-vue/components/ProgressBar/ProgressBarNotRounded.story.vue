@@ -58,7 +58,7 @@
           :rounded="false"
           :progress="v"
           size="400"
-          :aria-label="`${v}% complete, square ends`"
+          :aria-label="`${v}% complete, not rounded`"
         />
       </dt-stack>
     </dt-stack>
@@ -72,7 +72,7 @@ import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 
 const cards = [
-  { id: 'square-ends-import', title: 'Importing contacts', detail: '1,240 of 3,100', progress: 40 },
-  { id: 'square-ends-sync', title: 'Syncing calendar', detail: 'Waiting for the server', indeterminate: true },
+  { id: 'not-rounded-import', title: 'Importing contacts', detail: '1,240 of 3,100', progress: 40 },
+  { id: 'not-rounded-sync', title: 'Syncing calendar', detail: 'Waiting for the server', indeterminate: true },
 ];
 </script>

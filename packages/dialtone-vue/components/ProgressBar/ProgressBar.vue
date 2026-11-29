@@ -105,7 +105,7 @@ const rootClasses = computed(() => [
     'd-progress-bar--indeterminate': props.indeterminate,
     'd-progress-bar--has-value': hasValue.value,
     'd-progress-bar--complete': !props.indeterminate && value.value === 100,
-    'd-progress-bar--square': !props.rounded,
+    'd-progress-bar--not-rounded': !props.rounded,
   },
 ]);
 

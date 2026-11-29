@@ -119,7 +119,7 @@ describe('DtProgressBar Tests', () => {
 
     describe('When rounded is not set', () => {
       it('keeps the rounded ends', () => {
-        expect(bar.classes()).not.toContain('d-progress-bar--square');
+        expect(bar.classes()).not.toContain('d-progress-bar--not-rounded');
       });
     });
 
@@ -129,8 +129,8 @@ describe('DtProgressBar Tests', () => {
         updateWrapper();
       });
 
-      it('applies the square class', () => {
-        expect(bar.classes()).toContain('d-progress-bar--square');
+      it('applies the not-rounded class', () => {
+        expect(bar.classes()).toContain('d-progress-bar--not-rounded');
       });
     });
   });

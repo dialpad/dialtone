@@ -17,7 +17,7 @@ import DtProgressBarRtlTemplate from './ProgressBarRtl.story.vue';
 import DtProgressBarMotionTemplate from './ProgressBarMotion.story.vue';
 import DtProgressBarJumpyUploadTemplate from './ProgressBarJumpyUpload.story.vue';
 import DtProgressBarValueReadoutTemplate from './ProgressBarValueReadout.story.vue';
-import DtProgressBarSquareEndsTemplate from './ProgressBarSquareEnds.story.vue';
+import DtProgressBarNotRoundedTemplate from './ProgressBarNotRounded.story.vue';
 
 export const argsData = {
   ariaLabel: 'Upload progress',
@@ -85,4 +85,4 @@ export const Surfaces = scenario(DtProgressBarSurfacesTemplate);
 export const RightToLeft = scenario(DtProgressBarRtlTemplate);
 export const Motion = scenario(DtProgressBarMotionTemplate);
 export const JumpyUpload = scenario(DtProgressBarJumpyUploadTemplate);
-export const SquareEnds = scenario(DtProgressBarSquareEndsTemplate);
+export const NotRounded = scenario(DtProgressBarNotRoundedTemplate);
