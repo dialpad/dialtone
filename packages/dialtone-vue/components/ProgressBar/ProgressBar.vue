@@ -17,8 +17,9 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, useAttrs, watch } from 'vue';
+import { computed, useAttrs } from 'vue';
 import { ordinalSizeValidator } from '@/common/validators';
+import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
 import {
   PROGRESS_BAR_KINDS,
   PROGRESS_BAR_KIND_DEFAULT,
@@ -106,16 +107,5 @@ const value = computed(() => Math.min(Math.max(props.progress, 0), 100) || 0);
 const hasValue = computed(() => !props.indeterminate && value.value > 0);
 const valueStyle = computed(() => (hasValue.value ? { '--progress-bar-value': `${value.value}%` } : undefined));
 
-// aria-labelledby is a fallthrough attribute, so a prop validator can't see it.
-if (process.env.NODE_ENV !== 'production') {
-  watch(
-    () => Boolean(String(props.ariaLabel ?? '').trim() || String(attrs['aria-labelledby'] ?? '').trim()),
-    (hasName) => {
-      if (!hasName) {
-        console.info('[Dialtone] DtProgressBar: provide aria-label or aria-labelledby for accessibility.');
-      }
-    },
-    { immediate: true },
-  );
-}
+useAccessibleNameWarning('DtProgressBar', () => props.ariaLabel, attrs);
 </script>
