@@ -17,11 +17,13 @@ import DtProgressBarRtlTemplate from './ProgressBarRtl.story.vue';
 import DtProgressBarMotionTemplate from './ProgressBarMotion.story.vue';
 import DtProgressBarJumpyUploadTemplate from './ProgressBarJumpyUpload.story.vue';
 import DtProgressBarValueReadoutTemplate from './ProgressBarValueReadout.story.vue';
+import DtProgressBarSquareEndsTemplate from './ProgressBarSquareEnds.story.vue';
 
 export const argsData = {
   ariaLabel: 'Upload progress',
   progress: 50,
   indeterminate: false,
+  rounded: true,
   size: PROGRESS_BAR_SIZE_DEFAULT,
   kind: PROGRESS_BAR_KIND_DEFAULT,
 };
@@ -36,6 +38,10 @@ export const argTypesData = {
     table: { category: 'props', type: { summary: 'number' } },
   },
   indeterminate: {
+    control: 'boolean',
+    table: { category: 'props', type: { summary: 'boolean' } },
+  },
+  rounded: {
     control: 'boolean',
     table: { category: 'props', type: { summary: 'boolean' } },
   },
@@ -79,3 +85,4 @@ export const Surfaces = scenario(DtProgressBarSurfacesTemplate);
 export const RightToLeft = scenario(DtProgressBarRtlTemplate);
 export const Motion = scenario(DtProgressBarMotionTemplate);
 export const JumpyUpload = scenario(DtProgressBarJumpyUploadTemplate);
+export const SquareEnds = scenario(DtProgressBarSquareEndsTemplate);

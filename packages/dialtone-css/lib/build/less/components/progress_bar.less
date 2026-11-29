@@ -26,6 +26,8 @@
   --progress-bar-size: calc(var(--dt-layout-25) / 4);
   // translate has no logical form, so the sweep flips its sign in RTL
   --progress-bar-sweep-dir: 1;
+  // Read by the track; the fill inherits it
+  --progress-bar-radius: var(--dt-size-radius-pill);
   // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
   --progress-bar-duration: 2000ms;
   // DtLoader's pulse cadence
@@ -52,6 +54,8 @@
   // Declared after --has-value so it wins at 100
   &--complete { --progress-bar-fill-inline-size: 100%; }
 
+  &--square { --progress-bar-radius: 0; }
+
   //  $$  KINDS
   &--brand { --progress-bar-color: var(--dt-color-border-brand); }
   &--critical { --progress-bar-color: var(--dt-color-border-critical); }
@@ -76,7 +80,7 @@
   block-size: var(--progress-bar-size);
   // Every kind shares the default track; only the fill takes the kind color
   background: var(--dt-color-border-subtle);
-  border-radius: var(--dt-size-radius-pill);
+  border-radius: var(--progress-bar-radius);
   // Lets the ai fill size its gradient to the whole track (100cqi)
   container-type: inline-size;
 }

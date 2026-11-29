@@ -116,6 +116,23 @@ describe('DtProgressBar Tests', () => {
         expect(bar.classes()).toContain('d-progress-bar--warning');
       });
     });
+
+    describe('When rounded is not set', () => {
+      it('keeps the rounded ends', () => {
+        expect(bar.classes()).not.toContain('d-progress-bar--square');
+      });
+    });
+
+    describe('When rounded is false', () => {
+      beforeEach(() => {
+        mockProps = { rounded: false };
+        updateWrapper();
+      });
+
+      it('applies the square class', () => {
+        expect(bar.classes()).toContain('d-progress-bar--square');
+      });
+    });
   });
 
   describe('Accessibility Tests', () => {

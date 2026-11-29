@@ -66,6 +66,15 @@ const props = defineProps({
   },
 
   /**
+   * Whether the bar's ends are rounded.
+   * @values true, false
+   */
+  rounded: {
+    type: Boolean,
+    default: true,
+  },
+
+  /**
    * Thickness of the bar
    * @values 200, 300, 400, 450
    */
@@ -96,6 +105,7 @@ const rootClasses = computed(() => [
     'd-progress-bar--indeterminate': props.indeterminate,
     'd-progress-bar--has-value': hasValue.value,
     'd-progress-bar--complete': !props.indeterminate && value.value === 100,
+    'd-progress-bar--square': !props.rounded,
   },
 ]);
 
