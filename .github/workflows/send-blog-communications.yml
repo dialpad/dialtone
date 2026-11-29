@@ -129,6 +129,9 @@ jobs:
       # - Store the result in MESSAGE_BODY env variable (jq will handle JSON escaping)
       - name: Process Markdown file
         run: |
+          # POST_URL goes into a sed replacement below; escape the characters
+          # sed treats as special there (\, & and the _ delimiter).
+          POST_URL_SED=$(printf '%s' "$POST_URL" | sed 's/[\\&_]/\\&/g')
           sed -i -E \
           -e '/^---$/,/^---$/d' \
           -e '/^<script setup>$/,/^<\/script>$/d' \
@@ -136,8 +139,8 @@ jobs:
           -e '/^<!--.*$/d' \
           -e '/./,$!d' \
           -e 's_\]\((/[^)]*)\)_](https://dialtone.dialpad.com\1)_g' \
-          -e "s_\]\((#[^)]*)\)_](${POST_URL}\1)_g" \
-          -e 's_\]\((https://dialtone\.dialpad\.com[^)#]*)\.md(#[^)]*)?\)_](\1.html\2)_g' \
+          -e "s_\]\((#[^)]*)\)_](${POST_URL_SED}\1)_g" \
+          -e 's_\]\((https://dialtone\.dialpad\.com/[^)#]*)\.md(#[^)]*)?\)_](\1.html\2)_g' \
           $FILE_PATH;
           sed -i -e '10q' $FILE_PATH;
           echo -e "\n... Read the full article: $POST_URL" >> $FILE_PATH;
