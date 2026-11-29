@@ -10,15 +10,15 @@ combinator: DtProgressCircle
 
 ## Usage
 
-Use a progress circle to show how far along an operation is in a small, fixed space, like an upload over an image thumbnail or beside a file name. Set `progress` when the operation reports a value. Set `indeterminate` while it runs without one.
+Use a progress circle to show how far along an operation is in a small, fixed space, like an upload over an image thumbnail or beside a file name. Set `value` when the operation reports how far along it is. Set `indeterminate` while it runs without one.
 
 DtProgressCircle has no slots and no room for text inside it. Show a label or value beside it. See [Value readout](#value-readout).
 
 <dialtone-usage>
 <template #do>
 
-- Set `progress` whenever the operation reports how far along it is.
-- Start `indeterminate` until the first value arrives, then switch the same circle to `progress`.
+- Set `value` whenever the operation reports how far along it is.
+- Start `indeterminate`, then set `value` on the same circle when the first value arrives.
 - Name the operation with `aria-labelledby` or `aria-label`, like "Uploading photo".
 - Pair `critical`, `warning` and `positive` with text or an icon that says the same thing.
 
@@ -56,7 +56,7 @@ DtProgressCircle has no slots and no room for text inside it. Show a label or va
 **Don't:**
 
 - Use an indeterminate progress circle or bar for a wait that will never report a value. Screen readers announce it as a progress bar that never moves.
-- Swap a Loader for a progress circle when the first value arrives. Switch one component from `indeterminate` to `progress` instead, so it doesn't jump or remount.
+- Swap a Loader for a progress circle when the first value arrives. Turn off `indeterminate` and set `value` on the same component instead, so it doesn't jump or remount.
 
 Use a progress circle in a small fixed space, like over a thumbnail or beside a file name in a dense list. Use a [progress bar](/components/progress-bar.html) when the indicator can span its container, like an upload row, a card or a dialog. Don't show both for the same operation.
 
@@ -64,7 +64,7 @@ Use a progress circle in a small fixed space, like over a thumbnail or beside a 
 
 ```vue demo-only
 <dt-stack gap="200" align="center">
-  <dt-progress-circle size="800" :progress="demoProgress" :indeterminate="demoIndeterminate" aria-label="Uploading photo" />
+  <dt-progress-circle size="800" :value="demoProgress" :indeterminate="demoIndeterminate" aria-label="Uploading photo" />
   <dt-stack direction="row" gap="100" align="center">
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMin" @click="setProgress(0)">0%</dt-button>
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMin" @click="setProgress(demoProgress - 10)">-10</dt-button>
@@ -77,24 +77,29 @@ Use a progress circle in a small fixed space, like over a thumbnail or beside a 
 
 ## Variants
 
-### Progress
+### Value
 
-`progress` takes a number from 0 to 100. Values outside that range log a warning in development and are clamped.
+`value` takes a number from 0 to 100. Values outside that range log a warning in development and are clamped.
+
+> [!WARNING] Deprecated
+> The `progress` prop has been deprecated. Use `value` instead.
+
+In place of `progress`, use `value`. When both are set, `value` wins.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="200" align="center">
-  <dt-progress-circle :progress="0" aria-label="Uploading photo" />
-  <dt-progress-circle :progress="25" aria-label="Uploading photo" />
-  <dt-progress-circle :progress="50" aria-label="Uploading photo" />
-  <dt-progress-circle :progress="75" aria-label="Uploading photo" />
-  <dt-progress-circle :progress="100" aria-label="Uploading photo" />
+  <dt-progress-circle :value="0" aria-label="Uploading photo" />
+  <dt-progress-circle :value="25" aria-label="Uploading photo" />
+  <dt-progress-circle :value="50" aria-label="Uploading photo" />
+  <dt-progress-circle :value="75" aria-label="Uploading photo" />
+  <dt-progress-circle :value="100" aria-label="Uploading photo" />
 </dt-stack>
 ```
 
 ### Indeterminate
 
-Set `indeterminate` while an operation runs but can't report a value yet. A quarter arc spins around the track for as long as the circle is shown, and `aria-valuenow` is left out. When a value arrives, set `progress` and turn `indeterminate` off.
+Set `indeterminate` while an operation runs but can't report a value yet. A quarter arc spins around the track for as long as the circle is shown, and `aria-valuenow` is left out. When a value arrives, set `value` and turn `indeterminate` off.
 
 ```vue demo
 <!-- @wrapper -->
@@ -112,14 +117,14 @@ The `size` prop controls the diameter of the progress circle, aligning to Dialto
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="200" align="center">
-  <dt-progress-circle size="100" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="200" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="300" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="400" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="500" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="600" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="700" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle size="800" :progress="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="100" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="200" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="300" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="400" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="500" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="600" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="700" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle size="800" :value="66" aria-label="Uploading photo" />
 </dt-stack>
 ```
 
@@ -130,13 +135,13 @@ The `kind` prop sets the color of the fill. Every kind shares the same track; on
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="200" align="center">
-  <dt-progress-circle :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle kind="brand" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle kind="critical" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle kind="positive" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle kind="warning" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle kind="info" :progress="66" aria-label="Uploading photo" />
-  <dt-progress-circle kind="ai" :progress="66" aria-label="Uploading photo" />
+  <dt-progress-circle :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle kind="brand" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle kind="critical" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle kind="positive" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle kind="warning" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle kind="info" :value="66" aria-label="Uploading photo" />
+  <dt-progress-circle kind="ai" :value="66" aria-label="Uploading photo" />
 </dt-stack>
 ```
 
@@ -144,7 +149,7 @@ The `kind` prop sets the color of the fill. Every kind shares the same track; on
 
 ### Value readout
 
-DtProgressCircle doesn't draw its value. Render the readout from the same value you pass to `progress`, so the two always agree.
+DtProgressCircle doesn't draw its value. Render the readout from the same number you pass to `value`, so the two always agree.
 
 Beside a file name. The name labels the circle, and the value sits at the end of the row.
 
@@ -152,7 +157,7 @@ Beside a file name. The name labels the circle, and the value sits at the end of
 
 ```vue demo
 <dt-stack direction="row" gap="200" align="center" class="d-w100p">
-  <dt-progress-circle size="300" :progress="40" aria-labelledby="photo-upload-label" />
+  <dt-progress-circle size="300" :value="40" aria-labelledby="photo-upload-label" />
   <dt-text id="photo-upload-label" class="d-fl-grow1">team-photo.jpg</dt-text>
   <dt-text tone="tertiary" numeric>40%</dt-text>
 </dt-stack>
@@ -164,7 +169,7 @@ A count. `aria-valuetext` replaces the announced percentage with the same words 
 
 ```vue demo
 <dt-stack direction="row" gap="200" align="center">
-  <dt-progress-circle :progress="30" aria-labelledby="files-count-label" aria-valuetext="3 of 10 files" />
+  <dt-progress-circle :value="30" aria-labelledby="files-count-label" aria-valuetext="3 of 10 files" />
   <dt-text id="files-count-label">Uploading files</dt-text>
   <dt-text tone="tertiary" numeric>3 of 10 files</dt-text>
 </dt-stack>
@@ -174,11 +179,11 @@ When more than one instance renders, give each label a unique `id`, for example 
 
 ### Indeterminate, then determinate
 
-Start indeterminate until the first progress event arrives, then switch the same circle to `progress`, as in the [progress bar example](/components/progress-bar.html#indeterminate-then-determinate).
+Start indeterminate until the first progress event arrives, then set `value` on the same circle, as in the [progress bar example](/components/progress-bar.html#indeterminate-then-determinate).
 
 ## Accessibility
 
-- DtProgressCircle renders `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` set to `progress`.
+- DtProgressCircle renders `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` set to `value`.
 - Give every circle a name with `aria-label` or `aria-labelledby`. When both are set, `aria-labelledby` wins. Name the operation, like "Uploading photo", not the value: screen readers announce the value on their own. In development, the console logs a message when neither is set.
 - For a value that isn't a percentage, pass `aria-valuetext` with the same words as the visible readout.
 - While `indeterminate`, `aria-valuenow` is left out.

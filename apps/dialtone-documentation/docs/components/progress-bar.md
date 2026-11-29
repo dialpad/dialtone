@@ -10,15 +10,15 @@ combinator: DtProgressBar
 
 ## Usage
 
-Use a progress bar to show how far along an operation is, like a file upload, an import or a transcription. Set `progress` when the operation reports a value. Set `indeterminate` while it runs without one, and switch to `progress` as soon as a value arrives.
+Use a progress bar to show how far along an operation is, like a file upload, an import or a transcription. Set `value` when the operation reports how far along it is. Set `indeterminate` while it runs without one, and switch to `value` as soon as one arrives.
 
 DtProgressBar draws only the track and the fill. It has no slots: put a label or value beside it and connect them with `aria-labelledby`. See [Value readout](#value-readout).
 
 <dialtone-usage>
 <template #do>
 
-- Set `progress` whenever the operation reports how far along it is.
-- Start `indeterminate` until the first value arrives, then switch the same bar to `progress`.
+- Set `value` whenever the operation reports how far along it is.
+- Start `indeterminate`, then set `value` on the same bar when the first value arrives.
 - Name the operation with `aria-labelledby` or `aria-label`, like "Uploading recording.mp3".
 - Pair `critical`, `warning` and `positive` with text that says the same thing.
 
@@ -56,7 +56,7 @@ DtProgressBar draws only the track and the fill. It has no slots: put a label or
 **Don't:**
 
 - Use an indeterminate progress bar or circle for a wait that will never report a value. Screen readers announce it as a progress bar that never moves.
-- Swap a Loader for a progress bar when the first value arrives. Switch one component from `indeterminate` to `progress` instead, so it doesn't jump or remount.
+- Swap a Loader for a progress bar when the first value arrives. Turn off `indeterminate` and set `value` on the same component instead, so it doesn't jump or remount.
 
 Use a progress bar when the indicator can span its container, like an upload row, a card or a dialog. Use a [progress circle](/components/progress-circle.html) in a small fixed space, like over a thumbnail or beside a file name in a dense list. Don't show both for the same operation.
 
@@ -64,7 +64,7 @@ Use a progress bar when the indicator can span its container, like an upload row
 
 ```vue demo-only
 <dt-stack gap="300" class="d-w100p">
-  <dt-progress-bar :progress="demoProgress" :indeterminate="demoIndeterminate" aria-label="Upload progress" />
+  <dt-progress-bar :value="demoProgress" :indeterminate="demoIndeterminate" aria-label="Upload progress" />
   <dt-stack direction="row" gap="100" align="center">
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMin" @click="setProgress(0)">0%</dt-button>
     <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoIndeterminate || atMin" @click="setProgress(demoProgress - 10)">-10</dt-button>
@@ -77,24 +77,24 @@ Use a progress bar when the indicator can span its container, like an upload row
 
 ## Variants
 
-### Progress
+### Value
 
-`progress` takes a number from 0 to 100.
+`value` takes a number from 0 to 100.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="300" class="d-w100p">
-  <dt-progress-bar :progress="0" aria-label="Upload progress" />
-  <dt-progress-bar :progress="25" aria-label="Upload progress" />
-  <dt-progress-bar :progress="50" aria-label="Upload progress" />
-  <dt-progress-bar :progress="75" aria-label="Upload progress" />
-  <dt-progress-bar :progress="100" aria-label="Upload progress" />
+  <dt-progress-bar :value="0" aria-label="Upload progress" />
+  <dt-progress-bar :value="25" aria-label="Upload progress" />
+  <dt-progress-bar :value="50" aria-label="Upload progress" />
+  <dt-progress-bar :value="75" aria-label="Upload progress" />
+  <dt-progress-bar :value="100" aria-label="Upload progress" />
 </dt-stack>
 ```
 
 ### Indeterminate
 
-Set `indeterminate` while an operation runs but can't report a value yet. A segment sweeps across the track for as long as the bar is shown, and `aria-valuenow` is left out. When a value arrives, set `progress` and turn `indeterminate` off: the bar shrinks from the segment to the value in place. See [Indeterminate, then determinate](#indeterminate-then-determinate).
+Set `indeterminate` while an operation runs but can't report a value yet. A segment sweeps across the track for as long as the bar is shown, and `aria-valuenow` is left out. When a value arrives, set `value` and turn `indeterminate` off: the bar shrinks from the segment to the value in place. See [Indeterminate, then determinate](#indeterminate-then-determinate).
 
 ```vue demo
 <!-- @wrapper -->
@@ -113,26 +113,26 @@ Use the default unless the layout needs a lighter or heavier bar. Set the thickn
 <dt-stack gap="300" class="d-w100p">
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">200</dt-text>
-    <dt-progress-bar size="200" :progress="40" aria-label="Upload progress" />
+    <dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">300</dt-text>
-    <dt-progress-bar size="300" :progress="40" aria-label="Upload progress" />
+    <dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">400</dt-text>
-    <dt-progress-bar size="400" :progress="40" aria-label="Upload progress" />
+    <dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">450</dt-text>
-    <dt-progress-bar size="450" :progress="40" aria-label="Upload progress" />
+    <dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
   </dt-stack>
 </dt-stack>
 <!-- @code -->
-<dt-progress-bar size="200" :progress="40" aria-label="Upload progress" />
-<dt-progress-bar size="300" :progress="40" aria-label="Upload progress" />
-<dt-progress-bar size="400" :progress="40" aria-label="Upload progress" />
-<dt-progress-bar size="450" :progress="40" aria-label="Upload progress" />
+<dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
+<dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
+<dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
+<dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
 ```
 
 ### Kinds
@@ -145,41 +145,41 @@ Use `default` unless the bar needs to carry meaning, and `ai` for work an AI fea
 <dt-stack gap="300" class="d-w100p">
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">default</dt-text>
-    <dt-progress-bar :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar :value="66" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">brand</dt-text>
-    <dt-progress-bar kind="brand" :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar kind="brand" :value="66" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">critical</dt-text>
-    <dt-progress-bar kind="critical" :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar kind="critical" :value="66" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">positive</dt-text>
-    <dt-progress-bar kind="positive" :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar kind="positive" :value="66" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">warning</dt-text>
-    <dt-progress-bar kind="warning" :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar kind="warning" :value="66" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">info</dt-text>
-    <dt-progress-bar kind="info" :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar kind="info" :value="66" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">ai</dt-text>
-    <dt-progress-bar kind="ai" :progress="66" aria-label="Upload progress" />
+    <dt-progress-bar kind="ai" :value="66" aria-label="Upload progress" />
   </dt-stack>
 </dt-stack>
 <!-- @code -->
-<dt-progress-bar :progress="66" aria-label="Upload progress" />
-<dt-progress-bar kind="brand" :progress="66" aria-label="Upload progress" />
-<dt-progress-bar kind="critical" :progress="66" aria-label="Upload progress" />
-<dt-progress-bar kind="positive" :progress="66" aria-label="Upload progress" />
-<dt-progress-bar kind="warning" :progress="66" aria-label="Upload progress" />
-<dt-progress-bar kind="info" :progress="66" aria-label="Upload progress" />
-<dt-progress-bar kind="ai" :progress="66" aria-label="Upload progress" />
+<dt-progress-bar :value="66" aria-label="Upload progress" />
+<dt-progress-bar kind="brand" :value="66" aria-label="Upload progress" />
+<dt-progress-bar kind="critical" :value="66" aria-label="Upload progress" />
+<dt-progress-bar kind="positive" :value="66" aria-label="Upload progress" />
+<dt-progress-bar kind="warning" :value="66" aria-label="Upload progress" />
+<dt-progress-bar kind="info" :value="66" aria-label="Upload progress" />
+<dt-progress-bar kind="ai" :value="66" aria-label="Upload progress" />
 ```
 
 ## Behavior
@@ -194,21 +194,21 @@ Values outside 0–100 log a warning in development and are clamped.
 <dt-stack gap="300" class="d-w100p">
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">1%</dt-text>
-    <dt-progress-bar size="400" :progress="1" aria-label="Upload progress" />
+    <dt-progress-bar size="400" :value="1" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">99%</dt-text>
-    <dt-progress-bar size="400" :progress="99" aria-label="Upload progress" />
+    <dt-progress-bar size="400" :value="99" aria-label="Upload progress" />
   </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">100%</dt-text>
-    <dt-progress-bar size="400" :progress="100" aria-label="Upload progress" />
+    <dt-progress-bar size="400" :value="100" aria-label="Upload progress" />
   </dt-stack>
 </dt-stack>
 <!-- @code -->
-<dt-progress-bar size="400" :progress="1" aria-label="Upload progress" />
-<dt-progress-bar size="400" :progress="99" aria-label="Upload progress" />
-<dt-progress-bar size="400" :progress="100" aria-label="Upload progress" />
+<dt-progress-bar size="400" :value="1" aria-label="Upload progress" />
+<dt-progress-bar size="400" :value="99" aria-label="Upload progress" />
+<dt-progress-bar size="400" :value="100" aria-label="Upload progress" />
 ```
 
 ### Width and spacing
@@ -221,7 +221,7 @@ In a right-to-left layout, the fill grows from the inline-start edge (aka right 
 
 ```vue demo
 <div dir="rtl" class="d-d-grid d-g-300 d-w100p">
-  <dt-progress-bar :progress="40" aria-label="Upload progress" />
+  <dt-progress-bar :value="40" aria-label="Upload progress" />
   <dt-progress-bar indeterminate aria-label="Importing contacts" />
 </div>
 ```
@@ -248,7 +248,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     <dt-progress-bar
       v-if="!uploadDone"
       :indeterminate="uploaded === null"
-      :progress="uploaded ?? 0"
+      :value="uploaded ?? 0"
       aria-labelledby="recording-upload-label"
     />
     <dt-text v-else tone="positive">Upload complete</dt-text>
@@ -264,7 +264,7 @@ const uploadDone = computed(() => uploaded.value === 100);
   <dt-progress-bar
     v-if="!uploadDone"
     :indeterminate="uploaded === null"
-    :progress="uploaded ?? 0"
+    :value="uploaded ?? 0"
     aria-labelledby="recording-upload-label"
   />
   <dt-text v-else tone="positive">Upload complete</dt-text>
@@ -274,7 +274,7 @@ const uploadDone = computed(() => uploaded.value === 100);
 
 ### Value readout
 
-DtProgressBar doesn't draw its value. Render the readout from the same value you pass to `progress`, so the two always agree.
+DtProgressBar doesn't draw its value. Render the readout from the same number you pass to `value`, so the two always agree.
 
 The value beside the bar. The bar takes the room the value leaves.
 
@@ -282,7 +282,7 @@ The value beside the bar. The bar takes the room the value leaves.
 
 ```vue demo
 <dt-stack direction="row" gap="300" align="center" class="d-w100p">
-  <dt-progress-bar :progress="40" aria-label="Uploading recording.mp3" class="d-fl-grow1" />
+  <dt-progress-bar :value="40" aria-label="Uploading recording.mp3" class="d-fl-grow1" />
   <dt-text numeric>40%</dt-text>
 </dt-stack>
 ```
@@ -297,7 +297,7 @@ A label above, and the value at the end. The visible label names the bar through
     <dt-text id="report-upload-label">quarterly-report.pdf</dt-text>
     <dt-text tone="tertiary" numeric>40%</dt-text>
   </dt-stack>
-  <dt-progress-bar :progress="40" aria-labelledby="report-upload-label" />
+  <dt-progress-bar :value="40" aria-labelledby="report-upload-label" />
 </dt-stack>
 ```
 
@@ -311,7 +311,7 @@ A readout that isn't a percentage. `aria-valuetext` replaces the announced perce
     <dt-text id="files-upload-label">Uploading files</dt-text>
     <dt-text tone="tertiary" numeric>3 of 10 files</dt-text>
   </dt-stack>
-  <dt-progress-bar :progress="30" aria-labelledby="files-upload-label" aria-valuetext="3 of 10 files" />
+  <dt-progress-bar :value="30" aria-labelledby="files-upload-label" aria-valuetext="3 of 10 files" />
 </dt-stack>
 ```
 
@@ -324,7 +324,7 @@ Set `:rounded="false"` when the bar runs edge to edge, like along the top of a c
 ```vue demo
 <dt-card class="d-of-hidden d-w100p" header-class="d-p0">
   <template #header>
-    <dt-progress-bar :rounded="false" :progress="40" aria-labelledby="contacts-card-title" aria-valuetext="1,240 of 3,100 contacts" />
+    <dt-progress-bar :rounded="false" :value="40" aria-labelledby="contacts-card-title" aria-valuetext="1,240 of 3,100 contacts" />
   </template>
   <template #content>
     <dt-stack gap="100">
@@ -348,7 +348,7 @@ When a bar stands for a whole region loading, set `aria-busy="true"` on the regi
 
 ## Accessibility
 
-- DtProgressBar renders `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` set to `progress`. The minimum dot and the end gap are visual only; `aria-valuenow` reports the real value.
+- DtProgressBar renders `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` set to `value`. The minimum dot and the end gap are visual only; `aria-valuenow` reports the real value.
 - Give every bar a name. Use `aria-labelledby` when a visible label exists, and `aria-label` otherwise. Name the operation, like "Uploading recording.mp3", not the value: screen readers announce the value on their own. In development, the console logs a message when neither is set.
 - For a value that isn't a percentage, pass `aria-valuetext` with the same words as the visible readout, like "3 of 10 files".
 - While `indeterminate`, `aria-valuenow` is left out, so assistive technology reports the progress as unknown.
@@ -356,7 +356,7 @@ When a bar stands for a whole region loading, set `aria-busy="true"` on the regi
 - When the bar describes a region that's loading, set `aria-busy="true"` on the region and point its `aria-describedby` at the bar. See [Loading a region](#loading-a-region).
 - With reduced motion, the fill stops animating between values, and the indeterminate segment pulses in the middle of the track instead of sweeping, so it never reads as a value.
 - In forced colors mode, the track gets a `GrayText` outline and the fill uses `Highlight`.
-- An indeterminate bar moves on its own for as long as it's shown. Beside content people are using, keep it under about 5 seconds, or switch to `progress` or a text status ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
+- An indeterminate bar moves on its own for as long as it's shown. Beside content people are using, keep it under about 5 seconds, or switch to `value` or a text status ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
 - `critical`, `warning` and `positive` show status through color alone. Pair them with text or an icon ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)).
 
 <script setup>

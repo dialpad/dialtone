@@ -26,7 +26,7 @@ combinator: DtLoader
 
 **Use [Progress bar](/components/progress-bar.html) or [Progress circle](/components/progress-circle.html) when:**
 
-- The operation can report how far along it is, like an upload or an import. Start them `indeterminate` and switch to `progress` when the first value arrives.
+- The operation can report how far along it is, like an upload or an import. Start them `indeterminate` and set `value` when the first value arrives.
 
 ## Variants
 
