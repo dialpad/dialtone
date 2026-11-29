@@ -253,7 +253,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     :indeterminate="uploaded === null"
     :value="uploaded ?? 0"
     :kind="uploadDone ? 'positive' : 'default'"
-    aria-labelledby="recording-upload-label"
+    aria-label="Uploading recording.mp3"
   />
   <div role="status" class="d-vi-visible-sr">{{ uploadDone ? 'Upload complete' : '' }}</div>
   <dt-stack direction="row">
@@ -266,7 +266,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     :indeterminate="uploaded === null"
     :value="uploaded ?? 0"
     :kind="uploadDone ? 'positive' : 'default'"
-    aria-labelledby="recording-upload-label"
+    aria-label="Uploading recording.mp3"
   />
   <div role="status" class="d-vi-visible-sr">{{ uploadDone ? 'Upload complete' : '' }}</div>
 </dt-stack>
