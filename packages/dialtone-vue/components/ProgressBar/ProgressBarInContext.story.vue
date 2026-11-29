@@ -11,7 +11,7 @@
         align="center"
       >
         <dt-progress-circle
-          :progress="progress"
+          :value="progress"
           aria-label="Circle"
         />
         <dt-progress-bar

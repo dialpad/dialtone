@@ -1,4 +1,5 @@
 <script>
+import { watch } from 'vue';
 import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
 import { ordinalSizeValidator } from '@/common/validators';
 import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
@@ -20,10 +21,23 @@ export default {
      * When both are given, aria-labelledby wins.
      */
     ariaLabel: { type: String, default: undefined },
-    /** Current progress value (0–100). */
+    /**
+     * Current progress value (0–100). Out-of-range values warn and are clamped.
+     * Ignored while indeterminate.
+     */
+    value: {
+      type: Number,
+      default: undefined,
+      validator: (v) => v >= 0 && v <= 100,
+    },
+
+    /**
+     * Current progress value (0–100).
+     * @deprecated Use value
+     */
     progress: {
       type: Number,
-      default: 0,
+      default: undefined,
       validator: (v) => v >= 0 && v <= 100,
     },
 
@@ -59,6 +73,20 @@ export default {
 
   setup (props, { attrs }) {
     useAccessibleNameWarning('DtProgressCircle', () => props.ariaLabel, attrs);
+
+    if (process.env.NODE_ENV !== 'production') {
+      let warned = false;
+      watch(
+        () => props.progress !== undefined,
+        (usesProgress) => {
+          if (usesProgress && !warned) {
+            warned = true;
+            console.info('[Dialtone] DtProgressCircle: progress is deprecated; use value.');
+          }
+        },
+        { immediate: true },
+      );
+    }
   },
 
   data () {
@@ -69,10 +97,11 @@ export default {
   },
 
   computed: {
-    // The validator warns about out-of-range values; the visuals and aria-valuenow
-    // still clamp them, like DtProgressBar. NaN falls back to 0.
-    value () {
-      return Math.min(Math.max(this.progress, 0), 100) || 0;
+    // value wins over the deprecated progress. The validator warns about
+    // out-of-range values; the visuals and aria-valuenow still clamp them, like
+    // DtProgressBar. NaN falls back to 0.
+    clampedValue () {
+      return Math.min(Math.max(this.value ?? this.progress ?? 0, 0), 100) || 0;
     },
 
     // SVG stroke doesn't support CSS gradients, so the "ai" kind uses an inline
@@ -100,11 +129,11 @@ export default {
     },
 
     showTrack () {
-      return this.indeterminate || this.value <= 95;
+      return this.indeterminate || this.clampedValue <= 95;
     },
 
     showFill () {
-      return this.indeterminate || this.value > 0;
+      return this.indeterminate || this.clampedValue > 0;
     },
 
     circleRadius () {
@@ -143,9 +172,9 @@ export default {
     cssVars () {
       const C = this.circleCircumference;
       const MIN_VISUAL_PROGRESS = 5;
-      const visualProgress = (this.value > 0 && this.value < MIN_VISUAL_PROGRESS)
+      const visualProgress = (this.clampedValue > 0 && this.clampedValue < MIN_VISUAL_PROGRESS)
         ? MIN_VISUAL_PROGRESS
-        : this.value;
+        : this.clampedValue;
       const fillLength = C * visualProgress / 100;
       const sw = this.strokeWidth;
       const capArc = sw / 2;
@@ -154,15 +183,15 @@ export default {
       // Shorten each arc by capArc at both ends (total sw per arc) so the caps meet
       // exactly at each junction without overlapping. Rotate the fill forward by
       // capArc so its start cap lands at 12 o'clock.
-      const both = this.value > 0 && this.value < 100;
+      const both = this.clampedValue > 0 && this.clampedValue < 100;
       const adj = both ? sw : 0;
 
       return {
         // Full-circle arcs use 'none' to avoid round-cap overlap at the path seam.
-        '--stroke-dasharray': (!both && this.value >= 100) ? 'none' : C,
+        '--stroke-dasharray': (!both && this.clampedValue >= 100) ? 'none' : C,
         '--fill-dashoffset': C - Math.max(0, fillLength - adj),
         '--fill-rotate': `${both ? (capArc / C * 360) : 0}deg`,
-        '--track-dasharray': (!both && this.value <= 0) ? 'none' : `${Math.max(0, C - fillLength - adj)} ${C}`,
+        '--track-dasharray': (!both && this.clampedValue <= 0) ? 'none' : `${Math.max(0, C - fillLength - adj)} ${C}`,
         '--track-dashoffset': -(fillLength + (both ? capArc : 0)),
       };
     },
@@ -178,7 +207,7 @@ export default {
     role="progressbar"
     :aria-label="ariaLabel"
     tabindex="-1"
-    :aria-valuenow="indeterminate ? undefined : value"
+    :aria-valuenow="indeterminate ? undefined : clampedValue"
     aria-valuemin="0"
     aria-valuemax="100"
     data-qa="dt-progress-circle"

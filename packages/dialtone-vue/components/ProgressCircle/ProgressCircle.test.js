@@ -27,31 +27,31 @@ describe('DtProgressCircle Tests', () => {
   describe('Presentation Tests', () => {
     it('should render', () => { expect(progressCircle.exists()).toBe(true); });
 
-    describe('When progress is 0 (default)', () => {
+    describe('When value is 0 (default)', () => {
       it('has aria-valuenow 0', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('0'); });
     });
 
-    describe('When progress is 50', () => {
-      beforeEach(() => { mockProps = { progress: 50 }; updateWrapper(); });
+    describe('When value is 50', () => {
+      beforeEach(() => { mockProps = { value: 50 }; updateWrapper(); });
       it('has aria-valuenow 50', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('50'); });
     });
 
-    describe('When progress is 100', () => {
-      beforeEach(() => { mockProps = { progress: 100 }; updateWrapper(); });
+    describe('When value is 100', () => {
+      beforeEach(() => { mockProps = { value: 100 }; updateWrapper(); });
       it('has aria-valuenow 100', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('100'); });
     });
 
-    describe('When progress is below minimum visual threshold (1–4)', () => {
-      beforeEach(() => { mockProps = { progress: 2 }; updateWrapper(); });
+    describe('When value is below minimum visual threshold (1–4)', () => {
+      beforeEach(() => { mockProps = { value: 2 }; updateWrapper(); });
 
       it('has aria-valuenow reflecting the real value', () => {
         expect(progressCircle.attributes('aria-valuenow')).toBe('2');
       });
 
-      it('renders the same fill as progress=5', () => {
+      it('renders the same fill as value 5', () => {
         const smallStyle = wrapper.find('.d-progress-circle__bar').attributes('style');
 
-        mockProps = { progress: 5 };
+        mockProps = { value: 5 };
         updateWrapper();
         const fiveStyle = wrapper.find('.d-progress-circle__bar').attributes('style');
 
@@ -61,7 +61,7 @@ describe('DtProgressCircle Tests', () => {
   });
 
   describe('When indeterminate', () => {
-    beforeEach(() => { mockProps = { indeterminate: true, progress: 40 }; updateWrapper(); });
+    beforeEach(() => { mockProps = { indeterminate: true, value: 40 }; updateWrapper(); });
 
     it('omits aria-valuenow', () => { expect(progressCircle.attributes('aria-valuenow')).toBeUndefined(); });
 
@@ -72,6 +72,35 @@ describe('DtProgressCircle Tests', () => {
 
     it('applies the indeterminate class', () => {
       expect(progressCircle.classes()).toContain('d-progress-circle--indeterminate');
+    });
+  });
+
+  describe('Deprecated progress prop', () => {
+    const DEPRECATION_WARNING = '[Dialtone] DtProgressCircle: progress is deprecated; use value.';
+    let info;
+
+    beforeEach(() => { info = vi.spyOn(console, 'info').mockImplementation(() => {}); });
+
+    describe('When only progress is given', () => {
+      beforeEach(() => { mockProps = { progress: 40 }; updateWrapper(); });
+
+      it('still sets the value', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('40'); });
+
+      it('warns once, even when it is removed and given again', async () => {
+        await wrapper.setProps({ progress: undefined });
+        await wrapper.setProps({ progress: 60 });
+        expect(info.mock.calls.filter(([m]) => m === DEPRECATION_WARNING)).toHaveLength(1);
+      });
+    });
+
+    describe('When value and progress are both given', () => {
+      beforeEach(() => { mockProps = { value: 30, progress: 70 }; updateWrapper(); });
+      it('uses value', () => { expect(progressCircle.attributes('aria-valuenow')).toBe('30'); });
+    });
+
+    describe('When only value is given', () => {
+      beforeEach(() => { mockProps = { value: 40 }; updateWrapper(); });
+      it('does not warn', () => { expect(info).not.toHaveBeenCalledWith(DEPRECATION_WARNING); });
     });
   });
 
@@ -109,7 +138,7 @@ describe('DtProgressCircle Tests', () => {
     });
 
     describe('When kind is ai', () => {
-      beforeEach(() => { mockProps = { kind: 'ai', progress: 50 }; updateWrapper(); });
+      beforeEach(() => { mockProps = { kind: 'ai', value: 50 }; updateWrapper(); });
       it('applies ai class', () => {
         expect(progressCircle.classes()).toContain(PROGRESS_CIRCLE_KINDS.ai);
       });
@@ -154,20 +183,20 @@ describe('DtProgressCircle Tests', () => {
       it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
     });
 
-    describe('When progress is out of range', () => {
+    describe('When value is out of range', () => {
       it.each([
         [150, '100', 100],
         [-10, '0', 0],
-      ])('warns and clamps %s for the visuals and aria-valuenow', (progress, valueNow, clamped) => {
-        mockProps = { progress: clamped };
+      ])('warns and clamps %s for the visuals and aria-valuenow', (value, valueNow, clamped) => {
+        mockProps = { value: clamped };
         updateWrapper();
         const clampedSvg = wrapper.find('.d-progress-circle__bar').html();
 
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockProps = { progress };
+        mockProps = { value };
         updateWrapper();
 
-        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "progress"');
+        expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "value"');
         expect(progressCircle.attributes('aria-valuenow')).toBe(valueNow);
         expect(wrapper.find('.d-progress-circle__bar').html()).toBe(clampedSvg);
       });

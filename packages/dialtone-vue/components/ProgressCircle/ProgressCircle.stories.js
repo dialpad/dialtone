@@ -5,9 +5,9 @@ import DtProgressCircleDefaultTemplate from './ProgressCircleDefault.story.vue';
 import DtProgressCircleVariantsTemplate from './ProgressCircleVariants.story.vue';
 import DtProgressCircleIndeterminateTemplate from './ProgressCircleIndeterminate.story.vue';
 
-export const argsData = { ariaLabel: 'Upload progress', progress: 50, size: PROGRESS_CIRCLE_SIZE_DEFAULT, kind: PROGRESS_CIRCLE_KIND_DEFAULT };
+export const argsData = { ariaLabel: 'Upload progress', value: 50, size: PROGRESS_CIRCLE_SIZE_DEFAULT, kind: PROGRESS_CIRCLE_KIND_DEFAULT };
 export const argTypesData = {
-  progress: { control: { type: 'range', min: 0, max: 100, step: 1 } },
+  value: { control: { type: 'range', min: 0, max: 100, step: 1 } },
   size: {
     options: Object.keys(PROGRESS_CIRCLE_SIZES),
     control: { type: 'select' },
