@@ -73,6 +73,16 @@ describe('DtProgressCircle Tests', () => {
     it('applies the indeterminate class', () => {
       expect(progressCircle.classes()).toContain('d-progress-circle--indeterminate');
     });
+
+    // Reusing the paths would transition their dashes from the spinning arc,
+    // which briefly draws a full ring before the value.
+    it('replaces the track and fill when it switches to a value', async () => {
+      const track = wrapper.find('[data-qa="dt-progress-circle-track"]').element;
+      const fill = wrapper.find('[data-qa="dt-progress-circle-fill"]').element;
+      await wrapper.setProps({ indeterminate: false });
+      expect(wrapper.find('[data-qa="dt-progress-circle-track"]').element).not.toBe(track);
+      expect(wrapper.find('[data-qa="dt-progress-circle-fill"]').element).not.toBe(fill);
+    });
   });
 
   describe('Deprecated progress prop', () => {

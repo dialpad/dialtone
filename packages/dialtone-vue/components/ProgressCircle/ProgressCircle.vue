@@ -231,16 +231,20 @@ export default {
       </defs>
       <path
         v-if="showTrack"
+        :key="indeterminate ? 'track-indeterminate' : 'track'"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--track"
+        data-qa="dt-progress-circle-track"
         fill="none"
         :stroke-width="strokeWidth"
         stroke-linecap="round"
       />
       <path
         v-if="showFill"
+        :key="indeterminate ? 'fill-indeterminate' : 'fill'"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--fill"
+        data-qa="dt-progress-circle-fill"
         fill="none"
         :stroke-width="strokeWidth"
         stroke-linecap="round"
