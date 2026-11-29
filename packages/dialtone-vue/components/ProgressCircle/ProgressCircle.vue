@@ -1,8 +1,4 @@
 <script>
-/**
- * Circular SVG progress indicator for determinate upload or processing progress.
- * @see https://dialtone.dialpad.com/components/progress-circle.html
- */
 import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
 import { ordinalSizeValidator } from '@/common/validators';
 import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
@@ -10,6 +6,10 @@ import { useAccessibleNameWarning } from '@/common/composables/useAccessibleName
 // Share of the circumference the indeterminate arc covers.
 const INDETERMINATE_ARC = 0.25;
 
+/**
+ * Circular SVG progress indicator for determinate or indeterminate progress.
+ * @see https://dialtone.dialpad.com/components/progress-circle.html
+ */
 export default {
   name: 'DtProgressCircle',
   props: {
