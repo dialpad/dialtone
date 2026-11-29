@@ -7,6 +7,9 @@ import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleCo
 import { ordinalSizeValidator } from '@/common/validators';
 import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
 
+// Share of the circumference the indeterminate arc covers.
+const INDETERMINATE_ARC = 0.25;
+
 export default {
   name: 'DtProgressCircle',
   props: {
@@ -20,6 +23,15 @@ export default {
       type: Number,
       default: 0,
       validator: (v) => v >= 0 && v <= 100,
+    },
+
+    /**
+     * Shows a spinning arc instead of a value, and omits aria-valuenow.
+     * @values true, false
+     */
+    indeterminate: {
+      type: Boolean,
+      default: false,
     },
 
     /**
@@ -66,8 +78,9 @@ export default {
       return `progress-circle-ai-gradient-${this.uid}`;
     },
 
+    // A custom property rather than an inline stroke, so the forced-colors rule can still win.
     fillStrokeStyle () {
-      return this.isAi ? { stroke: `url(#${this.aiGradientId})` } : {};
+      return this.isAi ? { '--progress-circle-ai-stroke': `url(#${this.aiGradientId})` } : {};
     },
 
     sizeClass () {
@@ -76,6 +89,14 @@ export default {
 
     kindClass () {
       return PROGRESS_CIRCLE_KINDS[this.kind];
+    },
+
+    showTrack () {
+      return this.indeterminate || this.progress <= 95;
+    },
+
+    showFill () {
+      return this.indeterminate || this.progress > 0;
     },
 
     circleRadius () {
@@ -92,6 +113,22 @@ export default {
       const top = 12 - r;
       const bottom = 12 + r;
       return `M 12 ${top} A ${r} ${r} 0 0 1 12 ${bottom} A ${r} ${r} 0 0 1 12 ${top} Z`;
+    },
+
+    // A fixed arc over a full track; the stylesheet spins it.
+    indeterminateCssVars () {
+      const C = this.circleCircumference;
+      return {
+        '--stroke-dasharray': `${C * INDETERMINATE_ARC} ${C}`,
+        '--fill-dashoffset': 0,
+        '--fill-rotate': '0deg',
+        '--track-dasharray': 'none',
+        '--track-dashoffset': 0,
+      };
+    },
+
+    svgStyle () {
+      return this.indeterminate ? this.indeterminateCssVars : this.cssVars;
     },
 
     // stroke-dasharray/offset control how much of the circle is visually "filled".
@@ -129,18 +166,18 @@ export default {
 <template>
   <div
     class="d-progress-circle"
-    :class="[sizeClass, kindClass]"
+    :class="[sizeClass, kindClass, { 'd-progress-circle--indeterminate': indeterminate }]"
     role="progressbar"
     :aria-label="ariaLabel"
     tabindex="-1"
-    :aria-valuenow="progress"
+    :aria-valuenow="indeterminate ? undefined : progress"
     aria-valuemin="0"
     aria-valuemax="100"
     data-qa="dt-progress-circle"
   >
     <svg
       class="d-progress-circle__bar"
-      :style="cssVars"
+      :style="svgStyle"
       viewBox="0 0 24 24"
     >
       <defs v-if="isAi">
@@ -171,7 +208,7 @@ export default {
         </linearGradient>
       </defs>
       <path
-        v-if="progress <= 95"
+        v-if="showTrack"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--track"
         fill="none"
@@ -179,7 +216,7 @@ export default {
         stroke-linecap="round"
       />
       <path
-        v-if="progress > 0"
+        v-if="showFill"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--fill"
         fill="none"

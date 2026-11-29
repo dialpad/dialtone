@@ -17,6 +17,9 @@
   --progress-size: var(--dt-icon-size-500);
   --progress-color: var(--dt-color-border-bold);
   --progress-size-stroke: 3.25;
+  // Indeterminate spin direction; 1 is clockwise. RTL keeps clockwise for now.
+  // To mirror it, set -1 under &:where(:dir(rtl)).
+  --progress-circle-spin-dir: 1;
 
   block-size: var(--progress-size);
   inline-size: var(--progress-size);
@@ -35,6 +38,11 @@
   &--positive { --progress-color: var(--dt-color-border-positive); }
   &--warning { --progress-color: var(--dt-color-border-warning-strong); }
   &--info { --progress-color: var(--dt-color-border-info); }
+
+  &--indeterminate {
+    --progress-circle-indeterminate-pulse: d-loader-pulse 2500ms var(--ttf-in-out) infinite;
+    --progress-circle-fill-animation: d-progress-circle-spin 1400ms linear infinite;
+  }
 }
 
 .d-progress-circle__bar {
@@ -57,10 +65,39 @@
     transform: rotate(var(--fill-rotate));
     transform-origin: center;
     transition: stroke-dashoffset var(--td200) linear;
-    stroke: var(--progress-color);
+    // The ai kind sets --progress-circle-ai-stroke inline to its SVG gradient
+    stroke: var(--progress-circle-ai-stroke, var(--progress-color));
     stroke-dasharray: var(--stroke-dasharray);
     stroke-dashoffset: var(--fill-dashoffset);
     stroke-linecap: round;
+    rotate: var(--progress-circle-arc-start, 0deg);
+    animation: var(--progress-circle-fill-animation, none);
+  }
+}
+
+@keyframes d-progress-circle-spin {
+  from { rotate: 0deg; }
+  to { rotate: calc(360deg * var(--progress-circle-spin-dir)); }
+}
+
+// No spin: the arc sits centred on 12 o'clock, so it can't read as a value
+// that starts there, and pulses in place.
+@media (prefers-reduced-motion: reduce) {
+  .d-progress-circle--indeterminate {
+    --progress-circle-fill-animation: var(--progress-circle-indeterminate-pulse);
+    --progress-circle-arc-start: -45deg;
+  }
+}
+
+@media (forced-colors: active) {
+  .d-progress-circle__shape--track {
+    stroke: GrayText;
+    forced-color-adjust: none;
+  }
+
+  .d-progress-circle__shape--fill {
+    stroke: Highlight;
+    forced-color-adjust: none;
   }
 }
 }

@@ -60,6 +60,21 @@ describe('DtProgressCircle Tests', () => {
     });
   });
 
+  describe('When indeterminate', () => {
+    beforeEach(() => { mockProps = { indeterminate: true, progress: 40 }; updateWrapper(); });
+
+    it('omits aria-valuenow', () => { expect(progressCircle.attributes('aria-valuenow')).toBeUndefined(); });
+
+    it('keeps aria-valuemin and aria-valuemax', () => {
+      expect(progressCircle.attributes('aria-valuemin')).toBe('0');
+      expect(progressCircle.attributes('aria-valuemax')).toBe('100');
+    });
+
+    it('applies the indeterminate class', () => {
+      expect(progressCircle.classes()).toContain('d-progress-circle--indeterminate');
+    });
+  });
+
   describe('Size Tests', () => {
     it('applies default size class', () => {
       expect(progressCircle.classes()).toContain(PROGRESS_CIRCLE_SIZES[PROGRESS_CIRCLE_SIZE_DEFAULT]);
