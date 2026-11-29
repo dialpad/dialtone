@@ -137,9 +137,7 @@ Use the default unless the layout needs a lighter or heavier bar. Set the thickn
 
 ### Kinds
 
-`kind` sets the fill color. Every kind shares the same track. The `ai` gradient spans the whole track, so its last color only shows as the bar nears 100%.
-
-Use `default` unless the bar needs to carry meaning, and `ai` for work an AI feature is doing. `critical`, `warning` and `positive` show status through color alone, so pair them with text or an icon that says the same thing.
+`kind` sets the filled progress color over the same track. Use `default` unless the bar needs to carry meaning.
 
 ```vue demo
 <dt-stack gap="300" class="d-w100p">
