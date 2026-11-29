@@ -31,6 +31,8 @@ import {
  * Horizontal progress indicator for determinate or indeterminate progress.
  * Fills the inline size of its container. Space it with the parent's gap or
  * padding, not margins: a margin adds to its full width and makes it overflow.
+ * @property {String} aria-labelledby attribute
+ * @property {String} aria-valuetext attribute
  * @see https://dialtone.dialpad.com/components/progress-bar.html
  */
 defineOptions({ name: 'DtProgressBar' });
