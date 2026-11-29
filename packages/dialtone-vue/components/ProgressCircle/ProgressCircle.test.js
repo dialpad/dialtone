@@ -182,7 +182,7 @@ describe('DtProgressCircle Tests', () => {
       ])('warns and clamps %s for the visuals and aria-valuenow', (value, valueNow, clamped) => {
         mockProps = { value: clamped };
         updateWrapper();
-        const clampedSvg = wrapper.find('.d-progress-circle__bar').html();
+        const clampedSvg = wrapper.find('[data-qa="dt-progress-circle-bar"]').html();
 
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mockProps = { value };
@@ -190,7 +190,7 @@ describe('DtProgressCircle Tests', () => {
 
         expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "value"');
         expect(progressCircle.attributes('aria-valuenow')).toBe(valueNow);
-        expect(wrapper.find('.d-progress-circle__bar').html()).toBe(clampedSvg);
+        expect(wrapper.find('[data-qa="dt-progress-circle-bar"]').html()).toBe(clampedSvg);
       });
     });
 

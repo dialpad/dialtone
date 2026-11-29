@@ -199,6 +199,7 @@ export default {
     <svg
       :key="indeterminate"
       class="d-progress-circle__bar"
+      data-qa="dt-progress-circle-bar"
       :style="cssVars"
       viewBox="0 0 24 24"
     >
