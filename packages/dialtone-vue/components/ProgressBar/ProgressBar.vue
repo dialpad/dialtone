@@ -54,10 +54,7 @@ const props = defineProps({
   },
 
   /**
-   * Shows a looping segment instead of a value, and omits aria-valuenow. The
-   * loop runs for as long as the bar is shown, so switch to determinate as soon
-   * as progress is known, and keep indeterminate to short or blocking waits
-   * (WCAG 2.2.2 Pause, Stop, Hide).
+   * Shows a looping segment instead of a value, and omits aria-valuenow.
    * @values true, false
    */
   indeterminate: {
@@ -66,9 +63,7 @@ const props = defineProps({
   },
 
   /**
-   * Thickness of the bar: 2px, 4px, 8px or 12px. Unlike DtProgressCircle's
-   * `size`, which sets its diameter on the icon scale, this sets the track's
-   * height.
+   * Thickness of the bar
    * @values 200, 300, 400, 450
    */
   size: {
