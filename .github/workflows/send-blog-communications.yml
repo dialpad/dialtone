@@ -81,7 +81,9 @@ jobs:
           echo "posts=$posts" >> "$GITHUB_OUTPUT"
 
       - name: List all added posts
-        run: echo '${{ steps.set-posts.outputs.posts }}'
+        env:
+          POSTS: ${{ steps.set-posts.outputs.posts }}
+        run: echo "$POSTS"
 
   send-email:
     name: Send email
@@ -160,15 +162,19 @@ jobs:
           token_format: "id_token"
           id_token_audience: ${{ env.API_URL }}
 
+      # Read values from the environment, not ${{ }}: a heading pasted into
+      # the script would run as shell code.
       - name: Send email
+        env:
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
         run: |
           jq -n \
-            --arg to "${{ env.TO_MAIL }}" \
-            --arg subject "[dialtone] New blog post: ${{ env.BLOG_POST_HEADING }}" \
+            --arg to "$TO_MAIL" \
+            --arg subject "[dialtone] New blog post: $BLOG_POST_HEADING" \
             --rawfile message "$FILE_PATH" \
             '{to: $to, subject: $subject, message: $message}' | \
-          curl -m 70 -X POST ${{ env.API_URL }} \
-            -H "Authorization: bearer ${{ steps.auth.outputs.id_token }}" \
+          curl -m 70 -X POST "$API_URL" \
+            -H "Authorization: bearer $ID_TOKEN" \
             -H "Content-Type: application/json" \
             -d @-
 
@@ -212,12 +218,16 @@ jobs:
           token_format: "id_token"
           id_token_audience: ${{ env.API_URL }}
 
+      # Read values from the environment, not ${{ }}: a heading pasted into
+      # the script would run as shell code.
       - name: Send sms
+        env:
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
         run: |
           jq -n \
-            --arg message "New blog post: ${{ env.BLOG_POST_HEADING }}. Read full article: ${{ env.POST_URL }}" \
+            --arg message "New blog post: $BLOG_POST_HEADING. Read full article: $POST_URL" \
             '{message: $message}' | \
-          curl -m 70 -X POST ${{ env.API_URL }} \
-            -H "Authorization: bearer ${{ steps.auth.outputs.id_token }}" \
+          curl -m 70 -X POST "$API_URL" \
+            -H "Authorization: bearer $ID_TOKEN" \
             -H "Content-Type: application/json" \
             -d @-
