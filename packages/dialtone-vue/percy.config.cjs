@@ -33,13 +33,8 @@ module.exports = {
       'Components/Popover: Default',
       'Components/Popover: Iframe Test',
       'Components/Presence: Default',
-      'Components/Progress Bar: Variants',
-      'Components/Progress Bar: Sizes',
       'Components/Progress Bar: Indeterminate To Determinate',
-      'Components/Progress Bar: Right To Left',
-      'Components/Progress Bar: Motion',
       'Components/Progress Bar: Jumpy Upload',
-      'Components/Progress Bar: Not Rounded',
       'Components/Progress Circle: Indeterminate',
       'Components/Radio: Default',
       'Components/Radio Group: Default',
@@ -78,6 +73,12 @@ module.exports = {
   },
   snapshot: {
     enableJavaScript: true,
+    // Freezes looping progress animations so their stories snapshot the same
+    // every run. Unlayered, so it wins over the component layer. With nothing
+    // animating, the indeterminate segment sits centred on the track.
+    percyCSS: [
+      '.d-progress-bar, .d-progress-bar * { animation: none; transition: none; }',
+    ].join('\n'),
     widths: [1280],
   },
   discovery: {
