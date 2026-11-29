@@ -8,6 +8,8 @@ const INDETERMINATE_ARC = 0.25;
 
 /**
  * Circular SVG progress indicator for determinate or indeterminate progress.
+ * @property {String} aria-labelledby attribute
+ * @property {String} aria-valuetext attribute
  * @see https://dialtone.dialpad.com/components/progress-circle.html
  */
 export default {
