@@ -62,14 +62,16 @@
       gap="300"
     >
       <dt-button
-        size="200"
+        size="100"
+        kind="muted"
         importance="outlined"
         @click="liveDir = liveDir === 'rtl' ? 'ltr' : 'rtl'"
       >
         Flip dir
       </dt-button>
       <dt-button
-        size="200"
+        size="100"
+        kind="muted"
         importance="outlined"
         @click="restartKey++"
       >

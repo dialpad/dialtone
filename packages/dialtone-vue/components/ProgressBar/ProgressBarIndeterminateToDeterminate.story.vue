@@ -39,14 +39,16 @@
       align="center"
     >
       <dt-button
-        size="200"
+        size="100"
+        kind="muted"
         importance="outlined"
         @click="start(2000)"
       >
         Restart (first event at 2s)
       </dt-button>
       <dt-button
-        size="200"
+        size="100"
+        kind="muted"
         importance="outlined"
         @click="start(8000)"
       >

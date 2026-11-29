@@ -37,7 +37,8 @@
       align="center"
     >
       <dt-button
-        size="200"
+        size="100"
+        kind="muted"
         importance="outlined"
         @click="start"
       >
