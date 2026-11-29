@@ -15,17 +15,11 @@
         Uploading recording.mp3
       </dt-text>
       <dt-progress-bar
-        v-if="!done"
         :indeterminate="uploaded === null"
         :value="uploaded ?? 0"
+        :kind="done ? 'positive' : 'default'"
         aria-labelledby="itd-label"
       />
-      <dt-text
-        v-else
-        tone="positive"
-      >
-        Upload complete
-      </dt-text>
       <div
         role="status"
         class="d-vi-visible-sr"
