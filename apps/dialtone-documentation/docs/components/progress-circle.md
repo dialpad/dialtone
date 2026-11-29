@@ -110,7 +110,7 @@ Set `indeterminate` while an operation runs but can't report a value yet. A quar
 
 ### Kind
 
-The `kind` prop sets the color of the fill, providing visual meaning.
+The `kind` prop sets the color of the fill. Use `default` unless the circle needs to carry meaning.
 
 ```vue demo
 <!-- @wrapper -->
@@ -127,7 +127,7 @@ The `kind` prop sets the color of the fill, providing visual meaning.
 
 ### Size
 
-The `size` prop controls the diameter of the progress circle, aligning to Dialtone icon sizes, 12px to 48px.
+`size` sets the diameter on the Dialtone icon scale: 12px (`100`) to 48px (`800`).
 
 ```vue demo
 <!-- @wrapper -->
@@ -155,23 +155,23 @@ Beside a file name. The name labels the circle, and the value sits at the end of
 
 ```vue demo
 <dt-box inline-size="500">
-  <dt-stack gap="25" align="start">
-    <dt-stack direction="row" gap="100" align="baseline" class="d-w100p">
+  <dt-stack gap="25">
+    <dt-stack direction="row" gap="100" align="baseline">
       <dt-icon name="check" size="200" class="d-as-center d-fc-positive" />
       <dt-text variant="body-md" class="d-fl1">team-photo.jpg</dt-text>
       <dt-text tone="tertiary" variant="code-xs" numeric>100%</dt-text>
     </dt-stack>
-    <dt-stack direction="row" gap="100" align="baseline" class="d-w100p">
+    <dt-stack direction="row" gap="100" align="baseline">
       <dt-progress-circle size="200" :value="75" aria-labelledby="upload-floorplan-label" class="d-as-center" />
       <dt-text id="upload-floorplan-label" variant="body-md" class="d-fl1">office-floorplan.png</dt-text>
       <dt-text tone="tertiary" variant="code-xs" numeric>75%</dt-text>
     </dt-stack>
-    <dt-stack direction="row" gap="100" align="baseline" class="d-w100p">
+    <dt-stack direction="row" gap="100" align="baseline">
       <dt-progress-circle size="200" :value="40" aria-labelledby="upload-roadmap-label" class="d-as-center" />
       <dt-text id="upload-roadmap-label" variant="body-md" class="d-fl1">q3-roadmap.pdf</dt-text>
       <dt-text tone="tertiary" variant="code-xs" numeric>40%</dt-text>
     </dt-stack>
-    <dt-stack direction="row" gap="100" align="baseline" class="d-w100p">
+    <dt-stack direction="row" gap="100" align="baseline">
       <dt-progress-circle size="200" indeterminate aria-labelledby="upload-greeting-label" class="d-as-center" />
       <dt-text id="upload-greeting-label" variant="body-md" class="d-fl1">voicemail-greeting.mp3</dt-text>
     </dt-stack>
@@ -195,6 +195,8 @@ When more than one instance renders, give each label a unique `id`, for example 
 
 ### Over an image
 
+Put the circle on a `surface="primary"` disc so it separates from the photo, and place it with `inset-block-start` and `inset-inline-end` so it moves to the top left in right-to-left layouts. The circle's name already identifies the file, so the image has `alt=""`.
+
 <!-- @example {"exclude":{"reason":"Uses a documentation-site image that standalone examples don't ship.","owner":"Dialtone documentation maintainers"}} -->
 
 ```vue demo
@@ -215,7 +217,7 @@ When more than one instance renders, give each label a unique `id`, for example 
 
 ### Indeterminate, then determinate
 
-Start indeterminate until the first progress event arrives, then set `value` on the same circle. At 100%, replace the circle with a check icon at the same size. A polite status region outside the circle announces the result, because the circle won't.
+Start indeterminate until the first progress event arrives, then set `value` on the same circle. At 100%, replace the circle with a check icon at the same size, so the row doesn't shift. A polite status region outside the circle announces the result, because the circle won't.
 
 This example uses this Vue setup:
 
@@ -245,9 +247,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     </dt-stack>
     <div role="status" class="d-vi-visible-sr">{{ uploadDone ? 'Upload complete' : '' }}</div>
   </dt-stack>
-  <dt-stack direction="row">
-    <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart Demo</dt-button>
-  </dt-stack>
+  <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart Demo</dt-button>
 </dt-stack>
 <!-- @code -->
 <dt-stack gap="100">
@@ -281,7 +281,8 @@ const uploadDone = computed(() => uploaded.value === 100);
 - Pair `critical`, `warning` and `positive` with text or an icon ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)).
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
 const demoProgress = ref(25);
 const demoIndeterminate = ref(false);
 const atMin = computed(() => demoProgress.value <= 0);
@@ -292,7 +293,7 @@ const uploaded = ref(null);
 const uploadDone = computed(() => uploaded.value === 100);
 let uploadTimer;
 function tickUpload () {
-  uploaded.value = Math.min(100, (uploaded.value ?? 0) + 10);
+  uploaded.value = (uploaded.value ?? 0) + 10;
   if (uploaded.value < 100) uploadTimer = setTimeout(tickUpload, 400);
 }
 function startUpload () {
