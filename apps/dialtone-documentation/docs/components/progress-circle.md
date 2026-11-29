@@ -275,7 +275,7 @@ const uploadDone = computed(() => uploaded.value === 100);
 - While `indeterminate`, `aria-valuenow` is left out.
 - The circle has `tabindex="-1"`, so it isn't in the tab order but can receive focus from script.
 - It isn't a live region. Announce the outcome in a polite `role="status"` region, and use `aria-busy` on a loading region, as on [DtProgressBar](/components/progress-bar.html#accessibility).
-- With reduced motion, the indeterminate arc stops spinning. It stays centered on 12 o'clock and pulses.
+- With reduced motion, the fill stops animating between values, and the indeterminate arc stops spinning. It stays centered on 12 o'clock and pulses.
 - In forced colors mode, the track uses `GrayText` and the fill uses `Highlight`.
 - An indeterminate circle moves on its own for as long as it's shown. Beside content people are using, keep it under about 5 seconds ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
 - Pair `critical`, `warning` and `positive` with text or an icon ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)).
