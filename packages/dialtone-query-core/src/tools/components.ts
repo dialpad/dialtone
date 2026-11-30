@@ -318,10 +318,13 @@ function deprecatedWarning(reason?: string): string {
 
 /** Deprecation note from the `@deprecated` tag, or from the description prefix that older slot data carries. */
 function deprecationSuffix(item: { description?: string; tags?: Record<string, unknown> }): string {
-  const tagged = Array.isArray(item.tags?.deprecated) ? item.tags.deprecated as Array<{ description?: string }> : [];
+  const tagged = Array.isArray(item.tags?.deprecated) ? item.tags.deprecated as Array<{ description?: unknown }> : [];
   const legacy = /^@deprecated\b\s*(.*)/s.exec(item.description ?? '');
   if (tagged.length === 0 && !legacy) return '';
-  const text = tagged.map(entry => entry?.description ?? '').find(Boolean) ?? legacy?.[1] ?? '';
+  // vue-docgen gives a bare `@deprecated` tag a boolean description, so only a non-empty string counts.
+  const text = tagged.map(entry => entry?.description)
+    .find((description): description is string => typeof description === 'string' && description.trim().length > 0)
+    ?? legacy?.[1] ?? '';
   const note = text.trim().split('\n')[0].trim();
   return note ? ` (deprecated: ${note})` : ' (deprecated)';
 }

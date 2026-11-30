@@ -303,6 +303,8 @@ describe('deprecated props and slots in the search sample', () => {
       { name: 'iconPosition', type: { name: 'string' }, tags: { deprecated: [{ description: 'Use startIcon slots instead.\nMore detail.', title: 'deprecated' }] } },
       { name: 'label', type: { name: 'string' } },
       { name: 'oldFlag', type: { name: 'boolean' }, tags: { deprecated: [{ description: '', title: 'deprecated' }] } },
+      // vue-docgen emits a bare `@deprecated` tag with a boolean description.
+      { name: 'headerHeight', type: { name: 'string' }, tags: { deprecated: [{ description: true, title: 'deprecated' }] } },
     ],
     slots: [
       { name: 'leading' },
@@ -316,6 +318,7 @@ describe('deprecated props and slots in the search sample', () => {
   test('marks deprecated props visibly instead of dropping them', () => {
     expect(output).toContain('`iconPosition` (string) (deprecated: Use startIcon slots instead.)');
     expect(output).toContain('`oldFlag` (boolean) (deprecated)');
+    expect(output).toContain('`headerHeight` (string) (deprecated)');
     expect(output).toContain('`label` (string)\n');
     expect(output).not.toMatch(/`label` \(string\) \(deprecated/);
   });
