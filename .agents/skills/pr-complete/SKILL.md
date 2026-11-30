@@ -38,7 +38,7 @@ Verify merge state, return safely to `staging`, preserve user work, and handle `
 2. Verify PR is merged.
 3. Confirm worktree cleanliness.
 4. Record ticket mode and skipped actions.
-5. If the PR description carries a `BREAKING CHANGE:` footer to paste into the squash, run `git log -1 --format=%B <squash sha>` and tell the user before the next release run if the footer is missing (`.agents/skills/migration-work/SKILL.md`, Constraints 3).
+5. If the PR description carries a `BREAKING CHANGE:` footer to paste into the squash, run `git fetch origin staging` and then `git log -1 --format=%B <squash sha>`, and tell the user before the next release run if the footer is missing (`.agents/skills/migration-work/SKILL.md`, Constraints 3).
 6. Switch to `staging`.
 7. Pull `origin/staging` with fast-forward only.
 8. Offer local branch deletion as optional cleanup.

@@ -87,7 +87,7 @@ This section is the home for the rules; the pr-prep codemods lens points here.
 
 - If kept compatible: old usage renders the same, with a test where the component has tests.
 - The deprecation warning, if any, fires once and names the replacement.
-- A deprecated class or token shows as deprecated, with its replacement, in an MCP or CLI lookup.
+- A deprecated utility class or token shows as deprecated, with its replacement, in an MCP or CLI lookup. A deprecated component class has its replacement in the component docs or migration guide, and a lint rule where consumers should be warned.
 - If breaking, or a deprecation consumers should act on: the guide page lists every visible change and is registered.
 - If the change is breaking, the PR description carries the footer for the merger, and the squash commit was checked for it after the merge.
 - A codemod's fixtures pass and a second run leaves the files unchanged.
