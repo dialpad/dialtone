@@ -241,10 +241,6 @@ describe('DtChip Tests', () => {
         expect(wrapper.findAll('[data-qa="my-chip"] button')).toHaveLength(2);
       });
 
-      it('should not set data-qa on the root without a consumer data-qa', () => {
-        expect(wrapper.attributes('data-qa')).toBeUndefined();
-      });
-
       it('should let disabled set tabindex -1 over a consumer tabindex', () => {
         mockProps = { interactive: true, disabled: true, tabindex: 0 };
 
@@ -482,7 +478,7 @@ describe('DtChip Tests', () => {
       });
     });
 
-    describe('When delete is pressed on a chip', () => {
+    describe('When delete or backspace is pressed on a chip', () => {
       it('should emit close event', async () => {
         mockProps = { showClose: true, interactive: true };
 

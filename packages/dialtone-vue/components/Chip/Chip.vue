@@ -430,8 +430,7 @@ export default {
     labelAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs['grouped-chip'];
-      // A consumer data-qa goes on the root, where it was before attributes moved to the label,
-      // so selectors like [data-qa="x"] button still match. The label keeps dt-chip.
+      // Consumers select [data-qa="x"] button, so their data-qa stays on the root.
       delete attrs['data-qa'];
 
       // A bare span has no role that allows a name, so naming attributes only go on the button
@@ -470,7 +469,7 @@ export default {
     },
 
     onClose () {
-      // Backspace and Delete call this too, so a chip without a remove button cannot be removed from the keyboard.
+      // Keyboard close needs a visible remove button.
       if (this.showClose && !this.disabled) {
         this.$emit('close');
       }
