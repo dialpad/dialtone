@@ -54,7 +54,7 @@ const ends = [
   { label: 'High end', values: [90, 95, 97, 98, 99, 99.5, 100] },
 ];
 const sizes = [
-  { label: 'size 300, default (4px)', value: 300 },
-  { label: 'size 400 (8px)', value: 400 },
+  { label: 'size 200, default (4px)', value: 200 },
+  { label: 'size 300 (8px)', value: 300 },
 ];
 </script>

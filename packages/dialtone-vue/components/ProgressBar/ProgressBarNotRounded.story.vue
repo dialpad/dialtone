@@ -57,7 +57,7 @@
         <dt-progress-bar
           :rounded="false"
           :value="v"
-          size="400"
+          size="300"
           :aria-label="`${v}% complete, not rounded`"
         />
       </dt-stack>

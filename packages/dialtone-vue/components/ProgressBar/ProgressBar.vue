@@ -76,8 +76,8 @@ const props = defineProps({
 
   /**
    * Thickness of the bar
-   * @values 200, 300, 400, 450
-   * @default 300
+   * @values 100, 200, 300, 400
+   * @default 200
    */
   size: {
     type: [String, Number],

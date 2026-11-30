@@ -1,14 +1,14 @@
 /**
- * @values 200, 300, 400, 450
+ * @values 100, 200, 300, 400
  */
 export const PROGRESS_BAR_SIZES = {
+  100: 'd-progress-bar--size-100',
   200: 'd-progress-bar--size-200',
   300: 'd-progress-bar--size-300',
   400: 'd-progress-bar--size-400',
-  450: 'd-progress-bar--size-450',
 } as const;
 
-export const PROGRESS_BAR_SIZE_DEFAULT = 300;
+export const PROGRESS_BAR_SIZE_DEFAULT = 200;
 
 /**
  * @values default, brand, critical, positive, warning, info, ai

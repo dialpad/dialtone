@@ -7,7 +7,7 @@
 <template>
   <dt-stack :style="{ width: '240px' }">
     <dt-progress-bar
-      size="400"
+      size="300"
       :value="66"
       aria-label="Upload progress"
     />

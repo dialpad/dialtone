@@ -32,7 +32,7 @@ export default {
   'brand, thin': {
     props: {
       value: { initialValue: 40 },
-      size: { initialValue: '200' },
+      size: { initialValue: '100' },
       kind: { initialValue: 'brand' },
       ariaLabel: { initialValue: 'Syncing recordings' },
     },
@@ -41,7 +41,7 @@ export default {
   'info at 1% progress': {
     props: {
       value: { initialValue: 1 },
-      size: { initialValue: '400' },
+      size: { initialValue: '300' },
       kind: { initialValue: 'info' },
       ariaLabel: { initialValue: 'Upload progress' },
     },
@@ -50,7 +50,7 @@ export default {
   'critical at 99% progress': {
     props: {
       value: { initialValue: 99 },
-      size: { initialValue: '400' },
+      size: { initialValue: '300' },
       kind: { initialValue: 'critical' },
       ariaLabel: { initialValue: 'Upload progress' },
     },
@@ -59,7 +59,7 @@ export default {
   'positive, complete': {
     props: {
       value: { initialValue: 100 },
-      size: { initialValue: '400' },
+      size: { initialValue: '300' },
       kind: { initialValue: 'positive' },
       ariaLabel: { initialValue: 'Upload progress' },
     },
@@ -68,7 +68,7 @@ export default {
   'warning, thick': {
     props: {
       value: { initialValue: 55 },
-      size: { initialValue: '450' },
+      size: { initialValue: '400' },
       kind: { initialValue: 'warning' },
       ariaLabel: { initialValue: 'Transcribing call' },
     },
@@ -77,7 +77,7 @@ export default {
   ai: {
     props: {
       value: { initialValue: 80 },
-      size: { initialValue: '400' },
+      size: { initialValue: '300' },
       kind: { initialValue: 'ai' },
       ariaLabel: { initialValue: 'Generating summary' },
     },
@@ -87,7 +87,7 @@ export default {
     props: {
       rounded: { initialValue: false },
       value: { initialValue: 40 },
-      size: { initialValue: '400' },
+      size: { initialValue: '300' },
       ariaLabel: { initialValue: 'Importing contacts' },
     },
   },

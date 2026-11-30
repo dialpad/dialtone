@@ -39,10 +39,10 @@ import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 
 const sizes = [
-  { value: 200, px: '2px' },
-  { value: 300, px: '4px, default' },
-  { value: 400, px: '8px' },
-  { value: 450, px: '12px' },
+  { value: 100, px: '2px' },
+  { value: 200, px: '4px, default' },
+  { value: 300, px: '8px' },
+  { value: 400, px: '12px' },
 ];
 const rows = [
   { label: '40%', value: 40 },
