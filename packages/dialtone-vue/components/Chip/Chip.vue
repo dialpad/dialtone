@@ -131,7 +131,7 @@ export default {
     DtIconClose,
   },
 
-  // class and style stay on the root; every other attribute goes to the label, so aria-pressed and tabindex reach the button.
+  // class, style and data-qa stay on the root; every other attribute goes to the label, so aria-pressed and tabindex reach the button.
   inheritAttrs: false,
 
   props: {

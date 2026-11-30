@@ -111,7 +111,7 @@ Chips are static by default. An interactive chip renders as a button. Hovering i
 
 ### Attributes
 
-Chip puts `class` and `style` on its root element and every other attribute on the label, so `aria-pressed`, `tabindex` and `data-*` reach the button. Use `aria-pressed` on an interactive chip that toggles, for example the `strong` selected chip above. Use `label-class` for classes that belong on the label.
+Chip puts `class`, `style` and `data-qa` on its root element and every other attribute on the label, so `aria-pressed`, `tabindex` and other `data-*` attributes reach the button. Use `aria-pressed` on an interactive chip that toggles, for example the `strong` selected chip above. Use `label-class` for classes that belong on the label.
 
 ### Disabled
 

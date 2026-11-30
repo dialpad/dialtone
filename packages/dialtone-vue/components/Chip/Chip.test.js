@@ -216,7 +216,7 @@ describe('DtChip Tests', () => {
     });
 
     describe('When attributes are passed to the chip', () => {
-      it('should put class and style on the root and every other attribute on the label', () => {
+      it('should put class, style and data-qa on the root and every other attribute on the label', () => {
         mockProps = { interactive: true, class: 'my-class', style: 'margin: 1px', 'aria-pressed': 'true', tabindex: 0, 'data-test': 'x' };
 
         updateWrapper();
@@ -479,12 +479,15 @@ describe('DtChip Tests', () => {
     });
 
     describe('When delete or backspace is pressed on a chip', () => {
-      it('should emit close event', async () => {
+      it.each([
+        ['Delete', { code: 'DELETE' }],
+        ['Backspace', { key: 'Backspace' }],
+      ])('should emit close event on %s', async (_, keyEvent) => {
         mockProps = { showClose: true, interactive: true };
 
         updateWrapper();
 
-        await chip.trigger('keydown', { code: 'DELETE' });
+        await chip.trigger('keydown', keyEvent);
 
         expect('close' in wrapper.emitted()).toBeTruthy();
       });
@@ -499,18 +502,6 @@ describe('DtChip Tests', () => {
 
         expect(wrapper.emitted('keydown')).toHaveLength(2);
         expect(wrapper.emitted('close')).toBeUndefined();
-      });
-    });
-
-    describe('When backspace is pressed on a chip', () => {
-      it('should emit close event', async () => {
-        mockProps = { showClose: true, interactive: true };
-
-        updateWrapper();
-
-        await chip.trigger('keydown', { key: 'Backspace' });
-
-        expect('close' in wrapper.emitted()).toBeTruthy();
       });
     });
 

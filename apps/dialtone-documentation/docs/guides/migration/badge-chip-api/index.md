@@ -6,7 +6,7 @@ description: "DtBadge gains kind groups and moves to variant/emphasis/label, and
 ## TLDR
 
 > [!WARNING] Breaking Change
-> `DtBadge` now has a `kind` (`status`, `counter`, `release` or `lifecycle`; default `status`) and uses `variant`, `emphasis`, and `label`. `DtChip` now uses `variant`, `emphasis`, `startIcon`, `startAvatar` and `endIcon`, defaults `showClose` to `false`, and puts attributes other than `class` and `style` on the label.
+> `DtBadge` now has a `kind` (`status`, `counter`, `release` or `lifecycle`; default `status`) and uses `variant`, `emphasis`, and `label`. `DtChip` now uses `variant`, `emphasis`, `startIcon`, `startAvatar` and `endIcon`, defaults `showClose` to `false`, and puts attributes other than `class`, `style` and `data-qa` on the label.
 
 Run both migration tools first:
 
@@ -70,7 +70,8 @@ The migration script leaves dynamic `:variant`/`:type` bindings untouched and wa
 | `iconClass` / `icon-class` | `startIconClass` / `start-icon-class` |
 | `avatarClass` / `avatar-class` | `startAvatarClass` / `start-avatar-class` |
 | omitted `size` | explicit `size="300"` from the codemod |
-| omitted `showClose` | default is now `false`: no remove button, and Backspace and Delete no longer emit `close` (the codemod adds `show-close`) |
+| omitted `showClose` | default is now `false`: no remove button and no keyboard close (the codemod adds `show-close`) |
+| Backspace on a focused interactive chip with `show-close` | now emits `close`, as Delete does, after `keydown`. Remove any `@keydown.backspace` handler that also removes the chip, or call `event.preventDefault()` in it |
 | `show-close` without `interactive` | renders the remove button next to a static label |
 | `aria-pressed`, `tabindex`, `data-*` and other attributes | go on the label element, not the root; `class`, `style` and `data-qa` stay on the root (the label keeps `data-qa="dt-chip"`) |
 | `aria-label` / `aria-labelledby` on a static chip | not applied: put the name in the chip content. On an interactive chip they name the button |
