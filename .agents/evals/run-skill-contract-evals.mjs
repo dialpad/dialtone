@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadMap, matchChangedPaths } from '../../scripts/check-doc-review.mjs';
+import { findDeprecatedNames } from './deprecated-names.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -793,6 +794,32 @@ for (const testCase of completeCases) {
   assert(
     actualJira === testCase.jiraAction,
     `${testCase.id} expected jiraAction=${testCase.jiraAction}, got ${actualJira}`,
+    failures,
+  );
+}
+
+// Files that still show deprecated names and have a fix in review (the style-work skill PR), with
+// today's hit count. A new hit in one of them fails, and an entry for a clean or deleted file fails,
+// so remove an entry when its file is fixed.
+const deprecatedNamePendingFiles = new Map([
+  ['.agents/resources/rules/design-tokens.md', 2],
+  ['.agents/skills/pr-prep/references/reviewer-lens.md', 1],
+  ['.agents/skills/pr-prep/references/specialists/css.md', 1],
+  ['.claude/rules/design-tokens.md', 3],
+  ['.claude/skills/token.md', 13],
+  ['.coderabbit.yaml', 5],
+]);
+const deprecatedNameHits = findDeprecatedNames(repoRoot);
+for (const hit of deprecatedNameHits) {
+  if (deprecatedNamePendingFiles.has(hit.file)) continue;
+  failures.push(`${hit.file}:${hit.line} shows a deprecated name as current: ${hit.why}`);
+}
+for (const [file, allowed] of deprecatedNamePendingFiles) {
+  const count = deprecatedNameHits.filter((hit) => hit.file === file).length;
+  assert(count > 0, `${file} no longer shows deprecated names; remove it from deprecatedNamePendingFiles`, failures);
+  assert(
+    count <= allowed,
+    `${file} shows ${count} deprecated names, more than the ${allowed} already pending; fix the new ones`,
     failures,
   );
 }

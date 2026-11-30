@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+// Finds deprecated Dialtone names shown as current in agent guidance.
+// Agents copy examples, so a skill or rule that shows `--dt-size-400` teaches it.
+// A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
+// Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
+import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Class prefixes whose pixel-suffixed names are deprecated, as in `d-p8`, `d-g8`, `d-hmn64`, `d-mtn8`, `d-t8`,
+// `d-bar8` or `d-btr4`. The families follow the maps in
+// `packages/eslint-plugin-dialtone/lib/generated/migration-guidance.json`.
+// Token-stop names put a hyphen before the stop (`d-p-100`), and percentage names end in `p` (`d-w100p`).
+const PIXEL_CLASS_PREFIXES = [
+  'p', 'pt', 'pr', 'pb', 'pl', 'px', 'py',
+  'm', 'mt', 'mr', 'mb', 'ml', 'mx', 'my',
+  'mn', 'mtn', 'mrn', 'mbn', 'mln', 'mxn', 'myn',
+  'g', 'gg', 'rg', 'cg', 'flg', 'grg', 'gcg',
+  'h', 'w', 'hmn', 'hmx', 'wmn', 'wmx',
+  't', 'r', 'b', 'l', 'x', 'y', 'all',
+  'bar', 'btr', 'bbr', 'blr', 'brr',
+];
+
+// The deprecated families, in one place so other checks can import the same list.
+export const DEPRECATED_NAME_RULES = [
+  { id: 'space-token', pattern: /--dt-space-/g, why: '`--dt-space-*` is deprecated; use `--dt-spacing-*`' },
+  {
+    id: 'numeric-size-token',
+    pattern: /--dt-size-(\d|\*)/g,
+    why: 'numeric `--dt-size-*` is deprecated; use `--dt-layout-*` for heights and sizes, `--dt-spacing-*` for gaps, padding and margins',
+  },
+  {
+    id: 'numeric-size-reference',
+    pattern: /\{size\.\d/g,
+    why: '`{size.<n>}` is the deprecated numeric family; use `{layout.*}` or `{spacing.*}`',
+  },
+  { id: 'space-js', pattern: /\bdtSpace/g, why: '`dtSpace*` is deprecated; use `dtSpacing*`' },
+  {
+    id: 'numeric-size-js',
+    pattern: /\bdtSize(\d|\*|\b)/g,
+    why: 'numeric `dtSize*` is deprecated; `dtSizeBorder*` and `dtSizeRadius*` are current',
+  },
+  {
+    id: 'pixel-class',
+    pattern: new RegExp(`(?<![\\w-])d-(${PIXEL_CLASS_PREFIXES.join('|')})\\d+\\b`, 'g'),
+    why: 'pixel-named classes are deprecated; use token-stop names such as `d-p-100`',
+  },
+  {
+    id: 'stack-flow-class',
+    pattern: /(?<![\w-])d-(stack|flow)\d+\b/g,
+    why: '`d-stack*` and `d-flow*` are deprecated; use DtStack `gap`',
+  },
+];
+
+// Guidance agents read. Each path is searched only if it is tracked.
+export const GUIDANCE_PATHS = [
+  '.agents',
+  '.claude',
+  '.codex',
+  'packages/dialtone-mcp-server/skills',
+  '.coderabbit.yaml',
+  'AGENTS.md',
+  'CLAUDE.md',
+  ':(glob)**/CLAUDE.md',
+  ':(glob)**/AGENTS.md',
+];
+
+// Words that mark a name as one to avoid, checked in the sentence that holds the name.
+const WARNING_WORDS = /\bdeprecat|\blegacy\b|\bmigrat|\bnever use\b|\bdo not use\b|\bdon't use\b/i;
+
+// Files whose job is to describe old names, such as migration inputs, and this check itself.
+const SKIPPED_FILES = [/(^|\/)dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
+
+// git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
+const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';
+
+// The sentence (split at `. ` and `; `) that contains the character at `index`.
+function sentenceAt(text, index) {
+  const before = text.slice(0, index);
+  const start = Math.max(before.lastIndexOf('. '), before.lastIndexOf('; '));
+  const rest = text.slice(index);
+  const ends = [rest.indexOf('. '), rest.indexOf('; ')].filter((i) => i >= 0);
+  const end = ends.length ? index + Math.min(...ends) : text.length;
+  return text.slice(start < 0 ? 0 : start + 2, end);
+}
+
+function grepGuidance(root) {
+  // -z separates file, line number and text with NUL, so colons in a line or path stay intact.
+  const args = ['-C', root, 'grep', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...GUIDANCE_PATHS];
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  } catch (error) {
+    if (error.status === 1) return ''; // git grep exits 1 when nothing matches
+    throw error;
+  }
+}
+
+export function findDeprecatedNames(root) {
+  const hits = [];
+  for (const record of grepGuidance(root).split('\n').filter(Boolean)) {
+    const [file, lineNumber, text] = record.split('\0');
+    if (SKIPPED_FILES.some((pattern) => pattern.test(file))) continue;
+    for (const rule of DEPRECATED_NAME_RULES) {
+      for (const match of text.matchAll(rule.pattern)) {
+        if (WARNING_WORDS.test(sentenceAt(text, match.index))) continue;
+        hits.push({ file, line: Number(lineNumber), rule: rule.id, why: rule.why, text: text.trim() });
+      }
+    }
+  }
+  return hits;
+}
+
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
+  const root = resolve(process.argv[2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
+  const hits = findDeprecatedNames(root);
+  for (const hit of hits) console.log(`${hit.file}:${hit.line} [${hit.rule}] ${hit.why}\n    ${hit.text.slice(0, 160)}`);
+  console.log(hits.length ? `${hits.length} deprecated names shown as current.` : 'No deprecated names shown as current.');
+  process.exitCode = hits.length ? 1 : 0;
+}
