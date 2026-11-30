@@ -34,6 +34,13 @@ on:
       - 'scripts/generate-migration-guidance.mjs'
       - '.agents/resources/rules/css-utilities.md'
       - '.claude/rules/css-utilities.md'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '**/AGENTS.md'
+      - '**/CLAUDE.md'
+      - '.coderabbit.yaml'
+      - 'scripts/check-doc-review.mjs'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
@@ -75,6 +82,13 @@ on:
       - 'scripts/generate-migration-guidance.mjs'
       - '.agents/resources/rules/css-utilities.md'
       - '.claude/rules/css-utilities.md'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '**/AGENTS.md'
+      - '**/CLAUDE.md'
+      - '.coderabbit.yaml'
+      - 'scripts/check-doc-review.mjs'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
@@ -102,6 +116,7 @@ jobs:
       combinator: ${{ steps.filter.outputs.combinator }}
       cli: ${{ steps.filter.outputs.cli }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
+      agent_guidance: ${{ steps.filter.outputs.agent_guidance }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -163,6 +178,18 @@ jobs:
               - 'packages/dialtone-css/lib/build/js/dialtone_migration_helper/**'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'scripts/generate-migration-guidance.mjs'
+              - '.github/workflows/unit_tests.yml'
+            # Agent skills, rules and review config the contract eval reads, and the eval's own imports.
+            agent_guidance:
+              - '.agents/**'
+              - '.claude/**'
+              - '.codex/**'
+              - '**/AGENTS.md'
+              - '**/CLAUDE.md'
+              - '.coderabbit.yaml'
+              - 'packages/dialtone-mcp-server/skills/**'
+              - 'packages/dialtone-mcp-server/client-rules.json'
+              - 'scripts/check-doc-review.mjs'
               - '.github/workflows/unit_tests.yml'
 
   test:
@@ -348,3 +375,24 @@ jobs:
 
       - name: Test Dialtone Stylelint rules
         run: pnpm --dir packages/stylelint-plugin-dialtone test
+
+  test-agent-guidance:
+    needs: changes
+    if: needs.changes.outputs.agent_guidance == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The eval uses only Node built-ins and git, so it needs no dependency install.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Run the skill contract eval and the deprecated-names check
+        run: node .agents/evals/run-skill-contract-evals.mjs
