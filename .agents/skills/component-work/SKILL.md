@@ -23,9 +23,9 @@ Modify Vue components while keeping tests, stories, docs, exports, and downstrea
 API shape, learned from review:
 
 - Paired props that only make sense together are one prop. Slider combined `showTicks` and `tickInterval`, as `inverted` and `fillOrigin` were before it.
-- Keep the old visual as an option instead of replacing it, and keep inherited defaults. The old spinner stayed as an option and kept its inherited colour default.
-- Removing an allowed value is a breaking change: keep it working (deprecated, still passing the validator), or add a `BREAKING CHANGE:` footer.
-- Changing a default is a breaking change too: keep the old default, or add a `BREAKING CHANGE:` footer.
+- Keep inherited defaults. When a change removes an option consumers can pick, keep the old one as an option: the old spinner stayed as an option and kept its inherited color default. An intentional visual refresh with a compatible API is not breaking (see [migration-work](../migration-work/SKILL.md)).
+- Removing an allowed value is a breaking change: keep it working (deprecated, still passing the validator), or add a `BREAKING CHANGE:` footer (see [migration-work](../migration-work/SKILL.md)).
+- Changing a default is a breaking change too: keep the old default, or add a `BREAKING CHANGE:` footer (see [migration-work](../migration-work/SKILL.md)).
 
 ## Required Context
 
@@ -36,6 +36,7 @@ API shape, learned from review:
 - `.agents/resources/validation.md`
 - `.agents/resources/doc-sync.md`
 - `.agents/resources/rules/vue-components.md`
+- [Component page descriptions](../../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions) when creating or editing a docs page's `description`.
 
 ## Constraints
 
@@ -56,7 +57,7 @@ API shape, learned from review:
 2. Run the Before You Build steps for a new component or public API.
 3. Load matched rules from `rule-map.md`.
 4. Update the smallest necessary set of artifacts: source, constants, tests, stories/MDX, VuePress docs, exports, docs JSON, MCP/query docs, and Combinator variants.
-5. For a public page, preserve its canonical export and live `<component-vue-api>` association. Add useful missing alternate names or interaction phrases in frontmatter `keywords`, following `.agents/resources/rules/documentation-site.md`; do not add export aliases, synonym-filled descriptions, or API inventories to skills.
+5. For a public page, preserve its canonical export and live `<component-vue-api>` association. Add useful missing alternate names or interaction phrases in frontmatter `keywords`, following `.agents/resources/rules/documentation-site.md`; do not add export aliases, synonym-filled descriptions, or API inventories to skills. Write the page `description` per the [component page description rule](../../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions).
 6. Run focused tests first, then broader builds when API or downstream data changed.
    For marked documentation examples, follow [source-example maintenance](../../resources/documentation-examples.md), regenerate coverage and recheck affected payload/API evidence.
 7. For a meaningful new keyword, rebuild both adapters, record an alternate-term lookup and arrange adapter publication as `.agents/resources/rules/documentation-site.md` describes.
