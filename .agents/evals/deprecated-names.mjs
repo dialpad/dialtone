@@ -70,12 +70,8 @@ export const GUIDANCE_PATHS = [
 // "Migration" is not one: "Migration: replace X with Y" can recommend a deprecated Y.
 const WARNING_WORDS = /\bdeprecat|\blegacy\b|\bnever use\b|\bdo not use\b|\bdon't use\b/i;
 
-// Files whose job is to describe old names: migration inputs, this check, and the contract eval that lists known hits.
-const SKIPPED_FILES = [
-  /(^|\/)dt-migrate\.md$/,
-  /^\.agents\/evals\/deprecated-names\.mjs$/,
-  /^\.agents\/evals\/run-skill-contract-evals\.mjs$/, // drop with its deprecatedNamePendingHits
-];
+// Files whose job is to describe old names, such as migration inputs, and this check itself.
+const SKIPPED_FILES = [/(^|\/)dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
 const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';

@@ -798,77 +798,8 @@ for (const testCase of completeCases) {
   );
 }
 
-// Known hits with a fix in review (the style-work skill PR), by file, as `<rule id> <trimmed line>`.
-// Any other hit fails, including one that replaces a known hit, and so does a known hit that is gone,
-// so remove entries as their fix lands.
-const deprecatedNamePendingHits = new Map([
-  [
-    '.agents/resources/rules/design-tokens.md',
-    [
-      'space-js - Use established `dtColor*`, `dtSpace*`, `dtFont*`, `dtShadow*`, `dtRadius*`, `dtSize*`, and related naming.',
-      'numeric-size-js - Use established `dtColor*`, `dtSpace*`, `dtFont*`, `dtShadow*`, `dtRadius*`, `dtSize*`, and related naming.',
-    ],
-  ],
-  [
-    '.agents/skills/pr-prep/references/reviewer-lens.md',
-    [
-      'numeric-size-token - `packages/dialtone-css/lib/build/less` and tokens (`--dt-layout-*`, `--dt-size-*`, `--dt-spacing-*`);',
-    ],
-  ],
-  [
-    '.agents/skills/pr-prep/references/specialists/css.md',
-    [
-      'numeric-size-token - Literal sizes or colours where a token exists. Use `--dt-layout-*`, `--dt-size-*`, `--dt-spacing-*` and `calc()`.',
-    ],
-  ],
-  [
-    '.claude/rules/design-tokens.md',
-    [
-      'space-js camelCase with category prefix: `dtColor*`, `dtSpace*`, `dtFontSize*`, `dtFontWeight*`, `dtShadow*`, `dtRadius*`, `dtSize*`.',
-      'numeric-size-js camelCase with category prefix: `dtColor*`, `dtSpace*`, `dtFontSize*`, `dtFontWeight*`, `dtShadow*`, `dtRadius*`, `dtSize*`.',
-      'space-token These produce CSS custom properties: `--dt-color-foreground-primary`, `--dt-space-400`, etc.',
-    ],
-  ],
-  [
-    '.claude/skills/token.md',
-    [
-      'space-js | `dtSpace0` | 0px |',
-      'space-js | `dtSpace100` | 2px |',
-      'space-js | `dtSpace200` | 4px |',
-      'space-js | `dtSpace300` | 6px |',
-      'space-js | `dtSpace400` | 8px |',
-      'space-js | `dtSpace450` | 10px |',
-      'space-js | `dtSpace500` | 12px |',
-      'space-js | `dtSpace550` | 14px |',
-      'space-js | `dtSpace600` | 16px |',
-      'space-js | `dtSpace650` | 20px |',
-      'space-js | `dtSpace700` | 24px |',
-      'space-js | `dtSpace750` | 32px |',
-      'space-js | `dtSpace800` | 48px |',
-    ],
-  ],
-  [
-    '.coderabbit.yaml',
-    [
-      'space-token --dt-color-*, --dt-space-*, --dt-size-*, --dt-z-index-*, --dt-radius-* tokens.',
-      'numeric-size-token --dt-color-*, --dt-space-*, --dt-size-*, --dt-z-index-*, --dt-radius-* tokens.',
-      'pixel-class - Utility naming: d-<property-shorthand><value> (e.g., d-p8, d-d-flex).',
-      'space-js - Token naming: camelCase with category prefix (dtColor*, dtSpace*,',
-      'numeric-size-js dtFontSize*, dtFontWeight*, dtShadow*, dtRadius*, dtSize*).',
-    ],
-  ],
-]);
-const unmatchedPendingHits = new Map([...deprecatedNamePendingHits].map(([file, known]) => [file, [...known]]));
 for (const hit of findDeprecatedNames(repoRoot)) {
-  const known = unmatchedPendingHits.get(hit.file) ?? [];
-  const at = known.indexOf(`${hit.rule} ${hit.text}`);
-  if (at >= 0) known.splice(at, 1);
-  else failures.push(`${hit.file}:${hit.line} shows a deprecated name as current: ${hit.why}`);
-}
-for (const [file, known] of unmatchedPendingHits) {
-  for (const signature of known) {
-    failures.push(`${file} no longer shows "${signature}"; remove it from deprecatedNamePendingHits`);
-  }
+  failures.push(`${hit.file}:${hit.line} shows a deprecated name as current: ${hit.why}`);
 }
 
 if (failures.length > 0) {
