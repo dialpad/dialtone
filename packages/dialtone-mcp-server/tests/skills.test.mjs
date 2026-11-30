@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -110,8 +110,8 @@ test('the package ships every skill file', () => {
 // the last test checks the built server hands the subcommand to it.
 const installSource = pathToFileURL(join(packageRoot, 'src/install-skill.ts')).href;
 const shipped = read(join(packageRoot, 'skills/use-dialtone/SKILL.md'));
-const runInstall = (cwd, ...args) => spawnSync(process.execPath, ['--input-type=module', '-e',
-  `import { installSkill } from ${JSON.stringify(installSource)}; process.exitCode = installSkill(process.argv.slice(1), '1.2.3');`,
+const runInstall = (cwd, args = [], version = '1.2.3') => spawnSync(process.execPath, ['--input-type=module', '-e',
+  `import { installSkill } from ${JSON.stringify(installSource)}; process.exitCode = installSkill(process.argv.slice(1), ${JSON.stringify(version)});`,
   '--', ...args], { cwd, encoding: 'utf8' });
 const tempApp = (t) => {
   const app = mkdtempSync(join(tmpdir(), 'dialtone-install-skill-'));
@@ -143,7 +143,7 @@ test('install-skill leaves a copy it did not make alone unless --force is given'
   assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: .*--force/);
   assert.match(result.stdout, /Wrote \.agents\/skills\/use-dialtone/);
   assert.equal(read(edited), `${shipped}\nApp note.\n`);
-  const forced = runInstall(app, '--force');
+  const forced = runInstall(app, ['--force']);
   assert.equal(forced.status, 0, forced.stderr);
   assert.match(forced.stdout, /Wrote \.claude\/skills\/use-dialtone .*--force/);
   assert.ok(!read(edited).includes('App note.'));
@@ -184,6 +184,63 @@ test('install-skill replaces an unstamped copy that matches the shipped files', 
   const result = runInstall(app);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Wrote \.agents\/skills\/use-dialtone .*matches the shipped files/);
+});
+
+test('install-skill works in a Claude Code worktree under .claude/worktrees', (t) => {
+  const worktree = join(tempApp(t), '.claude/worktrees/app');
+  mkdirSync(worktree, { recursive: true });
+  writeFileSync(join(worktree, '.git'), 'gitdir: ../../../.git/worktrees/app\n');
+  const result = runInstall(worktree);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(existsSync(join(worktree, '.claude/skills/use-dialtone/SKILL.md')));
+});
+
+test('install-skill writes through a skills folder linked inside the project, once', (t) => {
+  const app = tempApp(t);
+  mkdirSync(join(app, '.agents/skills'), { recursive: true });
+  mkdirSync(join(app, '.claude'));
+  symlinkSync('../.agents/skills', join(app, '.claude/skills'), 'dir');
+  const result = runInstall(app);
+  assert.equal(result.status, 0, result.stdout);
+  assert.ok(existsSync(join(app, '.agents/skills/use-dialtone/SKILL.md')));
+  assert.deepEqual(readdirSync(join(app, '.agents/skills')), ['use-dialtone']);
+});
+
+test('install-skill follows a skills link whose target does not exist yet', (t) => {
+  const app = tempApp(t);
+  mkdirSync(join(app, '.claude'));
+  // Git does not keep empty folders, so a committed link can point at a skills folder not created yet.
+  symlinkSync('../.agents/skills', join(app, '.claude/skills'), 'dir');
+  const result = runInstall(app);
+  assert.equal(result.status, 0, result.stdout);
+  assert.deepEqual(readdirSync(join(app, '.agents/skills')), ['use-dialtone']);
+});
+
+test('install-skill keeps a link from one copy to the other', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app).status, 0);
+  rmSync(join(app, '.agents/skills/use-dialtone'), { recursive: true });
+  symlinkSync('../../.claude/skills/use-dialtone', join(app, '.agents/skills/use-dialtone'), 'dir');
+  const result = runInstall(app);
+  assert.equal(result.status, 0, result.stdout);
+  assert.ok(lstatSync(join(app, '.agents/skills/use-dialtone')).isSymbolicLink());
+});
+
+test('install-skill does not let an older version replace a newer copy', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app, [], '2.0.0').status, 0);
+  const result = runInstall(app, [], '1.9.0');
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: .*2\.0\.0.*1\.9\.0/);
+  assert.match(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), /dialtone-mcp-server 2\.0\.0 by install-skill/);
+});
+
+test('install-skill does not count Finder or Explorer files as edits', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app).status, 0);
+  writeFileSync(join(app, '.claude/skills/use-dialtone/.DS_Store'), 'finder');
+  const result = runInstall(app);
+  assert.equal(result.status, 0, result.stdout);
 });
 
 test('the built server runs install-skill instead of starting', (t) => {
