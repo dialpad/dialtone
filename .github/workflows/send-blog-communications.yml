@@ -140,9 +140,9 @@ jobs:
           -e '/^<\/*BlogPost.*$/d' \
           -e '/^<!--.*$/d' \
           -e '/./,$!d' \
-          -e 's_\]\((/[^)]*)\)_](https://dialtone.dialpad.com\1)_g' \
+          -e 's_\]\((/([^/)][^)]*)?)\)_](https://dialtone.dialpad.com\1)_g' \
           -e "s_\]\((#[^)]*)\)_](${POST_URL_SED}\1)_g" \
-          -e 's_\]\((https://dialtone\.dialpad\.com/[^)#?]*)\.md(#[^)]*)?\)_](\1.html\2)_g' \
+          -e 's_\]\((https://dialtone\.dialpad\.com/[^)#?]*)\.md(\?[^)#]*)?(#[^)]*)?\)_](\1.html\2\3)_g' \
           $FILE_PATH;
           sed -i -e '10q' $FILE_PATH;
           echo -e "\n... Read the full article: $POST_URL" >> $FILE_PATH;
