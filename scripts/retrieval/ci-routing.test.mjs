@@ -142,6 +142,28 @@ test('release qualification precedes publication and gates overall release succe
   assert.match(runs(workflow.jobs['qualify-lookup-candidate']), /qualify-release-examples\.mjs\s+--mode candidate/);
 });
 
+test('candidate qualification runs for lookup and release PRs and staging pushes, and skips other PRs', () => {
+  assert.equal(workflow.jobs.changes.outputs.lookup_release, '${{ steps.filter.outputs.lookup_release }}');
+  assert.equal(workflow.jobs['qualify-lookup-candidate'].if,
+    'needs.changes.outputs.lookup_release == \'true\' || (github.event_name == \'push\' && needs.changes.outputs.cli == \'true\')');
+  assertRouted('lookup qualification', ['packages/dialtone-query-core/src/data.ts', 'packages/dialtone-cli/src/context.ts',
+    'packages/dialtone-mcp-server/client-rules.json', 'packages/dialtone-docs/src/generators/build-public-docs.mjs',
+    'packages/dialtone-docs/src/utils/strip-markdown.mjs', 'packages/combinator/vite.config.js',
+    'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js', 'apps/dialtone-documentation/docs/.vuepress/site-reference.js',
+    'apps/dialtone-documentation/scripts/lib/frontmatter.mjs', 'apps/dialtone-documentation/scripts/lib/source-page.mjs',
+    'scripts/lib/component-name.mjs', 'scripts/lib/preset-example-id.mjs', 'scripts/lib/vue-component-identity.mjs',
+    'scripts/lib/vue-slot-bindings.mjs', 'scripts/build-dialtone-vue-docs.mjs', 'common/utils/server.mjs',
+    'packages/combinator/src/lib/code_copy.js', 'packages/combinator/src/lib/variant_state.js',
+    'packages/combinator/scripts/generate-preset-examples.mjs', 'packages/combinator/scripts/classify-preset-example.mjs',
+    'scripts/retrieval/probe-packed-examples.mjs', 'lookup-release.config.cjs', '.github/workflows/publish-web.yml',
+    '.github/workflows/release.yml', '.github/workflows/unit_tests.yml', 'entry/vue3.js', 'gulpfile.cjs', 'package.json',
+    'pnpm-lock.yaml', 'nx.json'], [workflow.on.pull_request.paths, filters.lookup_release]);
+  for (const path of ['packages/dialtone-vue/components/button/button.vue', 'packages/dialtone-css/lib/build/less/utilities/padding.less',
+    'packages/combinator/src/variants/variants_button.js',
+    'packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md', 'apps/dialtone-documentation/docs/components/tooltip.md'])
+    assert.ok(!filters.lookup_release.some(pattern => minimatch(path, pattern)), `${path} PRs should not run candidate qualification`);
+});
+
 test('pnpm publication attaches the release branch without moving the qualified source', async () => {
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

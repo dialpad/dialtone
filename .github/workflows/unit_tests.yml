@@ -115,6 +115,7 @@ jobs:
       figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
       combinator: ${{ steps.filter.outputs.combinator }}
       cli: ${{ steps.filter.outputs.cli }}
+      lookup_release: ${{ steps.filter.outputs.lookup_release }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
       agent_guidance: ${{ steps.filter.outputs.agent_guidance }}
     steps:
@@ -172,6 +173,36 @@ jobs:
               - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
               - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
               - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
+            # Lookup adapters, the example, Vue metadata and documentation dataset generators (with the
+            # shared code they import) and the release machinery. PRs that match this run
+            # qualify-lookup-candidate. Combinator variants stay out: component PRs change them.
+            lookup_release:
+              - 'packages/dialtone-query-core/**'
+              - 'packages/dialtone-cli/**'
+              - 'packages/dialtone-mcp-server/**'
+              - 'packages/dialtone-docs/src/generators/**'
+              - 'packages/dialtone-docs/src/utils/**'
+              - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+              - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
+              - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
+              - 'scripts/lib/**'
+              - 'scripts/build-dialtone-vue-docs.mjs'
+              - 'common/utils/server.mjs'
+              - 'packages/combinator/scripts/generate-preset-examples.mjs'
+              - 'packages/combinator/scripts/classify-preset-example.mjs'
+              - 'packages/combinator/vite.config.js'
+              - 'packages/combinator/src/lib/**'
+              - 'scripts/retrieval/**'
+              - 'lookup-release.config.cjs'
+              - '.github/workflows/release.yml'
+              - '.github/workflows/publish-web.yml'
+              - '.github/workflows/unit_tests.yml'
+              - 'entry/**'
+              - 'gulpfile.cjs'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'nx.json'
             lint_plugins:
               - 'packages/eslint-plugin-dialtone/**'
               - 'packages/stylelint-plugin-dialtone/**'
@@ -321,10 +352,11 @@ jobs:
         run: node packages/dialtone-mcp-server/scripts/run-acceptance-scenarios.mjs
 
   # Packs the runtime closure and both adapters from this commit, qualifies every delivered example
-  # against the exact candidate archives and probes the installed CLI/stdio MCP bundles.
+  # against the exact candidate archives and probes the installed CLI/stdio MCP bundles. Runs for lookup
+  # and release changes and on staging pushes; other PRs rely on test-cli and the staging run.
   qualify-lookup-candidate:
     needs: changes
-    if: needs.changes.outputs.cli == 'true'
+    if: needs.changes.outputs.lookup_release == 'true' || (github.event_name == 'push' && needs.changes.outputs.cli == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
