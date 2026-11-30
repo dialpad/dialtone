@@ -33,7 +33,7 @@
             :key="`${index}-${item}`"
             :interactive="true"
             :show-close="true"
-            :remove-button-aria-label="i18n.$t('DIALTONE_COMBOBOX_MULTI_SELECT_REMOVE_ITEM_LABEL', { item })"
+            :remove-button-aria-label="removeItemLabel(item)"
             :label-class="['d-chip__label--focus-always']"
             :class="[
               'd-combobox-multi-select__chip',
@@ -668,6 +668,11 @@ export default {
   },
 
   methods: {
+    // String() so Fluent reads a numeric item as written, not as a formatted number.
+    removeItemLabel (item) {
+      return this.i18n.$t('DIALTONE_COMBOBOX_MULTI_SELECT_REMOVE_ITEM_LABEL', { item: String(item) });
+    },
+
     extractNonListeners,
     comboboxHighlight (highlightIndex) {
       this.$emit('combobox-highlight', highlightIndex);
