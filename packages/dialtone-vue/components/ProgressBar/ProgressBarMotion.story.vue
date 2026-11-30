@@ -4,7 +4,7 @@
     class="d-wmx-800"
   >
     <dt-text>
-      The indeterminate animation (sweep, or a centred pulse under reduced motion) keeps going for as
+      The indeterminate animation (bounce, or a centred pulse under reduced motion) keeps going for as
       long as the bar is shown. For the real reduced-motion media query, use
       Chrome DevTools → Rendering → Emulate CSS prefers-reduced-motion; the right column simulates it.
     </dt-text>

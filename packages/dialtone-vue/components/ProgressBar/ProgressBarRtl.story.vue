@@ -4,8 +4,8 @@
     class="d-wmx-800"
   >
     <dt-text>
-      The fill grows from the inline-start edge (aka right in RTL). The sweep enters and leaves
-      both ends cleanly.
+      The fill grows from the inline-start edge (aka right in RTL). The bounce starts at that
+      edge and turns at both ends.
     </dt-text>
 
     <dt-stack gap="200">
@@ -75,7 +75,7 @@
         importance="outlined"
         @click="restartKey++"
       >
-        Restart sweeps
+        Restart bounces
       </dt-button>
     </dt-stack>
   </dt-stack>

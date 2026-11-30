@@ -24,19 +24,20 @@
   // Thickness, set by the size classes. Read by the track height and by the
   // --has-value fill limits.
   --progress-bar-size: calc(var(--dt-layout-25) / 4);
-  // translate has no logical form, so the sweep flips its sign in RTL
-  --progress-bar-sweep-dir: 1;
+  // translate has no logical form, so the bounce flips its sign in RTL
+  --progress-bar-dir: 1;
   // Read by the track; the fill inherits it
   --progress-bar-radius: var(--dt-size-radius-pill);
-  // No duration token at this scale (--td* stops at 300ms), same as --loader-duration
-  --progress-bar-duration: 2000ms;
+  // One pass from end to end; a round trip takes twice this. No duration token
+  // at this scale (--td* stops at 300ms), same as --loader-duration.
+  --progress-bar-duration: 1000ms;
   // DtLoader's pulse cadence
   --progress-bar-pulse-duration: 2500ms;
 
   display: block;
   inline-size: 100%;
 
-  &:where(:dir(rtl)) { --progress-bar-sweep-dir: -1; }
+  &:where(:dir(rtl)) { --progress-bar-dir: -1; }
 
   //  $$  SIZES
   //  Thickness, not diameter: these don't follow DtProgressCircle's icon scale.
@@ -99,33 +100,34 @@
 
 //  ============================================================================
 //  $   INDETERMINATE
-//  A 40% segment sweeps from the inline-start edge (aka left) to the
-//  inline-end edge (aka right) and loops for as long as the bar is shown.
+//  A 40% segment bounces between the inline-start edge (aka left) and the
+//  inline-end edge (aka right) for as long as the bar is shown.
 //  ----------------------------------------------------------------------------
 .d-progress-bar--indeterminate {
   --progress-bar-value: 40%;
   // 75% of the 40% segment is 30% of the track, which centres it. Shows only
   // when nothing animates translate: under reduced motion.
-  --progress-bar-fill-offset: calc(75% * var(--progress-bar-sweep-dir)) 0;
+  --progress-bar-fill-offset: calc(75% * var(--progress-bar-dir)) 0;
   --progress-bar-fill-transition: none;
   // d-loader-pulse ships in the same bundle (loader.less)
   --progress-bar-indeterminate-pulse: d-loader-pulse var(--progress-bar-pulse-duration) var(--ttf-in-out) infinite;
-  --progress-bar-fill-animation: d-progress-bar-sweep var(--progress-bar-duration) var(--ttf-in-out) infinite;
+  --progress-bar-fill-animation: d-progress-bar-bounce var(--progress-bar-duration) var(--ttf-in-out) infinite alternate;
 }
 
 //  ============================================================================
 //  $   KEYFRAMES
-//  -100% starts the segment fully off the inline-start edge; 250% ends it fully
-//  past the inline-end edge.
+//  0 rests the segment against the inline-start edge; 150% of the 40% segment
+//  is 60% of the track, which rests it against the inline-end edge. The
+//  animation alternates, so it runs back the same way.
 //  ----------------------------------------------------------------------------
-@keyframes d-progress-bar-sweep {
-  from { translate: calc(-100% * var(--progress-bar-sweep-dir)) 0; }
-  to { translate: calc(250% * var(--progress-bar-sweep-dir)) 0; }
+@keyframes d-progress-bar-bounce {
+  from { translate: 0 0; }
+  to { translate: calc(150% * var(--progress-bar-dir)) 0; }
 }
 
 //  ============================================================================
 //  $   REDUCED MOTION
-//  The segment pulses in place, centred on the track, instead of sweeping, so
+//  The segment pulses in place, centred on the track, instead of bouncing, so
 //  it never sits at the inline-start edge where it would read as 40%.
 //  ----------------------------------------------------------------------------
 @media (prefers-reduced-motion: reduce) {
