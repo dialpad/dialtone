@@ -226,6 +226,103 @@ describe('dialtone-migrate-badge-api', () => {
     });
   });
 
+  describe('bulletin badges that show a count', () => {
+    const countWarnings = input => warnings(input).filter(warning => warning.startsWith('BADGE_API_BULLETIN_COUNT'));
+
+    for (const input of [
+      '<dt-badge type="bulletin" text="6" />',
+      '<dt-badge type="bulletin" text="99+" />',
+      '<dt-badge type="bulletin" :text="unreadCount" />',
+      '<dt-badge type="bulletin" :text="\'6\'" />',
+      '<dt-badge type="bulletin">3</dt-badge>',
+      '<dt-badge type="bulletin">{{ unreadCount }}</dt-badge>',
+    ]) {
+      it(`warns that it may be a count and keeps its type: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 1);
+        assert.match(run(input), /type="bulletin"/);
+        assert.doesNotMatch(run(input), /\bkind=/);
+      });
+    }
+
+    it('renames text to label but leaves the type for the author, since the codemod cannot know it is a count', () => {
+      assert.equal(run('<dt-badge type="bulletin" text="6" />'), '<dt-badge type="bulletin" label="6" />');
+    });
+
+    for (const input of [
+      '<dt-badge type="bulletin"><template #default>{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template v-slot:default>6</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><dt-icon-lock /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template v-slot>{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default="{ value }">{{ value }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template v-if="shown">{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><template v-if="a"><i /></template></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template v-if="a > b" #startIcon><i /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><!-- unread --><template #startIcon><i /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template #default><!-- unread -->{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><template v-if="locked"><i /></template><i v-else /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template slot="leftIcon"><dt-icon-lock /></template>3</dt-badge>',
+      '<dt-badge type="bulletin" :text=\'"6"\' />',
+      '<dt-badge type="bulletin">{{ \'6\' }}</dt-badge>',
+      '<dt-badge type="bulletin"><template v-for="i in n" :key="\'row #\' + i">{{ n }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template v-if="n">{{ n }}</template><template v-else>New</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default v-if="word">New</template><template #default v-else>3</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default><template v-if="count">3</template><template v-else>New</template></template></dt-badge>',
+    ]) {
+      it(`reads only the default slot when it looks for a count: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 1);
+        assert.match(run(input), /type="bulletin"/);
+      });
+    }
+
+    for (const input of [
+      '<dt-badge type="bulletin"><template #default>Beta</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><dt-icon-lock /></template>Beta</dt-badge>',
+      '<dt-badge type="bulletin"><template #default v-if="a">New</template><template #default v-else>Beta</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default><template v-if="a">New</template><template v-else>Beta</template></template></dt-badge>',
+    ]) {
+      it(`does not warn for a word in an explicit default slot or beside a named slot: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 0);
+        assert.match(run(input), /kind="release" variant="pre-release"/);
+      });
+    }
+
+    it('tells the author to replace type="bulletin", so the warning stops once they do', () => {
+      const [warning] = countWarnings('<dt-badge type="bulletin" text="6" />');
+
+      assert.match(warning, /replace type="bulletin" with kind="counter" variant="count" emphasis="strong"/);
+      assert.match(warning, /or with kind="release" variant="pre-release"/);
+    });
+
+    it('warns again on a second run', () => {
+      const once = run('<dt-badge type="bulletin" text="6" />');
+
+      assert.equal(run(once), once);
+      assert.equal(countWarnings(once).length, 1);
+    });
+
+    for (const input of [
+      '<dt-badge type="bulletin" text="Beta" />',
+      '<dt-badge type="bulletin">Live</dt-badge>',
+      '<dt-badge kind="count" type="bulletin" text="6" />',
+      '<dt-badge type="info" text="6" />',
+      '<dt-badge type="bulletin" :text="$t(\'beta\')" />',
+      '<dt-badge type="bulletin">{{ $t(\'beta\') }}</dt-badge>',
+      '<dt-badge type="bulletin" :text="t(\'beta\')" />',
+      '<dt-badge type="bulletin" :text="i18n.t(\'beta\')" />',
+      '<dt-badge type="bulletin" :text="\'Beta\'" />',
+      '<dt-badge type="bulletin">{{ t(\'beta\') }}</dt-badge>',
+      '<dt-badge type="bulletin" :text=\'"Beta"\' />',
+      '<dt-badge type="bulletin">{{ \'Beta\' }}</dt-badge>',
+      '<dt-badge type="bulletin">{{ "Beta" }}</dt-badge>',
+      '<dt-badge type="bulletin">{{ "What\'s new" }}</dt-badge>',
+      '<dt-badge type="bulletin">{{ a }} new {{ b }}</dt-badge>',
+    ]) {
+      it(`does not warn for a word label, an explicit count or another type: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 0);
+      });
+    }
+  });
+
   describe('quoted attribute values', () => {
     it('does not treat words inside quoted values as the boolean outlined or subtle props', () => {
       const input = '<dt-badge type="info" text="not outlined here" class="subtle" />';

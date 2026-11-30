@@ -52,6 +52,19 @@ function hasDynamicAttr (attrs, prop) {
   return parseAttrs(attrs).some(token => boundNames(prop).includes(token.name) && token.value !== null);
 }
 
+// A bound literal (:show-close="false") is as fixed as a static value; only an expression can be undefined at runtime.
+function hasBoundExpression (attrs, prop) {
+  return parseAttrs(attrs).some(token => boundNames(prop).includes(token.name) && token.value !== null
+    && !['true', 'false'].includes(unquote(token.value).trim()));
+}
+
+function isInteractive (attrs) {
+  const token = parseAttrs(attrs).find(t => attrNames('interactive').includes(t.name));
+  if (!token) return false;
+  // A bound expression may be true at runtime, so only a literal false counts as not interactive.
+  return token.name === 'interactive' || unquote(token.value ?? '').trim() !== 'false';
+}
+
 function insertAttr (attrs, attr) {
   const leadingSpace = attrs.match(/^\s*/)[0];
   const rest = attrs.slice(leadingSpace.length).trimStart();
@@ -105,8 +118,22 @@ function transformChipOpenTag (tag, warnings, filePath, activeClassInFile) {
     }
   }
 
-  if (hasDynamicAttr(attrs, 'show-close') || hasDynamicAttr(attrs, 'showClose')) {
+  // showClose now defaults to false, so an expression that is ever undefined hides the remove button it used to show.
+  if (hasBoundExpression(attrs, 'show-close') || hasBoundExpression(attrs, 'showClose')) {
     warnings.push(`CHIP_API_DYNAMIC_SHOW_CLOSE file=${filePath}`);
+  }
+
+  // The chip applies aria-label and aria-labelledby only to an interactive chip or one with a role, so these are dropped.
+  const hasName = ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby'].some(prop => hasAttr(attrs, prop));
+  const tokens = parseAttrs(attrs);
+  const hasStaticRole = tokens.some(token => token.name === 'role');
+  if (hasName && !hasStaticRole && !isInteractive(attrs)) {
+    // A bound role or a v-bind object may supply a role or interactive at runtime, so the label may still apply.
+    const hasSpread = tokens.some(token => token.name === 'v-bind' && token.value !== null);
+    const hasBoundRole = tokens.some(token => boundNames('role').includes(token.name));
+    warnings.push(`CHIP_API_ARIA_LABEL_DROPPED file=${filePath} (aria-label and aria-labelledby ${hasSpread || hasBoundRole
+      ? 'may not be applied: they apply only if the chip is interactive or has a role at runtime'
+      : 'are not applied to a chip that is not interactive; put the name in the chip content, or add a role'})`);
   }
 
   // The class has no one-to-one replacement (emphasis="strong" is close but not identical), so it is only reported.

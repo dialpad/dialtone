@@ -182,7 +182,87 @@ function replaceOrInsertEmphasis (attrs, emphasis) {
   return insertAttr(attrs, `emphasis="${emphasis}"`);
 }
 
-function transformBadgeOpenTag (tag, warnings, filePath) {
+const NUMBER_RE = /^\d+\+?$/;
+// A translated string ($t('beta'), t('beta'), i18n.t('beta')) or a quoted word is a word, not a count.
+// A quoted number ('6' or "6") is still a possible count.
+const WORD_EXPRESSION_RE = /^\s*(?:(?:\$|i18n\.)?t\(|(['"])(?!\d+\+?\1)(?:(?!\1).)*\1\s*$)/;
+const SINGLE_EXPRESSION_RE = /^\{\{((?:(?!\}\})[\s\S])*)\}\}$/;
+
+const TEMPLATE_TAG_RE = new RegExp(`<(\\/?)template\\b(${QUOTE_AWARE_ATTRS}?)(\\/?)>`, 'g');
+const INERT_PLACEHOLDER_RE = / DT_MIGRATE_INERT_[a-z0-9]+_\d+ /g;
+
+// Splits content into text outside templates and each top-level template. Templates nest (a named slot can hold
+// a v-if template), so each top-level template is matched to its own close tag.
+function splitTopLevelTemplates (content) {
+  const templates = [];
+  let outside = '';
+  let depth = 0;
+  let cursor = 0;
+  let open = null;
+  for (const tag of content.matchAll(TEMPLATE_TAG_RE)) {
+    const [whole, closing, attrs, selfClosing] = tag;
+    if (selfClosing || (closing && depth === 0)) continue;
+    if (!closing && depth++ === 0) {
+      outside += content.slice(cursor, tag.index);
+      open = { attrs, innerStart: tag.index + whole.length };
+    } else if (closing && --depth === 0) {
+      templates.push({ attrs: open.attrs, inner: content.slice(open.innerStart, tag.index) });
+      cursor = tag.index + whole.length;
+    }
+  }
+  return { outside: depth === 0 ? outside + content.slice(cursor) : outside, templates };
+}
+
+// Which slot a template fills, read from its attribute names so a "#" inside a quoted value doesn't count.
+function templateSlot (attrs) {
+  for (const { name, value } of parseAttrs(attrs)) {
+    if (['#default', 'v-slot', 'v-slot:default'].includes(name)) return 'default';
+    if (name.startsWith('#') || name.startsWith('v-slot:') || boundNames('slot').includes(name)) return 'named';
+    if (name === 'slot') return /^["']?default["']?$/.test(value ?? '') ? 'default' : 'named';
+  }
+  return 'plain';
+}
+
+const cleanSlotText = text => text.replace(TEMPLATE_TAG_RE, '').replace(INERT_PLACEHOLDER_RE, '').trim();
+
+// Every text the default slot can render: the slot as a whole, and each branch on its own. Templates that are not
+// named slots (#default, v-if, v-else, v-for, or a default slot that is itself conditional) are walked recursively,
+// so a count in any one branch is found.
+function defaultSlotTexts (content) {
+  const { outside, templates } = splitTopLevelTemplates(content);
+  const shown = templates.filter(template => templateSlot(template.attrs) !== 'named');
+  const branches = shown.flatMap(template => defaultSlotTexts(template.inner));
+  return [cleanSlotText(outside + shown.map(template => template.inner).join('')), cleanSlotText(outside), ...branches];
+}
+
+function isWordExpression (expression) {
+  return WORD_EXPRESSION_RE.test(expression);
+}
+
+function boundLabelMayBeCount (attrs) {
+  const value = (findAttr(attrs, ':label') ?? findAttr(attrs, 'v-bind:label'))?.value;
+  if (!value) return false;
+  const expression = /^(["']).*\1$/s.test(value) ? value.slice(1, -1) : value;
+  return !isWordExpression(expression);
+}
+
+function isCountText (text) {
+  const expression = text.match(SINGLE_EXPRESSION_RE);
+  return NUMBER_RE.test(text) || (Boolean(expression) && !isWordExpression(expression[1]));
+}
+
+function slotMayBeCount (content) {
+  return defaultSlotTexts(content).some(isCountText);
+}
+
+// A number, or a value only known at runtime, may be an unread or other count.
+function mayBeCount (attrs, content) {
+  return NUMBER_RE.test(getStaticAttrValue(attrs, 'label') ?? '') || boundLabelMayBeCount(attrs)
+    || slotMayBeCount(content);
+}
+
+// content is the badge's default slot text, or '' for a self-closing badge.
+function transformBadgeOpenTag (tag, warnings, filePath, content = '') {
   const match = tag.match(BADGE_OPEN_TAG_RE);
   if (!match) return tag;
 
@@ -257,6 +337,12 @@ function transformBadgeOpenTag (tag, warnings, filePath) {
     }
   } else if (typeValue && !STATIC_TYPE_MAP[typeValue]) {
     warnings.push(`BADGE_API_UNKNOWN_TYPE file=${filePath} type=${typeValue}`);
+  } else if (typeValue === 'bulletin' && mayBeCount(attrs, content)) {
+    // Bulletin was also the purple unread count. Without kind="count", a number or bound label may be a count
+    // (counter) or a word like "Beta" (pre-release). Only the author can tell, so the badge is left as it is.
+    warnings.push(`BADGE_API_BULLETIN_COUNT file=${filePath} (type="bulletin" left unchanged; replace type="bulletin"`
+      + ' with kind="counter" variant="count" emphasis="strong" for a count,'
+      + ' or with kind="release" variant="pre-release" for a word)');
   } else {
     target = STATIC_TYPE_MAP[typeValue || 'default'];
   }
@@ -376,8 +462,12 @@ function transformBadgeSlots (block, warnings, filePath) {
 }
 
 function transformBadgeBlock (block, warnings, filePath) {
-  return transformBadgeSlots(block, warnings, filePath).replace(BADGE_ANY_OPEN_TAG_RE, tag => {
-    return transformBadgeOpenTag(tag, warnings, filePath);
+  // The open-tag pattern has three capture groups, then replace() passes the offset and the whole string.
+  const renamed = transformBadgeSlots(block, warnings, filePath);
+  return renamed.replace(BADGE_ANY_OPEN_TAG_RE, (tag, _name, _attrs, _closer, offset, source) => {
+    const after = tag.endsWith('/>') ? '' : source.slice(offset + tag.length);
+    const close = after.search(/<\/(?:dt-badge|DtBadge)\s*>/);
+    return transformBadgeOpenTag(tag, warnings, filePath, close === -1 ? '' : after.slice(0, close));
   });
 }
 
