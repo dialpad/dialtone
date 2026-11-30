@@ -226,6 +226,37 @@ describe('dialtone-migrate-badge-api', () => {
     });
   });
 
+  describe('bulletin badges that show a count', () => {
+    const countWarnings = input => warnings(input).filter(warning => warning.startsWith('BADGE_API_BULLETIN_COUNT'));
+
+    for (const input of [
+      '<dt-badge type="bulletin" text="6" />',
+      '<dt-badge type="bulletin" text="99+" />',
+      '<dt-badge type="bulletin" :text="unreadCount" />',
+      '<dt-badge type="bulletin">3</dt-badge>',
+      '<dt-badge type="bulletin">{{ unreadCount }}</dt-badge>',
+    ]) {
+      it(`warns that a count becomes pre-release: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 1);
+      });
+    }
+
+    it('still maps it to pre-release, since the codemod cannot know it is a count', () => {
+      assert.equal(run('<dt-badge type="bulletin" text="6" />'), '<dt-badge kind="release" variant="pre-release" label="6" />');
+    });
+
+    for (const input of [
+      '<dt-badge type="bulletin" text="Beta" />',
+      '<dt-badge type="bulletin">Live</dt-badge>',
+      '<dt-badge kind="count" type="bulletin" text="6" />',
+      '<dt-badge type="info" text="6" />',
+    ]) {
+      it(`does not warn for a word label, an explicit count or another type: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 0);
+      });
+    }
+  });
+
   describe('quoted attribute values', () => {
     it('does not treat words inside quoted values as the boolean outlined or subtle props', () => {
       const input = '<dt-badge type="info" text="not outlined here" class="subtle" />';

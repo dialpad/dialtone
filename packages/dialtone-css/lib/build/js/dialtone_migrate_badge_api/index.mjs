@@ -182,7 +182,16 @@ function replaceOrInsertEmphasis (attrs, emphasis) {
   return insertAttr(attrs, `emphasis="${emphasis}"`);
 }
 
-function transformBadgeOpenTag (tag, warnings, filePath) {
+// A number, or a value only known at runtime, may be an unread or other count.
+function mayBeCount (attrs, content) {
+  if (/^\d+\+?$/.test(getStaticAttrValue(attrs, 'label') ?? '')) return true;
+  if (hasDynamicAttr(attrs, 'label')) return true;
+  const slot = content.trim();
+  return /^\d+\+?$/.test(slot) || /^\{\{[\s\S]*\}\}$/.test(slot);
+}
+
+// content is the badge's default slot text, or '' for a self-closing badge.
+function transformBadgeOpenTag (tag, warnings, filePath, content = '') {
   const match = tag.match(BADGE_OPEN_TAG_RE);
   if (!match) return tag;
 
@@ -259,6 +268,12 @@ function transformBadgeOpenTag (tag, warnings, filePath) {
     warnings.push(`BADGE_API_UNKNOWN_TYPE file=${filePath} type=${typeValue}`);
   } else {
     target = STATIC_TYPE_MAP[typeValue || 'default'];
+    // Bulletin was also the purple unread count. Without kind="count" it maps to pre-release, which is right for
+    // a word like "Beta" but wrong for a count, and only the author can tell which it is.
+    if (typeValue === 'bulletin' && mayBeCount(attrs, content)) {
+      warnings.push(`BADGE_API_BULLETIN_COUNT file=${filePath} (type="bulletin" became kind="release"`
+        + ' variant="pre-release"; if it shows a count, use kind="counter" variant="count" emphasis="strong")');
+    }
   }
 
   if (target) {
@@ -376,8 +391,13 @@ function transformBadgeSlots (block, warnings, filePath) {
 }
 
 function transformBadgeBlock (block, warnings, filePath) {
-  return transformBadgeSlots(block, warnings, filePath).replace(BADGE_ANY_OPEN_TAG_RE, tag => {
-    return transformBadgeOpenTag(tag, warnings, filePath);
+  return transformBadgeSlots(block, warnings, filePath).replace(BADGE_ANY_OPEN_TAG_RE, (tag, ...rest) => {
+    // replace() passes the capture groups, then the offset, then the whole string.
+    const offsetIndex = rest.findIndex(arg => typeof arg === 'number');
+    const [offset, source] = [rest[offsetIndex], rest[offsetIndex + 1]];
+    const after = tag.endsWith('/>') ? '' : source.slice(offset + tag.length);
+    const close = after.search(/<\/(?:dt-badge|DtBadge)\s*>/);
+    return transformBadgeOpenTag(tag, warnings, filePath, close === -1 ? '' : after.slice(0, close));
   });
 }
 

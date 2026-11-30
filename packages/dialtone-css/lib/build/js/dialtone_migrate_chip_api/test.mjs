@@ -77,6 +77,47 @@ describe('dialtone-migrate-chip-api', () => {
     assert.ok(warnings(input).some(warning => warning.startsWith('CHIP_API_DYNAMIC_SHOW_CLOSE')));
   });
 
+  it('does not warn for a literal true or false show-close, which cannot fall back to the new default', () => {
+    for (const input of [
+      '<dt-chip :show-close="false">Chip</dt-chip>',
+      '<dt-chip :show-close="true">Chip</dt-chip>',
+      '<dt-chip v-bind:show-close="false">Chip</dt-chip>',
+      '<dt-chip :showClose=\'false\'>Chip</dt-chip>',
+    ]) {
+      assert.ok(!warnings(input).some(warning => warning.startsWith('CHIP_API_DYNAMIC_SHOW_CLOSE')), input);
+    }
+  });
+
+  describe('aria-label on a chip that is not interactive', () => {
+    const ariaWarnings = input => warnings(input).filter(warning => warning.startsWith('CHIP_API_STATIC_ARIA_LABEL'));
+
+    for (const input of [
+      '<dt-chip aria-label="Online">Chip</dt-chip>',
+      '<dt-chip :aria-label="phrase" show-close>Chip</dt-chip>',
+      '<dt-chip ariaLabel="Online" :interactive="false">Chip</dt-chip>',
+    ]) {
+      it(`warns, since the label is not applied: ${input}`, () => {
+        assert.equal(ariaWarnings(input).length, 1);
+      });
+    }
+
+    it('points a chip with a remove button at remove-button-aria-label', () => {
+      assert.ok(ariaWarnings('<dt-chip :aria-label="phrase" show-close>Chip</dt-chip>')[0].includes('remove-button-aria-label'));
+    });
+
+    for (const input of [
+      '<dt-chip interactive aria-label="Filter">Chip</dt-chip>',
+      '<dt-chip :interactive="true" aria-label="Filter">Chip</dt-chip>',
+      '<dt-chip :interactive="isClickable" aria-label="Filter">Chip</dt-chip>',
+      '<dt-chip role="img" aria-label="Online">Chip</dt-chip>',
+      '<dt-chip>Chip</dt-chip>',
+    ]) {
+      it(`does not warn for an interactive chip, a bound interactive, a role or no label: ${input}`, () => {
+        assert.equal(ariaWarnings(input).length, 0);
+      });
+    }
+  });
+
   it('warns when label-class uses the removed d-chip__label--active class', () => {
     const input = '<dt-chip label-class="d-chip__label--active">Chip</dt-chip>';
 
