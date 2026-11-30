@@ -107,7 +107,7 @@ const metadataRules = [
       return {
         deprecated: true,
         category: 'layout',
-        reason: `The d-stack and d-flow utilities are deprecated. They apply margin only to direct children (> * + *), not to the element itself. ${guidance}`,
+        reason: `The d-stack and d-flow utilities are deprecated. They apply margin between adjacent direct children. ${guidance}`,
         alternatives: [],
         docs: 'https://dialtone.dialpad.com/components/stack',
       };
