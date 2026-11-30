@@ -158,6 +158,12 @@ describe('DtComboboxMultiSelect Tests', () => {
         // Fluent wraps the item in bidi isolation marks.
         expect(labels).toEqual(['Remove \u20681\u2069', 'Remove \u20682\u2069']);
       });
+
+      it('should name a numeric item as written, without number formatting', async () => {
+        await wrapper.setProps({ selectedItems: [1234] });
+
+        expect(wrapper.find('[data-qa="dt-chip-close"]').attributes('aria-label')).toBe('Remove \u20681234\u2069');
+      });
     });
   });
 
