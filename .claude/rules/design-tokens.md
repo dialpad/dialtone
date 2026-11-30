@@ -52,7 +52,7 @@ Ensure: all references resolve, no circular references, dark mode references poi
 
 ## Component Tokens
 
-Reference semantic tokens (e.g., `{color.foreground.primary}`), not base palette tokens directly, to ensure theme compatibility.
+Reference semantic tokens (e.g., `{color.foreground.primary}`) to keep theme compatibility. Reference a palette stop only when the value is tied to that stop and no semantic token fits (presence and badge colors do this).
 
 ## Build & Verify
 

@@ -6,7 +6,7 @@ Apply to `packages/dialtone-tokens/**`.
 
 - Base tokens define primitive values.
 - Semantic tokens express purpose.
-- Component tokens should reference semantic tokens rather than base palette values.
+- Component tokens reference semantic tokens. They reference a palette stop only when the value is tied to that stop and no semantic token fits (presence and badge colors do this).
 
 ## Naming And Themes
 
