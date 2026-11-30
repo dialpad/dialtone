@@ -151,6 +151,8 @@ Adds validation for max selection. Make sure to provide the following props:
 
 A screen reader visible only close button is added by default.
 
+Each chip has a remove button named after its item, for example "Remove Jaqueline", so a screen reader user can tell the buttons apart.
+
 ### Keyboard Support
 
 - User can navigate between chips pressing the `LEFT` and `RIGHT` key.
