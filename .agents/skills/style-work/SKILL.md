@@ -79,7 +79,7 @@ Take the commands from `validation.md`, and read its Writes section first. Build
 
 - The search step found nothing close, or the reuse is recorded.
 - If you added a class or token: it is in the build output, `tokens-docs.json` or `dialtone-docs.json`, and the CLI or MCP lookup. When neither lookup is available, the build output and a grep of the docs JSON count, and the result says the lookup did not run. State-prefixed classes (`h:`, `f:`, `fv:`, as in `fv:d-fc-primary`) ship in the CSS without a catalog entry: check them in the built CSS, and use the keyboard for a focus variant.
-- If you added or changed a token: it has a dark value where it differs, and each token the build emits shows up in the Android and iOS outputs. Those formats skip `linear-gradient` tokens and reference-only sets (such as `material.*` in `tokens/base/refs/`); for those, check the emitted tokens that reference them.
+- If you added or changed a token: it has a dark value where it differs, and it shows up in each mobile output whose filters emit it. Both skip `linear-gradient` tokens and reference-only sets (such as `material.*` in `tokens/base/refs/`; check the emitted tokens that reference them), and Android also skips shadow and negative tokens (filters in `build-sd-transforms.js`).
 - If you changed token sources or `constants.cjs`: regenerated docs data is committed.
 
 ## Verification
