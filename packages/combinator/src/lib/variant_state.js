@@ -1,8 +1,9 @@
 import { reactive } from 'vue';
+import clone from 'just-clone';
 import { getComponentInfo } from '@/src/lib/info';
 import { shouldDisable } from '@/src/lib/exclusion_rules';
 import { buildDependencyMap, shouldHideProp } from '@/src/lib/prop_dependencies';
-import { shouldDisableSlotClassProp } from '@/src/lib/utils';
+import { shouldDisableSlotClassProp, enumerateGroups } from '@/src/lib/utils';
 
 const MEMBER_GROUPS = ['slots', 'props', 'attributes', 'events'];
 
@@ -33,6 +34,10 @@ export function mergeVariantData (info, variantData) {
   if (!variantData) return;
   Object.entries(variantData).forEach(([memberGroup, members]) => {
     if (memberGroup === 'exclusions') return;
+    if (memberGroup === 'metadata') {
+      info.metadata = { ...info.metadata, ...members };
+      return;
+    }
     Object.entries(members).forEach(([memberName, member]) => {
       const infoMember = info[memberGroup]?.find(m => m.name === memberName);
       if (infoMember) Object.assign(infoMember, member);
@@ -68,10 +73,43 @@ export function getInitialValues (info) {
   for (const group of MEMBER_GROUPS) {
     for (const member of (info[group] ?? [])) {
       values[group] = values[group] || {};
-      values[group][member.name] = member.initialValue;
+      values[group][member.name] = info.metadata?.previewIdentity ? clone(member.initialValue) : member.initialValue;
     }
   }
   return values;
+}
+
+/** Lazy getters retain the UI's current reactive values after reset/replacement. */
+export function createVariantBindings (getInfo, getOptions) {
+  const infoBindings = {
+    get () {
+      const bindings = [];
+      this.enumerate((_, binding) => bindings.push(binding));
+      return bindings;
+    },
+    enumerate (handler) {
+      const info = getInfo();
+      enumerateGroups(handler, {
+        props: info.props,
+        attributes: info.attributes?.filter(attribute => attribute),
+      });
+    },
+  };
+  const optionBindings = {
+    get () {
+      const bindings = [];
+      this.enumerate((_, binding) => bindings.push(binding));
+      return Object.fromEntries(bindings);
+    },
+    enumerate (handler) {
+      const options = getOptions();
+      enumerateGroups(handler, {
+        props: options.props ? Object.entries(options.props) : null,
+        attributes: options.attributes ? Object.entries(options.attributes) : null,
+      });
+    },
+  };
+  return { infoBindings, optionBindings };
 }
 
 /**
@@ -92,14 +130,9 @@ export function buildVariantState (component, documentation, variants, variantNa
   // `options` is made reactive before the bindings closure captures it, so that
   // `options.props` reads inside `get()` go through Vue's dependency tracking.
   // Without this, onCellEvent mutations would not trigger re-renders in the spec sheet.
-  const options = reactive({
-    ...values,
-    bindings: {
-      get () {
-        return { ...(options.props ?? {}), ...(options.attributes ?? {}) };
-      },
-    },
-  });
+  const bindings = createVariantBindings(() => info, () => options);
+  info.bindings = bindings.infoBindings;
+  const options = reactive({ ...values, bindings: bindings.optionBindings });
 
   return { info, options };
 }

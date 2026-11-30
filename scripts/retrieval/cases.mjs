@@ -23,6 +23,17 @@ export const cases = [
   baseline('keyword-spinner', 'components', 'spinner', [
     order(['DtLoader']),
   ], { limit: 1 }),
+  baseline('keyword-context-spinner', 'components', 'loading spinner', [
+    order(['DtLoader']),
+  ], { limit: 1 }),
+  baseline('keyword-context-combobox-docs', 'documentation', 'typeahead autocomplete search', [], {
+    limit: 1,
+    checksByAdapter: {
+      core: [contains('source-page', '"docId":"components/combobox"')],
+      cli: [contains('source-page', '"docId":"components/combobox"')],
+      mcp: [contains('subject-heading', '### Combobox')],
+    },
+  }),
   baseline('keyword-notification-ambiguity', 'components', 'notification', [
     order(['DtBanner', 'DtNotice', 'DtToast']),
   ]),
@@ -160,13 +171,15 @@ export const cases = [
     'modal-dismissal',
     'documentation',
     'modal outside click',
-    [
-      contains(
-        'intentional-dismissal',
-        'clicking outside the DtModal dialog does not close it',
-      ),
-    ],
-    { limit: 1 },
+    [contains('default-backdrop-dismissal', 'clicking the backdrop closes DtModal')],
+    {
+      limit: 1,
+      checksByAdapter: {
+        core: [contains('disable-backdrop-dismissal', ':close-on-click="false"')],
+        cli: [contains('disable-backdrop-dismissal', ':close-on-click=\\"false\\"')],
+        mcp: [contains('disable-backdrop-dismissal', ':close-on-click="false"')],
+      },
+    },
   ),
   baseline(
     'checkbox-accessibility-literal',

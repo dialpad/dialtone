@@ -34,9 +34,11 @@ Reserved top-level keys:
 
 - `defaults`: metadata applied before every preset.
 - `exclusions`: rules that hide, disable, clear, or disable specific values.
-- `default`: the initial preset and reset target.
+- `default`: the initial preset and reset target unless the bank declares `defaults.metadata.initialPreset`.
 
 Every other top-level key is a named preset shown in the Combinator preset dropdown.
+
+Set `defaults.metadata.initialPreset` to an existing preset name only when the UI should initially show and Reset to that preset. The preference also supplies the edit-comparison baseline; it does not rename the `default` preset or its lookup ID. Component-wall thumbnails still use `default` unless an override exists. Banks without this metadata keep their existing behavior.
 
 ```js
 export default {
@@ -92,6 +94,10 @@ defaults: {
 strings against `packages/combinator/src/lib/tokens.js` and existing variant
 files before adding a new form.
 
+## Optional preview and copy metadata
+
+Follow the [shared preview and copy metadata rules](../../.agents/resources/rules/combinator-variants.md#optional-preview-and-copy-metadata) for `previewIdentity` and `copyNotice`. For owned `metadata.lookupExclude` annotations, follow the [shared materialization and delivery lifecycle](../../.agents/resources/documentation-examples.md#combinator-presets). These fields are bank metadata, separate from component members.
+
 ## Search keywords
 
 Use `searchKeywords` only when likely user search terms are not already covered
@@ -110,11 +116,23 @@ Do not write exclusions for simple parent-off, child-disabled cases. The Combina
 
 ## Control type
 
-Control type is inferred from the prop type and values by
-`packages/combinator/src/lib/control.js`; you do not set it in the variant file.
-To change which values are selectable, edit the component's prop constants and
-JSDoc. See `packages/combinator/.github/documentation/internal/CONTROLS.md` for
-the inference rules.
+Control type is normally inferred from the prop type and values by
+`packages/combinator/src/lib/control.js`. To change selectable values, edit the
+component's prop constants and JSDoc. The narrow slider exception follows.
+
+## Explicit slider opt-in
+
+For a property suited to exploration along a numeric scale, add editor metadata:
+
+```js
+progress: { slider: { min: 0, max: 100, step: 1, suffix: '%' } },
+```
+
+Numeric type or choice count alone never opts in; keep segmented controls for
+small choice sets and selection controls for categorical values. See
+`packages/combinator/.github/documentation/internal/CONTROLS.md#explicit-slider-opt-in`
+for eligibility rules and editor behavior. Explicit scalar numeric enums must
+cover the complete configured grid.
 
 ## Logical naming
 
@@ -146,3 +164,5 @@ when the component becomes viable, and keep the reason short and user-facing.
 - Exclusions prevent known invalid combinations.
 - Names match component docgen output.
 - Token-numbered values stay strings.
+
+For generated lookup presets, follow the [shared materialization and delivery lifecycle](../../.agents/resources/documentation-examples.md#combinator-presets). Registry curation drives retrieval without another publishing list. Regenerate accounting after additions, edits, renames, removals or API/support changes; revalidate affected payloads. Source delivery does not imply consumer or full-portfolio qualification.

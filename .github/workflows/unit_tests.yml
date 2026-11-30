@@ -8,6 +8,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
+      - 'packages/figma-styles-sync/**'
       - 'packages/combinator/**'
       - 'packages/dialtone-query-core/**'
       - 'packages/dialtone-cli/**'
@@ -17,9 +18,16 @@ on:
       - 'packages/dialtone-docs/**'
       - 'packages/eslint-plugin-dialtone/**'
       - 'apps/dialtone-documentation/docs/**/*.md'
+      - 'apps/dialtone-documentation/package.json'
       - 'scripts/retrieval/**'
       - 'scripts/tests/**'
-      - 'scripts/lib/**/*.mjs'
+      - 'scripts/lib/**'
+      - 'lookup-release.config.cjs'
+      - '.github/workflows/publish-web.yml'
+      - '.github/workflows/release.yml'
+      - 'gulpfile.cjs'
+      - 'entry/**'
+      - 'packages/dialtone-emojis/**'
       - 'common/utils/server.mjs'
       - '.github/workflows/unit_tests.yml'
       - 'packages/stylelint-plugin-dialtone/**'
@@ -29,6 +37,7 @@ on:
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+      - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
       - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
       - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
   push:
@@ -40,6 +49,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
+      - 'packages/figma-styles-sync/**'
       - 'packages/combinator/**'
       - 'packages/dialtone-query-core/**'
       - 'packages/dialtone-cli/**'
@@ -49,9 +59,16 @@ on:
       - 'packages/dialtone-docs/**'
       - 'packages/eslint-plugin-dialtone/**'
       - 'apps/dialtone-documentation/docs/**/*.md'
+      - 'apps/dialtone-documentation/package.json'
       - 'scripts/retrieval/**'
       - 'scripts/tests/**'
-      - 'scripts/lib/**/*.mjs'
+      - 'scripts/lib/**'
+      - 'lookup-release.config.cjs'
+      - '.github/workflows/publish-web.yml'
+      - '.github/workflows/release.yml'
+      - 'gulpfile.cjs'
+      - 'entry/**'
+      - 'packages/dialtone-emojis/**'
       - 'common/utils/server.mjs'
       - '.github/workflows/unit_tests.yml'
       - 'packages/stylelint-plugin-dialtone/**'
@@ -61,6 +78,7 @@ on:
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+      - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
       - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
       - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
 
@@ -80,6 +98,7 @@ jobs:
     outputs:
       vue: ${{ steps.filter.outputs.vue }}
       tokens: ${{ steps.filter.outputs.tokens }}
+      figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
       combinator: ${{ steps.filter.outputs.combinator }}
       cli: ${{ steps.filter.outputs.cli }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
@@ -93,10 +112,17 @@ jobs:
               - 'packages/dialtone-vue/**'
             tokens:
               - 'packages/dialtone-tokens/**'
+            # Imports dialtone-tokens' sync-scripts and reads its token data
+            # directly across the package boundary, so either side changing
+            # can break it — not just sync-scripts/**.
+            figma_styles_sync:
+              - 'packages/figma-styles-sync/**'
+              - 'packages/dialtone-tokens/**'
             combinator:
               - 'packages/combinator/**'
             # Lookup adapters, their source datasets/generators, and the shared retrieval fixtures.
             cli:
+              - 'packages/combinator/**'
               - 'nx.json'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -108,9 +134,16 @@ jobs:
               - 'packages/dialtone-docs/**'
               - 'packages/eslint-plugin-dialtone/**'
               - 'apps/dialtone-documentation/docs/**/*.md'
+              - 'apps/dialtone-documentation/package.json'
               - 'scripts/retrieval/**'
               - 'scripts/tests/**'
-              - 'scripts/lib/**/*.mjs'
+              - 'scripts/lib/**'
+              - 'lookup-release.config.cjs'
+              - '.github/workflows/publish-web.yml'
+              - '.github/workflows/release.yml'
+              - 'gulpfile.cjs'
+              - 'entry/**'
+              - 'packages/dialtone-emojis/**'
               - 'common/utils/server.mjs'
               - '.github/workflows/unit_tests.yml'
               - 'scripts/generate-migration-guidance.mjs'
@@ -121,6 +154,7 @@ jobs:
               - 'packages/dialtone-vue/**'
               - 'scripts/build-dialtone-vue-docs.mjs'
               - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
               - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
               - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
             lint_plugins:
@@ -162,6 +196,28 @@ jobs:
 
       - name: Run dialtone-tokens tests
         run: pnpm nx run dialtone-tokens:test
+
+  test-figma-styles-sync:
+    needs: changes
+    if: needs.changes.outputs.figma_styles_sync == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Lint figma-styles-sync
+        run: pnpm nx run figma-styles-sync:lint
+
+      - name: Typecheck figma-styles-sync
+        run: pnpm nx run figma-styles-sync:typecheck
+
+      - name: Run figma-styles-sync tests
+        run: pnpm nx run figma-styles-sync:test
 
   test-combinator:
     needs: changes
@@ -207,8 +263,8 @@ jobs:
           pnpm --dir packages/dialtone-docs test
           pnpm --dir packages/eslint-plugin-dialtone test
 
-      - name: Test source-generated public component identity
-        run: node --test scripts/tests/vue-component-identity.test.mjs
+      - name: Test source-generated component metadata
+        run: node --test scripts/tests/vue-component-identity.test.mjs scripts/tests/vue-slot-bindings.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs
@@ -233,6 +289,41 @@ jobs:
 
       - name: Run existing documentation search scenarios
         run: node packages/dialtone-mcp-server/scripts/run-acceptance-scenarios.mjs
+
+  # Packs the runtime closure and both adapters from this commit, qualifies every delivered example
+  # against the exact candidate archives and probes the installed CLI/stdio MCP bundles.
+  qualify-lookup-candidate:
+    needs: changes
+    if: needs.changes.outputs.cli == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Qualify candidate archives, examples and lookup bundles
+        run: >
+          node scripts/retrieval/qualify-release-examples.mjs
+          --mode candidate
+          --out ${{ runner.temp }}/lookup-candidate
+
+      - name: Upload candidate qualification evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lookup-candidate-qualification
+          path: |
+            ${{ runner.temp }}/lookup-candidate/receipt.json
+            ${{ runner.temp }}/lookup-candidate/manifest*.json
+            ${{ runner.temp }}/lookup-candidate/consumer/example-consumer-report.json
+            ${{ runner.temp }}/lookup-candidate/delivery/packed-example-report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   test-lint-plugins:
     needs: changes

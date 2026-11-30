@@ -1,3 +1,72 @@
+# [9.8.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.7.0...dialtone-css/v9.8.0) (2026-11-24)
+
+
+### Bug Fixes
+
+* **Dropdown, Popover:** DLT-3860 keep the screen-reader close button out of menu keyboard navigation ([#1694](https://github.com/dialpad/dialtone/issues/1694)) ([4bf7e36](https://github.com/dialpad/dialtone/commit/4bf7e36f19e7183ca6fbf4009c3d4ff0eb0f5a48))
+
+
+### Features
+
+* **Text:** DLT-3825 add slide option for truncated text ([#1660](https://github.com/dialpad/dialtone/issues/1660)) ([ca27995](https://github.com/dialpad/dialtone/commit/ca27995b8143588064be4b9b629305c181f02b4b))
+
+# [9.7.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.6.1...dialtone-css/v9.7.0) (2026-11-23)
+
+
+### Features
+
+* **Filter Pill, List Item, Dropdown:** DLT-3842 add disabled, described and grouped options ([#1637](https://github.com/dialpad/dialtone/issues/1637)) ([46e948a](https://github.com/dialpad/dialtone/commit/46e948a707c808b258067e6cce521d5b6026a621))
+
+## [9.6.1](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.6.0...dialtone-css/v9.6.1) (2026-11-17)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3838 emit DtText variant from the typography migration ([#1586](https://github.com/dialpad/dialtone/issues/1586)) ([9b2946b](https://github.com/dialpad/dialtone/commit/9b2946bd0af02dae0af84956951665da3d747f67))
+
+# [9.6.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.5.0...dialtone-css/v9.6.0) (2026-11-17)
+
+
+### Features
+
+* **Stack:** DLT-3826 add alignSelf prop ([#1581](https://github.com/dialpad/dialtone/issues/1581)) ([0fce80f](https://github.com/dialpad/dialtone/commit/0fce80f912d496f1f4ec5f81be81be6acef3acfa))
+* **Toggle:** NO-JIRA default gap ([#1583](https://github.com/dialpad/dialtone/issues/1583)) ([657a951](https://github.com/dialpad/dialtone/commit/657a951291a3b996072ad5083601b239097a8749))
+
+# [9.5.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.4.0...dialtone-css/v9.5.0) (2026-11-13)
+
+
+### Features
+
+* **Filter Pill:** DLT-3736 add controlled selection ([#1577](https://github.com/dialpad/dialtone/issues/1577)) ([73afd3b](https://github.com/dialpad/dialtone/commit/73afd3b6a510d412ee04c0c74171af2f1121e025))
+
+# [9.4.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.3.0...dialtone-css/v9.4.0) (2026-11-10)
+
+
+### Bug Fixes
+
+* **Dialtone Css:** DLT-3718 retain grouped public utility selectors ([#1513](https://github.com/dialpad/dialtone/issues/1513)) ([a1246d5](https://github.com/dialpad/dialtone/commit/a1246d5f4845f5011adbf79ce3743c2149bc6327))
+* **Dialtone Css:** DLT-3723 show slider marks in Safari without overflow-clip-margin ([#1521](https://github.com/dialpad/dialtone/issues/1521)) ([f44f1f5](https://github.com/dialpad/dialtone/commit/f44f1f55235b1a020d8b7466f7140717c574ff60))
+
+
+### Features
+
+* **Migration:** DLT-3516 convert Text kind and size to variant ([#1539](https://github.com/dialpad/dialtone/issues/1539)) ([11b76f9](https://github.com/dialpad/dialtone/commit/11b76f95401735cf96735498543df35b5df260df))
+
+# [9.3.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.2.0...dialtone-css/v9.3.0) (2026-11-03)
+
+
+### Features
+
+* **Loader:** DLT-3619 replace spinner with dot loader ([#1464](https://github.com/dialpad/dialtone/issues/1464)) ([0c46fc6](https://github.com/dialpad/dialtone/commit/0c46fc67f79fd9a881dd4cf98f219edb0ce4ed6e))
+
+# [9.2.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.1.1...dialtone-css/v9.2.0) (2026-10-27)
+
+
+### Features
+
+* **Motion Text, Dialtone Tokens:** DLT-3648 match figma motion spec and add slide-in-gradient mode ([#1457](https://github.com/dialpad/dialtone/issues/1457)) ([0a1371e](https://github.com/dialpad/dialtone/commit/0a1371e5c9b4de584ac046dd5548e9131baa81c4))
+* **Slider:** DLT-1974 add DtSlider component ([#1420](https://github.com/dialpad/dialtone/issues/1420)) ([6f0e7b5](https://github.com/dialpad/dialtone/commit/6f0e7b5bf2949c1bffdcc2cabffece8e51f03590))
+
 ## [9.1.1](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.1.0...dialtone-css/v9.1.1) (2026-10-15)
 
 

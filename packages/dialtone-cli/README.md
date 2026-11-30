@@ -4,9 +4,14 @@ A command-line tool for searching and exploring the [Dialtone Design System](htt
 
 ## Installation
 
+For a project-local installation, run in the application directory:
+
 ```bash
-npm install -g @dialpad/dialtone-cli
+npm install --save-dev --save-exact @dialpad/dialtone-cli
+npm exec --no -- dialtone --help
 ```
+
+Commit the manifest and lockfile. The command blocks below use the shorter `dialtone` form and require a global installation (`npm install -g @dialpad/dialtone-cli`). For a project-local install, replace bare `dialtone` with `npm exec --no -- dialtone` and run it from the application directory. A bare local bin is not guaranteed to be on an assistant's PATH. See [installation and data selection](https://dialtone.dialpad.com/guides/cli/#installation).
 
 ## Commands
 
@@ -35,14 +40,29 @@ dialtone component button --slots              # slots only
 dialtone component button --examples           # usage example
 ```
 
-### `dialtone docs <query>`
+### `dialtone docs [query]`
 
 Search bundled reference documentation, including directive imports, registration and behavior.
 
 ```bash
 dialtone docs "v-dt-tooltip"
 dialtone docs "DtModeDirective registration"
+dialtone docs --id examples/button-default
+dialtone docs --id examples/button-disabled-tooltip --format json
 ```
+
+Use `--id <id>` instead of a query to retrieve a complete documentation record. Minimal and Markdown formats print its content; JSON returns a one-record array with its metadata. Missing IDs, an empty ID, or combining a query with `--id` exit with an error. `--limit` controls search results or context-reference pages, not ordinary exact-ID content.
+
+Use `dialtone docs --id <id> --context` to list related source sections, page guidance, APIs, directives, declared utilities and authored links without copying their content. Follow the returned commands for the context you need. Context accepts `--limit` 1–50 (default 20) and `--offset` (default 0); follow `Continue` for remaining references. Context JSON is a retrieval envelope; ordinary exact/search JSON remains an array. Page links are latest references, not installed-compatibility guarantees.
+
+```sh
+dialtone docs --id examples/toggle-base-styles --context
+dialtone docs --id examples/utility-word-wrap-normal --context --format json
+```
+
+Ready public component-page Vue demos are included automatically when public imports and supported source state resolve and the source API check passes. Default IDs use `examples/docs/<docId>/<section-slug>`; source identity overrides preserve the earlier exact IDs or distinguish demos under the same heading. Removed or renamed IDs return no-match unless an explicit ID is retained.
+
+Vue documentation and curated Combinator preset examples include complete application files and pinned dependencies; static utility examples contain standalone HTML. Other source forms remain outside this automatic rule, so this is not full coverage. Their pinned profile does not establish installed-project compatibility; read each record's build/API and manual-review status and environment. `component --examples` text output lists available example IDs; complete example records stay out of documentation search. See [Retrieve a selected example](https://dialtone.dialpad.com/guides/cli/#retrieve-a-selected-example) for setup and qualification.
 
 ### `dialtone token [query]`
 
@@ -59,7 +79,7 @@ dialtone token --name=--dt-spacing-100 --values # canonical CSS token identifier
 
 ### `dialtone utility <query>`
 
-Search CSS utility classes.
+Search CSS utility classes. General searches filter deprecated utilities; exact legacy names retain their contract and migration metadata in `--format json` output.
 
 ```bash
 dialtone utility "padding 8px"
@@ -97,109 +117,30 @@ DIALTONE_DEBUG=1 dialtone search button
 
 ## Updating
 
-The CLI checks for updates automatically. To update:
+Update a project-local dependency from the application directory:
 
 ```bash
-npm install -g @dialpad/dialtone-cli@latest
+npm install --save-dev --save-exact @dialpad/dialtone-cli@latest
 ```
 
-Run from a project, the CLI uses the Dialtone data installed there (components, tokens, utilities, icons). Anything it can't find comes from data bundled with the CLI at build time, and documentation search always uses bundled content. Updating the CLI refreshes that bundled data. See [Data sources](https://dialtone.dialpad.com/guides/cli/#data-sources) for how the CLI finds a project's data.
+Review and commit the manifest/lockfile change. For global installations, use `npm install -g @dialpad/dialtone-cli@latest`. If your CLI notice prints a global command, choose the update command matching your installation. Restart a long-lived client after changing its PATH or environment.
 
-## Claude Code Integration
+The CLI selects data from its invocation directory; updating the CLI refreshes bundled documentation and fallback data, not the application's Dialtone dependencies. Check the reported sources and versions. See [data sources](https://dialtone.dialpad.com/guides/cli/#data-sources).
 
-The CLI can be used by Claude Code skills, hooks, and agents in any Dialpad repo. This is the recommended way to give Claude access to Dialtone when the MCP server isn't configured.
+## Assistant integration
 
-### Rules
+A coding assistant can invoke the CLI through its shell tool when the command is available and permitted. For project-local installs, use the runner described above from the application directory.
 
-Add a rule to your project's `.claude/rules/` that teaches Claude about the CLI:
-
-```markdown
----
-description: "Dialtone design system lookups"
----
-
-# Dialtone Design System
-
-When working with Dialtone components, tokens, or utility classes, use the `dialtone` CLI for lookups:
-
-- Component API: `dialtone component <name> --props`
-- Single prop: `dialtone component <name> --prop <prop>`
-- Token lookup: `dialtone token "<query>"`
-- Utility classes: `dialtone utility "<query>"`
-- Structured data: add `--format json` to any command
-
-Prefer the CLI over reading source files for design system information. It searches
-the generated API and leaves deprecated items out of general discovery. Exact
-legacy component, utility or token names retain their contract. Use `--format json`
-to inspect utility migration metadata. Token lookups print migration notes to stderr
-in all formats; add `--values --format json` for structured metadata.
-```
-
-### Skills
-
-Wrap CLI commands in a skill for common workflows:
-
-```markdown
----
-description: "Look up a Dialtone component. Use when referencing component props, events, or slots."
----
-
-# Dialtone Lookup
-
-1. Run `dialtone component <name> --format json` to get full component data
-2. If you need specific prop values, run `dialtone component <name> --prop <prop>`
-3. For LLM-optimized context, run `dialtone prompt <name>`
-```
-
-### Hooks
-
-Use a `UserPromptSubmit` hook to auto-inject Dialtone context when a user mentions a component:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": "(?:Dt[A-Z]\\w+|dialtone\\s+component)",
-        "command": "dialtone prompt \"$MATCH\" --format json 2>/dev/null || true"
-      }
-    ]
-  }
-}
-```
-
-### Agents
-
-An agent can call the CLI via Bash to research design system questions:
-
-```markdown
----
-description: "Research Dialtone design system components, tokens, and utilities."
----
-
-Use the `dialtone` CLI to look up design system information:
-
-- `dialtone search "<query>"` — broad search across all domains
-- `dialtone search "<term1>|<term2>"` — OR search across multiple terms
-- `dialtone component <name> --format json` — full component data
-- `dialtone token "<query>" --format json` — token data
-- `dialtone utility "<query>" --format json` — utility class data
-
-Always use `--format json` when processing results programmatically.
-```
+Merge the [shared lookup instruction](https://dialtone.dialpad.com/guides/getting-started/#ai-assisted-development) into a project file your client loads. It covers Codex and Claude Code loading routes, CLI-only access, selected-version checks and unavailable-tool behavior. Preserve existing project guidance and permission settings. A dependency README does not load itself into the assistant's context; confirm an actual CLI call and returned source/version in the consuming session.
 
 ### CLI vs MCP Server
 
-Install both. They're complementary — the CLI for fast lookups, the MCP server for deep exploration.
-
-**CLI** — token-efficient plain text. Best for direct lookups: "what props does this component have?", "what tokens match this query?" Returns compact output that costs minimal context window tokens.
-
-**MCP server** — structured data + resources protocol. Best when the LLM needs to pull full datasets, cross-reference components with tokens, or reason through complex design system questions. The resources (`dialtone://components`, `dialtone://tokens`) give access to the complete data.
+Use the CLI for explicit terminal queries and scripts. Use the MCP server when a compatible client should call Dialtone tools. Both use the same search engine; neither interface guarantees lower token use, better reasoning or installed compatibility.
 
 | Use case | Recommended |
 |----------|-------------|
 | Quick lookups (props, tokens, classes) | CLI |
-| Deep reasoning across the design system | MCP server |
+| Client-managed tool calls | MCP server |
 | Shell scripts and automation | CLI |
 | Piping context into AI tools | CLI (`dialtone prompt`) |
-| Non-Claude MCP clients (Cursor, Windsurf) | MCP server |
+| Other MCP clients | Check the client's stdio support and configuration |

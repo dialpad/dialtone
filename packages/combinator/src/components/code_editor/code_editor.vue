@@ -29,7 +29,8 @@
             <dtc-code-editor-slot
               v-if="value && !disabledMembers.has(slot)"
               :name="slot"
-              :bindings="slotBindingsMap[slot]"
+              :bindings="slotInfoMap[slot]?.bindings"
+              :scope-name="slotInfoMap[slot]?.scopeName"
               :content="value"
               @update:options="e => emit(OPTIONS_UPDATE_EVENT, e)"
             >
@@ -50,6 +51,7 @@
         kind="muted"
         importance="clear"
         :size="100"
+        data-qa="dtc-code-copy-json"
         @click="copyJson"
       >
         <template #default>
@@ -68,6 +70,7 @@
         kind="muted"
         importance="clear"
         :size="100"
+        data-qa="dtc-code-copy"
         @click="copy"
       >
         <template #default>
@@ -92,10 +95,10 @@ import DtcCodeEditorSlot from './code_editor_slot.vue';
 import { DtIconCheck, DtIconCopy, DtIconBraces } from '@dialpad/dialtone-icons/vue';
 import { DtButton, DtStack } from '@dialpad/dialtone-vue';
 
-import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY, DEFAULT_SLOT_NAME } from '@/src/lib/constants';
-import { stringifyDocValue } from '@/src/lib/parse';
+import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY } from '@/src/lib/constants';
 import { ref, computed, provide } from 'vue';
-import { paramCase, camelCase } from 'change-case';
+import { paramCase } from 'change-case';
+import { serializeExampleTemplate } from '@/src/lib/code_copy';
 
 const props = defineProps({
   /**
@@ -162,14 +165,9 @@ provide(SETTINGS_INDENT_KEY, indent);
 
 const tagName = computed(() => paramCase(props.info.displayName));
 
-const slotBindingsMap = computed(() => {
-  if (!props.info.slots) return {};
-  return Object.fromEntries(
-    props.info.slots
-      .filter(slot => slot.bindings?.length)
-      .map(slot => [slot.name, slot.bindings]),
-  );
-});
+const slotInfoMap = computed(() => Object.fromEntries(
+  (props.info.slots || []).map(slot => [slot.name, slot]),
+));
 
 const hasSlotContent = computed(() => {
   return props.options.slots
@@ -184,81 +182,20 @@ const copiedJson = ref(false);
  * Generates plain-text copy of the code from component data.
  * Bypasses DOM/innerText entirely to avoid flex layout indentation issues.
  */
-const copyText = computed(() => {
-  const pad = ' '.repeat(props.indentSpaces);
-  const name = tagName.value;
-  const lines = [];
-
-  // Visible bindings (same filter logic as code_editor_tag_attributes)
-  const infoBindings = props.info.bindings.get();
-  const optionBindings = props.options.bindings.get();
-  const visibleBindings = Object.entries(optionBindings)
-    .map(([bindingName, value]) => {
-      const info = infoBindings.find(b => b.name === bindingName);
-      return { ...info, name: bindingName, value };
-    })
-    .filter(member => {
-      if (props.disabledMembers.has(member.name)) return false;
-      if (member.value === null || (typeof member.value === 'number' && isNaN(member.value))) return false;
-      if (props.verbose) return true;
-      return JSON.stringify(member.defaultValue) !== JSON.stringify(member.value);
-    });
-
-  // Format each attribute
-  const attrLines = visibleBindings.map(member => {
-    const v = member.value;
-    if (v === true) return pad + member.label;
-    const isBind = typeof v !== 'string';
-    const prefix = isBind ? ':' : '';
-    const str = isBind ? stringifyDocValue(v) : v.toString();
-    return pad + prefix + member.label + '="' + str + '"';
-  });
-
-  // Visible slots
-  const slotEntries = props.options.slots
-    ? Object.entries(props.options.slots)
-      .filter(([slot, value]) => value && !props.disabledMembers.has(slot))
-    : [];
-
-  const hasContent = slotEntries.length > 0;
-
-  // Opening tag
-  if (attrLines.length === 0 && !hasContent) {
-    lines.push('<' + name + ' />');
-  } else if (attrLines.length === 0) {
-    lines.push('<' + name + '>');
-  } else {
-    lines.push('<' + name);
-    lines.push(...attrLines);
-    lines.push(hasContent ? '>' : '/>');
-  }
-
-  // Slot content
-  if (hasContent) {
-    for (const [slot, value] of slotEntries) {
-      if (slot === DEFAULT_SLOT_NAME) {
-        lines.push(pad + value);
-      } else {
-        const slotInfo = props.info.slots?.find(s => s.name === slot);
-        const usedBindings = (slotInfo?.bindings || [])
-          .map(b => camelCase(b.name))
-          .filter(n => value.includes(n));
-        const scope = usedBindings.length > 0
-          ? '="{ ' + usedBindings.join(', ') + ' }"'
-          : '';
-        lines.push(pad + '<template #' + slot + scope + '>');
-        lines.push(pad + pad + value);
-        lines.push(pad + '</template>');
-      }
-    }
-    lines.push('</' + name + '>');
-  }
-
-  return lines.join('\n');
-});
+const copyText = computed(() => serializeExampleTemplate({
+  info: props.info,
+  options: props.options,
+  disabledMembers: props.disabledMembers,
+  verbose: props.verbose,
+  indentSpaces: props.indentSpaces,
+}));
 
 function serializeAsVariantPreset () {
   const preset = {};
+  const { copyNotice, lookupExclude } = props.info.metadata ?? {};
+  if (copyNotice || lookupExclude) {
+    preset.metadata = { ...(copyNotice ? { copyNotice } : {}), ...(lookupExclude ? { lookupExclude } : {}) };
+  }
   const memberGroups = ['props', 'slots', 'attributes'];
 
   for (const group of memberGroups) {
@@ -269,10 +206,16 @@ function serializeAsVariantPreset () {
     for (const member of infoMembers) {
       const value = optionValues[member.name];
       if (props.disabledMembers.has(member.name)) continue;
-      if (value === undefined || value === null || value === '') continue;
+      if (value === undefined || Number.isNaN(value)) continue;
+      if (group === 'slots' && !value) continue;
+      // Empty/null can be explicit identities; omit them only when already the default.
+      if ((value === '' || value === null) && value === member.defaultValue) continue;
 
       if (!preset[group]) preset[group] = {};
-      preset[group][member.name] = { initialValue: value };
+      preset[group][member.name] = {
+        initialValue: value,
+        ...(group === 'slots' && member.scopeName ? { scopeName: member.scopeName } : {}),
+      };
     }
   }
 
@@ -280,7 +223,10 @@ function serializeAsVariantPreset () {
 }
 
 function formatJsValue (value, indent) {
-  if (typeof value === 'string') return `'${value.replace(/'/g, '\\\'')}'`;
+  if (typeof value === 'string') {
+    const escaped = value.replace(/\\/g, '\\\\').replace(/'/g, '\\\'').replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+    return `'${escaped}'`;
+  }
   if (typeof value === 'boolean' || typeof value === 'number') return String(value);
   if (Array.isArray(value)) return JSON.stringify(value);
   if (typeof value === 'object' && value !== null) {
@@ -299,11 +245,16 @@ function formatPresetAsJs (preset) {
   const sections = [];
 
   for (const [group, members] of Object.entries(preset)) {
+    if (group === 'metadata') {
+      sections.push(`${pad}${pad}metadata: ${formatJsValue(members, pad + pad)}`);
+      continue;
+    }
     const indent = pad + pad + pad;
     const entries = Object.entries(members)
       .map(([name, obj]) => {
         const val = formatJsValue(obj.initialValue, indent);
-        return `${indent}${name}: { initialValue: ${val} }`;
+        const scope = obj.scopeName ? `, scopeName: ${formatJsValue(obj.scopeName, indent)}` : '';
+        return `${indent}${name}: { initialValue: ${val}${scope} }`;
       })
       .join(',\n');
     sections.push(`${pad}${pad}${group}: {\n${entries},\n${pad}${pad}}`);

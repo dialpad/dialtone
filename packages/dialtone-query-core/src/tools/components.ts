@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { ComponentDocCatalog } from '../component-documentation.js';
-import { keywordMatcher } from '../keyword-matching.js';
+import { keywordMatcher, normalizeKeywordText, matchesDiscoveryPhrase, discoveryPhraseCoverage } from '../keyword-matching.js';
 import { applySmartFilter } from '../utils/filters.js';
 import { directiveIdentifiers } from '../directive-identifiers.js';
 import { normalizeComponents, normalizeComponentName, compactName, componentNames, componentImportStatement, componentImportNote } from '../component-identity.js';
@@ -12,6 +12,7 @@ import type {
   ComponentProp,
   ComponentEvent,
   ComponentSlot,
+  ComponentImport,
   SearchResult,
   SearchPage,
   ValueObject
@@ -159,27 +160,44 @@ function searchBySlots(regexArray: RegExp[], components: Component[]): SearchRes
   return matches;
 }
 
-/** Join discovery evidence only to public records present in the selected dataset. */
-function searchByKeywords(query: string, components: Component[], catalog?: ComponentDocCatalog): SearchResult[] {
-  if (!catalog) return [];
-  const match = keywordMatcher(query);
-  const pages = catalog.pages.map(page => ({ page, keywords: match(page.keywords) }))
+/** Join discovery phrases only to public records present in the selected dataset. */
+function searchByDiscoveryPhrases(query: string, components: Component[], catalog: ComponentDocCatalog | undefined, includeContext: boolean) {
+  const match = keywordMatcher(query, { includeContext });
+  const words = normalizeKeywordText(query).split(' ').filter(Boolean);
+  const queryTokens = [...new Set(words)];
+  const coverage = (phrases: string[]) => discoveryPhraseCoverage(queryTokens, phrases);
+  const pages = (catalog?.pages ?? []).map(page => ({ page, keywords: match(page.keywords) }))
     .filter(match => match.keywords.length > 0);
   return components.flatMap(component => {
     const identity = component.identity;
     if (identity?.kind !== 'public') return [];
+    const names = includeContext ? componentNames(component)
+      .map(name => normalizeKeywordText(name).replace(/^dt /, ''))
+      .filter(name => matchesDiscoveryPhrase(words, name.split(' '))) : [];
     const matches = pages.filter(({ page }) => page.components.some(reference =>
       reference.relation === 'api' && reference.canonicalName === identity.canonicalName));
-    if (!matches.length) return [];
+    const keywords = [...new Set(matches.flatMap(match => match.keywords))];
+    if (!names.length && !keywords.length) return [];
     const result = toSearchResult(component);
-    result.details.keywordSource = {
-      ...catalog.source,
-      docIds: matches.map(({ page }) => page.docId),
-      keywords: [...new Set(matches.flatMap(match => match.keywords))],
-      installedCompatibility: 'not_checked',
-    };
-    return [result];
-  });
+    if (catalog && keywords.length) {
+      result.details.keywordSource = {
+        ...catalog.source,
+        docIds: matches.map(({ page }) => page.docId),
+        keywords,
+        installedCompatibility: 'not_checked',
+      };
+    }
+    // Rank each kind of evidence independently: a short name must not lend
+    // name priority to an unrelated keyword that happens to cover more terms.
+    return [
+      ...(names.length ? [{ result: toSearchResult(component), names, coverage: coverage(names) }] : []),
+      ...(keywords.length ? [{ result, names: [], coverage: coverage(keywords) }] : []),
+    ];
+  }).sort((a, b) => includeContext ? b.coverage - a.coverage || Number(b.names.length > 0) - Number(a.names.length > 0) : 0);
+}
+
+function evidenceList(values: string[]): string {
+  return values.slice(0, 8).join(', ') + (values.length > 8 ? ` (+${values.length - 8} more)` : '');
 }
 
 function legacyNote(component: Component): string | null {
@@ -197,7 +215,7 @@ function legacyNote(component: Component): string | null {
 /**
  * Search Vue components by name, curated page keywords, description, props, events, and slots
  */
-export function searchComponents(query: string, components: Component[], catalog?: ComponentDocCatalog): { results: SearchResult[]; notes: string[]; exactMatch: boolean; warning: string | null } {
+export function searchComponents(query: string, components: Component[], catalog?: ComponentDocCatalog, { includePartialContext = true }: { includePartialContext?: boolean } = {}): { results: SearchResult[]; notes: string[]; exactMatch: boolean; warning: string | null } {
   if (directiveIdentifiers(query).length > 0) {
     return {
       results: [],
@@ -224,8 +242,14 @@ export function searchComponents(query: string, components: Component[], catalog
 
   console.error(`[COMPONENT SEARCH DEBUG] Words:`, words);
 
-  // Preserve canonical name/family matches, then curated phrases before API text.
-  const keywordMatches = searchByKeywords(query, components, catalog);
+  // Complete matches lead; partial contextual phrases supplement API-text matches.
+  const target = normalizeComponentName(query);
+  const candidates = target ? components.filter(c => componentNames(c).some(name => normalizeComponentName(name) === target)) : [];
+  const discovery = searchByDiscoveryPhrases(query, components, catalog, candidates.length === 0);
+  const queryTokenCount = new Set(normalizeKeywordText(query).split(' ').filter(Boolean)).size;
+  const keywordMatches = discovery.filter(match => match.coverage === queryTokenCount).map(match => match.result);
+  const contextMatches = includePartialContext
+    ? discovery.filter(match => match.coverage < queryTokenCount).map(match => match.result) : [];
   const nameMatches = searchByName(regexArray, components);
   const descriptionMatches = searchByDescription(regexArray, components);
   const propsMatches = searchByProps(regexArray, components);
@@ -241,7 +265,8 @@ export function searchComponents(query: string, components: Component[], catalog
     ...descriptionMatches,
     ...propsMatches,
     ...eventsMatches,
-    ...slotsMatches
+    ...slotsMatches,
+    ...contextMatches,
   ];
 
   // Remove duplicates (keep first occurrence)
@@ -253,19 +278,11 @@ export function searchComponents(query: string, components: Component[], catalog
   // discouraged component still returns it, with a note, instead of silently
   // substituting a different component. Those need their full name ("DtIcon",
   // "dt-icon"), so a generic word like "icon" doesn't lead with legacy UI.
-  const target = normalizeComponentName(query);
-  const candidates = target ? components.filter(c => componentNames(c).some(name => normalizeComponentName(name) === target)) : [];
   const match = candidates.find(c => c.displayName === query.trim()) ?? (candidates.length === 1 ? candidates[0] : null);
   // A note means the match is deprecated or discouraged.
   const note = match ? legacyNote(match) : null;
   const exact = match && (!note || compactName(query) === compactName(match.displayName)) ? match : null;
   console.error(`[COMPONENT SEARCH DEBUG] Exact match: ${exact ? exact.displayName : 'none'}`);
-
-  // Add note if no name matches but other buckets have results
-  const searchNotes: string[] = [];
-  if (!exact && nameMatches.length === 0 && deduplicated.length > 0) {
-    searchNotes.push(`No component named '${query}', showing components with matching ${catalog ? 'keywords/' : ''}description/props/events/slots`);
-  }
 
   // Apply smart filter (remove deprecated, swap discouraged with alternatives)
   const componentsData: { [key: string]: Component } = {};
@@ -280,15 +297,45 @@ export function searchComponents(query: string, components: Component[], catalog
   // still points to its replacement.
   // removeDuplicates also drops the exact match if the filter swapped it back in.
   const results = exact ? removeDuplicates([toSearchResult(exact), ...filtered]) : filtered;
-  if (catalog && results.some(result => result.details.keywordSource)) {
-    searchNotes.unshift(`Curated keyword matches use bundled documentation (${catalog.source.versionScope}; SHA256 ${catalog.source.hash}); installed compatibility is not checked.`);
+  // Add note if no name matches but other buckets have results
+  const searchNotes: string[] = [];
+  if (!exact && nameMatches.length === 0 && results.length > 0) {
+    searchNotes.push(`No component named '${query}'; component candidates match names in context/${catalog ? 'keywords/' : ''}description/props/events/slots`);
   }
+  const keywords = [...new Set<string>(results.flatMap(result => result.details.keywordSource?.keywords ?? []))];
+  if (catalog && keywords.length) {
+    searchNotes.unshift(`Curated keyword matches: ${evidenceList(keywords)}. Source: bundled documentation (${catalog.source.versionScope}; SHA256 ${catalog.source.hash}); installed compatibility is not checked.`);
+  }
+  const named = discovery.filter(match => match.names.length > 0 && !match.result.details.keywordSource && results.includes(match.result));
+  if (named.length) searchNotes.push(`Public names recognized in context: ${evidenceList(named.map(match => match.result.name))}. Retrieve exact component details to check the API.`);
   const allNotes = [...(note ? [note] : []), ...searchNotes, ...filterNotes];
   return { results, notes: allNotes, exactMatch: exact !== null, warning: note };
 }
 
 function deprecatedWarning(reason?: string): string {
   return reason ? `   ⚠️  **DEPRECATED:** ${reason}\n` : `   ⚠️  **DEPRECATED**\n`;
+}
+
+/** Deprecation note from the `@deprecated` tag, or from the description prefix that older slot data carries. */
+function deprecationSuffix(item: { description?: string; tags?: Record<string, unknown> }): string {
+  const tagged = Array.isArray(item.tags?.deprecated) ? item.tags.deprecated as Array<{ description?: unknown }> : [];
+  const legacy = /^@deprecated\b\s*(.*)/s.exec(item.description ?? '');
+  if (tagged.length === 0 && !legacy) return '';
+  // vue-docgen gives a bare `@deprecated` tag a boolean description, so only a non-empty string counts.
+  const text = tagged.map(entry => entry?.description)
+    .find((description): description is string => typeof description === 'string' && description.trim().length > 0)
+    ?? legacy?.[1] ?? '';
+  const note = text.trim().split('\n')[0].trim();
+  return note ? ` (deprecated: ${note})` : ' (deprecated)';
+}
+
+/**
+ * Bundled data is generated from the standalone package and cannot see the app's install, so its
+ * import routes name `@dialpad/dialtone-vue` only. Installed-mode routes are already verified.
+ */
+export function bundledImportRouteNote(identity?: { imports?: ComponentImport[] }): string | undefined {
+  if (!identity?.imports?.some((route: ComponentImport) => route.verification === 'source-export')) return undefined;
+  return 'Apps that install `@dialpad/dialtone` import from `@dialpad/dialtone/vue` instead (`@dialpad/dialtone/vue3` before 9.173).';
 }
 
 /**
@@ -303,6 +350,7 @@ export function formatComponentResults(results: SearchResult[], query: string, p
     ? `Showing ${results.length} of ${page.total} component${page.total === 1 ? '' : 's'} for "${query}" (results ${page.offset + 1}–${page.offset + results.length}):\n\n`
     : `Found ${results.length} component${results.length > 1 ? 's' : ''} for "${query}":\n\n`;
 
+  let umbrellaRouteShown = false;
   results.forEach((result: SearchResult, index: number) => {
     output += `${(page?.offset ?? 0) + index + 1}. **${result.name}**\n`;
 
@@ -335,7 +383,7 @@ export function formatComponentResults(results: SearchResult[], query: string, p
       propsToShow.forEach((prop: ComponentProp) => {
         const typeName = prop.type?.name || 'unknown';
         const values = prop.values ? ` Options: ${prop.values.slice(0, 3).join(', ')}${prop.values.length > 3 ? '...' : ''}` : '';
-        output += `   • \`${prop.name}\` (${typeName})${values}\n`;
+        output += `   • \`${prop.name}\` (${typeName})${deprecationSuffix(prop)}${values}\n`;
         if (prop.description) {
           output += `     ${prop.description}\n`;
         }
@@ -358,7 +406,7 @@ export function formatComponentResults(results: SearchResult[], query: string, p
 
     // Show slots if any
     if (result.details.slots && result.details.slots.length > 0) {
-      output += `   **Slots:** ${result.details.slots.map((s: ComponentSlot) => s.name).slice(0, 3).join(', ')}`;
+      output += `   **Slots:** ${result.details.slots.map((s: ComponentSlot) => `${s.name}${deprecationSuffix(s)}`).slice(0, 3).join(', ')}`;
       if (result.details.slots.length > 3) {
         output += ` (${result.details.slots.length - 3} more)`;
       }
@@ -366,9 +414,18 @@ export function formatComponentResults(results: SearchResult[], query: string, p
     }
 
     const statement = componentImportStatement(result.details.identity);
-    output += statement
-      ? `   **Usage:**\n   \`\`\`vue\n   ${statement}\n   \`\`\`\n\n`
-      : `   ${componentImportNote(result.details.identity)}\n\n`;
+    if (!statement) {
+      output += `   ${componentImportNote(result.details.identity)}\n\n`;
+      return;
+    }
+    output += `   **Usage:**\n   \`\`\`vue\n   ${statement}\n   \`\`\`\n`;
+    // Name the umbrella route once per response, not under every result.
+    const routeNote = umbrellaRouteShown ? undefined : bundledImportRouteNote(result.details.identity);
+    if (routeNote) {
+      output += `   ${routeNote}\n`;
+      umbrellaRouteShown = true;
+    }
+    output += `\n`;
   });
 
   return output;

@@ -60,6 +60,14 @@ The second is to check with the Dialtone team (in the #dialtone Dialpad channel)
 
 ## How to contribute
 
+### Working with coding assistants
+
+Dialtone's [shared contributor guide](../AGENTS.md) is read by Codex and imported
+by [Claude Code's entrypoint](../CLAUDE.md). Each client retains its own task routing and workflows.
+The [loading and coverage matrix](../.agents/resources/agent-tooling-parity.md)
+explains which files each client uses, what has been checked and how to maintain
+the affected guidance with your change.
+
 ### Feature request
 
 To request a new Dialtone feature or enhancement, submit a [feature request](https://dialpad.atlassian.net/secure/CreateIssue.jspa?issuetype=10975&pid=12508) to our Jira.
@@ -96,7 +104,7 @@ This is why it is important to evaluate the change carefully and assess its impa
 Any new components or updates to existing components require the following:
 
 - Unit tests covering the entire change.
-- Storybook documentation including a live rendered component via controls and MDX. See [the documentation](https://dialtone.dialpad.com/vue/?path=/docs/docs-storybook-getting-started--docs)
+- Storybook stories with a live-rendered component and controls. Maintain MDX documentation where the component already uses it. See [the documentation](https://dialtone.dialpad.com/vue/?path=/docs/docs-storybook-getting-started--docs)
 - Component is accessible according to requirements.
   - Navigable by keyboard.
   - Read by a screen reader.
@@ -141,13 +149,14 @@ After you have discussed your change with the Dialtone team, follow these steps 
 3. Create a personal branch to make your change off of `staging` with `git checkout -b my-change-branch`. We use kebab-case for branch names.
 4. Make and commit your changes. Note our commit message conventions in [COMMIT_CONVENTION.md].
 5. Push your branch to remote. `git push -u origin my-change-branch`.
-6. Create a pull request into the `staging` branch, reviewers will be automatically added and notified of your PR.
-7. Set the label on your PR:
+6. If you use Codex or Claude Code, run the PR readiness check on the commit you pushed (`$pr-prep` in Codex, `/pr-prep` in Claude Code) before you create or edit the pull request, and again after any later push; the PR tooling treats a verdict for a different commit or base as stale. If the check fixed anything, commit and push those fixes, then rerun it on the pushed commit before step 7. Without either tool, skip this step and check your change against the PR template checklist.
+7. Create a pull request into the `staging` branch, reviewers will be automatically added and notified of your PR.
+8. Set the label on your PR:
 
    - 'visual-test-ready' if your PR includes visual UI changes.
    - 'no-visual-test' if no UI changes.
 
-8. Once your changes have been approved, you may squash your branch into staging.
+9. Once your changes have been approved, you may squash your branch into staging.
 
 Once your change is in `staging` it will go live with the next Dialtone Vue release.
 Releases are done on demand by the Dialtone team, and are done fairly regularly.

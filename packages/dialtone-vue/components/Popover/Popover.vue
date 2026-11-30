@@ -27,8 +27,8 @@
         :tabindex="openOnContext ? 0 : undefined"
         @click.capture="defaultToggleOpen"
         @contextmenu="onContext"
-        @keydown.up.prevent="onArrowKeyPress"
-        @keydown.down.prevent="onArrowKeyPress"
+        @keydown.up="onArrowKeyPress"
+        @keydown.down="onArrowKeyPress"
         @keydown.escape.capture="closePopover"
         @keydown.enter="$emit('keydown', $event)"
         @keydown.space="$emit('keydown', $event)"
@@ -58,7 +58,7 @@
         :aria-hidden="`${isDialogAriaHidden}`"
         :aria-labelledby="labelledBy"
         :aria-label="ariaLabel"
-        :aria-modal="`${!modal}`"
+        :aria-modal="role === 'menu' ? undefined : `${!modal}`"
         :transition="transition"
         :show="isOpen"
         :appear="toAppear"
@@ -81,6 +81,7 @@
           :content-class="headerClass"
           type="header"
           :show-close-button="showCloseButton"
+          :close-role="role === 'menu' ? 'menuitem' : undefined"
           @close="closePopover"
         >
           <template #content>
@@ -123,6 +124,9 @@
         </popover-header-footer>
         <sr-only-close-button
           v-if="!showCloseButton"
+          ref="popover__close-button"
+          :role="role === 'menu' ? 'menuitem' : undefined"
+          :tabindex="role === 'menu' ? -1 : undefined"
           @close="closePopover"
         />
       </dt-lazy-show>
@@ -150,6 +154,7 @@ import ModeMixin from '@/common/mixins/mode';
 import { createTippyPopover, getPopperOptions } from './TippyUtils';
 import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
+import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
 
 /**
  * A Popover displays a content overlay when its anchor element is activated.
@@ -179,6 +184,29 @@ export default {
     open: {
       type: [Boolean, null],
       default: null,
+    },
+
+    /**
+     * Optional callback receiving the open boolean synchronously on logical visibility changes.
+     * Includes initial true during creation, before mount, when open=true.
+     * Does not declare or emit an open-change event.
+     * Removing it while open or closing releases its scroll lock; other open overlays keep theirs.
+     * Removal skips the close transition and focus restoration. To close visibly first, remove after opened(false).
+     * Defer direct app.unmount() until Vue's next tick.
+     */
+    visibilityChangeCallback: {
+      type: Function,
+      default: null,
+    },
+
+    /**
+     * Forwards anchor ArrowUp/ArrowDown with a boolean open prop without toggling.
+     * Default false preserves controlled anchor keyboard behavior.
+     * @values true, false
+     */
+    forwardAnchorArrowKeys: {
+      type: Boolean,
+      default: false,
     },
 
     /**
@@ -597,12 +625,13 @@ export default {
     'update:open',
 
     /**
-     * Emitted when popover is shown or hidden
+     * Emitted after the current transition and initial focus work complete
      *
      * @event opened
      * @type {Boolean | Array}
      */
     'opened',
+
 
     /**
      * Emitted when the mouse enters the popover
@@ -641,6 +670,7 @@ export default {
       mutationObserver: null,
       isOutsideViewport: false,
       isOpen: false,
+      visibilityGeneration: 0,
       // Only true once the leave transition (and any focus restoration in onLeaveTransitionComplete) has
       // finished, so aria-hidden is never applied while the dialog still holds focus or is still visible.
       isDialogAriaHidden: true,
@@ -685,7 +715,7 @@ export default {
     labelledBy () {
       // aria-labelledby should be set only if aria-labelledby is passed as a prop, or if
       // there is no aria-label and the labelledby should point to the anchor.
-      return this.ariaLabelledby || (!this.ariaLabel && getUniqueString('DtPopover__anchor'));
+      return this.ariaLabelledby || (!this.ariaLabel && getUniqueString('DtPopover__anchor')) || undefined;
     },
 
     modalValidationState () {
@@ -703,6 +733,8 @@ export default {
         this.tip?.setProps({
           zIndex: modal ? 650 : this.calculateAnchorZindex(),
         });
+        if (!modal) this.enableScrolling();
+        else if (this.isOpen) this.preventScrolling();
       },
     },
 
@@ -750,6 +782,31 @@ export default {
       });
     },
 
+    // Register before the immediate open watcher so initial open=true notifies and exposes the dialog.
+    isOpen: [
+      {
+        flush: 'sync',
+        handler (isOpen) {
+          this.visibilityGeneration++;
+          if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
+        },
+      },
+      {
+        handler (isOpen) {
+          if (isOpen) {
+            this.isDialogAriaHidden = false;
+            // Initial open=true runs before mounted() resolves anchorEl; tippy needs an anchor.
+            if (!this.anchorEl) return;
+            this.initTippyInstance();
+            this.tip?.show();
+          } else {
+            this.removeEventListeners();
+            this.tip?.hide();
+          }
+        },
+      },
+    ],
+
     open: {
       handler: function (open) {
         if (open !== null) {
@@ -769,21 +826,6 @@ export default {
           this.toAppear = contentAppear;
         }
       },
-    },
-
-    isOpen (isOpen, isPrev) {
-      if (isOpen) {
-        this.isDialogAriaHidden = false;
-        // Guard against isOpen flipping true before mounted() has resolved an anchorEl
-        // (e.g. an immediate `open` prop watcher firing pre-mount) — creating a tippy
-        // instance with no anchor leaves a stale getReferenceClientRect wired up.
-        if (!this.anchorEl) return;
-        this.initTippyInstance();
-        this.tip?.show();
-      } else if (!isOpen && isPrev !== isOpen) {
-        this.removeEventListeners();
-        this.tip?.hide();
-      }
     },
   },
 
@@ -806,6 +848,8 @@ export default {
 
   beforeUnmount () {
     this._isUnmounting = true;
+    // Release synchronously: the leave transition that normally releases the lock will not run.
+    this.enableScrolling();
     // Cancel any in-progress CSS transitions so transitionend cannot fire
     // after this component is torn down and call into dead lifecycle methods.
     if (this.popoverContentEl) {
@@ -822,6 +866,13 @@ export default {
    *     METHODS    *
    ******************/
   methods: {
+
+    getCloseButtonElement () {
+      const closeButton = this.showCloseButton
+        ? this.$refs.popover__header?.$refs['popover__close-button']
+        : this.$refs['popover__close-button'];
+      return returnFirstEl(closeButton?.$el);
+    },
 
     getModeReferenceEl () {
       return this.$refs.anchor;
@@ -849,6 +900,7 @@ export default {
       delete this.tip;
 
       if (!this.anchorEl) {
+        // Any held lock stays recorded and is released on close or unmount.
         console.warn('No anchor found for popover');
         return;
       }
@@ -856,6 +908,11 @@ export default {
       if (this.isOpen) {
         this.initTippyInstance();
         this.tip?.show();
+      }
+      // A held lock belongs to the previous anchor's context; while open, move it to the new anchor's.
+      if (this._scrollLock) {
+        this.enableScrolling();
+        if (this.isOpen) this.preventScrolling();
       }
     },
 
@@ -927,7 +984,13 @@ export default {
     },
 
     onArrowKeyPress (e) {
-      if (this.open !== null) { return; }
+      const isControlled = this.open !== null;
+      if (isControlled && this.forwardAnchorArrowKeys) {
+        this.$emit('keydown', e);
+        return;
+      }
+      e.preventDefault();
+      if (isControlled) return;
       if (this.openWithArrowKeys && this.anchorEl?.contains(e.target)) {
         if (!this.isOpen) {
           this.isOpen = true;
@@ -963,30 +1026,47 @@ export default {
     *     since it is no longer the active modal. This puts it underneath the overlay and prevents scrolling.
     **/
     preventScrolling () {
-      if (this.modal) {
-        const element = this.anchorEl?.closest('body, .tippy-box');
-        if (!element) return;
-        if (element.tagName?.toLowerCase() === 'body') {
-          disableRootScrolling(this.anchorEl.getRootNode().host);
-          this.tip?.setProps({ offset: this.offset });
-        } else {
-          element.classList.add('d-zi-popover');
-        }
+      if (!this.modal || this._scrollLock) return;
+      const element = this.anchorEl?.closest('body, .tippy-box');
+      if (!element) return;
+      if (element.tagName?.toLowerCase() === 'body') {
+        const rootElement = this.anchorEl.getRootNode().host;
+        // A dialog (such as DtModal) that contains the popover hides it on close, so release with the dialog.
+        // Content appended outside the dialog stays visible, so it keeps its lock.
+        const anchorDialog = this.anchorEl.closest('dialog');
+        const dialog = anchorDialog?.contains(this.tip?.popper) ? anchorDialog : null;
+        dialog?.addEventListener('close', this.onContainingDialogClose);
+        disableRootScrolling(rootElement, this);
+        this._scrollLock = { rootElement, dialog };
+        this.tip?.setProps({ offset: this.offset });
+      } else {
+        addOwnedClass(element, 'd-zi-popover', this);
+        this._scrollLock = { parentPopoverBox: element };
       }
     },
 
     /*
-    * Resets the prevent scrolling properties set in preventScrolling() back to normal.
+    * Releases the lock recorded by preventScrolling(). It does not look the target up again from the
+    * current anchor, which may since have been detached, replaced or cleared.
     **/
     enableScrolling () {
-      const element = this.anchorEl?.closest('body, .tippy-box');
-      if (!element) return;
-      if (element.tagName?.toLowerCase() === 'body') {
-        enableRootScrolling(this.anchorEl.getRootNode().host);
-        this.tip?.setProps({ offset: this.offset });
-      } else {
-        element.classList.remove('d-zi-popover');
+      const lock = this._scrollLock;
+      if (!lock) return;
+      this._scrollLock = null;
+      if (lock.parentPopoverBox) {
+        removeOwnedClass(lock.parentPopoverBox, this);
+        return;
       }
+      lock.dialog?.removeEventListener('close', this.onContainingDialogClose);
+      enableRootScrolling(lock.rootElement, this);
+      // Skip repositioning a tip that beforeUnmount is about to destroy.
+      if (!this._isUnmounting) this.tip?.setProps({ offset: this.offset });
+    },
+
+    onContainingDialogClose () {
+      // The browser queues close events, so the dialog may have reopened before this one arrives.
+      if (this._scrollLock?.dialog?.open) return;
+      this.enableScrolling();
     },
 
     removeReferences () {
@@ -1008,51 +1088,55 @@ export default {
       this.addEventListeners();
     },
 
+    isCurrentVisibility (generation, isOpen) {
+      return !this._isUnmounting && this.visibilityGeneration === generation && this.isOpen === isOpen;
+    },
+
     async onLeaveTransitionComplete () {
-      if (this._isUnmounting) return;
+      const generation = this.visibilityGeneration;
+      if (!this.isCurrentVisibility(generation, false)) return;
       if (this.modal) {
-        await this.focusFirstElement(this.$refs.anchor);
-        if (this._isUnmounting) return;
-        // await next tick in case the user wants to change focus themselves.
+        const anchor = await this.getFirstFocusableElement(this.$refs.anchor);
+        if (!this.isCurrentVisibility(generation, false)) return;
+        anchor?.focus({ preventScroll: true });
+        // Allow consumers to choose their own focus destination.
         await this.$nextTick();
-        if (this._isUnmounting) return;
+        if (!this.isCurrentVisibility(generation, false)) return;
         this.enableScrolling();
       }
-      if (this._isUnmounting) return;
-      // Focus has been moved off the dialog (or was never trapped in it) by this point, so it's now
-      // safe to hide it from assistive technology without triggering a focused-descendant violation.
       this.isDialogAriaHidden = true;
       this.tip?.unmount();
       this.$emit('opened', false);
-      if (this.open !== null) {
+      if (this.isCurrentVisibility(generation, false) && this.open !== null) {
         this.$emit('update:open', false);
       }
     },
 
     async onEnterTransitionComplete () {
-      if (this._isUnmounting) return;
-      this.focusInitialElement();
-      // await next tick in case the user wants to change focus themselves.
+      const generation = this.visibilityGeneration;
+      if (!this.isCurrentVisibility(generation, true)) return;
+      await this.focusInitialElement(generation);
+      // Allow consumers to choose their own focus destination.
       await this.$nextTick();
-      if (this._isUnmounting) return;
+      if (!this.isCurrentVisibility(generation, true)) return;
       this.preventScrolling();
       this.$emit('opened', true, this.$refs.popover__content);
-      if (this.open !== null) {
+      if (this.isCurrentVisibility(generation, true) && this.open !== null) {
         this.$emit('update:open', true);
       }
     },
 
-    focusInitialElement () {
+    async focusInitialElement (generation) {
       if (this.initialFocusElement === 'dialog') {
         returnFirstEl(this.$refs.content?.$el)?.focus();
       }
-      // find by ID
-      if (this.initialFocusElement.startsWith('#')) {
+      if (typeof this.initialFocusElement === 'string' && this.initialFocusElement.startsWith('#')) {
         this.focusInitialElementById();
       }
       if (this.initialFocusElement === 'first') {
-        this.focusFirstElementIfNeeded(this.$refs.popover__content);
+        await this.focusFirstElementIfNeeded(this.$refs.popover__content, generation);
       }
+      if (!this.isCurrentVisibility(generation, true)) return;
       if (this.initialFocusElement instanceof HTMLElement) {
         this.initialFocusElement.focus();
       }
@@ -1096,10 +1180,12 @@ export default {
       this.popoverContentEl.style.width = `${this.anchorEl?.clientWidth}px`;
     },
 
-    focusFirstElementIfNeeded (domEl) {
+    async focusFirstElementIfNeeded (domEl, generation = this.visibilityGeneration) {
       const focusableElements = this._getFocusableElements(domEl, true);
       if (focusableElements.length !== 0) {
-        this.focusFirstElement(domEl);
+        const element = await this.getFirstFocusableElement(domEl);
+        if (!this.isCurrentVisibility(generation, true)) return;
+        element?.focus({ preventScroll: true });
       } else if (this.showCloseButton) {
         this.$refs.popover__header?.focusCloseButton();
       } else {
@@ -1191,8 +1277,11 @@ export default {
         case 'body':
           // When inside a native <dialog> (e.g. DtModal in Dialtone Next), append to the
           // dialog so the popover stays in the browser's top layer. Otherwise fall back to body.
+          // querySelector('body') is null for a detached anchor or shadow root, which makes
+          // tippy throw on `parentNode.contains(popper)`, so fall back to document.body.
           internalAppendTo = this.anchorEl?.closest('dialog') ??
-            this.anchorEl?.getRootNode()?.querySelector('body');
+            this.anchorEl?.getRootNode()?.querySelector?.('body') ??
+            document.body;
           break;
 
         case 'root':

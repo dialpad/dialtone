@@ -4,13 +4,64 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { components, bundledProvenance } from '@dialpad/dialtone-query-core';
+import { resolveProjectData } from '@dialpad/dialtone-query-core/node';
 import * as module from '../src/query-tools.ts';
+test('failed project selection keeps bundled discovery and honest exact/no-match recovery', () => {
+  const context = resolveProjectData('relative/app');
+  const search = module.executeQueryTool('search_components', { query: 'spinner' }, context);
+  assert.match(search.content[0].text, /\*\*DtLoader\*\*/);
+  assert.match(search.content[0].text, /Using bundled references/);
+  const button = module.executeQueryTool('get_component', { component: 'DtButton' }, context).structuredContent;
+  assert.equal(button.match, 'exact');
+  assert.equal(button.source.selection, 'bundled');
+  assert.ok(button.canonicalIdentity.imports.length > 0);
+  assert.ok(button.canonicalIdentity.imports.every(route => route.verification === 'source-export'));
+  // Bundled routes name the standalone package; detail must also name the umbrella route apps install.
+  assert.ok(button.notes.some(note => note.includes('`@dialpad/dialtone/vue`')), 'bundled detail names the @dialpad/dialtone/vue route');
+  const unknown = module.executeQueryTool('get_component', { component: 'DtMadeUp' }, context).structuredContent;
+  assert.equal(unknown.match, 'no-match');
+  assert.equal(unknown.continuation.tool, 'search_components');
+});
+test('search_components returns DtRootLayout, whose bare @deprecated props must not break the page', () => {
+  const root = components.find(component => component.displayName === 'DtRootLayout');
+  assert.ok(root?.props.some(prop => prop.tags?.deprecated?.some(tag => typeof tag.description !== 'string')), 'bundled data has a bare deprecated tag');
+  const text = module.executeQueryTool('search_components', { query: 'DtRootLayout' }, resolveProjectData()).content[0].text;
+  assert.doesNotMatch(text, /^Error:/m);
+  assert.match(text, /\*\*DtRootLayout\*\*/);
+  assert.match(text, /`headerHeight` \([^)]*\) \(deprecated\)/);
+});
+test('example discovery follows subjects/source sections and unknown IDs retain recovery', () => {
+  const context = resolveProjectData();
+  for (const query of ['stack', 'layout', 'flex row gap', 'link']) {
+    const text = module.executeQueryTool('search_components', { query }, context).content[0].text;
+    assert.doesNotMatch(text, /examples\/button-/);
+  }
+  for (const query of ['button example', 'button with a tooltip', 'tooltip on a disabled button', 'complete button example with setup', 'I need a complete working Vue 3 example of a disabled Dialtone button that shows a tooltip on hover']) {
+    const text = module.executeQueryTool('search_components', { query }, context).content[0].text;
+    assert.match(text, /examples\/button-/);
+  }
+  const docs = module.executeQueryTool('search_documentation', { query: 'how do I show a tooltip on a disabled button' }, context).content[0].text;
+  assert.match(docs, /examples\/button-disabled-tooltip/);
+  const missing = module.executeQueryTool('get_documentation', { id: 'examples/button-defualt' }, context).structuredContent;
+  assert.equal(missing.match, 'no-match');
+  assert.deepEqual(missing.items, []);
+  const ids = missing.notes.flatMap(note => note.match(/examples\/\S+?(?=, |\.(?:\s|$)|$)/g) ?? []);
+  assert.ok(ids.length > 0 && ids.length <= 3);
+  for (const id of ids) assert.equal(module.executeQueryTool('get_documentation', { id }, context).structuredContent.match, 'exact');
+  assert.equal(missing.continuation.tool, 'search_documentation');
+});
+
+test('utility discovery links its selected static source example', () => {
+  const utility = module.executeQueryTool('search_utility_classes', { query: 'd-ww-normal' }, resolveProjectData());
+  assert.match(utility.content[0].text, /examples\/utility-word-wrap-normal/);
+});
+
 async function fixture(run) {
   const server = new McpServer(
     { name: 'test-dialtone', version: '1.5.0' },
     { instructions: module.ROUTING_INSTRUCTIONS, capabilities: { tools: {} } },
   );
-  module.registerQueryTools(server);
+  module.registerQueryTools(server, resolveProjectData());
   const client = new Client({
     name: 'dialtone-protocol-fixture',
     version: '1.0.0',
@@ -306,6 +357,8 @@ test('all five searches retain readable domain facts, notes and provenance witho
           text.includes(`import { DtButton } from '@dialpad/dialtone-vue'`),
         );
         assert.ok(text.includes('get_component'));
+        assert.ok(text.includes('- examples/button-default: `get_documentation({"id":"examples/button-default"})`'));
+        assert.ok(!text.includes('dialtone docs --id'));
         assert.match(text, /sample|preview/i);
       } else if (domain === 'icons') {
         assert.ok(text.includes('**voicemail**'));
@@ -419,3 +472,37 @@ test('selected detail tools retain strict schemas and budgets', async () =>
       detail.budget.estimatedTokens <= detail.budget.maximumEstimatedTokens,
     );
   }));
+
+test('documentation context paginates real references and preserves legacy content/default handling', () => {
+  const context = resolveProjectData();
+  const id = 'examples/toggle-base-styles';
+  const content = module.executeQueryTool('get_documentation', { id, textLimit: 40 }, context).structuredContent;
+  assert.deepEqual(content.continuation.arguments, { id, textOffset: 40, textLimit: 40 });
+  assert.deepEqual(content.detail.contextRequest, { tool: 'get_documentation', arguments: { id, projection: 'context' } });
+  let args = { id, projection: 'context', limit: 1, offset: 0, textOffset: 0, textLimit: 6000 };
+  const items = [];
+  for (let count = 0; count < 100; count++) {
+    const result = module.executeQueryTool('get_documentation', args, context).structuredContent;
+    assert.equal(result.match, 'exact');
+    assert.equal(result.source.selection, 'bundled');
+    assert.equal(result.source.installedCompatibility, 'not_checked');
+    assert.ok(result.budget.estimatedTokens <= result.budget.maximumEstimatedTokens);
+    items.push(...result.items);
+    if (!result.continuation) break;
+    assert.equal(result.continuation.arguments.projection, 'context');
+    assert.ok(result.continuation.arguments.offset > args.offset);
+    args = result.continuation.arguments;
+  }
+  assert.ok(items.some(item => item.kind === 'documentation' && item.relation === 'source'));
+  assert.ok(items.some(item => item.kind === 'component-api' && item.component === 'DtToggle'));
+  const access = items.find(item => item.kind === 'documentation' && /accessibility/.test(item.id));
+  assert.ok(access);
+  assert.equal(module.executeQueryTool('get_documentation', { id: access.id }, context).structuredContent.match, 'exact');
+  for (const bad of [{ projection: 'context', textOffset: 1 }, { projection: 'context', textLimit: 40 }, { limit: 2 }, { projection: 'context', extra: true }]) {
+    assert.equal(module.executeQueryTool('get_documentation', { id, ...bad }, context).isError, true);
+  }
+  const utility = module.executeQueryTool('get_documentation', { id: 'examples/utility-word-wrap-normal', projection: 'context' }, context).structuredContent;
+  const target = utility.items.find(item => item.kind === 'utility');
+  assert.equal(target.name, 'd-ww-normal');
+  assert.match(module.executeQueryTool('search_utility_classes', { query: target.name }, context).content[0].text, /d-ww-normal/);
+});

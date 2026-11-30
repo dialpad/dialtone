@@ -1,3 +1,162 @@
+# [10.15.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.14.0...dialtone/v10.15.0) (2026-11-24)
+
+
+### Bug Fixes
+
+* **Dropdown, Popover:** DLT-3860 keep the screen-reader close button out of menu keyboard navigation ([#1694](https://github.com/dialpad/dialtone/issues/1694)) ([4bf7e36](https://github.com/dialpad/dialtone/commit/4bf7e36f19e7183ca6fbf4009c3d4ff0eb0f5a48))
+* **Phone:** DLT-3858 move formatPhoneNumber to the @dialpad/dialtone/vue3/phone subpath ([#1693](https://github.com/dialpad/dialtone/issues/1693)) ([81d4216](https://github.com/dialpad/dialtone/commit/81d42161af0ff23ee3182e09138f68c04c795849))
+
+
+### Features
+
+* **Text:** DLT-3825 add slide option for truncated text ([#1660](https://github.com/dialpad/dialtone/issues/1660)) ([ca27995](https://github.com/dialpad/dialtone/commit/ca27995b8143588064be4b9b629305c181f02b4b))
+
+# [10.14.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.13.1...dialtone/v10.14.0) (2026-11-23)
+
+
+### Features
+
+* **Filter Pill, List Item, Dropdown:** DLT-3842 add disabled, described and grouped options ([#1637](https://github.com/dialpad/dialtone/issues/1637)) ([46e948a](https://github.com/dialpad/dialtone/commit/46e948a707c808b258067e6cce521d5b6026a621))
+
+## [10.13.1](https://github.com/dialpad/dialtone/compare/dialtone/v10.13.0...dialtone/v10.13.1) (2026-11-17)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3838 emit DtText variant from the typography migration ([#1586](https://github.com/dialpad/dialtone/issues/1586)) ([9b2946b](https://github.com/dialpad/dialtone/commit/9b2946bd0af02dae0af84956951665da3d747f67))
+
+# [10.13.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.12.0...dialtone/v10.13.0) (2026-11-17)
+
+
+### Bug Fixes
+
+* **Eslint Plugin Dialtone:** NO-JIRA only flag old icon paths in deprecated-icons ([#1579](https://github.com/dialpad/dialtone/issues/1579)) ([ad9afb9](https://github.com/dialpad/dialtone/commit/ad9afb9ead7108468488314148811f15638ef673))
+* **Phone:** NO-JIRA declare libphonenumber-js in the umbrella package ([#1580](https://github.com/dialpad/dialtone/issues/1580)) ([63ed981](https://github.com/dialpad/dialtone/commit/63ed981e1b22baf256308297217aab89bb5deeee))
+
+
+### Documentation
+
+* **Content:** NO-JIRA use a valid French number in the phone number example ([#1578](https://github.com/dialpad/dialtone/issues/1578)) ([816050a](https://github.com/dialpad/dialtone/commit/816050aa5a78a9e87397eb1d1328244a85b666e0))
+
+
+### Features
+
+* **Phone:** DLT-3823 add formatPhoneNumber function ([#1576](https://github.com/dialpad/dialtone/issues/1576)) ([bdc36ea](https://github.com/dialpad/dialtone/commit/bdc36ea00add32b7fb0692e13017a48731211efb))
+* **Stack:** DLT-3826 add alignSelf prop ([#1581](https://github.com/dialpad/dialtone/issues/1581)) ([0fce80f](https://github.com/dialpad/dialtone/commit/0fce80f912d496f1f4ec5f81be81be6acef3acfa))
+* **Toggle:** NO-JIRA default gap ([#1583](https://github.com/dialpad/dialtone/issues/1583)) ([657a951](https://github.com/dialpad/dialtone/commit/657a951291a3b996072ad5083601b239097a8749))
+
+# [10.12.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.11.0...dialtone/v10.12.0) (2026-11-13)
+
+
+### Bug Fixes
+
+* **Cli:** DLT-3739 remove scratch docs and correct result labels ([#1543](https://github.com/dialpad/dialtone/issues/1543)) ([608a255](https://github.com/dialpad/dialtone/commit/608a2550b0f0a4473dea8be74d2d85e1558578b7))
+* **Filter Pill:** DLT-3735 fix custom content mounting and localize summaries ([#1541](https://github.com/dialpad/dialtone/issues/1541)) ([47f9ec2](https://github.com/dialpad/dialtone/commit/47f9ec2e208da3cbf793bb557c57e40e7b4ce37d))
+
+
+### Documentation
+
+* **Action Language:** NO-JIRA fix typos and examples that break the page's own rules ([#1547](https://github.com/dialpad/dialtone/issues/1547)) ([880af47](https://github.com/dialpad/dialtone/commit/880af47fb87911c9eca36d860ae194e994af83ee))
+
+
+### Features
+
+* **Dropdown,popover,list Item:** DLT-3738 add menu choices and logical visibility ([#1542](https://github.com/dialpad/dialtone/issues/1542)) ([8492354](https://github.com/dialpad/dialtone/commit/84923549d4a37ea1239a38dab33b98193379f995))
+* **Filter Pill:** DLT-3736 add controlled selection ([#1577](https://github.com/dialpad/dialtone/issues/1577)) ([73afd3b](https://github.com/dialpad/dialtone/commit/73afd3b6a510d412ee04c0c74171af2f1121e025))
+
+# [10.11.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.10.0...dialtone/v10.11.0) (2026-11-10)
+
+
+### Bug Fixes
+
+* **Avatar,badge,modal:** DLT-3568 re-evaluate slot presence reactively ([#1519](https://github.com/dialpad/dialtone/issues/1519)) ([6e732fe](https://github.com/dialpad/dialtone/commit/6e732feab5402f291d2479bc7516c9ebcf2ca5ee))
+* **Combinator:** DLT-3669 correct split-button and text-list presets ([#1516](https://github.com/dialpad/dialtone/issues/1516)) ([815d9e9](https://github.com/dialpad/dialtone/commit/815d9e9c765bce529d2ee5170bdacf3628352815))
+* **Combinator:** DLT-3721 modernize preset APIs ([#1533](https://github.com/dialpad/dialtone/issues/1533)) ([e82f7c5](https://github.com/dialpad/dialtone/commit/e82f7c53fb711dec675bb2b875ceec25379eba87))
+* **Combinator:** DLT-3731 preserve default-slot copy scope ([#1532](https://github.com/dialpad/dialtone/issues/1532)) ([f3ee537](https://github.com/dialpad/dialtone/commit/f3ee537a64583f8a7dc8769bf25878d368668e0d))
+* **Dialtone Cli:** DLT-3717 show prop deprecation notices ([#1511](https://github.com/dialpad/dialtone/issues/1511)) ([5326cda](https://github.com/dialpad/dialtone/commit/5326cda7bea61e3120584117399d847b2fd0260d))
+* **Dialtone Css:** DLT-3718 retain grouped public utility selectors ([#1513](https://github.com/dialpad/dialtone/issues/1513)) ([a1246d5](https://github.com/dialpad/dialtone/commit/a1246d5f4845f5011adbf79ce3743c2149bc6327))
+* **Dialtone Css:** DLT-3723 show slider marks in Safari without overflow-clip-margin ([#1521](https://github.com/dialpad/dialtone/issues/1521)) ([f44f1f5](https://github.com/dialpad/dialtone/commit/f44f1f55235b1a020d8b7466f7140717c574ff60))
+* **Dropdown,combinator:** DLT-3719 correct anchor bindings and presets ([#1514](https://github.com/dialpad/dialtone/issues/1514)) ([abb11d5](https://github.com/dialpad/dialtone/commit/abb11d54c96a8d500ad8391bbcd19d5fcc19c039))
+* **Loader:** DLT-3729 name loaders for assistive technology ([#1530](https://github.com/dialpad/dialtone/issues/1530)) ([2cdaee5](https://github.com/dialpad/dialtone/commit/2cdaee5cac514a2fc47d2b00eed9b9f5c0c4c09f))
+* **Storybook:** DLT-3730 correct composed demo labels and list markup ([#1531](https://github.com/dialpad/dialtone/issues/1531)) ([d1501be](https://github.com/dialpad/dialtone/commit/d1501be101d4e961aa55fce629aaef8a9dff427e))
+* **Vue,combinator:** DLT-3669 document supported preset APIs ([#1517](https://github.com/dialpad/dialtone/issues/1517)) ([1d764e6](https://github.com/dialpad/dialtone/commit/1d764e6870eb638c9dd1b1d61f0c576cd5f80423))
+
+
+### Code Refactoring
+
+* **Dialtone Tokens:** NO-JIRA stop syncing the unrestricted variable collection ([#1526](https://github.com/dialpad/dialtone/issues/1526)) ([9702d20](https://github.com/dialpad/dialtone/commit/9702d20f7613e24e8f8389f89e2f5ab975e9eacd))
+
+
+### Documentation
+
+* **Dialtone Documentation:** DLT-3733 update authored examples to current APIs ([#1536](https://github.com/dialpad/dialtone/issues/1536)) ([cdb82fa](https://github.com/dialpad/dialtone/commit/cdb82fae6c85c531e78c0d22b2342bb5d42fbf33))
+* **Input:** DLT-3716 correct validation message type ([#1510](https://github.com/dialpad/dialtone/issues/1510)) ([c5d6716](https://github.com/dialpad/dialtone/commit/c5d67168eea0f6825a3f4e7dd390b4d67eced4b2))
+* **Modal:** DLT-3720 correct backdrop dismissal guidance ([#1512](https://github.com/dialpad/dialtone/issues/1512)) ([456bb5f](https://github.com/dialpad/dialtone/commit/456bb5f1b2fc4599c6323b6e44ac1c24ef419a17))
+* **Storybook:** DLT-3725 correct accessibility examples ([#1529](https://github.com/dialpad/dialtone/issues/1529)) ([2359ca5](https://github.com/dialpad/dialtone/commit/2359ca5421b53a4e18cd9c62688ec92978192ed9))
+
+
+### Features
+
+* **Migration:** DLT-3516 convert Text kind and size to variant ([#1539](https://github.com/dialpad/dialtone/issues/1539)) ([11b76f9](https://github.com/dialpad/dialtone/commit/11b76f95401735cf96735498543df35b5df260df))
+
+# [10.10.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.9.0...dialtone/v10.10.0) (2026-11-03)
+
+
+### Bug Fixes
+
+* **Cli,mcp:** DLT-3708 link update notices to installation guidance ([#1503](https://github.com/dialpad/dialtone/issues/1503)) ([8eb270a](https://github.com/dialpad/dialtone/commit/8eb270aee38bb4cd9ee3ebc948a0a629f7a1e0fa))
+* **Dialtone Cli, Dialtone Mcp Server:** DLT-3670 release bundled data when its sources change ([#1474](https://github.com/dialpad/dialtone/issues/1474)) ([3a9e0bc](https://github.com/dialpad/dialtone/commit/3a9e0bcd4d1e2831c2f8357675593cbda909fe26))
+* **Dialtone Docs:** DLT-3668 separate static utility validation ([#1502](https://github.com/dialpad/dialtone/issues/1502)) ([cc623e6](https://github.com/dialpad/dialtone/commit/cc623e615825fbdebd68594c508c95a7cb1ae083))
+* **Dialtone Docs:** DLT-3692 preserve usage recommendation labels ([#1494](https://github.com/dialpad/dialtone/issues/1494)) ([a5736c4](https://github.com/dialpad/dialtone/commit/a5736c4d88ccdaa4631afcac96176bdce54e4d7b))
+* **Dialtone Tokens:** DLT-3682 flatten alpha-modified colours whose target is translucent ([#1489](https://github.com/dialpad/dialtone/issues/1489)) ([c82fb4a](https://github.com/dialpad/dialtone/commit/c82fb4a2649b2bb995e045fc119e0a2f0e3ad061))
+* **Dialtone Tokens:** DLT-3697 scope foreground colours for strokes ([#1495](https://github.com/dialpad/dialtone/issues/1495)) ([0222d48](https://github.com/dialpad/dialtone/commit/0222d481b0a2fa0b9e7f6b63bdf12d73d100f298))
+* **Docs:** DLT-3669 accept documented native attributes ([#1508](https://github.com/dialpad/dialtone/issues/1508)) ([b628395](https://github.com/dialpad/dialtone/commit/b628395ac0248df5e3670c34d7576b919a83687d))
+
+
+### Documentation
+
+* **Cli,mcp:** DLT-3709 centralize assistant lookup instructions ([#1509](https://github.com/dialpad/dialtone/issues/1509)) ([fadcaa6](https://github.com/dialpad/dialtone/commit/fadcaa6b59cb3e5fbe597464d7c8a27f5733a2fc))
+* **Dialtone Documentation:** DLT-3673 add DtSlider What's New post ([#1501](https://github.com/dialpad/dialtone/issues/1501)) ([d83bccd](https://github.com/dialpad/dialtone/commit/d83bccdd1f6498b9999636093c6fb43441d56f1a))
+* **Dialtone Documentation:** NO-JIRA add Figma styles What's New post ([#1497](https://github.com/dialpad/dialtone/issues/1497)) ([2bd2dba](https://github.com/dialpad/dialtone/commit/2bd2dbad6cc7fa07950b78f6195bf6fcc6ca4070))
+* **Dialtone Documentation:** NO-JIRA publish Figma variables What's New post ([#1496](https://github.com/dialpad/dialtone/issues/1496)) ([46fc1eb](https://github.com/dialpad/dialtone/commit/46fc1eb28b31b64188b74b48143ba9958ecfa911))
+* **Dialtone:** DLT-3695 repair public assistant setup ([#1500](https://github.com/dialpad/dialtone/issues/1500)) ([25e11cb](https://github.com/dialpad/dialtone/commit/25e11cb616e340dae69f61958bf2a69732bedbc4))
+* DLT-3662 homepage brand follow-ups ([#1479](https://github.com/dialpad/dialtone/issues/1479)) ([6b1f946](https://github.com/dialpad/dialtone/commit/6b1f94625e0fa59775b574f646e6c4cc5db056cf))
+
+
+### Features
+
+* **Cli,mcp:** DLT-3711 connect examples to existing documentation ([#1507](https://github.com/dialpad/dialtone/issues/1507)) ([46f1351](https://github.com/dialpad/dialtone/commit/46f13512e786a374a7cce6bb9c1099507fc06e4f))
+* **Dialtone Docs:** DLT-3666 extend source example delivery and coverage ([#1491](https://github.com/dialpad/dialtone/issues/1491)) ([f90b20d](https://github.com/dialpad/dialtone/commit/f90b20dfbe055d88124108d702cc75ebb9309cca))
+* **Dialtone Docs:** DLT-3667 generate Combinator preset examples from curated sources ([#1493](https://github.com/dialpad/dialtone/issues/1493)) ([6749f8a](https://github.com/dialpad/dialtone/commit/6749f8afed5fea8fce082e513015ed610ae44c74))
+* **Dialtone Docs:** DLT-3710 deliver source-driven component examples ([#1505](https://github.com/dialpad/dialtone/issues/1505)) ([945ded7](https://github.com/dialpad/dialtone/commit/945ded7084f2662936669f8bf25330643eb90f32))
+* **Figma Styles Sync:** DLT-3584 sync text, effect, and paint styles to Figma ([#1480](https://github.com/dialpad/dialtone/issues/1480)) ([c1142f2](https://github.com/dialpad/dialtone/commit/c1142f2893365b5547be160b52fd1a3a2c03dc54))
+* **Loader:** DLT-3619 replace spinner with dot loader ([#1464](https://github.com/dialpad/dialtone/issues/1464)) ([0c46fc6](https://github.com/dialpad/dialtone/commit/0c46fc67f79fd9a881dd4cf98f219edb0ce4ed6e))
+
+# [10.9.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.8.0...dialtone/v10.9.0) (2026-10-27)
+
+
+### Bug Fixes
+
+* **Dialtone Query Core:** DLT-3672 find components in contextual keyword searches ([#1476](https://github.com/dialpad/dialtone/issues/1476)) ([81bb86d](https://github.com/dialpad/dialtone/commit/81bb86d55312cc5675cd5e9ef95f14cfdb554c7e))
+* **Dialtone Vue:** DLT-3102 add data-qa hooks and migrate selectors ([#1475](https://github.com/dialpad/dialtone/issues/1475)) ([cc927a9](https://github.com/dialpad/dialtone/commit/cc927a94c879e9ba78e42def6ff94e01896d4d4f))
+
+
+### Documentation
+
+* **Dialtone Docs:** DLT-3447 repair contributor references and routing ([#1487](https://github.com/dialpad/dialtone/issues/1487)) ([a9887c1](https://github.com/dialpad/dialtone/commit/a9887c14d7067d84b410f58c44d9dc16716e6a9e))
+
+
+### Features
+
+* **Combinator:** DLT-3679 add opt-in slider property controls ([#1485](https://github.com/dialpad/dialtone/issues/1485)) ([f853c79](https://github.com/dialpad/dialtone/commit/f853c79adb8f3e9f062fe5ce0c29a03f879d5af9))
+* **Dialtone Cli, Dialtone Mcp Server:** DLT-2711 retrieve documentation examples with complete setup ([#1473](https://github.com/dialpad/dialtone/issues/1473)) ([f4d6b67](https://github.com/dialpad/dialtone/commit/f4d6b67967ddbe0c811943a9f543fdcc602a35bb))
+* **Dialtone Icons:** DP-211072 add globe icon ([#1484](https://github.com/dialpad/dialtone/issues/1484)) ([04e1640](https://github.com/dialpad/dialtone/commit/04e1640d608fdcdabc9208603cef04b7ed52ae65))
+* **Dialtone Mcp Server:** DLT-3654 resolve installed project data ([#1471](https://github.com/dialpad/dialtone/issues/1471)) ([d098c6b](https://github.com/dialpad/dialtone/commit/d098c6bd2636cf9efaa12cee1a6c51177fc2b2f4))
+* **Dialtone Tokens:** DLT-3577 sync tokens to figma variables ([#1411](https://github.com/dialpad/dialtone/issues/1411)) ([f4d93c0](https://github.com/dialpad/dialtone/commit/f4d93c05aedfbbbcb5cf287552a2923f892a9d91))
+* **Dialtone Tokens:** DLT-3681 sync an unrestricted variable collection to its own file ([#1488](https://github.com/dialpad/dialtone/issues/1488)) ([7141053](https://github.com/dialpad/dialtone/commit/7141053ad3d9a775f2649b607d3684ef7afac98d))
+* **Motion Text, Dialtone Tokens:** DLT-3648 match figma motion spec and add slide-in-gradient mode ([#1457](https://github.com/dialpad/dialtone/issues/1457)) ([0a1371e](https://github.com/dialpad/dialtone/commit/0a1371e5c9b4de584ac046dd5548e9131baa81c4))
+* **Slider:** DLT-1974 add DtSlider component ([#1420](https://github.com/dialpad/dialtone/issues/1420)) ([6f0e7b5](https://github.com/dialpad/dialtone/commit/6f0e7b5bf2949c1bffdcc2cabffece8e51f03590))
+
 # [10.8.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.7.0...dialtone/v10.8.0) (2026-10-20)
 
 

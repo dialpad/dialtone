@@ -98,8 +98,9 @@
             {{ copy }}
           </p>
           <footer
-            v-if="hasFooterSlot"
+            v-if="hasFooterSlot()"
             :class="['d-modal__footer', footerClass]"
+            data-qa="dt-modal-footer"
           >
             <!-- @slot Slot for dialog footer content, often containing cancel and confirm buttons. -->
             <slot name="footer" />
@@ -435,10 +436,6 @@ export default {
   },
 
   computed: {
-    hasFooterSlot () {
-      return !!this.$slots.footer;
-    },
-
     bannerKindClass () {
       return MODAL_BANNER_KINDS[this.bannerKind];
     },
@@ -471,14 +468,17 @@ export default {
 
   beforeUnmount () {
     const dialogEl = this.$refs.dialogEl;
-    if (dialogEl?.open) {
-      dialogEl.close();
-      enableRootScrolling(this.getScrollRoot());
-    }
+    if (dialogEl?.open) dialogEl.close();
+    enableRootScrolling(this._scrollLockRoot, this);
     this.previousActiveElement = null;
   },
 
   methods: {
+    // Reads $slots, which is not reactive, so it must not be cached as a computed.
+    hasFooterSlot () {
+      return !!this.$slots.footer;
+    },
+
     getScrollRoot () {
       return returnFirstEl(this.$refs.dialogEl)?.getRootNode()?.host;
     },
@@ -494,11 +494,14 @@ export default {
           // top layer, where the z-index scale still applies.
           if (this.modal) dialogEl.showModal(); else dialogEl.show();
         }
-        disableRootScrolling(this.getScrollRoot());
-      } else if (dialogEl.open) {
+        // Release from the root locked here, even if the dialog has since been teleported elsewhere.
+        this._scrollLockRoot = this.getScrollRoot();
+        disableRootScrolling(this._scrollLockRoot, this);
+      } else {
         // Leave transition plays via v-show on inner content.
         // close() is called in onAfterLeave when transition completes.
-        enableRootScrolling(this.getScrollRoot());
+        // Release even if the dialog was already closed natively (e.g. a method="dialog" form).
+        enableRootScrolling(this._scrollLockRoot, this);
       }
     },
 

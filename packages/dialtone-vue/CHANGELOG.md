@@ -1,3 +1,80 @@
+# [4.10.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.9.0...dialtone-vue/v4.10.0) (2026-11-24)
+
+
+### Bug Fixes
+
+* **Dropdown, Popover:** DLT-3860 keep the screen-reader close button out of menu keyboard navigation ([#1694](https://github.com/dialpad/dialtone/issues/1694)) ([4bf7e36](https://github.com/dialpad/dialtone/commit/4bf7e36f19e7183ca6fbf4009c3d4ff0eb0f5a48))
+* **Phone:** DLT-3858 move formatPhoneNumber to the @dialpad/dialtone/vue3/phone subpath ([#1693](https://github.com/dialpad/dialtone/issues/1693)) ([81d4216](https://github.com/dialpad/dialtone/commit/81d42161af0ff23ee3182e09138f68c04c795849))
+
+
+### Features
+
+* **Text:** DLT-3825 add slide option for truncated text ([#1660](https://github.com/dialpad/dialtone/issues/1660)) ([ca27995](https://github.com/dialpad/dialtone/commit/ca27995b8143588064be4b9b629305c181f02b4b))
+
+# [4.9.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.8.0...dialtone-vue/v4.9.0) (2026-11-23)
+
+
+### Features
+
+* **Filter Pill, List Item, Dropdown:** DLT-3842 add disabled, described and grouped options ([#1637](https://github.com/dialpad/dialtone/issues/1637)) ([46e948a](https://github.com/dialpad/dialtone/commit/46e948a707c808b258067e6cce521d5b6026a621))
+
+# [4.8.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.7.0...dialtone-vue/v4.8.0) (2026-11-17)
+
+
+### Features
+
+* **Phone:** DLT-3823 add formatPhoneNumber function ([#1576](https://github.com/dialpad/dialtone/issues/1576)) ([bdc36ea](https://github.com/dialpad/dialtone/commit/bdc36ea00add32b7fb0692e13017a48731211efb))
+* **Stack:** DLT-3826 add alignSelf prop ([#1581](https://github.com/dialpad/dialtone/issues/1581)) ([0fce80f](https://github.com/dialpad/dialtone/commit/0fce80f912d496f1f4ec5f81be81be6acef3acfa))
+
+# [4.7.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.6.1...dialtone-vue/v4.7.0) (2026-11-13)
+
+
+### Bug Fixes
+
+* **Filter Pill:** DLT-3735 fix custom content mounting and localize summaries ([#1541](https://github.com/dialpad/dialtone/issues/1541)) ([47f9ec2](https://github.com/dialpad/dialtone/commit/47f9ec2e208da3cbf793bb557c57e40e7b4ce37d))
+
+
+### Features
+
+* **Dropdown,popover,list Item:** DLT-3738 add menu choices and logical visibility ([#1542](https://github.com/dialpad/dialtone/issues/1542)) ([8492354](https://github.com/dialpad/dialtone/commit/84923549d4a37ea1239a38dab33b98193379f995))
+* **Filter Pill:** DLT-3736 add controlled selection ([#1577](https://github.com/dialpad/dialtone/issues/1577)) ([73afd3b](https://github.com/dialpad/dialtone/commit/73afd3b6a510d412ee04c0c74171af2f1121e025))
+
+## [4.6.1](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.6.0...dialtone-vue/v4.6.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **Avatar,badge,modal:** DLT-3568 re-evaluate slot presence reactively ([#1519](https://github.com/dialpad/dialtone/issues/1519)) ([6e732fe](https://github.com/dialpad/dialtone/commit/6e732feab5402f291d2479bc7516c9ebcf2ca5ee))
+* **Dropdown,combinator:** DLT-3719 correct anchor bindings and presets ([#1514](https://github.com/dialpad/dialtone/issues/1514)) ([abb11d5](https://github.com/dialpad/dialtone/commit/abb11d54c96a8d500ad8391bbcd19d5fcc19c039))
+* **Loader:** DLT-3729 name loaders for assistive technology ([#1530](https://github.com/dialpad/dialtone/issues/1530)) ([2cdaee5](https://github.com/dialpad/dialtone/commit/2cdaee5cac514a2fc47d2b00eed9b9f5c0c4c09f))
+* **Storybook:** DLT-3730 correct composed demo labels and list markup ([#1531](https://github.com/dialpad/dialtone/issues/1531)) ([d1501be](https://github.com/dialpad/dialtone/commit/d1501be101d4e961aa55fce629aaef8a9dff427e))
+* **Vue,combinator:** DLT-3669 document supported preset APIs ([#1517](https://github.com/dialpad/dialtone/issues/1517)) ([1d764e6](https://github.com/dialpad/dialtone/commit/1d764e6870eb638c9dd1b1d61f0c576cd5f80423))
+
+
+### Documentation
+
+* **Storybook:** DLT-3725 correct accessibility examples ([#1529](https://github.com/dialpad/dialtone/issues/1529)) ([2359ca5](https://github.com/dialpad/dialtone/commit/2359ca5421b53a4e18cd9c62688ec92978192ed9))
+
+# [4.6.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.5.0...dialtone-vue/v4.6.0) (2026-11-03)
+
+
+### Features
+
+* **Loader:** DLT-3619 replace spinner with dot loader ([#1464](https://github.com/dialpad/dialtone/issues/1464)) ([0c46fc6](https://github.com/dialpad/dialtone/commit/0c46fc67f79fd9a881dd4cf98f219edb0ce4ed6e))
+
+# [4.5.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.4.1...dialtone-vue/v4.5.0) (2026-10-27)
+
+
+### Bug Fixes
+
+* **Dialtone Vue:** DLT-3102 add data-qa hooks and migrate selectors ([#1475](https://github.com/dialpad/dialtone/issues/1475)) ([cc927a9](https://github.com/dialpad/dialtone/commit/cc927a94c879e9ba78e42def6ff94e01896d4d4f))
+
+
+### Features
+
+* **Motion Text, Dialtone Tokens:** DLT-3648 match figma motion spec and add slide-in-gradient mode ([#1457](https://github.com/dialpad/dialtone/issues/1457)) ([0a1371e](https://github.com/dialpad/dialtone/commit/0a1371e5c9b4de584ac046dd5548e9131baa81c4))
+* **Slider:** DLT-1974 add DtSlider component ([#1420](https://github.com/dialpad/dialtone/issues/1420)) ([6f0e7b5](https://github.com/dialpad/dialtone/commit/6f0e7b5bf2949c1bffdcc2cabffece8e51f03590))
+
 ## [4.4.1](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.4.0...dialtone-vue/v4.4.1) (2026-10-20)
 
 

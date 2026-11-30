@@ -42,7 +42,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 16 | [Badge and Chip API updates](./badge-chip-api/) | **Yes** | `dialtone-migrate-badge-api`, `dialtone-migrate-chip-api` | Badge gains `kind` groups (`status`, `counter`, `release`, `lifecycle`) and moves to `variant`/`emphasis`/`label`, with `startIcon`, `endIcon`, `leading` and `trailing` slots; Chip moves to `variant`/`emphasis`, uses the `startIcon`, `startAvatar` and `endIcon` slots, defaults `showClose` to `false` (the remove button works without `interactive`), and puts attributes other than `class` and `style` on the label. |
 | 17 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate-scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
 | 18 | [DtModal Native Dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
-| 19 | [Typography Utilities to DtText](./typography/) | Deprecation | `dialtone-migrate-typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`) on text elements with the `<dt-text>` component. |
+| 19 | [Typography Utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`) on text elements with the `<dt-text>` component. |
 
 ### Framework
 
@@ -148,7 +148,7 @@ npx dialtone-migrate-chip-api --cwd ./src
 npx dialtone-migrate-scrollbar-always --cwd ./src
 
 # 17. Typography utilities to DtText
-npx dialtone-migrate-typography --cwd ./src
+npx dialtone-migrate --only typography --cwd ./src
 
 # 18. ESLint auto-fix pass
 npx eslint --fix "src/**/*.vue"

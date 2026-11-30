@@ -12,6 +12,10 @@ paths:
 - Tool names: VuePress, pnpm, Nx, vue-docgen-api, Vitest — never "our build tool" or "the test framework"
 - File paths: `packages/dialtone-vue/components/` — never "the components folder"
 
+## Component Page Descriptions
+
+Follow the [component page description guideline](../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions) for a VuePress component page’s `description` frontmatter.
+
 ## Code Examples Must Be Complete
 
 - Include imports, setup, and realistic variable names
@@ -141,7 +145,7 @@ Use `<!-- @custom -->` when the default demo wrapper styles (padding, width, bac
 - Never use raw HTML with component CSS classes (e.g., `<div class="d-card">`) — always use the Vue component (`<dt-card>`)
 - Use `<dt-stack>` for spacing wrappers — never `<div class="d-stack*">` or `<div class="d-flow*">` (deprecated)
 - Layout utility classes like `d-w100p` and `d-d-grid` on wrapper `<div>` elements are fine
-- Do NOT put empty lines inside fenced demo blocks — markdown-it splits the block at blank lines
+- Blank lines are supported inside fenced demo blocks. Keep fence boundaries and the `<!-- @code -->` separator intact.
 - Use `<!-- @bg classname -->` for custom background
 
 ### Legacy patterns (still supported)

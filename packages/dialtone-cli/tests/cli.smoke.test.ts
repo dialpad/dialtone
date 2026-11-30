@@ -1,9 +1,9 @@
 import { describe, test, expect, onTestFinished } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const CLI = fileURLToPath(new URL('../build/index.js', import.meta.url));
 // Any debug tag, not just the ones silenceDebug knows, so a new core tag that leaks fails here.
@@ -49,6 +49,20 @@ function appWithDialtoneVue(verifiedEntry = true): string {
 
 // Longer than the spawn timeout, so a hung CLI fails as ETIMEDOUT.
 describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
+  test('update advice preserves stdout and does not choose an installation mode', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'dialtone-update-notice-'));
+    onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+    const registry = join(directory, 'registry.mjs');
+    writeFileSync(registry, "globalThis.fetch = async () => new Response(JSON.stringify({ version: '99.0.0' }));\n");
+    const result = run(['token', '--name=--dt-spacing-100', '--format', 'json'], {
+      env: { NODE_OPTIONS: `--import=${pathToFileURL(registry).href}` },
+    });
+    expect(result.status).toBe(0);
+    expect(() => JSON.parse(result.stdout)).not.toThrow();
+    expect(result.stderr).toContain('https://dialtone.dialpad.com/guides/cli/#update-the-cli');
+    expect(result.stderr).not.toMatch(/\bnpm (?:install|update)\b/);
+  });
+
   test.each(['component', 'prompt'])('%s: a non-exact name exits 1 with empty stdout and candidates on stderr', (command) => {
     const r = run([command, 'list', '--format', 'json']);
     expect(r.status).toBe(1);
@@ -117,9 +131,147 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(r.stderr).toContain('No directive documentation found for "nope".');
   });
 
+  test.each([
+    { args: ['--props', '--describe'] },
+    { args: ['--prop', 'kind'] },
+  ])('component prop warnings survive readable options $args', ({ args }) => {
+    const result = run(['component', 'DtLink', ...args]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('Deprecated: Use tone');
+  });
+
+  test('props-only Markdown output includes the deprecation notice in its table', () => {
+    const result = run(['component', 'DtLink', '--props', '--format', 'markdown']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^\| Prop \| Type \| Description \| Values \|\r?\n/);
+    expect(result.stdout).toContain('| kind | string | Deprecated: Use tone |  |');
+  });
+
+  test('single-prop JSON preserves tags without adding display text', () => {
+    const result = run(['component', 'DtLink', '--prop', 'kind', '--format', 'json']);
+    expect(result.status).toBe(0);
+    const prop = JSON.parse(result.stdout);
+    expect(prop).toMatchObject({ name: 'kind', tags: { deprecated: [{ description: 'Use tone', title: 'deprecated' }] } });
+    expect(result.stdout).not.toContain('Deprecated:');
+  });
+
+  test('nondeprecated single-prop output has no warning', () => {
+    const result = run(['component', 'DtLink', '--prop', 'href']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain('Deprecated');
+  });
+
   test('prints no debug lines by default', () => {
     const r = run(['search', 'button']);
     expect(r.status).toBe(0);
     expect(r.stderr).not.toMatch(DEBUG_TAG);
   });
+
+  test('broad search keeps concrete utility facts ahead of partial component hints', () => {
+    const r = run(['search', 'padding 8px', '--format', 'json', '--limit', '0']);
+    expect(r.status).toBe(0);
+    const results = JSON.parse(r.stdout);
+    const box = results.findIndex((result: { name: string }) => result.name === 'DtBox');
+    const utility = results.findIndex((result: { type: string; name: string }) => result.type === 'utility-class' && result.name === 'd-p-100');
+    expect(utility).toBeGreaterThanOrEqual(0);
+    expect(box).toBeGreaterThan(utility);
+    expect(results[0].type).toBe('utility-class');
+    expect(r.stderr).not.toMatch(DEBUG_TAG);
+  });
+
+  test('docs exact-ID selection is additive and returns the full record in the existing JSON array shape', () => {
+    const exact = run(['docs', '--id', 'examples/button-disabled-tooltip', '--format', 'json']);
+    expect(exact.status).toBe(0);
+    const records = JSON.parse(exact.stdout);
+    expect(records).toHaveLength(1);
+    expect(records[0].content).toContain('<span v-dt-tooltip="`Tooltip example`" tabindex="0">');
+    expect(records[0].content).toContain('app.use(DtTooltipDirective)');
+    const unknown = run(['docs', '--id', 'examples/unknown']);
+    expect(unknown.status).toBe(1);
+    const recovery = unknown.stderr.split('\n').find(line => line.includes('Available example IDs')) ?? '';
+    const ids = recovery.match(/examples\/\S+?(?=, |\.(?:\s|$)|$)/g) ?? [];
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.length).toBeLessThanOrEqual(3);
+    for (const id of ids) expect(run(['docs', '--id', id, '--format', 'json']).status).toBe(0);
+    expect(run(['docs', 'button', '--id', 'examples/button-default']).status).toBe(1);
+  });
+
+  test('component examples point to exact example IDs with CLI syntax', () => {
+    const r = run(['component', 'DtButton', '--examples']);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('examples/button-default: dialtone docs --id examples/button-default');
+    expect(r.stdout).not.toContain('get_documentation');
+    expect(run(['component', 'DtStack', '--examples']).stdout).not.toContain('examples/button-');
+    expect(run(['docs', 'how do I show a tooltip on a disabled button']).stdout).toContain('examples/button-disabled-tooltip');
+  });
+
+  test('utility discovery provides its selected source example command', () => {
+    expect(run(['utility', 'd-ww-normal']).stdout)
+      .toContain('examples/utility-word-wrap-normal: dialtone docs --id examples/utility-word-wrap-normal');
+  });
+});
+
+test('docs context has bounded native continuation while ordinary JSON remains an array', () => {
+  const id = 'examples/toggle-base-styles';
+  const first = run(['docs', '--id', id, '--context', '--limit', '1', '--format', 'json']);
+  expect(first.status).toBe(0);
+  const result = JSON.parse(first.stdout);
+  expect(result.match).toBe('exact');
+  expect(result.items).toHaveLength(1);
+  expect(result.continuation).toMatchObject({ tool: 'dialtone docs', arguments: { id, context: true, limit: 1, offset: 1 } });
+  const next = run(['docs', '--id', id, '--context', '--limit', '1', '--offset', '1', '--format', 'json']);
+  expect(next.status).toBe(0);
+  expect(JSON.parse(next.stdout).items[0]).not.toEqual(result.items[0]);
+  const plain = run(['docs', '--id', id, '--format', 'json']);
+  expect(Array.isArray(JSON.parse(plain.stdout))).toBe(true);
+  const search = run(['docs', 'toggle accessibility', '--limit', '1']);
+  expect(search.stdout).toMatch(/dialtone docs --id '?components\/toggle#/);
+  for (const args of [['--context'], ['--offset', '1', '--id', id]]) {
+    expect(run(['docs', ...args]).status).toBe(1);
+  }
+});
+
+test.each([
+  { mode: 'search', args: ['toggle'] },
+  { mode: 'exact ID', args: ['--id', 'examples/toggle-base-styles'] },
+  { mode: 'context', args: ['--id', 'examples/toggle-base-styles', '--context'] },
+])('docs rejects unsupported formats in $mode mode', ({ args }) => {
+  const result = run(['docs', ...args, '--format', 'yaml']);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('--format');
+  expect(result.stderr).toContain('yaml');
+  expect(result.stderr).toMatch(/minimal.*markdown.*json/);
+});
+
+test.each(['0x10', '1e1', ' 5 ', '', '1.5', '10abc', '01'])('docs rejects malformed pagination %j', (value) => {
+  for (const args of [
+    ['docs', 'toggle', '--limit', value],
+    ['docs', '--id', 'examples/toggle-base-styles', '--context', '--limit', value],
+    ['docs', '--id', 'examples/toggle-base-styles', '--context', '--offset', value],
+  ]) {
+    const result = run(args);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain(args.includes('--offset') ? '--offset' : '--limit');
+  }
+});
+
+test.skipIf(!existsSync('/bin/zsh'))('printed documentation section arguments work with zsh extendedglob', () => {
+  const prefix = 'dialtone docs --id ';
+  const search = run(['docs', 'toggle accessibility', '--limit', '1']);
+  const command = search.stdout.split('\n').find(line => line.startsWith(prefix) && line.includes('components/toggle#'));
+  expect(command).toBeDefined();
+  const result = spawnSync('/bin/zsh', ['-f', '-o', 'extendedglob', '-c', `print -r -- ${command!.slice(prefix.length)}`], { encoding: 'utf8' });
+  expect(result.status).toBe(0);
+  expect(result.stdout.trim()).toMatch(/^components\/toggle#/);
+});
+
+test('missing documentation context explains recovery on stderr and retains JSON no-match', () => {
+  const id = 'components/not-a-real-context-id';
+  const result = run(['docs', '--id', id, '--context', '--format', 'json']);
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout)).toMatchObject({ match: 'no-match', items: [] });
+  expect(result.stderr).toContain(id);
+  expect(result.stderr).toContain('dialtone docs');
 });

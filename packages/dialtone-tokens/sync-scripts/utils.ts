@@ -27,3 +27,20 @@ export function toNumber(value: unknown, units: string): number | null {
   const n = Number.parseFloat(match[1])
   return Number.isFinite(n) ? n : null
 }
+
+export interface CollectionTarget { name: string; fileKey: string | undefined }
+
+/**
+ * The parent collection every sync writes, and the Figma file it goes to.
+ *
+ * The preview file names its base collection differently (COLLECTION_NAME), and
+ * `--file-key` points the sync at another file, such as a scratch file.
+ */
+export function collectionTarget(
+  base = process.env.COLLECTION_NAME ?? 'Dialtone 2026',
+  args = process.argv.slice(2),
+): CollectionTarget {
+  const i = args.indexOf('--file-key')
+  // An unset GitHub variable arrives as an empty string, which is no file at all.
+  return { name: base, fileKey: ((i >= 0 ? args[i + 1] : undefined) ?? process.env.FILE_KEY) || undefined }
+}

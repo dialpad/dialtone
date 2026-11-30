@@ -6,13 +6,21 @@ const path = require('node:path');
 const postcss = require('node:module').createRequire(path.resolve(__dirname, '../../dialtone-tokens/package.json'))('postcss');
 const plugin = require('./dialtone-docs.cjs');
 
-test('generated metadata carries safe legacy migrations and source token deprecation', async () => {
+async function generateDocumentation (source) {
   // Capture the generator's actual output boundary; leave fresh build data intact.
   const outputs = {};
   const writeFile = fs.promises.writeFile;
   fs.promises.writeFile = async (file, value) => { outputs[path.basename(file)] = JSON.parse(value); };
   try {
-    await postcss([plugin()]).process(`
+    await postcss([plugin()]).process(source, { from: undefined });
+  } finally {
+    fs.promises.writeFile = writeFile;
+  }
+  return outputs;
+}
+
+test('generated metadata carries safe legacy migrations and source token deprecation', async () => {
+  const outputs = await generateDocumentation(`
       .d-p8, .d-p-100 { padding: var(--dt-spacing-100) !important; }
       .d-bar6, .d-bar-350 { border-radius: var(--dt-size-radius-350) !important; }
       .d-bar-pill, .d-btr-pill { border-radius: var(--dt-size-radius-pill) !important; }
@@ -21,10 +29,7 @@ test('generated metadata carries safe legacy migrations and source token depreca
       ${fs.readFileSync(path.resolve(__dirname, '../lib/build/less/utilities/flex.less'), 'utf8').match(/\.d-flg2 > \* \{[^}]+\}/)[0]}
       .d-g8 > *, .d-cg8 > * { --fl-gap: var(--dt-spacing-100); margin: unset; }
       .d-pt96 { padding-block-start: 6rem !important; }
-    `, { from: undefined });
-  } finally {
-    fs.promises.writeFile = writeFile;
-  }
+    `);
   const utilities = outputs['dialtone-docs.json'];
   for (const [legacy, current] of [['d-p8', 'd-p-100'], ['d-bar6', 'd-bar-350'], ['d-flg8', 'd-g-100']]) {
     assert.deepEqual(utilities[legacy]?.metadata?.alternatives, [current]);
@@ -60,4 +65,93 @@ test('generated metadata carries safe legacy migrations and source token depreca
   }
   assert.equal(tokens['--dt-color-foreground-success']?.metadata?.deprecated, true);
   assert.match(tokens['--dt-color-foreground-success'].metadata.reason, /positive/);
+});
+
+test('catalogs the public utility after a non-public selector with all source declarations', async () => {
+  const layout = fs.readFileSync(path.resolve(__dirname, '../lib/build/less/utilities/layout.less'), 'utf8');
+  const source = layout.match(/\.sr-only,\s*\.d-vi-visible-sr\s*\{[^}]+\}/)[0];
+  const expectedValues = postcss.parse(source).first.nodes.map(node => ({ prop: node.prop, value: node.value }));
+  const outputs = await generateDocumentation(source);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.deepEqual(utilities['d-vi-visible-sr']?.values.map(({ prop, value }) => ({ prop, value })), expectedValues);
+  assert.equal(utilities['sr-only'], undefined);
+});
+
+test('preserves grouped component exclusions and filters non-public and state selectors', async () => {
+  const outputs = await generateDocumentation(`
+      .d-d-block, .unprefixed { display: block !important; }
+      .d-input, .d-textarea { appearance: none; }
+      .sm\\:d-d-inline, .d-fc-primary:hover, .d-d-inline { display: inline !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.deepEqual(utilities['d-d-block']?.values, [{ prop: 'display', value: 'block !important' }]);
+  assert.deepEqual(utilities['d-d-inline']?.values, [{ prop: 'display', value: 'inline !important' }]);
+  for (const name of ['d-input', 'd-textarea', 'unprefixed', 'sm\\:d-d-inline', 'd-fc-primary:hover']) {
+    assert.equal(utilities[name], undefined);
+  }
+});
+
+test('marks child-scoped stack and flow auto-spacing utilities as deprecated in favor of DtStack gap', async () => {
+  const outputs = await generateDocumentation(`
+      .d-stack8 > * + * { margin-block-start: var(--dt-spacing-100) !important; }
+      .d-flow8 > * + * { margin-inline-start: var(--dt-spacing-100) !important; }
+      .d-stack16 > * + * { margin-block-start: var(--dt-spacing-200) !important; }
+      .d-stack72 > * + * { margin-block-start: calc(var(--dt-spacing-100) * 9) !important; }
+      .d-stack0 > * + * { margin-block-start: 0 !important; }
+      .d-mis-100 { margin-inline-start: var(--dt-spacing-100) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  for (const name of ['d-stack8', 'd-flow8']) {
+    assert.equal(utilities[name].metadata.deprecated, true);
+    assert.match(utilities[name].metadata.reason, /direct children/);
+    assert.match(utilities[name].metadata.reason, /DtStack/);
+    assert.match(utilities[name].metadata.docs, /components\/stack/);
+  }
+  // The reason names the gap stop each class already declares.
+  assert.match(utilities['d-stack8'].metadata.reason, /gap="100"/);
+  assert.match(utilities['d-stack16'].metadata.reason, /gap="200"/);
+  assert.match(utilities['d-stack0'].metadata.reason, /gap="0"/);
+  // A computed value has no single stop; it must not borrow the multiplied token's stop.
+  assert.doesNotMatch(utilities['d-stack72'].metadata.reason, /gap="/);
+  assert.equal(utilities['d-mis-100'].metadata, undefined);
+});
+
+test('stack and flow reasons name the DtStack direction and flag sizes with no gap stop', async () => {
+  const outputs = await generateDocumentation(`
+      .d-stack8 > * + * { margin-block-start: var(--dt-spacing-100) !important; }
+      .d-flow8 > * + * { margin-inline-start: var(--dt-spacing-100) !important; }
+      .d-stack72 > * + * { margin-block-start: calc(var(--dt-spacing-100) * 9) !important; }
+      .d-flow72 > * + * { margin-inline-start: calc(var(--dt-spacing-100) * 9) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  // d-flow sets margin-inline-start, so its DtStack is a row; d-stack is the default column.
+  assert.match(utilities['d-flow8'].metadata.reason, /direction="row" and gap="100"/);
+  assert.match(utilities['d-stack8'].metadata.reason, /direction="column" and gap="100"/);
+  // No exact stop: say so instead of promising an equivalent gap prop.
+  assert.match(utilities['d-stack72'].metadata.reason, /direction="column" and review the gap manually/);
+  assert.match(utilities['d-flow72'].metadata.reason, /direction="row" and review the gap manually/);
+  assert.doesNotMatch(utilities['d-flow72'].metadata.reason, /equivalent gap prop/);
+});
+
+test('legacy side spacing and inset replacements point at the logical twin when it exists', async () => {
+  const outputs = await generateDocumentation(`
+      .d-ml8, .d-ml-100, .d-mis-100 { margin-inline-start: var(--dt-spacing-100) !important; }
+      .d-mrn8, .d-mr-n100, .d-mie-n100 { margin-inline-end: calc(var(--dt-spacing-100) * -1) !important; }
+      .d-pl8, .d-pl-100, .d-pis-100 { padding-inline-start: var(--dt-spacing-100) !important; }
+      .d-t8, .d-t-100, .d-ibs-100 { inset-block-start: var(--dt-spacing-100) !important; }
+      .d-mt8, .d-mt-100 { margin-block-start: var(--dt-spacing-100) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.deepEqual(utilities['d-ml8'].metadata.alternatives, ['d-mis-100']);
+  assert.deepEqual(utilities['d-mrn8'].metadata.alternatives, ['d-mie-n100']);
+  assert.deepEqual(utilities['d-pl8'].metadata.alternatives, ['d-pis-100']);
+  assert.deepEqual(utilities['d-t8'].metadata.alternatives, ['d-ibs-100']);
+  // No logical twin in the catalog: keep the physical replacement rather than name a missing class.
+  assert.deepEqual(utilities['d-mt8'].metadata.alternatives, ['d-mt-100']);
+  assert.equal(utilities['d-mis-100'].metadata, undefined);
+  // The wording must not call a non-directional or physical-fallback replacement "logical".
+  for (const name of ['d-ml8', 'd-mt8', 'd-pl8']) {
+    assert.match(utilities[name].metadata.reason, /Use the corresponding token-stop class\./);
+    assert.doesNotMatch(utilities[name].metadata.reason, /logical/);
+  }
 });

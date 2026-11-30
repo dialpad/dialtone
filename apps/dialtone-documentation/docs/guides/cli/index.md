@@ -20,17 +20,25 @@ Use the CLI for direct lookups, shell scripts, and compact context for coding ag
 
 ## Installation
 
-Install the CLI globally:
+For a repeatable project-local installation, run these commands in the application directory:
+
+```bash
+npm install --save-dev --save-exact @dialpad/dialtone-cli
+npm exec --no -- dialtone --help
+```
+
+Commit the dependency manifest and lockfile. Use `npm exec --no -- dialtone ...` from that directory for the examples below. The runner can find hoisted workspace bins and declines a requested installation, but may still use an ancestor `node_modules/.bin`, npm's global bin or a cached package. Check `npm ls @dialpad/dialtone-cli` and the selected command/version. A package prefix selects an executable location; it does not make the CLI inspect that application's data from another working directory.
+
+A global installation is optional:
 
 ```bash
 npm install -g @dialpad/dialtone-cli
-```
-
-Confirm the installation:
-
-```bash
 dialtone --help
 ```
+
+The remaining examples use the shorter `dialtone` form and require a global installation. For a project-local install, replace bare `dialtone` with `npm exec --no -- dialtone`. A coding assistant's shell needs the same executable resolution and permission to run it; installing the package does not load assistant instructions.
+
+For assistant use, add the [shared lookup instruction](/guides/getting-started/#ai-assisted-development) to a file your client loads. That section covers Codex and Claude Code loading routes, CLI-only access and unavailable-tool behavior. Preserve existing project guidance and permissions.
 
 Run CLI commands from your project. The CLI prints one line on stderr naming the Dialtone data it uses:
 
@@ -39,6 +47,12 @@ Using local Dialtone data: @dialpad/dialtone@10.4.0 (icons: @dialpad/dialtone-ic
 ```
 
 Without local Dialtone data, the line reads `Using bundled Dialtone data (@dialpad/dialtone-cli@<version>)`.
+
+### Keeping lookup data current
+
+Changes to the component, utility, token, icon and documentation sources bundled by the CLI are eligible for a CLI release through the normal release process. A source change or documentation-site deployment does not immediately update an installed CLI.
+
+Update `@dialpad/dialtone-cli` in the same location where you installed it to receive newer bundled data. Documentation always comes from that bundle. When a lookup uses your project's installed Dialtone packages, their versions still determine the available API; updating the CLI does not update those packages. Check the reported source and version before using an answer.
 
 ## Quick start
 
@@ -72,6 +86,7 @@ dialtone component button --format json
 | `dialtone token [query]`    | Find design tokens by query or `--name` and inspect theme values.     |
 | `dialtone utility <query>`  | Find CSS utility classes by property or value.                        |
 | `dialtone docs <query>`     | Search usage guidance, recipes, accessibility guidance, and patterns. |
+| `dialtone docs --id <id>` | Retrieve complete selected source examples and setup.                  |
 | `dialtone prompt <name>`    | Generate compact component context for a coding agent.                |
 
 Run `dialtone <command> --help` to see every option for a command.
@@ -90,11 +105,14 @@ Component and documentation discovery reuse curated page keywords. Try familiar 
 
 ```bash
 dialtone search "spinner"
+dialtone search "add a loader to the settings page"
 dialtone docs "text-field"
 dialtone component DtLoader
 ```
 
-`spinner` leads with `DtLoader`; `blank slate` finds `DtEmptyState`; `text field`, `text-field`, and `textbox` find `DtInput`; `autocomplete` and `typeahead` find the supported Combobox candidates. `notification` presents `DtBanner`, `DtNotice`, and `DtToast` as distinct choices. Canonical component name and family matches keep their existing priority, followed by curated keywords and incidental API matches. Documentation ranks exact titles before keywords and incidental prose.
+`spinner` leads with `DtLoader`; `blank slate` finds `DtEmptyState`; `text field`, `text-field`, and `textbox` find `DtInput`; `autocomplete` and `typeahead` find the supported Combobox candidates. `notification` presents `DtBanner`, `DtNotice`, and `DtToast` as distinct choices. Canonical component name and family matches keep their existing priority. Longer requests recognize complete keyword phrases and public names, including regular plurals. Complete name, keyword and API-text matches lead before partial contextual candidates; separate keywords do not combine into a complete phrase. Text notes identify the matched keywords or names. Unrecognized context is not a supported feature claim. Documentation preserves named subjects and selects sections using their source evidence; keywords help discover pages.
+
+In broad CLI search, matching token or utility facts appear before partial component hints. All candidates remain available with `--limit 0`.
 
 Keywords are discovery terms. `dialtone component spinner` still exits with no selected component; `component switch` rejects the name and suggests `DtToggle`. Use the canonical result for API lookup.
 
@@ -147,7 +165,7 @@ dialtone component button --examples
 
 `--prop` returns the prop type, description, and accepted values. If the prop does not exist, the CLI lists the available prop names.
 
-`--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. With `--format json`, it returns component metadata rather than example code.
+`--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 
 ### Find a design token
 
@@ -209,6 +227,39 @@ Documentation is bundled with the CLI rather than resolved from your project's i
 
 Readable results from `dialtone docs` contain excerpts. `dialtone docs "v-dt-tooltip" --format json` returns the complete available documentation records, which can include directive code snippets. A complete record can still omit component examples or page-level scripts; neither format establishes that a snippet runs in your application.
 
+### Retrieve a selected example
+
+```sh
+dialtone docs --id examples/button-default
+dialtone docs --id examples/button-disabled-tooltip --format json
+```
+
+Find related guidance without guessing section IDs:
+
+```sh
+dialtone docs --id examples/toggle-base-styles --context
+```
+
+This lists source/page sections, authored API subjects, explicit directives/utilities and documentation links. Follow the commands you need. Context uses `--limit` 1–50 (default 20) and `--offset` (default 0); follow its continuation. `--context --format json` returns a retrieval envelope; ordinary exact/search JSON remains an array. References do not establish installed compatibility, and page links describe the latest documentation.
+
+Vue-app exact-ID output contains all five source-derived application files, dependency pins, imports, styling/theme setup and any directive registration. Static-HTML records contain the authored HTML fragment and CSS/theme prerequisites, without a Vue application scaffold. Follow the setup instructions in that record. JSON retains the documentation command's array shape. Unknown example IDs fail with a no-match diagnostic and a bounded list of available IDs.
+
+Ready component-page live Vue examples are included automatically when public imports, supported source state and source API checks are complete. Their IDs use `examples/docs/<doc-path>/<section>`, where `<doc-path>` is the page path under `docs/` without its extension, for example `examples/docs/components/button/variants-critical`. Source-authored keys append a final segment where needed. Existing Button, Loader, Toggle and Word Wrap IDs remain available. A source edit updates the fixture; a heading rename or removal retires its derived ID. Source delivery does not prove that the pinned packages support the fixture. Unverified records qualify their setup instructions; read the validation status before using them.
+
+Included local state supports literal Boolean, string, `null` and string-array refs, including empty arrays. Computed values, application handlers, calls and object setup remain unresolved. This support adds 12 SegmentedControl source examples and one dynamic-mode ModeIsland example to lookup; their delivery does not establish consumer or accessibility qualification.
+
+The controlled FilterPill hero, single-selection and multiple-selection starters and the six controlled Combinator presets use `options`/`selected`, which require `@dialpad/dialtone` 10.12.0 or later. The unavailable-choices-and-groups starter and its `controlled unavailable choices` preset also use the option `disabled`, `description` and `group` fields, which require 10.14.0 or later. Two controlled FilterPill sections keep owned lookup exclusions because they exceed bounded setup: Labels and counts needs application handlers, reactive options and computed counts; Closing before removal needs named handlers and component refs. Live documentation and Storybook demos remain available, as do the 11 legacy FilterPill source-example IDs and the original `examples/presets/DtFilterPill/default` record.
+
+Vue applications pin the exact `@dialpad/dialtone` and `@dialpad/dialtone-icons` versions released with the tool, plus Vue 3.5.18. Before publication, each release builds every delivered example against those exact packages; other installations remain unverified. Source package/version, section and hash remain separate. Delivered-file or runtime/tooling tuple changes invalidate affected validation until rechecked; whole-page hashes identify source provenance.
+
+Use `dialtone docs "button with a tooltip"` to discover the source section and available example IDs. Discovery shows at most three IDs and the total; exact source-section retrieval lists all its examples. Complete example records stay out of ordinary search rankings. Source-derived Vue records describe setup, whether local state is included and manual-review status. Read the source page's guidance for adoption responsibilities. Consumers must prevent disabled actions in their handlers and verify interaction/accessibility in their own application; a successful build establishes compilation only. The Toggle v-model example retains its authored local state; application actions and persistence remain consumer responsibilities. The Toggle Base Styles and Sizes fixtures omit a fieldset legend; provide an appropriate group label before adopting them. Check the record's browser, keyboard and screen-reader evidence separately.
+
+Use `dialtone utility d-ww-normal` for the selected static utility hint, then `dialtone docs --id examples/utility-word-wrap-normal`. Read each record’s representation and validation status. Static subjects, referenced examples, MDX and richer state remain partial coverage.
+
+Combinator’s curated registry drives preset examples through the same exact-ID route. The legacy FilterPill `defer selection` preset includes its authored `popover-footer-class` after clarifying the prop descriptions used by the existing dependency parser; `prop_dependencies.js` is unchanged. Generated legacy slot metadata uses the camelCase runtime names `activeFilters`, `activeFilterList`, `activeFilterOverflow` and `pendingFilters`; the runtime names are unchanged. For example, retrieve `examples/presets/DtLoader/default` or `examples/presets/DtButton/start%20icon`. Supported sources with complete assembly context appear without a second publishing list; unresolved, unsupported and deprecated sources remain excluded. Read each record’s consumer-build and manual-review status: source delivery alone does not establish compatibility or a working application. Source versions and bank hashes identify the preset separately from its consumer proof. A rename or removal retires the old ID. Curation changes reach installed tools through generation, package publication and updates; an MCP server also needs a restart.
+
+Example data is generated by `dialtone-docs:build`, bundled through query-core into the CLI/MCP builds, then included in their packed packages. Documentation deployment alone does not refresh an installed CLI. Source changes need the existing release selection and package publication/update path; a local packed candidate is not a published release.
+
 ### Generate context for a coding agent
 
 Use `prompt` to produce a compact component summary with its props, slots, and events. It includes an import hint only when the CLI can verify a public export route for the component:
@@ -244,6 +295,8 @@ Every command accepts `--format`:
 For programmatic use, prefer `--format json` instead of parsing the default terminal output.
 
 ## Data sources
+
+MCP uses [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its environment settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
 
 The CLI looks for installed packages the way Node does, in the `node_modules` folders in and above the directory you run it from:
 
@@ -283,27 +336,25 @@ You can install both. The CLI handles explicit terminal queries; the MCP server 
 
 ## Update the CLI
 
-The CLI checks npm for a newer version in the background, and gives up after 3 seconds. Update it globally when an update is available:
+The CLI checks npm for a newer version in the background and gives up after three seconds. Update a project-local dependency from its application directory:
 
 ```bash
-npm install -g @dialpad/dialtone-cli@latest
+npm install --save-dev --save-exact @dialpad/dialtone-cli@latest
 ```
 
-Updating refreshes bundled documentation, discovery keywords, and the fallback data used outside a Dialtone project. Docs-only keyword edits can reach the site before the CLI: release commit selection watches CLI and query-core changes, so maintainers must explicitly arrange a CLI publication through the existing release process. Source merge and local builds do not update installed tools.
+Review and commit the manifest/lockfile change. For a global installation, use `npm install -g @dialpad/dialtone-cli@latest`. If your CLI notice prints a global command, choose the update command matching your installation. The notice does not update packages automatically.
+
+Updating refreshes bundled documentation, discovery keywords, and the fallback data used outside a Dialtone project. Docs-only keyword edits are eligible for a CLI release through the normal release process. They can reach the site before publication and a CLI update. Source merge and local builds do not update installed tools.
 
 ## Troubleshooting
 
 ### The command is not found
 
-Install the package globally, then restart your terminal so it can resolve the `dialtone` executable:
-
-```bash
-npm install -g @dialpad/dialtone-cli
-```
+For a project dependency, run `npm exec --no -- dialtone --help` from the application directory and verify the dependency is installed. For a global installation, check that npm's global bin directory is on the terminal or client PATH. Restart the affected client after changing its environment.
 
 ### Results do not match the project
 
-Run the command from inside the project. The source line names the package and version each kind of data came from; `bundled` means the CLI couldn't find installed data for it. A version warning means the installed packages don't match `package.json`; reinstall dependencies.
+Run the command from inside the project. The source line names the package and version each kind of data came from. `--bundled` intentionally selects the CLI's bundled data. Documentation is always bundled; for domains that support installed data, `bundled` without that option means installed data was not selected. A version warning means the installed packages don't match `package.json`; reinstall dependencies.
 
 ### A search returns no useful results
 

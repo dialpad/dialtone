@@ -130,7 +130,21 @@ export interface DocumentationFrontmatter {
   sourceVersion?: string;
 }
 
+export interface DocumentationLink {
+  label: string;
+  href: string;
+  url: string | null;
+  targetDocId: string | null;
+}
+export interface DocumentationPageReference {
+  url: string;
+  versionScope: 'latest';
+  installedCompatibility: 'not_checked';
+}
+
 export interface DocumentationRecord {
+  links?: DocumentationLink[];
+  documentation?: DocumentationPageReference;
   id: string;
   docId: string;
   docTitle: string;
@@ -139,6 +153,17 @@ export interface DocumentationRecord {
   content: string;
   frontmatter: DocumentationFrontmatter;
   filePath: string;
+  example?: {
+    representation?: 'vue-app' | 'static-html';
+    utilities?: string[];
+    icons?: string[];
+    source: { kind?: 'combinator-preset'; preset?: string; id: string; filePath: string; headingPath: string[]; hash: string; package: string; version: string };
+    components: ComponentIdentity[];
+    directives: string[];
+    profile: { id: string; dependencies: Record<string, string> };
+    validation: { payloadHash: string; consumerBuild: string; api?: string; [key: string]: unknown };
+    manualReview: string;
+  };
 }
 
 export interface SearchPage {

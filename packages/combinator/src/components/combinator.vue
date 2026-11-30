@@ -126,8 +126,9 @@
           direction="row"
         >
           <dt-button
-            v-if="hasChanges"
+            v-if="hasChanges || (viewMode === 'grid' && info.metadata?.previewIdentity)"
             v-dt-tooltip="`Reset`"
+            aria-label="Reset"
             kind="muted"
             importance="clear"
             :size="200"
@@ -167,6 +168,7 @@
           :options="options"
           :library="library"
           :disabled-members="disabledMembers"
+          :reset-generation="_forceReset"
           @event="onComponentEvent"
         />
         <dtc-renderer-spec-sheet
@@ -175,6 +177,7 @@
           :documentation="documentation"
           :variants="variants"
           :library="library"
+          :reset-generation="info.metadata?.previewIdentity ? _forceReset : undefined"
           @select="onSelectVariant"
         />
         <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
@@ -230,6 +233,7 @@ import { cachedRef, computedModel } from '@/src/lib/utils_vue';
 import { clearTokenCache } from '@/src/lib/tokens';
 import {
   buildVariantInfo,
+  createVariantBindings,
   computeDisabledMembers,
   getInitialValues,
   listVariantNames,
@@ -310,8 +314,9 @@ defineOptions({
 
 const emit = defineEmits(['update:fullScreen']);
 
-const selectedVariant = ref('default');
-const activeVariant = ref('default');
+const initialPreset = computed(() => props.variants.defaults?.metadata?.initialPreset ?? 'default');
+const selectedVariant = ref(initialPreset.value);
+const activeVariant = ref(initialPreset.value);
 const internalFullScreen = ref(false);
 const optionBarWidth = ref(null);
 const viewMode = ref('single');
@@ -336,6 +341,8 @@ const variantOptions = computed(() => {
   }));
 });
 
+const { infoBindings, optionBindings } = createVariantBindings(() => info.value, () => options.value);
+
 /**
  * Container for all extended component information for the target component.
  * Immutable.
@@ -355,19 +362,7 @@ const info = computed(() => {
         });
       },
     },
-    bindings: {
-      get() {
-        const bindings = [];
-        this.enumerate((_, binding) => bindings.push(binding));
-        return bindings;
-      },
-      enumerate(handler) {
-        enumerateGroups(handler, {
-          props: info.value.props,
-          attributes: info.value.attributes?.filter((attribute) => attribute),
-        });
-      },
-    },
+    bindings: infoBindings,
   });
 });
 
@@ -382,23 +377,7 @@ const options = computedModel(
     _forceReset.value; // force recompute on reset
     return reactive({
       ...getInitialValues(info.value),
-      bindings: {
-        get() {
-          const bindings = [];
-          this.enumerate((_, binding) => bindings.push(binding));
-          return Object.fromEntries(bindings);
-        },
-        enumerate(handler) {
-          enumerateGroups(handler, {
-            props: options.value.props
-              ? Object.entries(options.value.props)
-              : null,
-            attributes: options.value.attributes
-              ? Object.entries(options.value.attributes)
-              : null,
-          });
-        },
-      },
+      bindings: optionBindings,
     });
   }),
   /**
@@ -547,7 +526,7 @@ const defaultInfo = computed(() => {
     props.component,
     props.documentation,
     props.variants,
-    'default',
+    initialPreset.value,
   );
 });
 
@@ -573,7 +552,11 @@ const hasChanges = computed(() => {
     const members = referenceInfo[group];
     if (!members) continue;
     for (const member of members) {
-      if (options.value[group]?.[member.name] !== member.initialValue)
+      const value = options.value[group]?.[member.name];
+      const differs = info.value.metadata?.previewIdentity
+        ? JSON.stringify(value) !== JSON.stringify(member.initialValue)
+        : value !== member.initialValue;
+      if (differs)
         return true;
     }
   }
@@ -581,7 +564,7 @@ const hasChanges = computed(() => {
 });
 
 function resetOptions() {
-  updateVariant('default');
+  updateVariant(initialPreset.value);
 }
 
 function startResize(e) {

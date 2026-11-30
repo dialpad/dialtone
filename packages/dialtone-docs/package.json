@@ -4,14 +4,16 @@
   "description": "Documentation generation and validation for Dialtone",
   "type": "module",
   "scripts": {
-    "build": "node src/generators/build-ai-docs.mjs && node src/generators/build-public-docs.mjs && node src/generators/build-component-doc-links.mjs",
+    "build": "pnpm --workspace-root exec nx run dialtone-docs:build",
+    "build:content": "node src/generators/build-ai-docs.mjs && node src/generators/build-public-docs.mjs && node src/generators/build-component-doc-links.mjs",
     "check-freshness": "node src/generators/check-freshness.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "pnpm --workspace-root exec nx run dialtone-vue:build && vitest run",
+    "test:watch": "pnpm --workspace-root exec nx run dialtone-vue:build && vitest"
   },
   "devDependencies": {
     "glob": "^13.0.6",
     "gray-matter": "^4.0.3",
+    "markdown-it": "^13.0.2",
     "vitest": "^4.1.0"
   },
   "exports": {

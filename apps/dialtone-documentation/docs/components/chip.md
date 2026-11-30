@@ -132,13 +132,13 @@ The chip sizes the avatar for you, so you don't set its size. The avatar sits an
 <dt-stack direction="row" gap="100">
   <dt-chip>
     <template #startIcon="{ iconSize }">
-      <dt-icon name="phone" :size="iconSize" />
+      <dt-icon-phone :size="iconSize" />
     </template>
     Start icon
   </dt-chip>
   <dt-chip>
     <template #endIcon="{ iconSize }">
-      <dt-icon name="phone" :size="iconSize" />
+      <dt-icon-phone :size="iconSize" />
     </template>
     End icon
   </dt-chip>
@@ -199,6 +199,7 @@ If you're upgrading from the v10 API, run `npx dialtone-migrate-chip-api` to ren
 
 <script setup>
 import { ref } from 'vue'
+import { DtIconPhone } from '@dialpad/dialtone-icons/vue'
 
 const selected = ref(false)
 </script>

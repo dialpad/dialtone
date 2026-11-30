@@ -1,13 +1,16 @@
 import { defineCommand } from 'citty';
+import { getDocumentationExampleIds } from '@dialpad/dialtone-query-core';
 import type { ComponentProp } from '@dialpad/dialtone-query-core';
 import { requireComponent } from '../select-component.js';
 import { getContext } from '../context.js';
-import { formatComponentOutput, propsTable, eventsTable, slotsTable, type Format } from '../formatters.js';
+import { formatComponentOutput, propDeprecation, eventsTable, slotsTable, type Format } from '../formatters.js';
 
 function formatSingleProp(prop: ComponentProp): string {
   const lines: string[] = [];
   lines.push(prop.name);
   lines.push(`  Type: ${prop.type?.name || 'unknown'}`);
+  const notice = propDeprecation(prop);
+  if (notice) lines.push(`  ${notice}`);
   if (prop.description) {
     lines.push(`  ${prop.description}`);
   }
@@ -57,11 +60,7 @@ export const componentCommand = defineCommand({
 
     // --props: props table only
     if (args.props) {
-      if (format === 'json') {
-        console.log(JSON.stringify(result.details.props || [], null, 2));
-      } else {
-        console.log(propsTable(result.details.props || [], args.describe));
-      }
+      console.log(formatComponentOutput(result, format, 'props', { describe: args.describe, importFrom }));
       return;
     }
 
@@ -88,6 +87,10 @@ export const componentCommand = defineCommand({
     // --examples
     if (args.examples) {
       console.log(formatComponentOutput(result, format, 'examples', { importFrom }));
+      if (format !== 'json') {
+        const ids = getDocumentationExampleIds(result.name, getContext().documentation);
+        if (ids.length) console.log(`\nSource examples (${Math.min(ids.length, 3)} of ${ids.length}; check profile and validation limits):\n${ids.slice(0, 3).map(id => `${id}: dialtone docs --id ${id}`).join('\n')}${ids.length > 3 ? '\nRetrieve the component documentation section with --id for its full example list.' : ''}`);
+      }
       return;
     }
 

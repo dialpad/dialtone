@@ -2,10 +2,18 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import { buildSourceExamples, publicIdentities } from './documentation-examples.mjs';
+import { buildPresetExampleRecords } from './preset-examples.mjs';
+import { buildComponentPage } from './build-component-doc-links.mjs';
 import { glob } from 'glob';
 import { readKeywords } from '../utils/keywords.mjs';
 import { stripMarkdown } from '../utils/strip-markdown.mjs';
 import { SITE_URL } from '../../../../apps/dialtone-documentation/docs/.vuepress/site-reference.js';
+import { resolveSourcePagePath } from '../../../../apps/dialtone-documentation/scripts/lib/source-page.mjs';
+import { enrichDocumentationRecords } from './source-links.mjs';
+
+import { chunkSections, slugify, isNonReadyStatus } from './source-sections.mjs';
+export { chunkSections } from './source-sections.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -18,18 +26,6 @@ const vuePackage = JSON.parse(readFileSync(resolve(vueRoot, 'package.json'), 'ut
 const distDir = resolve(packageRoot, 'dist');
 const outputPath = resolve(distDir, 'public-docs.json');
 
-// Statuses that indicate a doc is NOT yet production-ready.
-// Files with no status field are treated as published (guides, design pages, whats-new).
-// NOTE: this is a blacklist, not a whitelist — any unrecognized status is included.
-// If a new non-ready status is added to the corpus, add it here explicitly.
-const NON_READY_STATUSES = new Set(['planned', 'beta', 'wip']);
-
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
 
 function extractTitle(frontmatter, body) {
   if (frontmatter.title) return String(frontmatter.title);
@@ -45,91 +41,19 @@ function extractTitle(frontmatter, body) {
 }
 
 /**
- * Split a markdown body into heading-bounded sections.
- * H2 headings start a new top-level section; H3 headings nest under the current H2.
- * Headings inside fenced code blocks are treated as plain content and do NOT split.
- * Returns: Array<{ headingPath: string[], raw: string }>
+ * Build a page's DocumentationRecord[] and its example coverage from one source read.
+ * Non-ready statuses (planned, beta, wip) publish no records but still report coverage.
  *
  * NOTE: stripMarkdown consumes fenced code, comments and script/style blocks in
- * extractProse before htmlTag strips VuePress directives. Keep extractProse first
- * in strip-markdown.mjs.
- */
-export function chunkSections(body) {
-  const lines = body.split('\n');
-  const sections = [];
-  let currentH2 = null;
-  let currentH3 = null;
-  let currentLines = [];
-  let inFence = false;
-  let fenceChar = null;
-  let fenceLength = 0;
-
-  function flush() {
-    const raw = currentLines.join('\n').trim();
-    if (!raw) return;
-    const headingPath = [];
-    if (currentH2) headingPath.push(currentH2);
-    if (currentH3) headingPath.push(currentH3);
-    sections.push({ headingPath, raw });
-  }
-
-  for (const line of lines) {
-    // Track fenced code blocks (3+ backticks or tildes)
-    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-    if (fenceMatch) {
-      const char = fenceMatch[1][0];
-      const len = fenceMatch[1].length;
-      const trailing = fenceMatch[2];
-      if (!inFence) {
-        inFence = true;
-        fenceChar = char;
-        fenceLength = len;
-      } else if (char === fenceChar && len >= fenceLength && /^[ \t]*$/.test(trailing)) {
-        // CommonMark §4.5: closing fences must have no trailing text (info strings are only valid on openers)
-        inFence = false;
-        fenceChar = null;
-        fenceLength = 0;
-      }
-      currentLines.push(line);
-      continue;
-    }
-
-    if (inFence) {
-      currentLines.push(line);
-      continue;
-    }
-
-    // Check for H2 before H3 — H3 regex (###) is a subset of H2 (##)
-    const h2 = line.match(/^##(?!#)\s+(.+)$/);
-    const h3 = !h2 && line.match(/^###(?!#)\s+(.+)$/);
-
-    if (h2) {
-      flush();
-      currentH2 = h2[1].replace(/[*_`]/g, '').trim();
-      currentH3 = null;
-      currentLines = [];
-    } else if (h3) {
-      flush();
-      // H3 inherits the current H2 context (or stands alone if no H2 seen yet)
-      currentH3 = h3[1].replace(/[*_`]/g, '').trim();
-      currentLines = [];
-    } else {
-      currentLines.push(line);
-    }
-  }
-  flush();
-  return sections;
-}
-
-/**
- * Build DocumentationRecord[] from a single markdown file.
- * Returns an empty array for files with non-ready statuses (planned, beta, wip).
+ * extractProse before htmlTag strips VuePress directives. Usage-slot boundaries
+ * are protected there too; labels are finalized only after stripping empty slots.
+ * Keep extractProse first in strip-markdown.mjs.
  *
  * NOTE: VuePress markdown frontmatter uses snake_case (figma_url) by convention.
  * The output JSON uses camelCase (figmaUrl) to match TypeScript/JavaScript conventions —
  * same pattern as build-ai-docs.mjs (e.g. ai_summary → summary, last_updated → lastUpdated).
  */
-export function buildRecords(absolutePath) {
+function readPage(absolutePath, componentPage) {
   const rawFile = readFileSync(absolutePath, 'utf8');
   const { data: frontmatter, content } = matter(rawFile);
   const filePath = relative(repoRoot, absolutePath).replace(/\\/g, '/');
@@ -140,10 +64,7 @@ export function buildRecords(absolutePath) {
   const body = content.slice(headingStart);
 
   // Blacklist filter: skip explicitly non-ready docs (case-insensitive against canonical lowercase set)
-  const status = typeof frontmatter.status === 'string'
-    ? frontmatter.status.trim().toLowerCase()
-    : '';
-  if (status && NON_READY_STATUSES.has(status)) return [];
+  const excluded = isNonReadyStatus(frontmatter.status);
 
   const name = basename(absolutePath).replace(/\.mdx?$/, '');
 
@@ -173,7 +94,7 @@ export function buildRecords(absolutePath) {
     status: frontmatter.status ?? null,
     figmaUrl: frontmatter.figma_url ?? null,
     storybook: frontmatter.storybook ?? null,
-    keywords: readKeywords(frontmatter.keywords, filePath),
+    keywords: excluded ? undefined : readKeywords(frontmatter.keywords, filePath),
   };
   if (isDirective) {
     const storiesImport = rawFile.match(/^import \* as \w+ from ['"](.+\.stories\.js)['"]/m);
@@ -186,11 +107,13 @@ export function buildRecords(absolutePath) {
   }
 
   const sections = chunkSections(body);
+  const context = { docId, sourcePath: relToDocsRoot, body, directive: isDirective, sections: [] };
 
   if (sections.length === 0) {
     // No H2/H3 headings — emit one record for the whole body
     const content = stripMarkdown(body, { stripFrontmatter: false, preserveFencedCode: isDirective });
-    return [{
+    context.sections.push({ id: docId, raw: body });
+    return { context, records: excluded ? [] : [{
       id: docId,
       docId,
       docTitle,
@@ -199,17 +122,19 @@ export function buildRecords(absolutePath) {
       content,
       frontmatter: fm,
       filePath,
-    }];
+    }], coverage: buildSourceExamples({
+      rawFile, sections, records: [], filePath, vuePackage, componentPage,
+    }).coverage };
   }
 
   const usedSlugs = new Map();
-  return sections.map(({ headingPath, raw }) => {
+  const records = sections.map(({ headingPath, raw, baseSlug }) => {
     const content = stripMarkdown(raw, { stripFrontmatter: false, preserveFencedCode: isDirective });
-    const baseSlug = headingPath.length > 0 ? slugify(headingPath.join('-')) : 'intro';
     const count = usedSlugs.get(baseSlug) ?? 0;
     usedSlugs.set(baseSlug, count + 1);
     const slug = count === 0 ? baseSlug : `${baseSlug}-${count}`;
     const id = `${docId}#${slug}`;
+    context.sections.push({ id, raw });
     return {
       id,
       docId,
@@ -221,6 +146,22 @@ export function buildRecords(absolutePath) {
       filePath,
     };
   }).filter(record => !isDirective || record.content.trim().length > 0);
+  const lineOffset = rawFile.slice(0, rawFile.length - content.length + headingStart).split('\n').length - 1;
+  const sourceExamples = buildSourceExamples({
+    rawFile, sections, records, filePath, vuePackage, componentPage, lineOffset,
+  });
+  return { context, records: excluded ? [] : [...records, ...sourceExamples.records],
+    coverage: sourceExamples.coverage };
+}
+
+export function buildRecords(absolutePath) {
+  return readPage(absolutePath).records;
+}
+
+export async function buildReadyComponentPage(filePathRelative, source, identities) {
+  if (!filePathRelative.startsWith('components/')) return undefined;
+  if (isNonReadyStatus(matter(source).data.status)) return undefined;
+  return buildComponentPage(filePathRelative, source, identities);
 }
 
 async function build() {
@@ -230,6 +171,7 @@ async function build() {
     ignore: [
       'apps/dialtone-documentation/docs/_data/**',
       'apps/dialtone-documentation/docs/.vuepress/**',
+      'apps/dialtone-documentation/docs/scratch*.md',
     ],
   });
 
@@ -243,10 +185,42 @@ async function build() {
     .map(match => `packages/dialtone-vue/${match[1]}/*.mdx`);
   files.push(...await glob(directiveGlobs, { cwd: repoRoot, absolute: true }));
 
-  const allRecords = [];
+  let allRecords = [];
+  const pageContexts = [];
+  const coverage = [];
+  const componentPages = [];
+  const identities = publicIdentities(vuePackage).map(identity => ({ identity }));
   for (const file of files) {
-    allRecords.push(...buildRecords(file));
+    const rawFile = readFileSync(file, 'utf8');
+    const componentPage = await buildReadyComponentPage(relative(docsRoot, file).replace(/\\/g, '/'), rawFile, identities);
+    if (componentPage) componentPages.push(componentPage);
+    const page = readPage(file, componentPage);
+    if (page.records.length || !page.context.directive) {
+      page.context.url = page.context.directive ? page.records[0].frontmatter.storybook
+        : new URL(await resolveSourcePagePath(page.context.sourcePath, matter(rawFile).data), SITE_URL).href;
+      pageContexts.push(page.context);
+    }
+    allRecords.push(...page.records);
+    if (page.coverage) coverage.push(page.coverage);
   }
+
+  const presetPath = resolve(repoRoot, 'packages/combinator/.generated/preset-examples.json');
+  let presetReport;
+  try {
+    presetReport = JSON.parse(readFileSync(presetPath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new Error('Missing preset intermediate; run dialtone-combinator:generate-examples');
+    throw error;
+  }
+  const presets = buildPresetExampleRecords(presetReport, { records: allRecords, vuePackage, componentPages });
+  allRecords.push(...presets.records);
+
+  const ids = new Set();
+  for (const record of allRecords) {
+    if (ids.has(record.id)) throw new Error(`Duplicate documentation ID: ${record.id}`);
+    ids.add(record.id);
+  }
+
 
   // Sort alphabetically by docId; Array.sort is stable in V8, so section order
   // within each doc is preserved.
@@ -256,16 +230,34 @@ async function build() {
     throw new Error('Zero records produced — check status filter and glob path');
   }
 
+  allRecords = enrichDocumentationRecords(allRecords, pageContexts);
+
   mkdirSync(distDir, { recursive: true });
   writeFileSync(outputPath, JSON.stringify(allRecords, null, 2), 'utf8');
+  coverage.sort((a, b) => a.filePath < b.filePath ? -1 : a.filePath > b.filePath ? 1 : 0);
+  const report = { schemaVersion: 1, pages: coverage, summary: {
+    pages: coverage.length, liveCandidates: coverage.reduce((sum, page) => sum + page.liveCandidates, 0),
+    delivered: coverage.reduce((sum, page) => sum + page.deliveredIds.length, 0),
+    remaining: coverage.reduce((sum, page) => sum + page.remaining, 0),
+    completePages: coverage.filter(page => page.complete).map(page => page.filePath),
+  } };
+  writeFileSync(resolve(distDir, 'preset-example-coverage.json'), JSON.stringify(presets.coverage, null, 2), 'utf8');
+  writeFileSync(resolve(distDir, 'example-coverage.json'), JSON.stringify(report, null, 2), 'utf8');
   console.info(`public-docs.json built: ${allRecords.length} sections → ${outputPath}`);
+}
+
+export function formatBuildError(error, githubActions = process.env.GITHUB_ACTIONS === 'true') {
+  if (!githubActions || error.code !== 'AMBIGUOUS_EXAMPLE_ID') return `Build failed: ${error.message}`;
+  const data = value => String(value).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  const property = value => data(value).replaceAll(':', '%3A').replaceAll(',', '%2C');
+  return `::error file=${property(error.filePath)},line=${error.sourceLine},title=Ambiguous example IDs::${data(error.message)}`;
 }
 
 // Execute only when run as a script, not when imported as a module (e.g. by tests)
 const isMain = process.argv[1] === __filename;
 if (isMain) {
   build().catch(err => {
-    console.error('Build failed:', err.message);
+    console.error(formatBuildError(err));
     process.exit(1);
   });
 }

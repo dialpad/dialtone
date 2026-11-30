@@ -49,6 +49,9 @@ function generateExclusionRegex () {
 
 const documentation = {};
 const CSSVarRegex = /var\(([^),]+)\)/g;
+// Every plain class in the stylesheet, collected before rules are cataloged so a legacy class can
+// name its logical twin regardless of source order.
+const knownClasses = new Set();
 
 // Plain class selector (`.d-foo-bar`). Intentionally excludes pseudo-classes, escape sequences,
 // and :where/:is wrappers so pseudo/state variants (`.h\:d-fc-primary:hover`) are skipped.
@@ -84,7 +87,32 @@ const metadataRules = [
       docs: 'https://dialtone.dialpad.com/utilities/backgrounds/color.html',
     },
   },
-
+  // Child-scoped auto-spacing (`.d-stack16 > * + *`). Selector scope is dropped at generation, so
+  // the reason carries it; without this they match margin queries and outrank the logical utilities.
+  // The gap stop comes from the class's own spacing token, so no second px-to-gap table is kept here.
+  {
+    pattern: /^d-(stack|flow)\d+$/,
+    metadata: (values) => {
+      // Whole-value match only: a calc() multiple has no single stop, so it falls back to generic text.
+      const stop = values
+        .map(({ value }) => /^(?:var\(--dt-spacing-([\w-]+)\)|(0))(?: !important)?$/.exec(value.trim()))
+        .map(match => match && (match[1] ?? match[2]))
+        .find(Boolean);
+      // Direction comes from the class's own property, matching the deprecated-stack-flow-classes rule
+      // docs: d-flow sets margin-inline-start (a row); d-stack sets margin-block-start (a column).
+      const direction = values.some(({ prop }) => prop === 'margin-inline-start') ? 'row' : 'column';
+      const guidance = stop
+        ? `Use DtStack with direction="${direction}" and gap="${stop}".`
+        : `Use DtStack with direction="${direction}" and review the gap manually. This size has no exact stop.`;
+      return {
+        deprecated: true,
+        category: 'layout',
+        reason: `The d-stack and d-flow utilities are deprecated. They apply margin between adjacent direct children. ${guidance}`,
+        alternatives: [],
+        docs: 'https://dialtone.dialpad.com/components/stack',
+      };
+    },
+  },
 ];
 
 /**
@@ -92,15 +120,26 @@ const metadataRules = [
  * @param {string} className - The utility class name to check
  * @returns {object|null} Metadata object if a rule matches, null otherwise
  */
-function getMetadataForClass (className) {
-  const migration = utilityMetadata(className);
+function getMetadataForClass (className, values = []) {
+  const migration = utilityMetadata(className, name => knownClasses.has(name));
   if (migration) return migration;
   for (const rule of metadataRules) {
     if (rule.pattern.test(className)) {
-      return rule.metadata;
+      return typeof rule.metadata === 'function' ? rule.metadata(values) : rule.metadata;
     }
   }
   return null;
+}
+
+function utilityClassNames (rule) {
+  // A rule may have multiple comma-separated class selectors (e.g. logical + legacy co-selection
+  // like `.d-bar-350, .d-bar6`). Catalog each plain class separately so deprecated metadata
+  // attaches to the legacy name while the canonical logical name stays clean.
+  return rule.selector
+    .split(',')
+    .map(sel => sel.trim().split(/\s+/)[0])
+    .filter(sel => /^\.(d-|\w{2}\\:)/.test(sel) && PLAIN_CLASS_SELECTOR.test(sel))
+    .map(sel => sel.slice(1));
 }
 
 /**
@@ -109,14 +148,7 @@ function getMetadataForClass (className) {
  * @param {import('postcss').Rule} rule
  */
 function generateUtilityClassDocumentation (docs, rule) {
-  // A rule may have multiple comma-separated class selectors (e.g. logical + legacy co-selection
-  // like `.d-bar-350, .d-bar6`). Catalog each plain class separately so deprecated metadata
-  // attaches to the legacy name while the canonical logical name stays clean.
-  const classNames = rule.selector
-    .split(',')
-    .map(sel => sel.trim().split(/\s+/)[0])
-    .filter(sel => PLAIN_CLASS_SELECTOR.test(sel))
-    .map(sel => sel.slice(1));
+  const classNames = utilityClassNames(rule);
 
   if (classNames.length === 0) return;
 
@@ -139,7 +171,7 @@ function generateUtilityClassDocumentation (docs, rule) {
   });
 
   classNames.forEach(className => {
-    const metadata = getMetadataForClass(className);
+    const metadata = getMetadataForClass(className, values);
     documentation[className] = {
       values,
       ...(metadata && { metadata }),
@@ -270,6 +302,9 @@ module.exports = () => {
   return {
     postcssPlugin: 'postcss-dialtone-documentation',
     async Once (root) {
+      knownClasses.clear();
+      root.walkRules(rule => utilityClassNames(rule).forEach(name => knownClasses.add(name)));
+
       // There are many variables that exists only within dialtone-default-theme.css
       // (Should they be included on dialtone-tokens doc.json?)
       // So we need to walk such declaration and add them to the generated tokensDocs;
@@ -286,7 +321,7 @@ module.exports = () => {
       });
     },
     async Rule (rule) {
-      if (!/^\.(d-|\w{2}\\:)/.test(rule.selector) || exclusionRegex.test(rule.selector)) return;
+      if (exclusionRegex.test(rule.selector)) return;
       generateUtilityClassDocumentation(tokensDocs, rule);
     },
     async OnceExit () {
