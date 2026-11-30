@@ -259,6 +259,12 @@ describe('dialtone-migrate-badge-api', () => {
       '<dt-badge type="bulletin"><template v-if="a > b" #startIcon><i /></template>3</dt-badge>',
       '<dt-badge type="bulletin"><!-- unread --><template #startIcon><i /></template>3</dt-badge>',
       '<dt-badge type="bulletin"><template #default><!-- unread -->{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><template v-if="locked"><i /></template><i v-else /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template slot="leftIcon"><dt-icon-lock /></template>3</dt-badge>',
+      '<dt-badge type="bulletin" :text=\'"6"\' />',
+      '<dt-badge type="bulletin">{{ \'6\' }}</dt-badge>',
+      '<dt-badge type="bulletin"><template v-for="i in n" :key="\'row #\' + i">{{ n }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template v-if="n">{{ n }}</template><template v-else>New</template></dt-badge>',
     ]) {
       it(`reads only the default slot when it looks for a count: ${input}`, () => {
         assert.equal(countWarnings(input).length, 1);
@@ -301,6 +307,10 @@ describe('dialtone-migrate-badge-api', () => {
       '<dt-badge type="bulletin" :text="i18n.t(\'beta\')" />',
       '<dt-badge type="bulletin" :text="\'Beta\'" />',
       '<dt-badge type="bulletin">{{ t(\'beta\') }}</dt-badge>',
+      '<dt-badge type="bulletin" :text=\'"Beta"\' />',
+      '<dt-badge type="bulletin">{{ \'Beta\' }}</dt-badge>',
+      '<dt-badge type="bulletin">{{ "Beta" }}</dt-badge>',
+      '<dt-badge type="bulletin">{{ "What\'s new" }}</dt-badge>',
       '<dt-badge type="bulletin">{{ a }} new {{ b }}</dt-badge>',
     ]) {
       it(`does not warn for a word label, an explicit count or another type: ${input}`, () => {

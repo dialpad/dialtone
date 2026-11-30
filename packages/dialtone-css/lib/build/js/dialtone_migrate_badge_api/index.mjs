@@ -183,38 +183,82 @@ function replaceOrInsertEmphasis (attrs, emphasis) {
 }
 
 const NUMBER_RE = /^\d+\+?$/;
-// A translated string ($t('beta'), t('beta'), i18n.t('beta')) or a quoted literal is a word, not a count.
-const WORD_EXPRESSION = String.raw`\s*(?:(?:\$|i18n\.)?t\(|'(?!\d+\+?')[^']*'\s*["']$)`;
-const BOUND_WORD_RE = new RegExp(`^["']${WORD_EXPRESSION}`);
-// One {{ }} expression that is not a word.
-const SINGLE_EXPRESSION_RE = new RegExp(String.raw`^\{\{(?!\s*(?:\$|i18n\.)?t\()(?:(?!\}\})[\s\S])*\}\}$`);
+// A translated string ($t('beta'), t('beta'), i18n.t('beta')) or a quoted word is a word, not a count.
+// A quoted number ('6' or "6") is still a possible count.
+const WORD_EXPRESSION_RE = /^\s*(?:(?:\$|i18n\.)?t\(|(['"])(?!\d+\+?\1)(?:(?!\1).)*\1\s*$)/;
+const SINGLE_EXPRESSION_RE = /^\{\{((?:(?!\}\})[\s\S])*)\}\}$/;
 
-const SLOT_TEMPLATE_RE = new RegExp(`<template\\b(${QUOTE_AWARE_ATTRS})>([\\s\\S]*?)<\\/template\\s*>`, 'g');
-// Leftover template tags without a slot directive (v-if, v-for), and the placeholders that mask comments.
-const BARE_TEMPLATE_TAG_RE = new RegExp(`<\\/?template\\b${QUOTE_AWARE_ATTRS}>`, 'g');
+const TEMPLATE_TAG_RE = new RegExp(`<(\\/?)template\\b(${QUOTE_AWARE_ATTRS}?)(\\/?)>`, 'g');
 const INERT_PLACEHOLDER_RE = / DT_MIGRATE_INERT_[a-z0-9]+_\d+ /g;
-const DEFAULT_SLOT_ATTR_RE = /(?:^|\s)(?:#default|v-slot(?::default)?)(?=[\s=]|$)/;
 
-// The default slot is what the badge shows: an explicit default template, or what is left after named slots.
-function defaultSlotContent (content) {
-  let explicit = null;
-  const rest = content.replace(SLOT_TEMPLATE_RE, (template, attrs, inner) => {
-    if (DEFAULT_SLOT_ATTR_RE.test(attrs)) {
-      explicit = inner;
-      return '';
+// Splits content into text outside templates and each top-level template. Templates nest (a named slot can hold
+// a v-if template), so each top-level template is matched to its own close tag.
+function splitTopLevelTemplates (content) {
+  const templates = [];
+  let outside = '';
+  let depth = 0;
+  let cursor = 0;
+  let open = null;
+  for (const tag of content.matchAll(TEMPLATE_TAG_RE)) {
+    const [whole, closing, attrs, selfClosing] = tag;
+    if (selfClosing || (closing && depth === 0)) continue;
+    if (!closing && depth++ === 0) {
+      outside += content.slice(cursor, tag.index);
+      open = { attrs, innerStart: tag.index + whole.length };
+    } else if (closing && --depth === 0) {
+      templates.push({ attrs: open.attrs, inner: content.slice(open.innerStart, tag.index) });
+      cursor = tag.index + whole.length;
     }
-    return /(?:^|\s)(?:#|v-slot:)/.test(attrs) ? '' : template;
-  });
-  return (explicit ?? rest).replace(BARE_TEMPLATE_TAG_RE, '').replace(INERT_PLACEHOLDER_RE, '');
+  }
+  return { outside: depth === 0 ? outside + content.slice(cursor) : outside, templates };
+}
+
+// Which slot a template fills, read from its attribute names so a "#" inside a quoted value doesn't count.
+function templateSlot (attrs) {
+  for (const { name, value } of parseAttrs(attrs)) {
+    if (['#default', 'v-slot', 'v-slot:default'].includes(name)) return 'default';
+    if (name.startsWith('#') || name.startsWith('v-slot:') || boundNames('slot').includes(name)) return 'named';
+    if (name === 'slot') return /^["']?default["']?$/.test(value ?? '') ? 'default' : 'named';
+  }
+  return 'plain';
+}
+
+// The parts of the default slot: an explicit default template, or the text outside templates plus each template
+// without a slot directive (v-if, v-else, v-for), which still shows its content.
+function defaultSlotParts (content) {
+  const { outside, templates } = splitTopLevelTemplates(content);
+  const explicit = templates.find(template => templateSlot(template.attrs) === 'default');
+  const parts = explicit ? [explicit.inner]
+    : [outside, ...templates.filter(template => templateSlot(template.attrs) === 'plain').map(t => t.inner)];
+  return parts.map(part => part.replace(TEMPLATE_TAG_RE, '').replace(INERT_PLACEHOLDER_RE, '').trim());
+}
+
+function isWordExpression (expression) {
+  return WORD_EXPRESSION_RE.test(expression);
+}
+
+function boundLabelMayBeCount (attrs) {
+  const value = (findAttr(attrs, ':label') ?? findAttr(attrs, 'v-bind:label'))?.value;
+  if (!value) return false;
+  const expression = /^(["']).*\1$/s.test(value) ? value.slice(1, -1) : value;
+  return !isWordExpression(expression);
+}
+
+function isCountText (text) {
+  const expression = text.match(SINGLE_EXPRESSION_RE);
+  return NUMBER_RE.test(text) || (Boolean(expression) && !isWordExpression(expression[1]));
+}
+
+// Each v-if or v-else branch is checked on its own, as well as the slot as a whole.
+function slotMayBeCount (content) {
+  const parts = defaultSlotParts(content);
+  return parts.some(isCountText) || isCountText(parts.join(''));
 }
 
 // A number, or a value only known at runtime, may be an unread or other count.
 function mayBeCount (attrs, content) {
-  if (NUMBER_RE.test(getStaticAttrValue(attrs, 'label') ?? '')) return true;
-  const bound = findAttr(attrs, ':label') ?? findAttr(attrs, 'v-bind:label');
-  if (bound?.value && !BOUND_WORD_RE.test(bound.value)) return true;
-  const slot = defaultSlotContent(content).trim();
-  return NUMBER_RE.test(slot) || SINGLE_EXPRESSION_RE.test(slot);
+  return NUMBER_RE.test(getStaticAttrValue(attrs, 'label') ?? '') || boundLabelMayBeCount(attrs)
+    || slotMayBeCount(content);
 }
 
 // content is the badge's default slot text, or '' for a self-closing badge.
