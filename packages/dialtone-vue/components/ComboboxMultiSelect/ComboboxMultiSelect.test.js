@@ -151,6 +151,13 @@ describe('DtComboboxMultiSelect Tests', () => {
       it('should render a remove button for each chip', () => {
         expect(wrapper.findAll('[data-qa="dt-chip-close"]').length).toBe(2);
       });
+
+      it('should name each remove button after its item', () => {
+        const labels = wrapper.findAll('[data-qa="dt-chip-close"]').map(button => button.attributes('aria-label'));
+
+        // Fluent wraps the item in bidi isolation marks so a right-to-left name reads correctly.
+        expect(labels).toEqual(['Remove ⁨1⁩', 'Remove ⁨2⁩']);
+      });
     });
   });
 

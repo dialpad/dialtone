@@ -33,6 +33,7 @@
             :key="`${index}-${item}`"
             :interactive="true"
             :show-close="true"
+            :remove-button-aria-label="i18n.$t('DIALTONE_COMBOBOX_MULTI_SELECT_REMOVE_ITEM_LABEL', { item })"
             :label-class="['d-chip__label--focus-always']"
             :class="[
               'd-combobox-multi-select__chip',
@@ -143,6 +144,7 @@ import {
   CHIP_SIZES,
 } from './ComboboxMultiSelectConstants';
 import { COMPONENT_SIZES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { DialtoneLocalization } from '@/localization';
 
 export default {
   name: 'DtComboboxMultiSelect',
@@ -504,6 +506,7 @@ export default {
       inputVisibilityObserver: null,
       initialInputHeight: null,
       CHIP_SIZES,
+      i18n: new DialtoneLocalization(),
       hasSlotContent,
       inputFocused: false,
       hideInputText: false,
