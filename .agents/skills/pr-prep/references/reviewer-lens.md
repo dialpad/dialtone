@@ -44,7 +44,7 @@ Reviewers accept a reasoned "no". Do not add code only to avoid a comment.
 For each new function, composable, directive, constant map (`*_SIZES`, `*_ICON_SIZES`), component, Less block or story wrapper: write one line on what it does, then search by name (`rg`) and by meaning (the Dialtone CLI or MCP `search` tools, or a semantic search tool) in:
 
 - `packages/dialtone-vue/common/utils/index.js`, `common/composables`, `directives/` (`mode`, `focusgroup`, `focustrap`, `tooltip`), `components/*/…Constants.js`;
-- `packages/dialtone-css/lib/build/less` and tokens (`--dt-layout-*`, `--dt-size-*`, `--dt-spacing-*`);
+- `packages/dialtone-css/lib/build/less` and tokens (`--dt-layout-*`, `--dt-spacing-*`, `--dt-size-border-*`, `--dt-size-radius-*`);
 - `common/components_list.js`: is the new component too close to an existing one?
 - new utility classes: identical or near-identical CSS output to an existing utility; new tokens: duplicate or conflicting names.
 
