@@ -188,6 +188,7 @@ jobs:
               - '**/CLAUDE.md'
               - '.coderabbit.yaml'
               - 'packages/dialtone-mcp-server/skills/**'
+              - 'packages/dialtone-mcp-server/client-rules.json'
               - 'scripts/check-doc-review.mjs'
               - '.github/workflows/unit_tests.yml'
 

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadMap, matchChangedPaths } from '../../scripts/check-doc-review.mjs';
-import { findDeprecatedNames } from './deprecated-names.mjs';
+import { findDeprecatedNames, selfTestDeprecatedNames } from './deprecated-names.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -798,6 +798,7 @@ for (const testCase of completeCases) {
   );
 }
 
+failures.push(...selfTestDeprecatedNames());
 for (const hit of findDeprecatedNames(repoRoot)) {
   failures.push(`${hit.file}:${hit.line} shows a deprecated name as current: ${hit.why}`);
 }

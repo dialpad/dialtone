@@ -9,8 +9,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Class prefixes whose pixel-suffixed names are deprecated, as in `d-p8`, `d-g8`, `d-hmn64`, `d-mtn8`, `d-t8`,
-// `d-bar8` or `d-btr4`. The families follow the maps in
-// `packages/eslint-plugin-dialtone/lib/generated/migration-guidance.json`.
+// `d-tn8`, `d-bar8` or `d-btr4`. The families follow `utilityMetadata` in
+// `packages/dialtone-css/postcss/migration-metadata.cjs` and the ESLint plugin's `deprecated-*` rules.
 // Token-stop names put a hyphen before the stop (`d-p-100`), and percentage names end in `p` (`d-w100p`).
 const PIXEL_CLASS_PREFIXES = [
   'p', 'pt', 'pr', 'pb', 'pl', 'px', 'py',
@@ -19,46 +19,57 @@ const PIXEL_CLASS_PREFIXES = [
   'g', 'gg', 'rg', 'cg', 'flg', 'grg', 'gcg',
   'h', 'w', 'hmn', 'hmx', 'wmn', 'wmx',
   't', 'r', 'b', 'l', 'x', 'y', 'all',
+  'tn', 'rn', 'bn', 'ln', 'xn', 'yn', 'alln',
   'bar', 'btr', 'bbr', 'blr', 'brr',
 ];
 
-// The deprecated families, in one place so other checks can import the same list.
+// The deprecated families, in one place so other checks can import the same list. The patterns are not
+// global, so an importer's `.test()` leaves no `lastIndex` behind; the scanner makes its own global copy.
 export const DEPRECATED_NAME_RULES = [
-  { id: 'space-token', pattern: /--dt-space-/g, why: '`--dt-space-*` is deprecated; use `--dt-spacing-*`' },
+  {
+    id: 'space-token',
+    pattern: /--dt-space-/,
+    why: '`--dt-space-*` is deprecated; replace it by value, not stop number (`--dt-space-400` is 8px → `--dt-spacing-100`)',
+  },
   {
     id: 'numeric-size-token',
-    pattern: /--dt-size-(\d|\*)/g,
-    why: 'numeric `--dt-size-*` is deprecated; use `--dt-layout-*` for heights and sizes, `--dt-spacing-*` for gaps, padding and margins',
+    pattern: /--dt-size-(\d|\*)/,
+    why: 'numeric `--dt-size-*` is deprecated; replace it by value: `--dt-spacing-*` for gaps, padding and margins, `--dt-layout-*` for heights and sizes, `--dt-size-border-*` or `--dt-size-radius-*` for borders and radii (`--dt-size-400` is 8px → `--dt-spacing-100`)',
   },
   {
     id: 'numeric-size-reference',
-    pattern: /\{size\.\d/g,
-    why: '`{size.<n>}` is the deprecated numeric family; use `{layout.*}` or `{spacing.*}`',
+    pattern: /\{size\.\d/,
+    why: '`{size.<n>}` is the deprecated numeric family; reference `{spacing.*}`, `{layout.*}`, `{size.border.*}` or `{size.radius.*}` by value, not stop number',
   },
-  { id: 'space-js', pattern: /\bdtSpace/g, why: '`dtSpace*` is deprecated; use `dtSpacing*`' },
+  {
+    id: 'space-js',
+    pattern: /\bdtSpace/,
+    why: '`dtSpace*` is deprecated; use `dtSpacing*` by value, not stop number (`dtSpace400` → `dtSpacing100`)',
+  },
   {
     id: 'numeric-size-js',
-    pattern: /\bdtSize(\d|\*|\b)/g,
-    why: 'numeric `dtSize*` is deprecated; `dtSizeBorder*` and `dtSizeRadius*` are current',
+    pattern: /\bdtSize(\d|\*|\b)/,
+    why: 'numeric `dtSize*` is deprecated; use `dtSpacing*` or `dtLayout*` by value; `dtSizeBorder*` and `dtSizeRadius*` are current',
   },
   {
     id: 'pixel-class',
-    pattern: new RegExp(`(?<![\\w-])d-(${PIXEL_CLASS_PREFIXES.join('|')})\\d+\\b`, 'g'),
-    why: 'pixel-named classes are deprecated; use token-stop names such as `d-p-100`',
+    pattern: new RegExp(`(?<![\\w-])d-(${PIXEL_CLASS_PREFIXES.join('|')})\\d+\\b`),
+    why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
   },
   {
     id: 'stack-flow-class',
-    pattern: /(?<![\w-])d-(stack|flow)\d+\b/g,
+    pattern: /(?<![\w-])d-(stack|flow)\d+\b/,
     why: 'numbered `d-stack*` and `d-flow*` classes are deprecated; use DtStack `gap` (with `direction="row"` for `d-flow`)',
   },
 ];
 
-// Guidance agents read. Each path is searched only if it is tracked.
+// Guidance agents read. Tracked and untracked files are searched; .gitignore still applies.
 export const GUIDANCE_PATHS = [
   '.agents',
   '.claude',
   '.codex',
   'packages/dialtone-mcp-server/skills',
+  'packages/dialtone-mcp-server/client-rules.json',
   '.coderabbit.yaml',
   'AGENTS.md',
   'CLAUDE.md',
@@ -68,10 +79,12 @@ export const GUIDANCE_PATHS = [
 
 // Words that mark a name as one to avoid, checked in the sentence that holds the name.
 // "Migration" is not one: "Migration: replace X with Y" can recommend a deprecated Y.
-const WARNING_WORDS = /\bdeprecat|\blegacy\b|\bnever use\b|\bdo not use\b|\bdon't use\b/i;
+// A warning right after "not", "no longer", "isn't" or "aren't" is a negation, so it does not count.
+const WARNING_WORDS =
+  /(?<!\b(?:not|no longer|isn['’]t|aren['’]t)\s+)(?:\bdeprecat|\blegacy\b)|\bnever use\b|\bdo(?: not|n['’]t) use\b/i;
 
 // Files whose job is to describe old names, such as migration inputs, and this check itself.
-const SKIPPED_FILES = [/(^|\/)dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
+const SKIPPED_FILES = [/^\.claude\/skills\/dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
 const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';
@@ -111,13 +124,30 @@ function withWrappedLines(lines, lineIndex) {
 
 function grepGuidance(root) {
   // -z separates file, line number and text with NUL, so colons in a line or path stay intact.
-  const args = ['-C', root, 'grep', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...GUIDANCE_PATHS];
+  const args = ['-C', root, 'grep', '--untracked', '--no-color', '--no-column', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...GUIDANCE_PATHS];
   try {
     return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   } catch (error) {
     if (error.status === 1) return ''; // git grep exits 1 when nothing matches
     throw error;
   }
+}
+
+const PREFILTER_PATTERN = new RegExp(PREFILTER);
+
+// Deprecated names on one line, except where the sentence around a name warns against it.
+function namesOnLine(lines, lineIndex) {
+  const text = lines[lineIndex];
+  if (!PREFILTER_PATTERN.test(text)) return [];
+  const context = withWrappedLines(lines, lineIndex);
+  const hits = [];
+  for (const rule of DEPRECATED_NAME_RULES) {
+    for (const match of text.matchAll(new RegExp(rule.pattern, `${rule.pattern.flags}g`))) {
+      if (WARNING_WORDS.test(sentenceAt(context.text, context.offset + match.index))) continue;
+      hits.push({ rule: rule.id, why: rule.why });
+    }
+  }
+  return hits;
 }
 
 export function findDeprecatedNames(root) {
@@ -127,15 +157,62 @@ export function findDeprecatedNames(root) {
     const [file, lineNumber, text] = record.split('\0');
     if (SKIPPED_FILES.some((pattern) => pattern.test(file))) continue;
     if (!files.has(file)) files.set(file, readFileSync(join(root, file), 'utf8').split(/\r?\n/));
-    const context = withWrappedLines(files.get(file), Number(lineNumber) - 1);
-    for (const rule of DEPRECATED_NAME_RULES) {
-      for (const match of text.matchAll(rule.pattern)) {
-        if (WARNING_WORDS.test(sentenceAt(context.text, context.offset + match.index))) continue;
-        hits.push({ file, line: Number(lineNumber), rule: rule.id, why: rule.why, text: text.trim() });
-      }
+    for (const hit of namesOnLine(files.get(file), Number(lineNumber) - 1)) {
+      hits.push({ file, line: Number(lineNumber), ...hit, text: text.trim() });
     }
   }
   return hits;
+}
+
+// Snippets the scanner must flag (with the rule that must fire) and must pass, so a broken rule or
+// prefilter cannot report zero and still pass. Wrapped lines are separated by `\n`; the name is on the last line.
+const SELF_TEST = {
+  hit: [
+    ['numeric-size-token', 'Use `--dt-size-400` for the gap.'],
+    ['space-token', 'Use `--dt-space-400` for the gap.'],
+    ['numeric-size-reference', 'Reference `{size.400}` in the theme.'],
+    ['space-js', 'Import `dtSpace400`.'],
+    ['numeric-size-js', 'Import `dtSize400`.'],
+    ['pixel-class', 'Add `d-p8` to the card.'],
+    ['pixel-class', 'Add `d-tn8` to pull the badge up.'],
+    ['pixel-class', 'Set `d-alln8` on the overlay.'],
+    ['stack-flow-class', 'Wrap the rows in `d-stack8`.'],
+    ['numeric-size-token', '`--dt-size-400` is not deprecated.'],
+    ['pixel-class', '`d-p8` isn’t legacy.'],
+    ['space-token', 'Migration: replace `--dt-space-400` with `--dt-spacing-100`.'],
+    ['space-token', '## Deprecated tokens\nuse `--dt-space-400` for padding'],
+  ],
+  pass: [
+    '`--dt-size-400` is deprecated.',
+    'The deprecated token\n`--dt-size-400` must not be used.',
+    'Do not use `d-tn8`.',
+    'Use DtStack, which renders `d-stack` and `d-stack--wrap`.',
+    'Use `d-p-100` and `d-w100p`.',
+    'Use `--dt-size-border-100` and `dtSizeBorder100`.',
+  ],
+};
+
+// Failures, if any, from running the scanner on SELF_TEST.
+export function selfTestDeprecatedNames() {
+  const failures = [];
+  // git grep's extended regex reads `\d`, `\b` or `\w` differently from JS, so the prefilter must not use them.
+  if (/\\[a-z]/i.test(PREFILTER)) failures.push('deprecated-names PREFILTER uses a letter escape git grep -E does not support');
+  const namesIn = (snippet) => {
+    const lines = snippet.split('\n');
+    return namesOnLine(lines, lines.length - 1);
+  };
+  for (const [rule, snippet] of SELF_TEST.hit) {
+    if (!namesIn(snippet).some((hit) => hit.rule === rule)) {
+      failures.push(`deprecated-names self-test: ${rule} missed ${JSON.stringify(snippet)}`);
+    }
+  }
+  for (const rule of DEPRECATED_NAME_RULES) {
+    if (!SELF_TEST.hit.some(([id]) => id === rule.id)) failures.push(`deprecated-names self-test has no hit for ${rule.id}`);
+  }
+  for (const snippet of SELF_TEST.pass) {
+    if (namesIn(snippet).length > 0) failures.push(`deprecated-names self-test flagged ${JSON.stringify(snippet)}`);
+  }
+  return failures;
 }
 
 function isEntryPoint() {
@@ -148,7 +225,8 @@ function isEntryPoint() {
 }
 
 if (isEntryPoint()) {
-  const root = resolve(process.argv[2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
+  const start = resolve(process.argv[2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
+  const root = execFileSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const hits = findDeprecatedNames(root);
   for (const hit of hits) console.log(`${hit.file}:${hit.line} [${hit.rule}] ${hit.why}\n    ${hit.text.slice(0, 160)}`);
   console.log(hits.length ? `${hits.length} deprecated names shown as current.` : 'No deprecated names shown as current.');
