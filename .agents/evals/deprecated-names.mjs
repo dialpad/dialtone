@@ -79,9 +79,9 @@ export const GUIDANCE_PATHS = [
 
 // Words that mark a name as one to avoid, checked in the sentence that holds the name.
 // "Migration" is not one: "Migration: replace X with Y" can recommend a deprecated Y.
-// A warning right after "not", "no longer", "isn't" or "aren't" (optionally then "a", "an" or "the") is a
-// negation, so it does not count.
-const NEGATION = String.raw`\b(?:not|no longer|isn['’]t|aren['’]t)\s+(?:(?:an?|the)\s+)?`;
+// A warning right after "not", "no longer", "isn't" or "aren't" (optionally then "a" or "an") is a negation,
+// so it does not count. "not the deprecated X" excludes X, so it stays a warning.
+const NEGATION = String.raw`\b(?:not|no longer|isn['’]t|aren['’]t)\s+(?:an?\s+)?`;
 const WARNING_WORDS = new RegExp(
   String.raw`(?<!${NEGATION})(?:\bdeprecat|\blegacy\b)|\bnever use\b|\bdo(?: not|n['’]t) use\b`,
   'i',
@@ -113,11 +113,11 @@ function wrapsOn(line) {
 // A line that carries on the previous line's sentence: it does not start a block or a new sentence.
 // When unsure, do not join: a false hit is visible, a warning borrowed from another sentence is not.
 function continues(line) {
-  return line.trim() !== '' && !/^\s*([-*+] |\d+\. |#|\||```|~~~|<!--|[A-Z])/.test(line);
+  return line.trim() !== '' && !/^\s*([-*+] |\d+[.)] |#|\||```|~~~|<!--|[A-Z])/.test(line);
 }
 
 // A list item wraps onto the next line only when that line is indented under it, as Markdown wraps one.
-const LIST_ITEM = /^\s*(?:[-*+]|\d+\.) /;
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)]) /;
 const indent = (line) => line.length - line.trimStart().length;
 function joins(first, second) {
   if (first === undefined || second === undefined || !wrapsOn(first) || !continues(second)) return false;
@@ -193,6 +193,7 @@ const SELF_TEST = {
     ['pixel-class', '`d-p8` isn’t legacy.'],
     ['numeric-size-token', '`--dt-size-400` is not a deprecated token.'],
     ['numeric-size-token', '- Deprecated tokens\nuse `--dt-size-400` for padding'],
+    ['numeric-size-token', '1) Deprecated tokens\nuse `--dt-size-400` for padding'],
     ['space-token', 'Migration: replace `--dt-space-400` with `--dt-spacing-100`.'],
     ['space-token', '## Deprecated tokens\nuse `--dt-space-400` for padding'],
   ],
@@ -200,6 +201,7 @@ const SELF_TEST = {
     '`--dt-size-400` is deprecated.',
     'The deprecated token\n`--dt-size-400` must not be used.',
     '- The deprecated token\n  `--dt-size-400` must not be used.',
+    'Use `--dt-spacing-100`, not the deprecated `--dt-size-400`.',
     'Do not use `d-tn8`.',
     'Use DtStack, which renders `d-stack` and `d-stack--wrap`.',
     'Use `d-p-100` and `d-w100p`.',
