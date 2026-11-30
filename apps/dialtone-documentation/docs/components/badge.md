@@ -321,9 +321,9 @@ Use the `label` prop for plain text and the default slot for markup. The slot wi
 </dt-stack>
 ```
 
-## Theming
+## Color tokens
 
-Badge colors come from the `--dt-badge-color-*` component tokens. Each token points at a semantic token where one exists, so badges follow the theme and dark mode. Set the variant and emphasis instead of overriding the tokens.
+Badge colors come from the `--dt-badge-color-*` component tokens. Each token points at a semantic token where one exists, so badges adapt to light and dark automatically. Set the variant and emphasis instead of overriding the tokens.
 
 > [!WARNING] `decoration` is deprecated
 > The `decoration` prop and its `d-badge--decorate-*` colors remain for this major only. Use `dt-chip` for categorical labels. Don't add new uses, and don't combine `decoration` with an icon or with any variant other than `neutral`.
