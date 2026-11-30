@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseSource } from 'vue-docgen-api';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parse, parseSource } from 'vue-docgen-api';
 import { applyDefaultTags } from '../lib/vue-default-tags.mjs';
+
+const vueRoot = join(dirname(fileURLToPath(import.meta.url)), '../../packages/dialtone-vue');
 
 const fixture = `<script>
 const SIZE_DEFAULT = 200;
@@ -31,4 +35,25 @@ test('a @default tag replaces a constant default and never invents one', async (
   assert.equal(prop('size').defaultValue.value, '200');
   assert.equal(prop('width').defaultValue.value, 'SIZE_DEFAULT');
   assert.equal(prop('items').defaultValue, undefined);
+});
+
+// A prop defaulted from a constant states its value twice: the constant and the
+// @default tag the docs show. This fails when the two drift apart.
+const constantDefaults = [
+  ['components/ProgressBar/ProgressBar.vue', 'components/ProgressBar/ProgressBarConstants.ts'],
+  ['components/ProgressCircle/ProgressCircle.vue', 'components/ProgressCircle/ProgressCircleConstants.js'],
+];
+
+test('each @default tag matches the constant its prop defaults to', async () => {
+  let checked = 0;
+  for (const [component, constantsFile] of constantDefaults) {
+    const constants = await import(pathToFileURL(join(vueRoot, constantsFile)).href);
+    const doc = await parse(join(vueRoot, component), { alias: { '@': `${vueRoot}/` } });
+    for (const prop of doc.props.filter(p => p.defaultValue?.value in constants)) {
+      const tag = prop.tags?.default?.[0]?.description?.replace(/^'(.*)'$/, '$1');
+      assert.equal(tag, String(constants[prop.defaultValue.value]), `${component} ${prop.name}`);
+      checked++;
+    }
+  }
+  assert.equal(checked, 4);
 });
