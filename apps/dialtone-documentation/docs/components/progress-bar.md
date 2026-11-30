@@ -109,6 +109,14 @@ Set `indeterminate` while an operation runs but can't report a value yet. A segm
 
 `kind` sets the filled progress color over the same track. Use `default` unless the bar needs to carry meaning.
 
+- `default`: Most progress, like an upload or an import.
+- `positive`: The operation finished. Set it when the value reaches 100.
+- `warning`: The operation is still running but needs attention, like a slow connection or a retry.
+- `critical`: The operation failed, like an upload that errored.
+- `info`: Progress that sits beside the main task, like a background sync.
+- `brand`: Progress that's the focus of a Dialpad-branded moment, like setup or onboarding.
+- `ai`: Work an AI feature is doing, like generating a summary or transcribing a call.
+
 ```vue demo
 <dt-stack gap="300" class="d-w100p">
   <dt-stack direction="row" gap="300" align="center">
