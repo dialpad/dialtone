@@ -22,7 +22,7 @@ npx dialtone-migrate-chip-api --cwd ./src
 | `text` | `label` |
 | `type="default"` (or no `type`) | `kind="status" variant="neutral"` |
 | `type="info"`, `positive`, `warning`, `critical` | `kind="status"` with the same variant |
-| `type="bulletin"` | `kind="release" variant="pre-release"` |
+| `type="bulletin"` | `kind="release" variant="pre-release"` (a number or runtime label is left unchanged, see below) |
 | `type="bulletin"` with `subtle` | `kind="release" variant="pre-release" emphasis="base"` |
 | `type="bulletin"` with `outlined` | `kind="release" variant="pre-release" emphasis="subtle"` (the purple fill is removed) |
 | `kind="count"` | `kind="counter" variant="count"` |
@@ -59,7 +59,7 @@ Badges are now organized in groups (`status`, `counter`, `release`, `lifecycle`)
 
 The migration script reads each badge's current `type`, `kind` and `variant`, and adds the matching `kind`, `variant` and `emphasis`. Run it on files from any earlier Badge API, including the interim `variant="base"` and `variant="lifecycle"` values. The interim stage variants map to the `release` group: `new`, `internal` and `early-access` become `variant="pre-release"`, and `recent` and `familiar` become `variant="release"`. This also applies to badges that already have `kind="lifecycle"` with one of those variants. Both release variants now default to `emphasis="strong"`, so `internal`, `early-access` and `familiar` badges without an explicit `emphasis` get `emphasis="base"` to keep their look, and an explicit `emphasis` is kept, except `emphasis="clear"`, which is removed (see below). `subtle` and `outlined` only ever applied to `type="bulletin"`; on other types they are removed with a warning because status badges have no outline.
 
-The migration script leaves dynamic `:variant`/`:type` bindings untouched and warns, since it can't infer the group; add `kind` to those by hand. It also warns for dynamic `text` bindings, `type="ai"` (given `kind="status"`, no variant), `decoration`, `emphasis="clear"` (removed) and count badges with a non-default old `type`. It warns when a `type="bulletin"` badge without `kind="count"` has a number or runtime value as its label: if it shows a count, use `kind="counter" variant="count" emphasis="strong"` instead of pre-release.
+The migration script leaves dynamic `:variant`/`:type` bindings untouched and warns, since it can't infer the group; add `kind` to those by hand. It also warns for dynamic `text` bindings, `type="ai"` (given `kind="status"`, no variant), `decoration`, `emphasis="clear"` (removed) and count badges with a non-default old `type`. A `type="bulletin"` badge without `kind="count"` that has a number or runtime value as its label may be a count, so the script leaves its `type` unchanged and warns on every run. If it shows a count, use `kind="counter" variant="count" emphasis="strong"`; otherwise use `kind="release" variant="pre-release"`.
 
 ## DtChip
 

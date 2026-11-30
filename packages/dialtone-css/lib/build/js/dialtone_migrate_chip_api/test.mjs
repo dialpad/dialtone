@@ -113,6 +113,12 @@ describe('dialtone-migrate-chip-api', () => {
         assert.equal(ariaWarnings(input).length, 0);
       });
     }
+
+    it('says the label may not be applied when a v-bind object could supply interactive or role', () => {
+      const [warning] = ariaWarnings('<dt-chip v-bind="chipProps" aria-label="Online">Chip</dt-chip>');
+
+      assert.match(warning, /may not be applied/);
+    });
   });
 
   it('warns when label-class uses the removed d-chip__label--active class', () => {

@@ -233,16 +233,26 @@ describe('dialtone-migrate-badge-api', () => {
       '<dt-badge type="bulletin" text="6" />',
       '<dt-badge type="bulletin" text="99+" />',
       '<dt-badge type="bulletin" :text="unreadCount" />',
+      '<dt-badge type="bulletin" :text="\'6\'" />',
       '<dt-badge type="bulletin">3</dt-badge>',
       '<dt-badge type="bulletin">{{ unreadCount }}</dt-badge>',
     ]) {
-      it(`warns that a count becomes pre-release: ${input}`, () => {
+      it(`warns that it may be a count and keeps its type: ${input}`, () => {
         assert.equal(countWarnings(input).length, 1);
+        assert.match(run(input), /type="bulletin"/);
+        assert.doesNotMatch(run(input), /\bkind=/);
       });
     }
 
-    it('still maps it to pre-release, since the codemod cannot know it is a count', () => {
-      assert.equal(run('<dt-badge type="bulletin" text="6" />'), '<dt-badge kind="release" variant="pre-release" label="6" />');
+    it('renames text to label but leaves the type for the author, since the codemod cannot know it is a count', () => {
+      assert.equal(run('<dt-badge type="bulletin" text="6" />'), '<dt-badge type="bulletin" label="6" />');
+    });
+
+    it('warns again on a second run', () => {
+      const once = run('<dt-badge type="bulletin" text="6" />');
+
+      assert.equal(run(once), once);
+      assert.equal(countWarnings(once).length, 1);
     });
 
     for (const input of [
@@ -252,6 +262,10 @@ describe('dialtone-migrate-badge-api', () => {
       '<dt-badge type="info" text="6" />',
       '<dt-badge type="bulletin" :text="$t(\'beta\')" />',
       '<dt-badge type="bulletin">{{ $t(\'beta\') }}</dt-badge>',
+      '<dt-badge type="bulletin" :text="t(\'beta\')" />',
+      '<dt-badge type="bulletin" :text="i18n.t(\'beta\')" />',
+      '<dt-badge type="bulletin" :text="\'Beta\'" />',
+      '<dt-badge type="bulletin">{{ t(\'beta\') }}</dt-badge>',
       '<dt-badge type="bulletin">{{ a }} new {{ b }}</dt-badge>',
     ]) {
       it(`does not warn for a word label, an explicit count or another type: ${input}`, () => {

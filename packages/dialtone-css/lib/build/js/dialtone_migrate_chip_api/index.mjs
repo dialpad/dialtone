@@ -126,8 +126,11 @@ function transformChipOpenTag (tag, warnings, filePath, activeClassInFile) {
   // The chip applies aria-label and aria-labelledby only to an interactive chip or one with a role, so these are dropped.
   const hasName = ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby'].some(prop => hasAttr(attrs, prop));
   if (hasName && !hasAttr(attrs, 'role') && !isInteractive(attrs)) {
-    warnings.push(`CHIP_API_ARIA_LABEL_DROPPED file=${filePath} (aria-label and aria-labelledby are not applied to a chip`
-      + ' that is not interactive; put the name in the chip content, or add a role)');
+    // A v-bind object may supply interactive or role, so the label may still apply.
+    const hasSpread = parseAttrs(attrs).some(token => token.name === 'v-bind' && token.value !== null);
+    warnings.push(`CHIP_API_ARIA_LABEL_DROPPED file=${filePath} (aria-label and aria-labelledby ${hasSpread
+      ? 'may not be applied: they apply only if the v-bind object makes the chip interactive or gives it a role'
+      : 'are not applied to a chip that is not interactive; put the name in the chip content, or add a role'})`);
   }
 
   // The class has no one-to-one replacement (emphasis="strong" is close but not identical), so it is only reported.

@@ -183,14 +183,17 @@ function replaceOrInsertEmphasis (attrs, emphasis) {
 }
 
 const NUMBER_RE = /^\d+\+?$/;
-// One {{ }} expression, but not a translated string: $t('beta') is a word, not a count.
-const SINGLE_EXPRESSION_RE = /^\{\{(?!\s*\$t\()(?:(?!\}\})[\s\S])*\}\}$/;
+// A translated string ($t('beta'), t('beta'), i18n.t('beta')) or a quoted literal is a word, not a count.
+const WORD_EXPRESSION = String.raw`\s*(?:(?:\$|i18n\.)?t\(|'(?!\d+\+?')[^']*'\s*["']$)`;
+const BOUND_WORD_RE = new RegExp(`^["']${WORD_EXPRESSION}`);
+// One {{ }} expression that is not a word.
+const SINGLE_EXPRESSION_RE = new RegExp(String.raw`^\{\{(?!\s*(?:\$|i18n\.)?t\()(?:(?!\}\})[\s\S])*\}\}$`);
 
 // A number, or a value only known at runtime, may be an unread or other count.
 function mayBeCount (attrs, content) {
   if (NUMBER_RE.test(getStaticAttrValue(attrs, 'label') ?? '')) return true;
   const bound = findAttr(attrs, ':label') ?? findAttr(attrs, 'v-bind:label');
-  if (bound?.value && !/^["']\s*\$t\(/.test(bound.value)) return true;
+  if (bound?.value && !BOUND_WORD_RE.test(bound.value)) return true;
   const slot = content.trim();
   return NUMBER_RE.test(slot) || SINGLE_EXPRESSION_RE.test(slot);
 }
@@ -271,14 +274,13 @@ function transformBadgeOpenTag (tag, warnings, filePath, content = '') {
     }
   } else if (typeValue && !STATIC_TYPE_MAP[typeValue]) {
     warnings.push(`BADGE_API_UNKNOWN_TYPE file=${filePath} type=${typeValue}`);
+  } else if (typeValue === 'bulletin' && mayBeCount(attrs, content)) {
+    // Bulletin was also the purple unread count. Without kind="count", a number or bound label may be a count
+    // (counter) or a word like "Beta" (pre-release). Only the author can tell, so the badge is left as it is.
+    warnings.push(`BADGE_API_BULLETIN_COUNT file=${filePath} (type="bulletin" left unchanged; for a count use`
+      + ' kind="counter" variant="count" emphasis="strong", otherwise kind="release" variant="pre-release")');
   } else {
     target = STATIC_TYPE_MAP[typeValue || 'default'];
-    // Bulletin was also the purple unread count. Without kind="count" it maps to pre-release, which is right for
-    // a word like "Beta" but wrong for a count, and only the author can tell which it is.
-    if (typeValue === 'bulletin' && mayBeCount(attrs, content)) {
-      warnings.push(`BADGE_API_BULLETIN_COUNT file=${filePath} (type="bulletin" became kind="release"`
-        + ' variant="pre-release"; if it shows a count, use kind="counter" variant="count" emphasis="strong")');
-    }
   }
 
   if (target) {
