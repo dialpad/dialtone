@@ -45,6 +45,8 @@ for (const name of skillNames) {
     assert.ok(frontmatter.description, 'description is required');
     assert.ok(frontmatter.description.length <= 1024, 'description must be at most 1024 characters');
     assert.match(frontmatter.description, /\bUse (before|when)\b/, 'description must say when to use the skill');
+    // The frontmatter regex above would not notice a bare colon, but YAML parsers reject it.
+    assert.doesNotMatch(frontmatter.description, /: /, 'description must not contain ": " (quote the value or reword)');
   });
 
   test(`${name}: every MCP tool and resource it names exists in the server`, () => {
@@ -90,7 +92,8 @@ test('use-dialtone lists the reuse order of client-rules.json', () => {
   assert.deepEqual(order, ['component', 'primitive', 'utility-class', 'token']);
   const section = body.slice(body.indexOf('## Prefer what Dialtone already has'));
   const items = [...section.matchAll(/^\d+\. (.*)$/gm)].map((m) => m[1]);
-  const cues = [/component/i, /primitive/i, /utility class/i, /token/i];
+  const primitives = /^(?=.*\bDtBox\b)(?=.*\bDtStack\b)(?=.*\bDtText\b)/;
+  const cues = [/^A component\b/, primitives, /^Utility classes\b/, /^Custom CSS\b/];
   assert.equal(items.length, cues.length, 'one numbered item per client-rules priority');
   items.forEach((item, i) => assert.match(item, cues[i], `item ${i + 1} should be about ${order[i]}`));
 });
@@ -140,6 +143,19 @@ test('README copy step resolves the package from an unhoisted app folder', (t) =
   assert.equal(read(join(root, '.claude/skills/use-dialtone/SKILL.md')), read(join(packageRoot, 'skills/use-dialtone/SKILL.md')));
   assert.ok(existsSync(join(root, '.agents/skills/use-dialtone/SKILL.md')));
   assert.ok(!existsSync(join(root, 'apps/web/.claude')), 'copies must land where the command runs');
+});
+
+test('README copy step says why it stopped when the installed package has no skill', (t) => {
+  const app = mkdtempSync(join(tmpdir(), 'dialtone-skill-noskill-'));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  // An older release resolves but ships no skills folder.
+  const pkgDir = join(app, 'node_modules/@dialpad/dialtone-mcp-server');
+  mkdirSync(pkgDir, { recursive: true });
+  writeFileSync(join(pkgDir, 'package.json'), '{"name":"@dialpad/dialtone-mcp-server","version":"1.15.0"}');
+  mkdirSync(join(app, '.claude/skills/use-dialtone'), { recursive: true });
+  writeFileSync(join(app, '.claude/skills/use-dialtone/SKILL.md'), 'existing copy');
+  assert.throws(() => execFileSync('sh', ['-c', copyCommand], { cwd: app, stdio: 'pipe' }), (error) => /use-dialtone isn't in the installed/.test(String(error.stderr)));
+  assert.equal(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), 'existing copy');
 });
 
 test('README copy step changes nothing when the package is not installed', (t) => {

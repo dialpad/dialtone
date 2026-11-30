@@ -1,11 +1,13 @@
 ---
 name: use-dialtone
-description: Build or change UI in an app that uses Dialtone, Dialpad's design system. Use before choosing or changing Dialtone components, tokens, CSS utility classes, icons or usage patterns, and before writing custom CSS in a Dialtone app. Look things up with the Dialtone MCP server or CLI first, prefer existing components, utilities and tokens, and say when a lookup failed.
+description: Use before building, fixing or restyling UI in an app that uses Dialtone (@dialpad/dialtone or @dialpad/dialtone-vue), even when the request never says "Dialtone", for example a page, form or component; spacing, layout, sizes, colors, typography, hover or dark-mode changes; matching a Figma design or screenshot; or writing a style block, inline style, hex color or pixel value. Also use when asked which Dialtone component, token, utility class or icon fits.
 ---
 
 # Use Dialtone
 
 ## Look up before you write
+
+Check the installed version first: `npm ls @dialpad/dialtone @dialpad/dialtone-vue`. Before `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4), DtBox and DtText do not exist and some values differ, so use only what lookups of the installed packages report.
 
 Before choosing or changing Dialtone components, tokens, CSS utilities, icons or usage patterns, consult the available Dialtone lookup tools. Do not guess a component, prop, slot, event, token or class name.
 
@@ -22,25 +24,30 @@ With CLI-only access, use the installed CLI from the application directory: star
 Pick the first of these that fits:
 
 1. A component made for the job, such as `DtButton` instead of a styled `<button>`.
-2. The primitives: `DtBox` for surface, padding, border, shadow and sizing; `DtStack` for direction, gap and alignment; `DtText` for typography.
+2. The primitives: `DtBox` for surface, padding, border, shadow and sizing; `DtStack` for direction, gap and alignment; `DtText` for typography. These need `@dialpad/dialtone` 10 or later.
 3. Utility classes, for what the primitives do not cover: display, grid, flex children, positioning outside `DtBox`, or one small adjustment.
 4. Custom CSS, only when none of the above fit, and then with design tokens (`var(--dt-*)`), never raw colors, sizes or spacing. This order holds when you only restyle existing markup: add utility classes or swap in a primitive before writing a `<style>` block.
 
 - **Color:** use semantic tokens such as `--dt-color-foreground-tertiary` or `--dt-color-surface-positive`. Base color tokens such as `--dt-color-purple-600` are deprecated: they don't follow brand or contrast modes. If no semantic token fits, ask a product designer before using a base color.
 - **Text:** in Vue, use `DtText` with `variant` and `tone`, for example `<dt-text as="p" variant="body-sm" tone="tertiary">`. Outside Vue, use typography classes such as `d-text-body--md` or tokens such as `--dt-text-body-md`. Avoid pairing separate font-size and line-height classes.
-- **Direction:** use logical properties and classes (`padding-inline-end`, `d-pie-*`), not left and right.
+- **Direction:** use logical properties and classes (`padding-inline-end`, `d-pie-*`), not left and right. Results list physical aliases next to their logical twins (`d-ml-100` and `d-mis-100` are the same rule); pick the logical name.
+- **Spacing and size:** gaps, padding and margins use `--dt-spacing-*` (or DtStack `gap`, DtBox `padding`); heights and sizes use `--dt-layout-*`; borders and radii use `--dt-size-border-*` and `--dt-size-radius-*`. The older `--dt-space-*` tokens, numeric `--dt-size-*` tokens and pixel-named margin and padding classes are deprecated. Existing code and the installed CSS still use them, so look a name up before copying it from nearby code.
+- **Design values:** when a mock gives a raw value (16px padding, a 32px height, a hex color), look up the stop or token that equals it, for example `search_tokens` with `spacing 16px`. A stop number is not a pixel count: DtBox `padding="200"` is 16px and `"400"` is 32px. If none equals it, use the nearest stop and say which you chose. A color with no matching semantic token goes to a product designer, as above.
 
 ## Read results carefully
 
-- **No match** means Dialtone has no such name. Rephrase the search once; if it still finds nothing, say so and use the next option in the list above. Never use a near-miss name.
-- **Deprecated:** use the replacement the result names, in its logical form. For example, if a result points to the physical class `d-ml-100`, use the logical `d-mis-100`.
-- **Bundled data:** when a result's source says `bundled`, say once in your summary that results come from bundled data and may differ from the installed version.
+- **No match:** an empty search is not proof the name does not exist. The `dialtone://client-rules` resource has search tips. Try the exact name, or search again by token family, CSS property or value (`foreground`, `surface`, `spacing 16px`, `32px`, `radius`) instead of a description. Broad searches hide deprecated items, so a name from existing code can look missing. Check the selected projection when a field is missing, and verify the answer against the installed package. Use only a name you can confirm; never use a near miss.
+- **Descriptions:** read a prop's description, not only its values. Some props only work together.
+- **Deprecated:** use the replacement the result names, in its logical form. For example, if a result points to the physical class `d-ml-100`, use the logical `d-mis-100`. If a deprecated result names no replacement, look up the current family and verify the name before using it.
+- **Bundled data:** when a result's source says `bundled`, say once in your summary that results come from bundled data and may differ from the installed version. Prefer lookups that read the installed packages: the CLI run from the app, or the MCP server with `DIALTONE_PROJECT_ROOT` set. Documentation and examples are always bundled; check them against the installed version.
 
 ## Check your result
 
-- Imports match what the project installs (check `package.json`): `@dialpad/dialtone/vue` for an app on `@dialpad/dialtone` (`/vue3` before 9.173), `@dialpad/dialtone-vue` for an app on that package. Bundled lookup hints always name `@dialpad/dialtone-vue`.
+- Imports match what the project installs (check `package.json`): `@dialpad/dialtone/vue` for an app on `@dialpad/dialtone` (`/vue3` before 9.173), `@dialpad/dialtone-vue` for an app on that package. Match the import to the app's installed package and exports; a bundled hint may name the other one. If the project has its own import rule, follow it.
+- You restyled no Dialtone component from outside: no selectors that reach into its internal `d-*` classes (for example with `:deep()`), no `!important` to beat it, no inline `style` for spacing, color or type. If its props, slots or variants can't do what you need, say so instead of overriding it.
 - Any custom CSS uses tokens, and your summary says why no component, primitive or utility fit.
-- The project's own linters pass, including the Dialtone ESLint and Stylelint plugins where the project has them.
+- Check the CSS in your diff (`<style>` blocks, `.css`, `.less` and `.scss` files, `style` bindings) for raw `px`, `rem` or `em` sizes and hex, `rgb()`, `hsl()` or `oklch()` colors. Replace each with a primitive prop, a utility or a token, and list any that remain, with the reason, in your summary.
+- Where the project enables the Dialtone ESLint and Stylelint rules, they report nothing new in the files you changed, warnings included.
 
 ## When lookup is unavailable
 
