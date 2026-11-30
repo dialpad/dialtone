@@ -93,7 +93,7 @@ test('use-dialtone lists the reuse order of client-rules.json', () => {
   const section = body.slice(body.indexOf('## Prefer what Dialtone already has'));
   const items = [...section.matchAll(/^\d+\. (.*)$/gm)].map((m) => m[1]);
   const primitives = /^(?=.*\bDtBox\b)(?=.*\bDtStack\b)(?=.*\bDtText\b)/;
-  const cues = [/^A component\b/, primitives, /^Utility classes\b/, /^Custom CSS\b/];
+  const cues = [/^A component\b/, primitives, /^Utility classes\b/, /^Custom CSS\b.*\btokens?\b/];
   assert.equal(items.length, cues.length, 'one numbered item per client-rules priority');
   items.forEach((item, i) => assert.match(item, cues[i], `item ${i + 1} should be about ${order[i]}`));
 });
