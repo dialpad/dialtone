@@ -23,10 +23,13 @@ With CLI-only access, use the installed CLI from the application directory: star
 
 Pick the first of these that fits:
 
-1. A component made for the job, such as `DtButton` instead of a styled `<button>`.
+1. A component made for the job, which brings its behavior and semantics, such as `DtButton` instead of a styled `<button>`.
 2. The primitives: `DtBox` for surface, padding, border, shadow and sizing; `DtStack` for direction, gap and alignment; `DtText` for typography. DtBox and DtText need `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4) or later.
 3. Utility classes, for what the primitives do not cover: display, grid, flex children, positioning outside `DtBox`, or one small adjustment.
 4. Custom CSS, only when none of the above fit, and then with design tokens (`var(--dt-*)`), never raw colors, sizes or spacing. This order holds when you only restyle existing markup: add utility classes or swap in a primitive before writing a `<style>` block.
+
+- **Primitive props:** don't put a utility class on a primitive for something it has a prop for: `DtStack` `gap` and `align` instead of gap classes such as `d-g-200` or `d-ai-*`, `DtText` `tone` instead of a `d-fc-*` class it has a value for, `DtBox` `padding` instead of padding utilities. Use `as` when the primitive supports the element you need.
+- **App components:** before building new markup, reuse an app component that is already built from Dialtone components and tokens. Don't reuse one with raw sizes or colors.
 
 - **Color:** use semantic tokens such as `--dt-color-foreground-tertiary` or `--dt-color-surface-positive`. Base color tokens such as `--dt-color-purple-600` are deprecated: they don't follow brand or contrast modes. If no semantic token fits, ask a product designer before using a base color.
 - **Text:** in Vue, use `DtText` with `variant` and `tone`, for example `<dt-text as="p" variant="body-sm" tone="tertiary">`. Outside Vue, use typography classes such as `d-text-body--md` or tokens such as `--dt-text-body-md`. Avoid pairing separate font-size and line-height classes.
