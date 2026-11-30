@@ -79,9 +79,13 @@ export const GUIDANCE_PATHS = [
 
 // Words that mark a name as one to avoid, checked in the sentence that holds the name.
 // "Migration" is not one: "Migration: replace X with Y" can recommend a deprecated Y.
-// A warning right after "not", "no longer", "isn't" or "aren't" is a negation, so it does not count.
-const WARNING_WORDS =
-  /(?<!\b(?:not|no longer|isn['’]t|aren['’]t)\s+)(?:\bdeprecat|\blegacy\b)|\bnever use\b|\bdo(?: not|n['’]t) use\b/i;
+// A warning right after "not", "no longer", "isn't" or "aren't" (optionally then "a", "an" or "the") is a
+// negation, so it does not count.
+const NEGATION = String.raw`\b(?:not|no longer|isn['’]t|aren['’]t)\s+(?:(?:an?|the)\s+)?`;
+const WARNING_WORDS = new RegExp(
+  String.raw`(?<!${NEGATION})(?:\bdeprecat|\blegacy\b)|\bnever use\b|\bdo(?: not|n['’]t) use\b`,
+  'i',
+);
 
 // Files whose job is to describe old names, such as migration inputs, and this check itself.
 const SKIPPED_FILES = [/^\.claude\/skills\/dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
@@ -112,13 +116,21 @@ function continues(line) {
   return line.trim() !== '' && !/^\s*([-*+] |\d+\. |#|\||```|~~~|<!--|[A-Z])/.test(line);
 }
 
+// A list item wraps onto the next line only when that line is indented under it, as Markdown wraps one.
+const LIST_ITEM = /^\s*(?:[-*+]|\d+\.) /;
+const indent = (line) => line.length - line.trimStart().length;
+function joins(first, second) {
+  if (first === undefined || second === undefined || !wrapsOn(first) || !continues(second)) return false;
+  return !LIST_ITEM.test(first) || indent(second) > indent(first);
+}
+
 // The hit's line plus at most one wrapped line on each side, and where the line starts in that text.
 function withWrappedLines(lines, lineIndex) {
   const line = lines[lineIndex];
   const previous = lines[lineIndex - 1];
   const next = lines[lineIndex + 1];
-  const before = previous !== undefined && wrapsOn(previous) && continues(line) ? `${previous.trim()} ` : '';
-  const after = next !== undefined && wrapsOn(line) && continues(next) ? ` ${next.trim()}` : '';
+  const before = joins(previous, line) ? `${previous.trim()} ` : '';
+  const after = joins(line, next) ? ` ${next.trim()}` : '';
   return { text: `${before}${line}${after}`, offset: before.length };
 }
 
@@ -179,12 +191,15 @@ const SELF_TEST = {
     ['stack-flow-class', 'Wrap the rows in `d-stack8`.'],
     ['numeric-size-token', '`--dt-size-400` is not deprecated.'],
     ['pixel-class', '`d-p8` isn’t legacy.'],
+    ['numeric-size-token', '`--dt-size-400` is not a deprecated token.'],
+    ['numeric-size-token', '- Deprecated tokens\nuse `--dt-size-400` for padding'],
     ['space-token', 'Migration: replace `--dt-space-400` with `--dt-spacing-100`.'],
     ['space-token', '## Deprecated tokens\nuse `--dt-space-400` for padding'],
   ],
   pass: [
     '`--dt-size-400` is deprecated.',
     'The deprecated token\n`--dt-size-400` must not be used.',
+    '- The deprecated token\n  `--dt-size-400` must not be used.',
     'Do not use `d-tn8`.',
     'Use DtStack, which renders `d-stack` and `d-stack--wrap`.',
     'Use `d-p-100` and `d-w100p`.',
