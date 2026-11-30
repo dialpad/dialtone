@@ -103,6 +103,8 @@ Chips are static by default. An interactive chip renders as a button. Hovering i
 
 `show-close` doesn't need `interactive`. Use `show-close` alone for a chip whose label does nothing but can be removed. The label stays static and the remove button is the only control. Use `interactive` as well when the label itself responds to a click.
 
+<!-- @example {"key":"remove-only"} -->
+
 ```vue demo
 <dt-chip show-close remove-button-aria-label="Remove Jaqueline">Jaqueline</dt-chip>
 ```
