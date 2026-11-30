@@ -223,14 +223,16 @@ function templateSlot (attrs) {
   return 'plain';
 }
 
-// The parts of the default slot: an explicit default template, or the text outside templates plus each template
-// without a slot directive (v-if, v-else, v-for), which still shows its content.
-function defaultSlotParts (content) {
+const cleanSlotText = text => text.replace(TEMPLATE_TAG_RE, '').replace(INERT_PLACEHOLDER_RE, '').trim();
+
+// Every text the default slot can render: the slot as a whole, and each branch on its own. Templates that are not
+// named slots (#default, v-if, v-else, v-for, or a default slot that is itself conditional) are walked recursively,
+// so a count in any one branch is found.
+function defaultSlotTexts (content) {
   const { outside, templates } = splitTopLevelTemplates(content);
-  const explicit = templates.find(template => templateSlot(template.attrs) === 'default');
-  const parts = explicit ? [explicit.inner]
-    : [outside, ...templates.filter(template => templateSlot(template.attrs) === 'plain').map(t => t.inner)];
-  return parts.map(part => part.replace(TEMPLATE_TAG_RE, '').replace(INERT_PLACEHOLDER_RE, '').trim());
+  const shown = templates.filter(template => templateSlot(template.attrs) !== 'named');
+  const branches = shown.flatMap(template => defaultSlotTexts(template.inner));
+  return [cleanSlotText(outside + shown.map(template => template.inner).join('')), cleanSlotText(outside), ...branches];
 }
 
 function isWordExpression (expression) {
@@ -249,10 +251,8 @@ function isCountText (text) {
   return NUMBER_RE.test(text) || (Boolean(expression) && !isWordExpression(expression[1]));
 }
 
-// Each v-if or v-else branch is checked on its own, as well as the slot as a whole.
 function slotMayBeCount (content) {
-  const parts = defaultSlotParts(content);
-  return parts.some(isCountText) || isCountText(parts.join(''));
+  return defaultSlotTexts(content).some(isCountText);
 }
 
 // A number, or a value only known at runtime, may be an unread or other count.

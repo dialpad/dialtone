@@ -265,6 +265,8 @@ describe('dialtone-migrate-badge-api', () => {
       '<dt-badge type="bulletin">{{ \'6\' }}</dt-badge>',
       '<dt-badge type="bulletin"><template v-for="i in n" :key="\'row #\' + i">{{ n }}</template></dt-badge>',
       '<dt-badge type="bulletin"><template v-if="n">{{ n }}</template><template v-else>New</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default v-if="word">New</template><template #default v-else>3</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default><template v-if="count">3</template><template v-else>New</template></template></dt-badge>',
     ]) {
       it(`reads only the default slot when it looks for a count: ${input}`, () => {
         assert.equal(countWarnings(input).length, 1);
@@ -275,6 +277,8 @@ describe('dialtone-migrate-badge-api', () => {
     for (const input of [
       '<dt-badge type="bulletin"><template #default>Beta</template></dt-badge>',
       '<dt-badge type="bulletin"><template #startIcon><dt-icon-lock /></template>Beta</dt-badge>',
+      '<dt-badge type="bulletin"><template #default v-if="a">New</template><template #default v-else>Beta</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default><template v-if="a">New</template><template v-else>Beta</template></template></dt-badge>',
     ]) {
       it(`does not warn for a word in an explicit default slot or beside a named slot: ${input}`, () => {
         assert.equal(countWarnings(input).length, 0);
