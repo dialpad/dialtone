@@ -67,15 +67,23 @@ jobs:
 
       - name: Set posts output
         id: set-posts
+        # Pass the file lists through env: an inline ${{ }} is pasted into the
+        # script before bash runs, and bash strips the JSON's quotes.
+        env:
+          DISPATCH_FILE: ${{ github.event.inputs.file_path }}
+          ADDED_FILES: ${{ steps.changed-files.outputs.added_files }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "posts=[\"${{ github.event.inputs.file_path }}\"]" >> $GITHUB_OUTPUT
+            posts=$(jq -cn --arg file "$DISPATCH_FILE" '[$file]')
           else
-            echo "posts=${{ steps.changed-files.outputs.added_files }}" >> $GITHUB_OUTPUT
+            posts=$(jq -c . <<< "$ADDED_FILES")
           fi
+          echo "posts=$posts" >> "$GITHUB_OUTPUT"
 
       - name: List all added posts
-        run: echo '${{ steps.set-posts.outputs.posts }}'
+        env:
+          POSTS: ${{ steps.set-posts.outputs.posts }}
+        run: echo "$POSTS"
 
   send-email:
     name: Send email
@@ -115,19 +123,26 @@ jobs:
       # - Remove blog post component.
       # - Remove comments.
       # - Remove empty lines at the beginning of the file.
-      # - Replace links paths for their absolute paths (prefixed by https://dialtone.dialpad.com).
+      # - Prefix root-relative link targets with https://dialtone.dialpad.com; leave absolute URLs alone.
+      # - Point in-page #anchor links at the post itself, since the email has no such anchors.
+      # - Rewrite .md link targets on the site to .html, the extension the site serves.
       # - Ellipsis the article to the first 10 lines.
       # - Append the URL of the article at the end of the article.
       # - Store the result in MESSAGE_BODY env variable (jq will handle JSON escaping)
       - name: Process Markdown file
         run: |
+          # POST_URL goes into a sed replacement below; escape the characters
+          # sed treats as special there (\, & and the _ delimiter).
+          POST_URL_SED=$(printf '%s' "$POST_URL" | sed 's/[\\&_]/\\&/g')
           sed -i -E \
           -e '/^---$/,/^---$/d' \
           -e '/^<script setup>$/,/^<\/script>$/d' \
           -e '/^<\/*BlogPost.*$/d' \
           -e '/^<!--.*$/d' \
           -e '/./,$!d' \
-          -e 's_(\[.*\])\(([^)]+)\)_\1(https://dialtone.dialpad.com\2)_g' \
+          -e 's_\]\((/([^/)][^)]*)?)\)_](https://dialtone.dialpad.com\1)_g' \
+          -e "s_\]\((#[^)]*)\)_](${POST_URL_SED}\1)_g" \
+          -e 's_\]\((https://dialtone\.dialpad\.com/[^)#?]*)\.md(\?[^)#]*)?(#[^)]*)?\)_](\1.html\2\3)_g' \
           $FILE_PATH;
           sed -i -e '10q' $FILE_PATH;
           echo -e "\n... Read the full article: $POST_URL" >> $FILE_PATH;
@@ -147,15 +162,19 @@ jobs:
           token_format: "id_token"
           id_token_audience: ${{ env.API_URL }}
 
+      # Read values from the environment, not ${{ }}: a heading pasted into
+      # the script would run as shell code.
       - name: Send email
+        env:
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
         run: |
           jq -n \
-            --arg to "${{ env.TO_MAIL }}" \
-            --arg subject "[dialtone] New blog post: ${{ env.BLOG_POST_HEADING }}" \
+            --arg to "$TO_MAIL" \
+            --arg subject "[dialtone] New blog post: $BLOG_POST_HEADING" \
             --rawfile message "$FILE_PATH" \
             '{to: $to, subject: $subject, message: $message}' | \
-          curl -m 70 -X POST ${{ env.API_URL }} \
-            -H "Authorization: bearer ${{ steps.auth.outputs.id_token }}" \
+          curl -m 70 -X POST "$API_URL" \
+            -H "Authorization: bearer $ID_TOKEN" \
             -H "Content-Type: application/json" \
             -d @-
 
@@ -199,12 +218,16 @@ jobs:
           token_format: "id_token"
           id_token_audience: ${{ env.API_URL }}
 
+      # Read values from the environment, not ${{ }}: a heading pasted into
+      # the script would run as shell code.
       - name: Send sms
+        env:
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
         run: |
           jq -n \
-            --arg message "New blog post: ${{ env.BLOG_POST_HEADING }}. Read full article: ${{ env.POST_URL }}" \
+            --arg message "New blog post: $BLOG_POST_HEADING. Read full article: $POST_URL" \
             '{message: $message}' | \
-          curl -m 70 -X POST ${{ env.API_URL }} \
-            -H "Authorization: bearer ${{ steps.auth.outputs.id_token }}" \
+          curl -m 70 -X POST "$API_URL" \
+            -H "Authorization: bearer $ID_TOKEN" \
             -H "Content-Type: application/json" \
             -d @-
