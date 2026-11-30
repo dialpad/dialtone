@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Claude Code reads project skills from .claude/skills/, Codex from .agents/skills/.
@@ -107,7 +107,18 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
   for (const target of TARGETS) {
     const shown = join(target, 'use-dialtone');
     const destination = join(cwd, shown);
+    // Beside the destination, so every rename stays on one filesystem; the next run clears any leftovers.
+    const staging = join(cwd, target, '.use-dialtone.install-skill-new');
+    const backup = join(cwd, target, '.use-dialtone.install-skill-old');
     try {
+      // A linked .claude, .agents or skills folder would send the copy outside this project.
+      const linked = target.split('/').map((_, i, parts) => join(cwd, ...parts.slice(0, i + 1)))
+        .find((path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink());
+      if (linked && !force) {
+        console.log(`Skipped ${shown}: ${relative(cwd, linked)} is a symlink, so the copy would land outside this folder. Use --force to write through it.`);
+        skipped += 1;
+        continue;
+      }
       let note = 'new';
       // lstat, not exists: a symlink there (even a dangling one) counts, and only a real folder is checked.
       const there = lstatSync(destination, { throwIfNoEntry: false });
@@ -119,13 +130,23 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
           continue;
         }
         note = reason ? `replaced, ${reason}` : 'replaced with --force';
-        rmSync(destination, { recursive: true, force: true });
       }
+      // Build the new copy beside the old one and swap it in; if the swap fails, the old copy is put back.
       mkdirSync(join(cwd, target), { recursive: true });
-      cpSync(source, destination, { recursive: true });
-      writeFileSync(join(destination, 'SKILL.md'), stamped);
+      for (const leftover of [staging, backup]) rmSync(leftover, { recursive: true, force: true });
+      cpSync(source, staging, { recursive: true });
+      writeFileSync(join(staging, 'SKILL.md'), stamped);
+      if (there) renameSync(destination, backup);
+      try {
+        renameSync(staging, destination);
+      } catch (error) {
+        if (there) renameSync(backup, destination);
+        throw error;
+      }
+      rmSync(backup, { recursive: true, force: true });
       console.log(`Wrote ${shown} (use-dialtone ${version}; ${note})`);
     } catch (error) {
+      rmSync(staging, { recursive: true, force: true });
       console.log(`Skipped ${shown}: ${(error as Error).message}`);
       skipped += 1;
     }
