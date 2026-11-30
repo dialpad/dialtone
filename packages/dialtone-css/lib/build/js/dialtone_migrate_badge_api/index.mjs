@@ -296,8 +296,9 @@ function transformBadgeOpenTag (tag, warnings, filePath, content = '') {
   } else if (typeValue === 'bulletin' && mayBeCount(attrs, content)) {
     // Bulletin was also the purple unread count. Without kind="count", a number or bound label may be a count
     // (counter) or a word like "Beta" (pre-release). Only the author can tell, so the badge is left as it is.
-    warnings.push(`BADGE_API_BULLETIN_COUNT file=${filePath} (type="bulletin" left unchanged; for a count use`
-      + ' kind="counter" variant="count" emphasis="strong", otherwise kind="release" variant="pre-release")');
+    warnings.push(`BADGE_API_BULLETIN_COUNT file=${filePath} (type="bulletin" left unchanged; replace type="bulletin"`
+      + ' with kind="counter" variant="count" emphasis="strong" for a count,'
+      + ' or with kind="release" variant="pre-release" for a word)');
   } else {
     target = STATIC_TYPE_MAP[typeValue || 'default'];
   }

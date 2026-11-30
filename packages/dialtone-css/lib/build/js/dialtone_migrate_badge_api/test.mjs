@@ -276,6 +276,13 @@ describe('dialtone-migrate-badge-api', () => {
       });
     }
 
+    it('tells the author to replace type="bulletin", so the warning stops once they do', () => {
+      const [warning] = countWarnings('<dt-badge type="bulletin" text="6" />');
+
+      assert.match(warning, /replace type="bulletin" with kind="counter" variant="count" emphasis="strong"/);
+      assert.match(warning, /or with kind="release" variant="pre-release"/);
+    });
+
     it('warns again on a second run', () => {
       const once = run('<dt-badge type="bulletin" text="6" />');
 
