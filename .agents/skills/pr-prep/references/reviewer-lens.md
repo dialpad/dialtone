@@ -8,7 +8,7 @@ Reviewers accept a reasoned "no". Do not add code only to avoid a comment.
 
 ## 1. Migration and deprecation (when anything public changes)
 
-- Anything public removed, renamed or re-defaulted (a prop value, exported constant, mode list, default color, a visual such as a spinner) is breaking even if the new version is better. Keep the old one working, make it an option, or mark the change breaking. An intentional visual refresh with a compatible API is not breaking; it ships as `feat` or `fix` with the change named in the PR title.
+- Anything public removed, renamed or re-defaulted (a prop value or default, an exported constant, a mode list) is breaking even if the new version is better. Keep the old one working, make it an option, or mark the change breaking. An intentional visual refresh (color, spacing, motion) with a compatible API is not breaking: it ships as `feat` or `fix`, with the visual change named in the PR title and described in the PR description (`.agents/skills/migration-work/SKILL.md`, Constraints 1).
 - A deprecated prop, value or slot still renders the same and passes the validator, so Vue emits no invalid-prop warning.
 - Its warning appears once per message and names the exact replacement (`emphasis="base"`, not "use emphasis").
 - Validation uses the normalised value, not the raw legacy one.

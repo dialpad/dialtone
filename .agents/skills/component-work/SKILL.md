@@ -23,7 +23,7 @@ Modify Vue components while keeping tests, stories, docs, exports, and downstrea
 API shape, learned from review:
 
 - Paired props that only make sense together are one prop. Slider combined `showTicks` and `tickInterval`, as `inverted` and `fillOrigin` were before it.
-- Keep the old visual as an option instead of replacing it, and keep inherited defaults. The old spinner stayed as an option and kept its inherited colour default.
+- Keep inherited defaults. When a change removes an option consumers can pick, keep the old one as an option: the old spinner stayed as an option and kept its inherited color default. An intentional visual refresh with a compatible API is not breaking (see [migration-work](../migration-work/SKILL.md)).
 - Removing an allowed value is a breaking change: keep it working (deprecated, still passing the validator), or add a `BREAKING CHANGE:` footer (see [migration-work](../migration-work/SKILL.md)).
 - Changing a default is a breaking change too: keep the old default, or add a `BREAKING CHANGE:` footer (see [migration-work](../migration-work/SKILL.md)).
 
