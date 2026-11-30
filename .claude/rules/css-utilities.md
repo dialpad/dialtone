@@ -13,7 +13,7 @@ Token-stop utilities (such as `d-p-100`) are generated from `packages/dialtone-c
 
 Use token-stop names such as `d-p-100` and `d-pbs-100`. Other utilities include `d-d-flex`, `d-w100p` and `d-mbs-auto`.
 
-Common shorthands: `d`=display, `p`=padding, `m`=margin (with `t/r/b/l/x/y`), `w`=width, `h`=height, `fw`=font-weight, `fs`=font-size, `c`=color, `bgc`=background-color.
+Common shorthands: `d`=display, `p`=padding, `m`=margin, `w`=width, `h`=height, `fw`=font-weight, `fs`=font-size, `fc`=color, `bgc`=background-color, `c`=cursor. Sides use logical letters: `bs`/`be` (block-start/end) and `is`/`ie` (inline-start/end), as in `d-pbs-100` and `d-mie-100`; `x`/`y` are the inline and block axes. The physical `t/r/b/l` names are aliases of the same rule; don't use them in new code.
 
 Before adding or recommending utilities, check whether a primitive component already exposes the same concern. Use DtBox for token-backed container surface, spacing, sizing, positioning, logical insets, and z-index. Keep utilities for non-DtBox elements, responsive variants, calc coordinates, reset values, arbitrary coordinates, and local escape hatches.
 
@@ -43,7 +43,7 @@ HSL channel variables (`--dt-color-*-h`, `-s`, `-l`, `-hsl`, `-hsla`) no longer 
 
 ## Token References — Mandatory
 
-ALWAYS use `var(--dt-*)` custom properties. Never hardcode raw values.
+ALWAYS use `var(--dt-*)` custom properties for any value a design token covers (color, spacing, size, radius, shadow, type). Never hardcode raw values; CSS keywords such as `flex` or `none` stay as they are.
 
 ```less
 // CORRECT

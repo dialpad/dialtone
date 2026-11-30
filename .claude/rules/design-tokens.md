@@ -7,17 +7,19 @@ paths:
 
 ## Hierarchy
 
-```
-tokens/base/default.json + dark.json  →  tokens/components/<name>/  →  tokens/theme/<brand>/
+Reference direction (build order is in `$metadata.json`):
+
+```text
+root  →  tokens/base/  →  tokens/theme/  →  tokens/components/<name>/
 ```
 
-Build order defined in `$metadata.json` (137 token sets). Do not modify without understanding the dependency chain.
+Build order is defined in `$metadata.json`. Do not modify without understanding the dependency chain.
 
 ## Naming
 
-camelCase with category prefix: `dtColor*`, `dtSpace*`, `dtFontSize*`, `dtFontWeight*`, `dtShadow*`, `dtRadius*`, `dtSize*`.
+camelCase with category prefix. Current families include `dtColor*`, `dtSpacing*`, `dtLayout*`, `dtFont*`, `dtShadow*`, `dtSizeBorder*`, `dtSizeRadius*` and `dtOpacity*`. `dtSpace*` and numeric `dtSize*` are deprecated.
 
-These produce CSS custom properties: `--dt-color-foreground-primary`, `--dt-space-400`, etc.
+These produce CSS custom properties: `--dt-color-foreground-primary`, `--dt-spacing-100`, etc.
 
 ## Color Scale
 
@@ -50,7 +52,7 @@ Ensure: all references resolve, no circular references, dark mode references poi
 
 ## Component Tokens
 
-Reference semantic tokens (e.g., `dtColorForegroundPrimary`), not base palette tokens directly, to ensure theme compatibility.
+Reference semantic tokens (e.g., `{color.foreground.primary}`), not base palette tokens directly, to ensure theme compatibility.
 
 ## Build & Verify
 
