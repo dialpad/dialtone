@@ -87,8 +87,8 @@ const WARNING_WORDS = new RegExp(
   'i',
 );
 
-// Files whose job is to describe old names, such as migration inputs, and this check itself.
-const SKIPPED_FILES = [/^\.claude\/skills\/dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
+// This check lists deprecated names on purpose, so it skips itself.
+const SKIPPED_FILES = [/^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
 const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';
