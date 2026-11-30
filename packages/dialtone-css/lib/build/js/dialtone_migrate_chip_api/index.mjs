@@ -125,11 +125,14 @@ function transformChipOpenTag (tag, warnings, filePath, activeClassInFile) {
 
   // The chip applies aria-label and aria-labelledby only to an interactive chip or one with a role, so these are dropped.
   const hasName = ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby'].some(prop => hasAttr(attrs, prop));
-  if (hasName && !hasAttr(attrs, 'role') && !isInteractive(attrs)) {
-    // A v-bind object may supply interactive or role, so the label may still apply.
-    const hasSpread = parseAttrs(attrs).some(token => token.name === 'v-bind' && token.value !== null);
-    warnings.push(`CHIP_API_ARIA_LABEL_DROPPED file=${filePath} (aria-label and aria-labelledby ${hasSpread
-      ? 'may not be applied: they apply only if the v-bind object makes the chip interactive or gives it a role'
+  const tokens = parseAttrs(attrs);
+  const hasStaticRole = tokens.some(token => token.name === 'role');
+  if (hasName && !hasStaticRole && !isInteractive(attrs)) {
+    // A bound role or a v-bind object may supply a role or interactive at runtime, so the label may still apply.
+    const hasSpread = tokens.some(token => token.name === 'v-bind' && token.value !== null);
+    const hasBoundRole = tokens.some(token => boundNames('role').includes(token.name));
+    warnings.push(`CHIP_API_ARIA_LABEL_DROPPED file=${filePath} (aria-label and aria-labelledby ${hasSpread || hasBoundRole
+      ? 'may not be applied: they apply only if the chip is interactive or has a role at runtime'
       : 'are not applied to a chip that is not interactive; put the name in the chip content, or add a role'})`);
   }
 

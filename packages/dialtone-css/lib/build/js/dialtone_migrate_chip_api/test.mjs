@@ -114,6 +114,12 @@ describe('dialtone-migrate-chip-api', () => {
       });
     }
 
+    it('says the label may not be applied when the role is bound', () => {
+      const [warning] = ariaWarnings('<dt-chip :role="chipRole" aria-label="Online">Chip</dt-chip>');
+
+      assert.match(warning, /may not be applied/);
+    });
+
     it('says the label may not be applied when a v-bind object could supply interactive or role', () => {
       const [warning] = ariaWarnings('<dt-chip v-bind="chipProps" aria-label="Online">Chip</dt-chip>');
 

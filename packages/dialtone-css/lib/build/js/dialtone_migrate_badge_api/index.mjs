@@ -189,12 +189,31 @@ const BOUND_WORD_RE = new RegExp(`^["']${WORD_EXPRESSION}`);
 // One {{ }} expression that is not a word.
 const SINGLE_EXPRESSION_RE = new RegExp(String.raw`^\{\{(?!\s*(?:\$|i18n\.)?t\()(?:(?!\}\})[\s\S])*\}\}$`);
 
+const SLOT_TEMPLATE_RE = new RegExp(`<template\\b(${QUOTE_AWARE_ATTRS})>([\\s\\S]*?)<\\/template\\s*>`, 'g');
+// Leftover template tags without a slot directive (v-if, v-for), and the placeholders that mask comments.
+const BARE_TEMPLATE_TAG_RE = new RegExp(`<\\/?template\\b${QUOTE_AWARE_ATTRS}>`, 'g');
+const INERT_PLACEHOLDER_RE = / DT_MIGRATE_INERT_[a-z0-9]+_\d+ /g;
+const DEFAULT_SLOT_ATTR_RE = /(?:^|\s)(?:#default|v-slot(?::default)?)(?=[\s=]|$)/;
+
+// The default slot is what the badge shows: an explicit default template, or what is left after named slots.
+function defaultSlotContent (content) {
+  let explicit = null;
+  const rest = content.replace(SLOT_TEMPLATE_RE, (template, attrs, inner) => {
+    if (DEFAULT_SLOT_ATTR_RE.test(attrs)) {
+      explicit = inner;
+      return '';
+    }
+    return /(?:^|\s)(?:#|v-slot:)/.test(attrs) ? '' : template;
+  });
+  return (explicit ?? rest).replace(BARE_TEMPLATE_TAG_RE, '').replace(INERT_PLACEHOLDER_RE, '');
+}
+
 // A number, or a value only known at runtime, may be an unread or other count.
 function mayBeCount (attrs, content) {
   if (NUMBER_RE.test(getStaticAttrValue(attrs, 'label') ?? '')) return true;
   const bound = findAttr(attrs, ':label') ?? findAttr(attrs, 'v-bind:label');
   if (bound?.value && !BOUND_WORD_RE.test(bound.value)) return true;
-  const slot = content.trim();
+  const slot = defaultSlotContent(content).trim();
   return NUMBER_RE.test(slot) || SINGLE_EXPRESSION_RE.test(slot);
 }
 

@@ -248,6 +248,34 @@ describe('dialtone-migrate-badge-api', () => {
       assert.equal(run('<dt-badge type="bulletin" text="6" />'), '<dt-badge type="bulletin" label="6" />');
     });
 
+    for (const input of [
+      '<dt-badge type="bulletin"><template #default>{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template v-slot:default>6</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><dt-icon-lock /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template v-slot>{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #default="{ value }">{{ value }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template v-if="shown">{{ unreadCount }}</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><template v-if="a"><i /></template></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template v-if="a > b" #startIcon><i /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><!-- unread --><template #startIcon><i /></template>3</dt-badge>',
+      '<dt-badge type="bulletin"><template #default><!-- unread -->{{ unreadCount }}</template></dt-badge>',
+    ]) {
+      it(`reads only the default slot when it looks for a count: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 1);
+        assert.match(run(input), /type="bulletin"/);
+      });
+    }
+
+    for (const input of [
+      '<dt-badge type="bulletin"><template #default>Beta</template></dt-badge>',
+      '<dt-badge type="bulletin"><template #startIcon><dt-icon-lock /></template>Beta</dt-badge>',
+    ]) {
+      it(`does not warn for a word in an explicit default slot or beside a named slot: ${input}`, () => {
+        assert.equal(countWarnings(input).length, 0);
+        assert.match(run(input), /kind="release" variant="pre-release"/);
+      });
+    }
+
     it('warns again on a second run', () => {
       const once = run('<dt-badge type="bulletin" text="6" />');
 
