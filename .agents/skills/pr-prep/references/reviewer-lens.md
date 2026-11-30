@@ -8,7 +8,7 @@ Reviewers accept a reasoned "no". Do not add code only to avoid a comment.
 
 ## 1. Migration and deprecation (when anything public changes)
 
-- Anything public removed, renamed or re-defaulted (a prop value, exported constant, mode list, default colour, a visual such as a spinner) is breaking even if the new version is better. Keep the old one working, make it an option, or mark the change breaking.
+- Anything public removed, renamed or re-defaulted (a prop value or default, an exported constant, a mode list) is breaking even if the new version is better. Keep the old one working, make it an option, or mark the change breaking. An intentional visual refresh (color, spacing, motion) with a compatible API is not breaking: it ships as `feat` or `fix`, with the visual change named in the PR title and described in the PR description (`.agents/skills/migration-work/SKILL.md`, Constraints 1).
 - A deprecated prop, value or slot still renders the same and passes the validator, so Vue emits no invalid-prop warning.
 - Its warning appears once per message and names the exact replacement (`emphasis="base"`, not "use emphasis").
 - Validation uses the normalised value, not the raw legacy one.
@@ -44,7 +44,7 @@ Reviewers accept a reasoned "no". Do not add code only to avoid a comment.
 For each new function, composable, directive, constant map (`*_SIZES`, `*_ICON_SIZES`), component, Less block or story wrapper: write one line on what it does, then search by name (`rg`) and by meaning (the Dialtone CLI or MCP `search` tools, or a semantic search tool) in:
 
 - `packages/dialtone-vue/common/utils/index.js`, `common/composables`, `directives/` (`mode`, `focusgroup`, `focustrap`, `tooltip`), `components/*/…Constants.js`;
-- `packages/dialtone-css/lib/build/less` and tokens (`--dt-layout-*`, `--dt-size-*`, `--dt-spacing-*`);
+- `packages/dialtone-css/lib/build/less` and tokens (`--dt-layout-*`, `--dt-spacing-*`, `--dt-size-border-*`, `--dt-size-radius-*`);
 - `common/components_list.js`: is the new component too close to an existing one?
 - new utility classes: identical or near-identical CSS output to an existing utility; new tokens: duplicate or conflicting names.
 

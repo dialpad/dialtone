@@ -157,6 +157,36 @@ const skills = {
     ],
     references: ['.agents/skills/pr-prep/references/specialists/icons.md'],
   },
+  'style-work': {
+    resources: [
+      '.agents/resources/validation.md',
+      '.agents/resources/dialtone-lookup.md',
+      '.agents/resources/rules/css-utilities.md',
+      '.agents/resources/rules/design-tokens.md',
+      '.agents/resources/rules/logical-naming.md',
+    ],
+    patterns: [
+      /## 1\. Does It Already Exist\?/,
+      /Prefer a semantic token over a base one/,
+      /tokens-docs\.json/,
+      /constants\.cjs/,
+    ],
+    references: ['.agents/skills/pr-prep/references/specialists/css.md'],
+  },
+  'migration-work': {
+    resources: [
+      '.agents/resources/validation.md',
+      '.agents/resources/rules/logical-naming.md',
+      '.agents/resources/rules/vue-components.md',
+    ],
+    patterns: [
+      /### 1\. Is it breaking\?/,
+      /BREAKING CHANGE:/,
+      /only the person merging can keep it/,
+      /A second run changes nothing/,
+    ],
+    references: ['.agents/skills/pr-prep/references/specialists/codemods.md'],
+  },
 };
 
 const claudeRuleParityAllowlist = new Map([
