@@ -81,15 +81,15 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 
 **Choose the kind.**
 
-- Config migration, for token and class renames a regex can do safely: one file in `packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/` exporting `description`, `patterns`, `expressions` (`{ from, to }`), and optional `globbyConfig.ignore` and `singlePass`.
+- Config migration, for token and class renames a regex can do safely: one file in `packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/` default-exporting an object with `description`, `patterns`, `expressions` (`{ from, to }`), and optional `globbyConfig.ignore` and `singlePass`.
 - Standalone script, for template changes that must read tags and attributes: a folder `packages/dialtone-css/lib/build/js/dialtone_migrate_<name>/`.
 
 **Config rules.**
 
 - Anchor every regex, with a comment on each boundary (`configs/success-to-positive.mjs`).
 - The master tool replaces across the whole file and repeats until nothing changes. Each `from` must not match its own replacement, or the rename applies twice or never stops; otherwise set `singlePass: true` (`color-stops`).
-- `runConfigMigration` reads `description` (it fails without one), `singlePass`, `from`, `to` and the `{ext,...}` part of `patterns`. It never applies `globbyConfig.ignore` or the folder part of `patterns`, and walks files itself with `git check-ignore`. Exclusions work only through `dialtone-migration-helper`. A config with a `transform` throws in the master tool, so it cannot be registered as `type: 'config'`.
-- It skips whole files with three or fewer line breaks as minified, so such files are never migrated.
+- `runConfigMigration` reads `description` (it fails without one), `singlePass`, `from`, `to` and the `{ext,...}` part of `patterns`. It never applies `globbyConfig.ignore` or the folder part of `patterns`; it walks files itself, skipping its fixed `DEFAULT_IGNORE` folders, nested repositories and anything `git check-ignore` reports. Config-declared exclusions work only through `dialtone-migration-helper`. An expression with a `transform` (helper only) throws in the master tool, so a config that uses one cannot be registered as `type: 'config'`.
+- It skips whole files with three or fewer line-break characters (`\n` or `\r`, so a CRLF counts twice) as minified, so such files are never migrated.
 
 **Register it** in the `MIGRATIONS` array in `packages/dialtone-css/lib/build/js/dialtone_migrate/index.mjs`. Array order is the `--all` run order: a `required` entry goes where its order is right relative to the others, an `opt-in` entry in the opt-in group. Fields:
 
@@ -107,11 +107,11 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 - The master tool runs the script as a child process with `--cwd`, `--dry-run`, `--yes` and `--no-import` when set, and `--package` with `supportsPackageArg`. Exit non-zero on failure.
 - Behavior rules: Constraints 4.
 
-**Test it** with `node:test`; cases and the second-run check follow Constraints 4.
+**Test it** with `node:test` and run it with `node --test <folder>/test.mjs`; cases and the second-run check follow Constraints 4.
 
 - Standalone: `test.mjs` beside `index.mjs`; `text-variant/test.mjs` is the model, including the rerun check (`rerun.transformed`, `rerun.count`).
 - Config: `dialtone_migration_helper/tests/<config-name>.test.mjs` using `applyConfig` from `tests/helpers.mjs`. Add a test that applies the config to its own output and gets no change. `applyConfig` mirrors the helper (one pass, replacing inside the matched text), not the master tool, so a regex with lookarounds also needs an applied run through `dialtone-migrate` on a scratch copy, diffed against the `applyConfig` output (`--dry-run` only lists files and replaces nothing).
-- Registering changes the counts pinned in `dialtone_migrate/test.mjs` (12 required, 21 in all): a `required` entry changes both, an `opt-in` entry only the total.
+- Registering changes the counts pinned in `dialtone_migrate/test.mjs`: a `required` entry changes the required count and the total, an `opt-in` entry only the total.
 
 **Wire it up.**
 
@@ -122,10 +122,10 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 
 ### 6. Running migrations
 
-- A consumer runs `npx dialtone-migrate`; `--help` lists the ids and flags of the installed version (printed from `MIGRATIONS`, so keep no copy). Use `--dry-run` and `--only <ids>`; `--health-check` reports without changing files.
+- A consumer runs `npx dialtone-migrate`; confirm the target folder with them first (usually `./src`). `--help` lists the ids and flags of the installed version (printed from `MIGRATIONS`, so keep no copy of the id list in skills or rules). Use `--dry-run` and `--only <ids>`; `--health-check` reports without changing files.
 - A combined `--only a,b --dry-run` previews each stage against the files on disk and does not simulate earlier stages; this matters when chaining `typography` and `text-variant`.
 - In the monorepo, run `node packages/dialtone-css/lib/build/js/dialtone_migrate/index.mjs --only <id> --cwd <dir>`.
-- On a long-running branch, `dialtone-merge-migrate --config <config-name> --merge-from staging` migrates files changed only on staging since the merge base and flags files both sides touched.
+- On a consumer's long-running branch, `dialtone-merge-migrate --config <config-name> --merge-from staging` migrates files changed only on staging since the merge base and flags files both sides touched. For staging→next in this repo, follow the merge-next skill.
 - Afterwards run the consumer's ESLint and Stylelint. Some renames have rules in `packages/eslint-plugin-dialtone/lib/rules/` or `packages/stylelint-plugin-dialtone/lib/rules/`, not all; add one for a common old name.
 
 ## Workflow
