@@ -117,7 +117,7 @@ const clampedValue = computed(() => Math.min(Math.max(props.value, 0), 100) || 0
 // --has-value keeps a tiny value at a round dot and leaves a dot of track below
 // 100; --complete fills the track. Both live in the stylesheet, and
 // aria-valuenow keeps the real value. With no inline value the fill falls back
-// to 0%, or to the indeterminate 40%.
+// to 0%; while indeterminate it spans the track and is clipped to the segment.
 const hasValue = computed(() => !props.indeterminate && clampedValue.value > 0);
 const valueStyle = computed(() => (hasValue.value ? { '--progress-bar-value': `${clampedValue.value}%` } : undefined));
 

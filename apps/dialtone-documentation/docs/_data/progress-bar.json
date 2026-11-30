@@ -43,7 +43,7 @@
     {
       "class": "d-progress-bar--indeterminate",
       "applies": ".d-progress-bar",
-      "description": "Bounces a segment between the ends of the track instead of showing a value."
+      "description": "Runs a segment between the ends of the track, widest through the middle, instead of showing a value."
     },
     {
       "class": "d-progress-bar--not-rounded",

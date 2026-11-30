@@ -43,6 +43,7 @@ const columns = [
 <style>
 /* Story-only: applies the prefers-reduced-motion rule from progress_bar.less so both can be compared side by side. */
 .progress-bar-story-reduced-motion .d-progress-bar--indeterminate {
+  --progress-bar-segment-middle: 40%;
   --progress-bar-fill-animation: var(--progress-bar-indeterminate-pulse);
 }
 </style>

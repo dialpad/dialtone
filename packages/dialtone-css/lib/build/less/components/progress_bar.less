@@ -5,6 +5,7 @@
 //  https://dialtone.dialpad.com/components/progress-bar
 //
 //  TABLE OF CONTENTS
+//  • @PROPERTY REGISTRATIONS
 //  • BASE
 //  • INDETERMINATE
 //  • KEYFRAMES
@@ -16,6 +17,18 @@
 //  than targeting descendants.
 //
 //  ============================================================================
+//  $   @PROPERTY REGISTRATIONS
+//  The indeterminate keyframes animate this from 0 (segment at the inline-start
+//  edge) to 1 (at the inline-end edge). Registered as a number so it
+//  interpolates; 0.5, centred, is where it rests with nothing animating.
+//  ----------------------------------------------------------------------------
+@property --progress-bar-travel {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.5;
+}
+
+//  ============================================================================
 //  $   BASE
 //  ----------------------------------------------------------------------------
 @layer dialtone.components {
@@ -24,13 +37,17 @@
   // Thickness, set by the size classes. Read by the track height and by the
   // --has-value fill limits.
   --progress-bar-size: calc(var(--dt-layout-25) / 4);
-  // translate has no logical form, so the bounce flips its sign in RTL
+  // clip-path insets are physical, so the segment runs the other way in RTL
   --progress-bar-dir: 1;
   // Read by the track; the fill inherits it
   --progress-bar-radius: var(--dt-size-radius-pill);
   // One pass from end to end; a round trip takes twice this. No duration token
   // at this scale (--td* stops at 300ms), same as --loader-duration.
   --progress-bar-duration: 1000ms;
+  // Indeterminate segment width at each end and at the middle of a pass. At
+  // 100% they leave the fill unclipped, as on a determinate bar.
+  --progress-bar-segment-end: 100%;
+  --progress-bar-segment-middle: 100%;
   // DtLoader's pulse cadence
   --progress-bar-pulse-duration: 2500ms;
 
@@ -87,53 +104,72 @@
 }
 
 .d-progress-bar__fill {
-  block-size: 100%;
-  inline-size: var(--progress-bar-fill-inline-size, var(--progress-bar-value, 0%));
+  // Where the indeterminate segment is: 0 at the inline-start edge, 1 at the
+  // inline-end edge. Declared here, where the travel animation runs.
+  --progress-bar-segment-pos: calc(0.5 + (var(--progress-bar-travel) - 0.5) * var(--progress-bar-dir));
+  // The distance the segment travels, and how far each edge reaches past its
+  // end width: 0 at either end, half the extra width at the middle.
+  --progress-bar-segment-run: calc(100% - var(--progress-bar-segment-end));
+  --progress-bar-segment-swell: ~"calc((var(--progress-bar-segment-middle) - var(--progress-bar-segment-end)) / 2 * sin(var(--progress-bar-segment-pos) * 180deg))";
+
   background: var(--progress-bar-fill, var(--progress-bar-color));
   background-size: var(--progress-bar-fill-size, auto);
   border-radius: inherit;
-  transition: var(--progress-bar-fill-transition, inline-size var(--td200) linear);
+  // clip-path transitions too, so when indeterminate turns off the segment
+  // morphs into the value instead of the full-width fill flashing first
+  transition: var(--progress-bar-fill-transition, inline-size var(--td200) linear, clip-path var(--td200) linear);
   animation: var(--progress-bar-fill-animation, none);
-  translate: var(--progress-bar-fill-offset, none);
+  // Clips the full-width indeterminate fill down to the segment. Unclipped on a
+  // determinate bar, where both segment widths are 100%.
+  clip-path: inset(0 calc(var(--progress-bar-segment-run) * (1 - var(--progress-bar-segment-pos)) - var(--progress-bar-segment-swell)) 0 calc(var(--progress-bar-segment-run) * var(--progress-bar-segment-pos) - var(--progress-bar-segment-swell)) round var(--progress-bar-radius));
+  block-size: 100%;
+  inline-size: var(--progress-bar-fill-inline-size, var(--progress-bar-value, 0%));
   scale: var(--progress-bar-fill-scale, none);
 }
 
 //  ============================================================================
 //  $   INDETERMINATE
-//  A 40% segment bounces between the inline-start edge (aka left) and the
-//  inline-end edge (aka right) for as long as the bar is shown.
+//  A segment runs between the inline-start edge (aka left) and the inline-end
+//  edge (aka right) and back for as long as the bar is shown. It's 19% of the
+//  track at each end and grows to 67% through the middle of each pass. The
+//  fill spans the track and clip-path cuts out the segment, so it only
+//  repaints, keeps its round ends and the ai gradient still spans the track.
 //  ----------------------------------------------------------------------------
 .d-progress-bar--indeterminate {
-  --progress-bar-value: 40%;
-  // 75% of the 40% segment is 30% of the track, which centres it. Shows only
-  // when nothing animates translate: under reduced motion.
-  --progress-bar-fill-offset: calc(75% * var(--progress-bar-dir)) 0;
+  --progress-bar-fill-inline-size: 100%;
+  --progress-bar-segment-end: 19%;
+  --progress-bar-segment-middle: 67%;
   --progress-bar-fill-transition: none;
   // d-loader-pulse ships in the same bundle (loader.less)
   --progress-bar-indeterminate-pulse: d-loader-pulse var(--progress-bar-pulse-duration) var(--ttf-in-out) infinite;
-  --progress-bar-fill-animation: d-progress-bar-bounce var(--progress-bar-duration) var(--ttf-in-out) infinite alternate;
+  --progress-bar-fill-animation: d-progress-bar-travel var(--progress-bar-duration) var(--ttf-in-out) infinite alternate;
 }
 
 //  ============================================================================
 //  $   KEYFRAMES
-//  0 rests the segment against the inline-start edge; 150% of the 40% segment
-//  is 60% of the track, which rests it against the inline-end edge. The
-//  animation alternates, so it runs back the same way.
+//  One pass, eased as a whole by --ttf-in-out. The animation alternates, so it
+//  runs back the same way; the fill's clip-path turns --progress-bar-travel
+//  into the segment's edges.
 //  ----------------------------------------------------------------------------
-@keyframes d-progress-bar-bounce {
-  from { translate: 0 0; }
-  to { translate: calc(150% * var(--progress-bar-dir)) 0; }
+@keyframes d-progress-bar-travel {
+  from { --progress-bar-travel: 0; }
+  to { --progress-bar-travel: 1; }
 }
 
 //  ============================================================================
 //  $   REDUCED MOTION
-//  The segment pulses in place, centred on the track, instead of bouncing, so
-//  it never sits at the inline-start edge where it would read as 40%.
+//  The segment pulses in place instead of travelling. With nothing animating
+//  --progress-bar-travel it rests centred, at the middle width, set here to
+//  40% as before. Centred, it never sits at the inline-start edge where it
+//  would read as a value.
 //  ----------------------------------------------------------------------------
 @media (prefers-reduced-motion: reduce) {
   .d-progress-bar { --progress-bar-fill-transition: none; }
 
-  .d-progress-bar--indeterminate { --progress-bar-fill-animation: var(--progress-bar-indeterminate-pulse); }
+  .d-progress-bar--indeterminate {
+    --progress-bar-segment-middle: 40%;
+    --progress-bar-fill-animation: var(--progress-bar-indeterminate-pulse);
+  }
 }
 
 //  ============================================================================

@@ -96,7 +96,7 @@ DtProgressBar can look like a [DtSlider](/components/slider.html), but it does t
 
 ### Indeterminate
 
-Set `indeterminate` while an operation runs but can't report a value yet. A segment bounces between the ends of the track for as long as the bar is shown, and `aria-valuenow` is left out. When `indeterminate` turns off, the same bar switches to the value. See [Indeterminate, then determinate](#indeterminate-then-determinate).
+Set `indeterminate` while an operation runs but can't report a value yet. A segment runs between the ends of the track and back for as long as the bar is shown, narrow at each end and widest through the middle, and `aria-valuenow` is left out. When `indeterminate` turns off, the same bar switches to the value. See [Indeterminate, then determinate](#indeterminate-then-determinate).
 
 ```vue demo
 <!-- @wrapper -->
@@ -336,7 +336,7 @@ When a bar stands for a whole card loading, set `aria-busy="true"` on the card a
 - While `indeterminate`, `aria-valuenow` is left out, so assistive technology reports the progress as unknown.
 - The bar isn't focusable and isn't a live region, so screen readers don't announce value changes. Announce the outcome, like "Upload complete" or "Upload failed", in a polite `role="status"` region. Don't announce every value.
 - When the bar describes a region that's loading, set `aria-busy="true"` on the region and point its `aria-describedby` at the bar. See [Docked to a container's edge](/components/progress-bar.html#docked-to-a-container-s-edge).
-- With reduced motion, the fill stops animating between values, and the indeterminate segment pulses in the middle of the track instead of bouncing, so it never reads as a value.
+- With reduced motion, the fill stops animating between values, and the indeterminate segment pulses in the middle of the track instead of moving, so it never reads as a value.
 - In forced colors mode, the track gets a `GrayText` outline and the fill uses `Highlight`.
 - An indeterminate bar moves on its own for as long as it's shown. Beside content people are using, keep it under about 5 seconds, or switch to `value` or a text status ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
 - `critical`, `warning` and `positive` show status through color alone. Pair them with text or an icon ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)).
