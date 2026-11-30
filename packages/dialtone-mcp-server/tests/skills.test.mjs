@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -159,6 +159,22 @@ test('install-skill keeps a copy it made once that copy has been edited', (t) =>
   assert.match(result.stdout, /Skipped \.agents\/skills\/use-dialtone: .*--force/);
   assert.match(result.stdout, /Wrote \.claude\/skills\/use-dialtone .*unedited/);
   assert.ok(read(copy).includes('App note.'));
+});
+
+test('install-skill restores a copy left at its backup path by an interrupted run', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app).status, 0);
+  const skills = join(app, '.claude/skills');
+  writeFileSync(join(skills, 'use-dialtone/SKILL.md'), `${read(join(skills, 'use-dialtone/SKILL.md'))}\nApp note.\n`);
+  // The state a run leaves when it stops between moving the old copy aside and renaming the new one in.
+  renameSync(join(skills, 'use-dialtone'), join(skills, '.use-dialtone.install-skill-old'));
+  mkdirSync(join(skills, '.use-dialtone.install-skill-new'));
+  writeFileSync(join(skills, '.use-dialtone.install-skill-new/SKILL.md'), 'half written');
+  const result = runInstall(app);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: .*--force/);
+  assert.ok(read(join(skills, 'use-dialtone/SKILL.md')).includes('App note.'));
+  assert.deepEqual(readdirSync(skills), ['use-dialtone']);
 });
 
 test('install-skill replaces an unstamped copy that matches the shipped files', (t) => {

@@ -119,6 +119,13 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
         skipped += 1;
         continue;
       }
+      // A run stopped mid-swap leaves the old copy at the backup path; put it back before deciding anything.
+      if (!lstatSync(destination, { throwIfNoEntry: false }) && lstatSync(backup, { throwIfNoEntry: false })) {
+        renameSync(backup, destination);
+      }
+      // Any other leftover is a half-built copy or the old copy from a finished swap; neither should stay
+      // in skills/, where an assistant could load it.
+      for (const leftover of [staging, backup]) rmSync(leftover, { recursive: true, force: true });
       let note = 'new';
       // lstat, not exists: a symlink there (even a dangling one) counts, and only a real folder is checked.
       const there = lstatSync(destination, { throwIfNoEntry: false });
@@ -133,7 +140,6 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       }
       // Build the new copy beside the old one and swap it in; if the swap fails, the old copy is put back.
       mkdirSync(join(cwd, target), { recursive: true });
-      for (const leftover of [staging, backup]) rmSync(leftover, { recursive: true, force: true });
       cpSync(source, staging, { recursive: true });
       writeFileSync(join(staging, 'SKILL.md'), stamped);
       if (there) renameSync(destination, backup);
