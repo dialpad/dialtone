@@ -224,17 +224,25 @@ describe('DtEmojiPicker Tests', () => {
         const recentlyUsedLabels = (picker) => picker.findAll('[data-qa="dt-emoji-picker-group"]').at(0)
           .findAll('[data-qa="dt-emoji-picker-emoji"]').map(emoji => emoji.attributes('aria-label'));
 
-        const firstPicker = mount(DtEmojiPicker, { props: { ...baseProps, recentlyUsedEmojis: firstRecentlyUsed } });
-        const secondPicker = mount(DtEmojiPicker, { props: { ...baseProps, recentlyUsedEmojis: secondRecentlyUsed } });
+        const firstPicker = mount(DtEmojiPicker, {
+          props: { ...baseProps, recentlyUsedEmojis: firstRecentlyUsed },
+          attachTo: document.body,
+        });
+        const secondPicker = mount(DtEmojiPicker, {
+          props: { ...baseProps, recentlyUsedEmojis: secondRecentlyUsed },
+          attachTo: document.body,
+        });
 
-        await waitForEmojis(firstPicker);
-        await waitForEmojis(secondPicker);
+        try {
+          await waitForEmojis(firstPicker);
+          await waitForEmojis(secondPicker);
 
-        expect(recentlyUsedLabels(firstPicker)).toEqual(firstRecentlyUsed.map(emoji => emoji.name));
-        expect(recentlyUsedLabels(secondPicker)).toEqual(secondRecentlyUsed.map(emoji => emoji.name));
-
-        firstPicker.unmount();
-        secondPicker.unmount();
+          expect(recentlyUsedLabels(firstPicker)).toEqual(firstRecentlyUsed.map(emoji => emoji.name));
+          expect(recentlyUsedLabels(secondPicker)).toEqual(secondRecentlyUsed.map(emoji => emoji.name));
+        } finally {
+          firstPicker.unmount();
+          secondPicker.unmount();
+        }
       });
     });
 
@@ -552,5 +560,43 @@ describe('DtEmojiPicker Tests', () => {
 
       expect(document.activeElement).toBe(firstEmoji.element);
     });
+  });
+});
+
+describe('DtEmojiPicker when the emoji data fails to load', () => {
+  afterEach(() => {
+    vi.doUnmock('@dialpad/dialtone-emojis');
+    vi.resetModules();
+    vi.restoreAllMocks();
+  });
+
+  it('Should log an error and render without emoji buttons, without throwing', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    vi.resetModules();
+    vi.doMock('@dialpad/dialtone-emojis', () => {
+      throw new Error('load failed');
+    });
+
+    const { default: FreshEmojiPicker } = await import('./EmojiPicker.vue');
+    let failedWrapper;
+
+    try {
+      expect(() => {
+        failedWrapper = mount(FreshEmojiPicker, { props: baseProps, attachTo: document.body });
+      }).not.toThrow();
+
+      await vi.waitFor(() => {
+        expect(consoleError).toHaveBeenCalledWith(
+          expect.stringContaining('DtEmojiPicker'),
+          expect.any(Error),
+        );
+      });
+
+      expect(failedWrapper.find('[data-qa="dt-emoji-picker"]').exists()).toBe(true);
+      expect(failedWrapper.findAll(EMOJI_SELECTOR).length).toBe(0);
+    } finally {
+      failedWrapper?.unmount();
+    }
   });
 });

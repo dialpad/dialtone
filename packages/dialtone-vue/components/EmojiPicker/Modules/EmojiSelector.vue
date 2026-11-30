@@ -311,6 +311,8 @@ const loadedEmojis = shallowRef(null);
 
 import('@dialpad/dialtone-emojis').then(({ emojisGrouped }) => {
   loadedEmojis.value = markRaw({ ...emojisGrouped });
+}).catch((error) => {
+  console.error('DtEmojiPicker: could not load the emoji data.', error);
 });
 
 /**
