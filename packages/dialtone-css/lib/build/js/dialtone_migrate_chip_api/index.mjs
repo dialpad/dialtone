@@ -123,13 +123,11 @@ function transformChipOpenTag (tag, warnings, filePath, activeClassInFile) {
     warnings.push(`CHIP_API_DYNAMIC_SHOW_CLOSE file=${filePath}`);
   }
 
-  // The chip applies aria-label only to an interactive chip or one with a role, so this label is dropped.
-  const hasAriaLabel = hasAttr(attrs, 'aria-label') || hasAttr(attrs, 'ariaLabel');
-  if (hasAriaLabel && !hasAttr(attrs, 'role') && !isInteractive(attrs)) {
-    const hint = hasAttr(attrs, 'show-close') || hasAttr(attrs, 'showClose')
-      ? 'if it named the remove button, use remove-button-aria-label'
-      : 'put the name in the chip content';
-    warnings.push(`CHIP_API_STATIC_ARIA_LABEL file=${filePath} (aria-label is not applied to a chip that is not interactive; ${hint})`);
+  // The chip applies aria-label and aria-labelledby only to an interactive chip or one with a role, so these are dropped.
+  const hasName = ['aria-label', 'ariaLabel', 'aria-labelledby', 'ariaLabelledby'].some(prop => hasAttr(attrs, prop));
+  if (hasName && !hasAttr(attrs, 'role') && !isInteractive(attrs)) {
+    warnings.push(`CHIP_API_ARIA_LABEL_DROPPED file=${filePath} (aria-label and aria-labelledby are not applied to a chip`
+      + ' that is not interactive; put the name in the chip content, or add a role)');
   }
 
   // The class has no one-to-one replacement (emphasis="strong" is close but not identical), so it is only reported.

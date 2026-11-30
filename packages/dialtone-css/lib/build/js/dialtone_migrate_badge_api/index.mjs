@@ -182,12 +182,17 @@ function replaceOrInsertEmphasis (attrs, emphasis) {
   return insertAttr(attrs, `emphasis="${emphasis}"`);
 }
 
+const NUMBER_RE = /^\d+\+?$/;
+// One {{ }} expression, but not a translated string: $t('beta') is a word, not a count.
+const SINGLE_EXPRESSION_RE = /^\{\{(?!\s*\$t\()(?:(?!\}\})[\s\S])*\}\}$/;
+
 // A number, or a value only known at runtime, may be an unread or other count.
 function mayBeCount (attrs, content) {
-  if (/^\d+\+?$/.test(getStaticAttrValue(attrs, 'label') ?? '')) return true;
-  if (hasDynamicAttr(attrs, 'label')) return true;
+  if (NUMBER_RE.test(getStaticAttrValue(attrs, 'label') ?? '')) return true;
+  const bound = findAttr(attrs, ':label') ?? findAttr(attrs, 'v-bind:label');
+  if (bound?.value && !/^["']\s*\$t\(/.test(bound.value)) return true;
   const slot = content.trim();
-  return /^\d+\+?$/.test(slot) || /^\{\{[\s\S]*\}\}$/.test(slot);
+  return NUMBER_RE.test(slot) || SINGLE_EXPRESSION_RE.test(slot);
 }
 
 // content is the badge's default slot text, or '' for a self-closing badge.
@@ -391,10 +396,9 @@ function transformBadgeSlots (block, warnings, filePath) {
 }
 
 function transformBadgeBlock (block, warnings, filePath) {
-  return transformBadgeSlots(block, warnings, filePath).replace(BADGE_ANY_OPEN_TAG_RE, (tag, ...rest) => {
-    // replace() passes the capture groups, then the offset, then the whole string.
-    const offsetIndex = rest.findIndex(arg => typeof arg === 'number');
-    const [offset, source] = [rest[offsetIndex], rest[offsetIndex + 1]];
+  // The open-tag pattern has three capture groups, then replace() passes the offset and the whole string.
+  const renamed = transformBadgeSlots(block, warnings, filePath);
+  return renamed.replace(BADGE_ANY_OPEN_TAG_RE, (tag, _name, _attrs, _closer, offset, source) => {
     const after = tag.endsWith('/>') ? '' : source.slice(offset + tag.length);
     const close = after.search(/<\/(?:dt-badge|DtBadge)\s*>/);
     return transformBadgeOpenTag(tag, warnings, filePath, close === -1 ? '' : after.slice(0, close));

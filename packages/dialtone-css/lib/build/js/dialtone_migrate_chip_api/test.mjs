@@ -89,21 +89,18 @@ describe('dialtone-migrate-chip-api', () => {
   });
 
   describe('aria-label on a chip that is not interactive', () => {
-    const ariaWarnings = input => warnings(input).filter(warning => warning.startsWith('CHIP_API_STATIC_ARIA_LABEL'));
+    const ariaWarnings = input => warnings(input).filter(warning => warning.startsWith('CHIP_API_ARIA_LABEL_DROPPED'));
 
     for (const input of [
       '<dt-chip aria-label="Online">Chip</dt-chip>',
       '<dt-chip :aria-label="phrase" show-close>Chip</dt-chip>',
       '<dt-chip ariaLabel="Online" :interactive="false">Chip</dt-chip>',
+      '<dt-chip aria-labelledby="heading">Chip</dt-chip>',
     ]) {
       it(`warns, since the label is not applied: ${input}`, () => {
         assert.equal(ariaWarnings(input).length, 1);
       });
     }
-
-    it('points a chip with a remove button at remove-button-aria-label', () => {
-      assert.ok(ariaWarnings('<dt-chip :aria-label="phrase" show-close>Chip</dt-chip>')[0].includes('remove-button-aria-label'));
-    });
 
     for (const input of [
       '<dt-chip interactive aria-label="Filter">Chip</dt-chip>',

@@ -250,6 +250,9 @@ describe('dialtone-migrate-badge-api', () => {
       '<dt-badge type="bulletin">Live</dt-badge>',
       '<dt-badge kind="count" type="bulletin" text="6" />',
       '<dt-badge type="info" text="6" />',
+      '<dt-badge type="bulletin" :text="$t(\'beta\')" />',
+      '<dt-badge type="bulletin">{{ $t(\'beta\') }}</dt-badge>',
+      '<dt-badge type="bulletin">{{ a }} new {{ b }}</dt-badge>',
     ]) {
       it(`does not warn for a word label, an explicit count or another type: ${input}`, () => {
         assert.equal(countWarnings(input).length, 0);
