@@ -197,6 +197,19 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
+    describe('When aria-labelledby is removed after mount', () => {
+      beforeEach(() => {
+        mockProps = { ariaLabel: undefined };
+        mockAttrs = { 'aria-labelledby': 'upload-label' };
+        updateWrapper();
+      });
+
+      it('warns', async () => {
+        await wrapper.setProps({ 'aria-labelledby': undefined });
+        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
+      });
+    });
+
     describe('When aria-label is only whitespace', () => {
       beforeEach(() => {
         mockProps = { ariaLabel: '  ' };

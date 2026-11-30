@@ -12,6 +12,7 @@ import { watch } from 'vue';
 export function useAccessibleNameWarning (componentName, getAriaLabel, attrs) {
   if (process.env.NODE_ENV === 'production') return;
 
+  // attrs isn't reactive(), but reads through its proxy are tracked: this getter re-runs when attrs change.
   watch(
     () => Boolean(String(getAriaLabel() ?? '').trim() || String(attrs['aria-labelledby'] ?? '').trim()),
     (hasName) => {
