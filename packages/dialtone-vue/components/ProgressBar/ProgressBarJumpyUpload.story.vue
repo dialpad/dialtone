@@ -5,7 +5,7 @@
   >
     <dt-text>
       Simulates an upload that reports in large, irregular jumps at irregular intervals, to judge
-      the 200ms linear inline-size transition.
+      the 200ms linear transition between values.
     </dt-text>
     <dt-stack gap="100">
       <dt-stack

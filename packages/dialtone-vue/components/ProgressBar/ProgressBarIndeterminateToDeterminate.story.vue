@@ -5,7 +5,7 @@
   >
     <dt-text>
       Starts indeterminate, then switches in place when the first progress event arrives
-      after {{ waitMs / 1000 }}s. The segment then morphs into the value over 200ms.
+      after {{ waitMs / 1000 }}s. The bar then switches to the value in place.
     </dt-text>
     <dt-stack gap="200">
       <dt-text
