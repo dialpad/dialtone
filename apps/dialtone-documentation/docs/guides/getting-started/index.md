@@ -223,7 +223,7 @@ When your assistant uses it, the `use-dialtone` skill tells it to look Dialtone 
 
 The skill ships in `@dialpad/dialtone-mcp-server`; install that package as a project dev dependency even if you use only the CLI. Then, from the directory where you start your assistant, copy the skill into the folders Claude Code (`.claude/skills/`) and Codex (`.agents/skills/`) read, using the command in the [MCP server README](https://www.npmjs.com/package/@dialpad/dialtone-mcp-server#skills). In a monorepo where only one app installs the package, set the command's `app` line to that app's folder. Commit the copies and start a new session. Unlike text in `CLAUDE.md` or `AGENTS.md`, a skill is loaded when the assistant judges it relevant, so ask for it by name if a session skips it.
 
-Also add this line to the file your assistant always loads (`CLAUDE.md` or `AGENTS.md`). It makes the assistant use the skill for small UI edits too, where skills are most often skipped:
+Also add this line to the file your assistant always loads (`CLAUDE.md` or `AGENTS.md`). It makes the assistant use the skill for small UI edits too, where skills are often skipped:
 
 ```text
 This app uses Dialtone. Before any UI, layout or style change, use the use-dialtone skill. If it isn't available, look up the installed Dialtone API and reuse a component, primitive or utility before writing CSS with var(--dt-*) tokens.

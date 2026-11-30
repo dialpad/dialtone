@@ -7,7 +7,7 @@ description: Use before building, fixing or restyling UI in an app that uses Dia
 
 ## Look up before you write
 
-Check the installed version first: `npm ls @dialpad/dialtone @dialpad/dialtone-vue`. Before `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4), DtBox and DtText do not exist and some values differ, so use only what lookups of the installed packages report.
+Check the installed version first: `npm ls @dialpad/dialtone @dialpad/dialtone-vue` (or `pnpm why`, `yarn why`, or the installed package's `package.json`). Before `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4), DtBox and DtText do not exist and some values differ, so use only what lookups of the installed packages report.
 
 Before choosing or changing Dialtone components, tokens, CSS utilities, icons or usage patterns, consult the available Dialtone lookup tools. Do not guess a component, prop, slot, event, token or class name.
 
@@ -24,7 +24,7 @@ With CLI-only access, use the installed CLI from the application directory: star
 Pick the first of these that fits:
 
 1. A component made for the job, such as `DtButton` instead of a styled `<button>`.
-2. The primitives: `DtBox` for surface, padding, border, shadow and sizing; `DtStack` for direction, gap and alignment; `DtText` for typography. These need `@dialpad/dialtone` 10 or later.
+2. The primitives: `DtBox` for surface, padding, border, shadow and sizing; `DtStack` for direction, gap and alignment; `DtText` for typography. DtBox and DtText need `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4) or later.
 3. Utility classes, for what the primitives do not cover: display, grid, flex children, positioning outside `DtBox`, or one small adjustment.
 4. Custom CSS, only when none of the above fit, and then with design tokens (`var(--dt-*)`), never raw colors, sizes or spacing. This order holds when you only restyle existing markup: add utility classes or swap in a primitive before writing a `<style>` block.
 

@@ -46,7 +46,7 @@ for (const name of skillNames) {
     assert.ok(frontmatter.description.length <= 1024, 'description must be at most 1024 characters');
     assert.match(frontmatter.description, /\bUse (before|when)\b/, 'description must say when to use the skill');
     // The frontmatter regex above would not notice a bare colon, but YAML parsers reject it.
-    assert.doesNotMatch(frontmatter.description, /: /, 'description must not contain ": " (quote the value or reword)');
+    assert.doesNotMatch(frontmatter.description, /: | #/, 'description must not contain ": " or " #" (YAML reads them as syntax; reword)');
   });
 
   test(`${name}: every MCP tool and resource it names exists in the server`, () => {
