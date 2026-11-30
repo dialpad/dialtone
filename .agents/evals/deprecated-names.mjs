@@ -4,8 +4,8 @@
 // A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
 // Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Class prefixes whose pixel-suffixed names are deprecated, as in `d-p8`, `d-g8`, `d-hmn64`, `d-mtn8`, `d-t8`,
@@ -49,7 +49,7 @@ export const DEPRECATED_NAME_RULES = [
   {
     id: 'stack-flow-class',
     pattern: /(?<![\w-])d-(stack|flow)\d+\b/g,
-    why: '`d-stack*` and `d-flow*` are deprecated; use DtStack `gap`',
+    why: 'numbered `d-stack*` and `d-flow*` classes are deprecated; use DtStack `gap` (with `direction="row"` for `d-flow`)',
   },
 ];
 
@@ -67,22 +67,50 @@ export const GUIDANCE_PATHS = [
 ];
 
 // Words that mark a name as one to avoid, checked in the sentence that holds the name.
-const WARNING_WORDS = /\bdeprecat|\blegacy\b|\bmigrat|\bnever use\b|\bdo not use\b|\bdon't use\b/i;
+// "Migration" is not one: "Migration: replace X with Y" can recommend a deprecated Y.
+const WARNING_WORDS = /\bdeprecat|\blegacy\b|\bnever use\b|\bdo not use\b|\bdon't use\b/i;
 
-// Files whose job is to describe old names, such as migration inputs, and this check itself.
-const SKIPPED_FILES = [/(^|\/)dt-migrate\.md$/, /^\.agents\/evals\/deprecated-names\.mjs$/];
+// Files whose job is to describe old names: migration inputs, this check, and the contract eval that lists known hits.
+const SKIPPED_FILES = [
+  /(^|\/)dt-migrate\.md$/,
+  /^\.agents\/evals\/deprecated-names\.mjs$/,
+  /^\.agents\/evals\/run-skill-contract-evals\.mjs$/, // drop with its deprecatedNamePendingHits
+];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
 const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';
 
-// The sentence (split at `. ` and `; `) that contains the character at `index`.
+// The sentence (split at `. `, `; `, `? ` or `! `) that contains the character at `index`.
 function sentenceAt(text, index) {
   const before = text.slice(0, index);
-  const start = Math.max(before.lastIndexOf('. '), before.lastIndexOf('; '));
+  const start = Math.max(...['. ', '; ', '? ', '! '].map((end) => before.lastIndexOf(end)));
   const rest = text.slice(index);
-  const ends = [rest.indexOf('. '), rest.indexOf('; ')].filter((i) => i >= 0);
+  const ends = ['. ', '; ', '? ', '! '].map((end) => rest.indexOf(end)).filter((i) => i >= 0);
   const end = ends.length ? index + Math.min(...ends) : text.length;
   return text.slice(start < 0 ? 0 : start + 2, end);
+}
+
+// A line that may carry a sentence over to the next one: plain prose (not a heading, fence, comment,
+// table row or blank) that does not end in punctuation or a YAML block marker.
+function wrapsOn(line) {
+  const text = line.trim();
+  return text !== '' && !/^(#|```|~~~|\|)|<!--|-->/.test(text) && !/[.;:!?|>]$/.test(text);
+}
+
+// A line that carries on the previous line's sentence: it does not start a block or a new sentence.
+// When unsure, do not join: a false hit is visible, a warning borrowed from another sentence is not.
+function continues(line) {
+  return line.trim() !== '' && !/^\s*([-*+] |\d+\. |#|\||```|~~~|<!--|[A-Z])/.test(line);
+}
+
+// The hit's line plus at most one wrapped line on each side, and where the line starts in that text.
+function withWrappedLines(lines, lineIndex) {
+  const line = lines[lineIndex];
+  const previous = lines[lineIndex - 1];
+  const next = lines[lineIndex + 1];
+  const before = previous !== undefined && wrapsOn(previous) && continues(line) ? `${previous.trim()} ` : '';
+  const after = next !== undefined && wrapsOn(line) && continues(next) ? ` ${next.trim()}` : '';
+  return { text: `${before}${line}${after}`, offset: before.length };
 }
 
 function grepGuidance(root) {
@@ -98,12 +126,15 @@ function grepGuidance(root) {
 
 export function findDeprecatedNames(root) {
   const hits = [];
+  const files = new Map(); // file -> its lines, read once per file with a hit
   for (const record of grepGuidance(root).split('\n').filter(Boolean)) {
     const [file, lineNumber, text] = record.split('\0');
     if (SKIPPED_FILES.some((pattern) => pattern.test(file))) continue;
+    if (!files.has(file)) files.set(file, readFileSync(join(root, file), 'utf8').split(/\r?\n/));
+    const context = withWrappedLines(files.get(file), Number(lineNumber) - 1);
     for (const rule of DEPRECATED_NAME_RULES) {
       for (const match of text.matchAll(rule.pattern)) {
-        if (WARNING_WORDS.test(sentenceAt(text, match.index))) continue;
+        if (WARNING_WORDS.test(sentenceAt(context.text, context.offset + match.index))) continue;
         hits.push({ file, line: Number(lineNumber), rule: rule.id, why: rule.why, text: text.trim() });
       }
     }
