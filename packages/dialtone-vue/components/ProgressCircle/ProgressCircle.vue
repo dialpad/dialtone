@@ -1,5 +1,10 @@
 <script>
-import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
+import {
+  PROGRESS_CIRCLE_SIZES,
+  PROGRESS_CIRCLE_SIZE_DEFAULT,
+  PROGRESS_CIRCLE_KINDS,
+  PROGRESS_CIRCLE_KIND_DEFAULT,
+} from './ProgressCircleConstants';
 import { ordinalSizeValidator } from '@/common/validators';
 import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
 
@@ -52,20 +57,22 @@ export default {
     /**
      * The size of the progress indicator, aligning to Dialtone icon sizes.
      * @values 100, 200, 300, 400, 500, 600, 700, 800
+     * @default 500
      */
     size: {
       type: [String, Number],
-      default: 500,
+      default: PROGRESS_CIRCLE_SIZE_DEFAULT,
       validator: ordinalSizeValidator(PROGRESS_CIRCLE_SIZES),
     },
 
     /**
      * The color variant of the progress indicator.
      * @values default, brand, critical, positive, warning, info, ai
+     * @default 'default'
      */
     kind: {
       type: String,
-      default: 'default',
+      default: PROGRESS_CIRCLE_KIND_DEFAULT,
       validator: (k) => Object.keys(PROGRESS_CIRCLE_KINDS).includes(k),
     },
   },
