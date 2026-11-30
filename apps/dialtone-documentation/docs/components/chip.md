@@ -81,7 +81,7 @@ A chip that is both `interactive` and `emphasis="subtle"` warns in development a
 
 ## Interactive chips
 
-Chips are static by default. An interactive chip renders as a button. Hovering it deepens the fill, and pressing or focusing it fills the chip dark (default) or brand purple (`people`) and inverts the label. The remove button shows a soft rounded square behind the icon on hover. Add `show-close` for a remove button, which emits `close`. Backspace and Delete on a focused chip also emit `close`, unless a `keydown` listener calls `event.preventDefault()`. Use that to take over the key, for example when you move focus or change the selection before removing the chip.
+Chips are static by default. An interactive chip renders as a button. Hovering it deepens the fill, and pressing or focusing it fills the chip dark (default) or brand purple (`people`) and inverts the label. The remove button shows a soft rounded square behind the icon on hover. Add `show-close` for a remove button, which emits `close`. When the chip has a remove button, Backspace and Delete on the focused chip also emit `close`, unless a `keydown` listener calls `event.preventDefault()`. A chip without `show-close` cannot be removed from the keyboard. Use that to take over the key, for example when you move focus or change the selection before removing the chip.
 
 ```vue demo
 <!-- @wrapper -->

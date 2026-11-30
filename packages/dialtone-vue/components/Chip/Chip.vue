@@ -2,6 +2,7 @@
   <span
     :class="['d-chip', $attrs.class]"
     :style="[iconSizeStyle, $attrs.style]"
+    :data-qa="$attrs['data-qa']"
   >
     <component
       :is="interactive ? 'button' : 'span'"
@@ -314,7 +315,7 @@ export default {
     'click',
 
     /**
-     * Close button click event
+     * Remove button click, or Backspace or Delete on an interactive chip that shows the remove button
      *
      * @event close
      */
@@ -429,6 +430,9 @@ export default {
     labelAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs['grouped-chip'];
+      // A consumer data-qa goes on the root, where it was before attributes moved to the label,
+      // so selectors like [data-qa="x"] button still match. The label keeps dt-chip.
+      delete attrs['data-qa'];
 
       // A bare span has no role that allows a name, so naming attributes only go on the button
       // or on a span the consumer gave a role.
@@ -466,7 +470,8 @@ export default {
     },
 
     onClose () {
-      if (!this.disabled) {
+      // Backspace and Delete call this too, so a chip without a remove button cannot be removed from the keyboard.
+      if (this.showClose && !this.disabled) {
         this.$emit('close');
       }
     },

@@ -231,6 +231,20 @@ describe('DtChip Tests', () => {
         expect(wrapper.attributes('tabindex')).toBeUndefined();
       });
 
+      it('should put a consumer data-qa on the root and keep dt-chip on the label', () => {
+        mockProps = { interactive: true, showClose: true, 'data-qa': 'my-chip' };
+
+        updateWrapper();
+
+        expect(wrapper.attributes('data-qa')).toBe('my-chip');
+        expect(chip.attributes('data-qa')).toBe('dt-chip');
+        expect(wrapper.findAll('[data-qa="my-chip"] button')).toHaveLength(2);
+      });
+
+      it('should not set data-qa on the root without a consumer data-qa', () => {
+        expect(wrapper.attributes('data-qa')).toBeUndefined();
+      });
+
       it('should let disabled set tabindex -1 over a consumer tabindex', () => {
         mockProps = { interactive: true, disabled: true, tabindex: 0 };
 
@@ -479,14 +493,16 @@ describe('DtChip Tests', () => {
         expect('close' in wrapper.emitted()).toBeTruthy();
       });
 
-      it('should emit close event without a visible close button', async () => {
+      it('should not emit close without a close button', async () => {
         mockProps = { interactive: true };
 
         updateWrapper();
 
         await chip.trigger('keydown', { code: 'DELETE' });
+        await chip.trigger('keydown', { key: 'Backspace' });
 
-        expect('close' in wrapper.emitted()).toBeTruthy();
+        expect(wrapper.emitted('keydown')).toHaveLength(2);
+        expect(wrapper.emitted('close')).toBeUndefined();
       });
     });
 
