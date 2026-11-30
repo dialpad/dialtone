@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 // SKILLS_DIR lets a broken copy be checked without editing the shipped skill.
@@ -106,66 +106,76 @@ test('the package ships every skill file', () => {
   }
 });
 
-// Runs the README command in a throwaway app, with the package installed directly and hoisted.
-const readme = read(join(packageRoot, 'README.md'));
-const copyCommand = readme.slice(readme.indexOf('## Skills')).match(/```bash\n([\s\S]*?)```/)[1];
+// install-skill copies into the folder it runs in. The copy logic runs from source (Node strips the types);
+// the last test checks the built server hands the subcommand to it.
+const installSource = pathToFileURL(join(packageRoot, 'src/install-skill.ts')).href;
+const shipped = read(join(packageRoot, 'skills/use-dialtone/SKILL.md'));
+const runInstall = (cwd, ...args) => spawnSync(process.execPath, ['--input-type=module', '-e',
+  `import { installSkill } from ${JSON.stringify(installSource)}; process.exitCode = installSkill(process.argv.slice(1), '1.2.3');`,
+  '--', ...args], { cwd, encoding: 'utf8' });
+const tempApp = (t) => {
+  const app = mkdtempSync(join(tmpdir(), 'dialtone-install-skill-'));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  return app;
+};
 
-for (const layout of ['direct', 'hoisted']) {
-  test(`README copy step installs use-dialtone (${layout} install)`, (t) => {
-    const root = mkdtempSync(join(tmpdir(), 'dialtone-skill-copy-'));
-    t.after(() => rmSync(root, { recursive: true, force: true }));
-    const app = layout === 'direct' ? root : join(root, 'apps', 'web');
-    const scope = join(root, 'node_modules', '@dialpad');
-    mkdirSync(scope, { recursive: true });
-    mkdirSync(app, { recursive: true });
-    symlinkSync(packageRoot, join(scope, 'dialtone-mcp-server'), 'dir');
-    // Run twice: an update must replace the copies, not nest them.
-    execFileSync('sh', ['-c', copyCommand], { cwd: app });
-    execFileSync('sh', ['-c', copyCommand], { cwd: app });
-    const source = read(join(packageRoot, 'skills/use-dialtone/SKILL.md'));
-    for (const dir of ['.claude/skills', '.agents/skills']) {
-      const copied = join(app, dir, 'use-dialtone');
-      assert.equal(read(join(copied, 'SKILL.md')), source, `${dir}/use-dialtone/SKILL.md differs from the package`);
-      assert.ok(!existsSync(join(copied, 'use-dialtone')), `${dir} copy is nested`);
-    }
-  });
-}
-
-test('README copy step resolves the package from an unhoisted app folder', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dialtone-skill-unhoisted-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const scope = join(root, 'apps/web/node_modules/@dialpad');
-  mkdirSync(scope, { recursive: true });
-  symlinkSync(packageRoot, join(scope, 'dialtone-mcp-server'), 'dir');
-  const command = copyCommand.replace(/^app=\.(?=\s)/m, 'app=apps/web');
-  assert.notEqual(command, copyCommand, 'the README command must start with an app=. line');
-  execFileSync('sh', ['-c', command], { cwd: root });
-  assert.equal(read(join(root, '.claude/skills/use-dialtone/SKILL.md')), read(join(packageRoot, 'skills/use-dialtone/SKILL.md')));
-  assert.ok(existsSync(join(root, '.agents/skills/use-dialtone/SKILL.md')));
-  assert.ok(!existsSync(join(root, 'apps/web/.claude')), 'copies must land where the command runs');
+test('install-skill writes both copies with a version stamp and replaces its own copies', (t) => {
+  const app = tempApp(t);
+  for (let run = 0; run < 2; run += 1) {
+    const result = runInstall(app);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  for (const dir of ['.claude/skills', '.agents/skills']) {
+    const copied = read(join(app, dir, 'use-dialtone/SKILL.md'));
+    assert.match(copied, /^<!-- Copied from @dialpad\/dialtone-mcp-server 1\.2\.3 by install-skill \([0-9a-f]{16}\);/m);
+    assert.equal(copied.replace(/\n<!-- Copied from [^\n]*\n/, ''), shipped, `${dir} copy differs from the package beyond the stamp`);
+    assert.ok(!existsSync(join(app, dir, 'use-dialtone/use-dialtone')), `${dir} copy is nested`);
+  }
 });
 
-test('README copy step says why it stopped when the installed package has no skill', (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'dialtone-skill-noskill-'));
-  t.after(() => rmSync(app, { recursive: true, force: true }));
-  // An older release resolves but ships no skills folder.
-  const pkgDir = join(app, 'node_modules/@dialpad/dialtone-mcp-server');
-  mkdirSync(pkgDir, { recursive: true });
-  writeFileSync(join(pkgDir, 'package.json'), '{"name":"@dialpad/dialtone-mcp-server","version":"1.15.0"}');
+test('install-skill leaves a copy it did not make alone unless --force is given', (t) => {
+  const app = tempApp(t);
+  const edited = join(app, '.claude/skills/use-dialtone/SKILL.md');
   mkdirSync(join(app, '.claude/skills/use-dialtone'), { recursive: true });
-  writeFileSync(join(app, '.claude/skills/use-dialtone/SKILL.md'), 'existing copy');
-  assert.throws(() => execFileSync('sh', ['-c', copyCommand], { cwd: app, stdio: 'pipe' }), (error) => /use-dialtone isn't in the installed/.test(String(error.stderr)));
-  assert.equal(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), 'existing copy');
+  writeFileSync(edited, `${shipped}\nApp note.\n`);
+  const result = runInstall(app);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: .*--force/);
+  assert.match(result.stdout, /Wrote \.agents\/skills\/use-dialtone/);
+  assert.equal(read(edited), `${shipped}\nApp note.\n`);
+  const forced = runInstall(app, '--force');
+  assert.equal(forced.status, 0, forced.stderr);
+  assert.match(forced.stdout, /Wrote \.claude\/skills\/use-dialtone .*--force/);
+  assert.ok(!read(edited).includes('App note.'));
 });
 
-test('README copy step changes nothing when the package is not installed', (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'dialtone-skill-missing-'));
-  t.after(() => rmSync(app, { recursive: true, force: true }));
-  mkdirSync(join(app, '.claude/skills/use-dialtone'), { recursive: true });
-  writeFileSync(join(app, '.claude/skills/use-dialtone/SKILL.md'), 'existing copy');
-  // A local folder with the same name must not stand in for the missing package.
-  mkdirSync(join(app, 'skills/use-dialtone'), { recursive: true });
-  writeFileSync(join(app, 'skills/use-dialtone/SKILL.md'), 'decoy');
-  assert.throws(() => execFileSync('sh', ['-c', copyCommand], { cwd: app, stdio: 'pipe' }));
-  assert.equal(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), 'existing copy');
+test('install-skill keeps a copy it made once that copy has been edited', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app).status, 0);
+  const copy = join(app, '.agents/skills/use-dialtone/SKILL.md');
+  writeFileSync(copy, `${read(copy)}\nApp note.\n`);
+  const result = runInstall(app);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Skipped \.agents\/skills\/use-dialtone: .*--force/);
+  assert.match(result.stdout, /Wrote \.claude\/skills\/use-dialtone .*unedited/);
+  assert.ok(read(copy).includes('App note.'));
+});
+
+test('install-skill replaces an unstamped copy that matches the shipped files', (t) => {
+  const app = tempApp(t);
+  mkdirSync(join(app, '.agents/skills'), { recursive: true });
+  cpSync(join(packageRoot, 'skills/use-dialtone'), join(app, '.agents/skills/use-dialtone'), { recursive: true });
+  const result = runInstall(app);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Wrote \.agents\/skills\/use-dialtone .*matches the shipped files/);
+});
+
+test('the built server runs install-skill instead of starting', (t) => {
+  const built = join(packageRoot, 'build/index.js');
+  assert.ok(existsSync(built), 'build the package first: pnpm nx run dialtone-mcp-server:build');
+  const app = tempApp(t);
+  const result = spawnSync(process.execPath, [built, 'install-skill'], { cwd: app, encoding: 'utf8', timeout: 10000 });
+  assert.equal(result.status, 0, result.stderr);
+  const version = JSON.parse(read(join(packageRoot, 'package.json'))).version;
+  assert.match(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), new RegExp(`dialtone-mcp-server ${version.replace(/\./g, '\\.')} by install-skill`));
 });
