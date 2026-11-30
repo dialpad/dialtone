@@ -116,6 +116,23 @@ test('marks child-scoped stack and flow auto-spacing utilities as deprecated in 
   assert.equal(utilities['d-mis-100'].metadata, undefined);
 });
 
+test('stack and flow reasons name the DtStack direction and flag sizes with no gap stop', async () => {
+  const outputs = await generateDocumentation(`
+      .d-stack8 > * + * { margin-block-start: var(--dt-spacing-100) !important; }
+      .d-flow8 > * + * { margin-inline-start: var(--dt-spacing-100) !important; }
+      .d-stack72 > * + * { margin-block-start: calc(var(--dt-spacing-100) * 9) !important; }
+      .d-flow72 > * + * { margin-inline-start: calc(var(--dt-spacing-100) * 9) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  // d-flow sets margin-inline-start, so its DtStack is a row; d-stack is the default column.
+  assert.match(utilities['d-flow8'].metadata.reason, /direction="row" and gap="100"/);
+  assert.match(utilities['d-stack8'].metadata.reason, /direction="column" and gap="100"/);
+  // No exact stop: say so instead of promising an equivalent gap prop.
+  assert.match(utilities['d-stack72'].metadata.reason, /direction="column" and review the gap manually/);
+  assert.match(utilities['d-flow72'].metadata.reason, /direction="row" and review the gap manually/);
+  assert.doesNotMatch(utilities['d-flow72'].metadata.reason, /equivalent gap prop/);
+});
+
 test('legacy side spacing and inset replacements point at the logical twin when it exists', async () => {
   const outputs = await generateDocumentation(`
       .d-ml8, .d-ml-100, .d-mis-100 { margin-inline-start: var(--dt-spacing-100) !important; }
@@ -132,4 +149,9 @@ test('legacy side spacing and inset replacements point at the logical twin when 
   // No logical twin in the catalog: keep the physical replacement rather than name a missing class.
   assert.deepEqual(utilities['d-mt8'].metadata.alternatives, ['d-mt-100']);
   assert.equal(utilities['d-mis-100'].metadata, undefined);
+  // The wording must not call a non-directional or physical-fallback replacement "logical".
+  for (const name of ['d-ml8', 'd-mt8', 'd-pl8']) {
+    assert.match(utilities[name].metadata.reason, /Use the corresponding token-stop class\./);
+    assert.doesNotMatch(utilities[name].metadata.reason, /logical/);
+  }
 });

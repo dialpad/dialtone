@@ -47,7 +47,7 @@ function utilityMetadata (name, hasClass = () => false) {
   return {
     deprecated: true,
     category: 'migration',
-    reason: `${scope} ${reviewReason || (replacement ? 'Use the corresponding logical token-stop name.' : 'No exact token-stop equivalent; manual review required.')}${layoutReview ? ' Legacy gap rules affect child margins and --fl-gap; manual layout review required before using native gap.' : ''}`,
+    reason: `${scope} ${reviewReason || (replacement ? 'Use the corresponding token-stop class.' : 'No exact token-stop equivalent; manual review required.')}${layoutReview ? ' Legacy gap rules affect child margins and --fl-gap; manual layout review required before using native gap.' : ''}`,
     alternatives: replacement ? [replacement] : [],
     docs: 'https://dialtone.dialpad.com/guides/migration/',
   };

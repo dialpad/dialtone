@@ -98,10 +98,16 @@ const metadataRules = [
         .map(({ value }) => /^(?:var\(--dt-spacing-([\w-]+)\)|(0))(?: !important)?$/.exec(value.trim()))
         .map(match => match && (match[1] ?? match[2]))
         .find(Boolean);
+      // Direction comes from the class's own property, matching the deprecated-stack-flow-classes rule
+      // docs: d-flow sets margin-inline-start (a row); d-stack sets margin-block-start (a column).
+      const direction = values.some(({ prop }) => prop === 'margin-inline-start') ? 'row' : 'column';
+      const guidance = stop
+        ? `Use DtStack with direction="${direction}" and gap="${stop}".`
+        : `Use DtStack with direction="${direction}" and review the gap manually. This size has no exact stop.`;
       return {
         deprecated: true,
         category: 'layout',
-        reason: `The d-stack and d-flow utilities are deprecated. They apply margin only to direct children (> * + *), not to the element itself. Use the DtStack component with ${stop ? `gap="${stop}"` : 'the equivalent gap prop'} instead`,
+        reason: `The d-stack and d-flow utilities are deprecated. They apply margin only to direct children (> * + *), not to the element itself. ${guidance}`,
         alternatives: [],
         docs: 'https://dialtone.dialpad.com/components/stack',
       };
