@@ -2,6 +2,7 @@
   <span
     :class="['d-chip', $attrs.class]"
     :style="[iconSizeStyle, $attrs.style]"
+    :data-qa="$attrs['data-qa']"
   >
     <component
       :is="interactive ? 'button' : 'span'"
@@ -130,7 +131,7 @@ export default {
     DtIconClose,
   },
 
-  // class and style stay on the root; every other attribute goes to the label, so aria-pressed and tabindex reach the button.
+  // class, style and data-qa stay on the root; every other attribute goes to the label, so aria-pressed and tabindex reach the button.
   inheritAttrs: false,
 
   props: {
@@ -314,7 +315,7 @@ export default {
     'click',
 
     /**
-     * Close button click event
+     * Remove button click, or Backspace or Delete on an interactive chip that shows the remove button
      *
      * @event close
      */
@@ -429,6 +430,8 @@ export default {
     labelAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs['grouped-chip'];
+      // Consumers select [data-qa="x"] button, so their data-qa stays on the root.
+      delete attrs['data-qa'];
 
       // A bare span has no role that allows a name, so naming attributes only go on the button
       // or on a span the consumer gave a role.
@@ -466,7 +469,8 @@ export default {
     },
 
     onClose () {
-      if (!this.disabled) {
+      // Keyboard close needs a visible remove button.
+      if (this.showClose && !this.disabled) {
         this.$emit('close');
       }
     },

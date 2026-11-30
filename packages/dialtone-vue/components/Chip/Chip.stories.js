@@ -184,7 +184,7 @@ export const argTypesData = {
   },
 
   close: {
-    description: 'Native chip close button event',
+    description: 'Remove button click, or Backspace or Delete on an interactive chip that shows the remove button',
     table: {
       type: { summary: 'event' },
     },

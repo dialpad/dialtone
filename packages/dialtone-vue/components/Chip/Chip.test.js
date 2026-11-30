@@ -216,7 +216,7 @@ describe('DtChip Tests', () => {
     });
 
     describe('When attributes are passed to the chip', () => {
-      it('should put class and style on the root and every other attribute on the label', () => {
+      it('should put class, style and data-qa on the root and every other attribute on the label', () => {
         mockProps = { interactive: true, class: 'my-class', style: 'margin: 1px', 'aria-pressed': 'true', tabindex: 0, 'data-test': 'x' };
 
         updateWrapper();
@@ -229,6 +229,16 @@ describe('DtChip Tests', () => {
         expect(chip.attributes('data-test')).toBe('x');
         expect(wrapper.attributes('aria-pressed')).toBeUndefined();
         expect(wrapper.attributes('tabindex')).toBeUndefined();
+      });
+
+      it('should put a consumer data-qa on the root and keep dt-chip on the label', () => {
+        mockProps = { interactive: true, showClose: true, 'data-qa': 'my-chip' };
+
+        updateWrapper();
+
+        expect(wrapper.attributes('data-qa')).toBe('my-chip');
+        expect(chip.attributes('data-qa')).toBe('dt-chip');
+        expect(wrapper.findAll('[data-qa="my-chip"] button')).toHaveLength(2);
       });
 
       it('should let disabled set tabindex -1 over a consumer tabindex', () => {
@@ -468,37 +478,30 @@ describe('DtChip Tests', () => {
       });
     });
 
-    describe('When delete is pressed on a chip', () => {
-      it('should emit close event', async () => {
+    describe('When delete or backspace is pressed on a chip', () => {
+      it.each([
+        ['Delete', { code: 'DELETE' }],
+        ['Backspace', { key: 'Backspace' }],
+      ])('should emit close event on %s', async (_, keyEvent) => {
         mockProps = { showClose: true, interactive: true };
 
         updateWrapper();
 
-        await chip.trigger('keydown', { code: 'DELETE' });
+        await chip.trigger('keydown', keyEvent);
 
         expect('close' in wrapper.emitted()).toBeTruthy();
       });
 
-      it('should emit close event without a visible close button', async () => {
+      it('should not emit close without a close button', async () => {
         mockProps = { interactive: true };
 
         updateWrapper();
 
         await chip.trigger('keydown', { code: 'DELETE' });
-
-        expect('close' in wrapper.emitted()).toBeTruthy();
-      });
-    });
-
-    describe('When backspace is pressed on a chip', () => {
-      it('should emit close event', async () => {
-        mockProps = { showClose: true, interactive: true };
-
-        updateWrapper();
-
         await chip.trigger('keydown', { key: 'Backspace' });
 
-        expect('close' in wrapper.emitted()).toBeTruthy();
+        expect(wrapper.emitted('keydown')).toHaveLength(2);
+        expect(wrapper.emitted('close')).toBeUndefined();
       });
     });
 
