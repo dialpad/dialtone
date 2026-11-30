@@ -146,7 +146,11 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       rmSync(backup, { recursive: true, force: true });
       console.log(`Wrote ${shown} (use-dialtone ${version}; ${note})`);
     } catch (error) {
-      rmSync(staging, { recursive: true, force: true });
+      try {
+        rmSync(staging, { recursive: true, force: true });
+      } catch {
+        // Older Node versions throw ENOTDIR here when a parent is a file; the first error is the one to report.
+      }
       console.log(`Skipped ${shown}: ${(error as Error).message}`);
       skipped += 1;
     }
