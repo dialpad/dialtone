@@ -58,7 +58,7 @@ ALWAYS use `var(--dt-*)` custom properties for any value a design token covers (
 
 ## Responsive Variants
 
-The `postcss-responsive-variations` plugin generates responsive variants (e.g., `sm:d-d-flex`). Breakpoints: `sm:480px`, `md:640px`, `lg:960px`, `xl:1264px`.
+Consuming apps generate responsive variants (e.g., `sm:d-d-flex`) with the `postcss-responsive-variations` plugin, from each app's own class list; dialtone-css does not configure them. Breakpoints: `sm:480px`, `md:640px`, `lg:960px`, `xl:1264px`.
 
 ## Build & Verify
 

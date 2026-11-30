@@ -38,6 +38,19 @@ For repository authoring or maintenance questions, read the [Contributor tasks t
 
 Follow the root contributor guide and the [instruction-maintenance procedure](resources/agent-tooling-parity.md#instruction-maintenance) during planning, PR readiness and material review/integration changes. Update shared policy once and keep the required client routes valid.
 
+### Writing skill and rule text
+
+Agents copy what these files show, so:
+
+- Both clients pick a skill by its description alone. Cover the phrasings people use for the task, including ones that never name the skill's nouns ("make the badge 20px tall"), and keep the wrapper's frontmatter identical. Quote a description that contains a colon followed by a space.
+- Never show a deprecated name as an example or an option. Name it only to say it is deprecated.
+- Order choices the way the repo's own source does: `packages/dialtone-mcp-server/client-rules.json` puts component, then primitive, then utility, then token.
+- Check each claim against the code it describes. Point at the source instead of copying counts or lists that drift.
+- Required Context lists only what every run needs; a step names any other file where it is used.
+- A Done When bullet that applies to only some outcomes starts with "If".
+- The contract eval checks structure, not policy. Try a few real task phrasings in each client before saying a skill triggers.
+- This README's skills table, the parity table and the eval's skill map are edited by many PRs. Recheck them after a rebase.
+
 ## Eval Commands
 
 - `node .agents/evals/run-skill-contract-evals.mjs`

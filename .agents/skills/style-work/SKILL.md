@@ -17,11 +17,10 @@ Add as little CSS as possible. Reuse a component or primitive first, then an exi
 
 ## Required Context
 
-- `.agents/resources/dialtone-lookup.md`
 - `.agents/resources/rules/css-utilities.md`
 - `.agents/resources/rules/design-tokens.md`
-- `.agents/resources/rules/logical-naming.md`
-- `.agents/resources/validation.md`
+
+Each workflow step names the other files it needs.
 
 ## Constraints
 
@@ -60,7 +59,7 @@ Utilities (`css-utilities.md`). Most padding, margin, gap, sizing, position, col
 Tokens (`design-tokens.md`):
 
 - Base values go in `tokens/base/` (`default.json`, with palettes in `material/` and `refs/`; `spacing.base` is in `tokens/root.json`). Semantic tokens live in `tokens/theme/dp/` (`default`, `dark`, `high-contrast`, `high-contrast-dark`); the other folders under `tokens/theme/` are further themes. Component tokens go in `tokens/components/<component>/`.
-- A new semantic token goes in `tokens/theme/dp/default.json`, then check dark mode and high contrast: add the `dp/dark.json` override and the high-contrast pair wherever the value differs. The other theme folders are small brand overrides layered on dp: touch one only when that brand needs a different value. `.coderabbit.yaml` asks for "all 8 themes"; in the files, that means the dp set plus any brand override.
+- A new semantic token goes in `tokens/theme/dp/default.json`, then check dark mode and high contrast: add the `dp/dark.json` override and the high-contrast pair wherever the value differs. The other theme folders are small brand overrides layered on dp: touch one only when that brand needs a different value.
 - Dark values: palette and shadow tokens go in `tokens/base/dark.json` (it only holds `color` and `shadow`); semantic tokens go in `tokens/theme/<theme>/dark.json`.
 - References use the source keys: `{color.black.900}`, `{spacing.base}`, `{layout.base}`. No circular or missing references.
 - Leave `tokens/$metadata.json` build order alone unless you have read the dependency chain.

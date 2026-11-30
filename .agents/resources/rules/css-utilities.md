@@ -19,8 +19,7 @@ Apply to `packages/dialtone-css/**`, especially `lib/build/less/utilities/**`.
 
 ## Responsive Variants
 
-- `postcss-responsive-variations` generates responsive variants such as `sm:d-d-flex`.
-- Add responsive behavior only when there is a clear use case.
+- Consuming apps generate responsive variants such as `sm:d-d-flex` with `postcss-responsive-variations`, from each app's own class list. dialtone-css does not configure them, so a new utility needs no responsive work here.
 
 ## Verification
 
