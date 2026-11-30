@@ -92,7 +92,7 @@ export default {
     },
   },
 
-  'count with value text': {
+  'Screen-reader value text': {
     props: {
       value: { initialValue: 30 },
       ariaLabel: { initialValue: 'Uploading files' },
