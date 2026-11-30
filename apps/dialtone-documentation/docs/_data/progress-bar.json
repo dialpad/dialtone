@@ -6,7 +6,7 @@
       "description": "Base horizontal progress indicator style. Fills the inline size of its container."
     },
     {
-      "class": "d-progress-bar--size-{200|300|400|450}",
+      "class": "d-progress-bar--size-{100|200|300|400}",
       "applies": ".d-progress-bar",
       "description": "Sets the thickness: 2px, 4px (default), 8px or 12px."
     },

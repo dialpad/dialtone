@@ -152,10 +152,14 @@ Set `indeterminate` while an operation runs but can't report a value yet. A segm
 
 ### Size
 
-`size` sets the bar's thickness: `200` (2px), `300` (4px, the default), `400` (8px) and `450` (12px). The minimum dot, the gap before 100% and the indeterminate segment all scale with it. These numbers don't line up with DtProgressCircle's sizes, which set a diameter on the icon scale.
+`size` sets the bar's thickness: `100` (2px), `200` (4px, the default), `300` (8px) and `400` (12px). The minimum dot, the gap before 100% and the indeterminate segment all scale with it. These numbers don't line up with DtProgressCircle's sizes, which set a diameter on the icon scale.
 
 ```vue demo
 <dt-stack gap="300" class="d-w100p">
+  <dt-stack direction="row" gap="300" align="center">
+    <dt-text variant="code-sm" class="d-wmn-100">100</dt-text>
+    <dt-progress-bar size="100" :value="40" aria-label="Upload progress" />
+  </dt-stack>
   <dt-stack direction="row" gap="300" align="center">
     <dt-text variant="code-sm" class="d-wmn-100">200</dt-text>
     <dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
@@ -168,16 +172,12 @@ Set `indeterminate` while an operation runs but can't report a value yet. A segm
     <dt-text variant="code-sm" class="d-wmn-100">400</dt-text>
     <dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
   </dt-stack>
-  <dt-stack direction="row" gap="300" align="center">
-    <dt-text variant="code-sm" class="d-wmn-100">450</dt-text>
-    <dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
-  </dt-stack>
 </dt-stack>
 <!-- @code -->
+<dt-progress-bar size="100" :value="40" aria-label="Upload progress" />
 <dt-progress-bar size="200" :value="40" aria-label="Upload progress" />
 <dt-progress-bar size="300" :value="40" aria-label="Upload progress" />
 <dt-progress-bar size="400" :value="40" aria-label="Upload progress" />
-<dt-progress-bar size="450" :value="40" aria-label="Upload progress" />
 ```
 
 ## Behavior
