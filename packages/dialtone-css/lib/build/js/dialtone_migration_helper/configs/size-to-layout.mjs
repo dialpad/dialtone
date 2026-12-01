@@ -157,6 +157,8 @@ export default {
     '- Percentage tokens → var(--dt-layout-*-percent)\n\t' +
       'eg. var(--dt-size-100-percent) → var(--dt-layout-100-percent)\n' +
     '- Tokens exceeding the layout scale (>1024px) are converted to raw rem with a TODO comment.\n' +
+    '- Negative tokens map to var(--dt-spacing-*-negative) in spacing context. Anywhere else they are\n\t' +
+      'left as is with a TODO comment, since no --dt-layout-*-negative tokens exist.\n' +
     '- Also converts calc(var(--dt-spacing-*) * -1) → var(--dt-spacing-*-negative).\n' +
     '- Unmapped tokens pass through unchanged — the lint rule will flag them.\n',
   patterns: ['**/*.{css,less,scss,sass,styl,html,vue,md,js,ts,jsx,tsx}'],
@@ -193,17 +195,24 @@ export default {
       ),
       to: spacingReplacer,
     },
+    // Negative tokens left after spacing context → keep as is, flag for manual review.
+    // The lookahead skips tokens already flagged, so a second run adds nothing.
+    {
+      from: /var\(--dt-size-([0-9]+)-negative\)(?!\s*\/\* TODO: --dt-size-)/g,
+      to: (match, stop) =>
+        `${match} /* TODO: --dt-size-${stop}-negative left as is — no --dt-layout-* negative tokens exist, replace by hand */`,
+    },
     // Layout-context properties → --dt-layout-* (or raw rem for out-of-scale values)
     {
       from: new RegExp(
-        `((?:${LAYOUT_PROPS})\\s*:[^;]*?)var\\(--dt-size-([0-9]+)(-negative)?\\)`,
+        `((?:${LAYOUT_PROPS})\\s*:[^;]*?)var\\(--dt-size-([0-9]+)\\)`,
         'gm',
       ),
       to: layoutReplacer,
     },
     // Default: remaining --dt-size-* not matched by a known property context → layout map
     {
-      from: /var\(--dt-size-([0-9]+)(-negative|-percent)?\)/g,
+      from: /var\(--dt-size-([0-9]+)(-percent)?\)/g,
       to: (match, stop, suffix) => {
         const s = Number(stop);
         if (LAYOUT_MAP[s]) return `var(--dt-layout-${LAYOUT_MAP[s]}${suffix || ''})`;

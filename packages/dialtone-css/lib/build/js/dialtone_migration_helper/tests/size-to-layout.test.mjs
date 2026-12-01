@@ -84,4 +84,41 @@ describe('size-to-layout config', () => {
       assert.equal(result, `.x { --badge-padding-x: var(--dt-spacing-100); }`);
     });
   });
+
+  // ─── Negative tokens (DLT-3932) ───────────────────────────────────────
+  //
+  // No --dt-layout-*-negative tokens exist, so outside spacing context a
+  // negative size token is kept as is and flagged for manual review.
+
+  describe('negative tokens', () => {
+    const todo = (stop) =>
+      `/* TODO: --dt-size-${stop}-negative left as is — no --dt-layout-* negative tokens exist, replace by hand */`;
+
+    const passThroughCases = [
+      // [rule, declaration] — 700 has a layout equivalent, 1115 is a raw rem fallback
+      ['layout context, layout stop',  '--panel-width: var(--dt-size-700-negative)'],
+      ['layout context, raw fallback', '--panel-width: var(--dt-size-1115-negative)'],
+      ['default rule, layout stop',    'top: var(--dt-size-700-negative)'],
+      ['default rule, raw fallback',   'top: var(--dt-size-1115-negative)'],
+      ['spacing stop with no spacing equivalent', 'margin: var(--dt-size-750-negative)'],
+    ];
+
+    for (const [rule, declaration] of passThroughCases) {
+      it(`${rule}: ${declaration} is kept with a TODO`, () => {
+        const stop = declaration.match(/--dt-size-(\d+)-negative/)[1];
+        const result = apply(`.x { ${declaration}; }`);
+        assert.equal(result, `.x { ${declaration} ${todo(stop)}; }`);
+      });
+    }
+
+    it('a second run does not add another TODO', () => {
+      const once = apply(`.x { top: var(--dt-size-700-negative); }`);
+      assert.equal(apply(once), once);
+    });
+
+    it('spacing context still maps to --dt-spacing-*-negative', () => {
+      const result = apply(`.x { margin-block-start: var(--dt-size-400-negative); }`);
+      assert.equal(result, `.x { margin-block-start: var(--dt-spacing-100-negative); }`);
+    });
+  });
 });
