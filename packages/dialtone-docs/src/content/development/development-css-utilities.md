@@ -29,9 +29,9 @@ Prefer component primitives before adding or recommending utility classes when a
 
 The unchanged preferred migration-helper configs supply generated search metadata and lint recommendations. `node scripts/generate-migration-guidance.mjs` extracts their flat literal maps into `packages/dialtone-css/postcss/migration-guidance.json` and the standalone lint projections; `--check` verifies all outputs agree with those sources. Do not edit the generated maps. The bounded extractor rejects unsupported syntax, so a future source-map shape change requires a deliberate extractor update.
 
-Legacy Dialtone 9 names and Dialtone 10 conventions use different stops. For spacing properties, `--dt-space-400` resolves to `0.8rem` with the token build's 10px base and maps to `--dt-spacing-100` (`8px`); the negative pair preserves `-8px`. Verify the installed target supports each replacement. Standalone package major versions do not identify the umbrella migration version.
+Legacy Dialtone 9 names and Dialtone 10 conventions use different stops. For spacing properties, the legacy `--dt-space-400` resolves to `0.8rem` with the token build's 10px base and maps to `--dt-spacing-100` (`8px`); the negative pair preserves `-8px`. Verify the installed target supports each replacement. Standalone package major versions do not identify the umbrella migration version.
 
-Run `npx --package @dialpad/dialtone-css dialtone-migration-helper` and select the relevant migration. `size-to-layout` retains its property-specific routes and default layout fallback, including exact mappings, approved nearest-stop value changes, and 0.5px → 1px spacing rounding. Mapped out-of-scale tokens become raw `rem` with follow-up review comments; unmapped tokens pass through unchanged. Legacy flex gutters and gap compatibility rules affect child margins and `--fl-gap`, so replacing them with native gap also requires layout review. In particular, `d-flg2` resolves to 1px despite its suffix and has no automatic replacement recommendation.
+Run `npx --package @dialpad/dialtone-css dialtone-migration-helper` and select the relevant migration. `size-to-layout` retains its property-specific routes and default layout fallback, including exact mappings, approved nearest-stop value changes, and 0.5px → 1px spacing rounding. Mapped out-of-scale tokens become raw `rem` with follow-up review comments; unmapped tokens pass through unchanged. Legacy flex gutters and gap compatibility rules affect child margins and `--fl-gap`, so replacing them with native gap also requires layout review. In particular, the legacy `d-flg2` resolves to 1px despite its suffix and has no automatic replacement recommendation.
 
 ## Package Structure
 
@@ -71,7 +71,7 @@ d-mt-100       margin-top with spacing-100 token (8px)
 d-fc-primary   font-color foreground-primary
 d-bgc-surface  background-color surface
 d-p-0          padding 0
-d-h100         height 100%
+d-h100p        height 100%
 d-t50p         top 50% (position)
 ```
 
@@ -113,8 +113,8 @@ Use this for utility classes that don't follow a generated pattern, or are singl
 }
 
 // Using a token variable
-.d-mt8 {
-  margin-top: var(--dt-space-400) !important;
+.d-mt-100 {
+  margin-top: var(--dt-spacing-100) !important;
 }
 ```
 
@@ -135,11 +135,11 @@ The generator lives in `postcss/dialtone-generators.cjs`. It is a PostCSS plugin
 module.exports = {
   MY_SIZES: {
     0: '0',
-    1: '100',
-    2: '200',
-    4: '300',
-    8: '400',
-    16: '500',
+    1: '1',
+    2: '25',
+    4: '50',
+    8: '100',
+    16: '200',
   },
 };
 ```
@@ -156,7 +156,7 @@ function myPropertyUtilities(clonedSource, declaration) {
         nodes: [
           declaration.clone({
             prop: 'my-property',
-            value: `var(--dt-space-${MY_SIZES[size]}) !important`,
+            value: `var(--dt-spacing-${MY_SIZES[size]}) !important`,
           }),
         ],
       }),
@@ -198,27 +198,27 @@ Responsive variants are generated automatically by the `@dialpad/postcss-respons
 Example output:
 
 ```css
-.d-mt8 {
-  margin-top: var(--dt-space-400) !important;
+.d-mt-100 {
+  margin-top: var(--dt-spacing-100) !important;
 }
 @media (min-width: 480px) {
-  .sm\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .sm\:d-mt-100 {
+    margin-top: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 640px) {
-  .md\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .md\:d-mt-100 {
+    margin-top: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 960px) {
-  .lg\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .lg\:d-mt-100 {
+    margin-top: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 1264px) {
-  .xl\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .xl\:d-mt-100 {
+    margin-top: var(--dt-spacing-100) !important;
   }
 }
 ```

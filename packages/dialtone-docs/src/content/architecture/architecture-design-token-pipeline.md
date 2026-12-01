@@ -254,9 +254,9 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-color-foreground-primary     # color → foreground (intent) → primary
 --dt-color-surface-primary        # color → surface (container) → primary
 --dt-font-size-200                # font-size scale
---dt-space-400                    # spacing scale
+--dt-spacing-100                  # spacing scale
 --dt-size-radius-md               # border radius
 --dt-shadow-card-3-color          # shadow system
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `space`, `size`, `shadow`, `typography` (composites).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing`, `size`, `shadow`, `typography` (composites).

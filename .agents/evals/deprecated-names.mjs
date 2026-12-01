@@ -69,6 +69,7 @@ export const GUIDANCE_PATHS = [
   '.claude',
   '.codex',
   'packages/dialtone-mcp-server/skills',
+  'packages/dialtone-docs/src/content',
   'packages/dialtone-mcp-server/client-rules.json',
   '.coderabbit.yaml',
   'AGENTS.md',

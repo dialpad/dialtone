@@ -173,7 +173,7 @@ The `dt/size/pxToRem` transform converts pixel values using the 10px root font s
 
 This base is intentional — it makes mental arithmetic straightforward without a calculator.
 
-Output CSS: `--dt-space-100`, `--dt-space-200`, `--dt-space-350`, `--dt-space-400`
+Output CSS: `--dt-spacing-1`, `--dt-spacing-25`, `--dt-spacing-75`, `--dt-spacing-100`
 
 ## Token JSON Format
 
@@ -202,7 +202,7 @@ Output CSS variable names follow the token JSON path hierarchy, converted to keb
 | JSON path | CSS variable |
 |-----------|-------------|
 | `color.foreground.primary` | `--dt-color-foreground-primary` |
-| `space.400` | `--dt-space-400` |
+| `spacing.100` | `--dt-spacing-100` |
 | `size.radius.md` | `--dt-size-radius-md` |
 | `shadow.card.3.color` | `--dt-shadow-card-3-color` |
 | `typography.body.md` | `--dt-typography-body-md` |
