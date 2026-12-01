@@ -96,6 +96,10 @@ is a separate surface and needs its own impact assessment.
 | Compatible public changes, codemod behavior and migration scripts   | `.agents/skills/migration-work/SKILL.md`                      | Shared skill, thin Claude wrapper       | One text for both clients through `.claude/skills/migration-work/SKILL.md`. Links the pr-prep codemods specialist; also covers migration scripts (replaces `dt-migrate`).        | Contract eval (wrapper check).          |
 | Claude shaping and breadboarding workflows                          | Future planning skills if repeated                            | Defer                                   | High context cost; add only if repeated Codex use proves the need.                                                                                                               | None yet.                               |
 
+## Plugin PR Sidecars
+
+The user-installed dialpad plugin's `pr-create`, `pr-comments`, `pr-complete` and `pr-watch` skills read `.claude/skills/pr-<name>.local.md` by path. Dialtone provides all four, so those skills use Dialtone's rules instead of generic ones: the PR base (`staging` unless a PR names another; the plugin's first diff commands stay fixed to `origin/main`, so the sidecar tells it to rerun them against the base), the commit-convention title (`## Title Rules`), the required GIF, no `## Jira` section (so the plugin neither transitions tickets nor reads epic context into a public PR body), and pointers to `.agents/resources/validation.md` and the shared skills. They are plugin config, not skills: flat files in `.claude/skills/` are not discovered natively, Codex does not read them, and each links the shared skill or `AGENTS.md` for every rule instead of copying it. The contract eval and the deprecated-names scan cover them only as files under `.claude`; nothing checks that the plugin reads them.
+
 ## Rule parity obligation
 
 When a `.claude/rules/*.md` file is added or renamed, add the matching

@@ -34,6 +34,7 @@ For repository authoring or maintenance questions, read the [Contributor tasks t
 - `resources/doc-sync.md`: shared source-review workflow and its single maintained map.
 - `resources/pr-template.md`: PR title/body and public-safety expectations.
 - `resources/agent-tooling-parity.md`: peer-harness decisions for Codex alongside existing agent tooling.
+- `../.claude/skills/pr-{create,comments,complete,watch}.local.md`: repo sidecars the dialpad plugin's PR skills read (Claude only; they point at the shared skills above).
 
 ## Instruction Maintenance
 
