@@ -316,9 +316,13 @@ for (const [runner, run] of Object.entries(runners)) {
       assert.equal(run(config, input), input);
     });
 
-    it('the utility class is left as is, since a class attribute cannot hold the comment', () => {
-      const input = '<div class="d-bgc-success-subtle-opaque h:d-bgc-success-subtle-opaque">';
+    it('the utility class and its state variants are left as is, since a class attribute cannot hold the comment', () => {
+      const input = '<div class="d-bgc-success-subtle-opaque h:d-bgc-success-subtle-opaque f:d-bgc-success-subtle-opaque">';
       assert.equal(run(config, input), input);
+    });
+
+    it('d-bgc-success-subtle (not opaque) still migrates', () => {
+      assert.equal(run(config, '<div class="d-bgc-success-subtle">'), '<div class="d-bgc-positive-subtle">');
     });
 
     it('the inverted variant still migrates, its value is the same in every mode', () => {
