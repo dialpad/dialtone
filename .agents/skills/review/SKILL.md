@@ -19,7 +19,7 @@ Find bugs, regressions, missing tests, public-repo risks, or workflow risks with
 ## Required Context
 
 - Changed files from staged, unstaged, and untracked sources.
-- If no local changes, compare the current branch against upstream or `origin/staging`.
+- If no local changes, compare the current branch against its PR's base branch, or `origin/staging` when there is no PR yet.
 - `.agents/resources/rules/general.md`
 - `.agents/resources/rule-map.md`
 - Full file contents for every reviewed file.
@@ -35,17 +35,20 @@ Find bugs, regressions, missing tests, public-repo risks, or workflow risks with
 ## Workflow
 
 1. Collect changed files with `git diff --cached --name-only`, `git diff --name-only`, and `git ls-files --others --exclude-standard`. Deduplicate the union. The third command is the only one that lists brand-new files, so never skip it.
-2. If the list is empty, diff against upstream or `origin/staging`:
+2. If the list is empty, diff against the PR's base branch (`staging`, or `next` for breaking-change work), falling back to `origin/staging` when the branch has no PR yet. Do not use the upstream branch: once the branch is pushed it points at `HEAD` and the diff comes back empty.
 
    ```bash
-   BASE=$(git rev-parse --abbrev-ref HEAD@{upstream} 2>/dev/null || echo origin/staging)
+   BASE=origin/$(gh pr view --json baseRefName --jq .baseRefName 2>/dev/null || echo staging)
+   git fetch --quiet origin "${BASE#origin/}"
    git diff --name-only "$BASE"...HEAD
    ```
+
+   Name the base you used in the report; `gh` errors are hidden, so a branch for `next` with `gh` signed out falls back to `origin/staging` and lists extra files.
 
 3. Load the general rules, then the `rule-map.md` rows that match the changed paths. With a focus area, load the general rules plus the rows for that area.
 4. Review each changed file with full context and diff context. When a focus area was given, report only findings in that area.
 5. Report findings first, grouped by file and ordered by severity within a file. Give each its area tag (for example `[Reuse]`, `[Vue]`, `[CSS]`), the path, the line when possible, and the rule it breaks.
-6. List the files with no findings. If there are none at all, say "No issues found. All changes pass the Dialtone review rules."
+6. List the files with no findings. If there are no findings, say "No issues found" and name the scope you checked: the focus area, or the Dialtone review rules for all changed files.
 7. Include open questions and validation gaps after findings.
 
 ## Done When
