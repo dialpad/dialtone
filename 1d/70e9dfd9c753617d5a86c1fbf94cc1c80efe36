@@ -1,0 +1,27 @@
+apps/dialtone-documentation/thumbs/progress-bar.vue
+  s_15321ba27370d4::t_7f2f5178cfccab 1-15
+apps/dialtone-documentation/docs/_data/progress-bar.json
+  s_15321ba27370d4::t_2965da3623a9c6 1-59
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_15321ba27370d4::t_a6d6991060083d 513-516
+apps/dialtone-documentation/docs/components/index.md
+  s_15321ba27370d4::t_99fc9039f4c0f7 66-78
+apps/dialtone-documentation/docs/components/progress-bar.md
+  s_15321ba27370d4::t_8cf39f3cf5543e 1-375
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d70e9dfd9c753617d5a86c1fbf94cc1c80efe36",
+  "prompts": {},
+  "sessions": {
+    "s_15321ba27370d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d855a6be-85ea-4835-a035-dd61bce77b65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
