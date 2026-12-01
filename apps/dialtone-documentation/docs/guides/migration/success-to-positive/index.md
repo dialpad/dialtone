@@ -408,8 +408,6 @@ The rule reports each occurrence with the exact token name to replace and the `d
 - All `d-fc-success*`, `d-bgc-success*`, and `d-bc-success*` class names, in static `class="..."` attributes, in `:class="..."` dynamic bindings (string literals only), and inside template literals.
 - Component-specific tokens missed by the original DLT-3331 sweep: `var(--dt-badge-color-background-success)` and `var(--dt-inputs-color-border-success)`.
 
-**Left for manual review:** in dark mode, `success-subtle-opaque` is 60% alpha and `positive-subtle-opaque` is 85%, so renaming it would change the color. The tool keeps `var(--dt-color-surface-success-subtle-opaque)` with a `TODO` comment and leaves the `d-bgc-success-subtle-opaque` class unchanged. Search for both after running it.
-
 ### Usage
 
 ```bash
