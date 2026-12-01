@@ -102,7 +102,8 @@ export default {
     },
 
     /**
-     * The active current page in the list of pages, defaults to the first page
+     * The active current page in the list of pages, defaults to the first page.
+     * Supports `v-model:active-page`.
      */
     activePage: {
       type: Number,
@@ -138,6 +139,14 @@ export default {
      * @type {Number}
      */
     'change',
+
+    /**
+     * Active page update event, enables `v-model:active-page`
+     *
+     * @event update:activePage
+     * @type {Number}
+     */
+    'update:activePage',
   ],
 
   data () {
@@ -235,6 +244,7 @@ export default {
     totalPages (pages) {
       if (this.currentPage > pages || this.currentPage <= 0){
         this.currentPage = pages;
+        this.$emit('update:activePage', this.currentPage);
       }
     },
   },
@@ -252,6 +262,7 @@ export default {
     changePage (page) {
       this.currentPage = page;
       this.$emit('change', this.currentPage);
+      this.$emit('update:activePage', this.currentPage);
     },
   },
 };

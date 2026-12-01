@@ -13,6 +13,7 @@ export const argsData = {
   maxVisible: 5,
   showEdges: true,
   onChange: action('change'),
+  'onUpdate:activePage': action('update:activePage'),
 };
 
 export const argTypesData = {
@@ -45,8 +46,21 @@ export const argTypesData = {
     },
   },
 
+  'onUpdate:activePage': {
+    table: {
+      disable: true,
+    },
+  },
+
   change: {
     description: 'Page Change event',
+    table: {
+      type: { summary: 'event' },
+    },
+  },
+
+  'update:activePage': {
+    description: 'Active page update event, enables v-model:active-page',
     table: {
       type: { summary: 'event' },
     },
@@ -87,6 +101,7 @@ export const Default = {
       :max-visible="maxVisible"
       :aria-label="ariaLabel"
       @change="onChange"
+      @update:active-page="onUpdateActivePage"
     />   `,
       },
     },

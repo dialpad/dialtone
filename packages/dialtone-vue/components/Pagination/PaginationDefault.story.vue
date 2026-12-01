@@ -6,6 +6,7 @@
     :max-visible="$attrs.maxVisible"
     :show-edges="$attrs.showEdges"
     @change="$attrs.onChange"
+    @update:active-page="$attrs['onUpdate:activePage']"
   />
 </template>
 

@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { ref } from 'vue';
 import DtPagination from './Pagination.vue';
 import { DtButton } from '@/components/Button';
 
@@ -191,6 +192,53 @@ describe('DtPagination Tests', () => {
         expect('change' in wrapper.emitted()).toBeTruthy();
         expect(prev.element.disabled).toBe(true);
         expect(wrapper.vm.currentPage).toBe(1);
+      });
+    });
+    describe('update:activePage event', () => {
+      it('should emit with the same value as change on next, page number and prev', async () => {
+        await next.trigger('click');
+        await wrapper.findAllComponents(DtButton).find(b => b.text() === '4').trigger('click');
+        await prev.trigger('click');
+        const change = wrapper.emitted('change');
+        const update = wrapper.emitted('update:activePage');
+        expect(update.length).toBe(change.length);
+        expect(update.length).toBe(3);
+        expect(update).toEqual(change);
+        expect(update[0]).toEqual([2]);
+      });
+
+      it('should emit the clicked page number', async () => {
+        const buttons = wrapper.findAllComponents(DtButton);
+        const target = buttons.find(b => b.text() === '3');
+        await target.trigger('click');
+        expect(wrapper.emitted('update:activePage')).toEqual([[3]]);
+        expect(wrapper.emitted('change')).toEqual([[3]]);
+      });
+
+      it('should emit on totalPages shrink with new last page and no change', async () => {
+        await wrapper.setProps({ activePage: 5 });
+        await wrapper.setProps({ totalPages: 3 });
+        expect(wrapper.emitted('update:activePage')).toEqual([[3]]);
+        expect(wrapper.emitted('change')).toBeUndefined();
+      });
+    });
+
+    describe('v-model:active-page', () => {
+      it('should sync both ways with a parent', async () => {
+        const page = ref(1);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page }),
+          template: '<dt-pagination v-model:active-page="page" :total-pages="5" aria-label="pagination" />',
+        };
+        const parent = mount(Parent);
+        const btns = () => parent.findAllComponents(DtButton);
+        await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+        expect(page.value).toBe(2);
+        page.value = 4;
+        await parent.vm.$nextTick();
+        const current = btns().find(b => b.text() === '4');
+        expect(current.classes()).toContain('d-btn--primary');
       });
     });
   });
