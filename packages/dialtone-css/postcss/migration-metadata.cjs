@@ -69,7 +69,7 @@ function tokenMetadata (name, deprecated) {
       : SIZE_BEYOND_LAYOUT_SCALE[stop] ? ` This stop (${SIZE_BEYOND_LAYOUT_SCALE[stop]}) is above the layout scale, so the helper leaves it as is with a TODO comment.` : '';
     return {
       deprecated: true, category: 'migration',
-      reason: `${scope} Select size-to-layout in the migration helper; it routes each token by the CSS property of its own declaration.${route} Approved nearest-stop mappings intentionally change values. Tokens above the layout scale, and negative tokens outside spacing properties, stay as is with TODO comments. Tokens in other properties remain unchanged.`,
+      reason: `${scope} Select size-to-layout in the migration helper; it routes each token by the CSS property of its own declaration.${route} Approved nearest-stop mappings intentionally change values. Tokens above the layout scale, and negative tokens outside spacing properties, stay as is with TODO comments. Tokens in other properties fall back to the layout map; unmapped tokens remain unchanged.`,
       alternatives: [],
     };
   }
