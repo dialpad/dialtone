@@ -44,7 +44,6 @@ async function waitForNextMillisecond () {
   }
 }
 
-// Dispatches a cancelable click; `init` sets modifier keys or the button.
 export async function dispatchClick (element, init = {}) {
   const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
   await waitForNextMillisecond();
