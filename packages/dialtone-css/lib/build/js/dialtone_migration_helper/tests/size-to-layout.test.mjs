@@ -157,7 +157,8 @@ for (const [runner, run] of Object.entries(runners)) {
     // ─── Declaration routing (DLT-3932) ───────────────────────────────────
     //
     // Each token is routed by the property of its own declaration, which ends
-    // at ; { } or the next property. Other contexts are left for manual review.
+    // at ; { } or the next property. A property with no route, or a token outside
+    // any declaration, falls back to the layout map.
 
     describe('declaration routing', () => {
       const routedCases = [
@@ -187,6 +188,21 @@ for (const [runner, run] of Object.entries(runners)) {
           `:style="{ maxWidth: 'var(--dt-layout-800)', paddingTop: 'var(--dt-spacing-100)' }"`,
         ],
         [
+          'a declaration does not reach past a closing brace',
+          '.a { padding: 0 }\n.b { top: var(--dt-size-500); }',
+          '.a { padding: 0 }\n.b { top: var(--dt-layout-25); }',
+        ],
+        [
+          'a property with no route falls back to the layout map',
+          '.x { top: var(--dt-size-500); }',
+          '.x { top: var(--dt-layout-25); }',
+        ],
+        [
+          'a token outside any declaration falls back to the layout map',
+          'const size = `var(--dt-size-500)`;',
+          'const size = `var(--dt-layout-25)`;',
+        ],
+        [
           'a preprocessor variable is routed by its name, like a custom property',
           '@panel-width: var(--dt-size-500);',
           '@panel-width: var(--dt-layout-25);',
@@ -199,11 +215,10 @@ for (const [runner, run] of Object.entries(runners)) {
         });
       }
 
+      // A routed property keeps a stop it has no token for, rather than falling back to layout.
       const unchangedCases = [
-        ['a declaration does not reach past a closing brace', '.a { width: 100% }\n.b { top: var(--dt-size-500); }'],
         ['a border-width custom property with no border stop', '.x { --badge-border-width: var(--dt-size-500); }'],
-        ['a property with no route', '.x { top: var(--dt-size-500); }'],
-        ['a token outside any declaration', 'const size = `var(--dt-size-500)`;'],
+        ['a radius custom property with no radius stop', '.x { --badge-radius: var(--dt-size-700); }'],
       ];
 
       for (const [label, input] of unchangedCases) {

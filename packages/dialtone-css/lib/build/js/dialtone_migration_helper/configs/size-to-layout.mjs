@@ -153,12 +153,17 @@ const PROPERTY = '(?<![\\w-])(?:--|[@$])?[a-z][a-zA-Z0-9-]*';
 const VALUE_CHAR = `(?:(?!${PROPERTY}\\s*:)[^;{}])`;
 const SIZE_TOKENS = /var\(--dt-size-([0-9]+)(-negative)?\)/g;
 
+// Matches either a whole declaration holding a size token, or a token outside any
+// declaration. Matching the declaration whole lets one pass route every value of a
+// shorthand, and keeps its tokens away from the fallback.
 function routeDeclaration (match, property, colon, value) {
+  // A token outside any declaration, or a property with no route, falls back to the
+  // layout map, which only maps positive stops.
+  if (!property) return match.replace(SIZE_TOKENS, (token, stop) => toLayout(token, Number(stop), ''));
   // Less/Sass variables follow the same name heuristics as custom properties, and
   // camelCase keys (Vue :style objects) the same as their kebab-case property.
   const name = property.replace(/^[@$]/, '--').replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-  const route = ROUTES.find(([props]) => props.test(name))?.[1];
-  if (!route) return match;
+  const route = ROUTES.find(([props]) => props.test(name))?.[1] ?? toLayout;
   const routed = value.replace(SIZE_TOKENS, (token, stop, negative = '') => route(token, Number(stop), negative));
   return `${property}${colon}${routed}`;
 }
@@ -191,8 +196,8 @@ export default {
     '- Negative tokens map to var(--dt-spacing-*-negative) in spacing context. Anywhere else they are\n\t' +
       'left as is with a TODO comment, since no --dt-layout-*-negative tokens exist.\n' +
     '- Also converts calc(var(--dt-spacing-*) * -1) → var(--dt-spacing-*-negative).\n' +
-    '- Tokens in any other property, or outside a declaration, pass through unchanged — the lint\n\t' +
-      'rule will flag them.\n',
+    '- Tokens in any other property, or outside a declaration, fall back to the layout map.\n' +
+    '- Unmapped tokens pass through unchanged — the lint rule will flag them.\n',
   patterns: ['**/*.{css,less,scss,sass,styl,html,vue,md,js,ts,jsx,tsx}'],
   globbyConfig: {
     ignore: ['**/dialtone_migration_helper/tests/**'],
@@ -203,11 +208,14 @@ export default {
       from: /var\(--dt-size-([0-9]+)-percent\)/g,
       to: (match, stop) => `var(--dt-layout-${stop}-percent)`,
     },
-    // Each declaration holding a size token: rewrite every token in its value by
-    // the declaration's property. One match covers a whole shorthand, so a
-    // single pass routes all of its values.
+    // Each declaration holding a size token, routed by its property, or a lone token,
+    // routed by the layout fallback.
     {
-      from: new RegExp(`(${PROPERTY})(\\s*:)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)`, 'g'),
+      from: new RegExp(
+        `(${PROPERTY})(\\s*:)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)` +
+        '|var\\(--dt-size-[0-9]+\\)',
+        'g',
+      ),
       to: routeDeclaration,
     },
     // Negative and above-scale tokens left after routing → keep as is, flag for manual review.

@@ -213,12 +213,12 @@
   --avatar-basis: var(--dt-size-700);           /* "basis"  → layout-100  (64px) */
 }
 
-/* Ambiguous custom property — no keyword match → left as is (no route) */
+/* Ambiguous custom property — no keyword match → default fallback (layout map) */
 /* NOTE: "line-height" intentionally excluded from height keyword matching */
 /* These require manual review after migration */
 .test-custom-ambiguous {
-  --badge-line-height: var(--dt-size-500);   /* no keyword match → left as is */
-  --overlay-depth: var(--dt-size-700);       /* no keyword match → left as is */
+  --badge-line-height: var(--dt-size-500);   /* no keyword match → layout-25 (default) */
+  --overlay-depth: var(--dt-size-700);       /* no keyword match → layout-100 (default) */
 }
 
 /* ============================================ */
@@ -252,7 +252,7 @@
 /* --dt-size-50 in spacing context → spacing-1 (0.5px → 1px nearest) */
 .test-size-50-spacing {
   padding: var(--dt-size-50);           /* → spacing-1 */
-  letter-spacing: var(--dt-size-50);    /* left as is: letter-spacing has no route */
+  letter-spacing: var(--dt-size-50);    /* no route, and stop 50 has no layout token → left as is */
 }
 
 /* Unmapped layout stops that should now have nearest-neighbor entries */
