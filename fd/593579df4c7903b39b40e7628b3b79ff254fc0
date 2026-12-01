@@ -1,0 +1,20 @@
+apps/dialtone-documentation/docs/dialtone/whats-new/posts/2026-12-1.md
+  s_64350a5c2cd81d::t_8e4c612fb7bf90 32,35
+  s_64350a5c2cd81d::t_911f422a9e28a7 119,122-125,131,136,138-139,143-145,147,150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd593579df4c7903b39b40e7628b3b79ff254fc0",
+  "prompts": {},
+  "sessions": {
+    "s_64350a5c2cd81d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e081a4d-0eda-437a-9958-49fdb34f0b17",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
