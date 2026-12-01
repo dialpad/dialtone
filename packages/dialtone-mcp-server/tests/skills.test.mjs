@@ -216,6 +216,29 @@ test('install-skill follows a skills link whose target does not exist yet', (t) 
   assert.deepEqual(readdirSync(join(app, '.agents/skills')), ['use-dialtone']);
 });
 
+test('install-skill reports a .claude that is a file and still writes .agents', (t) => {
+  const app = tempApp(t);
+  writeFileSync(join(app, '.claude'), 'not a folder');
+  const result = runInstall(app);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: /);
+  assert.ok(existsSync(join(app, '.agents/skills/use-dialtone/SKILL.md')));
+});
+
+test('install-skill leaves a skills folder outside the project untouched without --force', (t) => {
+  const root = tempApp(t);
+  const app = join(root, 'app');
+  const outside = join(root, 'outside');
+  mkdirSync(join(app, '.claude'), { recursive: true });
+  mkdirSync(join(outside, '.use-dialtone.install-skill-old'), { recursive: true });
+  symlinkSync(outside, join(app, '.claude/skills'), 'dir');
+  symlinkSync(join(root, 'elsewhere'), join(outside, 'use-dialtone'), 'dir');
+  const result = runInstall(app);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: .*outside this folder/);
+  assert.ok(existsSync(join(outside, '.use-dialtone.install-skill-old')));
+});
+
 test('install-skill keeps a link from one copy to the other', (t) => {
   const app = tempApp(t);
   assert.equal(runInstall(app).status, 0);
@@ -233,6 +256,25 @@ test('install-skill does not let an older version replace a newer copy', (t) => 
   assert.equal(result.status, 1);
   assert.match(result.stdout, /Skipped \.claude\/skills\/use-dialtone: .*2\.0\.0.*1\.9\.0/);
   assert.match(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), /dialtone-mcp-server 2\.0\.0 by install-skill/);
+});
+
+test('install-skill orders prereleases: a later beta is newer, a release beats its prerelease', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app, [], '1.16.0-beta.2').status, 0);
+  assert.equal(runInstall(app, [], '1.16.0-beta.1').status, 1);
+  assert.equal(runInstall(app, [], '1.16.0').status, 0);
+  assert.equal(runInstall(app, [], '1.16.0-beta.3').status, 1);
+});
+
+test('install-skill treats SKILL.md replaced by a link as an edit', (t) => {
+  const app = tempApp(t);
+  assert.equal(runInstall(app).status, 0);
+  const skill = join(app, '.claude/skills/use-dialtone/SKILL.md');
+  renameSync(skill, join(app, 'moved-SKILL.md'));
+  symlinkSync(join(app, 'moved-SKILL.md'), skill);
+  const result = runInstall(app);
+  assert.equal(result.status, 1);
+  assert.ok(lstatSync(skill).isSymbolicLink());
 });
 
 test('install-skill does not count Finder or Explorer files as edits', (t) => {

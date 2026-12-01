@@ -82,14 +82,23 @@ function sameFiles(a: string, b: string): boolean {
     files.every((path, i) => path === other[i] && contentOf(a, path).equals(contentOf(b, path)));
 }
 
-// True when version `a` is newer than `b`: major.minor.patch first, then a release beats a prerelease
-// of the same number. Anything unparsable is never newer.
+// True when version `a` is newer than `b`, by semver precedence: major.minor.patch, then a release beats a
+// prerelease, then prerelease identifiers in order (numbers numerically, below words). Unparsable is never newer.
 function newer(a: string, b: string): boolean {
-  const parse = (v: string) => v.match(/^(\d+)\.(\d+)\.(\d+)(-)?/);
+  const parse = (v: string) => v.match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/);
   const [x, y] = [parse(a), parse(b)];
   if (!x || !y) return false;
   for (let i = 1; i <= 3; i += 1) if (Number(x[i]) !== Number(y[i])) return Number(x[i]) > Number(y[i]);
-  return !x[4] && Boolean(y[4]);
+  if (!x[4] || !y[4]) return !x[4] && Boolean(y[4]);
+  const [p, q] = [x[4].split('.'), y[4].split('.')];
+  for (let i = 0; i < Math.min(p.length, q.length); i += 1) {
+    if (p[i] === q[i]) continue;
+    const [m, n] = [/^\d+$/.test(p[i]), /^\d+$/.test(q[i])];
+    if (m && n) return Number(p[i]) > Number(q[i]);
+    if (m !== n) return n;
+    return p[i] > q[i];
+  }
+  return p.length > q.length;
 }
 
 // Whether an existing copy may be replaced without --force, and the message when it may not.
@@ -101,6 +110,10 @@ function check(destination: string, source: string, version: string): { ok: true
   try {
     const skillFile = join(destination, 'SKILL.md');
     const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
+    // SKILL.md swapped for a link after install-skill wrote it is an edit, even if the text still matches.
+    if (stamped && lstatSync(skillFile).isSymbolicLink()) {
+      return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (SKILL.md is now a link). ${keep} the edits.` };
+    }
     if (stamped) {
       if (newer(stamped.version, version)) {
         return { ok: false, why: `install-skill ${stamped.version} wrote it, newer than this ${version}. Run the newer version, or --force to replace it with ${version}.` };
@@ -169,7 +182,13 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
   const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
   const stamped = addStamp(shipped, version, hashFolder(source, shipped));
   // A target reached through a link is handled last, so a link to the other copy finds it written.
-  const linked = (target: string) => realOf(join(cwd, target, 'use-dialtone')) !== join(project, target, 'use-dialtone');
+  const linked = (target: string) => {
+    try {
+      return realOf(join(cwd, target, 'use-dialtone')) !== join(project, target, 'use-dialtone');
+    } catch {
+      return false; // e.g. ENOTDIR when .claude is a file; that target's own try below reports it
+    }
+  };
   const order = [...TARGETS].sort((a, b) => Number(linked(a)) - Number(linked(b)));
   const written = new Map<string, string>();
   let skipped = 0;
@@ -186,9 +205,10 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
         console.log(`Kept ${shown} (it leads to ${same}, written above)`);
         continue;
       }
-      // A link at the copy itself gets the symlink message from check() below.
-      if (!inside(real, project) && !force && !lstatSync(destination, { throwIfNoEntry: false })?.isSymbolicLink()) {
-        console.log(`Skipped ${shown}: it resolves outside this folder (${real}). --force writes there anyway.`);
+      // Its folder decides whether the copy stays in this project; a link at the copy itself gets check()'s message below.
+      const folder = realOf(join(cwd, target));
+      if (!inside(folder, project) && !force) {
+        console.log(`Skipped ${shown}: ${target} resolves outside this folder (${folder}). --force writes there anyway.`);
         skipped += 1;
         continue;
       }
