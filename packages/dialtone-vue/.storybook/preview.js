@@ -62,7 +62,6 @@ import { DtFocusgroupDirective } from '@/directives/focusgroup_directive';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { DtStack } from '@/components/Stack';
 import { faker } from '@faker-js/faker';
-import { createMemoryHistory, createRouter } from 'vue-router';
 
 let currentContrast = 'default';
 // Initialize dark mode from localStorage (storybook-dark-mode stores it there)
@@ -117,24 +116,21 @@ setCustomEmojiJson(customEmojiJson);
 
 const StoryRouteView = { render: () => null };
 
-// Only stories that set `parameters.router` get a router, so `to` links elsewhere keep their
-// no-router behavior. `parameters.routerStart` lists paths to push after `/`, in order.
-const installStoryRouter = async (app, parameters) => {
+// Stories that set `parameters.router` get a memory router; other stories keep their no-router
+// behavior. Pass `true`, or `{ routes, start }` to add routes and push `start` after `/`.
+const installStoryRouter = async (app, { routes = [], start } = {}) => {
+  const { createMemoryHistory, createRouter } = await import('vue-router');
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [
-      { path: '/', component: StoryRouteView },
-      { path: '/settings', component: StoryRouteView, children: [{ path: 'team', name: 'team', component: StoryRouteView }] },
-      { path: '/:pathMatch(.*)*', component: StoryRouteView },
-    ],
+    routes: [...routes, { path: '/:pathMatch(.*)*', component: StoryRouteView }],
   });
   router.afterEach((to) => {
     console.info(`[storybook-router] ${to.fullPath}`);
   });
   app.use(router);
   await router.push('/');
-  for (const path of parameters.routerStart ?? []) {
-    await router.push(path);
+  if (start) {
+    await router.push(start);
   }
 };
 
@@ -148,8 +144,9 @@ setup(async (app, storyContext) => {
   app.component('DtStack', DtStack);
   // global seed, to make sure results are reproducible on percy and don't change on every reload too.
   faker.seed(6687422389464139);
-  if (storyContext?.parameters?.router) {
-    await installStoryRouter(app, storyContext.parameters);
+  const routerOptions = storyContext?.parameters?.router;
+  if (routerOptions) {
+    await installStoryRouter(app, routerOptions === true ? {} : routerOptions);
   }
 });
 

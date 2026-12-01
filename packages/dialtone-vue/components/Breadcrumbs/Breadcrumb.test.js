@@ -1,6 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { h } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
 import DtBreadcrumb from './Breadcrumbs.vue';
 import DtBreadcrumbItem from './BreadcrumbItem.vue';
 import { BREADCRUMB_ITEM_SELECTED_MODIFIER, BREADCRUMBS_INVERTED_MODIFIER } from './BreadcrumbsConstants';
@@ -11,45 +10,9 @@ import {
   itBehavesLikeFailsCustomPropValidation,
   itBehavesLikePassesCustomPropValidation,
 } from '@/tests/shared_examples/validation';
+import { createStartedRouter, dispatchClick, goBack } from '@/tests/helpers/router';
 
 const MOCK_ROOT_CLASS = 'custom-class';
-
-const RouteView = { render: () => null };
-
-const createTestRouter = () => createRouter({
-  history: createMemoryHistory(),
-  routes: [
-    { path: '/', component: RouteView },
-    { path: '/a', component: RouteView },
-    { path: '/c', component: RouteView },
-    { path: '/b/:id', name: 'b', component: RouteView },
-  ],
-});
-
-// History is `/` then `/c`, so `back()` shows whether a click pushed or replaced.
-const createStartedRouter = async () => {
-  const router = createTestRouter();
-  router.push('/');
-  await router.isReady();
-  await router.push('/c');
-  return router;
-};
-
-// Vue ignores an event that isn't newer than the listener handling it, so a click in the
-// same millisecond as the mount can skip the link's bubble listeners. Start on a later one.
-const waitForNextMillisecond = async () => {
-  const start = Date.now();
-  while (Date.now() === start) {
-    await new Promise(resolve => setTimeout(resolve));
-  }
-};
-
-const goBack = async (router) => {
-  router.back();
-  // Memory history notifies the router on a timer.
-  await new Promise(resolve => setTimeout(resolve));
-  await flushPromises();
-};
 
 const MIXED_BREADCRUMBS = [
   { to: '/a', label: 'Root' },
@@ -111,11 +74,7 @@ describe('DtBreadcrumb Tests', () => {
     return router;
   };
 
-  const clickLink = async (index) => {
-    await waitForNextMillisecond();
-    links[index].element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await flushPromises();
-  };
+  const clickLink = (index) => dispatchClick(links[index].element);
 
   beforeEach(() => {
     updateWrapper();

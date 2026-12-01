@@ -5,6 +5,8 @@ import DtBreadcrumbsDefaultTemplate from './BreadcrumbsDefault.story.vue';
 import DtBreadcrumbsVariantsTemplate from './BreadcrumbsVariants.story.vue';
 import DtBreadcrumbsRouterDestinationsTemplate from './BreadcrumbsRouterDestinations.story.vue';
 
+const RouteView = { render: () => null };
+
 // Default Prop Values
 export const argsData = {
   breadcrumbs: [
@@ -116,7 +118,13 @@ export const RouterDestinations = {
   args: {},
 
   parameters: {
-    routerStart: ['/settings'],
+    router: {
+      routes: [
+        { path: '/', component: RouteView },
+        { path: '/settings', component: RouteView, children: [{ path: 'team', name: 'team', component: RouteView }] },
+      ],
+      start: '/settings',
+    },
     controls: { disable: true },
   },
 };

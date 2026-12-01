@@ -1,46 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { withModifiers } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
 import DtBreadcrumbItem from './BreadcrumbItem.vue';
 import { BREADCRUMB_ITEM_SELECTED_MODIFIER } from './BreadcrumbsConstants';
-
-const RouteView = { render: () => null };
-
-const createTestRouter = () => createRouter({
-  history: createMemoryHistory(),
-  routes: [
-    { path: '/', component: RouteView },
-    { path: '/a', component: RouteView },
-    { path: '/c', component: RouteView },
-    { path: '/b/:id', name: 'b', component: RouteView },
-    { path: '/settings', component: RouteView, children: [{ path: 'team', component: RouteView }] },
-  ],
-});
-
-// History is `/` then `path`, so `back()` shows whether a click pushed or replaced.
-const createStartedRouter = async (path = '/c') => {
-  const router = createTestRouter();
-  router.push('/');
-  await router.isReady();
-  await router.push(path);
-  return router;
-};
-
-// Vue ignores an event that isn't newer than the listener handling it, so a click in the
-// same millisecond as the mount can skip the link's bubble listeners. Start on a later one.
-const waitForNextMillisecond = async () => {
-  const start = Date.now();
-  while (Date.now() === start) {
-    await new Promise(resolve => setTimeout(resolve));
-  }
-};
-
-const goBack = async (router) => {
-  router.back();
-  // Memory history notifies the router on a timer.
-  await new Promise(resolve => setTimeout(resolve));
-  await flushPromises();
-};
+import { createStartedRouter, dispatchClick, goBack } from '@/tests/helpers/router';
 
 const baseProps = {
   label: 'Section',
@@ -76,14 +38,7 @@ describe('DtBreadcrumbItem Tests', () => {
     return router;
   };
 
-  // Clicks the link; `init` sets modifier keys or the button.
-  const clickLink = async (init = {}) => {
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
-    await waitForNextMillisecond();
-    link.element.dispatchEvent(event);
-    await flushPromises();
-    return event;
-  };
+  const clickLink = (init) => dispatchClick(link.element, init);
 
   beforeEach(() => {
     updateWrapper();
@@ -161,7 +116,7 @@ describe('DtBreadcrumbItem Tests', () => {
         mockProps = { selected: true };
         mockAttrs = { to: '/c' };
 
-        await mountWithRouter('/c');
+        await mountWithRouter();
 
         expect(link.attributes('href')).toBe('/c');
         expect(link.attributes('aria-current')).toBe('location');
@@ -170,7 +125,7 @@ describe('DtBreadcrumbItem Tests', () => {
       it('should not set aria-current when not selected, but keep the router active classes', async () => {
         mockAttrs = { to: '/c' };
 
-        await mountWithRouter('/c');
+        await mountWithRouter();
 
         expect(link.attributes('href')).toBe('/c');
         expect(link.attributes('aria-current')).toBeUndefined();
@@ -235,7 +190,7 @@ describe('DtBreadcrumbItem Tests', () => {
     ])('When a `to` item is clicked %s', (_, attrs, routeAfterBack) => {
       it(`should navigate, and back() should return to ${routeAfterBack}`, async () => {
         mockAttrs = { to: '/a', ...attrs };
-        const router = await mountWithRouter('/c');
+        const router = await mountWithRouter();
 
         await clickLink();
         expect(router.currentRoute.value.fullPath).toBe('/a');
@@ -257,7 +212,7 @@ describe('DtBreadcrumbItem Tests', () => {
       beforeEach(async () => {
         defaultPrevented = undefined;
         mockAttrs = { to: '/a' };
-        router = await mountWithRouter('/c');
+        router = await mountWithRouter();
         item.element.addEventListener('click', recordAndStop);
       });
 
@@ -301,7 +256,7 @@ describe('DtBreadcrumbItem Tests', () => {
     describe('When an ancestor cancels the click during capture', () => {
       it('should not navigate', async () => {
         mockAttrs = { to: '/a' };
-        const router = await mountWithRouter('/c');
+        const router = await mountWithRouter();
         item.element.addEventListener('click', event => event.preventDefault(), { capture: true });
 
         expect(link.attributes('href')).toBe('/a');
@@ -316,7 +271,7 @@ describe('DtBreadcrumbItem Tests', () => {
         const onClickCapture = vi.fn();
         const onClick = vi.fn();
         mockAttrs = { to: '/a', onClickCapture: withModifiers(onClickCapture, ['prevent']), onClick };
-        const router = await mountWithRouter('/c');
+        const router = await mountWithRouter();
 
         expect(link.attributes('href')).toBe('/a');
         await clickLink();
@@ -332,7 +287,7 @@ describe('DtBreadcrumbItem Tests', () => {
       it('should still navigate a `to` item', async () => {
         const onClick = vi.fn();
         mockAttrs = { to: '/a', onClick: withModifiers(onClick, ['prevent']) };
-        const router = await mountWithRouter('/c');
+        const router = await mountWithRouter();
 
         await clickLink();
 
@@ -366,7 +321,7 @@ describe('DtBreadcrumbItem Tests', () => {
       it('should call it for a `to` item', async () => {
         const onClick = vi.fn();
         mockAttrs = { to: '/a', onClick };
-        await mountWithRouter('/c');
+        await mountWithRouter();
 
         await clickLink();
 
