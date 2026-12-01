@@ -17,7 +17,7 @@
  *   --help                  Show this help
  *
  * NOTE: This script is temporary for the staging→next migration period.
- * Delete it (and revert the dt-migrate skill additions) once the migration
+ * Delete it (and its mentions in both merge-next skill files and the merge-next eval) once the migration
  * is complete.
  */
 

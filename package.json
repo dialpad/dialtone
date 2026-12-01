@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/dialtone",
-  "version": "10.12.0",
+  "version": "10.16.0",
   "packageManager": "pnpm@11.9.0",
   "description": "Dialpad's Dialtone design system monorepo",
   "scripts": {
@@ -45,6 +45,11 @@
       "import": "./dist/vue3/lib/*/index.js",
       "require": "./dist/vue3/lib/*/index.cjs"
     },
+    "./vue/phone": {
+      "types": "./dist/vue3/common/phone/index.d.ts",
+      "import": "./dist/vue3/common/phone/index.js",
+      "require": "./dist/vue3/common/phone/index.cjs"
+    },
     "./vue3": {
       "types": "./dist/vue3/index.d.ts",
       "import": "./dist/vue3/dialtone-vue.js",
@@ -54,6 +59,11 @@
       "types": "./dist/vue3/index.d.ts",
       "import": "./dist/vue3/lib/*/index.js",
       "require": "./dist/vue3/lib/*/index.cjs"
+    },
+    "./vue3/phone": {
+      "types": "./dist/vue3/common/phone/index.d.ts",
+      "import": "./dist/vue3/common/phone/index.js",
+      "require": "./dist/vue3/common/phone/index.cjs"
     },
     "./themes/*": {
       "types": "./dist/tokens/types/themes/*.d.ts",
@@ -104,6 +114,7 @@
     "globals": "16.3.0",
     "globby": "^13.1.4",
     "inquirer": "^9.1.5",
+    "libphonenumber-js": "1.13.15",
     "linkifyjs": "4.3.2",
     "overlayscrollbars": "2.10.0",
     "regex-combined-emojis": "1.6.0",

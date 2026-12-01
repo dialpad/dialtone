@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-11-05
+last_updated: 2026-11-30
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -41,7 +41,7 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 
 ### `unit_tests.yml`
 
-**Trigger:** Push to `staging` and pull requests touching Vue, CSS, tokens, icons, Combinator, query-core, CLI, MCP, documentation content/generators, generator tests, ESLint, shared retrieval fixtures, root `nx.json`/`package.json`/`pnpm-lock.yaml`, or the lookup workflow itself. Exact paths are listed in `unit_tests.yml`.
+**Trigger:** Push to `staging` and pull requests touching Vue, CSS, tokens, icons, Combinator, query-core, CLI, MCP, documentation content/generators, generator tests, ESLint, shared retrieval fixtures, root `nx.json`/`package.json`/`pnpm-lock.yaml`, agent skills and rules, or the lookup workflow itself. Exact paths are listed in `unit_tests.yml`.
 
 **What it does:** A `changes` job (`dorny/paths-filter`) decides which test jobs run. Each job sets up the environment, then runs its commands:
 
@@ -52,6 +52,8 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 | `test-combinator` | `packages/combinator/**`                                                                                            | `pnpm nx run dialtone-combinator:test`                                                                                                                                                                |
 | `test-lint-plugins` | Lint packages, canonical migration guidance, its generator and this workflow | Guidance generation check and Stylelint package tests |
 | `test-cli`        | Lookup adapters, their source datasets/generators/tests, documentation pages, ESLint, and shared retrieval fixtures | Build CLI/MCP and their datasets; run query-core, CLI, AI docs and ESLint tests; run the component metadata generator suites, shared fixture/cache contracts, cross-adapter retrieval regressions, MCP query protocol contracts, MCP startup/shutdown and shared-core release selection, and existing documentation search scenarios |
+| `qualify-lookup-candidate` | Lookup and release code (`lookup_release`) on PRs; the `test-cli` paths on staging pushes | Pack the umbrella runtime closure and both adapters from the PR, build every delivered example against those archives and probe the installed CLI/stdio MCP bundles (`qualify-release-examples.mjs --mode candidate`); uploads the receipt and reports |
+| `test-agent-guidance` | Agent skills and rules (`.agents/**`, `.claude/**`, `.codex/**`, every `AGENTS.md` and `CLAUDE.md`), the shipped MCP skills and `client-rules.json`, `.coderabbit.yaml`, `scripts/check-doc-review.mjs` (the eval imports it) and this workflow | `node .agents/evals/run-skill-contract-evals.mjs`: skill structure, wrappers, rule parity, and no deprecated Dialtone names shown as current. No dependency install |
 
 The `test` job outputs a coverage report in JSON and HTML. Coverage thresholds enforced: 80% branches, 70% functions, 85% lines and statements. Build fails if thresholds are not met.
 
@@ -67,7 +69,11 @@ The shared fenced-demo parser (`fenced-demo-shared.js`) also feeds example gener
 
 Shared contracts run with `node --test scripts/retrieval/*.test.mjs`; `node scripts/retrieval/run.mjs` exercises query-core, CLI JSON and live MCP tool responses. The retrieval harness disables optional registry update-check I/O for deterministic lookup checks. Known retrieval failures carry a precise assertion, owning issue and removal condition; an unrelated failure or unexpected pass fails the job. These checks do not establish startup/network behavior or consumer build compatibility.
 
-The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also depends on its build, so startup and shutdown checks run against a built server. The release-path suite (`pnpm --dir packages/dialtone-mcp-server test:release-paths`) checks source selection, tool-versus-producer release severity and exclusion of release-bookkeeping notes for both adapters using the installed release implementation without publishing packages. Changes to their shared policy, `lookup-release.config.cjs`, route to this job on PRs and staging. The documentation app's manifest also routes here because it supplies the link generator's parser dependencies; both documentation manifests participate in the docs build hash.
+`qualify-lookup-candidate` runs on PRs that match the `lookup_release` filter and on staging pushes that match the `cli` filter (the `test-cli` paths). Other PRs skip it. The filter covers query-core, the CLI, the MCP server, the documentation dataset generators (`packages/dialtone-docs/src/generators/**`) and the helpers they import, the Vue metadata generator (`scripts/build-dialtone-vue-docs.mjs`) and its helpers, `scripts/lib/**`, the Combinator preset example generator, classifier, Vite config and shared `src/lib/**` code (not its variants), `scripts/retrieval/**`, `lookup-release.config.cjs`, `release.yml`, `publish-web.yml`, this workflow, `entry/**`, `gulpfile.cjs`, and root `package.json`, `pnpm-lock.yaml` and `nx.json`.
+
+A component, CSS, token, icon or docs PR still runs `test-cli`, which builds the lookup datasets and runs the retrieval regressions. When a PR skips the job, a change that breaks only a delivered example's consumer build against the packed archives, or the installed packed CLI/MCP delivery, first fails on a staging push that runs it. (Renaming an example ID the probe looks up by name still fails in the PR: the `test-cli` suites assert those IDs too.) Unit Tests runs on staging share one cancel-in-progress group. A later staging push can cancel a qualification run, and if that push doesn't match the `cli` filter, nothing replaces it until the next matching push. The lookup adapters and their runtime closure never publish unqualified: `publish-web.yml` qualifies them in release mode before publishing them.
+
+The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also depends on its build, so startup and shutdown checks run against a built server. The release-path suite (`pnpm --dir packages/dialtone-mcp-server test:release-paths`) checks source selection, tool-versus-producer release severity and exclusion of release-bookkeeping notes for both adapters using the installed release implementation without publishing packages. The skills suite (`pnpm --dir packages/dialtone-mcp-server test:skills`) checks the assistant skills the MCP package ships: frontmatter, the MCP tools they name, packed files and the `install-skill` command (copies, version stamps, the overwrite safeguards, and the built server running it). Changes to their shared policy, `lookup-release.config.cjs`, route to this job on PRs and staging. The documentation app's manifest also routes here because it supplies the link generator's parser dependencies; both documentation manifests participate in the docs build hash.
 
 ---
 
@@ -185,16 +191,20 @@ The 5% threshold is set via `INCREASE_THRESHOLD` environment variable.
 
 **Trigger:**
 - `workflow_dispatch` with package selector
-- Push to `production`, `alpha`, `beta`, `next` when `package.json` files change
+- Push to `production` when `package.json` files change
+- Automated dispatch from `release.yml` after successful prerelease version preparation (`alpha`, `beta`, `next`)
 
 **What it does:**
-Publishes each changed package to two registries: npm (public) and GitHub Packages (`@dialpad` scope).
+Publishes each changed package to two registries: npm (public) and GitHub Packages (`@dialpad` scope). Prerelease dispatches pass the final prepared commit and the full preparation range, so adapters and their runtime qualify together. Every package job uses that pinned commit; intermediate prerelease pushes do not publish. A failed preparation blocks the handoff and an unchanged batch publishes nothing. Dispatch success does not establish publication success; check the separate Publish Web run.
 
-1. `filter-actions` — Detects which packages have changed `package.json` (indicating a new version from semantic-release)
-2. For each package × registry combination (matrix):
+1. `filter-actions` — Detects which packages have changed `package.json` (indicating a new version from semantic-release) and selects the qualified lookup packages: the umbrella, icons, emojis, tokens, CLI and MCP server
+2. `qualify` — When a qualified package is selected, packs those packages once (reusing any version a registry already holds), generates CLI/MCP examples for the exact versions, builds every delivered example against the archives and probes the installed CLI/MCP bundles. Publication waits for it; its archives and reports are uploaded as `release-qualification`
+3. For each package × registry combination (matrix):
    - Sets `NODE_AUTH_TOKEN` and registry URL
-   - Runs `pnpm nx run {package}:publish --publish-branch={branch} --tag={tag}`
-3. A 15-second delay is added before publishing `dialtone-vue` due to npm rate limiting
+   - Qualified packages: publishes the qualified archive (`release-archives.mjs publish`); an existing version is skipped only when its integrity matches (tags are left unchanged), otherwise the job fails. If qualification failed, these legs fail without publishing; other packages still publish
+   - Other packages: attaches a local release branch at the pinned commit, then runs `pnpm nx run {package}:publish --publish-branch={branch} --tag={tag}`. This satisfies pnpm’s branch check without fetching a moving branch tip
+4. A 15-second delay is added before publishing `dialtone-vue` due to npm rate limiting
+5. `verify-release` — Confirms within one shared, bounded wait that both registries hold the qualified bytes and, for versions of that channel, the channel tag (a prerelease version must not be `latest`, and a prerelease of another channel is rejected), then runs installed CLI/MCP lookup and example smoke checks. The normal availability wait also applies when an unrelated package fails to publish; that failure still keeps the workflow red. The workflow succeeds only when this passes; nothing is unpublished or rolled back.
 
 **RELEASE_TAG:** `latest` on `production`, branch name on `alpha`/`beta`/`next`.
 

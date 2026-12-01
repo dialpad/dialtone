@@ -41,6 +41,11 @@
       "description": "Applies AI gradient fill via inline SVG gradient."
     },
     {
+      "class": "d-progress-circle--indeterminate",
+      "applies": ".d-progress-circle",
+      "description": "Spins a quarter arc around the track instead of showing a value."
+    },
+    {
       "class": "d-progress-circle__bar",
       "applies": "<svg>",
       "description": "SVG container for the progress shapes."

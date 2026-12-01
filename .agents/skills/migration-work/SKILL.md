@@ -1,0 +1,162 @@
+---
+name: migration-work
+description: Change something public (a prop, value, default, class, token, event or slot) without breaking consumers, judge how a codemod must behave, and write, test, register and run a migration script. Use when a public change might break existing usage, when deprecating something, or when writing, reviewing or running a migration script.
+---
+
+# Dialtone Migration Work
+
+## Goal
+
+When something public changes, existing consumers keep working. If that is not possible, the break is labeled, documented and, where a script can do it safely, automated.
+
+## Trigger
+
+- A prop, allowed value, default, class, token, event or slot changes name, meaning or rendering.
+- A deprecation, a removal or a `BREAKING CHANGE:` footer is on the table.
+- A codemod or migration script is written, reviewed or run.
+
+## Required Context
+
+- `.agents/resources/validation.md`
+- `.agents/resources/rules/logical-naming.md`: how deprecated slots, props and events are kept working.
+- `.agents/resources/rules/vue-components.md`
+
+## Constraints
+
+### 1. Is it breaking?
+
+It is breaking if consumers who changed nothing see a difference:
+
+- an allowed value is removed;
+- a prop, value, slot, class, token or event is renamed or removed;
+- a default changes.
+
+`.agents/skills/component-work/SKILL.md` says the same for removed values and changed defaults; this skill covers what to do next.
+
+An intentional visual refresh (color, spacing, motion) with a compatible API is not breaking, even though consumers see a difference. Ship it as `feat` or `fix` and describe the visual change in the PR description. Name it in the PR title too: after the squash, the title is the commit subject, and the generated release notes show only that line.
+
+### 2. Keep old usage working (the default choice)
+
+- The old value still renders the same and still passes the validator. Validators live in `packages/dialtone-vue/common/validators/` (for example `ordinalSizeValidator`, which accepts deprecated aliases when the component's size map includes them) and in component constants, which mark the old entries `(deprecated)`.
+- Deprecated slots, props and events follow `.agents/resources/rules/logical-naming.md`; do not invent a second pattern.
+- Mark the old API: `@deprecated Use <replacement>` in the prop or slot JSDoc, as `Button.vue` and `Avatar.vue` do.
+- When an old prop becomes an alias of a new one, say which wins when both are set, keep the old effective default and validator, and test old-only, new-only, both, neither and an explicit `0` or `false`. When a slot or event moves, keep its scoped bindings and fire both event names during the compatibility window, as SplitButton does.
+- Renamed classes and tokens keep both names, the old one marked deprecated where tools can see it. A renamed token keeps the old token with `"$deprecated": "Use <new> instead."`, as the `success` tokens in `packages/dialtone-tokens/tokens/theme/dp/default.json` do; the docs build reads that key and the MCP and CLI show it. A class needs more than a Less comment: the `// @deprecated Use .d-input--critical` comment above `.d-input--error` in `packages/dialtone-css/lib/build/less/components/input.less` is for people only. For a class the utility catalog indexes, add the deprecation and replacement to `metadataRules` in `packages/dialtone-css/postcss/dialtone-docs.cjs` (or `migration-metadata.cjs` for legacy pixel names) and check an exact MCP or CLI JSON lookup. For a component class, put the replacement in the component docs or migration guide, and add an `eslint-plugin-dialtone` rule where consumers should be warned.
+- Warn at most once per message, in development only, naming the exact replacement. No shared deprecation helper exists, and most deprecated props carry only the JSDoc tag. When a runtime warning is wanted, copy the nearest patterns: the `process.env.NODE_ENV === 'production'` guard in `packages/dialtone-vue/components/Slider/Composables/UseSliderValue.js` (`warnGetValueTextOnce`), and a `watch` with `immediate: true` in `packages/dialtone-vue/components/Button/Button.vue` (`validatePropCombination`). Keep the once-check at module scope, a `Set` of messages already shown: the flag in `warnGetValueTextOnce` lives inside the composable, so it would warn once per instance. Do not warn from a computed value or render path: it runs again whenever its inputs change, and in every instance (`DtText` warns from a computed value).
+- Cases review has raised:
+  - Removing a motion mode was flagged as breaking.
+  - An old spinner was kept as an option instead of being replaced.
+  - A deprecated Badge value still rendered but failed the prop validator, so apps got a validator warning on top of the deprecation warning. Keep the old value in the validator until it is removed.
+  - A rename wave missed old names. Before calling a rename done, grep the whole repo for every old name, including docs, stories, tests and Combinator variants.
+  - Before removing or renaming a value, grep for Dialtone code that passes it to another component (other components' constants, codemods, ESLint autofixes), not only docs, stories, tests and Combinator variants. `CHIP_SIZES` in `ComboboxMultiSelectConstants.js` maps combobox sizes to chip sizes, for example.
+- A deprecation that consumers should act on also gets a guide page (Constraints 3), registered with **Breaking?** set to `Deprecation`.
+- For a compatible public deprecation meant to ship in a minor, use `feat(<scope>)` and check the affected package's release rules. Don't use `refactor` or `chore` for it.
+
+### 3. If it must break
+
+- Use `feat` or `fix` for a breaking change, with a `BREAKING CHANGE:` footer, and check the affected package's release rules. The footer does not override a custom release rule: `refactor` releases a patch in most packages, and icons, emojis and the language server also patch `build`, `chore`, `ci`, `docs`, `style` and `test`. The CLI and MCP server follow `lookup-release.config.cjs`, where a producer-only break is a patch by design. `feat!:` does not work either: the header pattern in `parser-preset.cjs` has no place for `!`.
+- The footer must survive the merge, and only the person merging can keep it. The repo allows squash merges only; the squash keeps the PR title and starts with an empty body, and the PR-title lint reads only the title, so nothing catches a lost footer. The v10 major release first shipped as minor bumps this way (see the body of the v10 retry commit on staging).
+- So: put the exact footer at the top of the PR description under "Paste into the squash commit body", and tell the user in chat. After the merge, run `git log -1 --format=%B <squash sha>`; if the footer is missing, tell the user before the next release run.
+- Add a migration guide page under `apps/dialtone-documentation/docs/guides/migration/<slug>/index.md` that lists every visible change. Use the shape of `chip-interactive` and `theme-to-mode`: frontmatter (`title`, `description`, `keywords`), a `## TLDR` that opens with a `> [!CRITICAL]` or `> [!WARNING]` callout, a before/after table under `## What Changed`, then `## Migration` with the command and before/after snippets.
+- Register the page: one row in the matching section (CSS and Design Tokens, Components or Framework) of the checklist in `apps/dialtone-documentation/docs/guides/migration/index.md`, with the `#` column renumbered, and an entry in `apps/dialtone-documentation/docs/_data/site-nav.json`. A guide that ships a script also lists its command in `index.md` (Constraints 5).
+- Before you publish the guide, check its command against the package's `bin` map and `--help` (for example `npx dialtone-migrate --help`), and use the master tool's `--only <id>` form when the stage is registered there. Mention a dry run or other flags only if the runner supports them.
+
+### 4. Codemod behavior
+
+This section is the home for the rules; the pr-prep codemods lens points here.
+
+- Keep rendered behavior, except where the migration guide documents an intentional change.
+- Change only what the target component owns.
+- Keep explicit values. The Badge codemod overwrote values the author had set on purpose.
+- Insert a value only when sure. Otherwise leave the input as it is and report it.
+- If ownership, a binding, a spread or competing authored values make a rewrite uncertain, keep that input unchanged through every pass and report its location, the reason and the manual step.
+- Skip spreads and other bindings it cannot read.
+- Match markup, not text: the Badge codemod renamed words inside quoted attribute values.
+- A second run changes nothing in the files: they are byte-identical, there are no new edits, and the same unresolved cases are reported. Counts of converted and protected items can change, and a diagnostic's column can shift when an earlier edit on the same line shortened it.
+- One test fixture per case, including each case it must leave alone.
+
+### 5. Writing a migration script
+
+Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/build/js/`.
+
+**Choose the kind.**
+
+- Config migration, for token and class renames a regex can do safely: one file in `packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/` default-exporting an object with `description`, `patterns`, `expressions` (`{ from, to }`), and optional `globbyConfig.ignore` and `singlePass`.
+- Standalone script, for template changes that must read tags and attributes: a folder `packages/dialtone-css/lib/build/js/dialtone_migrate_<name>/`.
+
+**Config rules.**
+
+- Anchor every regex, with a comment on each boundary (`configs/success-to-positive.mjs`).
+- The master tool replaces across the whole file and repeats until nothing changes. Each `from` must not match its own replacement, or the rename applies twice or never stops; otherwise set `singlePass: true` (`color-stops`).
+- `runConfigMigration` reads `description` (it fails without one), `singlePass`, `from`, `to` and the `{ext,...}` part of `patterns`. It never applies `globbyConfig.ignore` or the folder part of `patterns`; it walks files itself, skipping its fixed `DEFAULT_IGNORE` folders, nested repositories and anything `git check-ignore` reports. Config-declared exclusions work only through `dialtone-migration-helper`. An expression with a `transform` (helper only) throws in the master tool, so a config that uses one cannot be registered as `type: 'config'`.
+- It skips whole files with three or fewer line-break characters (`\n` or `\r`, so a CRLF counts twice) as minified, so such files are never migrated.
+
+**Register it** in the `MIGRATIONS` array in `packages/dialtone-css/lib/build/js/dialtone_migrate/index.mjs`. Array order is the `--all` run order: a `required` entry goes where its order is right relative to the others, an `opt-in` entry in the opt-in group. Fields:
+
+- `id` (what `--only` takes), `name`, `description`. `--help` prints id and `name`; `description` shows in the interactive list and `--health-check`.
+- `category`: `'required'` (breaking; `--all` runs these) or `'opt-in'` (needs `--include-opt-in`, `--only` or a pick in the interactive list).
+- `type`: `'config'` (with `configName`), `'standalone'` (with `scriptDir`) or `'manual'` (only prints that manual work is needed).
+- `detectPatterns` (what the health check counts as pending; `text-variant` has `[]` and the check calls its `transformContent`) and `fileExtensions`.
+- Optional: `ambiguousDetectPatterns` and `skipIfPatterns` (`stack-gap-to-spacing`), `supportsPackageArg` (only if it injects imports and accepts `--package`). `extraArgs` is typed but unused.
+
+**Write the transform** (standalone).
+
+- Export `transformContent(content, options)`. `text-variant` takes `{ vue }` and returns `{ transformed, count, protectedCount, diagnostics }`; a diagnostic is `{ line, column, reason, action }`, printed as `<file>:<line>:<column>: <reason>. <action>`. Older scripts return `warnings` strings.
+- Skip comments, `<script>` and `<style>`. Nothing is shared: `maskInertContent` is copied, and differs, in the chip-interactive (shortest), link-rendering and typography scripts. `text-variant` uses its `openingTags` tokenizer, which also skips `{{ }}`, `v-pre` and raw-text elements.
+- Guard `main()` with the `realpathSync(process.argv[1])` check newer scripts use, so tests and the master tool can import `transformContent`.
+- The master tool runs the script as a child process with `--cwd`, `--dry-run`, `--yes` and `--no-import` when set, and `--package` with `supportsPackageArg`. Exit non-zero on failure.
+- Behavior rules: Constraints 4.
+
+**Test it** with `node:test` and run it with `node --test <folder>/test.mjs`; cases and the second-run check follow Constraints 4.
+
+- Standalone: `test.mjs` beside `index.mjs`; `text-variant/test.mjs` is the model, including the rerun check (`rerun.transformed`, `rerun.count`).
+- Config: `dialtone_migration_helper/tests/<config-name>.test.mjs` using `applyConfig` from `tests/helpers.mjs`. Add a test that applies the config to its own output and gets no change. `applyConfig` mirrors the helper (one pass, replacing inside the matched text), not the master tool, so a regex with lookarounds also needs an applied run through `dialtone-migrate` on a scratch copy, diffed against the `applyConfig` output (`--dry-run` only lists files and replaces nothing).
+- Registering changes the counts pinned in `dialtone_migrate/test.mjs`: a `required` entry changes the required count and the total, an `opt-in` entry only the total.
+
+**Wire it up.**
+
+- Guide page and registrations: Constraints 3. Most migrations consumers run have a guide page or a section of one (`base-to-semantic` in `color-stops`, `text-variant` in `typography`), breaking or not; give yours one.
+- `migration/index.md`, "Individual scripts": add `npx dialtone-migrate --only <id> --cwd ./src` before the ESLint step. The list is numbered in comments (`# 17. ESLint auto-fix pass`): renumber, and use the step's real name.
+- Lint guidance: `scripts/generate-migration-guidance.mjs` reads only the files in its `sources`; CI checks it with `--check` (`unit_tests.yml`). If you change a map in one of those configs, rerun the generator and commit the `migration-guidance.json` files it writes (in `dialtone-css` and the ESLint and Stylelint plugins).
+- Before release, `--dry-run` it on a real consumer (`npx dialtone-migrate --only <id> --dry-run --cwd <consumer>/src`) and put the result in the PR.
+
+### 6. Running migrations
+
+- A consumer runs `npx dialtone-migrate`; confirm the target folder with them first (usually `./src`). `--help` lists the ids and flags of the installed version (printed from `MIGRATIONS`, so keep no copy of the id list in skills or rules). Use `--dry-run` and `--only <ids>`; `--health-check` reports without changing files.
+- A combined `--only a,b --dry-run` previews each stage against the files on disk and does not simulate earlier stages; this matters when chaining `typography` and `text-variant`.
+- In the monorepo, run `node packages/dialtone-css/lib/build/js/dialtone_migrate/index.mjs --only <id> --cwd <dir>`.
+- On a consumer's long-running branch, `dialtone-merge-migrate --config <config-name> --merge-from staging` migrates files changed only on staging since the merge base and flags files both sides touched. For staging→next in this repo, follow the merge-next skill.
+- Afterwards run the consumer's ESLint and Stylelint. Some renames have rules in `packages/eslint-plugin-dialtone/lib/rules/` or `packages/stylelint-plugin-dialtone/lib/rules/`, not all; add one for a common old name.
+
+## Workflow
+
+1. Decide whether the change is breaking (Constraints 1).
+2. Prefer keeping old usage working (Constraints 2). Choose a break only when that is not possible, and say why.
+3. For a break, write the footer, the guide page and its two registrations (Constraints 3).
+4. If a script is part of the change, follow Constraints 5 and 6 and check it against Constraints 4 and the codemods lens.
+5. Grep for every old name once more before calling the work done.
+
+## Done When
+
+- If kept compatible: old usage renders the same, with a test where the component has tests.
+- The deprecation warning, if any, fires once and names the replacement.
+- A deprecated utility class or token shows as deprecated, with its replacement, in an MCP or CLI lookup. A deprecated component class has its replacement in the component docs or migration guide, and a lint rule where consumers should be warned.
+- If breaking, a deprecation consumers should act on, or a migration consumers run: the guide page lists every visible change and is registered.
+- If the change is breaking, the PR description carries the footer for the merger, and the squash commit was checked for it after the merge.
+- A codemod's fixtures pass and a second run leaves the files unchanged. A new script is also registered, listed in the migration `index.md` and dry-run on a real consumer.
+
+## Verification
+
+- Focused component tests, and the commands from `.agents/resources/validation.md`.
+- Migration scripts: the tests in the `validation.md` row for `packages/dialtone-css/**`. No workflow under `.github/workflows/` runs these files, so run them locally and report the result in the PR.
+- `pnpm nx run dialtone-documentation:lint` and `pnpm nx run dialtone-documentation:test` for the guide page and `site-nav.json`, per `validation.md`.
+
+## References
+
+- `.agents/resources/validation.md`
+- `.agents/resources/rules/logical-naming.md`
+- `.agents/resources/rules/vue-components.md`
+- `.agents/skills/pr-prep/references/specialists/codemods.md`: the reviewer lens for a codemod diff.
+- `.github/COMMIT_CONVENTION.md`
+- `packages/dialtone-docs/src/content/workflows/workflow-conventional-commits.md` (Breaking Changes)
+- `packages/dialtone-css/lib/build/js/dialtone_migrate/index.mjs`: the `MIGRATIONS` registry and the CLI.

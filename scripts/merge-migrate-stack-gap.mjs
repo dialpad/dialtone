@@ -17,8 +17,7 @@
  *   --help                  Show this help
  *
  * NOTE: This script is temporary for the staging→next migration period.
- * Delete it (and revert the dt-migrate skill additions) once the migration
- * is complete.
+ * Delete it once the migration is complete.
  */
 
 import path from 'path';

@@ -22,7 +22,29 @@ A launcher's cwd or prefix does not select installed data. Check a detail respon
 
 Keep existing trust, approvals and tool allowlists. Connection, raw server inventory, client-filtered exposure and actual tool calls are separate checks. Other clients, including the Claude Desktop development recipe below, need their own verification; no all-client compatibility claim is made here.
 
-For ongoing assistant use, merge the [shared lookup instruction](https://dialtone.dialpad.com/guides/getting-started/#ai-assisted-development) into a project file your client loads. It covers Claude Code/Codex loading routes and unavailable-tool behavior. The connected server supplies the MCP routing instructions during initialization; do not maintain a second routing sequence in project rules. Confirm actual lookup calls and selected source/version in the consuming session.
+In headless or scripted runs, allow the server's tools up front, or the first lookup is refused and the agent carries on without Dialtone; the run still exits 0. In Claude Code, for a server named `dialtone`, pass `--allowedTools mcp__dialtone`, and in CI check that `--output-format json` reports no `permission_denials`. In Codex, if `codex exec` cancels the call for approval, set `default_tools_approval_mode = "approve"` in the server's `[mcp_servers.<name>]` entry.
+
+For ongoing assistant use, add the `use-dialtone` skill to the project (see [Skills](#skills)). The connected server supplies the MCP routing instructions during initialization. The skill names the tools and refines a few steps; keep the routing instructions with the server rather than copying them into project rules. Confirm actual lookup calls and selected source/version in the consuming session.
+
+## Skills
+
+The package ships the `use-dialtone` skill in `skills/use-dialtone/`. It tells an assistant to look Dialtone up before writing UI code, to prefer existing components, utilities and tokens, and to say when a lookup failed. Claude Code reads project skills from `.claude/skills/` and Codex from `.agents/skills/`.
+
+Run this from the directory where you start your assistant:
+
+```bash
+npx -y @dialpad/dialtone-mcp-server install-skill
+```
+
+`npx` runs the package installed in that folder or a parent, then a global install, and only then downloads the latest release. Versions from before this command start the server instead: you'll see `Dialtone MCP Server running on stdio` and no `Wrote` lines, and where stdin is closed (CI, an agent's shell) it exits 0 having copied nothing. Update that install, or run `npx -y @dialpad/dialtone-mcp-server@latest install-skill`. In a monorepo whose root has no install of its own (pnpm's default), `npx` from the root downloads the latest release; to use one app's version and still write at the root, run `npm exec --prefix apps/web -- dialtone-mcp-server install-skill` from the root.
+
+The command copies the skill into `.claude/skills/use-dialtone` and `.agents/skills/use-dialtone` and adds a line naming the package version to each copied `SKILL.md`, so a stale copy shows. Commit the copies; they do not update with the package, so run the command again after updating and review the diff. It replaces a copy only if it made that copy and nobody has edited it since, or if the copy matches the shipped files. Any other copy, including one you have edited, is left alone with a message that says what it found; `--force` replaces it. If `.claude`, its `skills` folder or the copy itself is a link, that target is skipped too. With `--force`, a linked `.claude` or `skills` folder is written through, and a linked copy is replaced with a local copy; what it pointed to is left unchanged. Keep app-specific notes outside the `use-dialtone` folders. Start a new assistant session to load the skill.
+
+Also add this line to the file your assistant always loads (`CLAUDE.md` or `AGENTS.md`). Skills load when the assistant judges them relevant, and small edits are where they get skipped:
+
+```text
+This app uses Dialtone. Before any UI, layout or style change, use the use-dialtone skill. If it isn't available, look up the installed Dialtone API and reuse a component, primitive or utility before writing CSS with var(--dt-*) tokens.
+```
 
 ## Updating
 
@@ -45,10 +67,10 @@ Restart the server or reconnect/restart the client after package, configuration 
 Find CSS utility classes for styling HTML elements.
 
 **Example queries:**
-- `padding 8px` → d-p-100, d-pt-100, d-pr-100, d-pb-100, d-pl-100, d-px-100, d-py-100
+- `padding 8px` → d-p-100, d-pbs-100, d-pie-100, d-pbe-100, d-pis-100, d-px-100, d-py-100
 - `display flex` → d-d-flex, d-d-inline-flex
 - `width 100%` → d-w100p
-- `margin top auto` → d-mt-auto
+- `margin block start auto` → d-mbs-auto
 - `text align center` → d-ta-center
 
 ### 2. Design Tokens

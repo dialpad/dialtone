@@ -1,3 +1,50 @@
+# [9.9.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.8.0...dialtone-css/v9.9.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Cli,mcp:** DLT-3873 keep deprecated utilities and wrong import routes out of lookup answers ([#1707](https://github.com/dialpad/dialtone/issues/1707)) ([66bd2b9](https://github.com/dialpad/dialtone/commit/66bd2b952c7656fe2b20f729271cd798eb367cf7))
+
+
+### Features
+
+* **Progress Bar, Progress Circle:** DLT-3889 DLT-3890 DLT-3891 add DtProgressBar and bring DtProgressCircle to parity ([#1720](https://github.com/dialpad/dialtone/issues/1720)) ([f7f57df](https://github.com/dialpad/dialtone/commit/f7f57df0ea11e1e49602e9779c3413a0fdab21cf))
+* **Tabs:** DLT-3878 forward vertical icon slots ([#1716](https://github.com/dialpad/dialtone/issues/1716)) ([af6fe0e](https://github.com/dialpad/dialtone/commit/af6fe0ee143538ebbf4daaea811047140de75b0b))
+
+# [9.8.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.7.0...dialtone-css/v9.8.0) (2026-11-24)
+
+
+### Bug Fixes
+
+* **Dropdown, Popover:** DLT-3860 keep the screen-reader close button out of menu keyboard navigation ([#1694](https://github.com/dialpad/dialtone/issues/1694)) ([4bf7e36](https://github.com/dialpad/dialtone/commit/4bf7e36f19e7183ca6fbf4009c3d4ff0eb0f5a48))
+
+
+### Features
+
+* **Text:** DLT-3825 add slide option for truncated text ([#1660](https://github.com/dialpad/dialtone/issues/1660)) ([ca27995](https://github.com/dialpad/dialtone/commit/ca27995b8143588064be4b9b629305c181f02b4b))
+
+# [9.7.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.6.1...dialtone-css/v9.7.0) (2026-11-23)
+
+
+### Features
+
+* **Filter Pill, List Item, Dropdown:** DLT-3842 add disabled, described and grouped options ([#1637](https://github.com/dialpad/dialtone/issues/1637)) ([46e948a](https://github.com/dialpad/dialtone/commit/46e948a707c808b258067e6cce521d5b6026a621))
+
+## [9.6.1](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.6.0...dialtone-css/v9.6.1) (2026-11-17)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3838 emit DtText variant from the typography migration ([#1586](https://github.com/dialpad/dialtone/issues/1586)) ([9b2946b](https://github.com/dialpad/dialtone/commit/9b2946bd0af02dae0af84956951665da3d747f67))
+
+# [9.6.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.5.0...dialtone-css/v9.6.0) (2026-11-17)
+
+
+### Features
+
+* **Stack:** DLT-3826 add alignSelf prop ([#1581](https://github.com/dialpad/dialtone/issues/1581)) ([0fce80f](https://github.com/dialpad/dialtone/commit/0fce80f912d496f1f4ec5f81be81be6acef3acfa))
+* **Toggle:** NO-JIRA default gap ([#1583](https://github.com/dialpad/dialtone/issues/1583)) ([657a951](https://github.com/dialpad/dialtone/commit/657a951291a3b996072ad5083601b239097a8749))
+
 # [9.5.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.4.0...dialtone-css/v9.5.0) (2026-11-13)
 
 

@@ -39,6 +39,7 @@ module.exports = [
   'notice.vue',
   'pagination.vue',
   'popover.vue',
+  'progress_bar.vue',
   'progress_circle.vue',
   'presence.vue',
   'prose.vue',

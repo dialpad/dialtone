@@ -15,6 +15,7 @@ import {
   formatResults,
   formatTokenResults,
   formatComponentResults,
+  bundledImportRouteNote,
   formatIconResults,
   formatDocumentationResults,
   getComponentDetail,
@@ -39,9 +40,9 @@ import type {
   SearchPage,
 } from '@dialpad/dialtone-query-core';
 
-/** Routing only; policy remains in the existing client-rules resource. */
+/** Routing, plus one policy sentence for clients that load no skill; the full policy stays in the client-rules resource. */
 export const ROUTING_INSTRUCTIONS =
-  "Search with search_components, search_icons, search_tokens, search_utility_classes or search_documentation for summaries. APIs/themes are samples. Use get_component for selected APIs, get_documentation for exact prose or source-example IDs, and search_tokens projection themes. Follow continuations. Data uses configured installations or bundled data; documentation/examples use bundled data; installed compatibility is not checked. Search documentation for longer example requests; sections give example IDs. Inspect versions, hashes and missing metadata. Import hints verify exports only. Documentation links are latest references. Verify installed behavior. Client-rules remains separate.";
+  "Search with search_components, search_icons, search_tokens, search_utility_classes or search_documentation for summaries. APIs/themes are samples. Use get_component for selected APIs, get_documentation for exact prose or source-example IDs, and search_tokens projection themes. Follow continuations. Data uses configured installations or bundled data; documentation/examples use bundled data; installed compatibility is not checked. Search documentation for longer example requests; sections give example IDs. Inspect versions, hashes and missing metadata. Import hints verify exports only. Documentation links are latest references. Verify installed behavior. Client-rules remains separate. In Dialtone apps, look Dialtone up before UI changes; prefer components, primitives, utilities, then tokens, never raw values.";
 /** Runtime fallback for an omitted or zero search limit; matches the schema default. */
 const DEFAULT_LIMIT = 15;
 const MISSING_COMPONENT_NOTES: Record<MissingComponentReason, string> = {
@@ -435,6 +436,8 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
         'Absent metadata fields are unknown; an empty generated array reports no documented records.',
         'Import verification describes exports only; installed runtime, peer dependencies and compatibility are not checked.',
       ];
+      const routeNote = bundledImportRouteNote(component?.identity);
+      if (routeNote) notes.push(routeNote);
       if (selected.reason) notes.push(MISSING_COMPONENT_NOTES[selected.reason]);
       notes.push(...data.warnings);
       if (!component)

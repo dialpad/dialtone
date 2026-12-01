@@ -1,0 +1,209 @@
+//
+//  DIALTONE
+//  COMPONENTS: PROGRESS BAR
+//
+//  https://dialtone.dialpad.com/components/progress-bar
+//
+//  TABLE OF CONTENTS
+//  • BASE
+//  • INDETERMINATE
+//  • KEYFRAMES
+//  • REDUCED MOTION
+//  • FORCED COLORS
+//
+//  Every selector stays at one class. Modifiers and media queries set
+//  --progress-bar-* custom properties that the track and fill read, rather
+//  than targeting descendants.
+//
+//  ============================================================================
+//  $   BASE
+//  ----------------------------------------------------------------------------
+@layer dialtone.components {
+.d-progress-bar {
+  --progress-bar-color: var(--dt-color-border-bold);
+  // Thickness, set by the size classes. Read by the track height and by the
+  // --has-value fill limits.
+  --progress-bar-size: calc(var(--dt-layout-25) / 4);
+  // The fill always spans the track; clip-path cuts it down to the value or the
+  // indeterminate segment. Insets from the inline-start and inline-end edges.
+  // Unclamped without --has-value, and nothing shows without a value.
+  --progress-bar-fill-start: 0%;
+  --progress-bar-fill-end: calc(100% - var(--progress-bar-value, 0%));
+  // clip-path insets are physical, so RTL swaps them and runs mirrored keyframes
+  --progress-bar-clip-left: var(--progress-bar-fill-start);
+  --progress-bar-clip-right: var(--progress-bar-fill-end);
+  --progress-bar-travel-keyframes: d-progress-bar-travel;
+  // Read by the track; the fill inherits it
+  --progress-bar-radius: var(--dt-size-radius-pill);
+  // One pass from end to end; a round trip takes twice this. No duration token
+  // at this scale (--td* stops at 300ms), same as --loader-duration.
+  --progress-bar-duration: 1000ms;
+  // Indeterminate segment width at each end and at the middle of a pass (set by
+  // --indeterminate). The travel keyframes read how far the segment travels and
+  // how far each edge reaches past its end width at the middle of a pass.
+  --progress-bar-segment-run: calc(100% - var(--progress-bar-segment-end));
+  --progress-bar-segment-swell: calc((var(--progress-bar-segment-middle) - var(--progress-bar-segment-end)) / 2);
+  // DtLoader's pulse cadence
+  --progress-bar-pulse-duration: 2500ms;
+
+  display: block;
+  inline-size: 100%;
+
+  &:where(:dir(rtl)) {
+    --progress-bar-clip-left: var(--progress-bar-fill-end);
+    --progress-bar-clip-right: var(--progress-bar-fill-start);
+    --progress-bar-travel-keyframes: d-progress-bar-travel-rtl;
+  }
+
+  //  $$  SIZES
+  //  Thickness, not diameter: these don't follow DtProgressCircle's icon scale.
+  &--size-100 { --progress-bar-size: var(--dt-layout-2px); }
+  &--size-200 { --progress-bar-size: calc(var(--dt-layout-25) / 4); }
+  &--size-300 { --progress-bar-size: var(--dt-layout-8px); }
+  &--size-400 { --progress-bar-size: calc(var(--dt-layout-25) * 0.75); }
+
+  // A value above 0 fills at least as wide as the bar is thick, so a tiny value
+  // shows as a round dot rather than a sliver. Below 100 the fill also stops a
+  // thickness short of the end, so a dot of track shows until it's complete.
+  // Vue sets --progress-bar-value and these classes only while determinate.
+  &--has-value { --progress-bar-fill-end: calc(100% - clamp(var(--progress-bar-size), var(--progress-bar-value), calc(100% - var(--progress-bar-size)))); }
+
+  // Declared after --has-value so it wins at 100
+  &--complete { --progress-bar-fill-end: 0%; }
+
+  &--not-rounded { --progress-bar-radius: 0; }
+
+  //  $$  KINDS
+  &--brand { --progress-bar-color: var(--dt-color-border-brand); }
+  &--critical { --progress-bar-color: var(--dt-color-border-critical); }
+  &--positive { --progress-bar-color: var(--dt-color-border-positive); }
+  &--warning { --progress-bar-color: var(--dt-color-border-warning-strong); }
+  &--info { --progress-bar-color: var(--dt-color-border-info); }
+
+  // The gradient is pinned to the full track, so its gold end only shows near
+  // 100%.
+  &--ai {
+    --progress-bar-fill: var(--dt-color-border-ai);
+    --progress-bar-fill-size: 100cqi 100%;
+  }
+
+  // In RTL the fill grows from the inline-start (aka right) edge. Mirroring the
+  // fill keeps the gradient's start at that edge too. The mirror already flips
+  // the clip, so it keeps the LTR insets and keyframes.
+  &--ai:where(:dir(rtl)) {
+    --progress-bar-fill-scale: -1 1;
+    --progress-bar-clip-left: var(--progress-bar-fill-start);
+    --progress-bar-clip-right: var(--progress-bar-fill-end);
+    --progress-bar-travel-keyframes: d-progress-bar-travel;
+  }
+}
+
+.d-progress-bar__track {
+  overflow: hidden;
+  block-size: var(--progress-bar-size);
+  // Every kind shares the default track; only the fill takes the kind color
+  background: var(--dt-color-border-subtle);
+  border-radius: var(--progress-bar-radius);
+  // Lets the ai fill size its gradient to the whole track (100cqi)
+  container-type: inline-size;
+}
+
+.d-progress-bar__fill {
+  background: var(--progress-bar-fill, var(--progress-bar-color));
+  background-size: var(--progress-bar-fill-size, auto);
+  border-radius: inherit;
+  // Value changes ease the clip. The fill's width never changes, so leaving
+  // indeterminate can't flash a full-width fill on the way to the value.
+  transition: var(--progress-bar-fill-transition, clip-path var(--td200) linear);
+  animation: var(--progress-bar-fill-animation, none);
+  // The travel keyframes override it while indeterminate
+  clip-path: inset(0 var(--progress-bar-clip-right) 0 var(--progress-bar-clip-left) round var(--progress-bar-radius));
+  block-size: 100%;
+  inline-size: 100%;
+  scale: var(--progress-bar-fill-scale, none);
+}
+
+//  ============================================================================
+//  $   INDETERMINATE
+//  A segment runs between the inline-start edge (aka left) and the inline-end
+//  edge (aka right) and back for as long as the bar is shown. It's 19% of the
+//  track at each end and grows to 67% through the middle of each pass. The
+//  fill spans the track and clip-path cuts out the segment, so it only
+//  repaints, keeps its round ends and the ai gradient still spans the track.
+//  Neither width goes below the bar's thickness, so the segment stays a pill.
+//  With animations off it rests centred at its middle width.
+//  ----------------------------------------------------------------------------
+.d-progress-bar--indeterminate {
+  --progress-bar-segment-end: max(19%, var(--progress-bar-size));
+  --progress-bar-segment-middle: max(67%, var(--progress-bar-size));
+  --progress-bar-fill-start: calc((100% - var(--progress-bar-segment-middle)) / 2);
+  --progress-bar-fill-end: calc((100% - var(--progress-bar-segment-middle)) / 2);
+  --progress-bar-fill-transition: none;
+  // d-loader-pulse ships in the same bundle (loader.less)
+  --progress-bar-indeterminate-pulse: d-loader-pulse var(--progress-bar-pulse-duration) var(--ttf-in-out) infinite;
+  // The easing is built into the keyframes, so they run linear
+  --progress-bar-fill-animation: var(--progress-bar-travel-keyframes) var(--progress-bar-duration) linear infinite alternate;
+}
+
+//  ============================================================================
+//  $   KEYFRAMES
+//  One pass from the inline-start edge to the inline-end edge. The animation
+//  alternates, so it runs back the same way. Less writes a stop at each 1/24 of
+//  the pass from @progress-bar-travel, the segment's position along the pass
+//  (0 to 1) under --ttf-in-out at that time. Each stop clips the fill to:
+//    start edge = run × position − swell × sin(π × position)
+//    end edge   = run × (1 − position) − swell × sin(π × position)
+//  so the segment is at its end width at either end and its middle width
+//  halfway. Precomputed, so it needs no registered property or CSS sin(), which
+//  a stylesheet inside a shadow root can't rely on. Retime the samples if the
+//  easing changes.
+//  ----------------------------------------------------------------------------
+@progress-bar-travel: 0, 0.0043, 0.0118, 0.023, 0.0387, 0.0596, 0.0872, 0.1231, 0.1697, 0.23, 0.3077, 0.4049, 0.5169, 0.628, 0.7232, 0.7981, 0.8553, 0.8986, 0.9313, 0.9556, 0.9735, 0.986, 0.9941, 0.9986, 1;
+
+.d-progress-bar-travel-stops(@rtl; @i: 1) when (@i <= length(@progress-bar-travel)) {
+  @position: extract(@progress-bar-travel, @i);
+  @swell: round(sin(@position * pi()), 4);
+  @left: if((@rtl = true), round(1 - @position, 4), @position);
+  @right: if((@rtl = true), @position, round(1 - @position, 4));
+  @at: percentage(((@i - 1) / (length(@progress-bar-travel) - 1)));
+
+  @{at} { clip-path: ~"inset(0 calc(var(--progress-bar-segment-run) * @{right} - var(--progress-bar-segment-swell) * @{swell}) 0 calc(var(--progress-bar-segment-run) * @{left} - var(--progress-bar-segment-swell) * @{swell}) round var(--progress-bar-radius))"; }
+
+  .d-progress-bar-travel-stops(@rtl; (@i + 1));
+}
+
+@keyframes d-progress-bar-travel { .d-progress-bar-travel-stops(false); }
+
+@keyframes d-progress-bar-travel-rtl { .d-progress-bar-travel-stops(true); }
+
+//  ============================================================================
+//  $   REDUCED MOTION
+//  The segment pulses in place instead of travelling. Without the travel
+//  keyframes it rests centred at the middle width, set here to 40% as before.
+//  Centred, it never sits at the inline-start edge where it would read as a
+//  value.
+//  ----------------------------------------------------------------------------
+@media (prefers-reduced-motion: reduce) {
+  .d-progress-bar { --progress-bar-fill-transition: none; }
+
+  .d-progress-bar--indeterminate {
+    --progress-bar-segment-middle: max(40%, var(--progress-bar-size));
+    --progress-bar-fill-animation: var(--progress-bar-indeterminate-pulse);
+  }
+}
+
+//  ============================================================================
+//  $   FORCED COLORS
+//  Backgrounds are dropped in forced colors, so the track gets an edge and the
+//  fill a system color, like DtSlider. An outline rather than a border, since a
+//  border would eat into the fill and hide it entirely on a 2px bar.
+//  ----------------------------------------------------------------------------
+@media (forced-colors: active) {
+  .d-progress-bar__track { outline: var(--dt-size-border-100) solid GrayText; }
+
+  .d-progress-bar__fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+}

@@ -1,3 +1,72 @@
+# [1.13.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.12.0...dialtone-cli/v1.13.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Cli,mcp:** DLT-3873 keep deprecated utilities and wrong import routes out of lookup answers ([#1707](https://github.com/dialpad/dialtone/issues/1707)) ([66bd2b9](https://github.com/dialpad/dialtone/commit/66bd2b952c7656fe2b20f729271cd798eb367cf7))
+* **Popover, Modal:** DLT-3859 release scroll locks on every exit path ([#1718](https://github.com/dialpad/dialtone/issues/1718)) ([f8896c5](https://github.com/dialpad/dialtone/commit/f8896c51f8cee05abef2c4e05115f57f704e5e43))
+* **Popover:** DLT-3884 keep the lock when appended outside the dialog ([#1719](https://github.com/dialpad/dialtone/issues/1719)) ([1438e97](https://github.com/dialpad/dialtone/commit/1438e97c0a60501dd5dd60c8c5e9ed12ef8b1a67))
+* **Storybook:** DLT-3867 limit the browser baseline to the CSS target ([#1708](https://github.com/dialpad/dialtone/issues/1708)) ([69fbf7d](https://github.com/dialpad/dialtone/commit/69fbf7d4619d7b1300aa71880464a792e3b991db))
+* **Text:** DLT-3871 slide no longer throws without ResizeObserver ([#1705](https://github.com/dialpad/dialtone/issues/1705)) ([130da4e](https://github.com/dialpad/dialtone/commit/130da4e929b7cb84b11c1bd788d8aa222ac4dfbb))
+* **Tooltip:** DP-218976 fall back to document.body when anchor root has no body ([#1710](https://github.com/dialpad/dialtone/issues/1710)) ([77fc1ab](https://github.com/dialpad/dialtone/commit/77fc1aba8cda94130fba0e16d1b9a6f0ed084999))
+
+
+### Documentation
+
+* **Examples:** DLT-3881 migrate legacy component sizes ([#1715](https://github.com/dialpad/dialtone/issues/1715)) ([4d33b2a](https://github.com/dialpad/dialtone/commit/4d33b2a6c39a3242ab2b062b7abab9d09c6e7b27))
+* **Links:** DLT-3882 migrate Avatar table links ([#1717](https://github.com/dialpad/dialtone/issues/1717)) ([5430c09](https://github.com/dialpad/dialtone/commit/5430c09a38611cc65157ba3b99a5e9a125afe702))
+* **Progress Bar:** DLT-3894 add the DtProgressBar What's New post ([#1721](https://github.com/dialpad/dialtone/issues/1721)) ([55e1842](https://github.com/dialpad/dialtone/commit/55e184229611fd582275f91b3d8aaff6dffc489c))
+* **Scrollbar:** DLT-3879 use the radius utility token ([#1713](https://github.com/dialpad/dialtone/issues/1713)) ([1c2a937](https://github.com/dialpad/dialtone/commit/1c2a937511cdb93b1e16da07b53bde18f25aa44b))
+
+
+### Features
+
+* **Mcp Server:** DLT-3872 ship the use-dialtone skill for consumer projects ([#1706](https://github.com/dialpad/dialtone/issues/1706)) ([d45dc7e](https://github.com/dialpad/dialtone/commit/d45dc7e7bffe9dfaa9253ec634b582609246fd88))
+* **Mcp Server:** DLT-3909 add an install-skill command, a policy line in the server instructions and a headless note ([#1733](https://github.com/dialpad/dialtone/issues/1733)) ([620bd6b](https://github.com/dialpad/dialtone/commit/620bd6bffda1b79b081ade69b7c211994421eb38))
+* **Progress Bar, Progress Circle:** DLT-3889 DLT-3890 DLT-3891 add DtProgressBar and bring DtProgressCircle to parity ([#1720](https://github.com/dialpad/dialtone/issues/1720)) ([f7f57df](https://github.com/dialpad/dialtone/commit/f7f57df0ea11e1e49602e9779c3413a0fdab21cf))
+* **Tabs:** DLT-3878 forward vertical icon slots ([#1716](https://github.com/dialpad/dialtone/issues/1716)) ([af6fe0e](https://github.com/dialpad/dialtone/commit/af6fe0ee143538ebbf4daaea811047140de75b0b))
+
+# [1.12.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.11.0...dialtone-cli/v1.12.0) (2026-11-24)
+
+
+### Bug Fixes
+
+* **Dropdown, Popover:** DLT-3860 keep the screen-reader close button out of menu keyboard navigation ([#1694](https://github.com/dialpad/dialtone/issues/1694)) ([4bf7e36](https://github.com/dialpad/dialtone/commit/4bf7e36f19e7183ca6fbf4009c3d4ff0eb0f5a48))
+* **Phone:** DLT-3858 move formatPhoneNumber to the @dialpad/dialtone/vue3/phone subpath ([#1693](https://github.com/dialpad/dialtone/issues/1693)) ([81d4216](https://github.com/dialpad/dialtone/commit/81d42161af0ff23ee3182e09138f68c04c795849))
+
+
+### Features
+
+* **Text:** DLT-3825 add slide option for truncated text ([#1660](https://github.com/dialpad/dialtone/issues/1660)) ([ca27995](https://github.com/dialpad/dialtone/commit/ca27995b8143588064be4b9b629305c181f02b4b))
+
+# [1.11.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.10.1...dialtone-cli/v1.11.0) (2026-11-23)
+
+
+### Features
+
+* **Filter Pill, List Item, Dropdown:** DLT-3842 add disabled, described and grouped options ([#1637](https://github.com/dialpad/dialtone/issues/1637)) ([46e948a](https://github.com/dialpad/dialtone/commit/46e948a707c808b258067e6cce521d5b6026a621))
+
+## [1.10.1](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.10.0...dialtone-cli/v1.10.1) (2026-11-17)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3838 emit DtText variant from the typography migration ([#1586](https://github.com/dialpad/dialtone/issues/1586)) ([9b2946b](https://github.com/dialpad/dialtone/commit/9b2946bd0af02dae0af84956951665da3d747f67))
+
+# [1.10.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.9.0...dialtone-cli/v1.10.0) (2026-11-17)
+
+
+### Documentation
+
+* **Content:** NO-JIRA use a valid French number in the phone number example ([#1578](https://github.com/dialpad/dialtone/issues/1578)) ([816050a](https://github.com/dialpad/dialtone/commit/816050aa5a78a9e87397eb1d1328244a85b666e0))
+
+
+### Features
+
+* **Phone:** DLT-3823 add formatPhoneNumber function ([#1576](https://github.com/dialpad/dialtone/issues/1576)) ([bdc36ea](https://github.com/dialpad/dialtone/commit/bdc36ea00add32b7fb0692e13017a48731211efb))
+* **Stack:** DLT-3826 add alignSelf prop ([#1581](https://github.com/dialpad/dialtone/issues/1581)) ([0fce80f](https://github.com/dialpad/dialtone/commit/0fce80f912d496f1f4ec5f81be81be6acef3acfa))
+* **Toggle:** NO-JIRA default gap ([#1583](https://github.com/dialpad/dialtone/issues/1583)) ([657a951](https://github.com/dialpad/dialtone/commit/657a951291a3b996072ad5083601b239097a8749))
+
 # [1.9.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.8.0...dialtone-cli/v1.9.0) (2026-11-13)
 
 
