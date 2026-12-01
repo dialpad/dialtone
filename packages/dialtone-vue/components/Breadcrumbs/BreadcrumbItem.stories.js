@@ -22,6 +22,27 @@ export const argTypesData = {
     },
     control: 'text',
   },
+  to: {
+    description: 'Vue Router destination (path string or route location object), forwarded to DtLink. ' +
+      'Requires Vue Router in the host app. Takes precedence over href when truthy.',
+    type: {
+      summary: 'string | object',
+    },
+    table: {
+      category: 'html attributes',
+    },
+    control: 'object',
+  },
+  replace: {
+    description: 'Replaces the current history entry instead of pushing one. Only applies with `to`.',
+    type: {
+      summary: 'boolean',
+    },
+    table: {
+      category: 'html attributes',
+    },
+    control: 'boolean',
+  },
   label: {
     control: { type: 'text' },
   },
@@ -41,6 +62,10 @@ export default {
   args: argsData,
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
+  parameters: {
+    // Installs a memory router so the `to` control works; see .storybook/preview.js.
+    router: true,
+  },
 };
 
 // Templates

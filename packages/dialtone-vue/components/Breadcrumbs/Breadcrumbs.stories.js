@@ -3,6 +3,7 @@ import DtBreadcrumbs from './Breadcrumbs.vue';
 
 import DtBreadcrumbsDefaultTemplate from './BreadcrumbsDefault.story.vue';
 import DtBreadcrumbsVariantsTemplate from './BreadcrumbsVariants.story.vue';
+import DtBreadcrumbsRouterDestinationsTemplate from './BreadcrumbsRouterDestinations.story.vue';
 
 // Default Prop Values
 export const argsData = {
@@ -46,8 +47,11 @@ export const argTypesData = {
   breadcrumbs: {
     control: 'object',
     table: {
+      type: {
+        summary: '{ label: string, href?: string, to?: string | object, replace?: boolean, selected?: boolean }[]',
+      },
       defaultValue: {
-        summary: '{ href: string, label: string }[]',
+        summary: '[]',
       },
     },
   },
@@ -67,6 +71,10 @@ export default {
   args: argsData,
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
+  parameters: {
+    // Installs a memory router so `to` entries work; see .storybook/preview.js.
+    router: true,
+  },
 };
 
 // Templates
@@ -74,6 +82,8 @@ const DefaultTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, DtBreadcrumbsDefaultTemplate);
 const VariantsTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, DtBreadcrumbsVariantsTemplate);
+const RouterDestinationsTemplate = (args, { argTypes }) =>
+  createTemplateFromVueFile(args, argTypes, DtBreadcrumbsRouterDestinationsTemplate);
 
 export const Default = {
   render: DefaultTemplate,
@@ -98,5 +108,15 @@ export const Variants = {
         ],
       },
     },
+  },
+};
+
+export const RouterDestinations = {
+  render: RouterDestinationsTemplate,
+  args: {},
+
+  parameters: {
+    routerStart: ['/settings'],
+    controls: { disable: true },
   },
 };

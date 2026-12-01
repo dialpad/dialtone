@@ -62,6 +62,7 @@ import { DtFocusgroupDirective } from '@/directives/focusgroup_directive';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { DtStack } from '@/components/Stack';
 import { faker } from '@faker-js/faker';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 let currentContrast = 'default';
 // Initialize dark mode from localStorage (storybook-dark-mode stores it there)
@@ -114,7 +115,30 @@ setEmojiAssetUrlLarge('https://static.dialpadcdn.com/joypixels/svg/unicode/', '.
 setCustomEmojiUrl('https://github.githubassets.com/images/icons/emoji/');
 setCustomEmojiJson(customEmojiJson);
 
-setup((app) => {
+const StoryRouteView = { render: () => null };
+
+// Only stories that set `parameters.router` get a router, so `to` links elsewhere keep their
+// no-router behavior. `parameters.routerStart` lists paths to push after `/`, in order.
+const installStoryRouter = async (app, parameters) => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: StoryRouteView },
+      { path: '/settings', component: StoryRouteView, children: [{ path: 'team', name: 'team', component: StoryRouteView }] },
+      { path: '/:pathMatch(.*)*', component: StoryRouteView },
+    ],
+  });
+  router.afterEach((to) => {
+    console.info(`[storybook-router] ${to.fullPath}`);
+  });
+  app.use(router);
+  await router.push('/');
+  for (const path of parameters.routerStart ?? []) {
+    await router.push(path);
+  }
+};
+
+setup(async (app, storyContext) => {
   app.use(fixDefaultSlot);
   app.use(DtTooltipDirective);
   app.use(DtScrollbarDirective);
@@ -124,6 +148,9 @@ setup((app) => {
   app.component('DtStack', DtStack);
   // global seed, to make sure results are reproducible on percy and don't change on every reload too.
   faker.seed(6687422389464139);
+  if (storyContext?.parameters?.router) {
+    await installStoryRouter(app, storyContext.parameters);
+  }
 });
 
 export default {

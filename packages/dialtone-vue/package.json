@@ -72,7 +72,8 @@
     "@vueless/storybook-dark-mode": "^10.0.7",
     "react": "19.2.4",
     "storybook": "10.3.0",
-    "vue": "^3.3.4"
+    "vue": "^3.3.4",
+    "vue-router": "4.6.4"
   },
   "peerDependencies": {
     "@dialpad/dialtone-css": "workspace:^",
