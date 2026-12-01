@@ -149,13 +149,15 @@ const ROUTES = [
 
 // A property name (plain, vendor-prefixed, custom, a Less/Sass variable, or a camelCase
 // style-binding key) that isn't the tail of a longer name.
-const PROPERTY = '(?<![\\w-])(?:-{1,2}|[@$])?[a-z][a-zA-Z0-9-]*';
-// A declaration's value ends at ; { }, at the end of its line, or where the next
-// declaration or attribute (name: or name=) starts, so a token is only ever routed
-// by the property it belongs to. A block comment inside the value is skipped whole;
-// a plain character never starts one, so each position has a single way to match
-// (two would backtrack exponentially over a run of comments).
-const VALUE_CHAR = `(?:\\/\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/|(?!${PROPERTY}\\s*[:=]|\\/\\*)[^;{}\\r\\n])`;
+const PROPERTY = '(?<![\\w-])(?:-{1,2}|[@$])?[a-z][a-zA-Z0-9_-]*';
+// A declaration's value ends at ; { }, where the next declaration or attribute starts
+// (name: or name=, but not == or =>), or where an inline style's tag closes ("> or '>),
+// so a token is only ever routed by the property it belongs to. It may continue onto
+// the next line. A block comment inside the value is skipped whole; a plain character
+// never starts one, so each position has a single way to match (two would backtrack
+// exponentially over a run of comments).
+const VALUE_STOP = `${PROPERTY}\\s*(?::|=(?![=>]))|\\/\\*|["']\\s*\\/?>`;
+const VALUE_CHAR = `(?:\\/\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/|(?!${VALUE_STOP})[^;{}])`;
 const SIZE_TOKENS = /var\(--dt-size-([0-9]+)(-negative)?\)/g;
 
 // Matches either a whole declaration holding a size token, or a token outside any

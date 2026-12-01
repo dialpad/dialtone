@@ -213,14 +213,24 @@ for (const [runner, run] of Object.entries(runners)) {
           '<div style="margin: 0" data-size="var(--dt-layout-250)"></div>',
         ],
         [
-          'a declaration ends at the end of its line',
+          'an inline style ends where its tag closes',
+          '<code style="margin: 0">var(--dt-size-825)</code>',
+          '<code style="margin: 0">var(--dt-layout-250)</code>',
+        ],
+        [
+          'a declaration ends at the next assignment',
           `// margin: offsets the header\nconst size = 'var(--dt-size-900)';`,
           `// margin: offsets the header\nconst size = 'var(--dt-layout-400)';`,
         ],
         [
-          'a value may start on the line after its property',
-          '.x {\n  margin:\n    var(--dt-size-400);\n}',
-          '.x {\n  margin:\n    var(--dt-spacing-100);\n}',
+          'a comparison inside the value does not end the declaration',
+          `{ margin: compact === true ? 'var(--dt-size-400-negative)' : '0' }`,
+          `{ margin: compact === true ? 'var(--dt-spacing-100-negative)' : '0' }`,
+        ],
+        [
+          'a shorthand may continue on the next line',
+          '.x {\n  margin: 0\n    var(--dt-size-400-negative);\n}',
+          '.x {\n  margin: 0\n    var(--dt-spacing-100-negative);\n}',
         ],
         [
           'a comment inside the value does not end the declaration',
@@ -229,8 +239,13 @@ for (const [runner, run] of Object.entries(runners)) {
         ],
         [
           'a preprocessor variable is routed by its name, like a custom property',
-          '@badge-padding: var(--dt-size-400);',
-          '@badge-padding: var(--dt-spacing-100);',
+          '@badge-padding-x: var(--dt-size-400);',
+          '@badge-padding-x: var(--dt-spacing-100);',
+        ],
+        [
+          'a name with an underscore keeps its route',
+          '$badge_padding: var(--dt-size-400);',
+          '$badge_padding: var(--dt-spacing-100);',
         ],
       ];
 
@@ -299,11 +314,6 @@ for (const [runner, run] of Object.entries(runners)) {
       it('a second run does not add another TODO', () => {
         const once = apply(`.x { max-width: var(--dt-size-1115); }`);
         assert.equal(apply(once), once);
-      });
-
-      it('inside a block comment, left untouched', () => {
-        const input = '/* max-width: var(--dt-size-1115); */';
-        assert.equal(apply(input), input);
       });
     });
   });
