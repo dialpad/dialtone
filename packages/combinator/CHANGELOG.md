@@ -1,3 +1,11 @@
+# [1.10.0](https://github.com/dialpad/dialtone/compare/combinator/v1.9.0...combinator/v1.10.0) (2026-12-01)
+
+
+### Features
+
+* **Progress Bar, Progress Circle:** DLT-3889 DLT-3890 DLT-3891 add DtProgressBar and bring DtProgressCircle to parity ([#1720](https://github.com/dialpad/dialtone/issues/1720)) ([f7f57df](https://github.com/dialpad/dialtone/commit/f7f57df0ea11e1e49602e9779c3413a0fdab21cf))
+* **Tabs:** DLT-3878 forward vertical icon slots ([#1716](https://github.com/dialpad/dialtone/issues/1716)) ([af6fe0e](https://github.com/dialpad/dialtone/commit/af6fe0ee143538ebbf4daaea811047140de75b0b))
+
 # [1.9.0](https://github.com/dialpad/dialtone/compare/combinator/v1.8.0...combinator/v1.9.0) (2026-11-24)
 
 
