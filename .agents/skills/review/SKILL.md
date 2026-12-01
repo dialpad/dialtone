@@ -38,12 +38,17 @@ Find bugs, regressions, missing tests, public-repo risks, or workflow risks with
 2. If the list is empty, diff against the PR's base branch (`staging`, or `next` for breaking-change work), falling back to `origin/staging` when the branch has no PR yet. Do not use the upstream branch: once the branch is pushed it points at `HEAD` and the diff comes back empty.
 
    ```bash
-   BASE=origin/$(gh pr view --json baseRefName --jq .baseRefName 2>/dev/null || echo staging)
-   git fetch --quiet origin "${BASE#origin/}"
-   git diff --name-only "$BASE"...HEAD
+   if OUT=$(gh pr view --json baseRefName --jq .baseRefName 2>&1); then
+     BASE="origin/$OUT"
+   elif printf '%s' "$OUT" | grep -q 'no pull requests found'; then
+     BASE=origin/staging
+   else
+     BASE=""; printf 'PR base lookup failed: %s\n' "$OUT"
+   fi
+   [ -n "$BASE" ] && git fetch --quiet origin "${BASE#origin/}" && git diff --name-only "$BASE"...HEAD
    ```
 
-   Name the base you used in the report; `gh` errors are hidden, so a branch for `next` with `gh` signed out falls back to `origin/staging` and lists extra files.
+   If the lookup failed (for example `gh` is signed out), stop and ask the user for the base instead of guessing: a branch for `next` reviewed against `staging` misses changes. Name the base you used in the report.
 
 3. Load the general rules, then the `rule-map.md` rows that match the changed paths. With a focus area, load the general rules plus the rows for that area.
 4. Review each changed file with full context and diff context. When a focus area was given, report only findings in that area.

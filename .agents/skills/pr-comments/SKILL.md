@@ -20,7 +20,7 @@ Fetch real review comments, make a grounded fix plan, implement narrowly, valida
 ## Required Context
 
 - PR number or current branch PR.
-- GitHub inline review comments, preferably via `gh api repos/dialpad/dialtone/pulls/<PR>/comments` when comment IDs matter.
+- GitHub inline review comments, preferably via `gh api --paginate repos/dialpad/dialtone/pulls/<PR>/comments` when comment IDs matter; without `--paginate` only the first page (30) comes back.
 - Target files and diffs.
 - `.agents/resources/rule-map.md`
 - Relevant validation from `.agents/resources/validation.md`
