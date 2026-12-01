@@ -203,16 +203,8 @@ const claudeRuleParityAllowlist = new Map([
 
 // Shared skills with no thin Claude wrapper yet. Remove a name once its wrapper exists.
 const claudeWrapperPendingAllowlist = new Map([
-  ['commit', 'No Claude wrapper yet'],
   ['dialtone-lookup', 'No Claude wrapper yet'],
   ['doc-sync-check', 'No Claude wrapper yet'],
-  ['merge-next', 'Full Claude copy, not yet a thin wrapper'],
-  ['pr-comments', 'No Claude wrapper yet'],
-  ['pr-complete', 'No Claude wrapper yet'],
-  ['pr-create', 'No Claude wrapper yet'],
-  ['project-start', 'No Claude wrapper yet'],
-  ['review', 'Full Claude copy, not yet a thin wrapper'],
-  ['validate', 'No Claude wrapper yet'],
 ]);
 
 const agentRuleParityAllowlist = new Map([

@@ -1,6 +1,6 @@
 ---
 name: pr-complete
-description: Complete merged Dialtone PR follow-up safely. Use after a PR has merged or when closing out a local PR branch.
+description: The Dialtone repo's workflow for closing out a merged pull request (verify the merge, return to staging, skip Jira for NO-JIRA work). Use in the Dialtone repo after a PR has merged, when closing out a local PR branch, or when the user invokes $pr-complete or /pr-complete.
 ---
 
 # Dialtone PR Complete
@@ -11,7 +11,7 @@ Verify merge state, return safely to `staging`, preserve user work, and handle `
 
 ## Trigger
 
-- `$pr-complete`
+- `$pr-complete` or `/pr-complete`
 - "PR merged"
 - "close this out"
 - "return to staging"

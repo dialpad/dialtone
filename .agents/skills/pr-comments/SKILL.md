@@ -1,6 +1,6 @@
 ---
 name: pr-comments
-description: Triage and address Dialtone GitHub PR review comments. Use when the user invokes $pr-comments, $address-review, or asks to handle review feedback.
+description: The Dialtone repo's workflow for triaging and addressing GitHub pull request review comments from CodeRabbit and human reviewers. Use in the Dialtone repo when the user invokes $pr-comments, /pr-comments or address-review, or asks to handle review feedback, pull review comments or address CodeRabbit comments.
 ---
 
 # Dialtone PR Comments
@@ -11,8 +11,8 @@ Fetch real review comments, make a grounded fix plan, implement narrowly, valida
 
 ## Trigger
 
-- `$pr-comments`
-- `$address-review`
+- `$pr-comments` or `/pr-comments`
+- `address-review` (`$address-review`), the older name for this workflow
 - "pull review comments"
 - "address CodeRabbit comments"
 - "handle PR feedback"
