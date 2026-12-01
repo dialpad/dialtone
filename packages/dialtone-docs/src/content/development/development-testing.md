@@ -277,13 +277,25 @@ mockSlots = { icon: EmptyComponentFixture };
 **`tests/helpers/router.js`** — Helpers for tests that navigate with a real Vue Router memory router (`vue-router` is a dev dependency of dialtone-vue). Use them when a stub can't show the behavior, such as `replace`, modified clicks or click cancellation:
 
 ```javascript
+import { mount } from '@vue/test-utils';
+import DtBreadcrumbItem from '@/components/Breadcrumbs/BreadcrumbItem.vue';
 import { createStartedRouter, dispatchClick, goBack } from '@/tests/helpers/router';
 
-const router = await createStartedRouter('/c'); // history: `/`, then `/c`
-mockGlobal = { plugins: [router] };
-updateWrapper();
-await dispatchClick(link.element); // pass { metaKey: true } and so on for a modified click
-await goBack(router); // lands on `/` after a replace, `/c` after a push
+it('replaces the history entry', async () => {
+  const router = await createStartedRouter('/c'); // history: `/`, then `/c`
+  const wrapper = mount(DtBreadcrumbItem, {
+    props: { label: 'A' },
+    attrs: { to: '/a', replace: true },
+    global: { plugins: [router] },
+  });
+  const link = wrapper.find('[data-qa="breadcrumb-item"]');
+
+  await dispatchClick(link.element); // pass { metaKey: true } and so on for a modified click
+  expect(router.currentRoute.value.fullPath).toBe('/a');
+
+  await goBack(router);
+  expect(router.currentRoute.value.fullPath).toBe('/'); // a push would land on `/c`
+});
 ```
 
 `dispatchClick` waits for the next millisecond before clicking. Vue skips a listener for an event that isn't newer than the listener, so a click in the same millisecond as the mount can miss the link's own listeners.
