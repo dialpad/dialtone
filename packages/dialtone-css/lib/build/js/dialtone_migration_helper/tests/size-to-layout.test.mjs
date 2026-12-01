@@ -124,6 +124,17 @@ for (const [runner, run] of Object.entries(runners)) {
         assert.equal(apply(once), once);
       });
 
+      // The TODO's own */ would end an enclosing comment early and break the file.
+      it('a token inside an existing block comment is left untouched', () => {
+        const input = `/* top: var(--dt-size-700-negative); */`;
+        assert.equal(apply(input), input);
+      });
+
+      it('a token before a later block comment is still flagged', () => {
+        const result = apply(`.x { top: var(--dt-size-700-negative); } /* note */`);
+        assert.equal(result, `.x { top: var(--dt-size-700-negative) ${todo(700)}; } /* note */`);
+      });
+
       it('spacing context still maps to --dt-spacing-*-negative', () => {
         const result = apply(`.x { margin-block-start: var(--dt-size-400-negative); }`);
         assert.equal(result, `.x { margin-block-start: var(--dt-spacing-100-negative); }`);
