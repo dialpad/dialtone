@@ -259,4 +259,4 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-shadow-card-3-color          # shadow system
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps), `layout` (heights, widths, sizes), `size` (border widths, radii and percentages; its numeric stops are legacy), `opacity`, `shadow`, `typography` (composites).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps), `layout` (heights, widths, sizes), `size` (border widths, radii and percentages under `size.border.*`, `size.radius.*` and `size.*-percent`; the direct numeric stops such as `size.400` are legacy), `opacity`, `shadow`, `typography` (composites).
