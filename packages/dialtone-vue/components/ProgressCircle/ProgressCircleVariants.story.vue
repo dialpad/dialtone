@@ -18,7 +18,7 @@
         >
           <span class="d-code--sm">{{ v }}%</span>
           <dt-progress-circle
-            :progress="v"
+            :value="v"
             :aria-label="`${v}% complete`"
           />
         </dt-stack>
@@ -40,7 +40,7 @@
           <span class="d-code--sm">{{ size }}</span>
           <dt-progress-circle
             :size="size"
-            :progress="66"
+            :value="66"
             :aria-label="`size ${size}`"
           />
         </dt-stack>
@@ -62,7 +62,7 @@
           <span class="d-code--sm">{{ kind }}</span>
           <dt-progress-circle
             :kind="kind"
-            :progress="66"
+            :value="66"
             :aria-label="`kind ${kind}`"
           />
         </dt-stack>

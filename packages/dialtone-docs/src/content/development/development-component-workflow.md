@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [vue-component, yeoman, generator, dialtone-vue, storybook, vitest, props, slots, events, jsdoc, constants]
 ai_summary: Current Vue component files, legacy generator limitations, source-owned API conventions, and export and build steps.
-last_updated: 2026-11-11
+last_updated: 2026-11-30
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -134,7 +134,7 @@ Supported JSDoc tags:
 
 - `@values` — comma-separated list of valid values (rendered in API table)
 - `@deprecated` — marks the prop deprecated, shows suggested alternative
-- `@default` — explicit default when the prop default is computed
+- `@default` — the value the API table shows when the default comes from a constant or is computed. Keep it equal to the constant; it never adds a default the code doesn't set
 - `@see ComponentName` — reference to a related component
 
 ## Documenting Slots

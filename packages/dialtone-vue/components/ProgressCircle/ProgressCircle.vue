@@ -1,42 +1,84 @@
 <script>
+import {
+  PROGRESS_CIRCLE_SIZES,
+  PROGRESS_CIRCLE_SIZE_DEFAULT,
+  PROGRESS_CIRCLE_KINDS,
+  PROGRESS_CIRCLE_KIND_DEFAULT,
+} from './ProgressCircleConstants';
+import { ordinalSizeValidator } from '@/common/validators';
+import { useAccessibleNameWarning } from '@/common/composables/useAccessibleNameWarning';
+
+// Share of the circumference the indeterminate arc covers.
+const INDETERMINATE_ARC = 0.25;
+
 /**
- * Circular SVG progress indicator for determinate upload or processing progress.
+ * Circular SVG progress indicator for determinate or indeterminate progress.
+ * @property {String} aria-labelledby attribute
+ * @property {String} aria-valuetext attribute
  * @see https://dialtone.dialpad.com/components/progress-circle.html
  */
-import { PROGRESS_CIRCLE_SIZES, PROGRESS_CIRCLE_KINDS } from './ProgressCircleConstants';
-import { ordinalSizeValidator } from '@/common/validators';
-
 export default {
   name: 'DtProgressCircle',
   props: {
-    /** Accessible label read by screen readers. */
-    ariaLabel: { type: String, required: true },
-    /** Current progress value (0–100). */
+    /**
+     * Accessible label read by screen readers. Use aria-labelledby instead when a visible label exists.
+     * When both are given, aria-labelledby wins.
+     */
+    ariaLabel: { type: String, default: undefined },
+    /**
+     * Current progress value (0–100). Out-of-range values warn and are clamped.
+     * Ignored while indeterminate.
+     */
+    value: {
+      type: Number,
+      default: undefined,
+      validator: (v) => v >= 0 && v <= 100,
+    },
+
+    /**
+     * Current progress value (0–100).
+     * @deprecated Use value
+     */
     progress: {
       type: Number,
-      default: 0,
+      default: undefined,
       validator: (v) => v >= 0 && v <= 100,
+    },
+
+    /**
+     * Shows a spinning arc instead of a value, and omits aria-valuenow.
+     * @values true, false
+     */
+    indeterminate: {
+      type: Boolean,
+      default: false,
     },
 
     /**
      * The size of the progress indicator, aligning to Dialtone icon sizes.
      * @values 100, 200, 300, 400, 500, 600, 700, 800
+     * @default 500
      */
     size: {
       type: [String, Number],
-      default: 500,
+      default: PROGRESS_CIRCLE_SIZE_DEFAULT,
       validator: ordinalSizeValidator(PROGRESS_CIRCLE_SIZES),
     },
 
     /**
      * The color variant of the progress indicator.
      * @values default, brand, critical, positive, warning, info, ai
+     * @default 'default'
      */
     kind: {
       type: String,
-      default: 'default',
+      default: PROGRESS_CIRCLE_KIND_DEFAULT,
       validator: (k) => Object.keys(PROGRESS_CIRCLE_KINDS).includes(k),
     },
+  },
+
+  setup (props, { attrs }) {
+    useAccessibleNameWarning('DtProgressCircle', () => props.ariaLabel, attrs);
   },
 
   data () {
@@ -47,6 +89,13 @@ export default {
   },
 
   computed: {
+    // value wins over the deprecated progress. The validator warns about
+    // out-of-range values; the visuals and aria-valuenow still clamp them, like
+    // DtProgressBar. NaN falls back to 0.
+    clampedValue () {
+      return Math.min(Math.max(this.value ?? this.progress ?? 0, 0), 100) || 0;
+    },
+
     // SVG stroke doesn't support CSS gradients, so the "ai" kind uses an inline
     // SVG <linearGradient> referenced via url(#id) instead of a CSS variable.
     isAi () {
@@ -58,8 +107,9 @@ export default {
       return `progress-circle-ai-gradient-${this.uid}`;
     },
 
+    // A custom property rather than an inline stroke, so the forced-colors rule can still win.
     fillStrokeStyle () {
-      return this.isAi ? { stroke: `url(#${this.aiGradientId})` } : {};
+      return this.isAi ? { '--progress-circle-ai-stroke': `url(#${this.aiGradientId})` } : {};
     },
 
     sizeClass () {
@@ -68,6 +118,14 @@ export default {
 
     kindClass () {
       return PROGRESS_CIRCLE_KINDS[this.kind];
+    },
+
+    showTrack () {
+      return this.indeterminate || this.clampedValue <= 95;
+    },
+
+    showFill () {
+      return this.indeterminate || this.clampedValue > 0;
     },
 
     circleRadius () {
@@ -89,10 +147,25 @@ export default {
     // stroke-dasharray/offset control how much of the circle is visually "filled".
     cssVars () {
       const C = this.circleCircumference;
+
+      // A fixed arc over a full track; the stylesheet spins it. The arc start
+      // centres the arc on 12 o'clock and shows only when nothing animates
+      // rotate: under reduced motion.
+      if (this.indeterminate) {
+        return {
+          '--stroke-dasharray': `${C * INDETERMINATE_ARC} ${C}`,
+          '--fill-dashoffset': 0,
+          '--fill-rotate': '0deg',
+          '--track-dasharray': 'none',
+          '--track-dashoffset': 0,
+          '--progress-circle-arc-start': `${-INDETERMINATE_ARC * 180}deg`,
+        };
+      }
+
       const MIN_VISUAL_PROGRESS = 5;
-      const visualProgress = (this.progress > 0 && this.progress < MIN_VISUAL_PROGRESS)
+      const visualProgress = (this.clampedValue > 0 && this.clampedValue < MIN_VISUAL_PROGRESS)
         ? MIN_VISUAL_PROGRESS
-        : this.progress;
+        : this.clampedValue;
       const fillLength = C * visualProgress / 100;
       const sw = this.strokeWidth;
       const capArc = sw / 2;
@@ -101,15 +174,15 @@ export default {
       // Shorten each arc by capArc at both ends (total sw per arc) so the caps meet
       // exactly at each junction without overlapping. Rotate the fill forward by
       // capArc so its start cap lands at 12 o'clock.
-      const both = this.progress > 0 && this.progress < 100;
+      const both = this.clampedValue > 0 && this.clampedValue < 100;
       const adj = both ? sw : 0;
 
       return {
         // Full-circle arcs use 'none' to avoid round-cap overlap at the path seam.
-        '--stroke-dasharray': (!both && this.progress >= 100) ? 'none' : C,
+        '--stroke-dasharray': this.clampedValue === 100 ? 'none' : C,
         '--fill-dashoffset': C - Math.max(0, fillLength - adj),
         '--fill-rotate': `${both ? (capArc / C * 360) : 0}deg`,
-        '--track-dasharray': (!both && this.progress <= 0) ? 'none' : `${Math.max(0, C - fillLength - adj)} ${C}`,
+        '--track-dasharray': this.clampedValue === 0 ? 'none' : `${Math.max(0, C - fillLength - adj)} ${C}`,
         '--track-dashoffset': -(fillLength + (both ? capArc : 0)),
       };
     },
@@ -121,17 +194,19 @@ export default {
 <template>
   <div
     class="d-progress-circle"
-    :class="[sizeClass, kindClass]"
+    :class="[sizeClass, kindClass, { 'd-progress-circle--indeterminate': indeterminate }]"
     role="progressbar"
     :aria-label="ariaLabel"
     tabindex="-1"
-    :aria-valuenow="progress"
+    :aria-valuenow="indeterminate ? undefined : clampedValue"
     aria-valuemin="0"
     aria-valuemax="100"
     data-qa="dt-progress-circle"
   >
     <svg
+      :key="indeterminate"
       class="d-progress-circle__bar"
+      data-qa="dt-progress-circle-bar"
       :style="cssVars"
       viewBox="0 0 24 24"
     >
@@ -163,17 +238,19 @@ export default {
         </linearGradient>
       </defs>
       <path
-        v-if="progress <= 95"
+        v-if="showTrack"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--track"
+        data-qa="dt-progress-circle-track"
         fill="none"
         :stroke-width="strokeWidth"
         stroke-linecap="round"
       />
       <path
-        v-if="progress > 0"
+        v-if="showFill"
         :d="circlePath"
         class="d-progress-circle__shape d-progress-circle__shape--fill"
+        data-qa="dt-progress-circle-fill"
         fill="none"
         :stroke-width="strokeWidth"
         stroke-linecap="round"
