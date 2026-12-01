@@ -1,4 +1,7 @@
+import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { DialtoneLocalization } from './index';
+import DtPagination from '../components/Pagination/Pagination.vue';
 
 describe('DialtoneLocalization Tests', () => {
   const localeManagerStorageKey = 'user-locale';
@@ -129,6 +132,30 @@ describe('DialtoneLocalization Tests', () => {
 
       expect(localization.currentLocale).toBe('fr-FR');
       expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
+    });
+  });
+
+  describe('mounted components', () => {
+    let wrapper;
+
+    afterEach(() => {
+      wrapper?.unmount();
+      new DialtoneLocalization().currentLocale = 'en-US';
+      window.localStorage.removeItem(localeManagerStorageKey);
+    });
+
+    it('re-renders with the new locale after a switch, without remounting', async () => {
+      wrapper = mount(DtPagination, {
+        props: { totalPages: 5, activePage: 1, ariaLabel: 'Pagination' },
+      });
+      const nextButton = () => wrapper.find('[data-qa="dt-pagination-next"]');
+
+      expect(nextButton().attributes('aria-label')).toBe('Next page');
+
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(nextButton().attributes('aria-label')).toBe('Page suivante');
     });
   });
 });
