@@ -6,6 +6,7 @@ on:
       - 'nx.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -54,6 +55,7 @@ on:
       - 'nx.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -126,6 +128,10 @@ jobs:
           filters: |
             vue:
               - 'packages/dialtone-vue/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/unit_tests.yml'
             tokens:
               - 'packages/dialtone-tokens/**'
             # Imports dialtone-tokens' sync-scripts and reads its token data
@@ -235,6 +241,9 @@ jobs:
 
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
+
+      - name: Build dialtone-vue and check consumer declarations
+        run: pnpm nx run dialtone-vue:build
 
       - name: Run dialtone-vue tests with coverage
         run: pnpm nx run dialtone-vue:test:coverage

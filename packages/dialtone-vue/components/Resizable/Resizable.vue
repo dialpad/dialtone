@@ -42,6 +42,9 @@ import {
 } from './Composables';
 import { useResizableDrag } from './Composables/UseResizableDrag';
 
+/** @typedef {import('./ResizableConstants').ResizablePanelState} ResizablePanelState */
+/** @typedef {import('./Composables').CollapseOptions} CollapseOptions */
+
 const props = defineProps({
   /**
    * Layout direction. 'row' for horizontal, 'column' for vertical.

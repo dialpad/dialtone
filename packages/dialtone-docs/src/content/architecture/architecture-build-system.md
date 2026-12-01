@@ -28,11 +28,12 @@ NX reads `nx.json` at the repo root and a `project.json` file inside every packa
 ```
 
 Key behaviors:
+
 - All `build` targets are **cached** — NX skips rebuilding if inputs haven't changed
 - All `publish` targets automatically depend on `build` for that package and `^build` (build of all upstream packages)
 - Up to **5 tasks run in parallel** by default
 
-**Always use `nx run` or `pnpm nx run-many`, never `pnpm run` directly.** Running package scripts directly bypasses NX caching and dependency ordering.
+**Use `pnpm nx run` or `pnpm nx run-many` for dependency-aware builds.** Run a focused package check directly only after its required build outputs are current.
 
 ```bash
 # Correct — uses NX caching and ordering
@@ -75,7 +76,7 @@ Nested packages (like `packages/dialtone-icons/vue3/`) need their own explicit e
 
 NX derives the build order from the `dependsOn` field in each `project.json`. The current chain:
 
-```
+```text
 dialtone-tokens:build          (no dependencies — builds first)
        ↓
 dialtone-css:build             (dependsOn: dialtone-tokens:build)
@@ -86,15 +87,31 @@ dialtone-vue:build             (dependsOn: dialtone-icons:build)
 dialtone-documentation:build  (dependsOn: all core packages)
 ```
 
-`dialtone-vue:build` runs two commands sequentially:
-1. `pnpm exec vite build` — compiles Vue components to `dist/`
-2. `node ../../scripts/build-dialtone-vue-docs.mjs` — generates `dist/component-documentation.json` from JSDoc comments using `vue-docgen-api`
+`dialtone-vue:build` runs three commands sequentially:
+
+1. `pnpm exec vite build` — compiles Vue components and declarations to `dist/`
+2. `pnpm test:types` — typechecks the built package from a strict consumer fixture
+3. `node ../../scripts/build-dialtone-vue-docs.mjs` — generates `dist/component-documentation.json` from JSDoc comments using `vue-docgen-api`
+
+The public declaration entrypoint is `packages/dialtone-vue/dist/index.d.ts`.
+The fixtures in `packages/dialtone-vue/tests/types/` import through the package's
+exports and check both valid usage and rejected arguments with
+`skipLibCheck: false`. Run `pnpm --dir packages/dialtone-vue test:types` after
+building to check declarations without rebuilding. The Vue unit-test CI job
+runs the build and this check before its runtime tests.
+
+The workspace dependency override keeps `vite-plugin-dts` on its current major
+while applying Vue's declaration compiler patch. When changing that toolchain,
+verify exposed component methods and slot types as well as declaration validity.
+`entries/tiptap-vue.js` re-exports the bundled editor adapter through its package
+boundary so declaration emission uses its published types instead of attempting
+to infer declarations from the dependency's compiled JavaScript.
 
 ## Root Bundle (Gulp)
 
 The root `@dialpad/dialtone` package aggregates individual package outputs via `gulpfile.cjs`. Running `nx run dialtone:build` triggers all package builds and then copies their `dist/` outputs into the root `/dist/`:
 
-```
+```text
 packages/dialtone-css/lib/dist/     → /dist/css/
 packages/dialtone-tokens/dist/      → /dist/tokens/
 packages/dialtone-vue/dist/         → /dist/vue3/
@@ -325,7 +342,7 @@ pnpm nx run dialtone-{feature}:build
 ## Required Files Summary
 
 | File | Purpose | Required |
-|------|---------|----------|
+| ------ | --------- | ---------- |
 | `package.json` | Package identity, exports, dependencies | Yes |
 | `project.json` | NX targets — build, test, publish, release | Yes |
 | `release-ci.config.cjs` at target-defined paths | Semantic-release versioning config | For packages with a release target |
