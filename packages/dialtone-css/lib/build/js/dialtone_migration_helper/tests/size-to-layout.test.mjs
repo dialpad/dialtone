@@ -228,6 +228,11 @@ for (const [runner, run] of Object.entries(runners)) {
           `{ margin: compact === true ? 'var(--dt-spacing-100-negative)' : '0' }`,
         ],
         [
+          'a ternary branch inside the value does not end the declaration',
+          `{ margin: compact ? dense : wide ? 'var(--dt-size-400)' : 'var(--dt-size-400-negative)' }`,
+          `{ margin: compact ? dense : wide ? 'var(--dt-spacing-100)' : 'var(--dt-spacing-100-negative)' }`,
+        ],
+        [
           'a shorthand may continue on the next line',
           '.x {\n  margin: 0\n    var(--dt-size-400-negative);\n}',
           '.x {\n  margin: 0\n    var(--dt-spacing-100-negative);\n}',

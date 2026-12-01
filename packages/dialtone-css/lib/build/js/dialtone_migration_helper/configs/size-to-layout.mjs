@@ -151,12 +151,12 @@ const ROUTES = [
 // style-binding key) that isn't the tail of a longer name.
 const PROPERTY = '(?<![\\w-])(?:-{1,2}|[@$])?[a-z][a-zA-Z0-9_-]*';
 // A declaration's value ends at ; { }, where the next declaration or attribute starts
-// (name: or name=, but not == or =>), or where an inline style's tag closes ("> or '>),
-// so a token is only ever routed by the property it belongs to. It may continue onto
-// the next line. A block comment inside the value is skipped whole; a plain character
-// never starts one, so each position has a single way to match (two would backtrack
-// exponentially over a run of comments).
-const VALUE_STOP = `${PROPERTY}\\s*(?::|=(?![=>]))|\\/\\*|["']\\s*\\/?>`;
+// (name: or name=, but not == or =>, nor a ternary branch `? name :`), or where an
+// inline style's tag closes ("> or '>), so a token is only ever routed by the property
+// it belongs to. It may continue onto the next line. A block comment inside the value
+// is skipped whole; a plain character never starts one, so each position has a single
+// way to match (two would backtrack exponentially over a run of comments).
+const VALUE_STOP = `(?<!\\?\\s*)${PROPERTY}\\s*(?::|=(?![=>]))|\\/\\*|["']\\s*\\/?>`;
 const VALUE_CHAR = `(?:\\/\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/|(?!${VALUE_STOP})[^;{}])`;
 const SIZE_TOKENS = /var\(--dt-size-([0-9]+)(-negative)?\)/g;
 
