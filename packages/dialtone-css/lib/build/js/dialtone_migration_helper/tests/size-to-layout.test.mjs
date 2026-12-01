@@ -103,11 +103,11 @@ for (const [runner, run] of Object.entries(runners)) {
         `/* TODO: --dt-size-${stop}-negative left as is — no --dt-layout-* negative tokens exist, replace by hand */`;
 
       const passThroughCases = [
-        // [rule, declaration] — 700 has a layout equivalent, 1115 is a raw rem fallback
-        ['layout context, layout stop',  '--panel-width: var(--dt-size-700-negative)'],
-        ['layout context, raw fallback', '--panel-width: var(--dt-size-1115-negative)'],
-        ['default rule, layout stop',    'top: var(--dt-size-700-negative)'],
-        ['default rule, raw fallback',   'top: var(--dt-size-1115-negative)'],
+        // [context, declaration] — 700 has a layout equivalent, 1115 is above the layout scale
+        ['layout context, layout stop',          '--panel-width: var(--dt-size-700-negative)'],
+        ['layout context, above layout scale',   '--panel-width: var(--dt-size-1115-negative)'],
+        ['unsupported property, layout stop',    'top: var(--dt-size-700-negative)'],
+        ['unsupported property, above layout scale', 'top: var(--dt-size-1115-negative)'],
         ['spacing stop with no spacing equivalent', 'margin: var(--dt-size-750-negative)'],
       ];
 
@@ -151,6 +151,95 @@ for (const [runner, run] of Object.entries(runners)) {
       it('spacing context still maps to --dt-spacing-*-negative', () => {
         const result = apply(`.x { margin-block-start: var(--dt-size-400-negative); }`);
         assert.equal(result, `.x { margin-block-start: var(--dt-spacing-100-negative); }`);
+      });
+    });
+
+    // ─── Declaration routing (DLT-3932) ───────────────────────────────────
+    //
+    // Each token is routed by the property of its own declaration, which ends
+    // at ; { } or the next property. Other contexts are left for manual review.
+
+    describe('declaration routing', () => {
+      const routedCases = [
+        [
+          'shorthand: each value is routed by the shorthand property',
+          '.x { margin: var(--dt-size-500) var(--dt-size-825); }',
+          '.x { margin: var(--dt-spacing-200) var(--dt-size-825); }',
+        ],
+        [
+          'shorthand with two spacing stops',
+          '.item { padding: var(--dt-size-300) var(--dt-size-400); }',
+          '.item { padding: var(--dt-spacing-50) var(--dt-spacing-100); }',
+        ],
+        [
+          'shorthand with a value and a negative',
+          '.x { margin: var(--dt-size-400) var(--dt-size-400-negative); }',
+          '.x { margin: var(--dt-spacing-100) var(--dt-spacing-100-negative); }',
+        ],
+        [
+          'a declaration ends at the next property, with no semicolon between',
+          `{ width: 'var(--dt-size-500)', padding: 'var(--dt-size-400)' }`,
+          `{ width: 'var(--dt-layout-25)', padding: 'var(--dt-spacing-100)' }`,
+        ],
+        [
+          'camelCase style-binding keys are routed like the CSS property',
+          `:style="{ maxWidth: 'var(--dt-size-1000)', paddingTop: 'var(--dt-size-400)' }"`,
+          `:style="{ maxWidth: 'var(--dt-layout-800)', paddingTop: 'var(--dt-spacing-100)' }"`,
+        ],
+        [
+          'a preprocessor variable is routed by its name, like a custom property',
+          '@panel-width: var(--dt-size-500);',
+          '@panel-width: var(--dt-layout-25);',
+        ],
+      ];
+
+      for (const [label, input, expected] of routedCases) {
+        it(label, () => {
+          assert.equal(apply(input), expected);
+        });
+      }
+
+      const unchangedCases = [
+        ['a declaration does not reach past a closing brace', '.a { width: 100% }\n.b { top: var(--dt-size-500); }'],
+        ['a border-width custom property with no border stop', '.x { --badge-border-width: var(--dt-size-500); }'],
+        ['a property with no route', '.x { top: var(--dt-size-500); }'],
+        ['a token outside any declaration', 'const size = `var(--dt-size-500)`;'],
+      ];
+
+      for (const [label, input] of unchangedCases) {
+        it(`left as is: ${label}`, () => {
+          assert.equal(apply(input), input);
+        });
+      }
+    });
+
+    // ─── Tokens above the layout scale (DLT-3932) ─────────────────────────
+    //
+    // No --dt-layout-* token is larger than 1024px, so these are kept and flagged.
+
+    describe('tokens above the layout scale', () => {
+      const todo = (stop, px) =>
+        `/* TODO: --dt-size-${stop} left as is — ${px} is above the largest --dt-layout-* token (1024px), replace by hand */`;
+
+      const cases = [
+        ['layout property', 'max-inline-size: var(--dt-size-1115)', 1115, '1140px'],
+        ['property with no route', 'top: var(--dt-size-1200)', 1200, '2048px'],
+      ];
+
+      for (const [label, declaration, stop, px] of cases) {
+        it(`${label}: ${declaration} is kept with a TODO`, () => {
+          assert.equal(apply(`.x { ${declaration}; }`), `.x { ${declaration} ${todo(stop, px)}; }`);
+        });
+      }
+
+      it('a second run does not add another TODO', () => {
+        const once = apply(`.x { max-width: var(--dt-size-1115); }`);
+        assert.equal(apply(once), once);
+      });
+
+      it('inside a block comment, left untouched', () => {
+        const input = '/* max-width: var(--dt-size-1115); */';
+        assert.equal(apply(input), input);
       });
     });
   });

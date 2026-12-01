@@ -4,7 +4,7 @@
     Tests context-aware migration of --dt-size-* tokens to either:
       --dt-spacing-* (spacing properties: padding, margin, gap, inset)
       --dt-layout-*  (layout properties: width, height, min/max, flex-basis)
-    Tokens exceeding the layout scale (>1024px) become raw rem + TODO comment.
+    Tokens exceeding the layout scale (>1024px) are left as is with a TODO comment.
     Run: node packages/dialtone-css/lib/dist/js/dialtone_migration_helper/index.mjs --cwd .
     then select "size-to-layout"
   -->
@@ -176,17 +176,17 @@
 }
 
 /* ============================================ */
-/* RAW FALLBACK (exceeds layout scale >1024px)  */
-/* Converted to rem + TODO comment              */
+/* ABOVE LAYOUT SCALE (>1024px)                 */
+/* Left as is + TODO comment                    */
 /* ============================================ */
 
 .test-raw-fallback {
-  max-inline-size: var(--dt-size-1115); /* 1140px → 71.25rem + TODO comment */
-  max-inline-size: var(--dt-size-1120); /* 1268px → 79.25rem + TODO comment */
-  max-inline-size: var(--dt-size-1125); /* 1280px → 80rem + TODO comment */
-  max-inline-size: var(--dt-size-1130); /* 1340px → 83.75rem + TODO comment */
-  inline-size: var(--dt-size-1150);     /* 1536px → 96rem + TODO comment */
-  inline-size: var(--dt-size-1200);     /* 2048px → 128rem + TODO comment */
+  max-inline-size: var(--dt-size-1115); /* 1140px, left as is + TODO comment */
+  max-inline-size: var(--dt-size-1120); /* 1268px, left as is + TODO comment */
+  max-inline-size: var(--dt-size-1125); /* 1280px, left as is + TODO comment */
+  max-inline-size: var(--dt-size-1130); /* 1340px, left as is + TODO comment */
+  inline-size: var(--dt-size-1150);     /* 1536px, left as is + TODO comment */
+  inline-size: var(--dt-size-1200);     /* 2048px, left as is + TODO comment */
 }
 
 /* ============================================ */
@@ -207,18 +207,18 @@
 
 /* Layout keywords in custom property name → --dt-layout-* */
 .test-custom-layout {
-  --badge-radius: var(--dt-size-700);           /* "radius" → layout-100  (64px) */
+  --badge-radius: var(--dt-size-700);           /* "radius" route has no 700 stop → left as is */
   --panel-width: var(--dt-size-1050);           /* "width"  → layout-1200 (768px) */
   --sidebar-min-width: var(--dt-size-900);      /* "width"  → layout-400  (256px) */
   --avatar-basis: var(--dt-size-700);           /* "basis"  → layout-100  (64px) */
 }
 
-/* Ambiguous custom property — no keyword match → default fallback (layout map) */
+/* Ambiguous custom property — no keyword match → left as is (no route) */
 /* NOTE: "line-height" intentionally excluded from height keyword matching */
 /* These require manual review after migration */
 .test-custom-ambiguous {
-  --badge-line-height: var(--dt-size-500);   /* no keyword match → layout-25 (default) */
-  --overlay-depth: var(--dt-size-700);       /* no keyword match → layout-100 (default) */
+  --badge-line-height: var(--dt-size-500);   /* no keyword match → left as is */
+  --overlay-depth: var(--dt-size-700);       /* no keyword match → left as is */
 }
 
 /* ============================================ */
@@ -252,7 +252,7 @@
 /* --dt-size-50 in spacing context → spacing-1 (0.5px → 1px nearest) */
 .test-size-50-spacing {
   padding: var(--dt-size-50);           /* → spacing-1 */
-  letter-spacing: var(--dt-size-50);    /* → spacing-1 (via default) */
+  letter-spacing: var(--dt-size-50);    /* left as is: letter-spacing has no route */
 }
 
 /* Unmapped layout stops that should now have nearest-neighbor entries */
