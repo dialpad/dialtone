@@ -84,6 +84,7 @@ export class DialtoneLocalization {
     }
 
     DialtoneLocalization.instance = this;
+    this._localeManager = localeManager;
     this.i18n = localeManager.useI18N(dialtoneNamespace);
 
     if (typeof window !== 'undefined') {
@@ -171,7 +172,11 @@ export class DialtoneLocalization {
       throw new Error(`Locale ${newLocale} is not allowed, please use one of the following: ${Object.values(allowedLocales).join(', ')}`);
     }
 
+    // Call the manager Dialtone owns directly: `i18n.setI18N` only finds managers provided to a Vue app or
+    // registered globally, and Dialtone's is neither, so it throws. Only `preferredLocale` is passed, so
+    // `allowedLocales` and `namespaces` are left as they are.
+    // `_locale` is assigned afterwards so it keeps its old value if the switch throws.
+    this._localeManager.updateLocaleSettings({ preferredLocale: newLocale });
     this._locale = newLocale;
-    this.i18n.setI18N({ preferredLocale: newLocale }, dialtoneNamespace);
   }
 }
