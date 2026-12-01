@@ -7,6 +7,15 @@ import DtBreadcrumbsRouterDestinationsTemplate from './BreadcrumbsRouterDestinat
 
 const RouteView = { render: () => null };
 
+// Memory-router routes for the Breadcrumbs stories (see .storybook/preview.js); `team` is named so
+// route objects such as `{ name: 'team' }` resolve in the controls too.
+export const routerParametersData = {
+  routes: [
+    { path: '/', component: RouteView },
+    { path: '/settings', component: RouteView, children: [{ path: 'team', name: 'team', component: RouteView }] },
+  ],
+};
+
 // Default Prop Values
 export const argsData = {
   breadcrumbs: [
@@ -74,8 +83,7 @@ export default {
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
   parameters: {
-    // Installs a memory router so `to` entries work; see .storybook/preview.js.
-    router: true,
+    router: routerParametersData,
   },
 };
 
@@ -118,13 +126,7 @@ export const RouterDestinations = {
   args: {},
 
   parameters: {
-    router: {
-      routes: [
-        { path: '/', component: RouteView },
-        { path: '/settings', component: RouteView, children: [{ path: 'team', name: 'team', component: RouteView }] },
-      ],
-      start: '/settings',
-    },
+    router: { ...routerParametersData, start: '/settings' },
     controls: { disable: true },
   },
 };

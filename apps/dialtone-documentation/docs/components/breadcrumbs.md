@@ -82,7 +82,7 @@ Use `href` for standard anchor links.
 
 ### to
 
-Use `to` with a path string or a route location object. When `to` is set, it takes precedence over `href`.
+Use `to` with a path string or a route location object. A `to` with a value (not empty or `null`) takes precedence over `href`.
 
 ```vue code-only
 <dt-breadcrumbs
@@ -158,7 +158,7 @@ Vue Router adds its `router-link-active` and `router-link-exact-active` classes 
 
 | Attribute | Type | Description |
 | --- | --- | --- |
-| `href` | `string` | URL for a native link. Ignored when `to` is set. An empty or `null` value renders a placeholder link. |
+| `href` | `string` | URL for a native link. Ignored when `to` has a value. An empty or `null` value renders a placeholder link. |
 | `to` | `string \| object` | Vue Router destination: a path string or a route location object. Requires Vue Router. Takes precedence over `href`. |
 | `replace` | `boolean` | Replaces the current history entry instead of pushing one. Only applies with `to`. |
 

@@ -2,6 +2,7 @@ import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import DtBreadcrumbItem from './BreadcrumbItem.vue';
 
 import DtBreadcrumbItemDefaultTemplate from './BreadcrumbItemDefault.story.vue';
+import { routerParametersData } from './Breadcrumbs.stories';
 
 // Default Prop Values
 export const argsData = {
@@ -63,8 +64,7 @@ export default {
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
   parameters: {
-    // Installs a memory router so the `to` control works; see .storybook/preview.js.
-    router: true,
+    router: routerParametersData,
   },
 };
 
