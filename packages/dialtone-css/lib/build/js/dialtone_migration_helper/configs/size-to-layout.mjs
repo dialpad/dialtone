@@ -161,16 +161,10 @@ const VALUE_STOP = `(?<!(?:[?+*%&|]\\s*|\\.)[@$]?)${PROPERTY}\\s*(?::|=(?![=>]))
 const VALUE_CHAR = `(?:\\/\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/|(?!${VALUE_STOP})[^;{}])`;
 const SIZE_TOKENS = /var\(--dt-size-([0-9]+)(-negative)?\)/g;
 
-// Stylus is skipped: its declarations may omit the colon and end at a line break, so
-// routing could claim a token for the wrong property. A whole <style lang="stylus">
-// block is matched first and returned as is; .styl files are left out of the patterns.
-const STYLUS_BLOCK = '<style\\b[^>]*\\blang=["\']styl(?:us)?["\'][^>]*>[\\s\\S]*?<\\/style>';
-
-// Matches a Stylus block, a whole declaration holding a size token, or a token outside
-// any declaration. Matching the declaration whole lets one pass route every value of a
+// Matches either a whole declaration holding a size token, or a token outside any
+// declaration. Matching the declaration whole lets one pass route every value of a
 // shorthand, and keeps its tokens away from the fallback.
-function routeDeclaration (match, stylusBlock, property, colon, value) {
-  if (stylusBlock) return match;
+function routeDeclaration (match, property, colon, value) {
   // A token outside any declaration, or a property with no route, falls back to the
   // layout map, which only maps positive stops.
   if (!property) return match.replace(SIZE_TOKENS, (token, stop) => toLayout(token, Number(stop), ''));
@@ -211,9 +205,8 @@ export default {
       'left as is with a TODO comment, since no --dt-layout-*-negative tokens exist.\n' +
     '- Also converts calc(var(--dt-spacing-*) * -1) → var(--dt-spacing-*-negative).\n' +
     '- Tokens in any other property, or outside a declaration, fall back to the layout map.\n' +
-    '- Stylus (.styl files and stylus/styl style blocks) is skipped: its tokens are left for manual review.\n' +
     '- Unmapped tokens pass through unchanged — the lint rule will flag them.\n',
-  patterns: ['**/*.{css,less,scss,sass,html,vue,md,js,ts,jsx,tsx}'],
+  patterns: ['**/*.{css,less,scss,sass,styl,html,vue,md,js,ts,jsx,tsx}'],
   globbyConfig: {
     ignore: ['**/dialtone_migration_helper/tests/**'],
   },
@@ -223,11 +216,11 @@ export default {
       from: /var\(--dt-size-([0-9]+)-percent\)/g,
       to: (match, stop) => `var(--dt-layout-${stop}-percent)`,
     },
-    // A Stylus block, left as is; each declaration holding a size token, routed by its
-    // property; or a lone token, routed by the layout fallback.
+    // Each declaration holding a size token, routed by its property, or a lone token,
+    // routed by the layout fallback.
     {
       from: new RegExp(
-        `(${STYLUS_BLOCK})|(${PROPERTY})(\\s*:\\s*)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)` +
+        `(${PROPERTY})(\\s*:\\s*)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)` +
         '|var\\(--dt-size-[0-9]+\\)',
         'g',
       ),

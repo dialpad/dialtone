@@ -307,27 +307,6 @@ for (const [runner, run] of Object.entries(runners)) {
       }
     });
 
-    // ─── Stylus is skipped (DLT-3932) ─────────────────────────────────────
-    //
-    // Stylus declarations may omit the colon and the line break ends them, so routing
-    // can claim a token for the wrong property. Its size tokens are left for review.
-
-    describe('stylus', () => {
-      it('is not in the file patterns', () => {
-        assert.ok(config.patterns.every((pattern) => !/styl/.test(pattern)), config.patterns.join(', '));
-      });
-
-      for (const lang of ['stylus', 'styl']) {
-        it(`a <style lang="${lang}"> block is left as is, and a later CSS block still migrates`, () => {
-          const stylus = `<style lang="${lang}">\n.a\n  width: 0\n  margin var(--dt-size-825)\n  top var(--dt-size-500)\n</style>`;
-          assert.equal(
-            apply(`${stylus}\n<style>\n.b { top: var(--dt-size-500); }\n</style>`),
-            `${stylus}\n<style>\n.b { top: var(--dt-layout-25); }\n</style>`,
-          );
-        });
-      }
-    });
-
     // ─── Tokens above the layout scale (DLT-3932) ─────────────────────────
     //
     // No --dt-layout-* token is larger than 1024px, so these are kept and flagged.

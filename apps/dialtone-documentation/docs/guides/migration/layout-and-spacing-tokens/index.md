@@ -131,7 +131,7 @@ npx dialtone-migration-helper --cwd ./src
 Two new configs are available:
 
 - **`space-to-spacing`** — migrates `--dt-space-*` → `--dt-spacing-*`
-- **`size-to-layout`** — migrates `--dt-size-*` → `--dt-layout-*` or `--dt-spacing-*` based on the property of each token's own declaration (spacing properties route to `--dt-spacing-*`, layout properties route to `--dt-layout-*`, and every value in a shorthand follows that shorthand). Tokens in other properties or outside a declaration fall back to the layout map. Negative tokens outside spacing properties, and tokens above the layout scale, are left as is with a `TODO` comment. Stylus (`.styl` files and `stylus` style blocks) is skipped, so its tokens are left for manual review.
+- **`size-to-layout`** — migrates `--dt-size-*` → `--dt-layout-*` or `--dt-spacing-*` based on the property of each token's own declaration (spacing properties route to `--dt-spacing-*`, layout properties route to `--dt-layout-*`, and every value in a shorthand follows that shorthand). Tokens in other properties or outside a declaration fall back to the layout map. Negative tokens outside spacing properties, and tokens above the layout scale, are left as is with a `TODO` comment.
 
 To apply changes without interactive confirmation:
 
