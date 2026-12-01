@@ -243,6 +243,11 @@ for (const [runner, run] of Object.entries(runners)) {
           `{ margin: compact ? base + width : 'var(--dt-size-825)' }`,
         ],
         [
+          'a name after a subtraction in a ternary branch does not end the declaration',
+          `{ margin: compact ? base - width : 'var(--dt-size-400-negative)' }`,
+          `{ margin: compact ? base - width : 'var(--dt-spacing-100-negative)' }`,
+        ],
+        [
           'a shorthand may continue on the next line',
           '.x {\n  margin: 0\n    var(--dt-size-400-negative);\n}',
           '.x {\n  margin: 0\n    var(--dt-spacing-100-negative);\n}',
