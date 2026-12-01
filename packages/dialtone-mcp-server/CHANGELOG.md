@@ -1,3 +1,10 @@
+# [1.17.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.16.1...dialtone-mcp-server/v1.17.0) (2026-12-01)
+
+
+### Features
+
+* **Tokens:** NO-JIRA add T-Mobile theme for mobile ([#1478](https://github.com/dialpad/dialtone/issues/1478)) ([788fc70](https://github.com/dialpad/dialtone/commit/788fc703de676ee30047cf093b2ac5a6bd050f05))
+
 ## [1.16.1](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.16.0...dialtone-mcp-server/v1.16.1) (2026-12-01)
 
 
