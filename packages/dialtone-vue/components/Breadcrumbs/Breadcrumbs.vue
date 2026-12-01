@@ -52,7 +52,8 @@ export default {
         return breadcrumbs.every((item) => {
           const { href, label } = item;
           if (label === undefined) return false;
-          // Read `to` only when `href` is undefined, so items accepted before `to` support are read exactly as before.
+          // Read `to` only when `href` is undefined: items that were valid before `to` support, including
+          // ones whose `to` is a getter or proxy trap, must not run any new code during validation.
           return href !== undefined || !!item.to;
         });
       },
