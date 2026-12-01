@@ -140,6 +140,8 @@ The generator lives in `postcss/dialtone-generators.cjs`. It is a PostCSS plugin
 
 ```javascript
 // A new stop list. Each stop must also be in SPACING_STOPS, because Step 2 reads --dt-spacing-{stop}.
+// A stop that is new to the system also needs its spacing token and its `-negative` pair defined in
+// dialtone-tokens (see "Adding a New Spacing Token" in the design tokens guide).
 // Reuse SPACING_STOPS directly when it fits.
 // Also add MY_STOPS to the require('./constants.cjs') list at the top of dialtone-generators.cjs.
 module.exports = {
