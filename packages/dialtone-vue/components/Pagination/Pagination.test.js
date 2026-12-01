@@ -240,6 +240,33 @@ describe('DtPagination Tests', () => {
         const current = btns().find(b => b.text() === '4');
         expect(current.classes()).toContain('d-btn--primary');
       });
+
+      // Resetting the page and shrinking the page count in one update must keep the parent's page,
+      // whichever order the attributes are declared in.
+      describe.each([
+        ['total-pages before v-model:active-page',
+          '<dt-pagination :total-pages="total" v-model:active-page="page" aria-label="pagination" />'],
+        ['v-model:active-page before total-pages',
+          '<dt-pagination v-model:active-page="page" :total-pages="total" aria-label="pagination" />'],
+      ])('with %s', (_name, template) => {
+        it('should keep a valid parent page when the total shrinks in the same update', async () => {
+          const page = ref(8);
+          const total = ref(10);
+          const Parent = {
+            components: { DtPagination },
+            setup: () => ({ page, total }),
+            template,
+          };
+          const parent = mount(Parent);
+          page.value = 1;
+          total.value = 3;
+          await parent.vm.$nextTick();
+          await parent.vm.$nextTick();
+          expect(page.value).toBe(1);
+          const active = parent.findAllComponents(DtButton).filter(b => b.classes().includes('d-btn--primary'));
+          expect(active.map(b => b.text())).toEqual(['1']);
+        });
+      });
     });
   });
 });

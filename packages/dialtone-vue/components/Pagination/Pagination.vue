@@ -141,7 +141,9 @@ export default {
     'change',
 
     /**
-     * Active page update event, enables `v-model:active-page`
+     * Active page update event, enables `v-model:active-page`.
+     * Also emitted (without `change`) when `total-pages` shrinks below the active page, with the new last page.
+     * Not emitted if the `active-page` supplied in the same update is valid for the new total.
      *
      * @event update:activePage
      * @type {Number}
@@ -236,17 +238,22 @@ export default {
     },
   },
 
-  watch: {
-    activePage () {
-      this.currentPage = this.activePage;
-    },
-
-    totalPages (pages) {
-      if (this.currentPage > pages || this.currentPage <= 0){
-        this.currentPage = pages;
-        this.$emit('update:activePage', this.currentPage);
-      }
-    },
+  created () {
+    // A single watcher sees activePage and totalPages together. Separate watchers run in
+    // template-attribute order, so a clamp could read a stale currentPage and emit over
+    // the page the parent supplied in the same update.
+    this.$watch(
+      () => [this.activePage, this.totalPages],
+      ([page, pages], [oldPage, oldPages]) => {
+        if (page !== oldPage) {
+          this.currentPage = page;
+        }
+        if (pages !== oldPages && (this.currentPage > pages || this.currentPage <= 0)) {
+          this.currentPage = pages;
+          this.$emit('update:activePage', this.currentPage);
+        }
+      },
+    );
   },
 
   methods: {
