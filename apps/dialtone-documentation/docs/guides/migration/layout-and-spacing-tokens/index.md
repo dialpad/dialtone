@@ -80,7 +80,7 @@ The following tokens exceed the layout scale (max `--dt-layout-1600` = 1024px) a
 | `--dt-size-1150` | 1536px |
 | `--dt-size-1200` | 2048px |
 
-Earlier versions of the tool replaced these tokens with raw `rem` values that assumed a 16px root, so they render smaller than the original token (Dialtone's root is 10px). To find them, search for `TODO: no --dt-layout-* equivalent for --dt-size-`. Each comment names the original token: restore `var(--dt-size-N)` and choose a replacement by hand.
+Earlier versions of the tool replaced these tokens with raw `rem` values that assumed a 16px root, so they render smaller than the original token (Dialtone's root is 10px). To find them, search for `TODO: no --dt-layout-* equivalent for --dt-size-`. Each comment names the original stop, but the earlier tool also dropped a `-negative` suffix and gave it the same output and comment, so check the file's history for the original token before you restore it and choose a replacement by hand.
 
 | Old Token | Earlier output | Rendered |
 | --- | --- | --- |
