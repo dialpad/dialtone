@@ -7,7 +7,7 @@ description: Use before building, fixing or restyling UI in an app that uses Dia
 
 ## Look up before you write
 
-Check the installed version first: `npm ls @dialpad/dialtone @dialpad/dialtone-vue` (or `pnpm why`, `yarn why`, or the installed package's `package.json`). Do this once, early, and reuse the answers: the version, which props and classes in the files you touch are deprecated, and the pixel value of each spacing stop (one `search_tokens` call for `spacing`, the CLI `token` command, or the installed tokens file). Before `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4), DtBox and DtText do not exist and some values differ, so use only what lookups of the installed packages report.
+Check the installed version first: `npm ls @dialpad/dialtone @dialpad/dialtone-vue` (or `pnpm why`, `yarn why`, or the installed package's `package.json`). Do this once, early, and reuse the answers: the version, which props and classes in the files you touch are deprecated, and the pixel value of each spacing stop (`search_tokens` for `spacing` with its continuations, the CLI `token` command, or the installed tokens file). Before `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4), DtBox and DtText do not exist and some values differ, so use only what lookups of the installed packages report.
 
 Before choosing or changing Dialtone components, tokens, CSS utilities, icons or usage patterns, consult the available Dialtone lookup tools. Do not guess a component, prop, slot, event, token or class name.
 
