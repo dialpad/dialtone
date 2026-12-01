@@ -1,5 +1,5 @@
 // Consume the preferred migration-helper authority; do not maintain a second stop map.
-const { SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, SPACE_TOKEN_MAP, SIZE_LAYOUT_MAP, RAW_FALLBACK, UTILITY_REVIEW_REQUIRED } = require('./migration-guidance.json');
+const { SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, SPACE_TOKEN_MAP, SIZE_LAYOUT_MAP, SIZE_BEYOND_LAYOUT_SCALE, UTILITY_REVIEW_REQUIRED } = require('./migration-guidance.json');
 const LEGACY_GAP_PREFIXES = { flg: 'g', gg: 'g', grg: 'rg', gcg: 'cg' };
 // Physical side/inset prefix -> logical twin (logical-naming rule). The generators emit both names
 // in one rule, so the twin has identical declarations; the caller still checks that it exists.
@@ -66,10 +66,10 @@ function tokenMetadata (name, deprecated) {
   if (/^--dt-size-\d/.test(name)) {
     const stop = /^--dt-size-(\d+)$/.exec(name)?.[1];
     const route = SIZE_LAYOUT_MAP[stop] ? ` Layout routing maps this stop to --dt-layout-${SIZE_LAYOUT_MAP[stop]}.`
-      : RAW_FALLBACK[stop] ? ` Layout routing emits ${RAW_FALLBACK[stop]} with a TODO comment for this stop.` : '';
+      : SIZE_BEYOND_LAYOUT_SCALE[stop] ? ` This stop (${SIZE_BEYOND_LAYOUT_SCALE[stop]}) is above the layout scale, so the helper leaves it as is with a TODO comment.` : '';
     return {
       deprecated: true, category: 'migration',
-      reason: `${scope} Select size-to-layout in the migration helper for CSS property routing and the default layout fallback.${route} Approved nearest-stop mappings intentionally change values; mapped out-of-scale tokens become raw rem with TODO comments. Unmapped tokens remain unchanged.`,
+      reason: `${scope} Select size-to-layout in the migration helper; it routes each token by the CSS property of its own declaration.${route} Approved nearest-stop mappings intentionally change values. Tokens above the layout scale, and negative tokens outside spacing properties, stay as is with TODO comments. Tokens in other properties remain unchanged.`,
       alternatives: [],
     };
   }

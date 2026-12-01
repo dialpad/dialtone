@@ -41,7 +41,7 @@ const guidance = {
   SPACE_TOKEN_MAP: extractMap(read(sources.space), 'MAP'),
   ...Object.fromEntries(['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP'].map(name => [name, extractMap(utility, name)])),
   SIZE_LAYOUT_MAP: extractMap(size, 'LAYOUT_MAP'),
-  RAW_FALLBACK: extractMap(size, 'RAW_FALLBACK'),
+  SIZE_BEYOND_LAYOUT_SCALE: extractMap(size, 'BEYOND_LAYOUT_SCALE'),
 };
 
 // Search/lint advice must account for this shipped legacy declaration's 1px value.
