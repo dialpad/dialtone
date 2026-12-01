@@ -118,7 +118,7 @@
       "require": "./dist/dialtone-vue.cjs"
     },
     "./lib/*": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/lib/*/index.d.ts",
       "import": "./dist/lib/*/index.js",
       "require": "./dist/lib/*/index.cjs"
     },

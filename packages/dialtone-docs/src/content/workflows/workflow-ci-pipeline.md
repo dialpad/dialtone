@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -41,7 +41,7 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 
 ### `unit_tests.yml`
 
-**Trigger:** Push to `staging` and pull requests touching Vue, CSS, tokens, icons, Combinator, query-core, CLI, MCP, documentation content/generators, generator tests, ESLint, shared retrieval fixtures, root `nx.json`/`package.json`/`pnpm-lock.yaml`, agent skills and rules, or the lookup workflow itself. Exact paths are listed in `unit_tests.yml`.
+**Trigger:** Push to `staging` and pull requests touching Vue, CSS, tokens, icons, Combinator, query-core, CLI, MCP, documentation content/generators, generator tests, ESLint, shared retrieval fixtures, root `nx.json`/`package.json`/`pnpm-lock.yaml`/`pnpm-workspace.yaml`, agent skills and rules, or the lookup workflow itself. Exact paths are listed in `unit_tests.yml`.
 
 **What it does:** A `changes` job (`dorny/paths-filter`) decides which test jobs run. Each job sets up the environment, then runs its commands:
 
@@ -57,7 +57,7 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 
 The `test` job outputs a coverage report in JSON and HTML. Coverage thresholds enforced: 80% branches, 70% functions, 85% lines and statements. Build fails if thresholds are not met.
 
-The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-server`. It generates the component, token, utility, icon, and documentation data the tests consume. Changes to source content also run these suites, so a component, icon, CSS rule, or docs-page change can expose retrieval regressions on the same PR.
+The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-server`. It builds Vue as a dependency and runs its strict consumer declaration check. Changes to `pnpm-workspace.yaml` also route to this job so compiler overrides are checked. It generates the component, token, utility, icon, and documentation data the tests consume. Changes to source content also run these suites, so a component, icon, CSS rule, or docs-page change can expose retrieval regressions on the same PR.
 
 Directive MDX sources (`packages/dialtone-vue/directives/**/*.mdx`) also feed the corpus and route to `test-cli`. They run `docs_tests.yml` as well, which builds the corpus before testing extraction.
 

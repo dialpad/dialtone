@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [nx, pnpm, build, workspace, project.json, package.json, gulp, semantic-release, new-package, add-package, workspace-protocol]
 ai_summary: How the Dialtone build system works with NX and pnpm, and the exact steps to add a new package to the monorepo.
-last_updated: 2026-10-23
+last_updated: 2026-12-01
 related_packages: [dialtone-vue, dialtone-css, dialtone-tokens, dialtone-icons]
 ---
 
@@ -97,8 +97,12 @@ The public declaration entrypoint is `packages/dialtone-vue/dist/index.d.ts`.
 The fixtures in `packages/dialtone-vue/tests/types/` import through the package's
 exports and check both valid usage and rejected arguments with
 `skipLibCheck: false`. Run `pnpm --dir packages/dialtone-vue test:types` after
-building to check declarations without rebuilding. The Vue unit-test CI job
-runs the build and this check before its runtime tests.
+building to check declarations without rebuilding. The existing lookup CI job
+builds Vue as a dependency and runs this check as part of that build.
+The Vite build emits forwarding declarations for the public `lib/*` component
+and directive entries using the same entry maps as JavaScript output. Both the
+Vue package and the umbrella package's `vue`/`vue3` aliases use these per-entry
+declarations, so invalid cross-component and nonexistent imports are rejected.
 
 The workspace dependency override keeps `vite-plugin-dts` on its current major
 while applying Vue's declaration compiler patch. When changing that toolchain,

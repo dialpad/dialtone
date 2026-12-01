@@ -7,7 +7,16 @@ import {
   DtSegmentedControl,
   setDateLocale,
 } from '@dialpad/dialtone-vue';
-import { DtButton as DtButtonFromSubpath } from '@dialpad/dialtone-vue/lib/button';
+import { DtButton as DtButtonFromSubpath, BUTTON_TYPES } from '@dialpad/dialtone-vue/lib/button';
+import { DtSegmentedControl as DtSegmentedControlFromSubpath } from '@dialpad/dialtone-vue/lib/segmented-control';
+import { DtModeDirective } from '@dialpad/dialtone-vue/lib/mode-directive';
+
+// @ts-expect-error A component entry must expose only its own runtime exports.
+export { DtHovercard as InvalidButtonExport } from '@dialpad/dialtone-vue/lib/button';
+// @ts-expect-error Missing component entries must not resolve to the whole library.
+export { DtButton as MissingComponentExport } from '@dialpad/dialtone-vue/lib/does-not-exist';
+// @ts-expect-error A directive entry must not expose unrelated components.
+export { DtButton as InvalidDirectiveExport } from '@dialpad/dialtone-vue/lib/mode-directive';
 import * as phone from '@dialpad/dialtone-vue/phone';
 import { enUS } from 'date-fns/locale';
 
@@ -49,4 +58,5 @@ export type ComponentInstances = [
   InstanceType<typeof DtSegmentedControl>,
 ];
 export type ButtonFromSubpath = InstanceType<typeof DtButtonFromSubpath>;
-export { translation, attributes, phone };
+export type SegmentedControlFromSubpath = InstanceType<typeof DtSegmentedControlFromSubpath>;
+export { translation, attributes, phone, BUTTON_TYPES, DtModeDirective };
