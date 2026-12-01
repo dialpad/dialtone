@@ -160,21 +160,21 @@ console.log(message);</code></pre>
       <tbody>
         <tr>
           <th scope="row">
-            <code>--dt-size-300</code>
+            <code>--dt-spacing-50</code>
           </th>
           <td>0.4rem</td>
           <td>4px</td>
         </tr>
         <tr>
           <th scope="row">
-            <code>--dt-size-400</code>
+            <code>--dt-spacing-100</code>
           </th>
           <td>0.8rem</td>
           <td>8px</td>
         </tr>
         <tr>
           <th scope="row">
-            <code>--dt-size-500</code>
+            <code>--dt-spacing-200</code>
           </th>
           <td>1.6rem</td>
           <td>16px</td>
