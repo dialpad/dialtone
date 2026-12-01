@@ -150,20 +150,20 @@ This overrides `color.foreground.primary` for that brand only. All other brands 
 
 ## Adding a New Spacing Token
 
-Edit `tokens/base/default.json` in the `space` object:
+Edit `tokens/base/default.json` in the `spacing` object. Each stop is a multiple of `{spacing.base}` (8px, set in `root.json`), and the `description` records the pixel value:
 
 ```json
 {
-  "space": {
-    "100": { "value": "8px",  "type": "spacing" },
-    "200": { "value": "16px", "type": "spacing" },
-    "350": { "value": "28px", "type": "spacing" },
-    "400": { "value": "32px", "type": "spacing" }
+  "spacing": {
+    "100": { "value": "{spacing.base}",       "type": "dimension", "description": "8px" },
+    "200": { "value": "{spacing.base} * 2",   "type": "dimension", "description": "16px" },
+    "350": { "value": "{spacing.base} * 3.5", "type": "dimension", "description": "28px" },
+    "400": { "value": "{spacing.base} * 4",   "type": "dimension", "description": "32px" }
   }
 }
 ```
 
-The `dt/size/pxToRem` transform converts pixel values using the 10px root font size set in `root.json`:
+The `dt/size/pxToRem` transform converts the resolved pixel values using the 10px root font size set in `root.json`:
 
 ```
 8px  → 0.8rem
@@ -173,7 +173,7 @@ The `dt/size/pxToRem` transform converts pixel values using the 10px root font s
 
 This base is intentional — it makes mental arithmetic straightforward without a calculator.
 
-Output CSS: `--dt-spacing-1`, `--dt-spacing-25`, `--dt-spacing-75`, `--dt-spacing-100`
+Output CSS: `--dt-spacing-100`, `--dt-spacing-200`, `--dt-spacing-350`, `--dt-spacing-400`
 
 ## Token JSON Format
 
@@ -203,7 +203,7 @@ Output CSS variable names follow the token JSON path hierarchy, converted to keb
 |-----------|-------------|
 | `color.foreground.primary` | `--dt-color-foreground-primary` |
 | `spacing.100` | `--dt-spacing-100` |
-| `size.radius.md` | `--dt-size-radius-md` |
+| `size.radius.400` | `--dt-size-radius-400` |
 | `shadow.card.3.color` | `--dt-shadow-card-3-color` |
 | `typography.body.md` | `--dt-typography-body-md` |
 

@@ -64,10 +64,10 @@ packages/dialtone-css/
 
 ## Naming Convention
 
-All utility classes follow the pattern: `d-{category-abbreviation}{value}`
+Current utility classes follow the pattern `d-{category-abbreviation}-{stop}`, where the stop is a token stop. The older `d-{category-abbreviation}{pixels}` form (`d-mt8`) is legacy and deprecated.
 
 ```text
-d-mt-100       margin-top with spacing-100 token (8px)
+d-mt-100       margin-block-start with spacing-100 token (8px)
 d-fc-primary   font-color foreground-primary
 d-bgc-surface  background-color surface
 d-p-0          padding 0
@@ -86,7 +86,7 @@ Category abbreviations used:
 - `t`, `r`, `b`, `l` — top, right, bottom, left (position)
 - `d` — display
 
-The numeric value suffix maps to the spacing scale token: `0`, `1`, `2`, `4`, `6`, `8`, `12`, `16`, `24`, `32`, `48`, `64`, `128`. These short form numbers map to token IDs 100–800 in `postcss/constants.cjs`.
+The stop after the hyphen is a spacing token stop from `SPACING_STOPS` in `postcss/constants.cjs`: `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`. Pixel suffixes such as `d-mt8` are legacy (deprecated); prefer `d-mt-100`.
 
 ## Approach 1 — Static LESS Files
 
@@ -112,9 +112,9 @@ Use this for utility classes that don't follow a generated pattern, or are singl
   margin-right: auto !important;
 }
 
-// Using a token variable
-.d-mt-100 {
-  margin-top: var(--dt-spacing-100) !important;
+// Using a token variable (a one-off the generator does not emit)
+.d-scroll-mbs-100 {
+  scroll-margin-block-start: var(--dt-spacing-100) !important;
 }
 ```
 
@@ -131,16 +131,9 @@ The generator lives in `postcss/dialtone-generators.cjs`. It is a PostCSS plugin
 **Step 1 — Add value mappings to `postcss/constants.cjs`:**
 
 ```javascript
-// Maps the short suffix (used in class names) to the spacing token ID
+// Spacing token stops the class names are keyed by (the same stops as `SPACING_STOPS`)
 module.exports = {
-  MY_SIZES: {
-    0: '0',
-    1: '1',
-    2: '25',
-    4: '50',
-    8: '100',
-    16: '200',
-  },
+  MY_STOPS: [0, 1, 25, 50, 100, 200],
 };
 ```
 
@@ -148,15 +141,15 @@ module.exports = {
 
 ```javascript
 function myPropertyUtilities(clonedSource, declaration) {
-  Object.keys(MY_SIZES).forEach((size) => {
+  MY_STOPS.forEach((stop) => {
     generatedRules.myProperty.push(
       new Rule({
         source: clonedSource,
-        selector: `.d-my-${size}`,
+        selector: `.d-myprop-${stop}`,
         nodes: [
           declaration.clone({
             prop: 'my-property',
-            value: `var(--dt-spacing-${MY_SIZES[size]}) !important`,
+            value: `var(--dt-spacing-${stop}) !important`,
           }),
         ],
       }),
@@ -186,7 +179,7 @@ const generatedRules = {
 
 ## Responsive Variants
 
-Responsive variants are generated automatically by the `@dialpad/postcss-responsive-variations` package. For any utility class configured to have responsive variants, the plugin creates breakpoint-prefixed versions:
+Responsive variants come from the `@dialpad/postcss-responsive-variations` package, which consuming apps run on their own class list. dialtone-css does not configure them, so a new utility needs no responsive work here. For a class the app lists, the plugin creates breakpoint-prefixed versions:
 
 | Prefix | Media Query           |
 | ------ | --------------------- |
@@ -199,26 +192,26 @@ Example output:
 
 ```css
 .d-mt-100 {
-  margin-top: var(--dt-spacing-100) !important;
+  margin-block-start: var(--dt-spacing-100) !important;
 }
 @media (min-width: 480px) {
   .sm\:d-mt-100 {
-    margin-top: var(--dt-spacing-100) !important;
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 640px) {
   .md\:d-mt-100 {
-    margin-top: var(--dt-spacing-100) !important;
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 960px) {
   .lg\:d-mt-100 {
-    margin-top: var(--dt-spacing-100) !important;
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 1264px) {
   .xl\:d-mt-100 {
-    margin-top: var(--dt-spacing-100) !important;
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 ```
