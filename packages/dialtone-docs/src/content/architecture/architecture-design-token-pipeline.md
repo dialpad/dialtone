@@ -178,7 +178,7 @@ Component LESS files reference semantic tokens directly:
 .d-btn--primary {
   background-color: var(--dt-color-brand-primary);
   color: var(--dt-color-foreground-inverted);
-  border-radius: var(--dt-size-radius-md);
+  border-radius: var(--dt-size-radius-400);
 }
 ```
 
@@ -254,9 +254,9 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-color-foreground-primary     # color → foreground (intent) → primary
 --dt-color-surface-primary        # color → surface (container) → primary
 --dt-font-size-200                # font-size scale
---dt-space-400                    # spacing scale
---dt-size-radius-md               # border radius
+--dt-spacing-100                  # spacing scale
+--dt-size-radius-400              # border radius (8px)
 --dt-shadow-card-3-color          # shadow system
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `space`, `size`, `shadow`, `typography` (composites).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps), `layout` (heights, widths, sizes), `size` (border widths, radii and percentages under `size.border.*`, `size.radius.*` and `size.*-percent`; the direct numeric stops such as `size.400` are legacy), `opacity`, `shadow`, `typography` (composites).

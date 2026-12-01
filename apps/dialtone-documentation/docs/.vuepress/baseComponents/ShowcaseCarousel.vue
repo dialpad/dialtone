@@ -483,8 +483,8 @@ onUnmounted(() => {
 .showcase-carousel__controls {
   display: flex;
   justify-content: flex-end;
-  padding-block-start: var(--dt-space-400);
-  padding-inline: var(--dt-space-500);
+  padding-block-start: var(--dt-spacing-100);
+  padding-inline: var(--dt-spacing-200);
 }
 
 /* Nothing moves under reduced motion, so there's nothing to pause. */
