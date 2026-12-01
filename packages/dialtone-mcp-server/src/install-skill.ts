@@ -29,7 +29,7 @@ folder, and replaces a linked copy with a local one.`;
 function filesUnder(root: string, dir = ''): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
-    if (OS_FILES.has(entry.name)) continue;
+    if (entry.isFile() && OS_FILES.has(entry.name)) continue;
     const path = dir ? join(dir, entry.name) : entry.name;
     if (entry.isDirectory()) found.push(...filesUnder(root, path));
     else if (entry.isFile() || entry.isSymbolicLink()) found.push(path);

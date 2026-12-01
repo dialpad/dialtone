@@ -269,6 +269,11 @@ test('install-skill does not count Finder or Explorer files as edits', (t) => {
   writeFileSync(join(app, '.claude/skills/use-dialtone/.DS_Store'), 'finder');
   const result = runInstall(app);
   assert.equal(result.status, 0, result.stdout);
+  // Only files with those names are ignored; a folder named like one holds real content.
+  mkdirSync(join(app, '.claude/skills/use-dialtone/Thumbs.db'));
+  writeFileSync(join(app, '.claude/skills/use-dialtone/Thumbs.db/notes.md'), 'notes');
+  assert.equal(runInstall(app).status, 1);
+  assert.ok(existsSync(join(app, '.claude/skills/use-dialtone/Thumbs.db/notes.md')));
 });
 
 test('the built server runs install-skill instead of starting', (t) => {
