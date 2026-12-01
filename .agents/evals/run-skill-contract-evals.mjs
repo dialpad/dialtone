@@ -584,6 +584,37 @@ for (const ruleName of ['vue-components', 'slot-class-props']) {
     failures,
   );
 }
+// The CSS and token rules have one text. The scoped Claude rule keeps its paths,
+// and the package-local CLAUDE.md imports the shared file.
+for (const [ruleName, packageDir, glob] of [
+  ['css-utilities', 'packages/dialtone-css', 'packages/dialtone-css/**'],
+  ['design-tokens', 'packages/dialtone-tokens', 'packages/dialtone-tokens/**'],
+]) {
+  const adapter = `.claude/rules/${ruleName}.md`;
+  const sharedRule = `.agents/resources/rules/${ruleName}.md`;
+  const packageInstructions = `${packageDir}/CLAUDE.md`;
+  assert(
+    new RegExp(`^---\\npaths:\\n {2}- ["']${glob.replace(/\*/g, '\\*')}["']\\n---`).test(
+      read(adapter),
+    ),
+    `${adapter} must remain scoped to ${glob}`,
+    failures,
+  );
+  assert(
+    read(adapter).includes(`](../../${sharedRule})`) &&
+      existsSync(join(repoRoot, sharedRule)) &&
+      ruleMap.includes(sharedRule),
+    `${adapter} and the Codex rule map must route to ${sharedRule}`,
+    failures,
+  );
+  assert(
+    existsSync(join(repoRoot, packageInstructions)) &&
+      read(packageInstructions).trim() === `@../../${sharedRule}`,
+    `${packageInstructions} must import ${sharedRule}`,
+    failures,
+  );
+}
+
 const badRuleParityFixture = `
 | Claude rule | Codex peer or status | Decision | Rationale |
 | --- | --- | --- | --- |
