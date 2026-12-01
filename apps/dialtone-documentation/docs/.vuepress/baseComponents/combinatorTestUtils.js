@@ -1,11 +1,10 @@
-import { flushPromises, mount, shallowMount } from '@vue/test-utils';
-import { nextTick, ref } from 'vue';
+import { flushPromises, shallowMount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { DtAvatar, DtButton, DtFilterPill } from '@dialpad/dialtone-vue';
 import { DtcCombinator } from '@dialpad/dialtone-combinator';
 import allDocs from '@workspaceRoot/packages/dialtone-vue/dist/component-documentation.json';
 import ComponentCombinator from './ComponentCombinator.vue';
-import { usePageTocScrollSpy } from '../theme/composables/usePageTocScrollSpy.js';
 
 export async function mountDocsCombinator (query = { preset: 'image', other: 'keep' }, options = {}) {
   const router = createRouter({
@@ -42,13 +41,4 @@ export async function mountDocsCombinator (query = { preset: 'image', other: 'ke
 export async function settleCombinator () {
   await flushPromises();
   await nextTick();
-}
-
-export function mountDocsToc (router, options = {}) {
-  return mount({
-    setup () {
-      return usePageTocScrollSpy(ref([]), { interceptAnchors: true, ...options });
-    },
-    render: () => null,
-  }, { global: { plugins: [router] } });
 }

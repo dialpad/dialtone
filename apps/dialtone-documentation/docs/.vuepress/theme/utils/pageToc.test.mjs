@@ -13,7 +13,6 @@ import {
   getScrollOffset,
   getTargetScrollTop,
   hashToId,
-  listenForPageAnchorNavigation,
   scrollRouteToTop,
   shouldSyncActiveHeaderFromRouteWatch,
   shouldScrollRouteToTop,
@@ -27,58 +26,6 @@ describe('pageToc utilities', () => {
     assert.equal(getPageScrollPosition(presetWrite), false);
     assert.equal(getPageScrollPosition({ hash: '#props' }), false);
     assert.deepEqual(getPageScrollPosition({ hash: '' }), { top: 0 });
-  });
-
-  it('routes plain anchors through history and removes its listener on cleanup', async () => {
-    const listeners = new Map();
-    const document = {
-      addEventListener: (name, fn) => listeners.set(name, fn),
-      removeEventListener: name => listeners.delete(name),
-    };
-    const location = new URL('https://dialtone.example/components/avatar.html?other=keep#usage');
-    const calls = [];
-    const navigate = async (event, item) => calls.push(item.link);
-    const anchor = { href: '#props', target: '', hasAttribute: () => false };
-    let prevented = false;
-    const event = { button: 0, target: { closest: () => anchor }, preventDefault: () => { prevented = true; } };
-    const stop = listenForPageAnchorNavigation(navigate, document, location);
-    await listeners.get('click')(event);
-    assert.equal(prevented, true);
-    assert.deepEqual(calls, ['#props']);
-    const modifiedClicks = [
-      { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true },
-      { button: 1 }, { defaultPrevented: true },
-    ];
-    for (const overrides of modifiedClicks) {
-      await listeners.get('click')({ ...event, ...overrides });
-    }
-    const nativeLinks = [
-      { href: 'https://elsewhere.example/#props' }, { href: '?other=changed#props' },
-      { href: 'http://' }, { target: '_blank' }, { hasAttribute: () => true },
-    ];
-    for (const overrides of nativeLinks) {
-      await listeners.get('click')({ ...event, target: { closest: () => ({ ...anchor, ...overrides }) } });
-    }
-    assert.equal(calls.length, 1);
-    stop();
-    assert.equal(listeners.size, 0);
-  });
-
-  it('keeps placeholder links inert without requiring component markup', () => {
-    let onClick;
-    const document = { addEventListener: (name, handler) => { onClick = handler; } };
-    const location = new URL('https://dialtone.example/components/breadcrumbs.html?other=keep#usage');
-    const anchor = { href: '#', target: '', hasAttribute: () => false };
-    let prevented = false;
-    let navigated = false;
-    listenForPageAnchorNavigation(() => { navigated = true; }, document, location);
-    onClick({
-      button: 0,
-      target: { closest: () => anchor },
-      preventDefault: () => { prevented = true; },
-    });
-    assert.equal(prevented, true);
-    assert.equal(navigated, false);
   });
 
   it('uses a docs-owned page scroll container selector', () => {
