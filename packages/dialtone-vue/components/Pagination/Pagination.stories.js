@@ -97,11 +97,10 @@ export const Default = {
         code: `
   <dt-pagination
       :total-pages="totalPages"
-      :active-page="activePage"
+      v-model:active-page="activePage"
       :max-visible="maxVisible"
       :aria-label="ariaLabel"
       @change="onChange"
-      @update:active-page="onUpdateActivePage"
     />   `,
       },
     },
