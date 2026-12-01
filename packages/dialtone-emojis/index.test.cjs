@@ -109,6 +109,12 @@ for (const [name, load] of ENTRY_POINTS) {
       assert.equal(JSON.stringify(emojisIndexed), JSON.stringify(expected));
     });
 
+    it('can be cloned with structuredClone', () => {
+      const { emojisIndexed } = load();
+
+      assert.deepStrictEqual(structuredClone(emojisIndexed), buildEagerIndex());
+    });
+
     it('supports lookups by unicode character', () => {
       const { emojisIndexed } = load();
 

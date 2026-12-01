@@ -70,38 +70,18 @@ const emojisGrouped = {
   Travel,
 };
 
-const LAZY_INDEX_TRAPS = [
-  'get', 'set', 'has', 'deleteProperty', 'defineProperty', 'ownKeys', 'getOwnPropertyDescriptor', 'preventExtensions',
-];
-
 /**
- * Returns an object keyed by `unicode_character` that is only filled on first access.
- * This is a Proxy, as in index.js, rather than a getter on module.exports: a getter would run as soon as
- * a consumer destructures `const { emojisIndexed } = require(...)`, so the index would not stay lazy.
- * Each trap fills the plain object behind it on first use, then forwards to it.
+ * Returns an object keyed by `unicode_character`, in the order of the groups.
  */
-function createLazyIndex (groups) {
-  // The lists as they are at require time, so later writes to emojisGrouped don't reach the index,
-  // as with the eager index this replaces.
-  const lists = Object.values(groups);
+function buildIndex (groups) {
   const index = {};
-  let isFilled = false;
-
-  const fill = () => {
-    if (isFilled) return;
-    isFilled = true;
-    for (const list of lists) {
-      for (const item of list) index[item.unicode_character] = item;
-    }
-  };
-
-  return new Proxy(index, Object.fromEntries(LAZY_INDEX_TRAPS.map((trap) => [trap, (target, ...args) => {
-    fill();
-    return Reflect[trap](target, ...args);
-  }])));
+  for (const list of Object.values(groups)) {
+    for (const item of list) index[item.unicode_character] = item;
+  }
+  return index;
 }
 
-const emojisIndexed = createLazyIndex(emojisGrouped);
+const emojisIndexed = buildIndex(emojisGrouped);
 
 module.exports = {
   emojisGrouped,
