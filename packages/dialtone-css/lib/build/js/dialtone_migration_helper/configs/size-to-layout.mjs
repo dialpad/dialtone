@@ -137,20 +137,25 @@ const RADIUS_PROPS =
   '--[a-z0-9-]*radius[a-z0-9-]*';
 
 // Routes in priority order: border and radius win custom names such as
-// --x-border-width or --x-radius that also contain a layout keyword.
+// --x-border-width or --x-radius that also contain a layout keyword. A name only
+// has to end in a routed property, so scroll-padding-block, grid-gap and
+// -webkit-border-radius keep their route.
 const ROUTES = [
-  [new RegExp(`^(?:${BORDER_PROPS})$`), toBorder],
-  [new RegExp(`^(?:${RADIUS_PROPS})$`), toRadius],
-  [new RegExp(`^(?:${SPACING_PROPS})$`), toSpacing],
-  [new RegExp(`^(?:${LAYOUT_PROPS})$`), toLayout],
+  [new RegExp(`(?:${BORDER_PROPS})$`), toBorder],
+  [new RegExp(`(?:${RADIUS_PROPS})$`), toRadius],
+  [new RegExp(`(?:${SPACING_PROPS})$`), toSpacing],
+  [new RegExp(`(?:${LAYOUT_PROPS})$`), toLayout],
 ];
 
-// A property name (plain, custom, a Less/Sass variable, or a camelCase style-binding
-// key) that isn't the tail of a longer name.
-const PROPERTY = '(?<![\\w-])(?:--|[@$])?[a-z][a-zA-Z0-9-]*';
-// A declaration's value ends at ; { } or where the next declaration starts, so a
-// token is only ever routed by the property it belongs to.
-const VALUE_CHAR = `(?:(?!${PROPERTY}\\s*:)[^;{}])`;
+// A property name (plain, vendor-prefixed, custom, a Less/Sass variable, or a camelCase
+// style-binding key) that isn't the tail of a longer name.
+const PROPERTY = '(?<![\\w-])(?:-{1,2}|[@$])?[a-z][a-zA-Z0-9-]*';
+// A declaration's value ends at ; { }, at the end of its line, or where the next
+// declaration or attribute (name: or name=) starts, so a token is only ever routed
+// by the property it belongs to. A block comment inside the value is skipped whole;
+// a plain character never starts one, so each position has a single way to match
+// (two would backtrack exponentially over a run of comments).
+const VALUE_CHAR = `(?:\\/\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/|(?!${PROPERTY}\\s*[:=]|\\/\\*)[^;{}\\r\\n])`;
 const SIZE_TOKENS = /var\(--dt-size-([0-9]+)(-negative)?\)/g;
 
 // Matches either a whole declaration holding a size token, or a token outside any
@@ -212,7 +217,7 @@ export default {
     // routed by the layout fallback.
     {
       from: new RegExp(
-        `(${PROPERTY})(\\s*:)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)` +
+        `(${PROPERTY})(\\s*:\\s*)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)` +
         '|var\\(--dt-size-[0-9]+\\)',
         'g',
       ),

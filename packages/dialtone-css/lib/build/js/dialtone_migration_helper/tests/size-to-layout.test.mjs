@@ -203,11 +203,60 @@ for (const [runner, run] of Object.entries(runners)) {
           'const size = `var(--dt-layout-25)`;',
         ],
         [
+          'a declaration does not reach past a closing brace into markup',
+          '.a { margin: 0 } <p>var(--dt-size-500)</p>',
+          '.a { margin: 0 } <p>var(--dt-layout-25)</p>',
+        ],
+        [
+          'a declaration ends at the next attribute',
+          '<div style="margin: 0" data-size="var(--dt-size-825)"></div>',
+          '<div style="margin: 0" data-size="var(--dt-layout-250)"></div>',
+        ],
+        [
+          'a declaration ends at the end of its line',
+          `// margin: offsets the header\nconst size = 'var(--dt-size-900)';`,
+          `// margin: offsets the header\nconst size = 'var(--dt-layout-400)';`,
+        ],
+        [
+          'a value may start on the line after its property',
+          '.x {\n  margin:\n    var(--dt-size-400);\n}',
+          '.x {\n  margin:\n    var(--dt-spacing-100);\n}',
+        ],
+        [
+          'a comment inside the value does not end the declaration',
+          '.x { margin: /* note: compact */ var(--dt-size-300-negative); }',
+          '.x { margin: /* note: compact */ var(--dt-spacing-50-negative); }',
+        ],
+        [
           'a preprocessor variable is routed by its name, like a custom property',
-          '@panel-width: var(--dt-size-500);',
-          '@panel-width: var(--dt-layout-25);',
+          '@badge-padding: var(--dt-size-400);',
+          '@badge-padding: var(--dt-spacing-100);',
         ],
       ];
+
+      // Two ways to match a comment would backtrack exponentially: about 4s for 24
+      // comments, against well under 1ms. (A test timeout can't interrupt a regex.)
+      it('a run of comments inside a value does not backtrack exponentially', () => {
+        const comments = '/* a */ '.repeat(24);
+        const start = Date.now();
+        const result = apply(`.x { margin: ${comments}var(--dt-size-400); }`);
+        assert.ok(Date.now() - start < 1000, `took ${Date.now() - start}ms`);
+        assert.equal(result, `.x { margin: ${comments}var(--dt-spacing-100); }`);
+      });
+
+      // A property whose name ends in a routed name keeps that route, as before.
+      const prefixedCases = [
+        ['scroll-padding-block', '--dt-size-450', '--dt-spacing-150'],
+        ['grid-gap', '--dt-size-400', '--dt-spacing-100'],
+        ['scroll-margin-top', '--dt-size-400-negative', '--dt-spacing-100-negative'],
+        ['-webkit-border-radius', '--dt-size-400', '--dt-size-radius-400'],
+      ];
+
+      for (const [prop, from, to] of prefixedCases) {
+        it(`${prop}: var(${from}) → var(${to})`, () => {
+          assert.equal(apply(`.x { ${prop}: var(${from}); }`), `.x { ${prop}: var(${to}); }`);
+        });
+      }
 
       for (const [label, input, expected] of routedCases) {
         it(label, () => {
