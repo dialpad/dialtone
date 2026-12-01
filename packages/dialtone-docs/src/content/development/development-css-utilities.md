@@ -64,10 +64,11 @@ packages/dialtone-css/
 
 ## Naming Convention
 
-Current utility classes follow the pattern `d-{category-abbreviation}-{stop}`, where the stop is a token stop. The older `d-{category-abbreviation}{pixels}` form (`d-mt8`) is legacy and deprecated.
+Current utility classes follow the pattern `d-{category-abbreviation}-{stop}`, where the stop list depends on the family (see below). The older `d-{category-abbreviation}{pixels}` form (`d-mt8`) is legacy and deprecated.
 
 ```text
 d-mt-100       margin-block-start with spacing-100 token (8px)
+d-h-100        block-size with layout-100 token (64px)
 d-fc-primary   font-color foreground-primary
 d-bgc-surface  background-color surface
 d-p-0          padding 0
@@ -86,7 +87,14 @@ Category abbreviations used:
 - `t`, `r`, `b`, `l` — top, right, bottom, left (position)
 - `d` — display
 
-The stop after the hyphen is a spacing token stop from `SPACING_STOPS` in `postcss/constants.cjs`: `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`. Pixel suffixes such as `d-mt8` are legacy (deprecated); prefer `d-mt-100`.
+Each family takes its stops from its own list in `postcss/constants.cjs`:
+
+- Spacing (margin `m*`, padding `p*`, gap `g`, `rg`, `cg`, and inset position `t`, `r`, `b`, `l`, `x`, `y`): `SPACING_STOPS`, mapped to `--dt-spacing-{stop}`. Stops are `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`.
+- Height and width (`h`, `hmn`, `hmx`, `w`, `wmn`, `wmx`): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`. Layout stops scale from a 64px base, so `d-h-100` is `block-size: var(--dt-layout-100)` (64px), not 8px, and `d-h-25` is 16px. A few stops are pixel-indexed (`1px`, `2px`, `8px`, `20px`, `24px`).
+- Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
+- Percentage classes (`d-h100p`, `d-t50p`) and color classes (`d-fc-primary`) use their own suffixes, not stops.
+
+Pixel suffixes such as `d-mt8` are legacy (deprecated); prefer `d-mt-100`.
 
 ## Approach 1 — Static LESS Files
 
