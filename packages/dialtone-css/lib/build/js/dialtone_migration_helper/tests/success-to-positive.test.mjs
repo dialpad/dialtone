@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import config from '../configs/success-to-positive.mjs';
-import { applyConfig } from './helpers.mjs';
+import { applyConfig, applyConfigUntilStable } from './helpers.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const apply = (input) => applyConfig(config, input);
@@ -21,7 +21,7 @@ describe('success-to-positive config', () => {
     ]],
     ['surface', [
       '', '-subtle', '-strong',
-      '-opaque', '-subtle-opaque',
+      '-opaque',
       '-inverted', '-subtle-inverted', '-strong-inverted',
       '-opaque-inverted', '-subtle-opaque-inverted',
     ]],
@@ -54,7 +54,7 @@ describe('success-to-positive config', () => {
     ]],
     ['bgc', [
       '', '-subtle', '-strong',
-      '-opaque', '-subtle-opaque',
+      '-opaque',
       '-inverted', '-subtle-inverted', '-strong-inverted',
       '-opaque-inverted', '-subtle-opaque-inverted',
     ]],
@@ -285,3 +285,48 @@ describe('success-to-positive config', () => {
     });
   });
 });
+
+// ─── success-subtle-opaque is left for manual review (DLT-3932) ──────────────
+//
+// In dark mode the success token is 60% alpha and the positive token is 85%,
+// so renaming it would change the color. Both shipped runners must leave it.
+
+const runners = {
+  'dialtone-migration-helper': applyConfig,
+  'dialtone-migrate': applyConfigUntilStable,
+};
+
+for (const [runner, run] of Object.entries(runners)) {
+  describe(`success-to-positive config, success-subtle-opaque (${runner})`, () => {
+    const token = 'var(--dt-color-surface-success-subtle-opaque)';
+    const todo = '/* TODO: --dt-color-surface-success-subtle-opaque left as is — in dark mode it is 60% alpha but ' +
+      '--dt-color-surface-positive-subtle-opaque is 85%, choose by hand */';
+
+    it('the CSS variable is kept with a TODO', () => {
+      assert.equal(run(config, `.x { background-color: ${token}; }`), `.x { background-color: ${token} ${todo}; }`);
+    });
+
+    it('a second run does not add another TODO', () => {
+      const once = run(config, `.x { background-color: ${token}; }`);
+      assert.equal(run(config, once), once);
+    });
+
+    it('inside a block comment, left untouched', () => {
+      const input = `/* background-color: ${token}; */`;
+      assert.equal(run(config, input), input);
+    });
+
+    it('the utility class is left as is, since a class attribute cannot hold the comment', () => {
+      const input = '<div class="d-bgc-success-subtle-opaque h:d-bgc-success-subtle-opaque">';
+      assert.equal(run(config, input), input);
+    });
+
+    it('the inverted variant still migrates, its value is the same in every mode', () => {
+      const input = '<div class="d-bgc-success-subtle-opaque-inverted"> var(--dt-color-surface-success-subtle-opaque-inverted)';
+      assert.equal(
+        run(config, input),
+        '<div class="d-bgc-positive-subtle-opaque-inverted"> var(--dt-color-surface-positive-subtle-opaque-inverted)',
+      );
+    });
+  });
+}
