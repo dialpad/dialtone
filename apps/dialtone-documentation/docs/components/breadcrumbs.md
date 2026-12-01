@@ -132,20 +132,29 @@ A trail can mix `href` and `to` items, for example when the root is outside the 
 
 ### Cancelling navigation
 
-`@click.prevent` doesn't cancel a `to` navigation, because the router handles the click first. Use `@click.capture.prevent`, or a router navigation guard, instead. In the array form, give the item an `onClickCapture` handler that calls `event.preventDefault()`.
+`@click.prevent` doesn't cancel a `to` navigation, because the router handles the click first. Cancel it in the capture phase instead: `@click.capture.prevent`, or a `@click.capture` handler that calls `event.preventDefault()`. A router navigation guard also works. In the array form, pass the handler as `onClickCapture`.
 
 ```vue code-only
-<dt-breadcrumbs>
-  <dt-breadcrumb-item to="/settings" label="Settings" @click.capture.prevent="confirmLeave" />
-</dt-breadcrumbs>
+<script setup>
+import { ref } from 'vue';
+import { DtBreadcrumbItem, DtBreadcrumbs } from '@dialpad/dialtone-vue';
 
-<dt-breadcrumbs
-  :breadcrumbs="[{
-    to: '/settings',
-    label: 'Settings',
-    onClickCapture: (event) => { event.preventDefault(); confirmLeave(); },
-  }]"
-/>
+const hasUnsavedChanges = ref(true);
+
+function cancelWhenUnsaved (event) {
+  if (hasUnsavedChanges.value) {
+    event.preventDefault();
+  }
+}
+</script>
+
+<template>
+  <dt-breadcrumbs>
+    <dt-breadcrumb-item to="/settings" label="Settings" @click.capture="cancelWhenUnsaved" />
+  </dt-breadcrumbs>
+
+  <dt-breadcrumbs :breadcrumbs="[{ to: '/settings', label: 'Settings', onClickCapture: cancelWhenUnsaved }]" />
+</template>
 ```
 
 ### Active route classes

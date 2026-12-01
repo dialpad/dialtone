@@ -282,7 +282,7 @@ import { createStartedRouter, dispatchClick, goBack } from '@/tests/helpers/rout
 const router = await createStartedRouter('/c'); // history: `/`, then `/c`
 mockGlobal = { plugins: [router] };
 updateWrapper();
-await dispatchClick(link.element, { metaKey: true });
+await dispatchClick(link.element); // pass { metaKey: true } and so on for a modified click
 await goBack(router); // lands on `/` after a replace, `/c` after a push
 ```
 
