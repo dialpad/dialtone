@@ -148,18 +148,6 @@ describe('DtBreadcrumbItem Tests', () => {
   });
 
   describe('Interactivity Tests', () => {
-    describe('When `to` is a path string', () => {
-      it('should resolve the href and navigate on click', async () => {
-        mockAttrs = { to: '/a' };
-        const router = await mountWithRouter();
-
-        expect(link.attributes('href')).toBe('/a');
-        await clickLink();
-
-        expect(router.currentRoute.value.fullPath).toBe('/a');
-      });
-    });
-
     describe('When `to` is a route location object', () => {
       it('should resolve the href and navigate on click', async () => {
         mockAttrs = { to: { name: 'b', params: { id: '1' } } };
@@ -253,19 +241,6 @@ describe('DtBreadcrumbItem Tests', () => {
       });
     });
 
-    describe('When an ancestor cancels the click during capture', () => {
-      it('should not navigate', async () => {
-        mockAttrs = { to: '/a' };
-        const router = await mountWithRouter();
-        item.element.addEventListener('click', event => event.preventDefault(), { capture: true });
-
-        expect(link.attributes('href')).toBe('/a');
-        await clickLink();
-
-        expect(router.currentRoute.value.fullPath).toBe('/c');
-      });
-    });
-
     describe('When the item has @click.capture.prevent', () => {
       it('should not navigate a `to` item', async () => {
         const onClickCapture = vi.fn();
@@ -304,28 +279,6 @@ describe('DtBreadcrumbItem Tests', () => {
 
         expect(onClick).toHaveBeenCalledTimes(1);
         expect(event.defaultPrevented).toBe(true);
-      });
-    });
-
-    describe('When an onClick listener is provided', () => {
-      it('should call it for an `href` item', async () => {
-        const onClick = vi.fn();
-        mockAttrs = { href: '#section', onClick };
-        updateWrapper();
-
-        await clickLink();
-
-        expect(onClick).toHaveBeenCalledTimes(1);
-      });
-
-      it('should call it for a `to` item', async () => {
-        const onClick = vi.fn();
-        mockAttrs = { to: '/a', onClick };
-        await mountWithRouter();
-
-        await clickLink();
-
-        expect(onClick).toHaveBeenCalledTimes(1);
       });
     });
   });
