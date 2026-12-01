@@ -38,4 +38,4 @@ Apply to `packages/dialtone-tokens/**`.
 - Build tokens after token source changes: `pnpm nx run dialtone-tokens:build`.
 - Check generated CSS, docs JSON and platform outputs when token changes affect shipped packages.
 - Use the Dialtone MCP `search_tokens` tool to check for duplicates and that the token is discoverable.
-- After editing tokens, `pnpm sync:variables` (in `packages/dialtone-tokens`) pushes them to the Figma variables collection; `--dry-run` previews the change.
+- After editing tokens, `pnpm sync:variables` (in `packages/dialtone-tokens`) pushes them to the Figma variables collection; `--dry-run` previews the change. Code is the source of truth: `sync:figma-to-tokens` still exists and pulls Figma variables back into `tokens/base/default.json`, but it is a migration tool, not authoritative. Do not run both directions.

@@ -40,17 +40,17 @@ Stage only intended files and create a Dialtone-convention commit without Jira s
 2. Identify intended files and unrelated changes.
 3. Resolve commit type, optional scope, ticket token, and imperative subject. The convention owns the format; use the table below only to pick a likely type, and let the actual change decide.
 
-   | Changed files | Likely type |
-   | --- | --- |
-   | Component or CSS source, new behavior | `feat` |
-   | The same files, correcting existing behavior | `fix` |
-   | Tests only | `test` |
-   | Markdown, `packages/dialtone-docs/`, `apps/dialtone-documentation/` | `docs` |
-   | Build and package configuration | `build` |
-   | `.github/workflows/` and other CI configuration | `ci` |
-   | Version bumps, changelog, formatting | `chore` |
-   | Performance-focused change | `perf` |
-   | Restructuring with no behavior change | `refactor` |
+   | Changed files                                                       | Likely type                                   |
+   | ------------------------------------------------------------------- | --------------------------------------------- |
+   | Component or CSS source, new behavior                               | `feat`                                        |
+   | The same files, correcting existing behavior                        | `fix`                                         |
+   | Tests only                                                          | `test`                                        |
+   | Markdown, `packages/dialtone-docs/`, `apps/dialtone-documentation/` | `docs`                                        |
+   | Build and package configuration                                     | `build`                                       |
+   | `.github/workflows/` and other CI configuration                     | `ci`                                          |
+   | Version bumps, changelog, formatting                                | `chore` (`style` for whitespace-only changes) |
+   | Performance-focused change                                          | `perf`                                        |
+   | Restructuring with no behavior change                               | `refactor`                                    |
 
    For the scope, use a kebab-case component name for a component change, the package name for a package-level change (check recent `git log` subjects for the spelling in use), a comma-separated list across several, and no scope for a broad or repo-wide change.
 

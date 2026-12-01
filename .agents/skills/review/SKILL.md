@@ -42,8 +42,8 @@ Find bugs, regressions, missing tests, public-repo risks, or workflow risks with
    git diff --name-only "$BASE"...HEAD
    ```
 
-3. Load general rules and matched path-specific rules from `rule-map.md`. If the diff only touches `packages/dialtone-css/**`, load only the CSS rows; skip every other rule file.
-4. Review each changed file with full context and diff context. When a focus area was given, report only findings in that area, but still load the general rules.
+3. Load the general rules, then the `rule-map.md` rows that match the changed paths. With a focus area, load the general rules plus the rows for that area.
+4. Review each changed file with full context and diff context. When a focus area was given, report only findings in that area.
 5. Report findings first, grouped by file and ordered by severity within a file. Give each its area tag (for example `[Reuse]`, `[Vue]`, `[CSS]`), the path, the line when possible, and the rule it breaks.
 6. List the files with no findings. If there are none at all, say "No issues found. All changes pass the Dialtone review rules."
 7. Include open questions and validation gaps after findings.
