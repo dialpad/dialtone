@@ -82,9 +82,9 @@ function spacingReplacer (match, pre, stop, suffix) {
   return token ? `${pre}var(--dt-${token}${suffix || ''})` : match;
 }
 
-function layoutReplacer (match, pre, stop, suffix) {
+function layoutReplacer (match, pre, stop) {
   const s = Number(stop);
-  if (LAYOUT_MAP[s]) return `${pre}var(--dt-layout-${LAYOUT_MAP[s]}${suffix || ''})`;
+  if (LAYOUT_MAP[s]) return `${pre}var(--dt-layout-${LAYOUT_MAP[s]})`;
   if (RAW_FALLBACK[s]) {
     return `${pre}${RAW_FALLBACK[s]} /* TODO: no --dt-layout-* equivalent for --dt-size-${s} — replace with a layout token when one is added */`;
   }

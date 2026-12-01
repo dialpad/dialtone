@@ -16,3 +16,23 @@ export function applyConfig (config, input, filepath = 'test.txt') {
   }
   return result;
 }
+
+/**
+ * Simulate runConfigMigration in dialtone_migrate/index.mjs: each expression
+ * replaces the whole file directly (so replacers get the real offset and
+ * lookaheads see the following text), repeated until nothing changes unless
+ * the config sets singlePass.
+ */
+export function applyConfigUntilStable (config, input) {
+  let result = input;
+  let changed;
+  do {
+    changed = false;
+    for (const expr of config.expressions) {
+      const before = result;
+      result = result.replace(expr.from, expr.to);
+      if (result !== before) changed = true;
+    }
+  } while (changed && !config.singlePass);
+  return result;
+}
