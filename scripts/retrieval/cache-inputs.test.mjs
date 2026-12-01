@@ -202,6 +202,25 @@ test('core and adapters hash the generated data they consume through dependency 
       assert.deepEqual(covered(coreOutputs, outputs), coreOutputs, name);
   }
 });
+test('dialtone-css build hashes the token outputs it reads through dependency outputs', () => {
+  const read = [
+    'packages/dialtone-tokens/dist/css/tokens-base-light.css',
+    'packages/dialtone-tokens/dist/css/tokens-dp-light.css',
+    'packages/dialtone-tokens/dist/tokens-base-light.json',
+    'packages/dialtone-tokens/dist/tokens-dp-light.json',
+    'packages/dialtone-tokens/dist/doc.json',
+  ];
+  const unread = [
+    'packages/dialtone-tokens/dist_android/tokens.xml',
+    'packages/dialtone-tokens/dist_ios/Sources/Tokens.swift',
+    'packages/dialtone-tokens/token_transformer/index.js',
+  ];
+  const deps = inputs('dialtone-css').depsOutputs;
+  assert.ok(deps.every((input) => !input.transitive), 'direct dependency outputs are enough');
+  const outputs = deps.map((input) => input.dependentTasksOutputFiles);
+  assert.deepEqual(covered(read, outputs), read);
+  assert.deepEqual(covered(unread, outputs), []);
+});
 
 test('preset generation hashes authored presets, serializers and component defaults', () => {
   const paths = [
