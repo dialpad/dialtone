@@ -232,13 +232,14 @@ describe('DtPagination Tests', () => {
           template: '<dt-pagination v-model:active-page="page" :total-pages="5" aria-label="pagination" />',
         };
         const parent = mount(Parent);
-        const btns = () => parent.findAllComponents(DtButton);
+        const pageBtns = () => parent.findAllComponents('[data-qa="dt-pagination-page"]');
         await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
         expect(page.value).toBe(2);
         page.value = 4;
         await parent.vm.$nextTick();
-        const current = btns().find(b => b.text() === '4');
-        expect(current.classes()).toContain('d-btn--primary');
+        const active = pageBtns().filter(b => b.props('importance') === 'primary');
+        expect(active.map(b => b.text())).toEqual(['4']);
+        expect(active[0].props('kind')).toBe('default');
       });
 
       // Resetting the page and shrinking the page count in one update must keep the parent's page,
@@ -263,8 +264,10 @@ describe('DtPagination Tests', () => {
           await parent.vm.$nextTick();
           await parent.vm.$nextTick();
           expect(page.value).toBe(1);
-          const active = parent.findAllComponents(DtButton).filter(b => b.classes().includes('d-btn--primary'));
+          const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
+            .filter(b => b.props('importance') === 'primary');
           expect(active.map(b => b.text())).toEqual(['1']);
+          expect(active[0].props('kind')).toBe('default');
         });
       });
     });

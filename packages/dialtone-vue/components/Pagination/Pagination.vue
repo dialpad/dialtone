@@ -38,6 +38,7 @@
       <dt-button
         v-else
         class="d-pagination__item"
+        data-qa="dt-pagination-page"
         :aria-label="pageNumberAriaLabel(page)"
         :kind="currentPage === page ? 'default' : 'muted'"
         :importance="currentPage === page ? 'primary' : 'clear'"
