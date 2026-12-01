@@ -64,6 +64,8 @@ In place of the `inverted` prop, use the [v-dt-mode directive](mode-island.html#
 
 Each breadcrumb renders a [DtLink](link.html), which handles the navigation. Give each item either an `href` for a native link or a `to` for a Vue Router destination. `to` requires Vue Router in your app; use `href` otherwise.
 
+The examples in this section show only ancestor crumbs, which link to their pages.
+
 ### href
 
 Use `href` for standard anchor links.
@@ -73,7 +75,7 @@ Use `href` for standard anchor links.
   :breadcrumbs="[
     { href: '/', label: 'Home' },
     { href: '/settings', label: 'Settings' },
-    { href: '/settings/team', label: 'Team', selected: true },
+    { href: '/settings/team', label: 'Team' },
   ]"
 />
 ```
@@ -87,7 +89,7 @@ Use `to` with a path string or a route location object. When `to` is set, it tak
   :breadcrumbs="[
     { to: '/', label: 'Home' },
     { to: { name: 'settings' }, label: 'Settings' },
-    { to: { name: 'team', params: { id: '42' } }, label: 'Team', selected: true },
+    { to: { name: 'team', params: { id: '42' } }, label: 'Team' },
   ]"
 />
 ```
@@ -98,7 +100,7 @@ The same destinations work on slotted items:
 <dt-breadcrumbs>
   <dt-breadcrumb-item to="/" label="Home" />
   <dt-breadcrumb-item :to="{ name: 'settings' }" label="Settings" />
-  <dt-breadcrumb-item :to="{ name: 'team', params: { id: '42' } }" label="Team" selected />
+  <dt-breadcrumb-item :to="{ name: 'team', params: { id: '42' } }" label="Team" />
 </dt-breadcrumbs>
 ```
 
@@ -123,24 +125,32 @@ A trail can mix `href` and `to` items, for example when the root is outside the 
   :breadcrumbs="[
     { href: 'https://example.com', label: 'Example' },
     { to: '/settings', label: 'Settings' },
-    { to: '/settings/team', label: 'Team', selected: true },
+    { to: '/settings/team', label: 'Team' },
   ]"
 />
 ```
 
 ### Cancelling navigation
 
-`@click.prevent` doesn't cancel a `to` navigation, because the router handles the click first. Use `@click.capture.prevent`, or a router navigation guard, instead. In the array form, pass the listener as `onClickCapture`.
+`@click.prevent` doesn't cancel a `to` navigation, because the router handles the click first. Use `@click.capture.prevent`, or a router navigation guard, instead. In the array form, give the item an `onClickCapture` handler that calls `event.preventDefault()`.
 
 ```vue code-only
 <dt-breadcrumbs>
   <dt-breadcrumb-item to="/settings" label="Settings" @click.capture.prevent="confirmLeave" />
 </dt-breadcrumbs>
+
+<dt-breadcrumbs
+  :breadcrumbs="[{
+    to: '/settings',
+    label: 'Settings',
+    onClickCapture: (event) => { event.preventDefault(); confirmLeave(); },
+  }]"
+/>
 ```
 
 ### Active route classes
 
-Vue Router adds its `router-link-active` class to a `to` crumb that matches the current route or one of its parent route records (nested routes, not URL path prefixes), and `router-link-exact-active` when it matches the current route exactly. Your app can rename these classes. Scope any global styles for them away from breadcrumbs. Breadcrumbs don't set `aria-current` from the route; use `selected` for that.
+Vue Router adds its `router-link-active` and `router-link-exact-active` classes to `to` crumbs by its own matching rules, which compare route records and params, not URL path prefixes. For example, a crumb for the parent of the current nested route gets `router-link-active`. Your app can rename these classes. Scope any global styles for them away from breadcrumbs. Breadcrumbs don't set `aria-current` from the route; use `selected` for that.
 
 ### Navigation attributes
 
