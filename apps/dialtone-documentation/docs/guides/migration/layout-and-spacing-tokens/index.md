@@ -80,6 +80,17 @@ The following tokens exceed the layout scale (max `--dt-layout-1600` = 1024px) a
 | `--dt-size-1150` | 1536px |
 | `--dt-size-1200` | 2048px |
 
+Earlier versions of the tool replaced these tokens with raw `rem` values that assumed a 16px root, so they render smaller than the original token (Dialtone's root is 10px). To find them, search for `TODO: no --dt-layout-* equivalent for --dt-size-`. Each comment names the original token: restore `var(--dt-size-N)` and choose a replacement by hand.
+
+| Old Token | Earlier output | Rendered |
+| --- | --- | --- |
+| `--dt-size-1115` | `71.25rem` | 712.5px |
+| `--dt-size-1120` | `79.25rem` | 792.5px |
+| `--dt-size-1125` | `80rem` | 800px |
+| `--dt-size-1130` | `83.75rem` | 837.5px |
+| `--dt-size-1150` | `96rem` | 960px |
+| `--dt-size-1200` | `128rem` | 1280px |
+
 If you need a token at one of these sizes, [open a request](https://github.com/dialpad/dialtone/issues).
 
 ## `--dt-spacing-*` Tokens
