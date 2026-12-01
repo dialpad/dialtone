@@ -21,7 +21,8 @@ it again after updating the package.
 
 An existing copy is replaced only if this command made it and it has not been edited since,
 or if it matches the shipped files. An edited or hand-made copy, or a link anywhere on the
-path, is left alone; --force replaces it.`;
+path, is left alone. --force replaces such a copy, writes through a linked .claude or skills
+folder, and replaces a linked copy with a local one.`;
 
 // Files and links in a skill folder; a link added inside a copy is an edit. Linked folders are listed as
 // links, never entered, so a check never reads outside the copy.
@@ -159,7 +160,8 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       const steps = [...target.split('/').map((_, i, parts) => join(cwd, ...parts.slice(0, i + 1))), destination];
       const link = steps.find((path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink());
       if (link && !force) {
-        console.log(`Skipped ${shown}: ${relative(cwd, link)} is a link. --force writes through it.`);
+        const what = link === destination ? '--force replaces the link with a local copy and leaves what it points to alone' : '--force writes through it';
+        console.log(`Skipped ${shown}: ${relative(cwd, link)} is a link. ${what}.`);
         skipped += 1;
         continue;
       }

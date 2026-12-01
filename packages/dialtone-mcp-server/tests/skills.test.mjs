@@ -239,6 +239,19 @@ test('install-skill skips any link on the path unless --force, and leaves what i
   assert.ok(existsSync(join(outside, 'use-dialtone/SKILL.md')));
 });
 
+test('install-skill says --force replaces a linked copy with a local one', (t) => {
+  const root = tempApp(t);
+  const app = join(root, 'app');
+  mkdirSync(join(app, '.claude/skills'), { recursive: true });
+  mkdirSync(join(root, 'shared'));
+  writeFileSync(join(root, 'shared/SKILL.md'), 'shared');
+  symlinkSync(join(root, 'shared'), join(app, '.claude/skills/use-dialtone'), 'dir');
+  assert.match(runInstall(app).stdout, /use-dialtone is a link\. --force replaces the link with a local copy/);
+  assert.equal(runInstall(app, ['--force']).status, 0);
+  assert.equal(read(join(root, 'shared/SKILL.md')), 'shared');
+  assert.ok(!lstatSync(join(app, '.claude/skills/use-dialtone')).isSymbolicLink());
+});
+
 test('install-skill treats SKILL.md replaced by a link as an edit', (t) => {
   const app = tempApp(t);
   assert.equal(runInstall(app).status, 0);
