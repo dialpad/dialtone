@@ -30,6 +30,7 @@ test('lookup source, data, adapter and harness changes route to the mandatory su
     'nx.json',
     'package.json',
     'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
     'packages/dialtone-vue/components/button/button.vue',
     'packages/dialtone-css/lib/build/less/utilities/padding.less',
     'packages/dialtone-tokens/tokens/global.json',
