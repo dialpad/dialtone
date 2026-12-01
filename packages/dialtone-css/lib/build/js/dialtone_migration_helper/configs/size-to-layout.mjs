@@ -196,11 +196,11 @@ export default {
       to: spacingReplacer,
     },
     // Negative tokens left after spacing context → keep as is, flag for manual review.
-    // First lookahead: skip tokens already flagged, so a second run adds nothing.
-    // Second lookahead: skip tokens inside a block comment (the next delimiter ahead
-    // is */, not /*), since the TODO's own */ would end that comment early.
+    // Lookahead: skip tokens already flagged, so a second run adds nothing.
+    // Lookbehind: skip tokens inside a block comment (a /* before them with no */
+    // since), because the TODO's own */ would end that comment early.
     {
-      from: /var\(--dt-size-([0-9]+)-negative\)(?!\s*\/\* TODO: --dt-size-)(?!(?:[^*/]|\*(?!\/)|\/(?!\*))*\*\/)/g,
+      from: /var\(--dt-size-([0-9]+)-negative\)(?!\s*\/\* TODO: --dt-size-)(?<!\/\*(?:(?!\*\/)[\s\S])*)/g,
       to: (match, stop) =>
         `${match} /* TODO: --dt-size-${stop}-negative left as is — no --dt-layout-* negative tokens exist, replace by hand */`,
     },
