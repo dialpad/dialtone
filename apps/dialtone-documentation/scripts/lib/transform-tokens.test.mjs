@@ -16,7 +16,7 @@ test('lists deprecated tokens in their own table, with what to use instead, and 
       'size/300': css('--dt-size-300', '0.4rem', {
         replacements: [
           { context: 'spacing', token: '--dt-spacing-50', automated: true },
-          { context: 'layout', token: null, note: 'no layout token at 4px' },
+          { context: 'layout', token: null, note: 'above the largest layout token', raw: '1140px' },
         ],
       }),
     },
@@ -31,7 +31,7 @@ test('lists deprecated tokens in their own table, with what to use instead, and 
 
   assert.ok(lines.slice(0, table).includes('| `var(--dt-spacing-50)` | 4px |'));
   assert.deepEqual(lines.slice(table).filter(line => line.startsWith('| `')), [
-    '| `var(--dt-size-300)` | 0.4rem | spacing: `--dt-spacing-50`; layout: no token (no layout token at 4px) |',
+    '| `var(--dt-size-300)` | 0.4rem | spacing: `--dt-spacing-50`; layout: no token (above the largest layout token; value 1140px) |',
     '| `var(--dt-color-surface-success-subtle-opaque)` | #0a0 | `--dt-color-surface-positive-subtle-opaque` (≈ dark: alpha 0.60 → 0.85) |',
   ]);
   // space.base stays hidden with the base tokens.

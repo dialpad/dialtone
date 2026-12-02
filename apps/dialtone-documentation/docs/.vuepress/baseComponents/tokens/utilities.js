@@ -1,5 +1,6 @@
 import tokensJson from '@dialpad/dialtone-tokens/dist/doc.json';
 import { CATEGORY_MAP, SUBCATEGORY_MAP, FORMAT_MAP, MODES, THEMES, getTokensStructure } from './constants';
+import { replacementText } from './replacement-text';
 
 /**
   Process the file tokensJson and fill processedTokens with the data we want to show.
@@ -72,18 +73,12 @@ const sortFontStyleTokens = (a, b) => {
 };
 
 /**
- * One line per context from a deprecated token's CSS replacements: the token to use,
- * marked ≈ with the value change and "manual" when the migration won't make it, or the gap.
+ * One "Use instead" line per context from a deprecated token's CSS replacements.
  * @param {object[]} replacements  the css/variables entry's replacements
  * @returns {string[]}
  */
-export const useInsteadLines = (replacements) => replacements.map((entry) => {
-  const { context, token, note, automated, valueChange } = entry;
-  const label = context === 'any' ? 'Use instead' : `Use instead for ${context}`;
-  if (token === null) return `${label}: no token (${note})`;
-  const notes = [automated === true ? '' : 'manual', valueChange ? `≈ ${valueChange}` : ''].filter(Boolean);
-  return `${label}: ${token}${notes.length ? ` (${notes.join('; ')})` : ''}`;
-});
+const useInsteadLines = (replacements) => replacements.map((entry) =>
+  `${entry.context === 'any' ? 'Use instead' : `Use instead for ${entry.context}`}: ${replacementText(entry)}`);
 
 // eslint-disable-next-line complexity
 const addTokensToCategories = (token, format, structure) => {

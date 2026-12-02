@@ -11,6 +11,7 @@
  */
 
 import { escapeTableCell, capitalize } from './utils.mjs';
+import { replacementText } from '../../docs/.vuepress/baseComponents/tokens/replacement-text.js';
 
 let tokenDocs = null;
 
@@ -18,18 +19,10 @@ export function setTokenDocs (docs) {
   tokenDocs = docs || null;
 }
 
-/**
- * One cell from a deprecated token's replacements: per context, the token to use
- * (≈ with the value change, "manual" when the migration won't make it) or the gap.
- */
-function useInstead (replacements) {
-  return replacements.map(({ context, token, note, automated, valueChange }) => {
-    const label = context === 'any' ? '' : `${context}: `;
-    if (token === null) return `${label}no token (${note})`;
-    const notes = [automated === true ? '' : 'manual', valueChange ? `≈ ${valueChange}` : ''].filter(Boolean);
-    return `${label}\`${token}\`${notes.length ? ` (${notes.join('; ')})` : ''}`;
-  }).join('; ');
-}
+// One cell from a deprecated token's replacements, one entry per context.
+const useInstead = replacements => replacements
+  .map(entry => `${entry.context === 'any' ? '' : `${entry.context}: `}${replacementText(entry, { code: true })}`)
+  .join('; ');
 
 /**
  * Group theme tokens by category → subcategory, and collect deprecated tokens apart.
