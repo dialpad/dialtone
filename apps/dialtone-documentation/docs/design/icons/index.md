@@ -167,8 +167,8 @@ Go to the [Icon Builder page](https://www.figma.com/file/zz40wi0uW9MvaJ5RuhcRZR/
    - Consider combining multiple `<path>` elements into a single `<path>` where they share all attributes (fill, fill-rule, opacity, etc.). Do not combine paths that differ in any attribute beyond `d`.
    - Icons in `brand-full-color` may use solid brand hex colors, gradients, and other attributes — preserve these as-is.
 3. Place the exported SVG file(s) in the appropriate folder category inside `./src/svg/`, file names should be in kebab-case.
-4. Run `nx run dialtone-icons:build`
-5. Add keywords related to the icon(s) in the `packages/dialtone-icons/src/keywords-icons.json` file.
+4. Add keywords related to the icon(s) in the `packages/dialtone-icons/src/keywords-icons.json` file.
+5. Run `nx run dialtone-icons:build`. It checks every icon SVG and its keywords first, and stops with a message naming the file if one fails; see the [icon checks](https://github.com/dialpad/dialtone/tree/staging/packages/dialtone-icons/.github/CONTRIBUTING.md#icon-checks).
 6. [Commit](https://github.com/dialpad/dialtone/tree/staging/.github/COMMIT_CONVENTION.md) and push your branch to [dialtone](https://github.com/dialpad/dialtone/tree/staging), and open a pull request.
 
 <script setup>
