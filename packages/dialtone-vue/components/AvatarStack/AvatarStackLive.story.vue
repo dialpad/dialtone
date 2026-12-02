@@ -29,44 +29,35 @@
       </dt-button>
     </dt-stack>
     <dt-avatar-stack
+      :items="joined"
       animate
       :size="$attrs.size"
       :max="$attrs.max"
       :stacking="$attrs.stacking"
       label="Participants"
-    >
-      <dt-avatar
-        v-for="person in joined"
-        :key="person.id"
-        :full-name="person.name"
-        :seed="person.id"
-        :image-src="person.photo"
-        :image-alt="person.photo ? person.name : undefined"
-      />
-    </dt-avatar-stack>
+    />
   </dt-stack>
 </template>
 
 <script>
-import { DtAvatar } from '@/components/Avatar';
 import { DtButton } from '@/components/Button';
 import { DtStack } from '@/components/Stack';
 import DtAvatarStack from './AvatarStack.vue';
 
 export default {
   name: 'DtAvatarStackLive',
-  components: { DtAvatar, DtAvatarStack, DtButton, DtStack },
+  components: { DtAvatarStack, DtButton, DtStack },
   inheritAttrs: false,
 
   data () {
     return {
-      joined: this.$attrs.people.slice(0, 3),
+      joined: this.$attrs.items.slice(0, 3),
     };
   },
 
   computed: {
     people () {
-      return this.$attrs.people;
+      return this.$attrs.items;
     },
   },
 

@@ -10,45 +10,66 @@ combinator: DtAvatarStack
 
 ## Usage
 
-Use `DtAvatarStack` to show some of the people in a group, such as the participants of a call, as overlapping [DtAvatar](/components/avatar.md) children. When there are more people than `max`, a "+N" tile counts the rest.
+Use `DtAvatarStack` to show some of the people in a group, such as the participants of a call, as overlapping [DtAvatar](/components/avatar.md)s. Pass the people as `items`; the stack renders an avatar for each. When there are more people than `max`, a "+N" tile counts the rest.
 
-- Pass each person as a `DtAvatar` child with a unique `key`. Other elements are dropped.
-- Children show in the order you give them; the stack doesn't sort them.
+- Items show in the order you give them; the stack doesn't sort them.
 - Set `label` to say who the people are, such as "Participants". The stack uses it to name the group for screen readers.
-- The stack sets `size` on every child, and hides their presence, group count and overlay.
+- The stack sets the size of every avatar. It never shows presence, a group count or an overlay.
 
 ```vue demo
-<dt-avatar-stack label="Participants">
-  <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" image-src="/assets/images/person.png" image-alt="Daniel Parker" />
-  <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-  <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  <dt-avatar key="u4" seed="u4" full-name="Priya Raman" />
-  <dt-avatar key="u5" seed="u5" full-name="Lena Fischer" />
-</dt-avatar-stack>
+<dt-avatar-stack :items="participants.slice(0, 5)" label="Participants" />
+<!-- @code -->
+<script setup>
+const participants = [
+  { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },
+  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+  { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+];
+</script>
+
+<template>
+  <dt-avatar-stack :items="participants" label="Participants" />
+</template>
 ```
+
+### Items
+
+By default, each item is rendered as a `DtAvatar` from these fields:
+
+- `id`: a unique key for the person. Without one, the stack keys items by their position.
+- `name`: the person's name. Screen readers hear it, and the avatar shows its initials.
+- `imageSrc` (optional): a photo. The stack names the person itself, so the image's `alt` is always empty.
+- `seed` (optional): passed to `DtAvatar`'s `seed`, so the same person always gets the same color.
+- `color` (optional): passed to `DtAvatar`'s `color`, which `DtAvatar` has deprecated in favor of `seed`.
+
+If your items have another shape, tell the stack how to read them with `item-key` and `item-name`. `item-key` returns a unique key for an item, and gets the item and its index. `item-name` returns the name screen readers hear. The stack uses no other field as a name.
+
+```vue code-only
+<dt-avatar-stack
+  :items="contacts"
+  :item-key="contact => contact.userId"
+  :item-name="contact => contact.displayName"
+  label="Members"
+/>
+```
+
+In development, the stack warns about two items with the same key, and about items without a name.
 
 ## Variants and Examples
 
 ### Counting
 
-`max` (3 by default) is the number of avatars shown; the tile is extra. A "+1" tile takes the same room as the avatar it would hide, so when exactly one person is left over, their avatar shows instead. That means up to `max + 1` avatars can show.
+`max` (3 by default) is the number of avatars shown; the tile is extra. A "+1" tile takes the same room as the avatar it would hide, so when exactly one person is left over, their avatar shows instead. That means up to `max + 1` avatars can show. Items past the ones shown aren't rendered at all.
 
-When you only have some of the people, pass the real number as `total`. The tile counts everyone who isn't shown.
+When `items` has only some of the people, pass the real number as `total`. The tile counts everyone who isn't shown.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack label="Participants">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-    <dt-avatar key="u4" seed="u4" full-name="Priya Raman" />
-  </dt-avatar-stack>
-  <dt-avatar-stack label="Participants" :total="137">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
+  <dt-avatar-stack :items="participants.slice(0, 4)" label="Participants" />
+  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" :total="137" />
 </dt-stack>
 ```
 
@@ -57,37 +78,28 @@ From 1,000 the tile uses a compact form, rounded down so it never shows more peo
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack label="Attendees" :total="1256">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
-  <dt-avatar-stack label="Attendees" size="150" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
+  <dt-avatar-stack :items="participants.slice(0, 3)" label="Attendees" :total="1256" />
+  <dt-avatar-stack :items="participants.slice(0, 3)" label="Attendees" size="150" :total="12" />
 </dt-stack>
 ```
 
 ### Sizes
 
-The stack takes DtAvatar's sizes from 100 to 600, and applies its size to every child and to the tile.
+The stack takes DtAvatar's sizes from 100 to 600, and applies its size to every avatar and to the tile.
 
 ```vue demo
 <dt-stack gap="300">
-  <dt-avatar-stack v-for="size in sizes" :key="size" :size="size" label="Participants" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
+  <dt-avatar-stack
+    v-for="size in sizes"
+    :key="size"
+    :items="participants.slice(0, 3)"
+    :size="size"
+    label="Participants"
+    :total="12"
+  />
 </dt-stack>
 <!-- @code -->
-<dt-avatar-stack size="{size}" label="Participants" :total="12">
-  <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-  <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-  <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-</dt-avatar-stack>
+<dt-avatar-stack :items="participants" size="{size}" label="Participants" :total="12" />
 ```
 
 ### Spacing
@@ -97,16 +109,8 @@ Avatars overlap by 25% of their size. Set `spacing="compact"` to overlap them by
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack label="Participants" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
-  <dt-avatar-stack label="Participants" spacing="compact" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
+  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" :total="12" />
+  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" spacing="compact" :total="12" />
 </dt-stack>
 ```
 
@@ -117,16 +121,14 @@ By default the first avatar is in front (`stacking="first-in-front"`). Set `stac
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack label="Participants" size="400" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" image-src="/assets/images/person.png" image-alt="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
-  <dt-avatar-stack label="Participants" size="400" stacking="last-in-front" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" image-src="/assets/images/person.png" image-alt="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
+  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" size="400" :total="12" />
+  <dt-avatar-stack
+    :items="participants.slice(0, 3)"
+    label="Participants"
+    size="400"
+    stacking="last-in-front"
+    :total="12"
+  />
 </dt-stack>
 ```
 
@@ -135,40 +137,30 @@ The space between avatars is transparent, so the stack works on any background. 
 ```vue demo
 <!-- @wrapper -->
 <div data-dt-mode="dark" class="d-bgc-primary d-p-300 d-bar-400">
-  <dt-avatar-stack label="Participants" :total="12">
-    <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-    <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-    <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  </dt-avatar-stack>
+  <dt-avatar-stack :items="participants.slice(1, 4)" label="Participants" :total="12" />
 </div>
 ```
 
 ### "+N" button
 
-Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. To anchor a [DtPopover](/components/popover.md) to it, pass the popover's anchor `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open.
+Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. The event's second argument is the items that aren't shown. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
+
+To anchor a [DtPopover](/components/popover.md) to the button, pass the popover's anchor `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open.
 
 ```vue demo
 <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
   <template #anchor="{ attrs }">
     <dt-avatar-stack
+      :items="participants"
       label="Participants"
-      :total="5"
       overflow-interactive
       :overflow-button-attrs="attrs"
-      @overflow-click="isPopoverOpen = !isPopoverOpen"
-    >
-      <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-      <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-      <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-    </dt-avatar-stack>
+      @overflow-click="showHiddenPeople"
+    />
   </template>
   <template #content>
     <dt-stack as="ul" gap="200" class="d-p-300">
-      <li>Daniel Parker</li>
-      <li>Grace Okafor</li>
-      <li>Marcus Chen</li>
-      <li>Priya Raman</li>
-      <li>Lena Fischer</li>
+      <li v-for="person in hiddenPeople" :key="person.id">{{ person.name }}</li>
     </dt-stack>
   </template>
 </dt-popover>
@@ -176,46 +168,126 @@ Set `overflow-interactive` to make the tile a button that emits `overflow-click`
 <script setup>
 import { ref } from 'vue';
 
+const participants = [
+  { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+  { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+  { id: 'u6', name: 'Sam Patel', seed: 'u6' },
+];
+
 const isPopoverOpen = ref(false);
+const hiddenPeople = ref([]);
+
+function showHiddenPeople (event, hiddenItems) {
+  hiddenPeople.value = hiddenItems;
+  isPopoverOpen.value = !isPopoverOpen.value;
+}
 </script>
 
 <template>
   <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
     <template #anchor="{ attrs }">
       <dt-avatar-stack
+        :items="participants"
         label="Participants"
-        :total="5"
         overflow-interactive
         :overflow-button-attrs="attrs"
-        @overflow-click="isPopoverOpen = !isPopoverOpen"
-      >
-        <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" />
-        <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-        <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-      </dt-avatar-stack>
+        @overflow-click="showHiddenPeople"
+      />
     </template>
     <template #content>
       <dt-stack as="ul" gap="200" class="d-p-300">
-        <li>Daniel Parker</li>
-        <li>Grace Okafor</li>
-        <li>Marcus Chen</li>
-        <li>Priya Raman</li>
-        <li>Lena Fischer</li>
+        <li v-for="person in hiddenPeople" :key="person.id">{{ person.name }}</li>
       </dt-stack>
     </template>
   </dt-popover>
 </template>
 ```
 
+The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `hiddenCount` and `total`. Screen readers don't hear it: the stack says the count itself.
+
 ### Interactive avatars
 
-Children can be interactive, for example to open each person's profile. The stack then becomes a list with one item per avatar.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The stack then becomes a list with one item per avatar. Either every avatar is a button or none is.
 
 ```vue demo
-<dt-avatar-stack label="Participants" size="400" :total="12">
-  <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" interactive />
-  <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" interactive />
-  <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" interactive />
+<dt-stack gap="300">
+  <dt-avatar-stack
+    :items="participants.slice(0, 3)"
+    label="Participants"
+    size="400"
+    :total="12"
+    interactive
+    @avatar-click="person => lastOpened = person.name"
+  />
+  <dt-text>Last opened: {{ lastOpened || 'nobody yet' }}</dt-text>
+</dt-stack>
+<!-- @code -->
+<dt-avatar-stack
+  :items="participants"
+  label="Participants"
+  size="400"
+  :total="12"
+  interactive
+  @avatar-click="(person, index, event) => openProfile(person)"
+/>
+```
+
+### Custom avatars
+
+To render avatars yourself, for example to show a device as an icon or to use your app's own avatar component, use the `#avatar` slot. It gets the `item`, its `index` and `avatarProps`.
+
+The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the stack is `interactive`, the button's name and click handler. The slot is for device icons, agent glyphs and app wrappers. Don't put badges, tooltips or other controls in it. In development, the stack warns when an avatar didn't get `avatarProps`, and when something in a stack that isn't `interactive` can be focused.
+
+```vue demo
+<dt-avatar-stack :items="callMembers" label="On the call" size="400">
+  <template #avatar="{ item, avatarProps }">
+    <dt-avatar v-if="item.device" v-bind="avatarProps">
+      <template #icon>
+        <dt-icon-deskphone />
+      </template>
+    </dt-avatar>
+    <dt-avatar v-else v-bind="avatarProps" :full-name="item.name" :seed="item.id" />
+  </template>
+</dt-avatar-stack>
+```
+
+The stack names each person by `item-name` whatever the slot renders, so the device above is still named "Conference room phone".
+
+A wrapper component forwards `avatarProps` by binding its attributes to the `DtAvatar` inside it:
+
+```vue code-only
+<!-- ContactAvatar.vue -->
+<script setup>
+import { DtAvatar } from '@dialpad/dialtone-vue';
+
+defineOptions({ inheritAttrs: false });
+defineProps({ contact: { type: Object, required: true } });
+</script>
+
+<template>
+  <dt-avatar
+    v-bind="$attrs"
+    :full-name="contact.displayName"
+    :image-src="contact.photoUrl"
+    image-alt=""
+    :seed="contact.userId"
+    :deactivated="contact.isDeactivated"
+  />
+</template>
+
+<!-- Using it in a stack -->
+<dt-avatar-stack
+  :items="contacts"
+  :item-key="contact => contact.userId"
+  :item-name="contact => contact.displayName"
+  label="Members"
+>
+  <template #avatar="{ item, avatarProps }">
+    <contact-avatar :contact="item" v-bind="avatarProps" />
+  </template>
 </dt-avatar-stack>
 ```
 
@@ -224,32 +296,23 @@ Children can be interactive, for example to open each person's profile. The stac
 Set `expand-on-hover` to spread the avatars apart while the pointer is over the stack, and while focus is inside it. A stack with nothing focusable in it spreads on hover only. The stack gets wider while spread, so leave room for it next to other content.
 
 ```vue demo
-<dt-avatar-stack label="Participants" size="400" :total="12" expand-on-hover>
-  <dt-avatar key="u1" seed="u1" full-name="Daniel Parker" image-src="/assets/images/person.png" image-alt="Daniel Parker" />
-  <dt-avatar key="u2" seed="u2" full-name="Grace Okafor" />
-  <dt-avatar key="u3" seed="u3" full-name="Marcus Chen" />
-  <dt-avatar key="u4" seed="u4" full-name="Priya Raman" />
-</dt-avatar-stack>
+<dt-avatar-stack :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />
 ```
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The first render and changes to the count aren't animated. With reduced motion, avatars only fade.
+Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The stack follows each person by `item-key`. The first render and changes to the count aren't animated. With reduced motion, avatars only fade.
 
 ```vue demo
 <dt-stack gap="400">
   <dt-stack direction="row" gap="200">
-    <dt-button size="300" :disabled="joined.length === people.length" @click="join">Join</dt-button>
+    <dt-button size="300" :disabled="joined.length === participants.length" @click="join">Join</dt-button>
     <dt-button size="300" importance="outlined" :disabled="!joined.length" @click="leave">Leave</dt-button>
   </dt-stack>
-  <dt-avatar-stack label="Participants" size="400" :max="4" animate>
-    <dt-avatar v-for="person in joined" :key="person.id" :seed="person.id" :full-name="person.name" />
-  </dt-avatar-stack>
+  <dt-avatar-stack :items="joined" label="Participants" size="400" :max="4" animate />
 </dt-stack>
 <!-- @code -->
-<dt-avatar-stack label="Participants" size="400" :max="4" animate>
-  <dt-avatar v-for="person in participants" :key="person.id" :seed="person.id" :full-name="person.name" />
-</dt-avatar-stack>
+<dt-avatar-stack :items="participants" label="Participants" size="400" :max="4" animate />
 ```
 
 ## Accessibility
@@ -258,17 +321,17 @@ DtAvatar is silent by design, since an avatar next to a visible name only repeat
 
 Screen readers hear the `label`, the names of the avatars shown, then how many more people there are, such as "Participants: Daniel Parker, Grace Okafor, Marcus Chen, and 134 more". The stack never reads out everyone in a long list.
 
-Each avatar is named by the first of these it has: its own `aria-label`, `full-name`, a non-empty `image-alt`, then `icon-aria-label`. An avatar with none of these isn't named. It's counted with the people who aren't shown, so the number screen readers hear can be higher than the visible "+N". In development, the stack warns about unnamed avatars and a missing `label`.
+Names come from `item-name` only. An item without a name is counted with the people who aren't shown, so the number screen readers hear can be higher than the visible "+N". In development, the stack warns about unnamed items and a missing `label`.
 
 How the stack is built depends on what can be focused in it:
 
 - **Nothing focusable:** the stack is a single image named by the whole sentence.
 - **Only the "+N" button:** screen readers hear the label and names, then the button, named after the people it stands for, such as "134 more". From 1,000 the name uses the same compact form as the tile, such as "1.2K more", so it matches what's on screen.
-- **Interactive avatars:** the stack is a list named by `label`, with one item per avatar. The stack names each interactive avatar itself, with the name it resolved above. Focusable avatars stay in their visual order.
+- **`interactive`:** the stack is a list named by `label`, with one item per avatar. Each avatar is a button named by `item-name`; give every item a name, since a button needs one. The tile is the last item, read as "134 more", or the "+N" button. Focusable avatars stay in their visual order.
 
 The stack isn't a live region: changes to who is shown aren't announced.
 
-Overlap covers part of each avatar, so interactive avatars and the "+N" button need a size of 300 or larger with default spacing, or 400 or larger with compact spacing. The stack warns in development when it's smaller.
+Overlap covers part of each avatar, so `interactive` and `overflow-interactive` need a size of 300 or larger with default spacing, or 400 or larger with compact spacing. The stack warns in development when it's smaller.
 
 The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocalization`. If your app changes locale only through `@dialpad/i18n`, a stack can keep the previous locale's punctuation until it next renders.
 
@@ -276,21 +339,37 @@ The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocal
 import { ref } from 'vue';
 
 const sizes = ['100', '150', '200', '250', '300', '400', '500', '600'];
-const isPopoverOpen = ref(false);
 
-const people = [
-  { id: 'u1', name: 'Daniel Parker' },
-  { id: 'u2', name: 'Grace Okafor' },
-  { id: 'u3', name: 'Marcus Chen' },
-  { id: 'u4', name: 'Priya Raman' },
-  { id: 'u5', name: 'Lena Fischer' },
-  { id: 'u6', name: 'Sam Patel' },
-  { id: 'u7', name: 'Yuki Tanaka' },
+const participants = [
+  { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },
+  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+  { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+  { id: 'u6', name: 'Sam Patel', seed: 'u6' },
+  { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
 ];
-const joined = ref(people.slice(0, 3));
+
+const callMembers = [
+  participants[1],
+  { id: 'room-1', name: 'Conference room phone', device: true },
+  participants[2],
+];
+
+const isPopoverOpen = ref(false);
+const hiddenPeople = ref([]);
+
+function showHiddenPeople (event, hiddenItems) {
+  hiddenPeople.value = hiddenItems;
+  isPopoverOpen.value = !isPopoverOpen.value;
+}
+
+const lastOpened = ref('');
+
+const joined = ref(participants.slice(0, 3));
 
 function join () {
-  const next = people.find(person => !joined.value.includes(person));
+  const next = participants.find(person => !joined.value.includes(person));
   if (next) joined.value.splice(1, 0, next);
 }
 
