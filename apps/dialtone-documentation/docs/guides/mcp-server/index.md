@@ -214,6 +214,7 @@ Directive identifiers such as `v-dt-tooltip` or `DtTooltipDirective` are not com
 
 - Component names, descriptions, the first five props and sampled event/slot names
 - Deprecation metadata and verified export hints where available
+- One line of deprecated prop values, such as `kind=inverted: no replacement value (gap)` or `justify=around → space-around`, for any prop, including those past the first five. It shows up to four, then a count of the rest
 - Exact detail and pagination continuation calls
 - Selected data package versions and hashes; installed runtime compatibility is not checked
 
@@ -233,7 +234,7 @@ Retrieve the selected component's complete available generated records. For Butt
 { "component": "DtButton", "projection": "props", "field": "kind" }
 ```
 
-`projection` accepts `all` (default), `props`, `events`, `slots`, `methods` and `expose`. `field` is optional and stays within that component. Records preserve available types, values, defaults, required inputs, tags, event payloads and scoped-slot bindings. Missing metadata is unknown. Import hints state export verification only; documentation links are latest production references with readiness and API-content qualification.
+`projection` accepts `all` (default), `props`, `events`, `slots`, `methods` and `expose`. `field` is optional and stays within that component. Records preserve available types, values, defaults, required inputs, tags, event payloads and scoped-slot bindings. A prop's `deprecatedValues` field lists each deprecated value with its replacement, or `null` and a note when there is no direct swap. Missing metadata is unknown. Import hints state export verification only; documentation links are latest production references with readiness and API-content qualification.
 
 `limit` accepts integers 1–50 (default 20); `offset` defaults to zero. Follow the returned continuation for remaining records. Selected detail has a rough budget of 12000 estimated tokens, counted as compact envelope JSON UTF-8 bytes divided by four and rounded up. Readable searches are not cut by this budget. Oversized atomic contracts report their omission instead of silently truncating values or payloads.
 

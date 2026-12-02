@@ -165,6 +165,15 @@ dialtone component button --examples
 
 `--prop` returns the prop type, description, and accepted values. If the prop does not exist, the CLI lists the available prop names.
 
+When a prop has deprecated values, the full component view, `--props` and `--prop` print one line for each, in minimal and Markdown formats. A line names the replacement value, or reads `no replacement value (gap)` with a note when there is no direct swap:
+
+```text
+kind: deprecated value inverted: no replacement value (gap). Use the v-dt-mode directive instead.
+justify: deprecated value around → space-around
+```
+
+With `--format json`, the same entries are in the prop's `deprecatedValues` field.
+
 `--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 
 ### Find a design token
