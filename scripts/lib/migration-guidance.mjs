@@ -140,7 +140,8 @@ function dimensionChange (resolve, from, to) {
 // ── Colours ───────────────────────────────────────────────────────────────────
 
 // The file chain Style Dictionary builds for each theme in $themes.json: its source
-// sets, then its enabled sets, each in tokenSetOrder, later files winning.
+// sets, then its enabled sets, each in tokenSetOrder, later files winning. Keep it in
+// step with the set ordering in packages/dialtone-tokens/build-sd-transforms.js.
 export function themeChains (themes, tokenSetOrder) {
   return themes.map(theme => ({
     label: theme.group === 'dp' ? theme.name : `${theme.group} ${theme.name}`,

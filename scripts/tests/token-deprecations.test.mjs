@@ -9,12 +9,13 @@ import sizeToLayout from '../../packages/dialtone-css/lib/build/js/dialtone_migr
 import spaceToSpacing from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/space-to-spacing.mjs';
 import successToPositive from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/success-to-positive.mjs';
 import { migrateFileContents } from '../../packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.mjs';
-import { SETTLE } from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/helpers.mjs';
 import {
   computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension, getToken, HELPER_VERSION,
   listTokens, readDeprecationInputs, renderMigrationCommand,
 } from '../lib/migration-guidance.mjs';
 
+// A config that never settles fails the test instead of hanging it.
+const SETTLE = { maxPasses: 20 };
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const inputs = readDeprecationInputs(read);
 const { files } = inputs;
