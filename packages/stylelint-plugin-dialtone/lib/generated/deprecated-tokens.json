@@ -18,6 +18,11 @@
       "(?:min-|max-)?width|(?:min-|max-)?height|flex-basis|(?:min-|max-)?inline-size|(?:min-|max-)?block-size|--[a-z0-9-]*(?:width|basis)[a-z0-9-]*"
     ]
   ],
+  "COMMANDS": {
+    "space-to-spacing": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run",
+    "size-to-layout": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run",
+    "success-to-positive": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
+  },
   "DEPRECATED_TOKENS": {
     "--dt-badge-color-background-success": {
       "migration": "success-to-positive",

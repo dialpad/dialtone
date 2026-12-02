@@ -12,7 +12,7 @@ keywords: ["size tokens", "dimension tokens", "css variables", "whitespace", "st
 - `--dt-size-*` → `--dt-layout-*` for layout use (widths, heights — 64px base unit)
 - `--dt-space-*` → `--dt-spacing-*` for spacing use (padding, margin, gap — 8px base unit)
 - Old tokens still compile (deprecated aliases) but will be removed in a future major version
-- Migrate with `dialtone-migrate` from `@dialpad/dialtone-css` 9.10.0, run at that exact version (see [Migration tool](#migration-tool))
+- Migrate with `dialtone-migrate`, run at the exact version in [Migration tool](#migration-tool)
 - The previous `space-to-size` config has been **removed**; use `space-to-spacing` and `size-to-layout` instead
 
 The 8px and 64px bases are fixed Dialtone values. Migration changes which scale a value uses; it does not configure either scale per project.

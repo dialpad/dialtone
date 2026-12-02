@@ -327,6 +327,8 @@ describe('token deprecations: helper output', () => {
 // ── Command gate ──────────────────────────────────────────────────────────────
 
 describe('migration command gate', () => {
+  const deprecations = computeDeprecations(inputs);
+
   it('is pinned to the exact published helper version', () => {
     assert.equal(HELPER_VERSION, '9.10.0');
   });
@@ -341,32 +343,29 @@ describe('migration command gate', () => {
     assert.throws(() => renderMigrationCommand('color-stops', '10.18.0'));
   });
 
-  it('every generated command is the pinned form for its own migration', () => {
+  it('renders the pinned form for the migration of each record', () => {
     const pinned = id => `npx --package @dialpad/dialtone-css@${HELPER_VERSION} dialtone-migrate --only ${id} --dry-run`;
-    const { helperVersion, commands } = JSON.parse(read('packages/dialtone-query-core/src/migration-commands.json'));
-    assert.equal(helperVersion, HELPER_VERSION);
-    assert.deepEqual(commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, pinned(id)])));
-    for (const lint of ['eslint', 'stylelint']) {
-      const { DEPRECATED_TOKENS } = JSON.parse(read(`packages/${lint}-plugin-dialtone/lib/generated/deprecated-tokens.json`));
-      const wrong = Object.entries(DEPRECATED_TOKENS)
-        .filter(([, record]) => record.command !== (record.migration ? pinned(record.migration) : undefined))
-        .map(([name]) => name);
-      assert.deepEqual(wrong, [], `${lint} projection`);
-    }
+    assert.deepEqual(commandProjection().commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, pinned(id)])));
+    const wrong = Object.entries(lintProjection(deprecations))
+      .filter(([, record]) => record.command !== (record.migration ? pinned(record.migration) : undefined))
+      .map(([name]) => name);
+    assert.deepEqual(wrong, []);
   });
 
   it('names no command anywhere while no version is set', () => {
-    const lint = Object.entries(lintProjection(computeDeprecations(inputs), null)).filter(([, record]) => 'command' in record);
+    const lint = Object.entries(lintProjection(deprecations, null)).filter(([, record]) => 'command' in record);
     assert.deepEqual(lint.map(([name]) => name), []);
     assert.deepEqual(commandProjection(null).commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, null])));
   });
 
   it('every exact-version command written by hand names HELPER_VERSION', () => {
-    // Guides, skills and tests copy the command; with no version set, none may remain.
+    // Guides, skills and tests copy the command; with no version set, none may remain. The
+    // generated outputs are checked above and by the generator's --check.
     let found = '';
     try {
       found = execFileSync('git', ['grep', '-h', '-o', '-E', '@dialpad/dialtone-css@[0-9][^ `]* dialtone-migrate',
-        '--', '.', ':!scripts/tests/token-deprecations.test.mjs'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+        '--', '.', ':!scripts/tests/token-deprecations.test.mjs', ':!**/lib/generated/**',
+        ':!packages/dialtone-query-core/src/migration-commands.json'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
     } catch (error) {
       if (error.status !== 1) throw error; // git grep exits 1 when nothing matches
     }

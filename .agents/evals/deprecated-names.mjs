@@ -58,7 +58,7 @@ export const DEPRECATED_NAME_RULES = [
   },
   {
     id: 'success-token',
-    // The class suffixes follow success-to-positive's SUFFIX_ALTERNATION, so `d-bgc-success-foo` passes.
+    // A looser, any-order copy of the suffixes in success-to-positive's SUFFIX_ALTERNATION, so `d-bgc-success-foo` passes.
     pattern: new RegExp(
       String.raw`--dt-[a-z-]*-success(?![a-z])|(?<![\w-])d-(?:fc|bgc|bc)-success` +
         String.raw`(?:-(?:subtle|strong|opaque|inverted|hover))*(?![\w-])`,
