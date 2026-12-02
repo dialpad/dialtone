@@ -22,15 +22,20 @@ export function fileNeedsMigration (config, data) {
  * Applies every expression to the whole contents, repeating until nothing changes
  * unless the config sets singlePass. Each expression replaces the whole contents
  * directly, so replacers get the real offset and lookaheads see the following text.
+ * The CLI sets no pass limit; tests set one so a config that never settles fails
+ * instead of hanging the run.
  * @param {{ expressions: { from: RegExp, to: string | Function }[], singlePass?: boolean }} config
  * @param {string} data
+ * @param {{ maxPasses?: number }} [options]
  * @returns {{ data: string, matches: number }} the new contents, and how many
  *   expression applications changed them
  */
-export function applyConfigUntilStable (config, data) {
+export function applyConfigUntilStable (config, data, { maxPasses = Infinity } = {}) {
   let matches = 0;
+  let passes = 0;
   let changed;
   do {
+    if (++passes > maxPasses) throw new Error(`config did not settle after ${maxPasses} passes`);
     changed = false;
     for (const expr of config.expressions) {
       const before = data;
@@ -48,6 +53,6 @@ export function applyConfigUntilStable (config, data) {
  * Both steps, as dialtone-migrate runs them on one file.
  * @returns {string} the migrated contents, or the input unchanged when the file is skipped
  */
-export function migrateFileContents (config, data) {
-  return fileNeedsMigration(config, data) ? applyConfigUntilStable(config, data).data : data;
+export function migrateFileContents (config, data, options) {
+  return fileNeedsMigration(config, data) ? applyConfigUntilStable(config, data, options).data : data;
 }

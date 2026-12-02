@@ -9,6 +9,7 @@ import sizeToLayout from '../../packages/dialtone-css/lib/build/js/dialtone_migr
 import spaceToSpacing from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/space-to-spacing.mjs';
 import successToPositive from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/success-to-positive.mjs';
 import { migrateFileContents } from '../../packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.mjs';
+import { SETTLE } from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/helpers.mjs';
 import {
   computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension, getToken, HELPER_VERSION,
   listTokens, readDeprecationInputs, renderMigrationCommand,
@@ -233,9 +234,9 @@ function expectedValue (name, entry, flagged) {
 }
 
 function check (problems, config, file, label, want) {
-  const once = migrateFileContents(config, file);
+  const once = migrateFileContents(config, file, SETTLE);
   if (!once.includes(want)) problems.push(`${label}: expected ${want}, got ${once.trim()}`);
-  if (migrateFileContents(config, once) !== once) problems.push(`${label}: a second run changed it`);
+  if (migrateFileContents(config, once, SETTLE) !== once) problems.push(`${label}: a second run changed it`);
 }
 
 const recordsIn = (set, prefix) => INVENTORY[set]
@@ -303,7 +304,7 @@ describe('token deprecations: helper output', () => {
       '</style>',
       '',
     ].join('\n');
-    assert.equal(migrateFileContents(successToPositive, file), file.replaceAll('success', 'positive'));
+    assert.equal(migrateFileContents(successToPositive, file, SETTLE), file.replaceAll('success', 'positive'));
   });
 });
 

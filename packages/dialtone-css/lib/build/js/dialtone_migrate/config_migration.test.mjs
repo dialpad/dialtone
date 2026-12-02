@@ -7,8 +7,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import sizeToLayout from '../dialtone_migration_helper/configs/size-to-layout.mjs';
-import { applyConfig } from '../dialtone_migration_helper/tests/helpers.mjs';
-import { migrateFileContents } from './config_migration.mjs';
+import { applyConfig, SETTLE } from '../dialtone_migration_helper/tests/helpers.mjs';
+import { applyConfigUntilStable, migrateFileContents } from './config_migration.mjs';
 
 describe('size-to-layout, whole files', () => {
   const fixture = [
@@ -31,7 +31,7 @@ describe('size-to-layout, whole files', () => {
   ].join('\n');
 
   it('dialtone-migrate migrates the file', () => {
-    assert.equal(migrateFileContents(sizeToLayout, fixture), expected);
+    assert.equal(migrateFileContents(sizeToLayout, fixture, SETTLE), expected);
   });
 
   it('dialtone-migration-helper gives the same output', () => {
@@ -40,6 +40,13 @@ describe('size-to-layout, whole files', () => {
 
   it('dialtone-migrate skips a file with three line breaks or fewer', () => {
     const minified = '.a{width:var(--dt-size-500)}\n.b{}\n.c{}\n';
-    assert.equal(migrateFileContents(sizeToLayout, minified), minified);
+    assert.equal(migrateFileContents(sizeToLayout, minified, SETTLE), minified);
+  });
+});
+
+describe('applyConfigUntilStable', () => {
+  it('fails a config that never settles, given a pass limit', () => {
+    const flipFlop = { expressions: [{ from: /a/g, to: 'b' }, { from: /b/g, to: 'a' }] };
+    assert.throws(() => applyConfigUntilStable(flipFlop, 'a', { maxPasses: 20 }), /did not settle after 20 passes/);
   });
 });

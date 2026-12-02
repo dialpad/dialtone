@@ -19,9 +19,12 @@ export function applyConfig (config, input, filepath = 'test.txt') {
   return result;
 }
 
+// A config that never settles fails the test instead of hanging it.
+export const SETTLE = { maxPasses: 20 };
+
 // Both shipped entry points run the configs: dialtone-migration-helper replaces
 // once per expression, dialtone-migrate replaces directly and repeats until stable.
 export const runners = {
   'dialtone-migration-helper': applyConfig,
-  'dialtone-migrate': (migration, input) => applyConfigUntilStable(migration, input).data,
+  'dialtone-migrate': (migration, input) => applyConfigUntilStable(migration, input, SETTLE).data,
 };
