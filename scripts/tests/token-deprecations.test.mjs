@@ -165,6 +165,11 @@ const EXPECTED = [
     gap('spacing', 'no spacing token at 72px'),
     { context: 'layout', token: 'layout.100', automated: false, valueChange: '72px → 64px' },
   ]],
+  // Borrows size.1115's layout gap unchanged, raw value included.
+  ['base/default', 'space.1115', DEPRECATED_TEXT.none, 'space-to-spacing', [
+    gap('spacing', 'no spacing token at 1140px'),
+    { ...gap('layout', 'above the largest layout token (1024px); left in place for manual review'), raw: '1140px' },
+  ]],
   ['base/default', 'size.50-percent', DEPRECATED_TEXT.replacement, 'size-to-layout', [
     { context: 'any', token: 'layout.50-percent', automated: true },
   ]],
