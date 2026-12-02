@@ -156,6 +156,36 @@ const describeColour = token => {
   return `${token.value.slice(1, -1)}${modify ? ` α${Number(modify.value).toFixed(2)}` : ''}`;
 };
 
+// The token's definition that wins in the chain. Which modifier applies when a later
+// set drops an earlier one depends on how the build merges sets, so it isn't guessed.
+function lastDefinition (chain, files, path) {
+  const defined = chain.sets.map(set => getToken(files[set], path)).filter(Boolean);
+  if (defined.some(modifierOf) && !modifierOf(defined.at(-1))) {
+    throw new Error(`${path}: a later set drops its modifier in theme ${chain.label}`);
+  }
+  return defined.at(-1);
+}
+
+// How the two tokens differ in one theme's chain, or undefined when the swap is exact.
+function chainDifference (chain, files, from, to) {
+  const [a, b] = [lastDefinition(chain, files, from), lastDefinition(chain, files, to)];
+  if (!a || !b) throw new Error(`${from} or ${to} is missing in theme ${chain.label}`);
+  const [modA, modB] = [modifierOf(a), modifierOf(b)];
+  if (a.value === `{${to}}` && !modA) return undefined;
+  for (const [token, modify] of [[a, modA], [b, modB]]) {
+    if (!/^\{[a-z0-9.-]+\}$/.test(token.value) || (modify && modify.type !== 'alpha')) {
+      throw new Error(`Cannot compare ${from} with ${to} in theme ${chain.label}`);
+    }
+  }
+  if (a.value === b.value && JSON.stringify(modA) === JSON.stringify(modB)) return undefined;
+  const alphaOnly = a.value === b.value && modA && modB && modA.space === modB.space;
+  const [left, right] = alphaOnly
+    ? [modA, modB].map(modify => Number(modify.value).toFixed(2))
+    : [describeColour(a), describeColour(b)];
+  if (left === right) throw new Error(`${from} and ${to} differ in theme ${chain.label}, but print the same`);
+  return `${alphaOnly ? 'alpha ' : ''}${left} → ${right}`;
+}
+
 // Compares a token with its replacement in every theme that includes the token's
 // defining set. An alias to the replacement, or the same value with identical
 // modifiers, is exact. Otherwise the difference is named: an alpha change alone as
@@ -165,32 +195,8 @@ const describeColour = token => {
 export function colourChange ({ chains, files }, definingSet, from, to) {
   const groups = new Map();
   for (const chain of chains.filter(({ sets }) => sets.includes(definingSet))) {
-    const find = path => {
-      const defined = chain.sets.map(set => getToken(files[set], path)).filter(Boolean);
-      // Which modifier applies when a later set drops an earlier one depends on how the
-      // build merges sets, so it isn't guessed.
-      if (defined.some(token => modifierOf(token)) && !modifierOf(defined.at(-1))) {
-        throw new Error(`${path}: a later set drops its modifier in theme ${chain.label}`);
-      }
-      return defined.at(-1);
-    };
-    const [a, b] = [find(from), find(to)];
-    if (!a || !b) throw new Error(`${from} or ${to} is missing in theme ${chain.label}`);
-    if (a.value === `{${to}}` && !modifierOf(a)) continue;
-    for (const token of [a, b]) {
-      const modify = modifierOf(token);
-      if (!/^\{[a-z0-9.-]+\}$/.test(token.value) || (modify && modify.type !== 'alpha')) {
-        throw new Error(`Cannot compare ${from} with ${to} in theme ${chain.label}`);
-      }
-    }
-    const [modA, modB] = [modifierOf(a), modifierOf(b)];
-    if (a.value === b.value && JSON.stringify(modA) === JSON.stringify(modB)) continue;
-    const alphaOnly = a.value === b.value && modA && modB && modA.space === modB.space;
-    const [left, right] = alphaOnly
-      ? [modA, modB].map(modify => Number(modify.value).toFixed(2))
-      : [describeColour(a), describeColour(b)];
-    if (left === right) throw new Error(`${from} and ${to} differ in theme ${chain.label}, but print the same`);
-    const difference = `${alphaOnly ? 'alpha ' : ''}${left} → ${right}`;
+    const difference = chainDifference(chain, files, from, to);
+    if (difference === undefined) continue;
     if (!groups.has(difference)) groups.set(difference, []);
     groups.get(difference).push(chain);
   }
@@ -214,24 +220,31 @@ function replacement (context, token, automated, valueChange) {
   return { context, token, automated, ...(valueChange && { valueChange }) };
 }
 
-// The per-context entries for one numeric size stop. Space borrows the layout entry.
+// Builds replacements for one deprecated path, measuring each target against it.
+const swapFor = (resolve, path) => (context, target, automated) =>
+  replacement(context, target, automated, dimensionChange(resolve, path, target));
+
+const spacingTarget = (spacing, negative) => `${spacing.replace(/^spacing-/, 'spacing.')}${negative ? '-negative' : ''}`;
+
+// The per-context entries for one numeric size stop, in record order. Space borrows the
+// layout entry.
 function sizeContexts ({ stop, negative, maps, resolve, path }) {
   const own = formatDimension(resolve(path));
+  const swap = swapFor(resolve, path);
   const spacing = maps.SIZE_SPACING_MAP[stop];
-  const spacingToken = spacing && `${spacing.replace(/^spacing-/, 'spacing.')}${negative ? '-negative' : ''}`;
-  return {
-    spacing: spacingToken ? replacement('spacing', spacingToken, true, dimensionChange(resolve, path, spacingToken)) : gap('spacing', `no spacing token at ${own}`),
-    layout: layoutEntry({ stop, negative, maps, resolve, path, own, automated: true }),
-    border: negative ? gap('border', 'no negative border token')
-      : maps.BORDER_STOPS.has(Number(stop)) ? replacement('border', `size.border.${stop}`, true, dimensionChange(resolve, path, `size.border.${stop}`))
-        : gap('border', `no border token at ${own}`),
-    radius: negative ? gap('radius', 'no negative radius token')
-      : maps.RADIUS_STOPS.has(Number(stop)) ? replacement('radius', `size.radius.${stop}`, true, dimensionChange(resolve, path, `size.radius.${stop}`))
-        : gap('radius', `no radius token at ${own}`),
+  const sizeFamily = (context, stops) => {
+    if (negative) return gap(context, `no negative ${context} token`);
+    return stops.has(Number(stop)) ? swap(context, `size.${context}.${stop}`, true) : gap(context, `no ${context} token at ${own}`);
   };
+  return [
+    spacing ? swap('spacing', spacingTarget(spacing, negative), true) : gap('spacing', `no spacing token at ${own}`),
+    layoutEntry({ stop, negative, maps, swap, path, own, automated: true }),
+    sizeFamily('border', maps.BORDER_STOPS),
+    sizeFamily('radius', maps.RADIUS_STOPS),
+  ];
 }
 
-function layoutEntry ({ stop, negative, maps, resolve, path, own, automated }) {
+function layoutEntry ({ stop, negative, maps, swap, path, own, automated }) {
   const beyond = maps.SIZE_BEYOND_LAYOUT_SCALE[stop];
   if (beyond) {
     const raw = `${negative ? '-' : ''}${beyond}`;
@@ -240,42 +253,34 @@ function layoutEntry ({ stop, negative, maps, resolve, path, own, automated }) {
   }
   if (negative) return gap('layout', 'no negative layout token');
   const target = maps.SIZE_LAYOUT_MAP[stop];
-  return target ? replacement('layout', `layout.${target}`, automated, dimensionChange(resolve, path, `layout.${target}`)) : gap('layout', `no layout token at ${own}`);
+  return target ? swap('layout', `layout.${target}`, automated) : gap('layout', `no layout token at ${own}`);
 }
 
-const PERCENT = /^(\d+)-percent$/;
+const PERCENT = /^\d+-percent$/;
 const STOP = /^(\d+)(-negative)?$/;
 
 function sizeRecord (key, { maps, resolve }) {
   const path = `size.${key}`;
-  const percent = PERCENT.exec(key);
-  if (percent) {
-    const target = `layout.${key}`;
-    return { migration: 'size-to-layout', replacements: [replacement('any', target, true, dimensionChange(resolve, path, target))] };
+  if (PERCENT.test(key)) {
+    return { migration: 'size-to-layout', replacements: [swapFor(resolve, path)('any', `layout.${key}`, true)] };
   }
   const [, stop, negative] = STOP.exec(key);
-  return { migration: 'size-to-layout', replacements: Object.values(sizeContexts({ stop, negative, maps, resolve, path })) };
+  return { migration: 'size-to-layout', replacements: sizeContexts({ stop, negative, maps, resolve, path }) };
 }
 
 function spaceRecord (key, { maps, resolve }) {
   const path = `space.${key}`;
+  const swap = swapFor(resolve, path);
   if (key === 'base') return { migration: null, replacements: [gap('any', 'internal; use a spacing.* stop')] };
-  const percent = PERCENT.exec(key);
-  if (percent) {
-    const target = `layout.${key}`;
-    return { migration: null, replacements: [replacement('any', target, false, dimensionChange(resolve, path, target))] };
-  }
+  if (PERCENT.test(key)) return { migration: null, replacements: [swap('any', `layout.${key}`, false)] };
   const [, stop, negative] = STOP.exec(key);
-  const own = formatDimension(resolve(path));
   const spacing = maps.SPACE_TOKEN_MAP[stop];
-  if (spacing) {
-    const target = `${spacing.replace(/^spacing-/, 'spacing.')}${negative ? '-negative' : ''}`;
-    return { migration: 'space-to-spacing', replacements: [replacement('spacing', target, true, dimensionChange(resolve, path, target))] };
-  }
+  if (spacing) return { migration: 'space-to-spacing', replacements: [swap('spacing', spacingTarget(spacing, negative), true)] };
   // No spacing stop: borrow the size routing for layout, never automated.
+  const own = formatDimension(resolve(path));
   return {
     migration: 'space-to-spacing',
-    replacements: [gap('spacing', `no spacing token at ${own}`), layoutEntry({ stop, negative, maps, resolve, path, own, automated: false })],
+    replacements: [gap('spacing', `no spacing token at ${own}`), layoutEntry({ stop, negative, maps, swap, path, own, automated: false })],
   };
 }
 
@@ -284,11 +289,11 @@ function spaceRecord (key, { maps, resolve }) {
 export function successReplacement (path, rules) {
   const target = path.replace(/(^|[.-])success(?=$|-)/, '$1positive');
   if (target === path) throw new Error(`Not a success token: ${path}`);
-  const name = cssName(path).slice('--dt-'.length);
+  const name = path.replaceAll('.', '-');
   const variable = /^color-([a-z]+)-success(.*)$/.exec(name);
   const automated = variable
     ? rules.roles.includes(variable[1]) && (variable[2] === '' || rules.suffixes.includes(variable[2]))
-    : Object.hasOwn(rules.literals, name) && rules.literals[name] === cssName(target).slice('--dt-'.length);
+    : Object.hasOwn(rules.literals, name) && rules.literals[name] === target.replaceAll('.', '-');
   return { target, automated };
 }
 

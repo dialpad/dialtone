@@ -1,3 +1,5 @@
+import { applyConfigUntilStable } from '../../dialtone_migrate/config_migration.mjs';
+
 /**
  * Simulate modifyFileContents behavior from helpers.mjs.
  * For each expression, apply the regex replace with function replacer.
@@ -16,3 +18,10 @@ export function applyConfig (config, input, filepath = 'test.txt') {
   }
   return result;
 }
+
+// Both shipped entry points run the configs: dialtone-migration-helper replaces
+// once per expression, dialtone-migrate replaces directly and repeats until stable.
+export const runners = {
+  'dialtone-migration-helper': applyConfig,
+  'dialtone-migrate': (migration, input) => applyConfigUntilStable(migration, input).data,
+};

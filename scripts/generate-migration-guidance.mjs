@@ -22,13 +22,14 @@ const sources = {
 };
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
+const inputs = readDeprecationInputs(read);
+const { maps } = inputs;
 const utility = read(sources.utility);
-const size = read(sources.size);
 const guidance = {
-  SPACE_TOKEN_MAP: extractMap(read(sources.space), 'MAP'),
+  SPACE_TOKEN_MAP: maps.SPACE_TOKEN_MAP,
   ...Object.fromEntries(['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP'].map(name => [name, extractMap(utility, name)])),
-  SIZE_LAYOUT_MAP: extractMap(size, 'LAYOUT_MAP'),
-  SIZE_BEYOND_LAYOUT_SCALE: extractMap(size, 'BEYOND_LAYOUT_SCALE'),
+  SIZE_LAYOUT_MAP: maps.SIZE_LAYOUT_MAP,
+  SIZE_BEYOND_LAYOUT_SCALE: maps.SIZE_BEYOND_LAYOUT_SCALE,
 };
 
 // Search/lint advice must account for this shipped legacy declaration's 1px value.
@@ -62,7 +63,6 @@ for (const [pkg, keys] of Object.entries(projections)) {
   writeOrCheck(`packages/${pkg}/lib/generated/migration-guidance.json`, content);
 }
 
-const inputs = readDeprecationInputs(read);
 for (const [set, records] of computeDeprecations(inputs)) {
   writeOrCheck(`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records));
 }

@@ -4,17 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import config from '../configs/success-to-positive.mjs';
-import { applyConfigUntilStable } from '../../dialtone_migrate/config_migration.mjs';
-import { applyConfig } from './helpers.mjs';
+import { runners } from './helpers.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
-// Both shipped entry points run this config: dialtone-migration-helper replaces
-// once per expression, dialtone-migrate replaces directly and repeats until stable.
-const runners = {
-  'dialtone-migration-helper': applyConfig,
-  'dialtone-migrate': (migration, input) => applyConfigUntilStable(migration, input).data,
-};
 
 for (const [runner, run] of Object.entries(runners)) {
   describe(`success-to-positive config (${runner})`, () => {
