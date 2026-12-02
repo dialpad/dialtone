@@ -16,9 +16,10 @@ const ruleTester = new RuleTester({
 });
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
+const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only ${migration} --dry-run`;
 const sizeError = (advice, name = '--dt-size-300') => ({
   messageId: 'deprecatedToken',
-  data: { message: `"${name}" is deprecated in Dialtone 10. ${advice} Migration: size-to-layout, ${GUIDE}` },
+  data: { message: `"${name}" is deprecated in Dialtone 10. ${advice} Migration: size-to-layout, ${GUIDE}${run('size-to-layout')}` },
 });
 
 ruleTester.run('deprecated-tokens', rule, {
@@ -118,10 +119,10 @@ ruleTester.run('deprecated-tokens', rule, {
       code: '<template><div :style="{ \'border-color\': \'var(--dt-color-border-success)\', \'min-width\': \'var(--dt-size-50-percent)\' }" /></template>',
       errors: [{
         messageId: 'deprecatedToken',
-        data: { message: '"--dt-color-border-success" is deprecated in Dialtone 10. For border-color (any use), use "--dt-color-border-positive". Migration: success-to-positive, https://dialtone.dialpad.com/guides/migration/success-to-positive/' },
+        data: { message: `"--dt-color-border-success" is deprecated in Dialtone 10. For border-color (any use), use "--dt-color-border-positive". Migration: success-to-positive, https://dialtone.dialpad.com/guides/migration/success-to-positive/${run('success-to-positive')}` },
       }, {
         messageId: 'deprecatedToken',
-        data: { message: `"--dt-size-50-percent" is deprecated in Dialtone 10. For min-width (any use), use "--dt-layout-50-percent". Migration: size-to-layout, ${GUIDE}` },
+        data: { message: `"--dt-size-50-percent" is deprecated in Dialtone 10. For min-width (any use), use "--dt-layout-50-percent". Migration: size-to-layout, ${GUIDE}${run('size-to-layout')}` },
       }],
     },
     {
@@ -129,7 +130,7 @@ ruleTester.run('deprecated-tokens', rule, {
       code: '<template><div :style="{ top: \'var(--dt-space-400)\' }" /></template>',
       errors: [{
         messageId: 'deprecatedToken',
-        data: { message: `"--dt-space-400" is deprecated in Dialtone 10. For top (spacing), use "--dt-spacing-100". Migration: space-to-spacing, ${GUIDE}` },
+        data: { message: `"--dt-space-400" is deprecated in Dialtone 10. For top (spacing), use "--dt-spacing-100". Migration: space-to-spacing, ${GUIDE}${run('space-to-spacing')}` },
       }],
     },
     {

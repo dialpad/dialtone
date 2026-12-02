@@ -28,7 +28,8 @@
           "token": "--dt-badge-color-background-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-badge-color-foreground-success": {
       "migration": "success-to-positive",
@@ -39,7 +40,8 @@
           "token": "--dt-badge-color-foreground-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-border-success": {
       "migration": "success-to-positive",
@@ -50,7 +52,8 @@
           "token": "--dt-color-border-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-border-success-inverted": {
       "migration": "success-to-positive",
@@ -61,7 +64,8 @@
           "token": "--dt-color-border-positive-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-border-success-strong": {
       "migration": "success-to-positive",
@@ -72,7 +76,8 @@
           "token": "--dt-color-border-positive-strong",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-border-success-strong-inverted": {
       "migration": "success-to-positive",
@@ -83,7 +88,8 @@
           "token": "--dt-color-border-positive-strong-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-border-success-subtle": {
       "migration": "success-to-positive",
@@ -94,7 +100,8 @@
           "token": "--dt-color-border-positive-subtle",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-border-success-subtle-inverted": {
       "migration": "success-to-positive",
@@ -105,7 +112,8 @@
           "token": "--dt-color-border-positive-subtle-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-foreground-success": {
       "migration": "success-to-positive",
@@ -116,7 +124,8 @@
           "token": "--dt-color-foreground-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-foreground-success-inverted": {
       "migration": "success-to-positive",
@@ -127,7 +136,8 @@
           "token": "--dt-color-foreground-positive-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-foreground-success-strong": {
       "migration": "success-to-positive",
@@ -138,7 +148,8 @@
           "token": "--dt-color-foreground-positive-strong",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-foreground-success-strong-inverted": {
       "migration": "success-to-positive",
@@ -149,7 +160,8 @@
           "token": "--dt-color-foreground-positive-strong-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-link-success": {
       "migration": "success-to-positive",
@@ -160,7 +172,8 @@
           "token": "--dt-color-link-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-link-success-hover": {
       "migration": "success-to-positive",
@@ -171,7 +184,8 @@
           "token": "--dt-color-link-positive-hover",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-link-success-inverted": {
       "migration": "success-to-positive",
@@ -182,7 +196,8 @@
           "token": "--dt-color-link-positive-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-link-success-inverted-hover": {
       "migration": "success-to-positive",
@@ -193,7 +208,8 @@
           "token": "--dt-color-link-positive-inverted-hover",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success": {
       "migration": "success-to-positive",
@@ -204,7 +220,8 @@
           "token": "--dt-color-surface-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-inverted": {
       "migration": "success-to-positive",
@@ -215,7 +232,8 @@
           "token": "--dt-color-surface-positive-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-opaque": {
       "migration": "success-to-positive",
@@ -226,7 +244,8 @@
           "token": "--dt-color-surface-positive-opaque",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-opaque-inverted": {
       "migration": "success-to-positive",
@@ -237,7 +256,8 @@
           "token": "--dt-color-surface-positive-opaque-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-strong": {
       "migration": "success-to-positive",
@@ -248,7 +268,8 @@
           "token": "--dt-color-surface-positive-strong",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-subtle": {
       "migration": "success-to-positive",
@@ -259,7 +280,8 @@
           "token": "--dt-color-surface-positive-subtle",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-subtle-inverted": {
       "migration": "success-to-positive",
@@ -270,7 +292,8 @@
           "token": "--dt-color-surface-positive-subtle-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-subtle-opaque": {
       "migration": "success-to-positive",
@@ -282,7 +305,8 @@
           "automated": true,
           "valueChange": "dark: alpha 0.60 → 0.85; prota-deuter dark: color.green.50 α0.60 → color.green.200 α0.30"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-color-surface-success-subtle-opaque-inverted": {
       "migration": "success-to-positive",
@@ -293,7 +317,8 @@
           "token": "--dt-color-surface-positive-subtle-opaque-inverted",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-inputs-color-border-success": {
       "migration": "success-to-positive",
@@ -304,7 +329,8 @@
           "token": "--dt-inputs-color-border-positive",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
     },
     "--dt-size-0": {
       "migration": "size-to-layout",
@@ -330,7 +356,8 @@
           "token": "--dt-size-radius-0",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-0-percent": {
       "migration": "size-to-layout",
@@ -341,7 +368,8 @@
           "token": "--dt-layout-0-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-10-percent": {
       "migration": "size-to-layout",
@@ -352,7 +380,8 @@
           "token": "--dt-layout-10-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-100": {
       "migration": "size-to-layout",
@@ -378,7 +407,8 @@
           "token": "--dt-size-radius-100",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-100-negative": {
       "migration": "size-to-layout",
@@ -404,7 +434,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-100-percent": {
       "migration": "size-to-layout",
@@ -415,7 +446,8 @@
           "token": "--dt-layout-100-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1000": {
       "migration": "size-to-layout",
@@ -441,7 +473,8 @@
           "token": null,
           "note": "no radius token at 512px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1000-negative": {
       "migration": "size-to-layout",
@@ -467,7 +500,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1020": {
       "migration": "size-to-layout",
@@ -494,7 +528,8 @@
           "token": null,
           "note": "no radius token at 628px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1020-negative": {
       "migration": "size-to-layout",
@@ -520,7 +555,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1040": {
       "migration": "size-to-layout",
@@ -547,7 +583,8 @@
           "token": null,
           "note": "no radius token at 764px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1040-negative": {
       "migration": "size-to-layout",
@@ -573,7 +610,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1050": {
       "migration": "size-to-layout",
@@ -599,7 +637,8 @@
           "token": null,
           "note": "no radius token at 768px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1050-negative": {
       "migration": "size-to-layout",
@@ -625,7 +664,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1060": {
       "migration": "size-to-layout",
@@ -652,7 +692,8 @@
           "token": null,
           "note": "no radius token at 828px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1060-negative": {
       "migration": "size-to-layout",
@@ -678,7 +719,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1080": {
       "migration": "size-to-layout",
@@ -705,7 +747,8 @@
           "token": null,
           "note": "no radius token at 912px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1080-negative": {
       "migration": "size-to-layout",
@@ -731,7 +774,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1100": {
       "migration": "size-to-layout",
@@ -757,7 +801,8 @@
           "token": null,
           "note": "no radius token at 1024px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1100-negative": {
       "migration": "size-to-layout",
@@ -783,7 +828,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1115": {
       "migration": "size-to-layout",
@@ -810,7 +856,8 @@
           "token": null,
           "note": "no radius token at 1140px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1115-negative": {
       "migration": "size-to-layout",
@@ -837,7 +884,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1120": {
       "migration": "size-to-layout",
@@ -864,7 +912,8 @@
           "token": null,
           "note": "no radius token at 1268px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1120-negative": {
       "migration": "size-to-layout",
@@ -891,7 +940,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1125": {
       "migration": "size-to-layout",
@@ -918,7 +968,8 @@
           "token": null,
           "note": "no radius token at 1280px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1125-negative": {
       "migration": "size-to-layout",
@@ -945,7 +996,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1130": {
       "migration": "size-to-layout",
@@ -972,7 +1024,8 @@
           "token": null,
           "note": "no radius token at 1340px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1130-negative": {
       "migration": "size-to-layout",
@@ -999,7 +1052,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1150": {
       "migration": "size-to-layout",
@@ -1026,7 +1080,8 @@
           "token": null,
           "note": "no radius token at 1536px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1150-negative": {
       "migration": "size-to-layout",
@@ -1053,7 +1108,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1200": {
       "migration": "size-to-layout",
@@ -1080,7 +1136,8 @@
           "token": null,
           "note": "no radius token at 2048px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-1200-negative": {
       "migration": "size-to-layout",
@@ -1107,7 +1164,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-20-percent": {
       "migration": "size-to-layout",
@@ -1118,7 +1176,8 @@
           "token": "--dt-layout-20-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-200": {
       "migration": "size-to-layout",
@@ -1144,7 +1203,8 @@
           "token": "--dt-size-radius-200",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-200-negative": {
       "migration": "size-to-layout",
@@ -1170,7 +1230,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-25-percent": {
       "migration": "size-to-layout",
@@ -1181,7 +1242,8 @@
           "token": "--dt-layout-25-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-30-percent": {
       "migration": "size-to-layout",
@@ -1192,7 +1254,8 @@
           "token": "--dt-layout-30-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-300": {
       "migration": "size-to-layout",
@@ -1218,7 +1281,8 @@
           "token": "--dt-size-radius-300",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-300-negative": {
       "migration": "size-to-layout",
@@ -1244,7 +1308,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-33-percent": {
       "migration": "size-to-layout",
@@ -1255,7 +1320,8 @@
           "token": "--dt-layout-33-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-350": {
       "migration": "size-to-layout",
@@ -1281,7 +1347,8 @@
           "token": "--dt-size-radius-350",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-350-negative": {
       "migration": "size-to-layout",
@@ -1307,7 +1374,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-40-percent": {
       "migration": "size-to-layout",
@@ -1318,7 +1386,8 @@
           "token": "--dt-layout-40-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-400": {
       "migration": "size-to-layout",
@@ -1344,7 +1413,8 @@
           "token": "--dt-size-radius-400",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-400-negative": {
       "migration": "size-to-layout",
@@ -1370,7 +1440,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-450": {
       "migration": "size-to-layout",
@@ -1396,7 +1467,8 @@
           "token": "--dt-size-radius-450",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-450-negative": {
       "migration": "size-to-layout",
@@ -1422,7 +1494,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-5-percent": {
       "migration": "size-to-layout",
@@ -1433,7 +1506,8 @@
           "token": "--dt-layout-5-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-50": {
       "migration": "size-to-layout",
@@ -1460,7 +1534,8 @@
           "token": null,
           "note": "no radius token at 0.5px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-50-negative": {
       "migration": "size-to-layout",
@@ -1487,7 +1562,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-50-percent": {
       "migration": "size-to-layout",
@@ -1498,7 +1574,8 @@
           "token": "--dt-layout-50-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-500": {
       "migration": "size-to-layout",
@@ -1524,7 +1601,8 @@
           "token": "--dt-size-radius-500",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-500-negative": {
       "migration": "size-to-layout",
@@ -1550,7 +1628,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-525": {
       "migration": "size-to-layout",
@@ -1576,7 +1655,8 @@
           "token": null,
           "note": "no radius token at 20px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-525-negative": {
       "migration": "size-to-layout",
@@ -1602,7 +1682,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-550": {
       "migration": "size-to-layout",
@@ -1628,7 +1709,8 @@
           "token": "--dt-size-radius-550",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-550-negative": {
       "migration": "size-to-layout",
@@ -1654,7 +1736,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-60-percent": {
       "migration": "size-to-layout",
@@ -1665,7 +1748,8 @@
           "token": "--dt-layout-60-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-600": {
       "migration": "size-to-layout",
@@ -1691,7 +1775,8 @@
           "token": "--dt-size-radius-600",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-600-negative": {
       "migration": "size-to-layout",
@@ -1717,7 +1802,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-625": {
       "migration": "size-to-layout",
@@ -1743,7 +1829,8 @@
           "token": null,
           "note": "no radius token at 42px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-625-negative": {
       "migration": "size-to-layout",
@@ -1769,7 +1856,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-650": {
       "migration": "size-to-layout",
@@ -1795,7 +1883,8 @@
           "token": null,
           "note": "no radius token at 48px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-650-negative": {
       "migration": "size-to-layout",
@@ -1821,7 +1910,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-66-percent": {
       "migration": "size-to-layout",
@@ -1832,7 +1922,8 @@
           "token": "--dt-layout-66-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-70-percent": {
       "migration": "size-to-layout",
@@ -1843,7 +1934,8 @@
           "token": "--dt-layout-70-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-700": {
       "migration": "size-to-layout",
@@ -1869,7 +1961,8 @@
           "token": null,
           "note": "no radius token at 64px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-700-negative": {
       "migration": "size-to-layout",
@@ -1895,7 +1988,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-720": {
       "migration": "size-to-layout",
@@ -1922,7 +2016,8 @@
           "token": null,
           "note": "no radius token at 72px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-720-negative": {
       "migration": "size-to-layout",
@@ -1948,7 +2043,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-730": {
       "migration": "size-to-layout",
@@ -1975,7 +2071,8 @@
           "token": null,
           "note": "no radius token at 84px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-730-negative": {
       "migration": "size-to-layout",
@@ -2001,7 +2098,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-75-percent": {
       "migration": "size-to-layout",
@@ -2012,7 +2110,8 @@
           "token": "--dt-layout-75-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-750": {
       "migration": "size-to-layout",
@@ -2038,7 +2137,8 @@
           "token": null,
           "note": "no radius token at 96px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-750-negative": {
       "migration": "size-to-layout",
@@ -2064,7 +2164,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-760": {
       "migration": "size-to-layout",
@@ -2091,7 +2192,8 @@
           "token": null,
           "note": "no radius token at 102px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-760-negative": {
       "migration": "size-to-layout",
@@ -2117,7 +2219,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-775": {
       "migration": "size-to-layout",
@@ -2144,7 +2247,8 @@
           "token": null,
           "note": "no radius token at 114px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-775-negative": {
       "migration": "size-to-layout",
@@ -2170,7 +2274,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-80-percent": {
       "migration": "size-to-layout",
@@ -2181,7 +2286,8 @@
           "token": "--dt-layout-80-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-800": {
       "migration": "size-to-layout",
@@ -2207,7 +2313,8 @@
           "token": null,
           "note": "no radius token at 128px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-800-negative": {
       "migration": "size-to-layout",
@@ -2233,7 +2340,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-825": {
       "migration": "size-to-layout",
@@ -2260,7 +2368,8 @@
           "token": null,
           "note": "no radius token at 164px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-825-negative": {
       "migration": "size-to-layout",
@@ -2286,7 +2395,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-850": {
       "migration": "size-to-layout",
@@ -2312,7 +2422,8 @@
           "token": null,
           "note": "no radius token at 192px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-850-negative": {
       "migration": "size-to-layout",
@@ -2338,7 +2449,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-875": {
       "migration": "size-to-layout",
@@ -2365,7 +2477,8 @@
           "token": null,
           "note": "no radius token at 216px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-875-negative": {
       "migration": "size-to-layout",
@@ -2391,7 +2504,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-90-percent": {
       "migration": "size-to-layout",
@@ -2402,7 +2516,8 @@
           "token": "--dt-layout-90-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-900": {
       "migration": "size-to-layout",
@@ -2428,7 +2543,8 @@
           "token": null,
           "note": "no radius token at 256px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-900-negative": {
       "migration": "size-to-layout",
@@ -2454,7 +2570,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-905": {
       "migration": "size-to-layout",
@@ -2481,7 +2598,8 @@
           "token": null,
           "note": "no radius token at 264px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-905-negative": {
       "migration": "size-to-layout",
@@ -2507,7 +2625,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-925": {
       "migration": "size-to-layout",
@@ -2534,7 +2653,8 @@
           "token": null,
           "note": "no radius token at 332px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-925-negative": {
       "migration": "size-to-layout",
@@ -2560,7 +2680,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-95-percent": {
       "migration": "size-to-layout",
@@ -2571,7 +2692,8 @@
           "token": "--dt-layout-95-percent",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-950": {
       "migration": "size-to-layout",
@@ -2597,7 +2719,8 @@
           "token": null,
           "note": "no radius token at 384px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-950-negative": {
       "migration": "size-to-layout",
@@ -2623,7 +2746,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-975": {
       "migration": "size-to-layout",
@@ -2650,7 +2774,8 @@
           "token": null,
           "note": "no radius token at 464px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-size-975-negative": {
       "migration": "size-to-layout",
@@ -2676,7 +2801,8 @@
           "token": null,
           "note": "no negative radius token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run"
     },
     "--dt-space-0": {
       "migration": "space-to-spacing",
@@ -2687,7 +2813,8 @@
           "token": "--dt-spacing-0",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-0-percent": {
       "migration": null,
@@ -2720,7 +2847,8 @@
           "token": "--dt-spacing-1",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-100-negative": {
       "migration": "space-to-spacing",
@@ -2731,7 +2859,8 @@
           "token": "--dt-spacing-1-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-100-percent": {
       "migration": null,
@@ -2758,7 +2887,8 @@
           "token": "--dt-layout-800",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1000-negative": {
       "migration": "space-to-spacing",
@@ -2774,7 +2904,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1020": {
       "migration": "space-to-spacing",
@@ -2791,7 +2922,8 @@
           "automated": false,
           "valueChange": "628px → 640px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1020-negative": {
       "migration": "space-to-spacing",
@@ -2807,7 +2939,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1040": {
       "migration": "space-to-spacing",
@@ -2824,7 +2957,8 @@
           "automated": false,
           "valueChange": "764px → 768px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1040-negative": {
       "migration": "space-to-spacing",
@@ -2840,7 +2974,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1050": {
       "migration": "space-to-spacing",
@@ -2856,7 +2991,8 @@
           "token": "--dt-layout-1200",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1050-negative": {
       "migration": "space-to-spacing",
@@ -2872,7 +3008,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1060": {
       "migration": "space-to-spacing",
@@ -2889,7 +3026,8 @@
           "automated": false,
           "valueChange": "828px → 832px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1060-negative": {
       "migration": "space-to-spacing",
@@ -2905,7 +3043,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1080": {
       "migration": "space-to-spacing",
@@ -2922,7 +3061,8 @@
           "automated": false,
           "valueChange": "912px → 896px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1080-negative": {
       "migration": "space-to-spacing",
@@ -2938,7 +3078,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1100": {
       "migration": "space-to-spacing",
@@ -2954,7 +3095,8 @@
           "token": "--dt-layout-1600",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1100-negative": {
       "migration": "space-to-spacing",
@@ -2970,7 +3112,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1115": {
       "migration": "space-to-spacing",
@@ -2987,7 +3130,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "1140px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1115-negative": {
       "migration": "space-to-spacing",
@@ -3004,7 +3148,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "-1140px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1120": {
       "migration": "space-to-spacing",
@@ -3021,7 +3166,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "1268px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1120-negative": {
       "migration": "space-to-spacing",
@@ -3038,7 +3184,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "-1268px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1125": {
       "migration": "space-to-spacing",
@@ -3055,7 +3202,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "1280px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1125-negative": {
       "migration": "space-to-spacing",
@@ -3072,7 +3220,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "-1280px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1130": {
       "migration": "space-to-spacing",
@@ -3089,7 +3238,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "1340px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1130-negative": {
       "migration": "space-to-spacing",
@@ -3106,7 +3256,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "-1340px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1150": {
       "migration": "space-to-spacing",
@@ -3123,7 +3274,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "1536px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1150-negative": {
       "migration": "space-to-spacing",
@@ -3140,7 +3292,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "-1536px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1200": {
       "migration": "space-to-spacing",
@@ -3157,7 +3310,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "2048px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-1200-negative": {
       "migration": "space-to-spacing",
@@ -3174,7 +3328,8 @@
           "note": "above the largest layout token (1024px); left in place for manual review",
           "raw": "-2048px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-20-percent": {
       "migration": null,
@@ -3196,7 +3351,8 @@
           "token": "--dt-spacing-25",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-200-negative": {
       "migration": "space-to-spacing",
@@ -3207,7 +3363,8 @@
           "token": "--dt-spacing-25-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-25-percent": {
       "migration": null,
@@ -3240,7 +3397,8 @@
           "token": "--dt-spacing-50",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-300-negative": {
       "migration": "space-to-spacing",
@@ -3251,7 +3409,8 @@
           "token": "--dt-spacing-50-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-33-percent": {
       "migration": null,
@@ -3273,7 +3432,8 @@
           "token": "--dt-spacing-75",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-350-negative": {
       "migration": "space-to-spacing",
@@ -3284,7 +3444,8 @@
           "token": "--dt-spacing-75-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-40-percent": {
       "migration": null,
@@ -3306,7 +3467,8 @@
           "token": "--dt-spacing-100",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-400-negative": {
       "migration": "space-to-spacing",
@@ -3317,7 +3479,8 @@
           "token": "--dt-spacing-100-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-450": {
       "migration": "space-to-spacing",
@@ -3328,7 +3491,8 @@
           "token": "--dt-spacing-150",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-450-negative": {
       "migration": "space-to-spacing",
@@ -3339,7 +3503,8 @@
           "token": "--dt-spacing-150-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-5-percent": {
       "migration": null,
@@ -3366,7 +3531,8 @@
           "token": null,
           "note": "no layout token at 0.5px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-50-negative": {
       "migration": "space-to-spacing",
@@ -3382,7 +3548,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-50-percent": {
       "migration": null,
@@ -3404,7 +3571,8 @@
           "token": "--dt-spacing-200",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-500-negative": {
       "migration": "space-to-spacing",
@@ -3415,7 +3583,8 @@
           "token": "--dt-spacing-200-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-525": {
       "migration": "space-to-spacing",
@@ -3426,7 +3595,8 @@
           "token": "--dt-spacing-250",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-525-negative": {
       "migration": "space-to-spacing",
@@ -3437,7 +3607,8 @@
           "token": "--dt-spacing-250-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-550": {
       "migration": "space-to-spacing",
@@ -3448,7 +3619,8 @@
           "token": "--dt-spacing-300",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-550-negative": {
       "migration": "space-to-spacing",
@@ -3459,7 +3631,8 @@
           "token": "--dt-spacing-300-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-60-percent": {
       "migration": null,
@@ -3481,7 +3654,8 @@
           "token": "--dt-spacing-400",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-600-negative": {
       "migration": "space-to-spacing",
@@ -3492,7 +3666,8 @@
           "token": "--dt-spacing-400-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-625": {
       "migration": "space-to-spacing",
@@ -3503,7 +3678,8 @@
           "token": "--dt-spacing-525",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-625-negative": {
       "migration": "space-to-spacing",
@@ -3514,7 +3690,8 @@
           "token": "--dt-spacing-525-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-650": {
       "migration": "space-to-spacing",
@@ -3525,7 +3702,8 @@
           "token": "--dt-spacing-600",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-650-negative": {
       "migration": "space-to-spacing",
@@ -3536,7 +3714,8 @@
           "token": "--dt-spacing-600-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-66-percent": {
       "migration": null,
@@ -3569,7 +3748,8 @@
           "token": "--dt-spacing-800",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-700-negative": {
       "migration": "space-to-spacing",
@@ -3580,7 +3760,8 @@
           "token": "--dt-spacing-800-negative",
           "automated": true
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-720": {
       "migration": "space-to-spacing",
@@ -3597,7 +3778,8 @@
           "automated": false,
           "valueChange": "72px → 64px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-720-negative": {
       "migration": "space-to-spacing",
@@ -3613,7 +3795,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-730": {
       "migration": "space-to-spacing",
@@ -3630,7 +3813,8 @@
           "automated": false,
           "valueChange": "84px → 80px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-730-negative": {
       "migration": "space-to-spacing",
@@ -3646,7 +3830,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-75-percent": {
       "migration": null,
@@ -3673,7 +3858,8 @@
           "token": "--dt-layout-150",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-750-negative": {
       "migration": "space-to-spacing",
@@ -3689,7 +3875,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-760": {
       "migration": "space-to-spacing",
@@ -3706,7 +3893,8 @@
           "automated": false,
           "valueChange": "102px → 96px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-760-negative": {
       "migration": "space-to-spacing",
@@ -3722,7 +3910,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-775": {
       "migration": "space-to-spacing",
@@ -3739,7 +3928,8 @@
           "automated": false,
           "valueChange": "114px → 112px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-775-negative": {
       "migration": "space-to-spacing",
@@ -3755,7 +3945,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-80-percent": {
       "migration": null,
@@ -3782,7 +3973,8 @@
           "token": "--dt-layout-200",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-800-negative": {
       "migration": "space-to-spacing",
@@ -3798,7 +3990,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-825": {
       "migration": "space-to-spacing",
@@ -3815,7 +4008,8 @@
           "automated": false,
           "valueChange": "164px → 160px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-825-negative": {
       "migration": "space-to-spacing",
@@ -3831,7 +4025,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-850": {
       "migration": "space-to-spacing",
@@ -3847,7 +4042,8 @@
           "token": "--dt-layout-300",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-850-negative": {
       "migration": "space-to-spacing",
@@ -3863,7 +4059,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-875": {
       "migration": "space-to-spacing",
@@ -3880,7 +4077,8 @@
           "automated": false,
           "valueChange": "216px → 224px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-875-negative": {
       "migration": "space-to-spacing",
@@ -3896,7 +4094,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-90-percent": {
       "migration": null,
@@ -3923,7 +4122,8 @@
           "token": "--dt-layout-400",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-900-negative": {
       "migration": "space-to-spacing",
@@ -3939,7 +4139,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-905": {
       "migration": "space-to-spacing",
@@ -3956,7 +4157,8 @@
           "automated": false,
           "valueChange": "264px → 256px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-905-negative": {
       "migration": "space-to-spacing",
@@ -3972,7 +4174,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-925": {
       "migration": "space-to-spacing",
@@ -3989,7 +4192,8 @@
           "automated": false,
           "valueChange": "332px → 320px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-925-negative": {
       "migration": "space-to-spacing",
@@ -4005,7 +4209,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-95-percent": {
       "migration": null,
@@ -4032,7 +4237,8 @@
           "token": "--dt-layout-600",
           "automated": false
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-950-negative": {
       "migration": "space-to-spacing",
@@ -4048,7 +4254,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-975": {
       "migration": "space-to-spacing",
@@ -4065,7 +4272,8 @@
           "automated": false,
           "valueChange": "464px → 448px"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-975-negative": {
       "migration": "space-to-spacing",
@@ -4081,7 +4289,8 @@
           "token": null,
           "note": "no negative layout token"
         }
-      ]
+      ],
+      "command": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run"
     },
     "--dt-space-base": {
       "migration": null,

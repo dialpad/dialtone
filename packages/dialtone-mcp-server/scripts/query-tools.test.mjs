@@ -30,14 +30,14 @@ test('search_components returns DtRootLayout, whose bare @deprecated props must 
   assert.match(text, /\*\*DtRootLayout\*\*/);
   assert.match(text, /`headerHeight` \([^)]*\) \(deprecated\)/);
 });
-test('search_tokens gives --dt-size-825 per-context advice in both projections, with no command', () => {
+test('search_tokens gives --dt-size-825 per-context advice and the pinned command in both projections', () => {
   const context = resolveProjectData();
   for (const projection of ['summary', 'themes']) {
     const text = module.executeQueryTool('search_tokens', { query: '--dt-size-825', projection }, context).content[0].text;
     assert.match(text, /Replacement by context \(migration: size-to-layout\):/);
     assert.ok(text.includes('layout → ≈ --dt-layout-250 (164px → 160px)'), projection);
     assert.ok(text.includes('spacing → no token: no spacing token at 164px'), projection);
-    assert.doesNotMatch(text, /npx |dialtone-migrat/);
+    assert.ok(text.includes('Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run'), projection);
   }
 });
 test('example discovery follows subjects/source sections and unknown IDs retain recovery', () => {

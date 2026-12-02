@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { formatTokenDeprecation, normalizeTokens } from '../src/deprecation-entry.js';
 
-test('prints one line per context, marking approximate, manual and gap entries', () => {
+test('prints one line per context, marking approximate, manual and gap entries, then the pinned command', () => {
   expect(formatTokenDeprecation({
     deprecated: true,
     alternatives: [],
@@ -18,6 +18,7 @@ test('prints one line per context, marking approximate, manual and gap entries',
     '  layout → ≈ --dt-layout-250 (164px → 160px)',
     '  border → --dt-size-border-300 (manual)',
     '  radius → no token: above the largest layout token (value 1140px)',
+    'Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run',
   ]);
 });
 

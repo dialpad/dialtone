@@ -53,9 +53,15 @@ const DOCS_BACKGROUND = 'https://dialtone.dialpad.com/utilities/backgrounds/colo
 const DOCS_FOREGROUND = 'https://dialtone.dialpad.com/utilities/typography/font-color.html';
 const DOCS_BORDER = 'https://dialtone.dialpad.com/utilities/borders/color.html';
 
+// The pinned success-to-positive command, read from the generated projection so the
+// version is set in one place. Every success token's record carries the same one.
+const { DEPRECATED_TOKENS } = require('../generated/deprecated-tokens.json');
+const COMMAND = DEPRECATED_TOKENS['--dt-color-surface-success'].command;
+const MIGRATE = COMMAND ? `Run: ${COMMAND}.` : 'Review manually.';
+
 // Build per-role messages following the precedent of deprecated-base-color-classes
 // (separate messageId per role family).
-const MESSAGE_PREFIX = '`d-{role}-success-...` is deprecated. Use `d-{role}-positive-...` instead. A fixed success-to-positive migration helper is pending; review manually.';
+const MESSAGE_PREFIX = `\`d-{role}-success-...\` is deprecated. Use \`d-{role}-positive-...\` instead. ${MIGRATE}`;
 const buildMessage = (role, docs) =>
   MESSAGE_PREFIX.replace(/\{role\}/g, role) + ` See the utility docs: ${docs}`;
 

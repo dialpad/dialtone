@@ -10,8 +10,8 @@ import spaceToSpacing from '../../packages/dialtone-css/lib/build/js/dialtone_mi
 import successToPositive from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/success-to-positive.mjs';
 import { migrateFileContents } from '../../packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.mjs';
 import {
-  computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension, getToken, HELPER_VERSION,
-  listTokens, readDeprecationInputs, renderMigrationCommand,
+  commandProjection, computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension,
+  GATED_MIGRATIONS, getToken, HELPER_VERSION, lintProjection, listTokens, readDeprecationInputs, renderMigrationCommand,
 } from '../lib/migration-guidance.mjs';
 
 // A config that never settles fails the test instead of hanging it.
@@ -326,27 +326,45 @@ describe('token deprecations: helper output', () => {
 // ── Command gate ──────────────────────────────────────────────────────────────
 
 describe('migration command gate', () => {
-  it('names no command until a fixed helper version is set', () => {
-    assert.equal(HELPER_VERSION, null);
-    assert.equal(renderMigrationCommand('size-to-layout'), null);
+  it('is pinned to the exact published helper version', () => {
+    assert.equal(HELPER_VERSION, '9.10.0');
   });
 
-  it('renders only the exact-version, scoped, dry-run form once a version is set', () => {
+  it('renders only the exact-version, scoped, dry-run form, and nothing without a version', () => {
     assert.equal(
       renderMigrationCommand('size-to-layout', '10.18.0'),
       'npx --package @dialpad/dialtone-css@10.18.0 dialtone-migrate --only size-to-layout --dry-run',
     );
+    assert.equal(renderMigrationCommand('size-to-layout', null), null);
     assert.throws(() => renderMigrationCommand('size-to-layout', '^10.18.0'));
     assert.throws(() => renderMigrationCommand('color-stops', '10.18.0'));
   });
 
-  it('no generated output names a command for these migrations', () => {
+  it('every generated command is the pinned form for its own migration', () => {
+    const pinned = id => `npx --package @dialpad/dialtone-css@${HELPER_VERSION} dialtone-migrate --only ${id} --dry-run`;
+    const { helperVersion, commands } = JSON.parse(read('packages/dialtone-query-core/src/migration-commands.json'));
+    assert.equal(helperVersion, HELPER_VERSION);
+    assert.deepEqual(commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, pinned(id)])));
+    for (const lint of ['eslint', 'stylelint']) {
+      const { DEPRECATED_TOKENS } = JSON.parse(read(`packages/${lint}-plugin-dialtone/lib/generated/deprecated-tokens.json`));
+      const wrong = Object.entries(DEPRECATED_TOKENS)
+        .filter(([, record]) => record.command !== (record.migration ? pinned(record.migration) : undefined))
+        .map(([name]) => name);
+      assert.deepEqual(wrong, [], `${lint} projection`);
+    }
+  });
+
+  it('names no command anywhere while no version is set', () => {
+    const lint = Object.entries(lintProjection(computeDeprecations(inputs), null)).filter(([, record]) => 'command' in record);
+    assert.deepEqual(lint.map(([name]) => name), []);
+    assert.deepEqual(commandProjection(null).commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, null])));
+  });
+
+  it('the token source and the CSS migration data name no command', () => {
     const outputs = [
       ...Object.keys(INVENTORY).map(set => `packages/dialtone-tokens/tokens/${set}.json`),
       'packages/dialtone-css/postcss/migration-guidance.json',
-      'packages/dialtone-query-core/src/migration-commands.json',
       'packages/eslint-plugin-dialtone/lib/generated/migration-guidance.json',
-      ...['eslint', 'stylelint'].map(lint => `packages/${lint}-plugin-dialtone/lib/generated/deprecated-tokens.json`),
     ];
     assert.deepEqual(outputs.filter(path => /dialtone-migrat|npx /.test(read(path))), []);
   });

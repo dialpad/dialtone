@@ -10,8 +10,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  applyDeprecations, computeDeprecations, extractMap, extractPropertyRoutes, GATED_MIGRATIONS, HELPER_ROOT,
-  HELPER_VERSION, lintProjection, MIGRATION_GUIDES, readDeprecationInputs, renderMigrationCommand, TOKEN_ROOT,
+  applyDeprecations, commandProjection, computeDeprecations, extractMap, extractPropertyRoutes, HELPER_ROOT,
+  lintProjection, MIGRATION_GUIDES, readDeprecationInputs, TOKEN_ROOT,
 } from './lib/migration-guidance.mjs';
 
 const dataFile = 'packages/dialtone-css/postcss/migration-guidance.json';
@@ -84,11 +84,7 @@ for (const pkg of ['eslint-plugin-dialtone', 'stylelint-plugin-dialtone']) {
 outputs.push(['packages/language-server/server/src/generated/token-occurrences.js', occurrences]);
 // CLI and MCP render the migration command from this committed projection, never from
 // installed data. Every command is null until HELPER_VERSION is set.
-outputs.push(['packages/dialtone-query-core/src/migration-commands.json', `${JSON.stringify({
-  _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.',
-  helperVersion: HELPER_VERSION,
-  commands: Object.fromEntries(GATED_MIGRATIONS.map(id => [id, renderMigrationCommand(id)])),
-}, null, 2)}\n`]);
+outputs.push(['packages/dialtone-query-core/src/migration-commands.json', `${JSON.stringify(commandProjection(), null, 2)}\n`]);
 for (const [set, records] of deprecations) {
   outputs.push([`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records)]);
 }
