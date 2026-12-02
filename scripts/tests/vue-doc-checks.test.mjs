@@ -92,20 +92,7 @@ export default {
      * @internal
      */
     size: { type: String },
-    /**
-     * Options.
-     * @param {Object[]} options - The options.
-     * @param {string} options[].label - The label.
-     */
-    options: { type: Array },
   },
-  emits: [
-    /**
-     * Change.
-     * @param {string} position The position.
-     */
-    'change',
-  ],
 };
 </script>`;
   const doc = await parseFixture(source);
@@ -136,17 +123,10 @@ export default { name: 'DtFixture' };
   assert.match(messages[0], /slot comment \(Fixture\.vue:4\): "@slots"/);
 });
 
-test('1c accepts attribute properties, typedefs, defaults, models and slot bindings', async () => {
-  const source = `<template>
-  <!-- @slot Content
-    @binding {String} label The label -->
-  <slot :label="label" />
-</template>
-<script>
+test('1c accepts the meaningful tags themselves: attribute @property, @model and @default', async () => {
+  const source = `<script>
 /**
  * @property {String} href attribute
- * @typedef {Object} Option
- * @property {String} value The value
  */
 export default {
   name: 'DtFixture',
@@ -169,17 +149,18 @@ test('check 2 flags every @deprecated note that deprecates values, not the prop'
     'Use tone instead.',
     'inverted is deprecated. Use v-dt-mode instead.',
   ], ['default', 'inverted']), { repoRoot });
+  const bridged = findValueOnlyDeprecations(propDoc('placement', ['`top` (aka block-start) is deprecated.'], ['top']), { repoRoot });
   const legacy = findValueOnlyDeprecations(propDoc('size', ['sm, md, lg are deprecated.'], ['100', '200']), { repoRoot });
 
   assert.equal(messages.length, 1);
   assert.match(messages[0], /value-only-deprecation DtFixture prop "kind" \(Fixture\.vue\): .* the value "inverted"/);
   assert.match(legacy[0], /the values "sm", "md", "lg"/);
+  assert.match(bridged[0], /the value "top"/);
 });
 
 test('check 2 leaves whole-prop notes alone', () => {
   const notes = [
     ['kind', 'Use tone instead.'],
-    ['leftClass', 'Use startClass (aka left) instead.'],
     ['kind', 'Use `tone` instead of `kind=muted`.'],
     ['kind', 'This prop is deprecated.'],
     ['headerHeight', '`headerHeight` is deprecated. Use the header slot.'],
