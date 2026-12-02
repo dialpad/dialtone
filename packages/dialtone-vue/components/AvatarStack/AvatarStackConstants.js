@@ -25,6 +25,9 @@ export const AVATAR_STACK_MIN_INTERACTIVE_SIZE = {
   compact: 400,
 };
 
+// Set on every avatar's DtAvatar root through avatarProps. The stack also looks
+// for it in development to check that avatarProps reached a DtAvatar.
+export const AVATAR_STACK_AVATAR_CLASS = 'd-avatar-stack__avatar';
 export const AVATAR_STACK_CUT_START_CLASS = 'd-avatar-stack__canvas--cut-start';
 export const AVATAR_STACK_CUT_END_CLASS = 'd-avatar-stack__canvas--cut-end';
 
@@ -38,6 +41,7 @@ export default {
   AVATAR_STACK_SMALL_TEXT_FROM,
   AVATAR_STACK_COMPACT_FROM,
   AVATAR_STACK_MIN_INTERACTIVE_SIZE,
+  AVATAR_STACK_AVATAR_CLASS,
   AVATAR_STACK_CUT_START_CLASS,
   AVATAR_STACK_CUT_END_CLASS,
 };

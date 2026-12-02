@@ -2,11 +2,12 @@ import { DialtoneLocalization } from '@/localization';
 import { AVATAR_STACK_COMPACT_FROM } from '../AvatarStackConstants';
 import { formatOverflowCount, getListFormat } from '../Utils';
 
-const namesOf = (children) => children.filter((child) => child.name).map((child) => child.name);
+const namesOf = (entries) => entries.filter((entry) => entry.name).map((entry) => entry.name);
 
 /**
  * Screen-reader text. Strings come from @dialpad/i18n; list punctuation from
  * Intl.ListFormat in the current locale, read on every call (that is, during render).
+ * `entries` are the shown items, each with the name itemName gave it ('' if none).
  */
 export function useAvatarStackText (props) {
   const i18n = new DialtoneLocalization();
@@ -19,19 +20,19 @@ export function useAvatarStackText (props) {
     ? i18n.$t('DIALTONE_AVATAR_STACK_LABEL', { label: props.label, names })
     : names);
 
-  // A: the label, the names shown, then the exact remainder (unnamed avatars included).
-  function imageSentence (children, hiddenCount) {
-    const names = namesOf(children);
-    const remainder = hiddenCount + children.length - names.length;
+  // A: the label, the names shown, then the exact remainder (unnamed items included).
+  function imageSentence (entries, hiddenCount) {
+    const names = namesOf(entries);
+    const remainder = hiddenCount + entries.length - names.length;
     if (!names.length) return withLabel(peopleText(remainder));
     return withLabel(formatList(remainder ? [...names, moreText(remainder)] : names));
   }
 
   // B: the same without the remainder, which the "+N" button says.
-  function textSentence (children) {
-    const names = namesOf(children);
+  function textSentence (entries) {
+    const names = namesOf(entries);
     if (names.length) return withLabel(formatList(names));
-    if (children.length) return withLabel(peopleText(children.length));
+    if (entries.length) return withLabel(peopleText(entries.length));
     return props.label ?? '';
   }
 

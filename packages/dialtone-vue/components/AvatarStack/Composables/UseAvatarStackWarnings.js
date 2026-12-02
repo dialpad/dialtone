@@ -1,46 +1,66 @@
-import { AVATAR_STACK_MIN_INTERACTIVE_SIZE } from '../AvatarStackConstants';
+import { findFirstFocusableNode } from '@/common/utils';
+import {
+  AVATAR_STACK_AVATAR_CLASS,
+  AVATAR_STACK_MIN_INTERACTIVE_SIZE,
+} from '../AvatarStackConstants';
+
+export const isDevelopment = () => process.env.NODE_ENV !== 'production';
 
 /**
- * Dev-only warnings. DtAvatarStack reads its children on every render, so each
- * message is logged once per instance. Guarded by NODE_ENV like DtTextList and
- * DtSlider, so consumers' production builds don't log.
+ * Dev-only warnings, each logged once per instance. Guarded by NODE_ENV like
+ * DtTextList and DtSlider, so consumers' production builds don't log.
  */
 export function useAvatarStackWarnings (props) {
   const warned = new Set();
 
   function warn (message) {
-    if (process.env.NODE_ENV === 'production' || warned.has(message)) return;
+    if (!isDevelopment() || warned.has(message)) return;
     warned.add(message);
     // eslint-disable-next-line no-console
     console.warn(`[DtAvatarStack] ${message}`);
   }
 
-  function warnAboutChildren ({ unkeyed, dropped, totalBelowChildren, childCount }) {
+  function warnAboutItems ({ keys, totalBelowItems }) {
     if (!props.label) warn('Set label to say who the people are, such as "Participants".');
-    if (unkeyed) warn('Give each DtAvatar a unique key.');
-    if (dropped) warn('Only DtAvatar children are shown; other elements are dropped.');
-    if (totalBelowChildren) {
-      warn(`total (${props.total}) is below the number of DtAvatar children (${childCount}); using ${childCount}.`);
+    if (new Set(keys).size < keys.length) {
+      warn('itemKey returned the same key for two items. Give each item a unique id, or set itemKey.');
+    }
+    if (totalBelowItems) {
+      warn(`total (${props.total}) is below the number of items (${keys.length}); using ${keys.length}.`);
     }
   }
 
-  function warnAboutNames (children, structure) {
-    const unnamed = children.filter((child) => !child.name);
-    if (unnamed.some((child) => child.interactive)) {
-      warn('An interactive DtAvatar has no name. Set fullName, imageAlt or iconAriaLabel.');
-    } else if (unnamed.length) {
-      const where = structure === 'text' ? 'is left out of' : 'is counted in the remainder of';
-      warn(`A DtAvatar has no name and ${where} the announcement. Set fullName, imageAlt or iconAriaLabel.`);
-    }
+  function warnAboutNames (entries, structure) {
+    if (entries.every((entry) => entry.name)) return;
+    const effect = {
+      image: 'is counted in the remainder of the announcement',
+      text: 'is left out of the announcement',
+      list: 'is a button with no name',
+    }[structure];
+    warn(`An item has no name and ${effect}. Give each item a name, or set itemName.`);
   }
 
   // Overlap covers part of each focusable avatar, so small sizes leave too small a target.
-  function warnAboutTargetSize (hasFocusable) {
+  function warnAboutTargetSize () {
+    if (!props.interactive && !props.overflowInteractive) return;
     const minSize = AVATAR_STACK_MIN_INTERACTIVE_SIZE[props.spacing] ?? AVATAR_STACK_MIN_INTERACTIVE_SIZE.default;
-    if (hasFocusable && Number(props.size) < minSize) {
-      warn(`Interactive avatars or overflowInteractive need size ${minSize} or larger with ${props.spacing} spacing.`);
+    if (Number(props.size) < minSize) {
+      warn(`interactive or overflowInteractive need size ${minSize} or larger with ${props.spacing} spacing.`);
     }
   }
 
-  return { warnAboutChildren, warnAboutNames, warnAboutTargetSize };
+  /**
+   * Checks what an #avatar slot rendered in one item's element. The stack can't
+   * see inside the slot until it's in the DOM, so this runs after mount and update.
+   */
+  function warnAboutRenderedItem (element) {
+    if (!element.querySelector(`.d-avatar.${AVATAR_STACK_AVATAR_CLASS}`)) {
+      warn('An avatar didn\'t get avatarProps. In the #avatar slot, bind avatarProps onto a DtAvatar, or onto a wrapper that forwards them to one.');
+    }
+    if (!props.interactive && findFirstFocusableNode(element)) {
+      warn('An avatar has something focusable in it, but the stack isn\'t interactive. Render one DtAvatar per item and nothing else focusable, or set interactive.');
+    }
+  }
+
+  return { warnAboutItems, warnAboutNames, warnAboutTargetSize, warnAboutRenderedItem };
 }

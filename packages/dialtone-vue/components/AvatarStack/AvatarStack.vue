@@ -1,44 +1,68 @@
 <!-- eslint-disable vue/no-restricted-class -->
 <template>
-  <!-- prepare() reads the default slot once per render and keeps the result in
-       `stack`; everything below reads it. See prepare() for why. -->
   <component
-    :is="stack.root.is"
-    v-if="prepare()"
-    v-bind="stack.root.attrs"
+    :is="rootTag"
+    v-if="counts.total > 0"
+    v-bind="rootAttrs()"
     data-qa="dt-avatar-stack"
   >
-    <!-- Never rendered: prepare() reads the children. This <slot> only tells
-         vue-docgen-api (and so the docs and the Combinator) the slot exists. -->
-    <template v-if="RENDER_DOCS_ONLY_SLOT">
-      <!-- @slot DtAvatar children, in the order to show them. Other elements are dropped. -->
-      <slot />
-    </template>
     <span
-      v-if="stack.srText"
-      key="sr-text"
+      v-if="hasSrText"
+      :key="SR_TEXT_KEY"
       class="d-vi-visible-sr"
       data-qa="dt-avatar-stack-sr-text"
-    >{{ stack.srText }}</span>
+    >{{ text.textSentence(entries) }}</span>
     <component
-      :is="stack.itemTag"
-      v-for="item in stack.items"
-      :key="item.key"
-      :class="item.class"
-      :style="item.style"
-      :aria-hidden="item.ariaHidden"
-      :data-qa="item.dataQa"
+      :is="itemTag"
+      v-for="entry in entries"
+      :key="entry.key"
+      :ref="(el) => setItemElement(entry.key, el)"
+      class="d-avatar-stack__item"
+      :style="entry.style"
+      :aria-hidden="itemsHidden"
+      data-qa="dt-avatar-stack-item"
+    >
+      <!--
+        @slot Renders one avatar. Bind avatarProps onto a DtAvatar, or onto a wrapper
+        that forwards them to one, and render nothing else focusable.
+        @binding {object} item The item.
+        @binding {number} index Its index in items.
+        @binding {object} avatar-props size, avatarClass and canvasClass;
+        with interactive, also interactive, aria-label and onClick.
+      -->
+      <slot
+        name="avatar"
+        :item="entry.item"
+        :index="entry.index"
+        :avatar-props="entry.avatarProps"
+      >
+        <dt-avatar
+          v-bind="entry.avatarProps"
+          :full-name="entry.name"
+          :image-src="entry.item?.imageSrc"
+          image-alt=""
+          :seed="entry.item?.seed"
+          :color="entry.item?.color"
+        />
+      </slot>
+    </component>
+    <component
+      :is="itemTag"
+      v-if="tile"
+      :key="OVERFLOW_KEY"
+      class="d-avatar-stack__item"
+      :style="tile.style"
+      data-qa="dt-avatar-stack-overflow-item"
     >
       <dt-avatar
-        v-if="item.kind === 'overflow'"
-        v-bind="item.interactive ? overflowButtonAttrs : undefined"
+        v-bind="tile.interactive ? overflowButtonAttrs : undefined"
         :size="size"
-        :interactive="item.interactive"
-        :avatar-class="item.avatarClass"
-        :canvas-class="item.canvasClass"
-        :icon-class="item.iconClass"
-        :aria-label="item.ariaLabel"
-        :aria-hidden="item.avatarAriaHidden"
+        :interactive="tile.interactive"
+        :avatar-class="tile.avatarClass"
+        :canvas-class="tile.canvasClass"
+        :icon-class="tile.iconClass"
+        :aria-label="tile.interactive ? text.overflowButtonName(counts.hiddenCount) : undefined"
+        :aria-hidden="tile.saysMore ? 'true' : undefined"
         data-qa="dt-avatar-stack-overflow"
         @click="onOverflowClick"
       >
@@ -48,32 +72,33 @@
             aria-hidden="true"
             data-qa="dt-avatar-stack-overflow-text"
           >
-            <!-- @slot Replaces the visible "+N", scoped with hiddenCount and total. Screen readers don't hear it. -->
+            <!--
+              @slot Replaces the visible "+N". Screen readers don't hear it.
+              @binding {Array} hidden-items The items that aren't shown.
+              @binding {number} hidden-count How many people the tile stands for, including any not in items.
+              @binding {number} total Everyone: total, or the number of items.
+            -->
             <slot
               name="overflow"
-              :hidden-count="stack.hiddenCount"
-              :total="stack.total"
-            >{{ item.text }}</slot>
+              :hidden-items="hiddenItems"
+              :hidden-count="counts.hiddenCount"
+              :total="counts.total"
+            >{{ tile.text }}</slot>
           </span>
         </template>
       </dt-avatar>
-      <!-- A cloned DtAvatar child; see UseAvatarStackItems for why it's cloned. -->
-      <component
-        :is="item.vnode"
-        v-else-if="item.kind === 'avatar'"
-      />
       <span
-        v-if="item.srText"
+        v-if="tile.saysMore"
         class="d-vi-visible-sr"
-        data-qa="dt-avatar-stack-sr-name"
-      >{{ item.srText }}</span>
+        data-qa="dt-avatar-stack-sr-more"
+      >{{ text.moreText(counts.hiddenCount) }}</span>
     </component>
   </component>
 </template>
 
 <script setup lang="ts">
 // @ts-nocheck
-import { TransitionGroup, useAttrs, useSlots } from 'vue';
+import { TransitionGroup, computed, onMounted, onUpdated, useAttrs, watchEffect } from 'vue';
 import { DtAvatar } from '@/components/Avatar';
 import { ordinalSizeValidator } from '@/common/validators';
 import {
@@ -83,28 +108,50 @@ import {
   AVATAR_STACK_SPACING,
   AVATAR_STACK_STACKING,
 } from './AvatarStackConstants';
-import {
-  collectAvatarChildren,
-  isCount,
-  isInteractiveAvatar,
-  resolveAvatarName,
-  resolveAvatarStackCounts,
-} from './Utils';
+import { isCount, resolveAvatarStackCounts, resolveItemName } from './Utils';
 import { useAvatarStackItems } from './Composables/UseAvatarStackItems';
 import { useAvatarStackText } from './Composables/UseAvatarStackText';
-import { useAvatarStackWarnings } from './Composables/UseAvatarStackWarnings';
+import { isDevelopment, useAvatarStackWarnings } from './Composables/UseAvatarStackWarnings';
 
 /**
- * Overlapping DtAvatars with a "+N" tile for people who aren't shown.
- * Its default slot takes DtAvatar children only; it names the people for screen readers itself.
+ * Overlapping avatars with a "+N" tile for people who aren't shown.
+ * Takes a list of items and renders a DtAvatar for each; it names the people for screen readers itself.
  * @see https://dialtone.dialpad.com/components/avatar-stack.html
  */
 defineOptions({ name: 'DtAvatarStack', inheritAttrs: false });
 
 const props = defineProps({
   /**
-   * Size of every avatar and of the "+N" tile. Overrides the size set on each child.
-   * Focusable avatars or overflowInteractive need 300 or larger (400 when compact).
+   * The people, in the order to show them; the stack doesn't sort them.
+   * Without an #avatar slot, each is rendered as a DtAvatar from
+   * `{ id, name, imageSrc, seed, color }`, all optional but `name`.
+   */
+  items: {
+    type: Array,
+    default: () => [],
+  },
+
+  /**
+   * Returns an item's unique key, for rendering and for animations.
+   * Defaults to the item's `id`, else its index. Warns in development on duplicates.
+   */
+  itemKey: {
+    type: Function,
+    default: (item, index) => item?.id ?? index,
+  },
+
+  /**
+   * Returns an item's name, which screen readers hear and which names its button
+   * when interactive. Defaults to the item's `name`. Warns in development when empty.
+   */
+  itemName: {
+    type: Function,
+    default: (item) => item?.name,
+  },
+
+  /**
+   * Size of every avatar and of the "+N" tile.
+   * interactive or overflowInteractive need 300 or larger (400 when compact).
    * @values 100, 150, 200, 250, 300, 400, 500, 600
    */
   size: {
@@ -124,8 +171,8 @@ const props = defineProps({
   },
 
   /**
-   * The real number of people, when the children are only some of them.
-   * Defaults to the number of DtAvatar children.
+   * The real number of people, when items holds only some of them.
+   * Defaults to the number of items.
    */
   total: {
     type: Number,
@@ -135,7 +182,7 @@ const props = defineProps({
 
   /**
    * What the group of people is, such as "Participants". Starts the screen-reader
-   * announcement, or names the list when avatars are interactive. Warns in development when missing.
+   * announcement, or names the list when interactive. Warns in development when missing.
    */
   label: {
     type: String,
@@ -161,6 +208,16 @@ const props = defineProps({
     type: String,
     default: 'first-in-front',
     validator: (value) => AVATAR_STACK_STACKING.includes(value),
+  },
+
+  /**
+   * Makes every shown avatar a button named by itemName, which emits avatar-click.
+   * The stack becomes a list named by label.
+   * @values true, false
+   */
+  interactive: {
+    type: Boolean,
+    default: false,
   },
 
   /**
@@ -214,25 +271,26 @@ const props = defineProps({
 
 const emit = defineEmits([
   /**
+   * An avatar was clicked. Only with interactive.
+   * @event avatar-click
+   * @property {object} item The item.
+   * @property {number} index Its index in items.
+   * @property {PointerEvent | KeyboardEvent} event The click event.
+   */
+  'avatar-click',
+
+  /**
    * The "+N" button was clicked. Only with overflowInteractive.
    * @event overflow-click
-   * @type {PointerEvent | KeyboardEvent}
+   * @property {PointerEvent | KeyboardEvent} event The click event.
+   * @property {Array} hiddenItems The items that aren't shown.
    */
   'overflow-click',
 ]);
 
-// The template's <slot> exists only for vue-docgen-api; see the template.
-const RENDER_DOCS_ONLY_SLOT = false;
-
-const slots = useSlots();
-const attrs = useAttrs();
-const text = useAvatarStackText(props);
-const { buildItems } = useAvatarStackItems(props, text);
-const { warnAboutChildren, warnAboutNames, warnAboutTargetSize } = useAvatarStackWarnings(props);
-
-function onOverflowClick (event) {
-  emit('overflow-click', event);
-}
+// Symbols, so no item key can collide with them.
+const SR_TEXT_KEY = Symbol('sr-text');
+const OVERFLOW_KEY = Symbol('overflow');
 
 const ENTER_LEAVE_CLASSES = {
   enterFromClass: 'd-avatar-stack__item--enter-from',
@@ -241,6 +299,92 @@ const ENTER_LEAVE_CLASSES = {
   leaveToClass: 'd-avatar-stack__item--leave-to',
   moveClass: 'd-avatar-stack__item--move',
 };
+
+const attrs = useAttrs();
+const text = useAvatarStackText(props);
+const { buildEntries, buildTile } = useAvatarStackItems(props, emit);
+const warnings = useAvatarStackWarnings(props);
+
+const counts = computed(() => resolveAvatarStackCounts({
+  itemCount: props.items.length,
+  max: props.max,
+  total: props.total,
+}));
+
+// A custom itemKey that returns nothing falls back to the index, so every item stays keyed.
+const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? index));
+
+const firstInFront = computed(() => props.stacking === 'first-in-front');
+const hasTile = computed(() => counts.value.hiddenCount > 0);
+const visualCount = computed(() => counts.value.shown + (hasTile.value ? 1 : 0));
+const hiddenItems = computed(() => props.items.slice(counts.value.shown));
+
+// A: nothing focusable, one role="img" named by the whole sentence.
+// B: only the tile is focusable; a hidden sentence, then the "+N" button.
+// C: every avatar is a button; a named list with one item per avatar.
+const structure = computed(() => {
+  if (props.interactive) return 'list';
+  if (hasTile.value && props.overflowInteractive) return 'text';
+  return 'image';
+});
+
+const entries = computed(() => {
+  const shownItems = props.items.slice(0, counts.value.shown);
+  return buildEntries({
+    items: shownItems,
+    keys: keys.value,
+    names: shownItems.map((item) => resolveItemName(props.itemName(item))),
+    visualCount: visualCount.value,
+    firstInFront: firstInFront.value,
+  });
+});
+
+const tile = computed(() => (hasTile.value
+  ? buildTile({
+    hiddenCount: counts.value.hiddenCount,
+    structure: structure.value,
+    visualCount: visualCount.value,
+    firstInFront: firstInFront.value,
+  })
+  : null));
+
+const itemTag = computed(() => (structure.value === 'list' ? 'li' : 'span'));
+const itemsHidden = computed(() => (structure.value === 'text' ? 'true' : undefined));
+// B says the label and names before the button; there's nothing to say without either.
+const hasSrText = computed(() => structure.value === 'text' && Boolean(props.label || entries.value.length));
+const rootTag = computed(() => {
+  if (props.animate) return TransitionGroup;
+  return structure.value === 'list' ? 'ul' : 'div';
+});
+
+/**
+ * The root's attributes. A function, not a computed, so it reads the consumer's
+ * attrs (which aren't reactive) and the current locale on every render.
+ */
+function rootAttrs () {
+  const semantics = {
+    image: { role: 'img', 'aria-label': text.imageSentence(entries.value, counts.value.hiddenCount) },
+    text: {},
+    list: { role: 'list', 'aria-label': props.label || undefined },
+  }[structure.value];
+  const own = {
+    ...attrs,
+    ...semantics,
+    class: [
+      'd-avatar-stack',
+      {
+        'd-avatar-stack--compact': props.spacing === 'compact',
+        'd-avatar-stack--expand-on-hover': props.expandOnHover,
+      },
+      attrs.class,
+    ],
+    // A focused item is raised above every other item.
+    style: [{ '--avatar-stack-z-raised': visualCount.value + 1 }, attrs.style],
+  };
+  if (!props.animate) return own;
+  const tag = structure.value === 'list' ? 'ul' : 'div';
+  return { ...own, tag, ...ENTER_LEAVE_CLASSES, onBeforeLeave: pinLeavingItem };
+}
 
 /**
  * Pins a leaving item where it is, so it fades out in place instead of jumping
@@ -257,81 +401,31 @@ function pinLeavingItem (el) {
   el.style.setProperty('margin', '0');
 }
 
-// A: nothing focusable, one role="img" named by the whole sentence.
-// B: only the tile is focusable; a hidden sentence, then the "+N" button.
-// C: some avatar is focusable; a named list with one item per avatar.
-function resolveStructure (children, hasTile) {
-  if (children.some((child) => child.interactive)) return 'list';
-  if (hasTile && props.overflowInteractive) return 'text';
-  return 'image';
+function onOverflowClick (event) {
+  emit('overflow-click', event, hiddenItems.value);
 }
 
-function rootAttrs (structure, sentence, visualCount) {
-  const tag = structure === 'list' ? 'ul' : 'div';
-  const semantics = {
-    image: { role: 'img', 'aria-label': sentence },
-    text: {},
-    list: { role: 'list', 'aria-label': props.label || undefined },
-  }[structure];
-  const own = {
-    ...attrs,
-    ...semantics,
-    class: [
-      'd-avatar-stack',
-      {
-        'd-avatar-stack--compact': props.spacing === 'compact',
-        'd-avatar-stack--expand-on-hover': props.expandOnHover,
-      },
-      attrs.class,
-    ],
-    // A focused item is raised above every other item.
-    style: [{ '--avatar-stack-z-raised': visualCount + 1 }, attrs.style],
-  };
-  if (!props.animate) return { is: tag, attrs: own };
-  return {
-    is: TransitionGroup,
-    attrs: { ...own, tag, ...ENTER_LEAVE_CLASSES, onBeforeLeave: pinLeavingItem },
-  };
+// Each shown item's element, for the development checks of what #avatar rendered.
+const itemElements = new Map();
+
+function setItemElement (key, el) {
+  if (el) itemElements.set(key, el);
+  else itemElements.delete(key);
 }
 
-// Not reactive on purpose: prepare() refills it on every render.
-const stack = {};
+function checkRenderedItems () {
+  if (!isDevelopment()) return;
+  itemElements.forEach((el) => warnings.warnAboutRenderedItem(el));
+}
 
-/**
- * Reads the children and builds everything the template renders, once per render.
- * It runs from the root's v-if, which Vue evaluates before the root's props and
- * children (and before TransitionGroup renders its slot), so they can all read
- * `stack`. The slot is read here, not in a computed: slots aren't reactive, and a
- * computed wouldn't see new children when the parent re-renders.
- * @returns {boolean} whether to render the stack.
- */
-function prepare () {
-  const slotNodes = slots.default?.() ?? [];
-  const { avatars, dropped, unkeyed } = collectAvatarChildren(slotNodes, DtAvatar);
-  const counts = resolveAvatarStackCounts({ childCount: avatars.length, max: props.max, total: props.total });
-  warnAboutChildren({ unkeyed, dropped, totalBelowChildren: counts.totalBelowChildren, childCount: avatars.length });
-  if (counts.total === 0) return false;
-
-  const children = avatars.slice(0, counts.shown).map(({ vnode, key }) => ({
-    vnode,
-    key,
-    name: resolveAvatarName(vnode.props),
-    interactive: isInteractiveAvatar(vnode.props),
-  }));
-  const hasTile = counts.hiddenCount > 0;
-  const structure = resolveStructure(children, hasTile);
-  warnAboutNames(children, structure);
-  warnAboutTargetSize(structure !== 'image');
-
-  const sentence = structure === 'image' ? text.imageSentence(children, counts.hiddenCount) : '';
-  Object.assign(stack, {
-    total: counts.total,
-    hiddenCount: counts.hiddenCount,
-    itemTag: structure === 'list' ? 'li' : 'span',
-    srText: structure === 'text' ? text.textSentence(children) : '',
-    items: buildItems({ children, hiddenCount: counts.hiddenCount, structure, stacking: props.stacking }),
-    root: rootAttrs(structure, sentence, children.length + (hasTile ? 1 : 0)),
+if (isDevelopment()) {
+  watchEffect(() => {
+    warnings.warnAboutItems({ keys: keys.value, totalBelowItems: counts.value.totalBelowItems });
+    if (counts.value.total === 0) return;
+    warnings.warnAboutNames(entries.value, structure.value);
+    warnings.warnAboutTargetSize();
   });
-  return true;
+  onMounted(checkRenderedItems);
+  onUpdated(checkRenderedItems);
 }
 </script>
