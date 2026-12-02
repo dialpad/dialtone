@@ -173,9 +173,9 @@ function processMembers (members, ...processors) {
  * Gets the default value and validator for each possible member of a component.
  *
  * @param {object} component - The target component.
- * @returns {object} Map of member name to `{ default, validator }`.
+ * @returns {object} Map of member name to `{ default, validator, declaration }`.
  */
-function getComponentDefaults (component) {
+export function getComponentDefaults (component) {
   /**
    * Get all objects containing members to search for default values.
    * Contains all the base props and props for each mixin.
@@ -203,6 +203,7 @@ function getComponentDefaults (component) {
               ? entryDefault({})
               : entryDefault,
             validator: entryValue.validator,
+            declaration: entryValue,
           },
         ];
       });

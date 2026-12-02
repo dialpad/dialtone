@@ -29,14 +29,17 @@ export function preserveDeclaredSlotBindings (documentation, node, siblings) {
   ]).values()];
 }
 
+// Not a longer tag name such as `@deprecated-values`, which docgen would misread as `@deprecated`.
+const DEPRECATED_NOTE = /^@deprecated(?![\w-])\s*([\s\S]*)$/;
+
 // vue-docgen-api keeps a slot's `@deprecated` in its description, while props get a real tag.
 // Add the prop-shaped tag so consumers read one structure; the description is left as authored.
 export function tagDeprecatedSlots (doc) {
-  if (!doc.slots?.some(slot => /^@deprecated\b/.test(slot.description || ''))) return doc;
+  if (!doc.slots?.some(slot => DEPRECATED_NOTE.test(slot.description || ''))) return doc;
   return {
     ...doc,
     slots: doc.slots.map(slot => {
-      const note = /^@deprecated\b\s*([\s\S]*)$/.exec(slot.description || '');
+      const note = DEPRECATED_NOTE.exec(slot.description || '');
       if (!note) return slot;
       return { ...slot, tags: { ...slot.tags, deprecated: [{ description: note[1].trim(), title: 'deprecated' }] } };
     }),

@@ -325,6 +325,9 @@ jobs:
       - name: Build lookup adapters and source datasets
         run: pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-server
 
+      - name: Check Combinator controls against component props
+        run: pnpm nx run dialtone-combinator:check-controls
+
       - name: Run query-core, CLI, documentation and ESLint suites
         run: |
           pnpm --dir packages/dialtone-query-core test
@@ -333,7 +336,13 @@ jobs:
           pnpm --dir packages/eslint-plugin-dialtone test
 
       - name: Test source-generated component metadata
-        run: node --test scripts/tests/vue-component-identity.test.mjs scripts/tests/vue-slot-bindings.test.mjs scripts/tests/vue-default-tags.test.mjs
+        run: >-
+          node --test
+          scripts/tests/vue-component-identity.test.mjs
+          scripts/tests/vue-slot-bindings.test.mjs
+          scripts/tests/vue-default-tags.test.mjs
+          scripts/tests/vue-doc-checks.test.mjs
+          scripts/tests/vue-doc-data.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs

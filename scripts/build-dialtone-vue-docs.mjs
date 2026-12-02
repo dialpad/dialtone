@@ -6,6 +6,7 @@ import { preserveDeclaredSlotBindings, tagDeprecatedSlots } from './lib/vue-slot
 import { applyDefaultTags } from './lib/vue-default-tags.mjs';
 import { getValidFileList } from '../common/utils/server.mjs';
 import { readPublicComponentExports, uniqueComponentFiles, withComponentIdentity } from './lib/vue-component-identity.mjs';
+import { findBuildProblems, publishDocumentation } from './lib/vue-doc-checks.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,7 +117,11 @@ async function parseDocumentation (fileList) {
 }
 
 parseDocumentation(fileList).then(docs => {
-  writeDocumentationFile(docs);
+  process.exitCode = publishDocumentation(docs, findBuildProblems(docs, { repoRoot: join(__dirname, '..') }), {
+    write: writeDocumentationFile,
+    remove: () => fs.rmSync(outputPath, { force: true }),
+    report: message => console.error(message),
+  });
 }).catch(err => {
   console.error(err);
   process.exitCode = 1;

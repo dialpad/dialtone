@@ -158,6 +158,17 @@ export function getBindingControls (binding, value, ...controls) {
   ];
 }
 
+/**
+ * Whether documented values include modes beyond on, off and unset, so a Boolean
+ * switch can't represent them.
+ *
+ * @param {Array} values - The documented values.
+ * @returns {boolean}
+ */
+export function hasModeValues (values = []) {
+  return values.some(value => ![true, false, null, undefined, 'null'].includes(value));
+}
+
 function isMixedBooleanEnum (values) {
   return values.length === 3 &&
     values.includes(true) &&
