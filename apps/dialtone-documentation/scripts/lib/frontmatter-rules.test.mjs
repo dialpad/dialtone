@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { test } from 'vitest';
+
+import {
+  addedComponentPages,
+  isBranchSync,
+  navProblems,
+  newPageProblem,
+  pageProblems,
+  PAGE_STATUSES,
+} from './frontmatter-rules.mjs';
+
+const DOCS = 'apps/dialtone-documentation/docs';
+const page = name => `${DOCS}/${name}`;
+const messages = (file, data) => pageProblems(file, data).map(problem => problem.message);
+const card = { status: 'ready', description: 'Compact marker for status.' };
+
+test('a status must be exactly one of the allowed values; null or empty counts as absent', () => {
+  for (const status of PAGE_STATUSES) assert.deepEqual(messages(page('guides/a.md'), { status }), []);
+  for (const status of [null, '']) assert.deepEqual(messages(page('guides/a.md'), { status }), []);
+  assert.match(messages(page('guides/a.md'), { status: 'beat' })[0], /status "beat" isn't allowed\. Use one of: ready, planned/);
+  assert.match(messages(page('guides/a.md'), { status: 'Ready' })[0], /"Ready" isn't allowed/);
+  assert.match(messages(page('guides/a.md'), { status: ['ready'] })[0], /must be a string/);
+});
+
+test('component pages need a status and a description; index, status and other pages don\'t', () => {
+  for (const file of ['components/foo.md', 'components/foo/index.md']) {
+    assert.deepEqual(messages(page(file), {}), [
+      'component page has no status. Add one of: ready, planned, deprecated, new, beta.',
+      'component page has no description.',
+    ], file);
+  }
+  assert.match(messages(page('components/foo.md'), { ...card, description: 42 })[0], /must be text/);
+  for (const file of ['components/index.md', 'components/status/index.md', 'guides/foo.md']) {
+    assert.deepEqual(messages(page(file), {}), [], file);
+  }
+});
+
+test('a card description is measured as displayed and allows 90 characters', () => {
+  const file = page('components/foo.md');
+  assert.deepEqual(messages(file, { ...card, description: 'a'.repeat(90) }), []);
+  assert.match(messages(file, { ...card, description: 'a'.repeat(91) })[0], /description is 91 characters/);
+  assert.deepEqual(messages(file, { ...card, description: `${'a'.repeat(44)}\n  ${'b'.repeat(45)}\n` }), []);
+  assert.deepEqual(messages(file, { ...card, description: `${'a'.repeat(89)}👩‍💻` }), []);
+});
+
+test('added component pages: an addition or a move into the section, not a rename within it', () => {
+  const diff = [
+    'A', page('components/new.md'),
+    'R100', page('components/old.md'), page('components/renamed.md'),
+    'R090', page('recipes/motion.md'), page('components/motion.md'),
+    'M', page('components/planned.md'),
+    'A', page('guides/new.md'),
+  ].join('\0') + '\0';
+
+  assert.deepEqual(addedComponentPages(diff), [page('components/new.md'), page('components/motion.md')]);
+  assert.equal(newPageProblem({ status: 'new' }), null);
+  assert.equal(newPageProblem({ status: 'beta' }), null);
+  assert.match(newPageProblem({ status: 'ready' }), /new component page has status "ready"\. Start it at "new"/);
+});
+
+test('only a same-repo long-lived branch skips the new-page check', () => {
+  const repo = 'dialpad/dialtone';
+  assert.equal(isBranchSync({ headRef: 'next', headRepo: repo, baseRepo: repo }), true);
+  assert.equal(isBranchSync({ headRef: 'feat/DLT-1-x', headRepo: repo, baseRepo: repo }), false);
+  assert.equal(isBranchSync({ headRef: 'next', headRepo: 'someone/dialtone', baseRepo: repo }), false);
+});
+
+test('a site-nav item status must be allowed', () => {
+  const nav = { '/guides/': [{ text: 'Guides', children: [{ text: 'MCP', link: '/guides/mcp-server/', status: 'nw' }] }] };
+
+  assert.deepEqual(navProblems(nav), [{
+    link: '/guides/mcp-server/',
+    message: 'item "/guides/mcp-server/" status "nw" isn\'t allowed. Use one of: ready, planned, deprecated, new, beta.',
+  }]);
+});
+
+test('the CLI reports every finding with repo-relative paths, and compares against a PR base', () => {
+  const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lint-frontmatter.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frontmatter-'));
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  };
+  // A git hook sets GIT_DIR and GIT_INDEX_FILE, which would point these git calls at the outer repo.
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  const run = (args = [], env = {}) => spawnSync(process.execPath, [cli, '--root', root, ...args], {
+    encoding: 'utf8', env: { ...cleanEnv, GITHUB_ACTIONS: '', ...env },
+  });
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env: cleanEnv });
+  try {
+    write(`${DOCS}/_data/site-nav.json`, '{}');
+    write(`${DOCS}/guides/broken.md`, '---\nkeywords: [a\n---\n');
+    write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\nstatus: beat\n---\n');
+
+    const local = run();
+    assert.equal(local.status, 1);
+    assert.match(local.stderr, /^apps\/dialtone-documentation\/docs\/guides\/broken\.md:1 {2}Invalid frontmatter/m);
+    assert.match(local.stderr, /^apps\/dialtone-documentation\/docs\/guides\/typo\.md:3 {2}status "beat" isn't/m);
+    assert.match(run([], { GITHUB_ACTIONS: 'true' }).stdout,
+      /^::error file=apps\/dialtone-documentation\/docs\/guides\/typo\.md,line=3,title=Page frontmatter::status/m);
+
+    write(`${DOCS}/guides/broken.md`, '---\ntitle: Fixed\n---\n');
+    write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\n---\n');
+    git('init', '-q');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'base');
+    write(`${DOCS}/components/zz-planted.md`, '---\ntitle: Planted\ndescription: Planted page.\nstatus: ready\n---\n');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'add page');
+
+    const added = run(['--base', 'HEAD^1']);
+    assert.equal(added.status, 1);
+    assert.match(added.stderr, /components\/zz-planted\.md:4 {2}new component page has status "ready"/);
+    assert.equal(run(['--base', 'HEAD']).status, 0);
+    assert.equal(run(['--base', 'HEAD^1', '--head-ref', 'next', '--head-repo', 'a/b', '--base-repo', 'a/b']).status, 0);
+    const missing = run(['--base', 'no-such-commit']);
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /PR base unavailable; no comparison was made/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
