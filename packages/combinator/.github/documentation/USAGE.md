@@ -140,13 +140,17 @@ unchanged echo preserves the preset. In-place changes to plain objects and array
 count as edits; those collections compare by content. Other object instances
 compare by their underlying identity, including through Vue reactive proxies,
 so an in-place mutation re-emitted as the same instance is not detected.
-Without a binding, the playground continues to manage its own selection.
+Without a binding, the playground manages its own selection. Changes to the
+available names or preferred preset keep the current selection. Reset and
+component changes use the current preferred initial preset. Removing a binding
+on the same component keeps its current selection.
 
-Preset names are revalidated when the available names change. An unavailable
-prop request uses the preferred initial preset and is retried if that name
-arrives later. Removing the selected name also falls back to that initial preset;
-if it is still requested by the `preset` prop, it is retried when it returns. A later user selection or edit
-cancels any pending retry. Automatic fallbacks and retries do not emit
+When `preset` is supplied, the playground revalidates the selection as the
+available names or preferred preset change. An unavailable prop request uses
+the preferred initial preset and is retried if that name arrives later. Removing
+the selected name also falls back to that initial preset. If the prop still
+requests the removed name, it is retried when it returns. A later user selection
+or edit cancels any pending retry. Automatic fallbacks and retries do not emit
 `update:preset`, so a `v-model:preset` binding retains the requested name.
 
 Unrelated additions preserve the selection and custom mode. Replacing the

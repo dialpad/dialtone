@@ -58,6 +58,10 @@ or change its generated lookup identity. Filter Pill prefers `controlled default
 while preserving its legacy `default` configuration and `?preset=default` link.
 The docs omit the preset query for the preferred initial preset.
 
+Changes to the preset bank revalidate the selection while `preset` is supplied.
+Without that prop, the current selection persists across bank changes and the
+current preference applies on Reset or when the component changes.
+
 Filter Pill preview identity uses the array shape of `options`. Editing an array
 to `null` (or the reverse) creates a new preview instance, matching its new
 configuration. Option replacements within controlled mode keep the same instance.

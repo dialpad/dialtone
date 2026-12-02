@@ -62,20 +62,20 @@ describe('Combinator preset control', () => {
       expect(wrapper.emitted('update:preset')).toBeUndefined();
     });
 
-    it('follows preferred metadata changes until an uncontrolled user selection takes ownership', async () => {
+    it('keeps an unbound selection until reset when the preferred preset changes', async () => {
       const bank = reactive(preferredBank());
       mountCombinator(undefined, bank);
       wrapper.vm.toggleViewMode();
       bank.defaults.metadata.initialPreset = 'icon avatar';
       await nextTick();
-      expect(wrapper.vm.selectedVariant).toBe('icon avatar');
-      expect(wrapper.vm.viewMode).toBe('grid');
-      wrapper.vm.updateVariant('image');
-      await nextTick();
-      bank.defaults.metadata.initialPreset = 'default';
-      await nextTick();
       expect(wrapper.vm.selectedVariant).toBe('image');
       expect(wrapper.vm.viewMode).toBe('grid');
+      expect(wrapper.emitted('update:preset')).toBeUndefined();
+      wrapper.vm.resetOptions();
+      await nextTick();
+      expect(wrapper.vm.selectedVariant).toBe('icon avatar');
+      expect(wrapper.vm.viewMode).toBe('grid');
+      expect(wrapper.emitted('update:preset')).toEqual([['icon avatar']]);
     });
 
     it('keeps custom mode when the preferred metadata changes', async () => {
@@ -187,17 +187,19 @@ describe('Combinator preset control', () => {
     expect(wrapper.vm.viewMode).toBe('grid');
   });
 
-  it('falls back after an uncontrolled selection is removed without retrying that user selection later', async () => {
+  it('keeps an unbound selection when its preset is removed and restored', async () => {
     const bank = reactive({ ...variantBank.DtAvatar });
     mountCombinator(undefined, bank);
     wrapper.vm.updateVariant('image');
     await nextTick();
     delete bank.image;
     await nextTick();
-    expect(wrapper.vm.selectedVariant).toBe('default');
+    expect(wrapper.vm.selectedVariant).toBe('image');
     bank.image = variantBank.DtAvatar.image;
     await nextTick();
-    expect(wrapper.vm.selectedVariant).toBe('default');
+    expect(wrapper.vm.selectedVariant).toBe('image');
+    expect(wrapper.findComponent({ name: 'DtcRenderer' }).props('options').props.imageSrc)
+      .toBe('/assets/images/person.png');
     expect(wrapper.emitted('update:preset')).toEqual([['image']]);
   });
 
@@ -256,6 +258,15 @@ describe('Combinator preset control', () => {
     expect(wrapper.findComponent({ name: 'DtcRenderer' }).props('options').props.presence).toBe('busy');
   });
 
+  it('keeps the current selection when the host releases the preset binding', async () => {
+    mountCombinator('image');
+    await wrapper.setProps({ preset: undefined });
+    expect(wrapper.vm.selectedVariant).toBe('image');
+    expect(wrapper.findComponent({ name: 'DtcRenderer' }).props('options').props.imageSrc)
+      .toBe('/assets/images/person.png');
+    expect(wrapper.emitted('update:preset')).toBeUndefined();
+  });
+
   it('reports dropdown and spec sheet selections', async () => {
     mountCombinator('default');
     wrapper.vm.updateVariant('image');
@@ -272,6 +283,8 @@ describe('Combinator preset control', () => {
 
   it('preserves spec-sheet view when an uncontrolled host changes components', async () => {
     mountCombinator();
+    wrapper.vm.updateVariant('image');
+    await nextTick();
     wrapper.vm.toggleViewMode();
     await wrapper.setProps({ component: DtButton, documentation: buttonDoc, variants: variantBank.DtButton });
     expect(wrapper.vm.viewMode).toBe('grid');

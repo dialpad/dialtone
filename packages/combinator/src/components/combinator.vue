@@ -336,7 +336,7 @@ const viewMode = ref('single');
 const viewToggleRef = ref(null);
 let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
-let followsPresetProp = true;
+let followsPresetProp = false;
 const _forceReset = ref(0);
 
 const isFullScreen = computed({
@@ -510,7 +510,7 @@ function onComponentEvent(name, value) {
 }
 
 function updateVariant(e, notify = true) {
-  if (notify) followsPresetProp = Boolean(e && e === (props.preset ?? initialPreset.value));
+  if (notify) followsPresetProp = Boolean(e && e === props.preset);
   _presetChanging = true;
   selectedVariant.value = e;
   if (e !== '') {
@@ -526,11 +526,17 @@ function updateVariant(e, notify = true) {
 watch(
   [() => props.component.name, () => props.preset, () => listVariantNames(props.variants), initialPreset],
   ([componentName, preset, names, preferred], [previousComponentName, previousPreset] = []) => {
-    const resolvedRequest = preset ?? preferred;
     const componentChanged = componentName !== previousComponentName;
+    if (preset === undefined || preset === null) {
+      // An unbound host keeps its selection when the bank changes.
+      followsPresetProp = false;
+      if (componentChanged) updateVariant(preferred, false);
+      return;
+    }
+
     const requestChanged = componentChanged || preset !== previousPreset;
-    if (requestChanged) followsPresetProp = Boolean(resolvedRequest);
-    const requestedName = requestChanged || followsPresetProp ? resolvedRequest : selectedVariant.value;
+    if (requestChanged) followsPresetProp = Boolean(preset);
+    const requestedName = requestChanged || followsPresetProp ? preset : selectedVariant.value;
     const isCustom = requestedName === '' && !componentChanged;
     const nextPreset = isCustom ? '' : names.includes(requestedName) ? requestedName : preferred;
 

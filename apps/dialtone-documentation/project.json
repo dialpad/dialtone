@@ -57,8 +57,8 @@
     "test-playground-utils": {
       "executor": "nx:run-commands",
       "options": {
-        "cwd": "{workspaceRoot}",
-        "command": "node --test apps/dialtone-documentation/docs/.vuepress/theme/utils/*.test.mjs"
+        "cwd": "{projectRoot}/docs/.vuepress/theme/utils",
+        "command": "node --test componentCombinator*.test.mjs pageToc*.test.mjs"
       }
     },
     "test-playground": {
