@@ -199,7 +199,7 @@ Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only
 Guide: https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/
 ```
 
-`≈` marks a replacement that changes the value, with the change in parentheses. "manual" marks one the migration doesn't make for you, and "no token" a context with no replacement. "Migrate with" names the migration command, pinned to an exact version; review its dry run, then run it without `--dry-run` to apply it. Data installed from an older Dialtone has no per-context entries, so the note lists its flat alternatives instead.
+`≈` marks a replacement that changes the value, with the change in parentheses. "manual" marks one the migration doesn't make for you, and "no token" a context with no replacement. "Migrate with" names the migration command, pinned to an exact version; its dry run lists the files it would change; run it without `--dry-run` to apply it, then review the diff. Data installed from an older Dialtone has no per-context entries, so the note lists its flat alternatives instead.
 
 Add `--values` to print the same advice on stdout with the theme values. Add `--values --format json` to include the metadata, with the per-context entries under `metadata.replacementsByContext`:
 

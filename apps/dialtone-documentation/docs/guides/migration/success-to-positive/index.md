@@ -400,13 +400,13 @@ The rule reports each occurrence with the exact token name to replace. It marks 
 
 ## Migration tool
 
-Run the migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes this migration needs. Review the dry run, then run the same command without `--dry-run` to apply it. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
+Run the migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes this migration needs. The dry run lists the files it would change; run the same command without `--dry-run` to apply it, then review the diff. Files with three or fewer line breaks, such as minified files, are skipped; update those by hand. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
 
 ```bash
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run
 ```
 
-It rewrites every `var(--dt-color-{foreground,surface,border,link}-success*)` reference and every `d-bgc-success*` / `d-bc-success*` / `d-fc-success*` class name across `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx`, and `.tsx` files. Suffix matching is anchored, so words like `successful` and `successfully` are not touched.
+In the files it processes, it rewrites every `var(--dt-color-{foreground,surface,border,link}-success*)` reference and every `d-bgc-success*` / `d-bc-success*` / `d-fc-success*` class name across `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx`, and `.tsx` files. Suffix matching is anchored, so words like `successful` and `successfully` are not touched.
 
 **The helper migrates:**
 

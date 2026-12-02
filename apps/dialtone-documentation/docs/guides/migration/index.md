@@ -72,13 +72,13 @@ npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --yes --cwd ./
 # Run required + opt-in migrations non-interactively
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --include-opt-in --yes --cwd ./src
 
-# Dry-run to preview changes first
+# Dry run: list the files that would change, without writing them
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --dry-run --cwd ./src
 
 # Run specific migrations only
 npx dialtone-migrate --only color-stops,border-radius --cwd ./src
 
-# Dry-run to preview changes first
+# Dry run: list the files that would change, without writing them
 npx dialtone-migrate --only color-stops,border-radius --dry-run --cwd ./src
 
 # Run Dialtone under a custom package alias (injected component imports use it)
@@ -108,8 +108,9 @@ npx dialtone-migration-helper --cwd ./src
 # Select "base to semantic"
 
 # 4–6. Space to spacing, size to layout, success to positive
-# (exact version; see the warning above). Review each dry run,
-# then run the same command without --dry-run to apply it. If @dialpad/dialtone
+# (exact version; see the warning above). Each dry run lists the files it
+# would change; run the same command without --dry-run to apply it, then
+# review the diff. If @dialpad/dialtone
 # below 10.18.0 is installed, upgrade it first or run from outside the project
 # with --cwd <project path>.
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run
