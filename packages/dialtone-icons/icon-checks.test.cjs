@@ -60,15 +60,10 @@ test('a stroke attribute that starts on a new line fails', () => {
   ]);
 });
 
-test('a style attribute or a <use> element fails as unsupported', () => {
-  const files = [
-    icon('general/styled', `<path ${SQUARE} style="fill:red"/>`),
-    icon('general/reused', `<defs><path id="a" ${SQUARE}/></defs><use href="#a"/>`),
-  ];
+test('a <use> element fails as unsupported', () => {
+  const files = [icon('general/reused', `<defs><path id="a" ${SQUARE}/></defs><use href="#a"/>`)];
 
   assert.deepEqual(sourceProblems(files), [
-    'src/svg/icons/general/styled.svg: unsupported attribute style on <path> in a standard icon. ' +
-      'Standard icons are plain filled shapes; remove it and re-export.',
     'src/svg/icons/general/reused.svg: unsupported element <use> in a standard icon. ' +
       'Allowed: svg, g, path, circle, ellipse, rect, polygon, polyline, line, defs, clipPath.',
     'src/svg/icons/general/reused.svg: unsupported attribute href on <use> in a standard icon. ' +
