@@ -230,6 +230,7 @@ jobs:
             language_server:
               - 'packages/language-server/**'
               - 'packages/dialtone-tokens/**'
+              - 'pnpm-lock.yaml'
               - '.github/workflows/unit_tests.yml'
             # Agent skills, rules and review config the contract eval reads, and the eval's own imports.
             agent_guidance:

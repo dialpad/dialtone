@@ -62,10 +62,19 @@ export function buildEmbeddedCodes(content: string, fileName: string): EmbeddedC
   const template = templateCode(content);
   if (template) codes.push(template);
 
-  // Top-level blocks start a line; a `<style>` inside a script string or template doesn't.
-  const opener = /^<style\b([^>]*)>/gm;
+  // A `<style>` inside the template, a script block or an HTML comment isn't a top-level block.
+  const nested: [number, number][] = [...content.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g)]
+    .map(found => [found.index!, found.index! + found[0].length]);
+  if (template) {
+    const start = template.mappings[0].sourceOffsets[0];
+    nested.push([start, start + template.content.length]);
+  }
+  const insideNested = (offset: number) => nested.some(([start, end]) => offset >= start && offset < end);
+
+  const opener = /<style\b([^>]*)>/g;
   let match: RegExpExecArray | null;
   while ((match = opener.exec(content))) {
+    if (insideNested(match.index)) continue;
     const start = match.index + match[0].length;
     const end = content.indexOf('</style>', start);
     const block = content.substring(start, end === -1 ? content.length : end);

@@ -113,3 +113,27 @@ describe('text that is not live CSS', () => {
     assert.match((hover?.contents as { value: string }).value, /^\*\*Deprecated in Dialtone 10\.\*\*/);
   });
 });
+
+describe('finding the style blocks and live Less', () => {
+  it('reads indented and same-line top-level blocks, not a style example in a multiline script string', async () => {
+    const { service, open } = setUp();
+    const text = [
+      '<template><div /></template><style>.a { padding: var(--dt-size-300); }</style>',
+      '<script>',
+      'const example = `',
+      '<style>.x { padding: var(--dt-size-300); }</style>',
+      '`;',
+      '</script>',
+      '  <style lang="less">',
+      '.b { width: var(--dt-size-500); }',
+      '  </style>',
+    ].join('\n');
+    assert.deepEqual(located(await service.getDiagnostics(open('a.vue', text)), text), [[0, '--dt-size-300'], [7, '--dt-size-500']]);
+  });
+
+  it('skips Less line comments but reads ~"…" escapes', async () => {
+    const { service, open } = setUp();
+    const text = '// old: var(--dt-size-300)\n.a {\n  width: ~"calc(100% - var(--dt-size-500))";\n}\n';
+    assert.deepEqual(located(await service.getDiagnostics(open('a.less', text)), text), [[2, '--dt-size-500']]);
+  });
+});

@@ -80,7 +80,7 @@ export function create(): LanguageServicePlugin {
                 provideDiagnostics(document) {
                     if (!isStyleCode(getEmbeddedLanguage(document, context))) return;
 
-                    const ranges = findDeprecatedTokenRanges(document.getText(), name => tokenDeprecations.has(name));
+                    const ranges = findDeprecatedTokenRanges(document.getText(), name => tokenDeprecations.has(name), { less: document.languageId === 'less' });
                     return ranges.map(({ name, start, end }): Diagnostic => ({
                         range: { start: document.positionAt(start), end: document.positionAt(end) },
                         severity: DiagnosticSeverity.Warning,
