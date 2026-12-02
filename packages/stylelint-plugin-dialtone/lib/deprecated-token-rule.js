@@ -1,6 +1,6 @@
 const stylelint = require('stylelint');
 const { DEPRECATED_TOKENS, PROPERTY_ROUTES } = require('./generated/deprecated-tokens.json');
-const { classifyProperty, deprecationMessage, findTokenOccurrences } = require('./generated/token-occurrences.js');
+const { contextFor, deprecationMessage, findTokenOccurrences } = require('./generated/token-occurrences.js');
 
 const { utils: { report } } = stylelint;
 
@@ -13,14 +13,14 @@ const { utils: { report } } = stylelint;
  * @param {string} options.ruleName
  * @param {(message: string) => string} options.message  the rule's ruleMessages wrapper
  * @param {(name: string, record: object) => boolean} options.owns  which tokens this rule reports
- * @param {(property: string) => string|null} [options.contextFor]  defaults to the size-to-layout routes
  */
-const routeOf = property => classifyProperty(property, PROPERTY_ROUTES);
-
-function reportDeprecatedTokens ({ root, result, ruleName, message, owns, contextFor = routeOf }) {
+function reportDeprecatedTokens ({ root, result, ruleName, message, owns }) {
   root.walkDecls((declaration) => {
     const valueStart = declaration.prop.length + (declaration.raws.between ?? ':').length;
-    for (const occurrence of findTokenOccurrences(declaration.value)) {
+    // PostCSS drops comments from `value` and keeps the source text in `raws.value.raw`;
+    // offsets must index the source.
+    const source = declaration.raws.value?.raw ?? declaration.value;
+    for (const occurrence of findTokenOccurrences(source)) {
       const record = DEPRECATED_TOKENS[occurrence.name];
       if (!record || !owns(occurrence.name, record)) continue;
       report({
@@ -31,7 +31,7 @@ function reportDeprecatedTokens ({ root, result, ruleName, message, owns, contex
         endIndex: valueStart + occurrence.end,
         message: message(deprecationMessage(occurrence.name, record, {
           property: declaration.prop,
-          context: contextFor(declaration.prop),
+          context: contextFor(occurrence.name, declaration.prop, PROPERTY_ROUTES),
           canonical: occurrence.canonical,
         })),
       });

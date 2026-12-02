@@ -1,6 +1,4 @@
 const stylelint = require('stylelint');
-const { PROPERTY_ROUTES } = require('../generated/deprecated-tokens.json');
-const { classifyProperty } = require('../generated/token-occurrences.js');
 const { reportDeprecatedTokens } = require('../deprecated-token-rule');
 
 const {
@@ -9,8 +7,6 @@ const {
 } = stylelint;
 
 const ruleName = '@dialpad/stylelint-plugin-dialtone/no-deprecated-space-tokens';
-// Properties where a spacing token preserves the legacy space token's meaning.
-const SPACING_PROPERTY = /^(?:padding|margin|inset)(?:-|$)|^(?:gap|row-gap|column-gap|top|right|bottom|left)$/;
 
 const messages = ruleMessages(ruleName, {
   deprecated: (message) => message,
@@ -36,7 +32,6 @@ const ruleFunction = (primary) => {
       ruleName,
       message: messages.deprecated,
       owns: (name) => name.startsWith('--dt-space-'),
-      contextFor: (property) => (SPACING_PROPERTY.test(property) ? 'spacing' : classifyProperty(property, PROPERTY_ROUTES)),
     });
   };
 };

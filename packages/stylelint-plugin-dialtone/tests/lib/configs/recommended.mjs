@@ -40,3 +40,15 @@ for (const [declaration, expected] of cases) {
 test('recommended: --dt-size-base is not deprecated', async () => {
   assert.deepEqual(await lint('width: var(--dt-size-base)'), []);
 });
+
+test('recommended: a warning after an inline comment covers the token itself', async () => {
+  const declaration = 'margin: 0 /* inline */ var(--dt-size-300)';
+  const [warning] = await lint(declaration);
+  // `.card { ` is 8 characters before the declaration; columns are 1-based.
+  const start = 8 + declaration.indexOf('var(') + 1;
+  assert.deepEqual([warning.column, warning.endColumn], [start, start + 'var(--dt-size-300)'.length]);
+});
+
+test('recommended: a token inside a comment is not reported', async () => {
+  assert.deepEqual(await lint('margin: 0 /* was var(--dt-size-300) */'), []);
+});

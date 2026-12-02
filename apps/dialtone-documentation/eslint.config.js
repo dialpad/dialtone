@@ -3,8 +3,7 @@ import vue from 'eslint-plugin-vue';
 import vueAccessibility from 'eslint-plugin-vuejs-accessibility';
 import jest from 'eslint-plugin-jest';
 import globals from 'globals';
-// The workspace's own ESLint plugin, loaded from source so no install is needed.
-import dialtone from '../../packages/eslint-plugin-dialtone/lib/index.js';
+import dialtone from '@dialpad/eslint-plugin-dialtone';
 
 export default [
   js.configs.recommended,

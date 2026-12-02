@@ -53,6 +53,29 @@ ruleTester.run('deprecated-tokens', rule, {
       errors: [sizeError('For this use (no known context, so layout), use "--dt-layout-25".', '--dt-size-500')],
     },
     {
+      // Spaces inside var() still count; the migration skips that form, so it is manual.
+      code: '<template><div style="padding: var( --dt-size-300 )" /></template>',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
+    },
+    {
+      // A conditional value still belongs to its key.
+      code: '<template><div :style="{ padding: dense ? \'var(--dt-size-300)\' : \'0\' }" /></template>',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
+    },
+    {
+      // Declarations under a key that isn't a property are read as declarations.
+      code: 'const props = { style: \'padding: var(--dt-size-300)\' };',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
+    },
+    {
+      // Space tokens in inset properties keep their spacing replacement, as in Stylelint.
+      code: '<template><div :style="{ top: \'var(--dt-space-400)\' }" /></template>',
+      errors: [{
+        messageId: 'deprecatedToken',
+        data: { message: `"--dt-space-400" is deprecated in Dialtone 10. For top (spacing), use "--dt-spacing-100". Migration: space-to-spacing, ${GUIDE}` },
+      }],
+    },
+    {
       code: '<template><div style="padding: var(--dt-size-300, 4px)" /></template>',
       errors: [sizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
     },

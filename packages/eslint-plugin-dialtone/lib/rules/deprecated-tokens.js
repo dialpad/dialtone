@@ -7,9 +7,11 @@
 'use strict';
 
 const { DEPRECATED_TOKENS, PROPERTY_ROUTES } = require('../generated/deprecated-tokens.json');
-const { classifyProperty, deprecationMessage, findTokenOccurrences } = require('../generated/token-occurrences.js');
+const { contextFor, deprecationMessage, findTokenOccurrences } = require('../generated/token-occurrences.js');
 
-const MARKER = 'var(--dt-';
+// A cheap check before parsing; spaces after `var(` still count.
+const MARKER = /var\(\s*--dt-/i;
+const DECLARATION = /(?:^|;)\s*-{0,2}[A-Za-z][\w-]*\s*:/;
 
 // Inline-style text as declarations, split at semicolons outside parentheses. Text
 // with no `property:` (a bare value) is one entry with no property.
@@ -42,7 +44,7 @@ function reportValue (context, node, value, property) {
       data: {
         message: deprecationMessage(occurrence.name, record, {
           property,
-          context: property ? classifyProperty(property, PROPERTY_ROUTES) : null,
+          context: contextFor(occurrence.name, property, PROPERTY_ROUTES),
           canonical: occurrence.canonical,
         }),
       },
@@ -60,22 +62,26 @@ const stringValue = node => {
   return null;
 };
 
-// The object key a string is the value of (`{ paddingTop: '…' }`), if any.
+// Expressions a string can sit in and still be the whole value of an object key.
+const VALUE_WRAPPERS = new Set(['TemplateLiteral', 'ConditionalExpression', 'LogicalExpression']);
+
+// The object key a string is the value of (`{ paddingTop: '…' }`, also through a template
+// literal, a ternary branch or `||`), if any.
 function propertyKey (node) {
-  const parent = node.type === 'TemplateElement' ? node.parent?.parent : node.parent;
-  const value = node.type === 'TemplateElement' ? node.parent : node;
+  let value = node.type === 'TemplateElement' ? node.parent : node;
+  while (VALUE_WRAPPERS.has(value.parent?.type) && value.parent.test !== value) value = value.parent;
+  const parent = value.parent;
   if (parent?.type !== 'Property' || parent.value !== value || parent.computed) return undefined;
   if (parent.key.type === 'Identifier') return parent.key.name;
   return typeof parent.key.value === 'string' ? parent.key.value : undefined;
 }
 
-// A string as a style value of its object key, or else as inline-style text.
+// Inline-style text as declarations; otherwise a bare value of its object key, if any.
 function checkString (context, node) {
   const text = stringValue(node);
-  if (text === null || !text.includes(MARKER)) return;
-  const key = propertyKey(node);
-  if (key) reportValue(context, node, text, key);
-  else reportStyleText(context, node, text);
+  if (text === null || !MARKER.test(text)) return;
+  if (DECLARATION.test(text)) reportStyleText(context, node, text);
+  else reportValue(context, node, text, propertyKey(node));
 }
 
 // Every string inside a `:style` binding expression.
@@ -132,7 +138,7 @@ module.exports = {
             return;
           }
           const text = !node.directive && node.value?.value;
-          if (typeof text !== 'string' || !text.includes(MARKER)) return;
+          if (typeof text !== 'string' || !MARKER.test(text)) return;
           // Static style="…" has declarations; any other attribute's value has no property.
           if (node.key.name === 'style') reportStyleText(context, node, text);
           else reportValue(context, node, text, undefined);

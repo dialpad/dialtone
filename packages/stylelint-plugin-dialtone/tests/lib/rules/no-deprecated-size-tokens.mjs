@@ -57,6 +57,11 @@ testRule({
       message: advice('--dt-space-400', 'For padding (spacing), use "--dt-spacing-100".', 'space-to-spacing'),
     },
     {
+      code: '.card { top: var(--dt-space-400); }',
+      description: 'a space token in an inset property gets the same spacing advice as from the space rule',
+      message: advice('--dt-space-400', 'For top (spacing), use "--dt-spacing-100".', 'space-to-spacing'),
+    },
+    {
       code: '.card { padding: var(--dt-size-400) var(--dt-size-200); }',
       description: 'one warning per occurrence in a shorthand',
       warnings: [

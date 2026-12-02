@@ -4,17 +4,20 @@
 // Finds deprecated Dialtone token references in CSS values and words the advice for
 // each one. scripts/generate-migration-guidance.mjs copies this file into both lint
 // plugins' lib/generated/, so each packed plugin is self-contained; edit it here.
+// CommonJS, unlike other scripts, because both plugins load it with require().
 
 /**
  * Every var(--*) reference in a CSS value, outer references before the ones in their
- * fallbacks. `canonical` is true only for the exact `var(--name)` text, the one form
+ * fallbacks, skipping block comments. `canonical` is true only for the exact `var(--name)` text, the one form
  * the migration helpers rewrite.
  * @param {string} value
  * @returns {{ name: string, start: number, end: number, canonical: boolean }[]}
  */
 function findTokenOccurrences (value) {
   const found = [];
-  scan(value, 0, value.length, found);
+  // Comments are blanked to spaces, so offsets still index the original text.
+  const text = value.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, comment => ' '.repeat(comment.length));
+  scan(text, 0, text.length, found);
   return found;
 }
 
@@ -60,6 +63,25 @@ function classifyProperty (property, routes) {
   const name = property.replace(/^[@$]/, '--').replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
   const route = routes.find(([, pattern]) => new RegExp(`(?:${pattern})$`).test(name));
   return route ? route[0] : null;
+}
+
+// Properties where a spacing token keeps a legacy space token's meaning. space-to-spacing
+// preserves the value, so inset properties count as spacing for space tokens.
+const SPACE_SPACING_PROPERTY = /^(?:padding|margin|inset)(?:-|$)|^(?:gap|row-gap|column-gap|top|right|bottom|left)$/;
+
+/**
+ * The context to advise for a token in a property: spacing for a space token in a spacing
+ * or inset property, otherwise the size-to-layout route (null when none matches).
+ * @param {string} name  the token's CSS name
+ * @param {string|undefined} property  the declaration's property, when there is one
+ * @param {[string, string][]} routes  PROPERTY_ROUTES from deprecated-tokens.json
+ * @returns {string|null}
+ */
+function contextFor (name, property, routes) {
+  if (!property) return null;
+  const kebab = property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  if (name.startsWith('--dt-space-') && SPACE_SPACING_PROPERTY.test(kebab)) return 'spacing';
+  return classifyProperty(property, routes);
 }
 
 /**
@@ -108,4 +130,4 @@ function deprecationMessage (name, record, { property, context, canonical }) {
   return `"${name}" is deprecated in Dialtone 10. ${advice} ${migration}${record.command ? `. Run: ${record.command}` : ''}`;
 }
 
-module.exports = { findTokenOccurrences, classifyProperty, pickEntry, deprecationMessage };
+module.exports = { findTokenOccurrences, classifyProperty, contextFor, pickEntry, deprecationMessage };

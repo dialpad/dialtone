@@ -5,7 +5,7 @@ import storybook from 'eslint-plugin-storybook';
 import vitest from 'eslint-plugin-vitest';
 import globals from 'globals'
 import componentsList from '../../common/components_list.js';
-// The workspace's own ESLint plugin, loaded from source so no install is needed.
+// Relative import: declaring the plugin here would be a cycle, since it devDepends on dialtone-vue.
 import dialtone from '../eslint-plugin-dialtone/lib/index.js';
 
 componentsList.push('btn', 'select', 'validation-message', 'label', 'description', 'split-btn', 'mention-suggestion', 'suggestion-list');
