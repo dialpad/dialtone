@@ -57,6 +57,11 @@ export const DEPRECATED_NAME_RULES = [
     why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
   },
   {
+    id: 'success-token',
+    pattern: /--dt-[a-z-]*-success(?![a-z])|(?<![\w-])d-(?:fc|bgc|bc)-success(?![a-z])/,
+    why: '`success` color tokens and `d-fc-`, `d-bgc-` and `d-bc-success*` classes are deprecated; use the `positive` name (`--dt-color-surface-success` → `--dt-color-surface-positive`)',
+  },
+  {
     id: 'stack-flow-class',
     pattern: /(?<![\w-])d-(stack|flow)\d+\b/,
     why: 'numbered `d-stack*` and `d-flow*` classes are deprecated; use DtStack `gap` (with `direction="row"` for `d-flow`)',
@@ -92,7 +97,7 @@ const WARNING_WORDS = new RegExp(
 const SKIPPED_FILES = [/^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
-const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';
+const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]|-success';
 
 // The sentence (split at `. `, `; `, `? ` or `! `) that contains the character at `index`.
 function sentenceAt(text, index) {
@@ -197,6 +202,9 @@ const SELF_TEST = {
     ['numeric-size-token', '1) Deprecated tokens\nuse `--dt-size-400` for padding'],
     ['space-token', 'Migration: replace `--dt-space-400` with `--dt-spacing-100`.'],
     ['space-token', '## Deprecated tokens\nuse `--dt-space-400` for padding'],
+    ['success-token', 'Use `--dt-color-surface-success-subtle` for the banner.'],
+    ['success-token', 'Use `--dt-badge-color-background-success` for the count.'],
+    ['success-token', 'Add `d-bgc-success` to the row.'],
   ],
   pass: [
     '`--dt-size-400` is deprecated.',
@@ -207,6 +215,8 @@ const SELF_TEST = {
     'Use DtStack, which renders `d-stack` and `d-stack--wrap`.',
     'Use `d-p-100` and `d-w100p`.',
     'Use `--dt-size-border-100` and `dtSizeBorder100`.',
+    'Use `--dt-color-surface-positive` and `d-bgc-positive`; the request was successful.',
+    'Replace `d-bgc-success` with `d-bgc-positive`, because `d-bgc-success` is deprecated.',
   ],
 };
 
