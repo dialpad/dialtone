@@ -57,6 +57,7 @@ export default {
      * Determines the color of the inner presence circle, indicating status.
      * Accepts one of 5 values: 'busy', 'away', 'active', 'offline', 'dnd'
      * @values busy, away, active, offline, dnd
+     * @default 'active'
      */
     presence: {
       type: String,

@@ -383,7 +383,14 @@ jobs:
           pnpm --dir packages/eslint-plugin-dialtone test
 
       - name: Test source-generated component metadata
-        run: node --test scripts/tests/vue-component-identity.test.mjs scripts/tests/vue-slot-bindings.test.mjs scripts/tests/vue-default-tags.test.mjs
+        run: >-
+          node --test
+          scripts/tests/vue-component-identity.test.mjs
+          scripts/tests/vue-slot-bindings.test.mjs
+          scripts/tests/vue-default-tags.test.mjs
+          scripts/tests/vue-doc-checks.test.mjs
+          scripts/tests/vue-doc-data.test.mjs
+          scripts/tests/vue-deprecated-values.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs
@@ -411,6 +418,10 @@ jobs:
 
       - name: Run existing documentation search scenarios
         run: node packages/dialtone-mcp-server/scripts/run-acceptance-scenarios.mjs
+
+      # Last, so a drift finding doesn't hide the other suites' results.
+      - name: Check Combinator controls against component props
+        run: pnpm nx run dialtone-combinator:check-controls
 
   # Packs the runtime closure and both adapters from this commit, qualifies every delivered example
   # against the exact candidate archives and probes the installed CLI/stdio MCP bundles. Runs for lookup
