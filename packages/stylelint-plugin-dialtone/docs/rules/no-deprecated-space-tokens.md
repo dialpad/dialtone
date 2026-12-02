@@ -36,7 +36,7 @@ Examples of **correct** code for this rule:
 
 ## Migration
 
-For a token with a migration, each message ends with the migration command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it. See the [layout and spacing migration guide](https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/).
+When the migration rewrites that use, the message ends with its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it. See the [layout and spacing migration guide](https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/).
 
 `--dt-space-400` and `--dt-spacing-100` both represent 8px; keeping the old suffix would change the value. The negative variant follows the same route. Subpixel, percentage and out-of-scale values remain unchanged for manual review. Verify that the installed target provides the recommended token before migrating.
 

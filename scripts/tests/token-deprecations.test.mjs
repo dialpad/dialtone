@@ -343,11 +343,14 @@ describe('migration command gate', () => {
     assert.throws(() => renderMigrationCommand('color-stops', '10.18.0'));
   });
 
-  it('renders the pinned form for the migration of each record', () => {
+  it('renders the pinned form for each record the migration changes, and nothing for the rest', () => {
     const pinned = id => `npx --package @dialpad/dialtone-css@${HELPER_VERSION} dialtone-migrate --only ${id} --dry-run`;
     assert.deepEqual(commandProjection().commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, pinned(id)])));
     const wrong = Object.entries(lintProjection(deprecations))
-      .filter(([, record]) => record.command !== (record.migration ? pinned(record.migration) : undefined))
+      .filter(([, record]) => {
+        const migrates = record.migration && record.replacements.some(entry => entry.token && entry.automated === true);
+        return record.command !== (migrates ? pinned(record.migration) : undefined);
+      })
       .map(([name]) => name);
     assert.deepEqual(wrong, []);
   });
@@ -358,19 +361,26 @@ describe('migration command gate', () => {
     assert.deepEqual(commandProjection(null).commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, null])));
   });
 
-  it('every exact-version command written by hand names HELPER_VERSION', () => {
+  it('every migration command written by hand is the pinned form', () => {
     // Guides, skills and tests copy the command; with no version set, none may remain. The
-    // generated outputs are checked above and by the generator's --check.
+    // generated outputs are checked above and by the generator's --check, and changelogs keep history.
+    const ids = GATED_MIGRATIONS.join('|');
     let found = '';
     try {
-      found = execFileSync('git', ['grep', '-h', '-o', '-E', '@dialpad/dialtone-css@[0-9][^ `]* dialtone-migrate',
-        '--', '.', ':!scripts/tests/token-deprecations.test.mjs', ':!**/lib/generated/**',
+      found = execFileSync('git', ['grep', '-n', '-E', `@dialpad/dialtone-css@[^ \`<$][^ \`]* dialtone-migrate|dialtone-migrate --only (${ids})`,
+        '--', '.', ':!scripts/tests/token-deprecations.test.mjs', ':!**/lib/generated/**', ':!**/CHANGELOG.md',
         ':!packages/dialtone-query-core/src/migration-commands.json'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
     } catch (error) {
       if (error.status !== 1) throw error; // git grep exits 1 when nothing matches
     }
-    const pinned = `@dialpad/dialtone-css@${HELPER_VERSION} dialtone-migrate`;
-    assert.deepEqual([...new Set(found.split('\n').filter(line => line && line !== pinned))], []);
+    const otherVersion = line => [...line.matchAll(/@dialpad\/dialtone-css@([^ `<$][^ `]*) dialtone-migrate/g)]
+      .some(([, version]) => version !== HELPER_VERSION);
+    const notPinned = line => [...line.matchAll(new RegExp(`dialtone-migrate --only (${ids})\\b`, 'g'))].some(match => {
+      const command = renderMigrationCommand(match[1]);
+      return !command || !line.startsWith(command, match.index - command.indexOf('dialtone-migrate'));
+    });
+    const wrong = found.split('\n').filter(line => line && (otherVersion(line) || notPinned(line)));
+    assert.deepEqual(wrong, []);
   });
 
   it('the token source and the CSS migration data name no command', () => {

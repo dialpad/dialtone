@@ -120,7 +120,8 @@ function entryLine(entry: DeprecationEntry, recordMigration: string | null | und
  * a heading, then one line per context. `≈` marks a swap that changes the value,
  * "manual" one the migration doesn't make, and "no token" a gap. Data without
  * per-context entries falls back to its flat `alternatives`. A command appears
- * only once the committed projection has one for the migration.
+ * only once the committed projection has one for the migration, and only when the
+ * migration makes at least one of the swaps.
  */
 export function formatTokenDeprecation(metadata: Metadata | null | undefined): string[] {
   if (!metadata) return [];
@@ -131,7 +132,7 @@ export function formatTokenDeprecation(metadata: Metadata | null | undefined): s
   const migration = metadata.migration;
   const lines = [`Replacement by context${migration ? ` (migration: ${migration})` : ''}:`];
   lines.push(...entries.map(entry => `  ${entryLine(entry, migration)}`));
-  const command = migrationCommand(migration);
+  const command = entries.some(entry => entry.token !== null && entry.automated === true) ? migrationCommand(migration) : null;
   if (command) lines.push(`Migrate with: ${command}`);
   return lines;
 }

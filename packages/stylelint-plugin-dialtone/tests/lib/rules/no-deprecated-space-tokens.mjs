@@ -72,4 +72,6 @@ test('unsupported spacing values, percentages and property contexts say to revie
   assert.match(warnings[1], /use "--dt-layout-50-percent" \(manual\)/);
   const noLayout = /No layout replacement is recorded for max-width \(layout\); for spacing, "--dt-spacing-100"/;
   assert.match(warnings[2], noLayout);
+  // The migration rewrites none of these, so none names its command.
+  for (const warning of warnings) assert.doesNotMatch(warning, /Run: /);
 });

@@ -145,6 +145,8 @@ function deprecationMessage (name, record, { property, context, canonical, helpe
   else if (context === null) scope = 'no known context, so layout';
   const subject = `${property ?? 'this use'} (${scope})`;
   let advice;
+  // Whether the migration rewrites this occurrence, so its command is worth naming.
+  let migrates = false;
   if (!entry) {
     const others = record.replacements.filter(other => other.token).map(other => `for ${other.context}, "${other.token}"`);
     advice = `No ${wanted} replacement is recorded for ${subject}${others.length ? `; ${others.join('; ')}` : ''}. Review manually.`;
@@ -158,10 +160,11 @@ function deprecationMessage (name, record, { property, context, canonical, helpe
     const routed = record.migration === 'size-to-layout' && entry.context !== 'any';
     if (entry.automated !== true || (helperSkips && routed)) notes.push('manual');
     else if (!canonical) notes.push(MANUAL_FORM);
+    else migrates = true;
     advice = `For ${subject}, use "${entry.token}"${notes.length ? ` (${notes.join('; ')})` : ''}.`;
   }
   const migration = record.migration ? `Migration: ${record.migration}, ${record.guide}` : `Guide: ${record.guide}`;
-  return `"${name}" is deprecated in Dialtone 10. ${advice} ${migration}${record.command ? `. Run: ${record.command}` : ''}`;
+  return `"${name}" is deprecated in Dialtone 10. ${advice} ${migration}${migrates && record.command ? `. Run: ${record.command}` : ''}`;
 }
 
 module.exports = { findTokenOccurrences, maskInactive, classifyProperty, contextFor, deprecationMessage };
