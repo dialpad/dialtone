@@ -61,7 +61,7 @@ The fastest path is the master migration script. It orchestrates all tools in th
 
 ```bash
 # Check which migrations your codebase still needs
-npx dialtone-migrate --health-check --cwd ./src
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --health-check --cwd ./src
 
 # Run all required (breaking-change) migrations interactively
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --cwd ./src

@@ -362,8 +362,9 @@ describe('migration command gate', () => {
   });
 
   it('every migration command written by hand is the pinned form', () => {
-    // Guides, skills and tests copy the command; with no version set, none may remain. The
-    // generated outputs are checked above and by the generator's --check, and changelogs keep history.
+    // Guides, skills and tests copy the command: each copy must be the pinned form and end the
+    // command, and with no version set none may remain. Generated outputs are checked above and
+    // by the generator's --check, and changelogs keep history.
     const ids = GATED_MIGRATIONS.join('|');
     let found = '';
     try {

@@ -46,4 +46,4 @@ Examples of **correct** code for this rule:
 
 ## Migration
 
-Each message includes the migration command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it. See the [success to positive migration guide](https://dialtone.dialpad.com/guides/migration/success-to-positive/).
+When the replacement a message recommends is one the migration makes (the plain `var(--dt-…)` form), the message includes its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it. See the [success to positive migration guide](https://dialtone.dialpad.com/guides/migration/success-to-positive/).
