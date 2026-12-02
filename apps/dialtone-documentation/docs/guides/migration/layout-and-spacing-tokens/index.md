@@ -13,7 +13,7 @@ keywords: ["size tokens", "dimension tokens", "css variables", "whitespace", "st
 - `--dt-space-*` → `--dt-spacing-*` for spacing use (padding, margin, gap — 8px base unit)
 - Old tokens still compile (deprecated aliases) but will be removed in a future major version
 - A fixed migration helper is pending; review manually until it is published (see [Migration tool](#migration-tool))
-- The previous `space-to-size` config has been **removed** — use the new configs instead
+- The previous `space-to-size` config has been **removed**; its replacements, `space-to-spacing` and `size-to-layout`, wait on the fixed helper
 
 The 8px and 64px bases are fixed Dialtone values. Migration changes which scale a value uses; it does not configure either scale per project.
 

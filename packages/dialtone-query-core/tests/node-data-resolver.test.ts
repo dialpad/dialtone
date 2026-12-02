@@ -178,6 +178,7 @@ test('both readers drop a malformed deprecation field from that token only', asy
     '--dt-size-300': { base: { value: '4px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: entries, migration: 'size-to-layout' } },
     '--dt-size-400': { base: { value: '8px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: [{ context: 'layout', token: null }], migration: 7 } },
     '--dt-space-400': { base: { value: '8px' }, metadata: { deprecated: true, alternatives: ['--dt-spacing-100'] } },
+    '--dt-space-500': { base: { value: '16px' }, metadata: { deprecated: true, alternatives: ['--dt-spacing-200'], replacementsByContext: [{ context: '', token: '' }] } },
   };
   parent = await mkdtemp(join(tmpdir(), 'dialtone-project-data-'));
   const app = await createConsumerFixture(parent, 'dt9-legacy', { packages: {
@@ -195,5 +196,7 @@ test('both readers drop a malformed deprecation field from that token only', asy
     // A gap without a note is unusable, so the whole list goes; so does a non-string migration.
     expect(data.tokens['--dt-size-400'].metadata).toEqual({ deprecated: true, alternatives: [] });
     expect(data.tokens['--dt-space-400']).toEqual(tokens['--dt-space-400']);
+    // Blank labels or targets aren't advice, so the token keeps its flat alternatives.
+    expect(data.tokens['--dt-space-500'].metadata).toEqual({ deprecated: true, alternatives: ['--dt-spacing-200'] });
   }
 });

@@ -57,9 +57,9 @@ function utilityMetadata (name, hasClass = () => false) {
 }
 
 // `record` is the token's source deprecation record ({ migration, replacements }) from
-// doc.json. The flat `alternatives` keep only an answer that holds in every context: one
-// token for all of them, which the helper applies, with no value change in any mode. A
-// token whose replacement depends on the context (size stops) gets none.
+// doc.json. The flat `alternatives` keep only a single answer: one token for every context
+// the record lists, which the helper applies, with no value change in any mode. A token
+// whose replacement depends on the context (size stops) gets none.
 function tokenMetadata (name, deprecated, record) {
   if (record) {
     const tokens = new Set(record.replacements.map(entry => entry.token));

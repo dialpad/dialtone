@@ -23,40 +23,47 @@ export interface DeprecationEntry {
   [key: string]: unknown;
 }
 
+const text = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+
 const OPTIONAL_FIELDS: Record<string, (value: unknown) => boolean> = {
-  note: value => typeof value === 'string',
+  note: text,
   automated: value => typeof value === 'boolean',
-  valueChange: value => typeof value === 'string',
-  raw: value => typeof value === 'string',
-  migration: value => value === null || typeof value === 'string',
+  valueChange: text,
+  raw: text,
+  migration: value => value === null || text(value),
 };
 
 export const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * The entry with any malformed optional field dropped, or null when it names no
- * context, or neither a token nor a noted gap.
+ * The entry with any malformed optional field dropped (the same object when there is
+ * none), or null when it names no context, or neither a token nor a noted gap.
  */
 function normalizeDeprecationEntry(value: unknown): DeprecationEntry | null {
-  if (!object(value) || typeof value.context !== 'string') return null;
-  const entry = Object.fromEntries(Object.entries(value).filter(([key, field]) => !Object.hasOwn(OPTIONAL_FIELDS, key) || OPTIONAL_FIELDS[key](field)));
-  const usable = typeof entry.token === 'string' || (entry.token === null && typeof entry.note === 'string');
+  if (!object(value) || !text(value.context)) return null;
+  const malformed = Object.keys(value).filter(key => Object.hasOwn(OPTIONAL_FIELDS, key) && !OPTIONAL_FIELDS[key](value[key]));
+  const entry = malformed.length ? Object.fromEntries(Object.entries(value).filter(([key]) => !malformed.includes(key))) : value;
+  const usable = text(entry.token) || (entry.token === null && text(entry.note));
   return usable ? entry as DeprecationEntry : null;
 }
 
 /**
- * The metadata with a malformed `replacementsByContext` or `migration` removed.
- * A list with any unusable entry is removed whole, so a reader falls back to
- * `alternatives` rather than show advice with a context missing.
+ * The metadata with a malformed `replacementsByContext` or `migration` removed, or the
+ * same object when nothing is. A list with any unusable entry is removed whole, so a
+ * reader falls back to `alternatives` rather than show advice with a context missing.
  */
 function normalizeTokenMetadata(metadata: Metadata): Metadata {
   const { replacementsByContext, migration, ...rest } = metadata;
   const entries = Array.isArray(replacementsByContext) ? replacementsByContext.map(normalizeDeprecationEntry) : null;
+  const keepEntries = entries !== null && entries.length > 0 && entries.every(Boolean);
+  const keepMigration = !('migration' in metadata) || OPTIONAL_FIELDS.migration(migration);
+  const unchanged = keepEntries ? entries.every((entry, index) => entry === replacementsByContext![index]) : !('replacementsByContext' in metadata);
+  if (unchanged && keepMigration) return metadata;
   return {
     ...rest,
-    ...(entries && entries.length > 0 && entries.every(Boolean) && { replacementsByContext: entries as DeprecationEntry[] }),
-    ...(OPTIONAL_FIELDS.migration(migration) && { migration }),
+    ...(keepEntries && { replacementsByContext: entries as DeprecationEntry[] }),
+    ...('migration' in metadata && keepMigration && { migration }),
   };
 }
 
@@ -71,9 +78,7 @@ export function normalizeTokens(data: TokensData): TokensData {
     const metadata = object(record) ? record.metadata : undefined;
     if (!object(metadata) || !('replacementsByContext' in metadata || 'migration' in metadata)) continue;
     const normalized = normalizeTokenMetadata(metadata as Metadata);
-    const unchanged = normalized.migration === metadata.migration &&
-      JSON.stringify(normalized.replacementsByContext) === JSON.stringify(metadata.replacementsByContext);
-    if (unchanged) continue;
+    if (normalized === metadata) continue;
     if (result === data) result = { ...data };
     result[name] = { ...record, metadata: normalized };
   }
