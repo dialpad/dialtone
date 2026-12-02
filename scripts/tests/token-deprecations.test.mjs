@@ -10,8 +10,8 @@ import spaceToSpacing from '../../packages/dialtone-css/lib/build/js/dialtone_mi
 import successToPositive from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/success-to-positive.mjs';
 import { migrateFileContents } from '../../packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.mjs';
 import {
-  computeDeprecations, cssName, DEPRECATED_TEXT, getToken, HELPER_VERSION, listTokens, readDeprecationInputs,
-  renderMigrationCommand,
+  computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension, getToken, HELPER_VERSION,
+  listTokens, readDeprecationInputs, renderMigrationCommand,
 } from '../lib/migration-guidance.mjs';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -111,6 +111,27 @@ describe('token deprecations: agreement with the helper maps', () => {
           const found = Object.values(files).map(json => getToken(json, token)).filter(Boolean);
           if (found.length === 0) problems.push(`${path} → ${token}: missing`);
           else if (found.some(isFlagged)) problems.push(`${path} → ${token}: deprecated`);
+        }
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+
+  // The helper's stop lists are kept by hand; a stop missing from them would read as a gap.
+  it('no "no <context> token at <value>" gap has a numeric stop at that value', () => {
+    const resolve = createDimensionResolver([files.root, files['base/default']]);
+    const FAMILIES = { spacing: 'spacing.', layout: 'layout.', border: 'size.border.', radius: 'size.radius.' };
+    const stopsAt = Object.fromEntries(Object.entries(FAMILIES).map(([context, prefix]) => [context, new Map(
+      listTokens(files['base/default'])
+        .filter(([path]) => path.startsWith(prefix) && /^\d+(-negative)?$/.test(path.slice(prefix.length)))
+        .map(([path]) => [formatDimension(resolve(path)), path]),
+    )]));
+    const problems = [];
+    for (const [set, paths] of Object.entries(INVENTORY)) {
+      for (const path of paths) {
+        for (const { token, note } of recordOf(getToken(files[set], path))?.replacements ?? []) {
+          const gap = token === null && /^no (spacing|layout|border|radius) token at (.+)$/.exec(note);
+          if (gap && stopsAt[gap[1]].has(gap[2])) problems.push(`${path} ${gap[1]}: ${stopsAt[gap[1]].get(gap[2])} is ${gap[2]}`);
         }
       }
     }
