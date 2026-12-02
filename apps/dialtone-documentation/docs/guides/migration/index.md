@@ -57,7 +57,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
-> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes first published in `@dialpad/dialtone-css` 9.10.0. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection through `npx --package @dialpad/dialtone-css@9.10.0`, as below. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command for each deprecated token.
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes first published in `@dialpad/dialtone-css` 9.10.0. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection through `npx --package @dialpad/dialtone-css@9.10.0`, as below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command for each deprecated token one of these migrations covers.
 
 ```bash
 # Check which migrations your codebase still needs
@@ -109,7 +109,9 @@ npx dialtone-migration-helper --cwd ./src
 
 # 4–6. Space to spacing, size to layout, success to positive
 # (exact version; see the warning above). Review each dry run,
-# then run the same command without --dry-run to apply it.
+# then run the same command without --dry-run to apply it. If @dialpad/dialtone
+# below 10.18.0 is installed, upgrade it first or run from outside the project
+# with --cwd <project path>.
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run

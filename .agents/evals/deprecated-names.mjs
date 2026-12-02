@@ -58,8 +58,12 @@ export const DEPRECATED_NAME_RULES = [
   },
   {
     id: 'success-token',
-    pattern: /--dt-[a-z-]*-success(?![a-z])|(?<![\w-])d-(?:fc|bgc|bc)-success(?![a-z])/,
-    why: '`success` color tokens and `d-fc-`, `d-bgc-` and `d-bc-success*` classes are deprecated; use the `positive` name (`--dt-color-surface-success` → `--dt-color-surface-positive`)',
+    // The class suffixes follow success-to-positive's SUFFIX_ALTERNATION, so `d-bgc-success-foo` passes.
+    pattern: new RegExp(
+      String.raw`--dt-[a-z-]*-success(?![a-z])|(?<![\w-])d-(?:fc|bgc|bc)-success` +
+        String.raw`(?:-(?:subtle|strong|opaque|inverted|hover))*(?![\w-])`,
+    ),
+    why: '`success` color tokens and `d-fc-success*`, `d-bgc-success*` and `d-bc-success*` classes are deprecated; use the `positive` name (`--dt-color-surface-success` → `--dt-color-surface-positive`)',
   },
   {
     id: 'stack-flow-class',
@@ -205,6 +209,7 @@ const SELF_TEST = {
     ['success-token', 'Use `--dt-color-surface-success-subtle` for the banner.'],
     ['success-token', 'Use `--dt-badge-color-background-success` for the count.'],
     ['success-token', 'Add `d-bgc-success` to the row.'],
+    ['success-token', 'Add `h:d-bgc-success-subtle-opaque` on hover.'],
   ],
   pass: [
     '`--dt-size-400` is deprecated.',
@@ -217,6 +222,7 @@ const SELF_TEST = {
     'Use `--dt-size-border-100` and `dtSizeBorder100`.',
     'Use `--dt-color-surface-positive` and `d-bgc-positive`; the request was successful.',
     'Replace `d-bgc-success` with `d-bgc-positive`, because `d-bgc-success` is deprecated.',
+    'Style the row with `d-bgc-success-foo`, which no migration renames.',
   ],
 };
 

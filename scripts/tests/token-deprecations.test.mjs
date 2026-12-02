@@ -4,6 +4,7 @@
 // Run: node --test scripts/tests/token-deprecations.test.mjs
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import sizeToLayout from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/size-to-layout.mjs';
 import spaceToSpacing from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/space-to-spacing.mjs';
@@ -358,6 +359,19 @@ describe('migration command gate', () => {
     const lint = Object.entries(lintProjection(computeDeprecations(inputs), null)).filter(([, record]) => 'command' in record);
     assert.deepEqual(lint.map(([name]) => name), []);
     assert.deepEqual(commandProjection(null).commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, null])));
+  });
+
+  it('every exact-version command written by hand names HELPER_VERSION', () => {
+    // Guides, skills and tests copy the command; with no version set, none may remain.
+    let found = '';
+    try {
+      found = execFileSync('git', ['grep', '-h', '-o', '-E', '@dialpad/dialtone-css@[0-9][^ `]* dialtone-migrate',
+        '--', '.', ':!scripts/tests/token-deprecations.test.mjs'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+    } catch (error) {
+      if (error.status !== 1) throw error; // git grep exits 1 when nothing matches
+    }
+    const pinned = `@dialpad/dialtone-css@${HELPER_VERSION} dialtone-migrate`;
+    assert.deepEqual([...new Set(found.split('\n').filter(line => line && line !== pinned))], []);
   });
 
   it('the token source and the CSS migration data name no command', () => {

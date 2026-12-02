@@ -400,7 +400,7 @@ The rule reports each occurrence with the exact token name to replace. It marks 
 
 ## Migration tool
 
-Run the migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes this migration needs. Review the dry run, then run the same command without `--dry-run` to apply it.
+Run the migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes this migration needs. Review the dry run, then run the same command without `--dry-run` to apply it. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
 
 ```bash
 npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run
