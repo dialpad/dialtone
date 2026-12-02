@@ -67,9 +67,51 @@ function entriesFor (prop) {
   return { entries, problems };
 }
 
-// A prop name as an object key, in a props object or a `defineProps` type.
-function declares (source, propName) {
-  return new RegExp(`^\\s*['"]?${propName}['"]?\\??\\s*:`, 'm').test(source);
+const PROPS_OPENER = /\bprops\s*:\s*([{[])|\bdefineProps\s*(?:<\s*|\(\s*)(\{)/g;
+const TOP_LEVEL_KEY = /(?:^|[{,\s])['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:/g;
+
+// Comments become spaces so braces in JSDoc (`{String}`) can't unbalance the scan.
+function withoutComments (source) {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, match => match.replace(/[^\n]/g, ' '));
+}
+
+/**
+ * The prop names a file declares: the top-level keys of each `props: { … }` object or
+ * `defineProps({ … })` / `defineProps<{ … }>()` literal, and the names in `props: [ … ]`.
+ *
+ * @param {string} source - File contents.
+ * @returns {Set<string>}
+ */
+export function declaredPropNames (source) {
+  const code = withoutComments(source);
+  const names = new Set();
+  for (const match of code.matchAll(PROPS_OPENER)) {
+    const open = match.index + match[0].length - 1;
+    const close = code[open] === '[' ? ']' : '}';
+    let depth = 0;
+    let end = open;
+    for (; end < code.length; end++) {
+      if (code[end] === code[open]) depth++;
+      else if (code[end] === close && --depth === 0) break;
+    }
+    const body = code.slice(open + 1, end);
+    if (close === ']') {
+      for (const [, name] of body.matchAll(/['"]([^'"]+)['"]/g)) names.add(name);
+      continue;
+    }
+    // Blank out nested objects so only keys at the top level of this props block remain.
+    let nested = 0;
+    const topLevel = [...body].map(char => {
+      if (char === '{' || char === '(' || char === '[') nested++;
+      const kept = nested === 0 ? char : ' ';
+      if (char === '}' || char === ')' || char === ']') nested--;
+      return kept;
+    }).join('');
+    for (const [, name] of topLevel.matchAll(TOP_LEVEL_KEY)) {
+      names.add(name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()));
+    }
+  }
+  return names;
 }
 
 /**
@@ -102,7 +144,7 @@ export function applyDeprecatedValues (docs, { repoRoot, readFile = file => fs.r
       props: doc.props.map(prop => {
         if (!hasTag(prop)) return prop;
         const member = `prop "${prop.name}"`;
-        const declaredIn = (doc.sourceFiles ?? []).filter(source => declares(readFile(source), prop.name));
+        const declaredIn = (doc.sourceFiles ?? []).filter(source => declaredPropNames(readFile(source)).has(prop.name));
         if (declaredIn.length > 1) {
           const files = declaredIn.map(source => repoRelative(source, repoRoot)).join(', ');
           report('ambiguous-declaration', member, `the prop is declared in ${files}; put @deprecatedValue on the declaration Vue uses (own props, then later mixins, then extends) and make sure the others don't carry it`);

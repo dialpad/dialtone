@@ -206,7 +206,8 @@ function* documentedTags (doc) {
   }
 }
 
-const SLOT_COMMENT = /<!--\s*@(\w+)[\s\S]*?-->\s*<slot\b/g;
+// One HTML comment (it can't run past its own `-->`) directly before a `<slot>`.
+const SLOT_COMMENT = /<!--\s*@(\w+)(?:(?!-->)[\s\S])*-->\s*<slot\b/g;
 
 function nearMissSlotComments (source) {
   return [...source.matchAll(SLOT_COMMENT)]

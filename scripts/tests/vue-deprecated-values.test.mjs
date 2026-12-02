@@ -73,14 +73,18 @@ defineProps<{
   const { docs } = applyDeprecatedValues([{ ...typed, sourceFiles: ['/repo/Typed.vue'] }], { repoRoot, readFile: () => 'kind?: string' });
   assert.deepEqual(docs[0].props[0].deprecatedValues, [{ value: 'a', replacement: 'b' }]);
 
-  const mixin = '    kind: { type: String },';
-  const { docs: redeclared, findings } = await apply(prop(['@deprecatedValue inverted; x']), {
-    files: { '/repo/mixin.js': mixin, '/repo/Fixture.vue': mixin },
-    sourceFiles: ['/repo/mixin.js', '/repo/Fixture.vue'],
-  });
+  const mixin = 'export default {\n  props: {\n    kind: { type: String },\n  },\n};';
+  const tagged = prop(['@deprecatedValue inverted; x']);
+  const sourceFiles = ['/repo/mixin.js', '/repo/Fixture.vue'];
+  const inline = 'export default { mixins: [mixin], props: { kind: { type: String } } };';
+  const { docs: redeclared, findings } = await apply(tagged, { files: { '/repo/mixin.js': mixin, '/repo/Fixture.vue': inline }, sourceFiles });
   assert.deepEqual(findings.map(finding => finding.rule), ['ambiguous-declaration']);
   assert.match(findings[0].detail, /declared in mixin\.js, Fixture\.vue/);
   assert.equal(redeclared[0].props[0].deprecatedValues, undefined);
+
+  const unrelated = 'export default {\n  computed: {\n    attrs () { return {\n      kind: this.tone,\n    }; },\n  },\n};';
+  const { findings: none } = await apply(tagged, { files: { '/repo/mixin.js': unrelated, '/repo/Fixture.vue': mixin }, sourceFiles });
+  assert.deepEqual(none, []);
 });
 
 test('a prop without the tag is unchanged', async () => {

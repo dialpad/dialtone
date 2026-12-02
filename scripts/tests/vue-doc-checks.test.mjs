@@ -101,6 +101,24 @@ export default {
   assert.match(messages[2], /slot comment \(Fixture\.vue:2\): "@slots" .* "@slot"/);
 });
 
+test('1c checks only the comment directly before a slot', async () => {
+  const source = `<template>
+  <!-- @slot Header content -->
+  <div>
+    <!-- @slots Body content -->
+    <slot />
+  </div>
+</template>
+<script>
+export default { name: 'DtFixture' };
+</script>`;
+
+  const messages = findNearMissTags(await parseFixture(source), { repoRoot, readFile: () => source });
+
+  assert.equal(messages.length, 1, messages.join('\n'));
+  assert.match(messages[0], /slot comment \(Fixture\.vue:4\): "@slots"/);
+});
+
 test('1c accepts attribute properties, typedefs, defaults, models and slot bindings', async () => {
   const source = `<template>
   <!-- @slot Content
