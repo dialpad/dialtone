@@ -34,9 +34,15 @@
  *                             material's own collection entry (with its real
  *                             id/modes and whatever `variableOverrides` it
  *                             actually currently holds).
+ *   --out FILE                also write each material's desired overrides and its
+ *                             write and delete records to a file, so two token
+ *                             states can be compared offline. The desired
+ *                             overrides are recorded even for a material with no
+ *                             collection yet.
  */
 
 import 'dotenv/config';
+import { writeFileSync } from 'node:fs';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { parseColor, colorApproximatelyEqual } from './color.js';
@@ -164,6 +170,7 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
   };
   const dryRun = args.includes('--dry-run');
   const localSnapshot = flag('local-snapshot');
+  const out = flag('out');
   const pat = process.env.PERSONAL_ACCESS_TOKEN;
   if (!pat || !fileKey) {
     console.error('PERSONAL_ACCESS_TOKEN and FILE_KEY are required, in .env or via --file-key');
@@ -199,6 +206,9 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
   // reads every material as fully in sync otherwise).
   let incomplete = false;
 
+  // What --out writes, per material collection name.
+  const records: Record<string, { desired: unknown[]; writes?: unknown[]; deletes?: unknown[] }> = {};
+
   // Said out loud rather than dropped. A silent skip here reads as a clean
   // run while Figma holds a value nothing in the tokens asks for.
   const report = (name: string, label: string, items: string[]) => {
@@ -212,6 +222,7 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
     const name = collectionNameFor(PARENT, material);
     const tokens = await resolveAll([`base/material/${material}`]);
     const { overrides, unconvertible: unconvertibleOverrides } = overridesFor(parent, tokens, types);
+    records[name] = { desired: overrides };
 
     // Checked here, not after the collection-creation branch below: a
     // brand-new material's `continue` on --dry-run (right below) never
@@ -319,6 +330,8 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
 
     report(name, 'overrides could not be addressed, no such variable or mode', unaddressable);
     if (unaddressable.length > 0) incomplete = true;
+    records[name].writes = payload;
+    records[name].deletes = stale;
 
     if (dryRun) {
       console.log(`${name}: ${wanted.size} overrides, ${payload.length} to write, ${stale.length} stale to delete`);
@@ -336,6 +349,11 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
       `${name}: wrote ${payload.length} overrides` +
       (stale.length ? `, deleted ${stale.length} stale` : ''));
     local = await getLocal();
+  }
+
+  if (out) {
+    writeFileSync(out, JSON.stringify(records, null, 2));
+    console.log(`\nwritten     : ${out}`);
   }
 
   if (incomplete) {

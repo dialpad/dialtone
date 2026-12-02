@@ -63,13 +63,41 @@
         "value": "{color.foreground.positive}",
         "type": "color",
         "$deprecated": "Use positive instead.",
-        "description": "Indicates a positive state."
+        "description": "Indicates a positive state.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.foreground.positive",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "success-strong": {
         "value": "{color.foreground.positive-strong}",
         "type": "color",
         "$deprecated": "Use positive-strong instead.",
-        "description": "Indicates a strong positive state on surfaces that require a stronger contrast."
+        "description": "Indicates a strong positive state on surfaces that require a stronger contrast.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.foreground.positive-strong",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning": {
         "value": "{color.gold.700}",
@@ -154,13 +182,41 @@
         "value": "{color.foreground.positive-inverted}",
         "type": "color",
         "$deprecated": "Use positive-inverted instead.",
-        "description": "Success text that sits on high-contrast surfaces or backgrounds."
+        "description": "Success text that sits on high-contrast surfaces or backgrounds.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.foreground.positive-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "success-strong-inverted": {
         "value": "{color.foreground.positive-strong-inverted}",
         "type": "color",
         "$deprecated": "Use positive-strong-inverted instead.",
-        "description": "Success strong text that sits on high-contrast surfaces or backgrounds."
+        "description": "Success strong text that sits on high-contrast surfaces or backgrounds.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.foreground.positive-strong-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-inverted": {
         "value": "{color.gold.500}",
@@ -208,12 +264,40 @@
         "value": "{color.foreground.positive}",
         "type": "color",
         "$deprecated": "Use positive instead.",
-        "description": "positive"
+        "description": "positive",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.link.positive",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "success-hover": {
         "value": "{color.foreground.positive-strong}",
         "type": "color",
-        "$deprecated": "Use positive-hover instead."
+        "$deprecated": "Use positive-hover instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.link.positive-hover",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning": {
         "value": "{color.foreground.warning}",
@@ -274,12 +358,40 @@
       "success-inverted": {
         "value": "{color.foreground.positive-inverted}",
         "type": "color",
-        "$deprecated": "Use positive-inverted instead."
+        "$deprecated": "Use positive-inverted instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.link.positive-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "success-inverted-hover": {
         "value": "{color.foreground.positive-strong-inverted}",
         "type": "color",
-        "$deprecated": "Use positive-inverted-hover instead."
+        "$deprecated": "Use positive-inverted-hover instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.link.positive-inverted-hover",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-inverted": {
         "value": "{color.foreground.warning-inverted}",
@@ -429,7 +541,21 @@
         "value": "{color.surface.positive}",
         "type": "color",
         "$deprecated": "Use positive instead.",
-        "description": "Background surface color containing messaging or elements expressing a positive or successful state."
+        "description": "Background surface color containing messaging or elements expressing a positive or successful state.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info": {
         "value": "{color.blue.100}",
@@ -460,7 +586,21 @@
         "value": "{color.surface.positive-subtle}",
         "type": "color",
         "$deprecated": "Use positive-subtle instead.",
-        "description": "A softer version of the default success surface."
+        "description": "A softer version of the default success surface.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-subtle",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-subtle": {
         "value": "{color.blue.50}",
@@ -491,7 +631,21 @@
         "value": "{color.surface.positive-strong}",
         "type": "color",
         "$deprecated": "Use positive-strong instead.",
-        "description": "A contrasting positive state surface, most likely paired with inverted foreground colors."
+        "description": "A contrasting positive state surface, most likely paired with inverted foreground colors.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-strong",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-strong": {
         "value": "{color.blue.600}",
@@ -633,7 +787,21 @@
         "value": "{color.surface.positive-opaque}",
         "type": "color",
         "$deprecated": "Use positive-opaque instead. ",
-        "description": "Success surface as opaque background color."
+        "description": "Success surface as opaque background color.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-opaque",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-opaque": {
         "value": "{color.blue.200}",
@@ -709,7 +877,22 @@
         "value": "{color.surface.positive-subtle-opaque}",
         "type": "color",
         "$deprecated": "Use positive-subtle-opaque instead.",
-        "description": "Success subtle surface as opaque background color."
+        "description": "Success subtle surface as opaque background color.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-subtle-opaque",
+                  "automated": true,
+                  "valueChange": "dark: alpha 0.60 → 0.85; prota-deuter dark: color.green.50 α0.60 → color.green.200 α0.30"
+                }
+              ]
+            }
+          }
+        }
       },
       "info-subtle-opaque": {
         "value": "{color.surface.info}",
@@ -788,7 +971,21 @@
         "value": "{color.surface.positive-inverted}",
         "type": "color",
         "$deprecated": "Use positive-inverted instead.",
-        "description": "Background surface color containing messaging or elements expressing a positive or successful state."
+        "description": "Background surface color containing messaging or elements expressing a positive or successful state.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-inverted": {
         "value": "{color.blue.950}",
@@ -819,7 +1016,21 @@
         "value": "{color.surface.positive-subtle-inverted}",
         "type": "color",
         "$deprecated": "Use positive-subtle-inverted instead.",
-        "description": "A softer version of the default success surface."
+        "description": "A softer version of the default success surface.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-subtle-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-subtle-inverted": {
         "value": "{color.blue.1000}",
@@ -986,7 +1197,21 @@
         "value": "{color.surface.positive-opaque-inverted}",
         "type": "color",
         "$deprecated": "Use positive-opaque-inverted instead.",
-        "description": "Success surface as opaque background color."
+        "description": "Success surface as opaque background color.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-opaque-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-opaque-inverted": {
         "value": "{color.blue.950}",
@@ -1062,7 +1287,21 @@
         "value": "{color.surface.positive-subtle-opaque-inverted}",
         "type": "color",
         "$deprecated": "Use positive-subtle-opaque-inverted instead.",
-        "description": "Success subtle surface as opaque background color."
+        "description": "Success subtle surface as opaque background color.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.surface.positive-subtle-opaque-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "info-subtle-opaque-inverted": {
         "value": "{color.blue.1000}",
@@ -1175,7 +1414,21 @@
       "success": {
         "value": "{color.border.positive}",
         "type": "color",
-        "$deprecated": "Use positive instead."
+        "$deprecated": "Use positive instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.border.positive",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning": {
         "value": "{color.gold.500}",
@@ -1200,7 +1453,21 @@
       "success-subtle": {
         "value": "{color.border.positive-subtle}",
         "type": "color",
-        "$deprecated": "Use positive-subtle instead."
+        "$deprecated": "Use positive-subtle instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.border.positive-subtle",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-subtle": {
         "value": "{color.gold.300}",
@@ -1225,7 +1492,21 @@
       "success-strong": {
         "value": "{color.border.positive-strong}",
         "type": "color",
-        "$deprecated": "Use positive-strong instead."
+        "$deprecated": "Use positive-strong instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.border.positive-strong",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-strong": {
         "value": "{color.gold.700}",
@@ -1302,7 +1583,21 @@
       "success-inverted": {
         "value": "{color.border.positive-inverted}",
         "type": "color",
-        "$deprecated": "Use positive-inverted instead."
+        "$deprecated": "Use positive-inverted instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.border.positive-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-inverted": {
         "value": "{color.gold.500}",
@@ -1327,7 +1622,21 @@
       "success-subtle-inverted": {
         "value": "{color.border.positive-subtle-inverted}",
         "type": "color",
-        "$deprecated": "Use positive-subtle-inverted instead."
+        "$deprecated": "Use positive-subtle-inverted instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.border.positive-subtle-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-subtle-inverted": {
         "value": "{color.gold.800}",
@@ -1352,7 +1661,21 @@
       "success-strong-inverted": {
         "value": "{color.border.positive-strong-inverted}",
         "type": "color",
-        "$deprecated": "Use positive-strong-inverted instead."
+        "$deprecated": "Use positive-strong-inverted instead.",
+        "$extensions": {
+          "dt": {
+            "deprecation": {
+              "migration": "success-to-positive",
+              "replacements": [
+                {
+                  "context": "any",
+                  "token": "color.border.positive-strong-inverted",
+                  "automated": true
+                }
+              ]
+            }
+          }
+        }
       },
       "warning-strong-inverted": {
         "value": "{color.gold.300}",
@@ -3729,7 +4052,21 @@
         "success": {
           "value": "{inputs.color.border.positive}",
           "type": "color",
-          "$deprecated": "Use positive instead."
+          "$deprecated": "Use positive instead.",
+          "$extensions": {
+            "dt": {
+              "deprecation": {
+                "migration": "success-to-positive",
+                "replacements": [
+                  {
+                    "context": "any",
+                    "token": "inputs.color.border.positive",
+                    "automated": true
+                  }
+                ]
+              }
+            }
+          }
         },
         "warning": {
           "value": "{color.border.warning}",
