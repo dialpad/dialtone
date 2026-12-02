@@ -54,7 +54,7 @@ test('a deprecated prop value uses the shared marks and reads a gap as no replac
 
 test('a deprecated prop value names its migration but never prints a command', () => {
   // A token with the same migration does get one, so the mock is in effect.
-  expect(formatTokenDeprecation({ deprecated: true, alternatives: [], migration: 'value-rename', replacementsByContext: [{ context: 'any', token: '--dt-x' }] }))
+  expect(formatTokenDeprecation({ deprecated: true, alternatives: [], migration: 'value-rename', replacementsByContext: [{ context: 'any', token: '--dt-x', automated: true }] }))
     .toContain('Migrate with: npx dialtone-migrate value-rename');
   expect(formatDeprecatedValue({ value: 'around', replacement: 'space-around', migration: 'value-rename' }))
     .toBe('around → space-around (migration value-rename)');
