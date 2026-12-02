@@ -113,12 +113,12 @@ describe('token deprecations: agreement with the helper maps', () => {
   });
 
   // The helper's stop lists are kept by hand; a stop missing from them would read as a gap.
-  it('no "no <context> token at <value>" gap has a numeric stop at that value', () => {
+  it('no "no <context> token at <value>" gap has a stop at that value', () => {
     const resolve = createDimensionResolver([files.root, files['base/default']]);
     const FAMILIES = { spacing: 'spacing.', layout: 'layout.', border: 'size.border.', radius: 'size.radius.' };
     const stopsAt = Object.fromEntries(Object.entries(FAMILIES).map(([context, prefix]) => [context, new Map(
       listTokens(files['base/default'])
-        .filter(([path]) => path.startsWith(prefix) && /^\d+(-negative)?$/.test(path.slice(prefix.length)))
+        .filter(([path]) => path.startsWith(prefix) && /^\d+(px)?(-negative)?$/.test(path.slice(prefix.length)))
         .map(([path]) => [formatDimension(resolve(path)), path]),
     )]));
     const problems = [];
