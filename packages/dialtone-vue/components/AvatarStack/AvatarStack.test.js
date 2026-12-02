@@ -199,18 +199,18 @@ describe('DtAvatarStack Tests', () => {
       });
 
       it('adds no extra class to the avatars without avatarClass', () => {
-        const withEmpty = avatars().map((avatar) => avatar.classes());
-        mockProps = { avatarClass: undefined };
+        mockProps = {};
         updateWrapper();
         expect(avatars()).toHaveLength(3);
+        const base = ['d-avatar', 'd-avatar--size-300'];
+        const expected = [
+          [...base, 'd-avatar-stack__avatar', 'd-avatar-stack__avatar--first'],
+          [...base, 'd-avatar-stack__avatar'],
+          [...base, 'd-avatar-stack__avatar'],
+        ];
         avatars().forEach((avatar, i) => {
-          expect(avatar.classes()).toEqual(withEmpty[i]);
-          expect(avatar.classes()).not.toContain('');
-          expect(avatar.attributes('class')).not.toMatch(/\s\s|^\s|\s$/);
+          expect([...avatar.classes()].sort()).toEqual([...expected[i]].sort());
         });
-        expect(avatars()[0].classes().sort()).toEqual(
-          expect.arrayContaining(['d-avatar-stack__avatar', 'd-avatar-stack__avatar--first']),
-        );
       });
 
       it('adds avatarClass to a wrapper in #avatar that forwards avatarProps', () => {
