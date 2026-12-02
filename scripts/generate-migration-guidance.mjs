@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyDeprecations, computeDeprecations, extractMap, HELPER_ROOT, readDeprecationInputs, TOKEN_ROOT } from './lib/migration-guidance.mjs';
+import { applyDeprecations, computeDeprecations, extractMap, GATED_MIGRATIONS, HELPER_ROOT, HELPER_VERSION, readDeprecationInputs, renderMigrationCommand, TOKEN_ROOT } from './lib/migration-guidance.mjs';
 
 const dataFile = 'packages/dialtone-css/postcss/migration-guidance.json';
 // The token records also read success-to-positive.mjs and the token files; those
@@ -29,6 +29,7 @@ const utility = read(sources.utility);
 const guidance = {
   SPACE_TOKEN_MAP: maps.SPACE_TOKEN_MAP,
   ...Object.fromEntries(['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP'].map(name => [name, extractMap(utility, name)])),
+  SIZE_SPACING_MAP: maps.SIZE_SPACING_MAP,
   SIZE_LAYOUT_MAP: maps.SIZE_LAYOUT_MAP,
   SIZE_BEYOND_LAYOUT_SCALE: maps.SIZE_BEYOND_LAYOUT_SCALE,
 };
@@ -64,6 +65,13 @@ const projections = {
 for (const [pkg, keys] of Object.entries(projections)) {
   outputs.push([`packages/${pkg}/lib/generated/migration-guidance.json`, `${JSON.stringify(Object.fromEntries(keys.map(key => [key, guidance[key]])), null, 2)}\n`]);
 }
+// CLI and MCP render the migration command from this committed projection, never from
+// installed data. Every command is null until HELPER_VERSION is set.
+outputs.push(['packages/dialtone-query-core/src/migration-commands.json', `${JSON.stringify({
+  _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.',
+  helperVersion: HELPER_VERSION,
+  commands: Object.fromEntries(GATED_MIGRATIONS.map(id => [id, renderMigrationCommand(id)])),
+}, null, 2)}\n`]);
 for (const [set, records] of deprecations) {
   outputs.push([`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records)]);
 }

@@ -1,5 +1,5 @@
 // Consume the preferred migration-helper authority; do not maintain a second stop map.
-const { SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, SPACE_TOKEN_MAP, SIZE_LAYOUT_MAP, SIZE_BEYOND_LAYOUT_SCALE, UTILITY_REVIEW_REQUIRED } = require('./migration-guidance.json');
+const { SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, UTILITY_REVIEW_REQUIRED } = require('./migration-guidance.json');
 const LEGACY_GAP_PREFIXES = { flg: 'g', gg: 'g', grg: 'rg', gcg: 'cg' };
 // Physical side/inset prefix -> logical twin (logical-naming rule). The generators emit both names
 // in one rule, so the twin has identical declarations; the caller still checks that it exists.
@@ -53,24 +53,26 @@ function utilityMetadata (name, hasClass = () => false) {
   };
 }
 
-function tokenMetadata (name, deprecated) {
-  if (name.startsWith('--dt-space-')) {
-    const match = /^--dt-space-([0-9]+)(-negative)?$/.exec(name);
-    const target = match && SPACE_TOKEN_MAP[match[1]];
+const MIGRATION_GUIDES = {
+  'size-to-layout': 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
+  'space-to-spacing': 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
+  'success-to-positive': 'https://dialtone.dialpad.com/guides/migration/success-to-positive/',
+};
+
+// `record` is the token's source deprecation record ({ migration, replacements }) from
+// doc.json. The flat `alternatives` keep only answers that hold in every context: each
+// replacement names a token, the helper applies it, and no value changes in any mode.
+function tokenMetadata (name, deprecated, record) {
+  if (record) {
+    const exact = record.replacements.every(entry => entry.token && entry.automated === true && !entry.valueChange);
     return {
-      deprecated: true, category: 'migration',
-      reason: `${scope} ${target ? 'For spacing properties, the replacement preserves the value; other contexts require manual review.' : 'No exact spacing equivalent; manual review required.'}`,
-      alternatives: target ? [`--dt-${target}${match[2] || ''}`] : [],
-    };
-  }
-  if (/^--dt-size-\d/.test(name)) {
-    const stop = /^--dt-size-(\d+)$/.exec(name)?.[1];
-    const route = SIZE_LAYOUT_MAP[stop] ? ` Layout routing maps this stop to --dt-layout-${SIZE_LAYOUT_MAP[stop]}.`
-      : SIZE_BEYOND_LAYOUT_SCALE[stop] ? ` This stop (${SIZE_BEYOND_LAYOUT_SCALE[stop]}) is above the layout scale, so the helper leaves it as is with a TODO comment.` : '';
-    return {
-      deprecated: true, category: 'migration',
-      reason: `${scope} Select size-to-layout in the migration helper; it routes each token by the CSS property of its own declaration.${route} Approved nearest-stop mappings intentionally change values. Tokens above the layout scale, and negative tokens outside spacing properties, stay as is with TODO comments. Tokens in other properties fall back to the layout map; unmapped tokens remain unchanged.`,
-      alternatives: [],
+      deprecated: true,
+      category: 'migration',
+      reason: typeof deprecated === 'string' ? deprecated : 'Deprecated in the source token contract.',
+      alternatives: exact ? [...new Set(record.replacements.map(entry => entry.token))] : [],
+      replacementsByContext: record.replacements,
+      migration: record.migration,
+      docs: MIGRATION_GUIDES[record.migration] ?? MIGRATION_GUIDES['space-to-spacing'],
     };
   }
   return deprecated ? {

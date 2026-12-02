@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createConsumerFixture, sha256 } from '../../../scripts/retrieval/fixtures.mjs';
-import { resolveProjectData } from '../src/node-data-resolver.js';
+import { resolveData, resolveProjectData } from '../src/node-data-resolver.js';
 import { getComponentDetail, searchComponents, componentDocumentation } from '../src/index.js';
 
 let parent: string;
@@ -167,4 +167,29 @@ test('standalone, CSS-only and icons-only installs select only their installed d
   expect(result.componentExports).toBeNull();
   await writeFile(join(partial.dependencyRoot, 'node_modules/@dialpad/dialtone-icons/dist/keywords-icons.json'), JSON.stringify({ schemaVersion: 99, categories: {} }));
   expect(resolveProjectData(partial.dependencyRoot).data.sources.icons.kind).toBe('bundled');
+});
+
+test('both readers drop a malformed deprecation field from that token only', async () => {
+  const entries = [
+    { context: 'spacing', token: '--dt-spacing-50', automated: true, source: 'newer data' },
+    { context: 'layout', token: null, note: 'no layout token at 4px' },
+  ];
+  const tokens = {
+    '--dt-size-300': { base: { value: '4px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: entries, migration: 'size-to-layout' } },
+    '--dt-size-400': { base: { value: '8px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: [{ context: 'layout', token: null }], migration: 7 } },
+    '--dt-space-400': { base: { value: '8px' }, metadata: { deprecated: true, alternatives: ['--dt-spacing-100'] } },
+  };
+  parent = await mkdtemp(join(tmpdir(), 'dialtone-project-data-'));
+  const app = await createConsumerFixture(parent, 'dt9-legacy', { packages: {
+    '@dialpad/dialtone': { 'dist/css/tokens-docs.json': tokens },
+  } });
+  const mcp = resolveProjectData(app.dependencyRoot);
+  expect(mcp.provenance.domains.tokens.selection).toBe('installed');
+  for (const data of [mcp.data, resolveData(false, app.dependencyRoot)]) {
+    expect(data.sources.tokens).toMatchObject({ kind: 'local', package: '@dialpad/dialtone' });
+    expect(data.tokens['--dt-size-300'].metadata).toEqual(tokens['--dt-size-300'].metadata);
+    // A gap without a note is unusable, so the whole list goes; so does a non-string migration.
+    expect(data.tokens['--dt-size-400'].metadata).toEqual({ deprecated: true, alternatives: [] });
+    expect(data.tokens['--dt-space-400']).toEqual(tokens['--dt-space-400']);
+  }
 });

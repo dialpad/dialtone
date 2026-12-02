@@ -1,4 +1,5 @@
 import type { TokensData, Metadata, ThemeData } from './types.js';
+import { formatTokenDeprecation } from './deprecation-entry.js';
 
 export interface TokenThemeRecord {
   theme: string;
@@ -34,7 +35,10 @@ export function formatTokenThemes(
   metadata: Metadata | null,
   page: TokenThemeRecord[],
 ): string {
-  const metadataText = metadata ? `**Metadata:**\n${fieldsText(metadata)}\n\n` : '';
+  // The per-context entries read as advice lines, not as a JSON dump.
+  const { replacementsByContext: _entries, ...fields } = metadata ?? {};
+  const advice = formatTokenDeprecation(metadata).map(line => `   ${line}\n`).join('');
+  const metadataText = metadata ? `**Metadata:**\n${fieldsText(fields)}\n${advice}\n` : '';
   const records = page
     .map((item, index) => `${index + 1}. **${item.theme}**\n${fieldsText(item.contract)}`)
     .join('\n');

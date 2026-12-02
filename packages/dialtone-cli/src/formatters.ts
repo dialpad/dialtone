@@ -3,7 +3,7 @@
 // ============================================================================
 
 import Table from 'cli-table3';
-import { componentImportStatement, componentImportNote } from '@dialpad/dialtone-query-core';
+import { componentImportStatement, componentImportNote, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
 import type {
   SearchResult,
   ComponentProp,
@@ -132,8 +132,14 @@ function minimalComponent(result: SearchResult, importFrom: string, describe = f
   return lines.join('\n');
 }
 
+// The deprecation and its per-context advice, for the readable --values formats.
+function tokenDeprecationLines(result: SearchResult): string[] {
+  if (!result.metadata?.deprecated) return [];
+  return [`Deprecated: ${result.metadata.reason || ''}`.trimEnd(), ...formatTokenDeprecation(result.metadata)];
+}
+
 function minimalToken(result: SearchResult): string {
-  const lines: string[] = [result.name];
+  const lines: string[] = [result.name, ...tokenDeprecationLines(result).map(line => `  ${line}`)];
   const themes = Object.entries(result.details.allThemes || {}) as [string, ThemeData][];
   for (const [theme, data] of themes.slice(0, 3)) {
     if (theme === 'metadata') continue;
@@ -210,6 +216,8 @@ function markdownComponent(result: SearchResult, importFrom: string): string {
 
 function markdownToken(result: SearchResult): string {
   const lines: string[] = [`# ${result.name}`, ''];
+  const deprecation = tokenDeprecationLines(result);
+  if (deprecation.length) lines.push(...deprecation.map(line => `> ${line}`), '');
   const themes = Object.entries(result.details.allThemes || {}) as [string, ThemeData][];
   lines.push('| Theme | Value |');
   lines.push('|-------|-------|');
