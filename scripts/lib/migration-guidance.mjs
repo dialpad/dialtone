@@ -54,6 +54,7 @@ export function extractNumberSet (source, name) {
 const SUFFIX_BLOCK = /^const SUFFIX_ALTERNATION =\r?\n((?:[ \t]+'[a-z|-]+' \+\r?\n)*[ \t]+'[a-z|-]+');$/gm;
 const ROLE_EXPR = /from: new RegExp\(`var\\\\\(--dt-color-\(([a-z|]+)\)-\$\{SUCCESS_WITH_SUFFIX\}\\\\\)`, 'g'\)/g;
 const LITERAL_EXPR = /from: \/var\\\(--dt-([a-z-]+)\\\)\/g,\r?\n\s+to: \(\) => 'var\(--dt-([a-z-]+)\)',/g;
+const LITERAL_FROM = /from: \/var\\\(--dt-/g;
 
 // What success-to-positive.mjs renames: the suffixes and roles of its variable
 // expression, and its whole-token literals for component tokens.
@@ -75,6 +76,10 @@ export function extractSuccessRules (source) {
     literals[from] = to;
   }
   if (Object.keys(literals).length === 0) throw new Error('Expected success component literals');
+  // Every literal rule must be one the extractor read, or its swap would read as manual.
+  if ([...source.matchAll(LITERAL_FROM)].length !== Object.keys(literals).length) {
+    throw new Error('Unsupported success literal rule shape');
+  }
   return { suffixes, roles, literals };
 }
 
@@ -134,7 +139,9 @@ export const formatDimension = ({ amount, unit }) => `${Number(amount.toFixed(4)
 function dimensionChange (resolve, from, to) {
   const [a, b] = [resolve(from), resolve(to)];
   if (a.unit === b.unit && Math.abs(a.amount - b.amount) < 1e-9) return undefined;
-  return `${formatDimension(a)} → ${formatDimension(b)}`;
+  const [left, right] = [formatDimension(a), formatDimension(b)];
+  if (left === right) throw new Error(`${from} and ${to} differ, but print the same`);
+  return `${left} → ${right}`;
 }
 
 // ── Colours ───────────────────────────────────────────────────────────────────

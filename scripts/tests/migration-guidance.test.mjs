@@ -4,9 +4,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { colourChange, computeDeprecations, getToken, readDeprecationInputs } from '../lib/migration-guidance.mjs';
+import {
+  colourChange, computeDeprecations, extractSuccessRules, getToken, HELPER_ROOT, readDeprecationInputs,
+} from '../lib/migration-guidance.mjs';
 
-const inputs = readDeprecationInputs(path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
+const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const inputs = readDeprecationInputs(read);
 
 describe('token deprecations: inputs the generator must not misreport', () => {
   const withInputs = edit => {
@@ -43,6 +46,21 @@ describe('token deprecations: inputs the generator must not misreport', () => {
       files['base/dark'].layout = { '50-percent': { value: '60%', type: 'dimension' } };
     });
     assert.throws(run, /layout\.50-percent/);
+  });
+
+  it('dimensions that differ but print the same fail', () => {
+    const run = withInputs(files => {
+      files['base/default'].layout['50-percent'].value = '50.00001%';
+    });
+    assert.throws(run, /size\.50-percent.*print the same/);
+  });
+
+  it('a success literal rule the extractor cannot read fails', () => {
+    const source = read(`${HELPER_ROOT}/configs/success-to-positive.mjs`).replace(
+      'from: /var\\(--dt-badge-color-foreground-success\\)/g,\n      to:',
+      'from: /var\\(--dt-badge-color-foreground-success\\)/g, to:',
+    );
+    assert.throws(() => extractSuccessRules(source), /literal/);
   });
 
   it('a raw value that no longer matches the token fails', () => {
