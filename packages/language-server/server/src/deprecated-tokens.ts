@@ -27,15 +27,15 @@ const PREFIX = 'Deprecated in Dialtone 10';
 
 // The lint plugins' reference parser, copied in by scripts/generate-migration-guidance.mjs.
 const { findTokenOccurrences } = require('./generated/token-occurrences.js') as {
-  findTokenOccurrences: (value: string, options?: { less?: boolean }) => { name: string; nameStart: number }[];
+  findTokenOccurrences: (value: string) => { name: string; nameStart: number }[];
 };
 
 /**
  * Every `--dt-*` name referenced through `var(` in live CSS (not in a comment or string),
  * including ones inside a fallback, that `isDeprecated` accepts, as offsets into the text.
  */
-export function findDeprecatedTokenRanges(text: string, isDeprecated: (name: string) => boolean, { less = false } = {}): TokenRange[] {
-  return findTokenOccurrences(text, { less })
+export function findDeprecatedTokenRanges(text: string, isDeprecated: (name: string) => boolean): TokenRange[] {
+  return findTokenOccurrences(text)
     .filter(({ name }) => name.startsWith('--dt-') && isDeprecated(name))
     .map(({ name, nameStart }) => ({ name, start: nameStart, end: nameStart + name.length }));
 }

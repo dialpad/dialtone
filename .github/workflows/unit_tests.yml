@@ -222,6 +222,7 @@ jobs:
               - 'scripts/generate-migration-guidance.mjs'
               - 'scripts/lib/migration-guidance.mjs'
               - 'scripts/lib/token-occurrences.cjs'
+              - 'packages/language-server/server/src/generated/**'
               - 'scripts/tests/token-deprecations.test.mjs'
               - 'scripts/tests/migration-guidance.test.mjs'
               - 'scripts/tests/token-occurrences.test.mjs'

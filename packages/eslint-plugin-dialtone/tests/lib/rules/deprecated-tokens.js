@@ -90,6 +90,22 @@ ruleTester.run('deprecated-tokens', rule, {
       errors: [sizeError('For padding-top (spacing), use "--dt-spacing-50" (manual).')],
     },
     {
+      // Vue fallback arrays and concatenations are still the key's value.
+      code: '<template><div :style="{ padding: [\'var(--dt-size-300)\', \'4px\'], margin: \'var(--dt-size-300) \' + extra }" /></template>',
+      errors: [
+        sizeError('For padding (spacing), use "--dt-spacing-50".'),
+        sizeError('For margin (spacing), use "--dt-spacing-50".'),
+      ],
+    },
+    {
+      // success-to-positive renames the token whatever its key, so a quoted key doesn't make it manual.
+      code: '<template><div :style="{ \'border-color\': \'var(--dt-color-border-success)\' }" /></template>',
+      errors: [{
+        messageId: 'deprecatedToken',
+        data: { message: '"--dt-color-border-success" is deprecated in Dialtone 10. For border-color (any use), use "--dt-color-border-positive". Migration: success-to-positive, https://dialtone.dialpad.com/guides/migration/success-to-positive/' },
+      }],
+    },
+    {
       // Space tokens in inset properties keep their spacing replacement, as in Stylelint.
       code: '<template><div :style="{ top: \'var(--dt-space-400)\' }" /></template>',
       errors: [{

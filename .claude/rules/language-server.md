@@ -25,7 +25,7 @@ Both have their own `package.json`, `tsconfig.json`, and `CHANGELOG.md`. They ve
 - `src/resolvers/` — completion item builders that pull from data sources
 - `src/language-plugin.ts` — the Volar language plugin
 - `src/embedded-codes.ts` (top-level SFC blocks, parsed with `vscode-html-languageservice`) and `src/deprecated-tokens.ts` — free of Volar's runtime, so tests can run them on their own
-- `src/generated/token-occurrences.js` — the lint plugins' reference parser, copied in by `scripts/generate-migration-guidance.mjs`; edit `scripts/lib/token-occurrences.cjs` and rerun the generator
+- `src/generated/token-occurrences.js` — the lint plugins' reference parser, copied in by `scripts/generate-migration-guidance.mjs` (it skips comments, including `//` line comments, and quoted strings); edit `scripts/lib/token-occurrences.cjs` and rerun the generator
 
 ## Embedded documents
 

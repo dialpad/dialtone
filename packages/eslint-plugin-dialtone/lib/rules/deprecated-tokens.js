@@ -75,15 +75,18 @@ const stringValue = node => {
   return null;
 };
 
-// Expressions a string can sit in and still be the whole value of an object key.
-const VALUE_WRAPPERS = new Set(['TemplateLiteral', 'ConditionalExpression', 'LogicalExpression']);
+// Expressions a string can sit in and still be part of an object key's value: a template
+// literal, a ternary branch, `||`, `+` and a Vue fallback array.
+const VALUE_WRAPPERS = new Set(['TemplateLiteral', 'ConditionalExpression', 'LogicalExpression', 'ArrayExpression']);
+const wraps = (parent, value) => (VALUE_WRAPPERS.has(parent?.type) && parent.test !== value) ||
+  (parent?.type === 'BinaryExpression' && parent.operator === '+');
 
-// The object key a string is the value of (`{ paddingTop: '…' }`, also through a template
-// literal, a ternary branch or `||`), if any. A quoted key (`'padding-top'`) is one the
-// size-to-layout helper doesn't recognise, so it leaves that token alone.
+// The object key a string is the value of (`{ paddingTop: '…' }`), if any. The
+// size-to-layout helper doesn't recognise a quoted key (`'padding-top'`) and falls back to
+// its layout map, so a replacement for that property is a manual swap.
 function propertyKey (node) {
   let value = node.type === 'TemplateElement' ? node.parent : node;
-  while (VALUE_WRAPPERS.has(value.parent?.type) && value.parent.test !== value) value = value.parent;
+  while (wraps(value.parent, value)) value = value.parent;
   const parent = value.parent;
   if (parent?.type !== 'Property' || parent.value !== value || parent.computed) return undefined;
   if (parent.key.type === 'Identifier') return { name: parent.key.name, quoted: false };

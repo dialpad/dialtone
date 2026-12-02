@@ -6,21 +6,21 @@
 // self-contained; edit it here. CommonJS, unlike other scripts, because they load it
 // with require().
 
-// Block comments and quoted strings, which hold no live references. A Less `~"…"`
-// escape is live CSS, so it is kept. One pass, so a quoted "/*" is a string, not a comment.
-// Less also has line comments; `//` after `:` or a word character (a URL) isn't one.
-const INACTIVE = /\/\*[\s\S]*?(?:\*\/|$)|(?<!~)"(?:[^"\\\n]|\\.)*"|(?<!~)'(?:[^'\\\n]|\\.)*'/g;
-const INACTIVE_LESS = new RegExp(`${INACTIVE.source}|(?<![:\\w/])\\/\\/[^\\n]*`, 'g');
+// Comments and quoted strings hold no live references. A Less `~"…"` escape is live CSS,
+// so it is matched (keeping its quotes paired) and left as it is. One pass, so a quoted
+// "/*" is a string, not a comment. `//` starts a line comment (Less, Sass, Stylus) unless
+// it follows `:`, `/`, `(` or a word character, as in a URL.
+const STRING = String.raw`"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'`;
+const INACTIVE = new RegExp(String.raw`\/\*[\s\S]*?(?:\*\/|$)|~(?:${STRING})|${STRING}|(?<![:\w/(])\/\/[^\n]*`, 'g');
 
 /**
  * The text with comments and quoted strings blanked to spaces, so offsets still index
  * the original.
  * @param {string} value
- * @param {{ less?: boolean }} [options]  also blank Less line comments
  * @returns {string}
  */
-function maskInactive (value, { less = false } = {}) {
-  return value.replace(less ? INACTIVE_LESS : INACTIVE, inactive => ' '.repeat(inactive.length));
+function maskInactive (value) {
+  return value.replace(INACTIVE, inactive => (inactive.startsWith('~') ? inactive : ' '.repeat(inactive.length)));
 }
 
 /**
@@ -29,25 +29,26 @@ function maskInactive (value, { less = false } = {}) {
  * `var(--name)` text, the one form the migration helpers rewrite. `nameStart` is the
  * offset of the name itself.
  * @param {string} value
- * @param {{ less?: boolean }} [options]  also skip Less line comments
  * @returns {{ name: string, start: number, end: number, nameStart: number, canonical: boolean }[]}
  */
-function findTokenOccurrences (value, options) {
+function findTokenOccurrences (value) {
   const found = [];
-  const text = maskInactive(value, options);
+  const text = maskInactive(value);
   scan(text, 0, text.length, found);
   return found;
 }
 
 function scan (text, from, to, found) {
-  const opener = /var\(/gi;
+  // `var(` itself, not the end of another function's name such as `custom-var(`.
+  const opener = /(?<![\w-])var\(/gi;
   opener.lastIndex = from;
   let match;
   while ((match = opener.exec(text)) && match.index < to) {
     const open = match.index + 3;
     const close = closingParen(text, open, to);
     const inner = text.slice(open + 1, close);
-    const name = /^\s*(--[A-Za-z0-9_-]+)/.exec(inner);
+    // The whole first argument must be the name: `--dt-size-300é` is another property.
+    const name = /^\s*(--[A-Za-z0-9_-]+)(?=\s|,|$)/.exec(inner);
     if (name) {
       const end = Math.min(close + 1, to);
       const nameStart = open + 1 + name[0].length - name[1].length;
@@ -134,7 +135,7 @@ const MANUAL_FORM = 'manual: the migration rewrites only var(--dt-…) with no s
  * @param {string} [where.property]  the declaration's property, when there is one
  * @param {string|null} where.context  the context to advise for, or null for none known
  * @param {boolean} where.canonical  whether the occurrence is the plain var(--name) form
- * @param {boolean} [where.helperSkips]  whether the helper won't see this property (a quoted key)
+ * @param {boolean} [where.helperSkips]  whether the size-to-layout helper won't see this property (a quoted key)
  * @returns {string}
  */
 function deprecationMessage (name, record, { property, context, canonical, helperSkips = false }) {
@@ -153,7 +154,8 @@ function deprecationMessage (name, record, { property, context, canonical, helpe
   } else {
     const notes = [];
     if (entry.valueChange) notes.push(`≈, ${entry.valueChange}`);
-    if (entry.automated !== true || helperSkips) notes.push('manual');
+    // Only size-to-layout routes by property; the space and success helpers ignore it.
+    if (entry.automated !== true || (helperSkips && record.migration === 'size-to-layout')) notes.push('manual');
     else if (!canonical) notes.push(MANUAL_FORM);
     advice = `For ${subject}, use "${entry.token}"${notes.length ? ` (${notes.join('; ')})` : ''}.`;
   }
