@@ -98,7 +98,13 @@ for (const file of markdownFiles(DOCS).sort()) {
 }
 
 const navSource = fs.readFileSync(path.join(root, NAV), 'utf8');
-for (const { link, message } of navProblems(JSON.parse(navSource))) {
+let nav = null;
+try {
+  nav = JSON.parse(navSource);
+} catch (error) {
+  findings.push({ file: NAV, line: 1, message: `Invalid JSON: ${error.message}` });
+}
+for (const { link, message } of nav ? navProblems(nav) : []) {
   const index = navSource.indexOf(JSON.stringify(link));
   findings.push({ file: NAV, line: index < 0 ? 1 : navSource.slice(0, index).split('\n').length, message });
 }

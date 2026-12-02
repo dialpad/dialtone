@@ -139,6 +139,14 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     const missing = run(['--base', 'no-such-commit']);
     assert.equal(missing.status, 2);
     assert.match(missing.stderr, /PR base unavailable; no comparison was made/);
+
+    // A malformed site-nav.json is reported with the page findings, not instead of them.
+    write(`${DOCS}/_data/site-nav.json`, '{');
+    write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\nstatus: beat\n---\n');
+    const nav = run();
+    assert.equal(nav.status, 1);
+    assert.match(nav.stderr, /_data\/site-nav\.json:1 {2}Invalid JSON/);
+    assert.match(nav.stderr, /typo\.md:3 {2}status "beat"/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
