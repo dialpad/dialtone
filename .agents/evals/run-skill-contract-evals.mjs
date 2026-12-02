@@ -586,9 +586,9 @@ for (const ruleName of ['vue-components', 'slot-class-props']) {
 }
 // The CSS and token rules have one text. The scoped Claude rule keeps its paths,
 // and the package-local CLAUDE.md imports the shared file.
-for (const [ruleName, packageDir, glob] of [
-  ['css-utilities', 'packages/dialtone-css', 'packages/dialtone-css/**'],
-  ['design-tokens', 'packages/dialtone-tokens', 'packages/dialtone-tokens/**'],
+for (const [ruleName, packageDir, glob, label] of [
+  ['css-utilities', 'packages/dialtone-css', 'packages/dialtone-css/**', 'shared CSS utility rules'],
+  ['design-tokens', 'packages/dialtone-tokens', 'packages/dialtone-tokens/**', 'shared design token rules'],
 ]) {
   const adapter = `.claude/rules/${ruleName}.md`;
   const sharedRule = `.agents/resources/rules/${ruleName}.md`;
@@ -600,11 +600,29 @@ for (const [ruleName, packageDir, glob] of [
     `${adapter} must remain scoped to ${glob}`,
     failures,
   );
+  // The glob and the rule must sit on one rule-map row, so another row naming
+  // the same rule cannot stand in for this one.
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ruleMapRow = new RegExp(
+    `^\\|\\s*\`${escape(glob)}\`\\s*\\|[^|\\n]*\`${escape(sharedRule)}\``,
+    'm',
+  );
   assert(
-    read(adapter).includes(`](../../${sharedRule})`) &&
-      existsSync(join(repoRoot, sharedRule)) &&
-      ruleMap.includes(sharedRule),
-    `${adapter} and the Codex rule map must route to ${sharedRule}`,
+    existsSync(join(repoRoot, sharedRule)) && ruleMapRow.test(ruleMap),
+    `.agents/resources/rule-map.md must route ${glob} to ${sharedRule} on one row`,
+    failures,
+  );
+  // Like a skill wrapper, the adapter body is fixed, link text included.
+  const adapterBody = read(adapter)
+    .replace(/^---\n[\s\S]*?\n---\n/, '')
+    .trim();
+  const heading = existsSync(join(repoRoot, sharedRule))
+    ? read(sharedRule).match(/^# .+$/m)?.[0]
+    : undefined;
+  const routeOnly = `${heading}\n\nThe [package-local CLAUDE.md](../../${packageInstructions}) imports the [${label}](../../${sharedRule}) when Claude works in this subtree. Maintain policy in that shared resource; this adapter retains the existing scoped rule name.`;
+  assert(
+    heading !== undefined && adapterBody === routeOnly,
+    `${adapter} must only route to ${sharedRule}; keep policy in the shared file`,
     failures,
   );
   assert(

@@ -4,7 +4,7 @@ Repository sidecar for the dialpad plugin's `pr-create`. It adds only what the p
 
 ## Base Branch
 
-The base is `staging` unless the user or an existing PR names another (breaking-change work targets `next`). The plugin reads `base` from here for the create call. Its first diff and log commands are fixed to `origin/main` or `origin/master`; neither exists here, so both fail. When they do, rerun them against `origin/<base>` instead of stopping on an empty diff. Source: `AGENTS.md`, `.agents/skills/pr-create/SKILL.md`.
+The base is `staging` unless the user or an existing PR names another (breaking-change work targets `next`). Diff and log against `origin/<base>`; this repo has no `main` or `master` branch. Source: `AGENTS.md`, `.agents/skills/pr-create/SKILL.md`.
 
 ## Title Rules
 
@@ -27,11 +27,11 @@ Use `.github/pull_request_template.md` and its H2 sections in order, as the plug
 
 ## GIF Policy
 
-A GIF is required: the template's "Obligatory GIF" section must hold a real image, never `path/to/gif`. Select it as the plugin's `references/gif-selection.md` describes and use the direct `https://media.giphy.com/media/<id>/giphy.gif` link.
+A GIF is required: the template's "Obligatory GIF" section must hold a real image, never the `path/to/gif` placeholder. Source: `.github/pull_request_template.md`.
 
 ## Public Repo
 
-Dialtone is public. Put no private Dialpad links, private screenshots, customer data, secrets or internal-only context in the PR body, including Jira epic names, ticket titles and slice lists. Do not add the epic progress block from the plugin's `references/jira-effort-context.md`. Source: `AGENTS.md`, `.github/pull_request_template.md`.
+Dialtone is public. Put no private Dialpad links, private screenshots, customer data, secrets or internal-only context in the PR body, including Jira epic names, ticket titles and slice lists. Source: `AGENTS.md`, `.github/pull_request_template.md`.
 
 ## No Attribution
 
@@ -43,4 +43,4 @@ Run the readiness gate in `.agents/skills/pr-prep/SKILL.md`, section "Verdict re
 
 ## Tickets
 
-Dialtone never moves a ticket as a side effect of opening a PR: Jira creation and transitions are separate explicit actions, and `pr-create` never creates a ticket. This file has no `## Jira` section on purpose: without one, the plugin skips both its Jira transition and its Jira effort-context lookup. Source: `AGENTS.md`, `.agents/skills/pr-create/SKILL.md`, `.agents/skills/pr-complete/SKILL.md`.
+Dialtone never moves a ticket as a side effect of opening or updating a PR: Jira creation and transitions are separate explicit actions, and `pr-create` never creates a ticket. Do not transition the ticket when creating or updating a PR; report the transition as skipped. Do not add Jira epic or slice progress to the PR body. Source: `AGENTS.md`, `.agents/skills/pr-create/SKILL.md`, `.agents/skills/pr-complete/SKILL.md`.

@@ -6,7 +6,7 @@ Apply to `packages/dialtone-css/**`, especially `lib/build/less/utilities/**`.
 
 - Token-stop utilities (such as `d-p-100` and `d-pbs-100`) are generated from `packages/dialtone-css/postcss/constants.cjs` through `dialtone-generators.cjs` and are in no Less file. Hand-written utilities live in the Less files under `lib/build/less/utilities/`. Other utilities include `d-d-flex`, `d-w100p` and `d-mbs-auto`.
 - Shorthands: `d` display, `p` padding, `m` margin, `w` width, `h` height, `fw` font weight, `fs` font size, `fc` color, `bgc` background color, `c` cursor.
-- Sides use logical letters: `bs` and `be` for block start and end, `is` and `ie` for inline start and end, as in `d-pbs-100` and `d-mie-100`. `x` and `y` are the inline and block axes. The physical `t`, `r`, `b` and `l` names are aliases of the same rules; do not use them in new code.
+- Sides use logical letters: `bs` and `be` for block start and end, `is` and `ie` for inline start and end, as in `d-pbs-100` and `d-mie-100`. `x` and `y` are the inline and block axes. For margin, padding and inset classes, the physical `t`, `r`, `b` and `l` names (`d-pt-100`, `d-t-100`) share one rule with the logical name; use the logical name in new code. Border side, width and style classes have physical names only (`d-bt`, `d-btw1`, `d-bts-dashed`), and `d-bbs-dashed` is block-end, not block-start.
 - Search existing utilities before adding a new one (the Dialtone MCP `search_utility_classes` tool or the CLI).
 - Prefer primitive component props before utilities when a primitive already covers the concern. For example, use DtBox for token-backed container surface, spacing, sizing, positioning, logical insets, and z-index; keep utilities for non-DtBox elements, responsive variants, calc coordinates, resets, arbitrary coordinates, and local escape hatches.
 
@@ -23,8 +23,9 @@ Apply to `packages/dialtone-css/**`, especially `lib/build/less/utilities/**`.
 
 ## Token Usage
 
-- Use `var(--dt-*)` custom properties for any value a design token covers: color, spacing, size, radius, shadow, z-index and type. Do not hardcode raw values. CSS keywords such as `flex` or `none` stay as they are.
+- Use `var(--dt-*)` custom properties for any value a design token covers: color, spacing, size, radius, shadow and type. For z-index, use the `--zi-*` variables (`var(--zi-base)`) or the `d-zi-*` utilities. Do not hardcode raw values. CSS keywords such as `flex` or `none` stay as they are.
 - Prefer semantic tokens where they exist.
+- Use token-stop class names such as `d-p-100` and `d-h-25`. Pixel-suffixed names such as `d-p8` and `d-h16` are deprecated, and the ESLint rule `deprecated-pixel-utility-classes` flags them.
 
 ```less
 // CORRECT

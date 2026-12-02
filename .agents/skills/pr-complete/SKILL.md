@@ -7,7 +7,7 @@ description: The Dialtone repo's workflow for closing out a merged pull request 
 
 ## Goal
 
-Verify merge state, return safely to `staging`, preserve user work, and handle `NO-JIRA` closeout without Jira mutation.
+Verify merge state, return safely to the PR's base branch (`staging`, or `next` for breaking-change work), preserve user work, and handle `NO-JIRA` closeout without Jira mutation.
 
 ## Trigger
 
@@ -29,7 +29,7 @@ Verify merge state, return safely to `staging`, preserve user work, and handle `
 - Do not proceed with branch hygiene if the worktree is dirty.
 - For `NO-JIRA`, skip Jira entirely.
 - For ticketed work, Jira transition is a separate explicit action unless the user requested it.
-- Switch to `staging` and fast-forward pull only after merge is verified.
+- Switch to the base branch and fast-forward pull only after merge is verified.
 - Ask before deleting the local branch.
 
 ## Workflow
@@ -38,15 +38,15 @@ Verify merge state, return safely to `staging`, preserve user work, and handle `
 2. Verify PR is merged.
 3. Confirm worktree cleanliness.
 4. Record ticket mode and skipped actions.
-5. If the PR description carries a `BREAKING CHANGE:` footer to paste into the squash, run `git fetch origin staging` and then `git log -1 --format=%B <squash sha>`, and tell the user before the next release run if the footer is missing (`.agents/skills/migration-work/SKILL.md`, Constraints 3).
-6. Switch to `staging`.
-7. Pull `origin/staging` with fast-forward only.
+5. If the PR description carries a `BREAKING CHANGE:` footer to paste into the squash, run `git fetch origin <base>` and then `git log -1 --format=%B <squash sha>`, and tell the user before the next release run if the footer is missing (`.agents/skills/migration-work/SKILL.md`, Constraints 3).
+6. Switch to the base branch.
+7. Pull `origin/<base>` with fast-forward only.
 8. Offer local branch deletion as optional cleanup.
 
 ## Done When
 
 - Merge state is verified.
-- Local repo is on updated `staging`.
+- Local repo is on the updated base branch.
 - Jira handling is explicit and skipped for `NO-JIRA`.
 - Local branch cleanup is completed or left for user decision.
 

@@ -68,7 +68,7 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
    | Documentation           | Prefer `next`'s fenced `vue demo` blocks over `staging`'s `<code-example>` tags or `<code-well-header>` plus `<code-example-tabs>` patterns. Use `<!-- @code -->` only when the code tab must differ from the demo, and expand `v-for` loops into static markup unless they cannot be expanded. Follow `.agents/resources/rules/documentation-writing.md` for the directives. |
    | CSS                     | Prefer `next`'s logical properties (`max-inline-size` over `max-width`). Combine additive styles from both sides.                                                                                                                                                                                                                                                             |
 
-   Stage the resolved files. Verify `git diff --name-only --diff-filter=U` is empty and no conflict markers remain (`git diff --cached --name-only | xargs grep -l '<<<<<<<'` finds nothing).
+   Stage the resolved files. Verify `git diff --name-only --diff-filter=U` is empty and no conflict markers remain (`git diff --cached | grep -E '^[+](<<<<<<<|>>>>>>>)( |$)'` finds nothing).
 
 6. While the repository is still in the merge state, preview and apply the color-stop migration:
 
@@ -89,7 +89,7 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
 
    If generation fails, stop. Do not continue to review or commit with stale or partial thumbnail output.
 
-9. Present a conflict-resolution summary with one line per originally conflicted file saying what was chosen or combined and why, then show the staged diff for those files (`xargs git diff --cached -- < /tmp/dialtone-merge-next-conflicts.txt`) and the thumbnail generation result and artifact count. Wait for user confirmation before committing. Do not continue until approval is explicit.
+9. Present a conflict-resolution summary with one line per originally conflicted file saying what was chosen or combined and why, then show the staged diff for those files (`xargs -r git diff --cached -- < /tmp/dialtone-merge-next-conflicts.txt`) and the thumbnail generation result and artifact count. Wait for user confirmation before committing. Do not continue until approval is explicit.
 10. Create the default merge commit. Pre-commit hooks run here; the forced thumbnail pass already ran against the final staged state, so thumbnail generation should be a cache hit.
 
     ```bash

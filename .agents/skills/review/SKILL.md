@@ -50,7 +50,7 @@ Find bugs, regressions, missing tests, public-repo risks, or workflow risks with
 
    If the lookup failed (for example `gh` is signed out), stop and ask the user for the base instead of guessing: a branch for `next` reviewed against `staging` misses changes. Name the base you used in the report.
 
-3. Load the general rules, then the `rule-map.md` rows that match the changed paths. With a focus area, load the general rules plus the rows for that area.
+3. Load the general rules, then the `rule-map.md` rows that match the changed paths. With a focus area, load the general rules plus that area's files: `accessibility` loads `.agents/skills/pr-prep/references/specialists/keyboard-aria.md`; `css` loads `.agents/resources/rules/css-utilities.md` and `.agents/skills/pr-prep/references/specialists/css.md`. For any other area, use the rule-map rows for the changed paths and name the files you loaded in the report.
 4. Review each changed file with full context and diff context. When a focus area was given, report only findings in that area.
 5. Report findings first, grouped by file and ordered by severity within a file. Give each its area tag (for example `[Reuse]`, `[Vue]`, `[CSS]`), the path, the line when possible, and the rule it breaks.
 6. List the files with no findings. If there are no findings, say "No issues found" and name the scope you checked: the focus area, or the Dialtone review rules for all changed files.

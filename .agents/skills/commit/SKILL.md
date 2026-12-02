@@ -45,6 +45,7 @@ Stage only intended files and create a Dialtone-convention commit without Jira s
    | Component or CSS source, new behavior                               | `feat`                                        |
    | The same files, correcting existing behavior                        | `fix`                                         |
    | Tests only                                                          | `test`                                        |
+   | Agent guidance: `.agents/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`    | `chore`                                       |
    | Markdown, `packages/dialtone-docs/`, `apps/dialtone-documentation/` | `docs`                                        |
    | Build and package configuration                                     | `build`                                       |
    | `.github/workflows/` and other CI configuration                     | `ci`                                          |

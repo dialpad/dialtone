@@ -20,15 +20,14 @@ Fetch real review comments, make a grounded fix plan, implement narrowly, valida
 ## Required Context
 
 - PR number or current branch PR.
-- GitHub inline review comments, preferably via `gh api --paginate repos/dialpad/dialtone/pulls/<PR>/comments` when comment IDs matter; without `--paginate` only the first page (30) comes back.
+- GitHub feedback from all three surfaces, each with `--paginate` (without it only the first 30 come back): inline comments and their IDs from `gh api --paginate repos/dialpad/dialtone/pulls/<PR>/comments`, review bodies from `gh api --paginate repos/dialpad/dialtone/pulls/<PR>/reviews`, and the conversation from `gh api --paginate repos/dialpad/dialtone/issues/<PR>/comments`.
 - Target files and diffs.
 - `.agents/resources/rule-map.md`
 - Relevant validation from `.agents/resources/validation.md`
 
 ## Constraints
 
-- Fetch actual inline comments and IDs before planning.
-- Do not rely on summary comments when inline comments are available.
+- Fetch actual inline comments and IDs, review bodies and conversation comments before planning.
 - Plan before edits unless the user already approved a concrete plan.
 - Keep fixes narrowly scoped to reviewer feedback.
 - Do not post public replies until fixes are committed/pushed or the user explicitly asks for reply-only handling.
@@ -37,7 +36,7 @@ Fetch real review comments, make a grounded fix plan, implement narrowly, valida
 ## Workflow
 
 1. Identify PR from input or current branch.
-2. Fetch inline comments and group actionable top-level comments by file and line.
+2. Fetch all three surfaces. Group actionable top-level inline comments by file and line, and list actionable items from review bodies (such as CodeRabbit's outside-diff findings) and the conversation separately.
 3. Classify each item as code fix, test fix, clarification, duplicate, or needs user decision.
 4. Present a plan with comment IDs, paths, proposed actions, and validation.
 5. Read target files before editing.

@@ -4,7 +4,7 @@ Repository sidecar for the dialpad plugin's `pr-comments`. The Dialtone workflow
 
 ## Repository
 
-The repository is `dialpad/dialtone` on `github.com`. Inline comments and their IDs come from `gh api --paginate repos/dialpad/dialtone/pulls/<PR>/comments` (without `--paginate` only the first 30 come back); do not rely on summary comments when inline ones exist. `address-review` is the older name for this workflow.
+The repository is `dialpad/dialtone` on `github.com`. Read all three feedback surfaces the shared skill lists (inline comments, review bodies and the conversation), each with `gh api --paginate`; without it only the first 30 come back. `address-review` is the older name for this workflow.
 
 ## Fixes
 
