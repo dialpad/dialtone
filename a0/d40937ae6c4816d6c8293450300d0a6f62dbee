@@ -1,0 +1,43 @@
+packages/dialtone-tokens/tokens/theme/mobile-tmo/dark.json
+  s_6adbd9b5376a9a::t_2fb291be729d97 1,42-206
+  s_6adbd9b5376a9a::t_5a090e32467ee1 2-41
+packages/dialtone-tokens/build-sd-transforms.js
+  s_6adbd9b5376a9a::t_5990926118020e 12
+  s_6adbd9b5376a9a::t_33a7d45a9ce927 288
+  s_6adbd9b5376a9a::t_fe0ef236d07d99 286,291-293
+  s_6adbd9b5376a9a::t_d9b2849a105a54 289
+  s_6adbd9b5376a9a::t_4910e0ad4adf77 71
+  s_6adbd9b5376a9a::t_3cf233870de39a 287
+  s_6adbd9b5376a9a::t_edf21a3a4d7fdc 290
+packages/dialtone-tokens/tokens/$themes.json
+  s_6adbd9b5376a9a::t_b13a8cc1d12a62 3926,3928-3974
+  s_6adbd9b5376a9a::t_ad352d62af25c7 3927
+packages/dialtone-tokens/build.gradle
+  s_6adbd9b5376a9a::t_0bfc950c67c444 26-27
+packages/dialtone-tokens/tokens/theme/mobile-tmo/default.json
+  s_6adbd9b5376a9a::t_2fb291be729d97 1,33-205
+  s_6adbd9b5376a9a::t_19c11d8b27e83c 2-32
+packages/dialtone-tokens/build-sd-transforms-layered.js
+  s_6adbd9b5376a9a::t_d61ca9879fb385 261
+  s_6adbd9b5376a9a::t_1ed478d1b19ed7 15
+packages/dialtone-tokens/mobile-theme-utils.js
+  s_6adbd9b5376a9a::t_5d79d8e2d9a1da 1-33
+packages/dialtone-tokens/tests/theme-source-integrity.test.js
+  s_6adbd9b5376a9a::t_d8b4ec52e33af5 14-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0d40937ae6c4816d6c8293450300d0a6f62dbee",
+  "prompts": {},
+  "sessions": {
+    "s_6adbd9b5376a9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eca72224-a03c-427c-95d8-48a1c00756e1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "John Parker <john.parker@dialpad.com>"
+    }
+  }
+}
