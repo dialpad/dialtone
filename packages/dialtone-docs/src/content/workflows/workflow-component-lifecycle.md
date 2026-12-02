@@ -31,7 +31,7 @@ The docs build checks component page frontmatter (`apps/dialtone-documentation/s
 - a `status` outside the five values above (on any page);
 - a component page `description` longer than 90 characters. `apps/dialtone-documentation/.github/CONTRIBUTING.md` (Component page descriptions) says how to write one.
 
-On pull requests, a component page added by the PR must start at `new` or `beta`. Start at `new`; use `beta` only on purpose, since it keeps the component out of lookup and examples. The component owner moves a page off `beta` in the PR that declares the API stable.
+On pull requests, a component page added by the PR must start at `new` or `beta`. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip this new-page check. Start at `new`; use `beta` only on purpose, since it keeps the component out of lookup and examples. The component owner moves a page off `beta` in the PR that declares the API stable.
 
 ## Where Status Is Set
 
@@ -93,7 +93,7 @@ There is no formally documented promotion ceremony, but the implicit workflow is
 1. Component is scaffolded with the Yeoman generator (`pnpm exec yo dialtone`)
 2. Initial Vue implementation and Storybook story added
 3. CSS classes added to `dialtone-css`
-4. Frontmatter updated: `status: new` (or `beta` on purpose), `storybook:` URL added. The new-page check fails a first page that starts at any other status
+4. Frontmatter updated: `status: new` (or `beta` on purpose), `storybook:` URL added. Outside branch-sync PRs, the new-page check fails a first page that starts at any other status
 5. PR merged to `staging`
 
 **Beta → Ready**
