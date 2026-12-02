@@ -31,6 +31,7 @@ const LAYOUT_MAP = {
   525: '20px',  // 20px
   550: '24px',  // 24px
   // Exact scale matches
+  0: '0',       // 0px
   500: '25',    // 16px
   600: '50',    // 32px
   650: '75',    // 48px
@@ -73,7 +74,7 @@ const BEYOND_LAYOUT_SCALE = {
 
 // Valid stops for semantic border and radius tokens
 const BORDER_STOPS = new Set([0, 50, 100, 150, 200, 300, 400]);
-const RADIUS_STOPS = new Set([0, 100, 200, 300, 350, 400, 450, 500, 600]);
+const RADIUS_STOPS = new Set([0, 100, 200, 300, 350, 400, 450, 500, 550, 600]);
 
 // ── Token rewrites per route ───────────────────────────────────────────────
 // Each takes the whole token, its stop and its '-negative' suffix ('' if none),

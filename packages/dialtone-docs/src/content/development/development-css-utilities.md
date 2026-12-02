@@ -15,7 +15,7 @@ keywords:
     breakpoints,
   ]
 ai_summary: How CSS utility classes are structured and added in dialtone-css — static LESS files, PostCSS generators, naming conventions, and Gulp build.
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 related_packages: [dialtone-css, dialtone-tokens, postcss-responsive-variations]
 ---
 
@@ -28,6 +28,8 @@ Prefer component primitives before adding or recommending utility classes when a
 ## Migration Guidance
 
 The unchanged preferred migration-helper configs supply generated search metadata and lint recommendations. `node scripts/generate-migration-guidance.mjs` extracts their flat literal maps into `packages/dialtone-css/postcss/migration-guidance.json` and the standalone lint projections; `--check` verifies all outputs agree with those sources. Do not edit the generated maps. The bounded extractor rejects unsupported syntax, so a future source-map shape change requires a deliberate extractor update.
+
+The same command writes each deprecated size, space and success token's deprecation record into the token source (`packages/dialtone-tokens/tokens/**`): its `$deprecated` text and `$extensions.dt.deprecation`, with one replacement per usage context. `--check` covers these records too. Do not edit them by hand; change the helper config or the token and rerun the generator.
 
 Legacy Dialtone 9 names and Dialtone 10 conventions use different stops. For spacing properties, the legacy `--dt-space-400` resolves to `0.8rem` with the token build's 10px base and maps to `--dt-spacing-100` (`8px`); the negative pair preserves `-8px`. Verify the installed target supports each replacement. Standalone package major versions do not identify the umbrella migration version.
 
