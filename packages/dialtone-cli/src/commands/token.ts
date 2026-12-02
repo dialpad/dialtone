@@ -1,5 +1,5 @@
 import { defineCommand } from 'citty';
-import { searchTokens } from '@dialpad/dialtone-query-core';
+import { formatTokenDeprecation, searchTokens } from '@dialpad/dialtone-query-core';
 import type { TokensData, SearchResult } from '@dialpad/dialtone-query-core';
 import { getContext } from '../context.js';
 import { formatTokenOutput, type Format } from '../formatters.js';
@@ -30,9 +30,15 @@ export const tokenCommand = defineCommand({
       process.exit(1);
     }
 
+    // stderr in every format, so JSON and name-list stdout stay parseable.
     if (results[0].metadata?.deprecated) {
       const metadata = results[0].metadata;
-      console.error(`Note: ${results[0].name} is deprecated. ${metadata.reason || ''}${metadata.alternatives?.length ? ` Alternatives: ${metadata.alternatives.join(', ')}` : ''}`);
+      const advice = formatTokenDeprecation(metadata);
+      console.error([
+        `Note: ${results[0].name} is deprecated. ${metadata.reason || ''}`.trimEnd(),
+        ...advice,
+        ...(metadata.docs ? [`Guide: ${metadata.docs}`] : []),
+      ].join('\n'));
     }
 
     // --values: show full detail for the first match

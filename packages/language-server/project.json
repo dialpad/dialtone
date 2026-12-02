@@ -9,12 +9,23 @@
         "dialtone-css:build"
       ],
       "inputs": [
-        "{projectRoot}/**/*"
+        "{projectRoot}/**/*",
+        { "dependentTasksOutputFiles": "**/doc.json", "transitive": true }
       ],
       "outputs": [ "{projectRoot}/vscode/dist" ],
       "options": {
         "cwd": "{projectRoot}/vscode",
         "command": "pnpm run build"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "dialtone-tokens:build"
+      ],
+      "options": {
+        "cwd": "{projectRoot}/server",
+        "command": "node --import tsx --test tests/*.test.ts"
       }
     },
     "pack": {

@@ -1,0 +1,9 @@
+{
+  "_generated": "node scripts/generate-migration-guidance.mjs; do not edit.",
+  "helperVersion": null,
+  "commands": {
+    "space-to-spacing": null,
+    "size-to-layout": null,
+    "success-to-positive": null
+  }
+}

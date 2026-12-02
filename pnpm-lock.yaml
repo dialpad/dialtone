@@ -400,6 +400,9 @@ importers:
       '@dialpad/dialtone-vue':
         specifier: workspace:vue3-next
         version: link:../../packages/dialtone-vue
+      '@dialpad/eslint-plugin-dialtone':
+        specifier: workspace:*
+        version: link:../../packages/eslint-plugin-dialtone
       '@dialpad/i18n':
         specifier: 1.25.3
         version: 1.25.3(vue@3.5.32(typescript@5.9.3))
@@ -515,6 +518,9 @@ importers:
         specifier: '>=3.2'
         version: 3.5.32(typescript@5.9.3)
     devDependencies:
+      '@dialpad/eslint-plugin-dialtone':
+        specifier: workspace:*
+        version: link:../eslint-plugin-dialtone
       '@dialpad/postcss-responsive-variations':
         specifier: workspace:*
         version: link:../postcss-responsive-variations
@@ -1065,6 +1071,9 @@ importers:
       '@dialpad/dialtone-vue':
         specifier: workspace:vue3-next
         version: link:../../dialtone-vue
+      tsx:
+        specifier: ^4.0.0
+        version: 4.21.0
 
   packages/language-server/vscode:
     devDependencies:

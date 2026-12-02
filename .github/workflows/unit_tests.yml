@@ -7,6 +7,8 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+      - '.github/actions/setup-environment/**'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -18,6 +20,7 @@ on:
       - 'packages/dialtone-icons/**'
       - 'packages/dialtone-docs/**'
       - 'packages/eslint-plugin-dialtone/**'
+      - 'packages/language-server/**'
       - 'apps/dialtone-documentation/docs/**/*.md'
       - 'apps/dialtone-documentation/package.json'
       - 'scripts/retrieval/**'
@@ -56,6 +59,8 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+      - '.github/actions/setup-environment/**'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -67,6 +72,7 @@ on:
       - 'packages/dialtone-icons/**'
       - 'packages/dialtone-docs/**'
       - 'packages/eslint-plugin-dialtone/**'
+      - 'packages/language-server/**'
       - 'apps/dialtone-documentation/docs/**/*.md'
       - 'apps/dialtone-documentation/package.json'
       - 'scripts/retrieval/**'
@@ -116,9 +122,11 @@ jobs:
       tokens: ${{ steps.filter.outputs.tokens }}
       figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
       combinator: ${{ steps.filter.outputs.combinator }}
+      icons: ${{ steps.filter.outputs.icons }}
       cli: ${{ steps.filter.outputs.cli }}
       lookup_release: ${{ steps.filter.outputs.lookup_release }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
+      language_server: ${{ steps.filter.outputs.language_server }}
       agent_guidance: ${{ steps.filter.outputs.agent_guidance }}
     steps:
       - uses: actions/checkout@v4
@@ -138,6 +146,16 @@ jobs:
               - 'packages/dialtone-tokens/**'
             combinator:
               - 'packages/combinator/**'
+            # The icon build and its checks, plus the toolchain that runs them.
+            icons:
+              - 'packages/dialtone-icons/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+              - 'nx.json'
+              - '.nvmrc'
+              - '.github/actions/setup-environment/**'
+              - '.github/workflows/unit_tests.yml'
             # Lookup adapters, their source datasets/generators, and the shared retrieval fixtures.
             cli:
               - 'packages/combinator/**'
@@ -214,11 +232,21 @@ jobs:
               - 'packages/dialtone-css/lib/build/js/dialtone_migrate_text_variant/**'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
+              - 'packages/dialtone-query-core/src/migration-commands.json'
               - 'packages/dialtone-tokens/tokens/**'
               - 'scripts/generate-migration-guidance.mjs'
               - 'scripts/lib/migration-guidance.mjs'
+              - 'scripts/lib/token-occurrences.cjs'
+              - 'packages/language-server/server/src/generated/**'
               - 'scripts/tests/token-deprecations.test.mjs'
               - 'scripts/tests/migration-guidance.test.mjs'
+              - 'scripts/tests/token-occurrences.test.mjs'
+              - '.github/workflows/unit_tests.yml'
+            # The server reads token data from dialtone-tokens' doc.json (its sources and build).
+            language_server:
+              - 'packages/language-server/**'
+              - 'packages/dialtone-tokens/**'
+              - 'pnpm-lock.yaml'
               - '.github/workflows/unit_tests.yml'
             # Agent skills, rules and review config the contract eval reads, and the eval's own imports.
             agent_guidance:
@@ -305,6 +333,28 @@ jobs:
 
       - name: Run dialtone-combinator tests
         run: pnpm nx run dialtone-combinator:test
+
+  test-icons:
+    needs: changes
+    if: needs.changes.outputs.icons == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Test icon checks
+        run: pnpm nx run dialtone-icons:test
+
+      # Runs gulp directly: no Nx cache replay, and no Nx line prefix in front of the ::error annotations.
+      - name: Build icons and run icon checks
+        run: pnpm --dir packages/dialtone-icons exec gulp
 
   test-cli:
     needs: changes
@@ -428,7 +478,7 @@ jobs:
         run: node scripts/generate-migration-guidance.mjs --check
 
       - name: Test token deprecation records
-        run: node --test scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs
+        run: node --test scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs scripts/tests/token-occurrences.test.mjs
 
       # hsl-to-oklch.test.mjs in the same folder is a Vitest file, so it is not listed.
       - name: Test migration helpers
@@ -445,6 +495,24 @@ jobs:
 
       - name: Test Dialtone Stylelint rules
         run: pnpm --dir packages/stylelint-plugin-dialtone test
+
+  test-language-server:
+    needs: changes
+    if: needs.changes.outputs.language_server == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Run language server tests
+        run: pnpm nx run dialtone-language-server:test
 
   test-agent-guidance:
     needs: changes

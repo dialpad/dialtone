@@ -132,7 +132,7 @@ reviews:
           postcss-responsive-variations; dialtone-css does not configure them.
           Breakpoints: sm:480px, md:640px, lg:960px, xl:1264px.
 
-        Follow the conventions in .claude/rules/css-utilities.md.
+        Follow the conventions in .agents/resources/rules/css-utilities.md.
 
     # Design tokens
     - path: 'packages/dialtone-tokens/**'
@@ -157,7 +157,7 @@ reviews:
           folders are brand overrides; flag a missing one only when that brand
           needs a different value.
 
-        Follow the conventions in .claude/rules/design-tokens.md.
+        Follow the conventions in .agents/resources/rules/design-tokens.md.
 
     # Icons
     - path: 'packages/dialtone-icons/**'

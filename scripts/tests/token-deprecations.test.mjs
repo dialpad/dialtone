@@ -344,8 +344,9 @@ describe('migration command gate', () => {
     const outputs = [
       ...Object.keys(INVENTORY).map(set => `packages/dialtone-tokens/tokens/${set}.json`),
       'packages/dialtone-css/postcss/migration-guidance.json',
+      'packages/dialtone-query-core/src/migration-commands.json',
       'packages/eslint-plugin-dialtone/lib/generated/migration-guidance.json',
-      'packages/stylelint-plugin-dialtone/lib/generated/migration-guidance.json',
+      ...['eslint', 'stylelint'].map(lint => `packages/${lint}-plugin-dialtone/lib/generated/deprecated-tokens.json`),
     ];
     assert.deepEqual(outputs.filter(path => /dialtone-migrat|npx /.test(read(path))), []);
   });

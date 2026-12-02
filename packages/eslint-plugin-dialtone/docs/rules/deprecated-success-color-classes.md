@@ -28,11 +28,7 @@ This rule does NOT flag:
 
 ## Auto-fix
 
-This rule is not auto-fixable. Run the migration helper to rewrite occurrences in bulk:
-
-```sh
-npx dialtone-migration-helper --config success-to-positive
-```
+This rule is not auto-fixable. A fixed migration helper is pending. Until it is published, review and replace these tokens manually; see the [success to positive migration guide](https://dialtone.dialpad.com/guides/migration/success-to-positive/).
 
 ## Options
 

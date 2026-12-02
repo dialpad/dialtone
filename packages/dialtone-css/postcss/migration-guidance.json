@@ -120,6 +120,23 @@
     "blr": "bisr",
     "brr": "bier"
   },
+  "SIZE_SPACING_MAP": {
+    "0": "spacing-0",
+    "50": "spacing-1",
+    "100": "spacing-1",
+    "200": "spacing-25",
+    "300": "spacing-50",
+    "350": "spacing-75",
+    "400": "spacing-100",
+    "450": "spacing-150",
+    "500": "spacing-200",
+    "525": "spacing-250",
+    "550": "spacing-300",
+    "600": "spacing-400",
+    "625": "spacing-525",
+    "650": "spacing-600",
+    "700": "spacing-800"
+  },
   "SIZE_LAYOUT_MAP": {
     "0": "0",
     "100": "1px",
@@ -160,6 +177,11 @@
     "1130": "1340px",
     "1150": "1536px",
     "1200": "2048px"
+  },
+  "MIGRATION_GUIDES": {
+    "size-to-layout": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+    "space-to-spacing": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+    "success-to-positive": "https://dialtone.dialpad.com/guides/migration/success-to-positive/"
   },
   "UTILITY_REVIEW_REQUIRED": {
     "d-flg2": "Legacy d-flg2 resolves to 1px; its suffix does not identify its value. Manual layout review required."
