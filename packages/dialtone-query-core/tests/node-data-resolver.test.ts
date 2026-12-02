@@ -223,8 +223,18 @@ test('both readers drop a malformed deprecated-value field or entry and still lo
   }
 });
 
-test('the CLI reader, which skips the validity check, loads props that are not objects and cleans the rest', async () => {
+test('the CLI reader, which skips the validity check, drops records and members it cannot read and keeps the rest', async () => {
   const around = { value: 'around', replacement: 'space-around' };
-  const app = await fixture('dt9-legacy', [{ displayName: 'DtButton', props: {} }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: [null, around] }] }]);
-  expect(resolveData(false, app.dependencyRoot).components[1].props).toEqual([null, { name: 'justify', deprecatedValues: [around] }]);
+  const app = await fixture('dt9-legacy', [null, { displayName: 'DtButton', props: {}, events: [null, { name: 'click' }] }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: [null, around] }] }]);
+  const { components } = resolveData(false, app.dependencyRoot);
+  expect(components.map(({ displayName, props, events }) => ({ displayName, props, events }))).toEqual([
+    { displayName: 'DtButton', props: undefined, events: [{ name: 'click' }] },
+    { displayName: 'DtStack', props: [{ name: 'justify', deprecatedValues: [around] }], events: undefined },
+  ]);
+  expect(searchComponents('justify', components).results.map(result => result.name)).toEqual(['DtStack']);
+});
+
+test('the CLI reader falls back to bundled components when the installed file is not a list', async () => {
+  const app = await fixture('dt9-legacy', {});
+  expect(resolveData(false, app.dependencyRoot).sources.components.kind).toBe('bundled');
 });

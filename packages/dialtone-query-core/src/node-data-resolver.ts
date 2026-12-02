@@ -132,7 +132,7 @@ function tryRead(fromDir: string, specifier: string, domain: Domain, policy?: Re
     if (policy && !authorizedPath(policy.boundary, file)) return fail('outside-lookup-boundary');
     const bytes = readFileSync(file);
     const data = JSON.parse(bytes.toString('utf-8'));
-    if (data === null) return fail('malformed-or-unsupported-dataset');
+    if (data === null || (domain === 'components' && !Array.isArray(data))) return fail('malformed-or-unsupported-dataset');
     const { name, version, exports, module, dependencies } = JSON.parse(readFileSync(manifest, 'utf-8'));
     if (policy && (name !== packageName || typeof version !== 'string' || !version || !validData(domain, data)))
       return fail('malformed-or-unsupported-dataset');
@@ -210,6 +210,26 @@ function installedComponentNames(found: Found, importFrom: string): string[] | n
   }
 }
 
+const MEMBERS = ['props', 'events', 'slots', 'methods', 'expose'] as const;
+const named = (value: unknown) => object(value) && typeof value.name === 'string';
+
+// The CLI reads installed data without validData, so drop what search and the formatters
+// can't read, not the whole set: records without a name, member lists that aren't
+// arrays, and members without a name.
+function readableComponents(records: unknown[]): Component[] {
+  const readable = (record: unknown): record is Record<string, unknown> =>
+    object(record) && typeof record.displayName === 'string' && record.displayName !== '';
+  return records.filter(readable).map(record => {
+    const unreadable = MEMBERS.filter(key => key in record && !(Array.isArray(record[key]) && record[key].every(named)));
+    if (!unreadable.length) return record as unknown as Component;
+    const members = unreadable.map(key => {
+      const list = record[key];
+      return [key, Array.isArray(list) ? list.filter(named) : undefined];
+    });
+    return { ...record, ...Object.fromEntries(members) } as unknown as Component;
+  });
+}
+
 // Each domain comes from the first candidate that found it, else from bundled data.
 function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedData {
   const pick = (domain: keyof Parts) => candidates.map(c => c[domain]).find(Boolean);
@@ -217,7 +237,7 @@ function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedDa
   const importFrom = componentImportPath(components);
   return {
     // Its own step, after the identity-only one; validData never reads the field.
-    components: normalizeDeprecatedValues(components ? normalizeComponents(components.data as Component[], {
+    components: normalizeDeprecatedValues(components ? normalizeComponents(readableComponents(components.data as unknown[]), {
       package: components.source.package,
       version: components.source.version ?? 'unknown',
       from: importFrom,
