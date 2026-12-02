@@ -2,7 +2,7 @@
 // TYPE DEFINITIONS
 // ============================================================================
 
-import type { DeprecationEntry } from './deprecation-entry.js';
+import type { DeprecatedValueEntry, DeprecationEntry } from './deprecation-entry.js';
 
 export interface ValueObject {
   prop?: string;
@@ -54,6 +54,8 @@ export interface ComponentProp {
   required?: boolean;
   defaultValue?: { value?: unknown; [key: string]: unknown };
   tags?: Record<string, unknown>;
+  /** Values of this prop that are deprecated, each with its replacement or a noted gap. */
+  deprecatedValues?: DeprecatedValueEntry[];
   [key: string]: unknown;
 }
 

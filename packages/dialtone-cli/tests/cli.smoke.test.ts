@@ -91,6 +91,17 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(JSON.parse(r.stdout).identity.imports[0]).toMatchObject({ verification: 'installed-export', version: '4.0.2' });
   });
 
+  test('every command still runs on installed component data with unreadable parts', () => {
+    const cwd = appWithDialtoneVue();
+    const data = join(cwd, 'node_modules/@dialpad/dialtone-vue/dist/component-documentation.json');
+    for (const content of [[null, { displayName: 'DtButton', props: [null, { name: 'kind' }], events: {} }], {}]) {
+      write(data, content);
+      for (const args of [['component', 'DtButton', '--prop', 'kind'], ['search', 'button'], ['prompt', 'DtButton'], ['token', '--name=--dt-spacing-100']]) {
+        expect(run(args, { cwd, bundled: false }).status, `${JSON.stringify(content)} ${args.join(' ')}`).toBe(0);
+      }
+    }
+  });
+
   test('prompt JSON withholds imports when the installed export entry cannot be verified', () => {
     const r = run(['prompt', 'DtButton', '--format', 'json'], { cwd: appWithDialtoneVue(false), bundled: false });
     expect(r.status).toBe(0);

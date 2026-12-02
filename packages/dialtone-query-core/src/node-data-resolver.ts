@@ -31,10 +31,11 @@ import {
 } from './data.js';
 import { bundledProvenance } from './data.js';
 import { normalizeComponents } from './component-identity.js';
+import { COMPONENT_SECTIONS } from './component-detail.js';
 import type { BundledProvenance, DomainStamp } from './retrieval.js';
 import type { UtilityClassesData, TokensData, Component, IconsData, DocumentationRecord } from './types.js';
 import { parseComponentExports } from './component-exports.js';
-import { normalizeTokens, object } from './deprecation-entry.js';
+import { normalizeDeprecatedValues, normalizeTokens, object } from './deprecation-entry.js';
 
 export const DOMAINS = ['components', 'utilities', 'tokens', 'icons', 'docs'] as const;
 export type Domain = typeof DOMAINS[number];
@@ -132,11 +133,13 @@ function tryRead(fromDir: string, specifier: string, domain: Domain, policy?: Re
     if (policy && !authorizedPath(policy.boundary, file)) return fail('outside-lookup-boundary');
     const bytes = readFileSync(file);
     const data = JSON.parse(bytes.toString('utf-8'));
-    if (data === null) return fail('malformed-or-unsupported-dataset');
+    if (data === null || (domain === 'components' && !Array.isArray(data))) return fail('malformed-or-unsupported-dataset');
     const { name, version, exports, module, dependencies } = JSON.parse(readFileSync(manifest, 'utf-8'));
     if (policy && (name !== packageName || typeof version !== 'string' || !version || !validData(domain, data)))
       return fail('malformed-or-unsupported-dataset');
-    return { data, file, source: { kind: 'local', package: packageName, version }, exports: exports ?? {}, module: exports ? undefined : module, dependencies: dependencies ?? {}, hash: policy ? createHash('sha256').update(bytes).digest('hex') : '', root };
+    // Only the CLI reads without validData, so only its records need unreadable parts dropped.
+    const usable = domain === 'components' && !policy ? readableComponents(data) : data;
+    return { data: usable, file, source: { kind: 'local', package: packageName, version }, exports: exports ?? {}, module: exports ? undefined : module, dependencies: dependencies ?? {}, hash: policy ? createHash('sha256').update(bytes).digest('hex') : '', root };
   } catch (error) {
     return fail(error instanceof SyntaxError ? 'malformed-or-unsupported-dataset' : 'missing-or-unreadable-dataset');
   }
@@ -210,18 +213,45 @@ function installedComponentNames(found: Found, importFrom: string): string[] | n
   }
 }
 
+const named = (value: unknown) => object(value) && typeof value.name === 'string';
+const validIdentity = (identity: unknown) => object(identity) &&
+  typeof identity.canonicalName === 'string' &&
+  ['public', 'internal', 'unknown'].includes(identity.kind as string) &&
+  Array.isArray(identity.aliases) && identity.aliases.every(alias => typeof alias === 'string') &&
+  Array.isArray(identity.imports) && identity.imports.every(object);
+const readable = (record: unknown): record is Record<string, unknown> =>
+  object(record) && typeof record.displayName === 'string' && record.displayName !== '';
+
+// Drops what search and the formatters can't read, not the whole set: records without a
+// name, member lists that aren't arrays, members without a name, and an identity that
+// validData would reject (the record then reads as having no recorded identity).
+function readableComponents(records: unknown[]): Component[] {
+  return records.filter(readable).map(record => {
+    const unreadable = COMPONENT_SECTIONS.filter(key => key in record && !(Array.isArray(record[key]) && record[key].every(named)));
+    const badIdentity = record.identity !== undefined && !validIdentity(record.identity);
+    if (!unreadable.length && !badIdentity) return record as unknown as Component;
+    const members = unreadable.map(key => {
+      const list = record[key];
+      return [key, Array.isArray(list) ? list.filter(named) : undefined];
+    });
+    return { ...record, ...Object.fromEntries(members), ...(badIdentity && { identity: undefined }) } as unknown as Component;
+  });
+}
+
 // Each domain comes from the first candidate that found it, else from bundled data.
 function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedData {
   const pick = (domain: keyof Parts) => candidates.map(c => c[domain]).find(Boolean);
   const [components, utilities, tokens, icons] = [pick('components'), pick('utilities'), pick('tokens'), pick('icons')];
   const importFrom = componentImportPath(components);
   return {
-    components: components ? normalizeComponents(components.data as Component[], {
+    // Deprecated values get their own pass after identity. validData never checks them,
+    // so one bad entry can't reject an installed set.
+    components: normalizeDeprecatedValues(components ? normalizeComponents(components.data as Component[], {
       package: components.source.package,
       version: components.source.version ?? 'unknown',
       from: importFrom,
       names: names === undefined ? installedComponentNames(components, importFrom) : names,
-    }) : bundledComponents,
+    }) : bundledComponents),
     utilityClasses: (utilities?.data as UtilityClassesData) ?? bundledUtilityClasses,
     // Both readers come through here, so CLI and MCP drop the same malformed fields.
     tokens: normalizeTokens((tokens?.data as TokensData) ?? bundledTokens),
@@ -332,11 +362,7 @@ function validData(domain: Domain, data: unknown): boolean {
       record[key] === undefined || (Array.isArray(record[key]) && record[key].every(item => object(item) && typeof item.name === 'string' && optionalText(item.description)))) &&
     (record.props === undefined || (record.props as Record<string, unknown>[]).every(prop =>
       prop.values === undefined || (Array.isArray(prop.values) && prop.values.every(value => typeof value === 'string')))) &&
-    (record.identity === undefined || (object(record.identity) &&
-      typeof record.identity.canonicalName === 'string' &&
-      ['public', 'internal', 'unknown'].includes(record.identity.kind as string) &&
-      Array.isArray(record.identity.aliases) && record.identity.aliases.every(alias => typeof alias === 'string') &&
-      Array.isArray(record.identity.imports) && record.identity.imports.every(object))));
+    (record.identity === undefined || validIdentity(record.identity)));
   if (!object(data)) return false;
   if (domain === 'utilities') return Object.values(data).every(record => object(record) &&
     validMetadata(record.metadata) &&

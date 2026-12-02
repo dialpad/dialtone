@@ -3,7 +3,7 @@
 // ============================================================================
 
 import Table from 'cli-table3';
-import { componentImportStatement, componentImportNote, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
+import { componentImportStatement, componentImportNote, formatDeprecatedValue, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
 import type {
   SearchResult,
   ComponentProp,
@@ -47,11 +47,16 @@ export function propDeprecation(prop: ComponentProp): string {
   return description ? `Deprecated: ${description}` : 'Deprecated';
 }
 
+/** One line per deprecated value of the prop, for every prop renderer. */
+export function propValueNotices(prop: ComponentProp): string[] {
+  return (prop.deprecatedValues ?? []).map(entry => `${prop.name}: deprecated value ${formatDeprecatedValue(entry)}`);
+}
+
 export function propsTable(props: ComponentProp[], describe = false): string {
   if (!props.length) return 'No props.';
   const notices = props.flatMap(prop => {
     const notice = propDeprecation(prop);
-    return notice ? [`${prop.name}: ${notice}`] : [];
+    return [...(notice ? [`${prop.name}: ${notice}`] : []), ...propValueNotices(prop)];
   });
   const suffix = notices.length ? `\n\n${notices.join('\n')}` : '';
 
@@ -179,6 +184,8 @@ function markdownPropsTable(props: ComponentProp[]): string {
     const values = (p.values || []).join(', ').replace(/\|/g, '\\|');
     lines.push(`| ${p.name} | ${type} | ${desc} | ${values} |`);
   });
+  const notices = props.flatMap(propValueNotices).map(notice => `- ${notice}`);
+  if (notices.length) lines.push('', ...notices);
   return lines.join('\n');
 }
 
