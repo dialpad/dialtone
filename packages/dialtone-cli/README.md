@@ -40,6 +40,8 @@ dialtone component button --slots              # slots only
 dialtone component button --examples           # usage example
 ```
 
+The full view, `--props` and `--prop` print one line for each deprecated prop value, with its replacement or `no replacement value (gap)` and a note, for example `justify: deprecated value around → space-around`. JSON output carries them in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, and nothing prints for it.
+
 ### `dialtone docs [query]`
 
 Search bundled reference documentation, including directive imports, registration and behavior.
