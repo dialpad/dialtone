@@ -211,11 +211,14 @@ jobs:
               - 'packages/stylelint-plugin-dialtone/**'
               - 'packages/dialtone-css/lib/build/js/dialtone_migration_helper/**'
               - 'packages/dialtone-css/lib/build/js/dialtone_migrate/**'
+              - 'packages/dialtone-css/lib/build/js/dialtone_migrate_text_variant/**'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
+              - 'packages/dialtone-css/postcss/migration-guidance.json'
               - 'packages/dialtone-tokens/tokens/**'
               - 'scripts/generate-migration-guidance.mjs'
               - 'scripts/lib/migration-guidance.mjs'
               - 'scripts/tests/token-deprecations.test.mjs'
+              - 'scripts/tests/migration-guidance.test.mjs'
               - '.github/workflows/unit_tests.yml'
             # Agent skills, rules and review config the contract eval reads, and the eval's own imports.
             agent_guidance:
@@ -413,13 +416,14 @@ jobs:
       - name: Check generated migration guidance
         run: node scripts/generate-migration-guidance.mjs --check
 
+      # The test timeout fails a migration config that never settles instead of hanging the job.
       - name: Test token deprecation records
-        run: node --test scripts/tests/token-deprecations.test.mjs
+        run: node --test --test-timeout=60000 scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs
 
       # hsl-to-oklch.test.mjs in the same folder is a Vitest file, so it is not listed.
       - name: Test migration helpers
         run: >-
-          node --test
+          node --test --test-timeout=60000
           packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/base-to-semantic.test.mjs
           packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/color-stops.test.mjs
           packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
