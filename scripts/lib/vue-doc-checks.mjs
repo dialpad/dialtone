@@ -33,6 +33,8 @@ export const KNOWN_TAGS = new Set([
   'event', 'fires', 'displayName', 'expose', 'exposes', 'public', 'private',
   // Used in the repo's JSDoc outside the docs data.
   'required', 'listens',
+  // A deprecated prop value (vue-deprecated-values.mjs).
+  'deprecatedValue',
   // Standard JSDoc/TSDoc block tags.
   'since', 'version', 'author', 'internal', 'todo', 'remarks', 'link', 'template',
   'override', 'readonly',
@@ -46,6 +48,7 @@ const MEANINGFUL_TAGS = [
 
 const HYPHENATED_TAG = /^@[A-Za-z]\w*-[\w-]*/;
 const SLOT_HYPHENATED_TAG = /@slot\s+(@[A-Za-z]\w*-[\w-]*)/;
+const SLOT_DEPRECATED_VALUE = /@slot\s+@deprecatedValue\b/;
 const COMMENT_BLOCKS = /\/\*\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g;
 const COMMENT_LINE_PREFIX = /^\s*(?:\/\*\*|<!--)?\s*\*?\s*/;
 
@@ -76,22 +79,27 @@ function lineAt (source, index) {
 }
 
 /**
- * Check 1a: a hyphenated tag at the start of a comment line, or right after `@slot`
- * in an HTML comment. vue-docgen-api reads only the part before the hyphen.
+ * Source checks over comment blocks:
+ * - 1a: a hyphenated tag at the start of a comment line, or right after `@slot` in an
+ *   HTML comment. vue-docgen-api reads only the part before the hyphen.
+ * - 1d: `@deprecatedValue` in a slot comment, which leaves no tag to check. It works on props only.
  *
  * @param {string} source - File contents.
  * @param {string} file - Repo-relative path, for the finding.
  * @returns {object[]} Findings.
  */
-export function findHyphenatedTags (source, file) {
+export function findSourceTagProblems (source, file) {
   const findings = [];
   for (const block of source.matchAll(COMMENT_BLOCKS)) {
     const startLine = lineAt(source, block.index);
+    const html = block[0].startsWith('<!--');
     block[0].split('\n').forEach((line, offset) => {
       const text = line.replace(COMMENT_LINE_PREFIX, '');
-      const tag = HYPHENATED_TAG.exec(text)?.[0] ??
-        (block[0].startsWith('<!--') ? SLOT_HYPHENATED_TAG.exec(text)?.[1] : undefined);
+      const tag = HYPHENATED_TAG.exec(text)?.[0] ?? (html ? SLOT_HYPHENATED_TAG.exec(text)?.[1] : undefined);
       if (tag) findings.push({ rule: 'hyphenated-tag', file, line: startLine + offset, tag });
+      if (html && SLOT_DEPRECATED_VALUE.test(text)) {
+        findings.push({ rule: 'not-on-a-prop', file, line: startLine + offset, detail: '@deprecatedValue works on props only' });
+      }
     });
   }
   return findings;
@@ -108,18 +116,22 @@ export function findHyphenatedTags (source, file) {
  */
 export function findBuildProblems (docs, { repoRoot, readFile = file => fs.readFileSync(file, 'utf8') }) {
   const files = [...new Set(docs.flatMap(doc => doc.sourceFiles ?? []))].sort();
-  return files.flatMap(file => findHyphenatedTags(readFile(file), repoRelative(file, repoRoot)));
+  return files.flatMap(file => findSourceTagProblems(readFile(file), repoRelative(file, repoRoot)));
 }
 
 /**
- * @param {object} finding - A build finding.
+ * @param {object} finding - A build finding from the source scan or `applyDeprecatedValues`.
  * @returns {string} One line for the build log.
  */
 export function formatBuildFinding (finding) {
-  return `[vue-docs] hyphenated-tag ${finding.file}:${finding.line} ${finding.tag}: ` +
-    `vue-docgen-api reads only "${finding.tag.split('-')[0]}" and keeps the rest as text. ` +
-    'Use a camelCase tag, or reword the line; if this line is example code, don\'t start it with "@". ' +
-    `Rerun: ${REBUILD_COMMAND}`;
+  const rerun = `Rerun: ${REBUILD_COMMAND}`;
+  if (finding.rule === 'hyphenated-tag') {
+    return `[vue-docs] hyphenated-tag ${finding.file}:${finding.line} ${finding.tag}: ` +
+      `vue-docgen-api reads only "${finding.tag.split('-')[0]}" and keeps the rest as text. ` +
+      'Use a camelCase tag, or reword the line; if this line is example code, don\'t start it with "@". ' + rerun;
+  }
+  const where = finding.component ? `${finding.component} ${finding.member} (${finding.file})` : `${finding.file}:${finding.line}`;
+  return `[vue-docs] ${finding.rule} ${where}: ${finding.detail}. ${rerun}`;
 }
 
 /**
@@ -206,7 +218,8 @@ function nearMissMessage (title) {
   const tag = nearMissOf(title);
   if (tag === 'deprecated') {
     return `"@${title}" isn't a tag vue-docgen-api knows, so it's ignored. ` +
-      'For a deprecated member use "@deprecated <note>"; for a deprecated value, describe it in the prop description.';
+      'For a deprecated member use "@deprecated <note>"; for a deprecated value, use ' +
+      '"@deprecatedValue <value> [use <replacement>] [; <note>]".';
   }
   return `"@${title}" isn't a tag vue-docgen-api knows, so it's ignored. Did you mean "@${tag}"?`;
 }
@@ -291,7 +304,8 @@ export function findValueOnlyDeprecations (doc, { repoRoot, exceptions = VALUE_O
     return [`[vue-docs] value-only-deprecation ${doc.displayName} prop "${prop.name}" (${componentFile}): ` +
       `the @deprecated note reads as deprecating the value${values.length > 1 ? 's' : ''} ` +
       `${values.map(value => `"${value}"`).join(', ')}, but @deprecated marks the whole prop. ` +
-      'If only values are deprecated, move the note into the prop description and remove @deprecated. ' +
+      'If only values are deprecated, replace @deprecated with one "@deprecatedValue <value> [use <replacement>] ' +
+      '[; <note>]" per value. ' +
       'If the whole prop is deprecated, reword the note to name its replacement.'];
   }));
 }

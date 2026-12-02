@@ -343,6 +343,7 @@ jobs:
           scripts/tests/vue-default-tags.test.mjs
           scripts/tests/vue-doc-checks.test.mjs
           scripts/tests/vue-doc-data.test.mjs
+          scripts/tests/vue-deprecated-values.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs

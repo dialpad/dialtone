@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { parseSource } from 'vue-docgen-api';
+import { applyDeprecatedValues } from '../lib/vue-deprecated-values.mjs';
+import { findBuildProblems } from '../lib/vue-doc-checks.mjs';
+
+const repoRoot = '/repo';
+
+async function apply (props, { files = { '/repo/Fixture.vue': props }, sourceFiles = ['/repo/Fixture.vue'] } = {}) {
+  const doc = await parseSource(`<script>\nexport default {\n  name: 'DtFixture',\n  props: {\n${props}\n  },\n};\n</script>`, 'Fixture.vue');
+  return applyDeprecatedValues([{ ...doc, sourceFiles }], { repoRoot, readFile: file => files[file] });
+}
+
+const prop = (tags, values = '\'default\', inverted, around, space-around') => `    /**
+     * Kind.
+     * @values ${values}
+${tags.map(tag => `     * ${tag}`).join('\n')}
+     */
+    kind: { type: String },`;
+
+test('1d parses gaps, replacements, multi-line notes, repeats and quoted values', async () => {
+  const { docs, findings } = await apply(prop([
+    '@deprecatedValue inverted; Use the',
+    '  v-dt-mode directive instead.',
+    '@deprecatedValue around use space-around',
+    '@deprecatedValue \'default\' use space-around',
+  ]));
+
+  assert.deepEqual(findings, []);
+  assert.deepEqual(docs[0].props[0].deprecatedValues, [
+    { value: 'inverted', replacement: null, note: 'Use the v-dt-mode directive instead.' },
+    { value: 'around', replacement: 'space-around' },
+    { value: 'default', replacement: 'space-around' },
+  ]);
+  assert.equal(docs[0].props[0].tags.deprecatedValue.length, 3);
+});
+
+test('1d fails each malformed tag with its component, prop, rule and file', async () => {
+  const cases = [
+    ['@deprecatedValue inverse; x', 'value-not-in-values'],
+    ['@deprecatedValue around use spaced', 'replacement-not-in-values'],
+    ['@deprecatedValue inverted', 'gap-without-note'],
+    ['@deprecatedValue', 'unparseable'],
+    ['@deprecatedValue inverted Use the directive', 'unparseable'],
+  ];
+  for (const [tag, rule] of cases) {
+    const { docs, findings } = await apply(prop([tag]));
+    assert.deepEqual(findings.map(finding => [finding.rule, finding.component, finding.member, finding.file]),
+      [[rule, 'DtFixture', 'prop "kind"', 'Fixture.vue']], tag);
+    assert.equal(docs[0].props[0].deprecatedValues, undefined, tag);
+  }
+  const { findings: chained } = await apply(prop(['@deprecatedValue inverted use around', '@deprecatedValue around use space-around']));
+  const { findings: repeated } = await apply(prop(['@deprecatedValue around use space-around', '@deprecatedValue around; x']));
+  assert.deepEqual(chained.map(finding => finding.rule), ['replacement-deprecated']);
+  assert.deepEqual(repeated.map(finding => finding.rule), ['duplicate-value']);
+
+  const slot = '<template>\n  <!-- @slot @deprecatedValue inverted; x -->\n  <slot />\n</template>';
+  assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => slot }),
+    [{ rule: 'not-on-a-prop', file: 'Fixture.vue', line: 2, detail: '@deprecatedValue works on props only' }]);
+});
+
+test('1d reads @values from defineProps<T>(), and fails a tagged prop declared in more than one file', async () => {
+  const typed = await parseSource(`<script setup lang="ts">
+defineProps<{
+  /**
+   * Kind.
+   * @values a, b
+   * @deprecatedValue a use b
+   */
+  kind?: string
+}>();
+</script>`, 'Typed.vue');
+  const { docs } = applyDeprecatedValues([{ ...typed, sourceFiles: ['/repo/Typed.vue'] }], { repoRoot, readFile: () => 'kind?: string' });
+  assert.deepEqual(docs[0].props[0].deprecatedValues, [{ value: 'a', replacement: 'b' }]);
+
+  const mixin = '    kind: { type: String },';
+  const { docs: redeclared, findings } = await apply(prop(['@deprecatedValue inverted; x']), {
+    files: { '/repo/mixin.js': mixin, '/repo/Fixture.vue': mixin },
+    sourceFiles: ['/repo/mixin.js', '/repo/Fixture.vue'],
+  });
+  assert.deepEqual(findings.map(finding => finding.rule), ['ambiguous-declaration']);
+  assert.match(findings[0].detail, /declared in mixin\.js, Fixture\.vue/);
+  assert.equal(redeclared[0].props[0].deprecatedValues, undefined);
+});
+
+test('a prop without the tag is unchanged', async () => {
+  const { docs } = await apply(prop([]));
+
+  assert.equal(docs[0].props[0].deprecatedValues, undefined);
+});

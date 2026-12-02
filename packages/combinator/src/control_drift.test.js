@@ -148,6 +148,24 @@ describe('control drift rules', () => {
     ]);
   });
 
+  it('3f: flags a bank that sets a deprecated value of that prop only', () => {
+    const props = { justify: { type: String, default: 'start' }, spread: { type: String, default: 'grow' } };
+
+    expect(sweep({
+      props,
+      docProps: [
+        docProp('justify', 'string', {
+          values: ['start', 'between'],
+          deprecatedValues: [{ value: 'between', replacement: null }],
+        }),
+        docProp('spread', 'string', { values: ['grow', 'between'] }),
+      ],
+      variants: { spaced: { props: { justify: { initialValue: 'between' }, spread: { initialValue: 'between' } } } },
+    }).filter(finding => finding.rule === 'preset-sets-deprecated')).toEqual([
+      { rule: 'preset-sets-deprecated', prop: 'justify', preset: 'spaced', value: 'between' },
+    ]);
+  });
+
   it('an exception covers only its exact typed value, and fails when it has no reason or no longer fires', () => {
     const findings = [
       { component: 'DtText', prop: 'slide', rule: 'missing-value', value: true },

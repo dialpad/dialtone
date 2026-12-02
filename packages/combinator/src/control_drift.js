@@ -11,7 +11,7 @@
  * - boolean-control-for-modes (3c): a Boolean switch on a prop that accepts modes.
  * - default-mismatch (3d): a bank, Combinator or control default that disagrees with Vue's.
  * - unknown-member (3e): a bank entry for a member the component doesn't have.
- * - preset-sets-deprecated (3f): a bank explicitly sets a deprecated member.
+ * - preset-sets-deprecated (3f): a bank explicitly sets a deprecated member or prop value.
  * - unresolved-default, documented-default-mismatch, undocumented-default (3g): the docs
  *   default isn't a literal, differs from Vue's, or is missing. These run for every
  *   public component, with or without Combinator support.
@@ -218,6 +218,10 @@ function sweepPreset (context, preset) {
   return findings;
 }
 
+function isDeprecatedValue (member, value) {
+  return (member.deprecatedValues ?? []).some(entry => entry.value === value);
+}
+
 // 3d(ii), 3e, 3f over each raw bank entry.
 function checkBankEntries ({ variants, vueDefaults, docProps }, knows, report) {
   for (const { preset, data } of bankEntries(variants)) {
@@ -235,6 +239,8 @@ function checkBankEntries ({ variants, vueDefaults, docProps }, knows, report) {
         const sets = Object.hasOwn(entry, 'initialValue') && (entry.initialValue !== null || vueDefault !== null);
         if (sets && isDocDeprecated(docProp)) {
           report('preset-sets-deprecated', memberName, preset, entry.initialValue, 'the prop is deprecated');
+        } else if (sets && isDeprecatedValue(docProp, entry.initialValue)) {
+          report('preset-sets-deprecated', memberName, preset, entry.initialValue, 'the value is deprecated');
         }
       }
     }

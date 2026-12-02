@@ -7,6 +7,7 @@ import { applyDefaultTags } from './lib/vue-default-tags.mjs';
 import { getValidFileList } from '../common/utils/server.mjs';
 import { readPublicComponentExports, uniqueComponentFiles, withComponentIdentity } from './lib/vue-component-identity.mjs';
 import { findBuildProblems, publishDocumentation } from './lib/vue-doc-checks.mjs';
+import { applyDeprecatedValues } from './lib/vue-deprecated-values.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,8 +117,10 @@ async function parseDocumentation (fileList) {
   }
 }
 
-parseDocumentation(fileList).then(docs => {
-  process.exitCode = publishDocumentation(docs, findBuildProblems(docs, { repoRoot: join(__dirname, '..') }), {
+parseDocumentation(fileList).then(parsed => {
+  const repoRoot = join(__dirname, '..');
+  const { docs, findings } = applyDeprecatedValues(parsed, { repoRoot });
+  process.exitCode = publishDocumentation(docs, [...findBuildProblems(parsed, { repoRoot }), ...findings], {
     write: writeDocumentationFile,
     remove: () => fs.rmSync(outputPath, { force: true }),
     report: message => console.error(message),
