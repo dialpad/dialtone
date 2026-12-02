@@ -75,6 +75,15 @@ function withoutComments (source) {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, match => match.replace(/[^\n]/g, ' '));
 }
 
+function braceDepth (code, index) {
+  let depth = 0;
+  for (const char of code.slice(0, index)) {
+    if (char === '{') depth++;
+    else if (char === '}') depth--;
+  }
+  return depth;
+}
+
 /**
  * The prop names a file declares: the top-level keys of each `props: { … }` object or
  * `defineProps({ … })` / `defineProps<{ … }>()` literal, and the names in `props: [ … ]`.
@@ -86,6 +95,8 @@ export function declaredPropNames (source) {
   const code = withoutComments(source);
   const names = new Set();
   for (const match of code.matchAll(PROPS_OPENER)) {
+    // `props:` counts only as a key of a component or mixin options object, not inside a method.
+    if (match[0].startsWith('props') && braceDepth(code, match.index) !== 1) continue;
     const open = match.index + match[0].length - 1;
     const close = code[open] === '[' ? ']' : '}';
     let depth = 0;
@@ -132,9 +143,9 @@ export function applyDeprecatedValues (docs, { repoRoot, readFile = file => fs.r
   const output = docs.map(doc => {
     const file = componentPath(doc, repoRoot);
     const report = (rule, member, detail) => findings.push({ rule, component: doc.displayName, member, file, detail });
-    for (const group of ['events', 'slots', 'methods']) {
+    for (const [group, kind] of [['events', 'event'], ['slots', 'slot'], ['methods', 'method'], ['expose', 'expose']]) {
       for (const member of doc[group] ?? []) {
-        if (hasTag(member)) report('not-on-a-prop', `${group.replace(/s$/, '')} "${member.name}"`, '@deprecatedValue works on props only');
+        if (hasTag(member)) report('not-on-a-prop', `${kind} "${member.name}"`, '@deprecatedValue works on props only');
       }
     }
     if (hasTag(doc)) report('not-on-a-prop', 'component', '@deprecatedValue works on props only');

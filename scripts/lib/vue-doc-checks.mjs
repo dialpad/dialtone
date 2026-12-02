@@ -79,7 +79,7 @@ function lineAt (source, index) {
 }
 
 /**
- * Source checks over comment blocks:
+ * Source checks over JSDoc blocks and the HTML comments docgen reads (slot docs):
  * - 1a: a hyphenated tag at the start of a comment line, or right after `@slot` in an
  *   HTML comment. vue-docgen-api reads only the part before the hyphen.
  * - 1d: `@deprecatedValue` in a slot comment, which leaves no tag to check. It works on props only.
@@ -93,6 +93,10 @@ export function findSourceTagProblems (source, file) {
   for (const block of source.matchAll(COMMENT_BLOCKS)) {
     const startLine = lineAt(source, block.index);
     const html = block[0].startsWith('<!--');
+    // docgen reads an HTML comment only as a slot's doc: one that starts with @slot, or one directly
+    // before a <slot>. Others, such as commented-out markup with @kebab-listeners, are skipped.
+    const beforeSlot = /^\s*<slot\b/.test(source.slice(block.index + block[0].length));
+    if (html && !/^<!--\s*@slot\b/.test(block[0]) && !beforeSlot) continue;
     block[0].split('\n').forEach((line, offset) => {
       const text = line.replace(COMMENT_LINE_PREFIX, '');
       const tag = HYPHENATED_TAG.exec(text)?.[0] ?? (html ? SLOT_HYPHENATED_TAG.exec(text)?.[1] : undefined);

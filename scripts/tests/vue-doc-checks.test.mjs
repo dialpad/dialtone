@@ -47,6 +47,23 @@ test('1a flags a hyphenated tag at line start and after @slot, in every consumed
   ]);
 });
 
+test('1a reads only the HTML comments docgen reads: a slot comment, or one directly before a slot', () => {
+  const source = [
+    '<template>',
+    '  <!--',
+    '    <dt-emoji',
+    '      @highlight-change="onChange"',
+    '    />',
+    '  -->',
+    '  <!-- @deprecated-values x -->',
+    '  <slot />',
+    '</template>',
+  ].join('\n');
+
+  assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => source }),
+    [{ rule: 'hyphenated-tag', file: 'Fixture.vue', line: 7, tag: '@deprecated-values' }]);
+});
+
 test('a slot is tagged deprecated by @deprecated, not by a longer tag name', () => {
   const doc = tagDeprecatedSlots({
     slots: [

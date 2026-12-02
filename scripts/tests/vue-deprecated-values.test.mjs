@@ -54,6 +54,19 @@ test('1d fails each malformed tag with its component, prop, rule and file', asyn
   assert.deepEqual(chained.map(finding => finding.rule), ['replacement-deprecated']);
   assert.deepEqual(repeated.map(finding => finding.rule), ['duplicate-value']);
 
+  const exposed = await parseSource(`<script setup>
+function scrollToBottom () {}
+defineExpose({
+  /**
+   * Scrolls.
+   * @deprecatedValue a; x
+   */
+  scrollToBottom,
+});
+</script>`, 'Exposed.vue');
+  const { findings: onExpose } = applyDeprecatedValues([{ ...exposed, sourceFiles: ['/repo/Exposed.vue'] }], { repoRoot, readFile: () => '' });
+  assert.deepEqual(onExpose.map(finding => [finding.rule, finding.member]), [['not-on-a-prop', 'expose "scrollToBottom"']]);
+
   const slot = '<template>\n  <!-- @slot @deprecatedValue inverted; x -->\n  <slot />\n</template>';
   assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => slot }),
     [{ rule: 'not-on-a-prop', file: 'Fixture.vue', line: 2, detail: '@deprecatedValue works on props only' }]);
@@ -85,6 +98,9 @@ defineProps<{
   const unrelated = 'export default {\n  computed: {\n    attrs () { return {\n      kind: this.tone,\n    }; },\n  },\n};';
   const { findings: none } = await apply(tagged, { files: { '/repo/mixin.js': unrelated, '/repo/Fixture.vue': mixin }, sourceFiles });
   assert.deepEqual(none, []);
+  const nested = 'export default {\n  methods: {\n    build () { return { props: { kind: 1 } }; },\n  },\n};';
+  const { findings: alsoNone } = await apply(tagged, { files: { '/repo/mixin.js': nested, '/repo/Fixture.vue': mixin }, sourceFiles });
+  assert.deepEqual(alsoNone, []);
 });
 
 test('a prop without the tag is unchanged', async () => {
