@@ -92,7 +92,7 @@ describe('token deprecations: agreement with the helper maps', () => {
       for (const [path, { deprecated, record }] of expected) {
         const token = getToken(files[set], path);
         if (token?.$deprecated !== deprecated) problems.push(`${set} ${path}: $deprecated`);
-        if (JSON.stringify(token?.$extensions?.dt) !== JSON.stringify(record)) problems.push(`${set} ${path}: record`);
+        if (JSON.stringify(recordOf(token)) !== JSON.stringify(record.deprecation)) problems.push(`${set} ${path}: record`);
       }
     }
     assert.deepEqual(problems, []);
@@ -226,17 +226,21 @@ const PROPERTY = { spacing: 'padding', layout: 'width', border: 'border-width', 
 const cssFile = declaration => `.fixture {\n  ${declaration};\n}\n\n`;
 const jsFile = value => `// fixture\nconst value = '${value}';\nexport default value;\n\n`;
 
-// What a helper must leave for one var(): the record's token when automated, otherwise
-// the original, which size-to-layout follows with a TODO when it is negative or above
-// the layout scale.
-function expectedValue (name, entry, flagged) {
-  if (entry.token && entry.automated) return `var(${cssName(entry.token)})`;
-  return flagged ? `var(${name}) /* TODO: ${name}` : `var(${name})`;
-}
+// What a helper must leave in place of one var(): the record's token when automated,
+// otherwise the original.
+const expectedValue = (name, entry) => (entry.token && entry.automated ? `var(${cssName(entry.token)})` : `var(${name})`);
 
-function check (problems, config, file, label, want) {
+// size-to-layout's manual-review comment, which names the token it follows.
+const TODO = / \/\* TODO: (--dt-[a-z0-9-]+) .*? \*\//g;
+
+// Runs the helper twice. With TODO comments removed, the output must equal `expected`
+// exactly, and the only TODO allowed is one naming `todo`.
+function check (problems, config, file, label, expected, todo = null) {
   const once = migrateFileContents(config, file, SETTLE);
-  if (!once.includes(want)) problems.push(`${label}: expected ${want}, got ${once.trim()}`);
+  const todos = [...once.matchAll(TODO)].map(match => match[1]);
+  const rest = once.replace(TODO, '');
+  if (rest !== expected) problems.push(`${label}: expected ${expected.trim()}, got ${rest.trim()}`);
+  if (todos.join() !== (todo ?? '')) problems.push(`${label}: TODO for ${todos.join() || 'nothing'}, expected ${todo ?? 'none'}`);
   if (migrateFileContents(config, once, SETTLE) !== once) problems.push(`${label}: a second run changed it`);
 }
 
@@ -250,27 +254,34 @@ describe('token deprecations: helper output', () => {
     for (const [path, record] of recordsIn('base/default', 'size.')) {
       const name = cssName(path);
       const layout = record.replacements.find(entry => entry.context === 'layout');
+      // Negative and above-scale references that stay in place get a TODO.
       const flagged = path.endsWith('-negative') || Boolean(layout?.raw);
+      const todoFor = entry => (flagged && !(entry.token && entry.automated) ? name : null);
       for (const entry of record.replacements) {
-        check(problems, sizeToLayout, cssFile(`${PROPERTY[entry.context]}: var(${name})`), `${path} ${entry.context}`, expectedValue(name, entry, flagged));
+        const property = PROPERTY[entry.context];
+        check(problems, sizeToLayout, cssFile(`${property}: var(${name})`), `${path} ${entry.context}`,
+          cssFile(`${property}: ${expectedValue(name, entry)}`), todoFor(entry));
       }
       // A property with no route, and a string outside any declaration, follow the layout entry.
       const fallback = layout ?? record.replacements[0];
-      check(problems, sizeToLayout, cssFile(`top: var(${name})`), `${path} top`, expectedValue(name, fallback, flagged));
-      check(problems, sizeToLayout, jsFile(`var(${name})`), `${path} string`, expectedValue(name, fallback, flagged));
+      check(problems, sizeToLayout, cssFile(`top: var(${name})`), `${path} top`,
+        cssFile(`top: ${expectedValue(name, fallback)}`), todoFor(fallback));
+      check(problems, sizeToLayout, jsFile(`var(${name})`), `${path} string`,
+        jsFile(expectedValue(name, fallback)), todoFor(fallback));
     }
     assert.deepEqual(problems, []);
   });
 
   it('size-to-layout routes shorthands, crossing rules and border-width custom properties by the records', () => {
-    const entry = (path, context) => recordOf(getToken(files['base/default'], path)).replacements.find(item => item.context === context);
+    const value = (path, context) => expectedValue(cssName(path),
+      recordOf(getToken(files['base/default'], path)).replacements.find(item => item.context === context));
     const problems = [];
     check(problems, sizeToLayout, cssFile('margin: var(--dt-size-500) var(--dt-size-825)'), 'shorthand',
-      `margin: ${expectedValue('--dt-size-500', entry('size.500', 'spacing'), false)} ${expectedValue('--dt-size-825', entry('size.825', 'spacing'), false)}`);
+      cssFile(`margin: ${value('size.500', 'spacing')} ${value('size.825', 'spacing')}`));
     check(problems, sizeToLayout, '.a { padding: 0 }\n.b { top: var(--dt-size-500); }\n\n\n', 'crossing rule',
-      `top: ${expectedValue('--dt-size-500', entry('size.500', 'layout'), false)}`);
+      `.a { padding: 0 }\n.b { top: ${value('size.500', 'layout')}; }\n\n\n`);
     check(problems, sizeToLayout, cssFile('--badge-border-width: var(--dt-size-500)'), 'border-width custom property',
-      `--badge-border-width: ${expectedValue('--dt-size-500', entry('size.500', 'border'), false)}`);
+      cssFile(`--badge-border-width: ${value('size.500', 'border')}`));
     assert.deepEqual(problems, []);
   });
 
@@ -278,7 +289,9 @@ describe('token deprecations: helper output', () => {
     const problems = [];
     for (const [path, record] of [...recordsIn('base/default', 'space.'), ...recordsIn('root', 'space.')]) {
       for (const entry of record.replacements) {
-        check(problems, spaceToSpacing, cssFile(`${PROPERTY[entry.context]}: var(${cssName(path)})`), `${path} ${entry.context}`, expectedValue(cssName(path), entry, false));
+        const property = PROPERTY[entry.context];
+        check(problems, spaceToSpacing, cssFile(`${property}: var(${cssName(path)})`), `${path} ${entry.context}`,
+          cssFile(`${property}: ${expectedValue(cssName(path), entry)}`));
       }
     }
     assert.deepEqual(problems, []);
@@ -289,7 +302,8 @@ describe('token deprecations: helper output', () => {
     for (const set of ['theme/dp/default', 'theme/dp/dark', 'components/badge/default']) {
       for (const [path, record] of recordsIn(set, '')) {
         const [entry] = record.replacements;
-        check(problems, successToPositive, cssFile(`color: var(${cssName(path)})`), `${set} ${path}`, expectedValue(cssName(path), entry, false));
+        check(problems, successToPositive, cssFile(`color: var(${cssName(path)})`), `${set} ${path}`,
+          cssFile(`color: ${expectedValue(cssName(path), entry)}`));
       }
     }
     assert.deepEqual(problems, []);
