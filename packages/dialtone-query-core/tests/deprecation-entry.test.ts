@@ -1,5 +1,11 @@
-import { expect, test } from 'vitest';
-import { formatTokenDeprecation, normalizeTokens } from '../src/deprecation-entry.js';
+import { expect, test, vi } from 'vitest';
+import { formatDeprecatedValue, formatTokenDeprecation, normalizeTokens } from '../src/deprecation-entry.js';
+
+// A command for a migration no real token uses, so PR B's cases above are unaffected.
+vi.mock('../src/migration-commands.json', async importOriginal => {
+  const { default: actual } = await importOriginal<{ default: { commands: Record<string, string | null> } }>();
+  return { default: { ...actual, commands: { ...actual.commands, 'value-rename': 'npx dialtone-migrate value-rename' } } };
+});
 
 test('prints one line per context, marking approximate, manual and gap entries', () => {
   expect(formatTokenDeprecation({
@@ -35,4 +41,21 @@ test('keeps keys named like Object.prototype members as unknown keys, and skips 
   } as never;
   // Nothing to drop, so the data comes back as it was.
   expect(normalizeTokens(data)).toBe(data);
+});
+
+test('a deprecated prop value uses the shared marks and reads a gap as no replacement value', () => {
+  expect(formatDeprecatedValue({ value: 'inverted', replacement: null, note: 'Use the v-dt-mode directive instead.' }))
+    .toBe('inverted: no replacement value (gap). Use the v-dt-mode directive instead.');
+  // Nothing marks a value swap automated yet, so only an explicit `automated: false` reads as manual.
+  expect(formatDeprecatedValue({ value: 'around', replacement: 'space-around' })).toBe('around → space-around');
+  expect(formatDeprecatedValue({ value: 'sm', replacement: 'md', automated: false, valueChange: '12px → 16px', note: 'Check the gap.' }))
+    .toBe('sm → ≈ md (manual; 12px → 16px). Check the gap.');
+});
+
+test('a deprecated prop value names its migration but never prints a command', () => {
+  // A token with the same migration does get one, so the mock is in effect.
+  expect(formatTokenDeprecation({ deprecated: true, alternatives: [], migration: 'value-rename', replacementsByContext: [{ context: 'any', token: '--dt-x' }] }))
+    .toContain('Migrate with: npx dialtone-migrate value-rename');
+  expect(formatDeprecatedValue({ value: 'around', replacement: 'space-around', migration: 'value-rename' }))
+    .toBe('around → space-around (migration value-rename)');
 });

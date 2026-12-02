@@ -34,7 +34,7 @@ import { normalizeComponents } from './component-identity.js';
 import type { BundledProvenance, DomainStamp } from './retrieval.js';
 import type { UtilityClassesData, TokensData, Component, IconsData, DocumentationRecord } from './types.js';
 import { parseComponentExports } from './component-exports.js';
-import { normalizeTokens, object } from './deprecation-entry.js';
+import { normalizeDeprecatedValues, normalizeTokens, object } from './deprecation-entry.js';
 
 export const DOMAINS = ['components', 'utilities', 'tokens', 'icons', 'docs'] as const;
 export type Domain = typeof DOMAINS[number];
@@ -216,12 +216,13 @@ function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedDa
   const [components, utilities, tokens, icons] = [pick('components'), pick('utilities'), pick('tokens'), pick('icons')];
   const importFrom = componentImportPath(components);
   return {
-    components: components ? normalizeComponents(components.data as Component[], {
+    // Its own step, after the identity-only one; validData never reads the field.
+    components: normalizeDeprecatedValues(components ? normalizeComponents(components.data as Component[], {
       package: components.source.package,
       version: components.source.version ?? 'unknown',
       from: importFrom,
       names: names === undefined ? installedComponentNames(components, importFrom) : names,
-    }) : bundledComponents,
+    }) : bundledComponents),
     utilityClasses: (utilities?.data as UtilityClassesData) ?? bundledUtilityClasses,
     // Both readers come through here, so CLI and MCP drop the same malformed fields.
     tokens: normalizeTokens((tokens?.data as TokensData) ?? bundledTokens),

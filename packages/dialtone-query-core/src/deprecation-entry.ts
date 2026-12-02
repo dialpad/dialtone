@@ -1,12 +1,13 @@
 // ============================================================================
 // DEPRECATION ENTRIES
-// The shared rules for reading a deprecation's per-context entries from data
-// that may be older or newer than this package, and the one formatter that
-// MCP's default projection, projection: 'themes' and the CLI all use.
+// The shared rules for reading a deprecation's entries from data that may be
+// older or newer than this package, and the one formatter that MCP's default
+// projection, projection: 'themes', component search and the CLI all use.
+// Tokens carry per-context entries; component props carry per-value entries.
 // ============================================================================
 
 import migrationCommands from './migration-commands.json' with { type: 'json' };
-import type { Metadata, TokensData } from './types.js';
+import type { Component, ComponentProp, Metadata, TokensData } from './types.js';
 
 /**
  * One context's replacement, or a gap: `token: null` with a `note`.
@@ -19,6 +20,21 @@ export interface DeprecationEntry {
   automated?: boolean;
   valueChange?: string;
   raw?: string;
+  migration?: string | null;
+  [key: string]: unknown;
+}
+
+/**
+ * A deprecated prop value's replacement, or a gap: `replacement: null` with a `note`.
+ * The other fields mean what they mean on a token entry; `migration` sits on the
+ * entry, because one prop's values can come from different migrations.
+ */
+export interface DeprecatedValueEntry {
+  value: string;
+  replacement: string | null;
+  note?: string;
+  automated?: boolean;
+  valueChange?: string;
   migration?: string | null;
   [key: string]: unknown;
 }
@@ -85,6 +101,45 @@ export function normalizeTokens(data: TokensData): TokensData {
   return result;
 }
 
+/**
+ * A prop value entry checked by the token entry rules, with `value` as the context and
+ * `replacement` as the token. Returns the same object when nothing is dropped.
+ */
+function normalizeDeprecatedValueEntry(value: unknown): DeprecatedValueEntry | null {
+  if (!object(value)) return null;
+  const shared = normalizeDeprecationEntry({ ...value, context: value.value, token: value.replacement });
+  if (!shared) return null;
+  const dropped = (key: string) => Object.hasOwn(OPTIONAL_FIELDS, key) && !Object.hasOwn(shared, key);
+  if (!Object.keys(value).some(dropped)) return value as DeprecatedValueEntry;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !dropped(key))) as DeprecatedValueEntry;
+}
+
+function normalizePropValues(prop: ComponentProp): ComponentProp {
+  if (!('deprecatedValues' in prop)) return prop;
+  const { deprecatedValues, ...rest } = prop;
+  if (!Array.isArray(deprecatedValues)) return rest;
+  const entries = deprecatedValues.map(normalizeDeprecatedValueEntry);
+  if (entries.every((entry, index) => entry === deprecatedValues[index])) return prop;
+  return { ...rest, deprecatedValues: entries.filter((entry): entry is DeprecatedValueEntry => entry !== null) };
+}
+
+/**
+ * Each prop's `deprecatedValues` with unusable entries, and malformed fields within an
+ * entry, dropped; a list that isn't an array is removed. Separate from the installed-data
+ * validity check, so one bad entry never rejects a whole dataset. Idempotent: data that
+ * needs nothing comes back as the same array, and unchanged records are shared with it.
+ */
+export function normalizeDeprecatedValues(components: Component[]): Component[] {
+  let result = components;
+  components.forEach((component, index) => {
+    const props = component.props?.map(normalizePropValues);
+    if (!props || props.every((prop, i) => prop === component.props![i])) return;
+    if (result === components) result = [...components];
+    result[index] = { ...component, props };
+  });
+  return result;
+}
+
 const COMMANDS: Record<string, unknown> = migrationCommands.commands;
 
 /**
@@ -99,20 +154,27 @@ function migrationCommand(id: string | null | undefined): string | null {
 
 const contextLabel = (context: string) => (context === 'any' ? 'any use' : context);
 
-function entryLine(entry: DeprecationEntry, recordMigration: string | null | undefined): string {
+/**
+ * One entry's line. Tokens and prop values share the marks; they differ in how a gap
+ * reads, in where the note goes, and in whether an unset `automated` means manual: a
+ * deprecated token always has a migration, while no migration covers prop values yet.
+ */
+function entryLine(label: string, entry: DeprecationEntry, recordMigration: string | null | undefined, kind: 'token' | 'value'): string {
   const notes: string[] = [];
   let target: string;
   if (entry.token === null) {
-    target = `no token: ${entry.note}`;
+    target = kind === 'token' ? ` → no token: ${entry.note}` : ': no replacement value';
+    if (kind === 'value') notes.push('gap');
     if (entry.raw) notes.push(`value ${entry.raw}`);
   } else {
-    target = `${entry.valueChange ? '≈ ' : ''}${entry.token}`;
-    if (entry.automated !== true) notes.push('manual');
+    target = ` → ${entry.valueChange ? '≈ ' : ''}${entry.token}`;
+    if (kind === 'token' ? entry.automated !== true : entry.automated === false) notes.push('manual');
     if (entry.valueChange) notes.push(entry.valueChange);
   }
   const migration = entry.migration ?? recordMigration;
   if (migration && migration !== recordMigration) notes.push(`migration ${migration}`);
-  return `${contextLabel(entry.context)} → ${target}${notes.length ? ` (${notes.join('; ')})` : ''}`;
+  const note = kind === 'value' && entry.note ? `. ${entry.note}` : '';
+  return `${label}${target}${notes.length ? ` (${notes.join('; ')})` : ''}${note}`;
 }
 
 /**
@@ -130,8 +192,19 @@ export function formatTokenDeprecation(metadata: Metadata | null | undefined): s
   }
   const migration = metadata.migration;
   const lines = [`Replacement by context${migration ? ` (migration: ${migration})` : ''}:`];
-  lines.push(...entries.map(entry => `  ${entryLine(entry, migration)}`));
+  lines.push(...entries.map(entry => `  ${entryLine(contextLabel(entry.context), entry, migration, 'token')}`));
   const command = migrationCommand(migration);
   if (command) lines.push(`Migrate with: ${command}`);
   return lines;
+}
+
+/**
+ * One line for a deprecated prop value: `around → space-around`, or for a gap
+ * `inverted: no replacement value (gap). <note>`. The label defaults to the value;
+ * `note: false` leaves the note off, for a summary. A migration is named, but no
+ * command is printed: the command projection covers token migrations only.
+ */
+export function formatDeprecatedValue(entry: DeprecatedValueEntry, { label = entry.value, note = true }: { label?: string; note?: boolean } = {}): string {
+  const { value, replacement, ...fields } = entry;
+  return entryLine(label, { ...fields, context: value, token: replacement, note: note ? fields.note : undefined }, undefined, 'value');
 }

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { createConsumerFixture, sha256 } from '../../../scripts/retrieval/fixtures.mjs';
 import { resolveData, resolveProjectData } from '../src/node-data-resolver.js';
 import { getComponentDetail, searchComponents, componentDocumentation } from '../src/index.js';
+import { normalizeDeprecatedValues } from '../src/deprecation-entry.js';
 
 let parent: string;
 afterEach(async () => { if (parent) await rm(parent, { recursive: true, force: true, maxRetries: 5 }); });
@@ -198,5 +199,26 @@ test('both readers drop a malformed deprecation field from that token only', asy
     expect(data.tokens['--dt-space-400']).toEqual(tokens['--dt-space-400']);
     // Blank labels or targets aren't advice, so the token keeps its flat alternatives.
     expect(data.tokens['--dt-space-500'].metadata).toEqual({ deprecated: true, alternatives: ['--dt-spacing-200'] });
+  }
+});
+
+test('both readers drop a malformed deprecated-value field or entry and still load the installed set', async () => {
+  const gap = { value: 'inverted', replacement: null, note: 'Use the v-dt-mode directive instead.', source: 'newer data' };
+  const kind = { name: 'kind', values: ['primary', 'inverted', 'muted', 'old'], deprecatedValues: [
+    { ...gap, automated: 'no' },
+    { value: 'muted', replacement: null },
+    { value: '', replacement: 'primary' },
+    { value: 'old', replacement: 'primary', valueChange: 7 },
+  ] };
+  const app = await fixture('dt9-legacy', [{ displayName: 'DtButton', props: [kind, { name: 'size', deprecatedValues: 'sm' }] }]);
+  for (const data of [resolveProjectData(app.dependencyRoot).data, resolveData(false, app.dependencyRoot)]) {
+    // The installed set is still selected, so the validity check doesn't read the field.
+    expect(data.sources.components.kind).toBe('local');
+    // A malformed field goes; so does an entry with no value, or a gap with no note. A non-array list goes.
+    expect(data.components[0].props).toEqual([
+      { ...kind, deprecatedValues: [gap, { value: 'old', replacement: 'primary' }] },
+      { name: 'size' },
+    ]);
+    expect(normalizeDeprecatedValues(data.components)).toBe(data.components);
   }
 });

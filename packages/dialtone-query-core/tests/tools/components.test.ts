@@ -327,3 +327,29 @@ describe('deprecated props and slots in the search sample', () => {
     expect(output).toContain('**Slots:** leading, leftIcon (deprecated: Use startIcon), rightIcon (deprecated: Use endIcon)');
   });
 });
+
+describe('deprecated prop values in search results', () => {
+  // Past both prop previews (5 and 3), as the real seeds are.
+  const props = ['a', 'b', 'c', 'd', 'e'].map(name => ({ name }));
+  const stack = component('DtStack', { props: [...props,
+    { name: 'justify', deprecatedValues: ['around', 'between', 'evenly'].map(value => ({ value, replacement: `space-${value}` })) },
+    { name: 'kind', deprecatedValues: [
+      { value: 'inverted', replacement: null, note: 'Use the v-dt-mode directive instead.' },
+      { value: 'unusable', replacement: null },
+      { value: 'muted', replacement: 'subtle' },
+    ] },
+  ] });
+  const line = '**Deprecated values:** justify=around → space-around, justify=between → space-between, justify=evenly → space-evenly, kind=inverted: no replacement value (gap) (+1 more)';
+
+  test('one capped line in both result formats, with unusable entries dropped', () => {
+    const { results } = searchComponents('DtStack', [stack]);
+    expect(formatComponentResults(results, 'DtStack')).toContain(`   ${line}\n`);
+    expect(formatSingleResult(results[0], 1)).toContain(`   ${line}\n`);
+  });
+
+  test('no line for a component without deprecated values', () => {
+    const { results } = searchComponents('DtButton', fixture);
+    expect(formatComponentResults(results, 'DtButton')).not.toContain('Deprecated values');
+    expect(formatSingleResult(results[0], 1)).not.toContain('Deprecated values');
+  });
+});

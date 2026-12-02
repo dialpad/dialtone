@@ -6,6 +6,7 @@ import type { ComponentDocCatalog } from '../component-documentation.js';
 import { keywordMatcher, normalizeKeywordText, matchesDiscoveryPhrase, discoveryPhraseCoverage } from '../keyword-matching.js';
 import { applySmartFilter } from '../utils/filters.js';
 import { directiveIdentifiers } from '../directive-identifiers.js';
+import { formatDeprecatedValue, normalizeDeprecatedValues } from '../deprecation-entry.js';
 import { normalizeComponents, normalizeComponentName, compactName, componentNames, componentImportStatement, componentImportNote } from '../component-identity.js';
 import type {
   Component,
@@ -196,8 +197,16 @@ function searchByDiscoveryPhrases(query: string, components: Component[], catalo
   }).sort((a, b) => includeContext ? b.coverage - a.coverage || Number(b.names.length > 0) - Number(a.names.length > 0) : 0);
 }
 
-function evidenceList(values: string[]): string {
-  return values.slice(0, 8).join(', ') + (values.length > 8 ? ` (+${values.length - 8} more)` : '');
+function evidenceList(values: string[], limit = 8): string {
+  return values.slice(0, limit).join(', ') + (values.length > limit ? ` (+${values.length - limit} more)` : '');
+}
+
+// Component-level, so it doesn't depend on which props the preview shows.
+const DEPRECATED_VALUES_SHOWN = 4;
+function deprecatedValuesLine(props: ComponentProp[] | undefined): string {
+  const entries = (props ?? []).flatMap(prop => (prop.deprecatedValues ?? [])
+    .map(entry => formatDeprecatedValue(entry, { label: `${prop.name}=${entry.value}`, note: false })));
+  return entries.length ? `   **Deprecated values:** ${evidenceList(entries, DEPRECATED_VALUES_SHOWN)}\n\n` : '';
 }
 
 function legacyNote(component: Component): string | null {
@@ -224,7 +233,7 @@ export function searchComponents(query: string, components: Component[], catalog
       warning: null,
     };
   }
-  components = normalizeComponents(components);
+  components = normalizeDeprecatedValues(normalizeComponents(components));
   console.error(`\n[COMPONENT SEARCH DEBUG] Query: "${query}"`);
 
   // Normalize query: split camelCase, lowercase, replace hyphens/slashes with spaces
@@ -394,6 +403,7 @@ export function formatComponentResults(results: SearchResult[], query: string, p
       }
       output += `\n`;
     }
+    output += deprecatedValuesLine(result.details.props);
 
     // Show events if any
     if (result.details.events && result.details.events.length > 0) {
@@ -550,6 +560,7 @@ export function formatSingleResult(result: SearchResult, index: number): string 
       }
       output += `\n\n`;
     }
+    output += deprecatedValuesLine(result.details.props);
   }
 
   return output;
