@@ -101,9 +101,14 @@ export function listTokens (json, prefix = []) {
 // ── Dimensions ────────────────────────────────────────────────────────────────
 
 // Resolves `{ref}`, `{ref} * n` and px or % literals over the given files, later
-// files winning. Anything else throws.
-export function createDimensionResolver (files) {
+// files winning. Anything else throws, as does a path that any of `elsewhere` (sets
+// outside these files, keyed by name) also defines, since a theme could then resolve
+// it differently.
+export function createDimensionResolver (files, elsewhere = {}) {
   const lookup = path => {
+    for (const [set, json] of Object.entries(elsewhere)) {
+      if (getToken(json, path)) throw new Error(`${path} is also defined in ${set}; cannot compare it per theme`);
+    }
     for (const json of [...files].reverse()) {
       const token = getToken(json, path);
       if (token) return token;
@@ -144,8 +149,10 @@ export function themeChains (themes, tokenSetOrder) {
   }));
 }
 
+const modifierOf = token => token.$extensions?.['studio.tokens']?.modify;
+
 const describeColour = token => {
-  const modify = token.$extensions?.['studio.tokens']?.modify;
+  const modify = modifierOf(token);
   return `${token.value.slice(1, -1)}${modify ? ` α${Number(modify.value).toFixed(2)}` : ''}`;
 };
 
@@ -153,33 +160,44 @@ const describeColour = token => {
 // defining set. An alias to the replacement, or the same value with identical
 // modifiers, is exact. Otherwise the difference is named: an alpha change alone as
 // "alpha 0.60 → 0.85", anything else as both references. Themes with the same
-// difference are named once, by their dp theme when they have one. Values that are
+// difference are named once, by their dp themes when they have any. Values that are
 // not a reference with at most an alpha modifier throw.
 export function colourChange ({ chains, files }, definingSet, from, to) {
   const groups = new Map();
   for (const chain of chains.filter(({ sets }) => sets.includes(definingSet))) {
-    const find = path => chain.sets.map(set => getToken(files[set], path)).filter(Boolean).at(-1);
+    const find = path => {
+      const defined = chain.sets.map(set => getToken(files[set], path)).filter(Boolean);
+      // Which modifier applies when a later set drops an earlier one depends on how the
+      // build merges sets, so it isn't guessed.
+      if (defined.some(token => modifierOf(token)) && !modifierOf(defined.at(-1))) {
+        throw new Error(`${path}: a later set drops its modifier in theme ${chain.label}`);
+      }
+      return defined.at(-1);
+    };
     const [a, b] = [find(from), find(to)];
     if (!a || !b) throw new Error(`${from} or ${to} is missing in theme ${chain.label}`);
-    if (a.value === `{${to}}`) continue;
+    if (a.value === `{${to}}` && !modifierOf(a)) continue;
     for (const token of [a, b]) {
-      const modify = token.$extensions?.['studio.tokens']?.modify;
+      const modify = modifierOf(token);
       if (!/^\{[a-z0-9.-]+\}$/.test(token.value) || (modify && modify.type !== 'alpha')) {
         throw new Error(`Cannot compare ${from} with ${to} in theme ${chain.label}`);
       }
     }
-    const [modA, modB] = [a.$extensions?.['studio.tokens']?.modify, b.$extensions?.['studio.tokens']?.modify];
+    const [modA, modB] = [modifierOf(a), modifierOf(b)];
     if (a.value === b.value && JSON.stringify(modA) === JSON.stringify(modB)) continue;
-    const difference = a.value === b.value && modA && modB && modA.space === modB.space
-      ? `alpha ${Number(modA.value).toFixed(2)} → ${Number(modB.value).toFixed(2)}`
-      : `${describeColour(a)} → ${describeColour(b)}`;
+    const alphaOnly = a.value === b.value && modA && modB && modA.space === modB.space;
+    const [left, right] = alphaOnly
+      ? [modA, modB].map(modify => Number(modify.value).toFixed(2))
+      : [describeColour(a), describeColour(b)];
+    if (left === right) throw new Error(`${from} and ${to} differ in theme ${chain.label}, but print the same`);
+    const difference = `${alphaOnly ? 'alpha ' : ''}${left} → ${right}`;
     if (!groups.has(difference)) groups.set(difference, []);
     groups.get(difference).push(chain);
   }
   if (groups.size === 0) return undefined;
   return [...groups].map(([difference, members]) => {
-    const dp = members.find(member => member.dp);
-    return `${dp ? dp.label : members.map(member => member.label).join(', ')}: ${difference}`;
+    const dp = members.filter(member => member.dp);
+    return `${(dp.length > 0 ? dp : members).map(member => member.label).join(', ')}: ${difference}`;
   }).join('; ');
 }
 
@@ -215,7 +233,11 @@ function sizeContexts ({ stop, negative, maps, resolve, path }) {
 
 function layoutEntry ({ stop, negative, maps, resolve, path, own, automated }) {
   const beyond = maps.SIZE_BEYOND_LAYOUT_SCALE[stop];
-  if (beyond) return { ...gap('layout', 'above the largest layout token (1024px); left in place for manual review'), raw: `${negative ? '-' : ''}${beyond}` };
+  if (beyond) {
+    const raw = `${negative ? '-' : ''}${beyond}`;
+    if (raw !== own) throw new Error(`${path}: the helper's ${beyond} no longer matches the token's ${own}`);
+    return { ...gap('layout', 'above the largest layout token (1024px); left in place for manual review'), raw };
+  }
   if (negative) return gap('layout', 'no negative layout token');
   const target = maps.SIZE_LAYOUT_MAP[stop];
   return target ? replacement('layout', `layout.${target}`, automated, dimensionChange(resolve, path, `layout.${target}`)) : gap('layout', `no layout token at ${own}`);
@@ -282,7 +304,8 @@ export function successReplacement (path, rules) {
  * @returns {Map<string, Map<string, { deprecated: string, record: object }>>} per set, per token path
  */
 export function computeDeprecations ({ maps, success, files, themes, tokenSetOrder }) {
-  const resolve = createDimensionResolver([files.root, files['base/default']]);
+  const { root, 'base/default': base, ...elsewhere } = files;
+  const resolve = createDimensionResolver([root, base], elsewhere);
   const colours = { chains: themeChains(themes, tokenSetOrder), files };
   const result = new Map();
   const add = (file, path, deprecated, record) => {
@@ -297,7 +320,6 @@ export function computeDeprecations ({ maps, success, files, themes, tokenSetOrd
     ? DEPRECATED_TEXT.replacement
     : DEPRECATED_TEXT.none);
 
-  const base = files['base/default'];
   for (const key of Object.keys(base.size)) {
     if (!STOP.test(key) && !PERCENT.test(key)) continue;
     const record = sizeRecord(key, { maps, resolve });

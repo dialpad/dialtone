@@ -1,0 +1,60 @@
+// Inputs the token source doesn't have today: the generator must give honest guidance
+// for them or fail, never a record that reads as exact.
+// Run: node --test scripts/tests/migration-guidance.test.mjs
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { colourChange, computeDeprecations, getToken, readDeprecationInputs } from '../lib/migration-guidance.mjs';
+
+const inputs = readDeprecationInputs(path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
+
+describe('token deprecations: inputs the generator must not misreport', () => {
+  const withInputs = edit => {
+    const copy = structuredClone(inputs);
+    edit(copy.files);
+    return () => computeDeprecations(copy);
+  };
+  const alpha = value => ({ 'studio.tokens': { modify: { type: 'alpha', value, space: 'srgb' } } });
+  const chain = (label, sets) => ({ label, dp: true, sets });
+
+  it('an alias with its own alpha modifier is not exact', () => {
+    const run = withInputs(files => {
+      getToken(files['components/badge/default'], 'badge.color.foreground.success').$extensions = alpha(0.5);
+    });
+    const { record } = run().get('components/badge/default').get('badge.color.foreground.success');
+    assert.ok(record.deprecation.replacements[0].valueChange);
+  });
+
+  it('a dimension defined in another set fails', () => {
+    const run = withInputs(files => {
+      files['base/dark'].layout = { '50-percent': { value: '60%', type: 'dimension' } };
+    });
+    assert.throws(run, /layout\.50-percent/);
+  });
+
+  it('a raw value that no longer matches the token fails', () => {
+    const run = withInputs(files => {
+      files['base/default'].size['1120'].value = '1300px';
+    });
+    assert.throws(run, /size\.1120/);
+  });
+
+  it('names every dp theme that shares a difference', () => {
+    const colourFiles = { a: { color: { s: { value: '{color.x}', $extensions: alpha(0.6) }, p: { value: '{color.x}', $extensions: alpha(0.85) } } } };
+    const chains = [chain('light', ['a']), chain('dark', ['a'])];
+    assert.equal(colourChange({ chains, files: colourFiles }, 'a', 'color.s', 'color.p'), 'light, dark: alpha 0.60 → 0.85');
+  });
+
+  it('alphas that differ but print the same fail', () => {
+    const colourFiles = { a: { color: { s: { value: '{color.x}', $extensions: alpha(0.851) }, p: { value: '{color.x}', $extensions: alpha(0.85) } } } };
+    assert.throws(() => colourChange({ chains: [chain('dark', ['a'])], files: colourFiles }, 'a', 'color.s', 'color.p'), /color\.s/);
+  });
+
+  it('a later set that drops an earlier modifier fails', () => {
+    const colourFiles = {
+      a: { color: { s: { value: '{color.x}', $extensions: alpha(0.6) }, p: { value: '{color.y}' } } },
+      b: { color: { s: { value: '{color.z}' } } },
+    };
+    assert.throws(() => colourChange({ chains: [chain('dark', ['a', 'b'])], files: colourFiles }, 'a', 'color.s', 'color.p'), /color\.s/);
+  });
+});
