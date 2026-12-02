@@ -225,7 +225,7 @@ test('both readers drop a malformed deprecated-value field or entry and still lo
 
 test('the CLI reader, which skips the validity check, drops records and members it cannot read and keeps the rest', async () => {
   const around = { value: 'around', replacement: 'space-around' };
-  const app = await fixture('dt9-legacy', [null, { displayName: 'DtButton', props: {}, events: [null, { name: 'click' }] }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: [null, around] }] }]);
+  const app = await fixture('dt9-legacy', [null, { props: [] }, { displayName: 'DtButton', props: {}, events: [null, { name: 'click' }] }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: [null, around] }] }]);
   const { components } = resolveData(false, app.dependencyRoot);
   expect(components.map(({ displayName, props, events }) => ({ displayName, props, events }))).toEqual([
     { displayName: 'DtButton', props: undefined, events: [{ name: 'click' }] },
