@@ -129,11 +129,11 @@ You can pass in a locale to the constructor. The default is your browser locale 
 
 #### Set the current locale
 
-`dialtonei18n.currentLocale = 'en-US';`
+`dialtonei18n.currentLocale = 'fr-FR';`
 
-another todo - interacting with the current locale this way is only a workaround
-for dialtone users that aren't already using @dialpad/i18n; those who are should
-use set it there
+Setting a locale that isn't in `DialtoneLocalization.getAllowedLocales()` throws and keeps the current locale. The new locale is saved under the `user-locale` storage key, and Dialtone in other open tabs switches to it.
+
+Dialtone keeps its own `@dialpad/i18n` locale manager, separate from your app's. If your app also uses `@dialpad/i18n`, switching your app's locale doesn't switch Dialtone's in the same tab. Set `currentLocale` here as well. Your app's manager saves to the same key, and its switches reach Dialtone in your other open tabs.
 
 #### Get the current locale
 
