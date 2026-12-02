@@ -149,7 +149,7 @@ npx dialtone-migrate --only typography --cwd ./src
 npx eslint --fix "src/**/*.vue"
 ```
 
-After running all tools, review terminal output for warnings about skipped cases that need manual attention. The size-to-layout migration also leaves inline `/* TODO: no --dt-layout-* … */` comments for tokens that exceed the layout scale.
+After running all tools, review terminal output for warnings about skipped cases that need manual attention. The size-to-layout migration also leaves inline `/* TODO: --dt-size-* left as is … */` comments on negative tokens outside spacing properties and on tokens that exceed the layout scale.
 
 ## Need Help?
 

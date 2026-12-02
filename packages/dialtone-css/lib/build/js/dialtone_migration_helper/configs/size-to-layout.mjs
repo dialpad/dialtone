@@ -60,45 +60,40 @@ const LAYOUT_MAP = {
   775: '175',   // 114px → 112px (Δ2px)
 };
 
-// Tokens that exceed the --dt-layout-* scale (max 1024px at layout-1600).
-// Converted to raw rem values with a TODO comment for future token replacement.
-const RAW_FALLBACK = {
-  1115: '71.25rem', // 1140px
-  1120: '79.25rem', // 1268px
-  1125: '80rem',    // 1280px
-  1130: '83.75rem', // 1340px
-  1150: '96rem',    // 1536px
-  1200: '128rem',   // 2048px
+// Stops above the --dt-layout-* scale (max 1024px at layout-1600), with their px value.
+// No token is that large, so these are left as is with a TODO for manual review.
+const BEYOND_LAYOUT_SCALE = {
+  1115: '1140px',
+  1120: '1268px',
+  1125: '1280px',
+  1130: '1340px',
+  1150: '1536px',
+  1200: '2048px',
 };
 
 // Valid stops for semantic border and radius tokens
 const BORDER_STOPS = new Set([0, 50, 100, 150, 200, 300, 400]);
 const RADIUS_STOPS = new Set([0, 100, 200, 300, 350, 400, 450, 500, 600]);
 
-// ── Replacer factories ─────────────────────────────────────────────────────
+// ── Token rewrites per route ───────────────────────────────────────────────
+// Each takes the whole token, its stop and its '-negative' suffix ('' if none),
+// and returns the replacement, or the token unchanged when the route has no match.
 
-function spacingReplacer (match, pre, stop, suffix) {
-  const token = SPACING_MAP[Number(stop)];
-  return token ? `${pre}var(--dt-${token}${suffix || ''})` : match;
+function toSpacing (token, stop, negative) {
+  const target = SPACING_MAP[stop];
+  return target ? `var(--dt-${target}${negative})` : token;
 }
 
-function layoutReplacer (match, pre, stop, suffix) {
-  const s = Number(stop);
-  if (LAYOUT_MAP[s]) return `${pre}var(--dt-layout-${LAYOUT_MAP[s]}${suffix || ''})`;
-  if (RAW_FALLBACK[s]) {
-    return `${pre}${RAW_FALLBACK[s]} /* TODO: no --dt-layout-* equivalent for --dt-size-${s} — replace with a layout token when one is added */`;
-  }
-  return match;
+function toLayout (token, stop, negative) {
+  return !negative && LAYOUT_MAP[stop] ? `var(--dt-layout-${LAYOUT_MAP[stop]})` : token;
 }
 
-function borderReplacer (match, pre, stop) {
-  const s = Number(stop);
-  return BORDER_STOPS.has(s) ? `${pre}var(--dt-size-border-${s})` : match;
+function toBorder (token, stop, negative) {
+  return !negative && BORDER_STOPS.has(stop) ? `var(--dt-size-border-${stop})` : token;
 }
 
-function radiusReplacer (match, pre, stop) {
-  const s = Number(stop);
-  return RADIUS_STOPS.has(s) ? `${pre}var(--dt-size-radius-${s})` : match;
+function toRadius (token, stop, negative) {
+  return !negative && RADIUS_STOPS.has(stop) ? `var(--dt-size-radius-${stop})` : token;
 }
 
 // Spacing property names (physical + logical)
@@ -141,9 +136,57 @@ const RADIUS_PROPS =
   // Custom properties with "radius" in name (e.g. --badge-radius, --notice-border-radius)
   '--[a-z0-9-]*radius[a-z0-9-]*';
 
+// Routes in priority order: border and radius win custom names such as
+// --x-border-width or --x-radius that also contain a layout keyword. A name only
+// has to end in a routed property, so scroll-padding-block, grid-gap and
+// -webkit-border-radius keep their route.
+const ROUTES = [
+  [new RegExp(`(?:${BORDER_PROPS})$`), toBorder],
+  [new RegExp(`(?:${RADIUS_PROPS})$`), toRadius],
+  [new RegExp(`(?:${SPACING_PROPS})$`), toSpacing],
+  [new RegExp(`(?:${LAYOUT_PROPS})$`), toLayout],
+];
+
+// A property name (plain, vendor-prefixed, custom, a Less/Sass variable, or a camelCase
+// style-binding key) that isn't the tail of a longer name.
+const PROPERTY = '(?<![\\w-])(?:-{1,2}|[@$])?[a-z][a-zA-Z0-9_-]*';
+// A declaration's value ends at ; { }, where the next declaration or attribute starts
+// (name: or name=, but not == or =>, nor an operand in a ternary branch such as
+// `? name :`, `+ name :`, `- name :` or `.name :`; `/` is left out so `*/ name:` still
+// ends it), or where an inline style's tag closes ("> or '>), so a token is only ever
+// routed by the property it belongs to. It may continue onto the next line. A block
+// comment inside the value is skipped whole; a plain character never starts one, so
+// each position has a single way to match (two would backtrack exponentially over a
+// run of comments).
+const VALUE_STOP = `(?<!(?:[?+*%&|]\\s*|-\\s+|\\.)[@$]?)${PROPERTY}\\s*(?::|=(?![=>]))|\\/\\*|["']\\s*\\/?>`;
+const VALUE_CHAR = `(?:\\/\\*(?:(?!\\*\\/)[\\s\\S])*\\*\\/|(?!${VALUE_STOP})[^;{}])`;
+const SIZE_TOKENS = /var\(--dt-size-([0-9]+)(-negative)?\)/g;
+
+// Matches either a whole declaration holding a size token, or a token outside any
+// declaration. Matching the declaration whole lets one pass route every value of a
+// shorthand, and keeps its tokens away from the fallback.
+function routeDeclaration (match, property, colon, value) {
+  // A token outside any declaration, or a property with no route, falls back to the
+  // layout map, which only maps positive stops.
+  if (!property) return match.replace(SIZE_TOKENS, (token, stop) => toLayout(token, Number(stop), ''));
+  // Less/Sass variables follow the same name heuristics as custom properties, and
+  // camelCase keys (Vue :style objects) the same as their kebab-case property.
+  const name = property.replace(/^[@$]/, '--').replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  const route = ROUTES.find(([props]) => props.test(name))?.[1] ?? toLayout;
+  const routed = value.replace(SIZE_TOKENS, (token, stop, negative = '') => route(token, Number(stop), negative));
+  return `${property}${colon}${routed}`;
+}
+
+const MANUAL_REVIEW_TODO = {
+  negative: (stop) =>
+    `/* TODO: --dt-size-${stop}-negative left as is — no --dt-layout-* negative tokens exist, replace by hand */`,
+  beyondScale: (stop) =>
+    `/* TODO: --dt-size-${stop} left as is — ${BEYOND_LAYOUT_SCALE[stop]} is above the largest --dt-layout-* token (1024px), replace by hand */`,
+};
+
 export default {
   description:
-    'Migrates --dt-size-* tokens based on CSS property context.\n' +
+    'Migrates --dt-size-* tokens based on the CSS property of their own declaration.\n' +
     '- Border properties (border, border-width, outline) → var(--dt-size-border-*)\n\t' +
       'eg. border: var(--dt-size-100) solid → border: var(--dt-size-border-100) solid\n' +
     '- Border-radius properties → var(--dt-size-radius-*)\n\t' +
@@ -154,64 +197,49 @@ export default {
       'eg. width: var(--dt-size-700) → width: var(--dt-layout-100)\n' +
     '- Off-scale layout exceptions: width: var(--dt-size-400) → width: var(--dt-layout-8px)\n\t' +
       '(covers 100/200/400/525/550 stops → 1px/2px/8px/20px/24px in layout context only)\n' +
+    '- Every value in a shorthand is routed by that shorthand property\n\t' +
+      'eg. margin: var(--dt-size-500) var(--dt-size-400) → margin: var(--dt-spacing-200) var(--dt-spacing-100)\n' +
     '- Percentage tokens → var(--dt-layout-*-percent)\n\t' +
       'eg. var(--dt-size-100-percent) → var(--dt-layout-100-percent)\n' +
-    '- Tokens exceeding the layout scale (>1024px) are converted to raw rem with a TODO comment.\n' +
+    '- Tokens above the layout scale (>1024px) are left as is with a TODO comment.\n' +
+    '- Negative tokens map to var(--dt-spacing-*-negative) in spacing context. Anywhere else they are\n\t' +
+      'left as is with a TODO comment, since no --dt-layout-*-negative tokens exist.\n' +
     '- Also converts calc(var(--dt-spacing-*) * -1) → var(--dt-spacing-*-negative).\n' +
+    '- Tokens in any other property, or outside a declaration, fall back to the layout map.\n' +
     '- Unmapped tokens pass through unchanged — the lint rule will flag them.\n',
   patterns: ['**/*.{css,less,scss,sass,styl,html,vue,md,js,ts,jsx,tsx}'],
   globbyConfig: {
     ignore: ['**/dialtone_migration_helper/tests/**'],
   },
   expressions: [
-    // Border-width context → --dt-size-border-* (must run before layout to win --*-border-width* conflicts)
-    {
-      from: new RegExp(
-        `((?:${BORDER_PROPS})\\s*:[^;]*?)var\\(--dt-size-([0-9]+)\\)`,
-        'gm',
-      ),
-      to: borderReplacer,
-    },
-    // Border-radius context → --dt-size-radius-* (must run before layout to win --*-radius* conflicts)
-    {
-      from: new RegExp(
-        `((?:${RADIUS_PROPS})\\s*:[^;]*?)var\\(--dt-size-([0-9]+)\\)`,
-        'gm',
-      ),
-      to: radiusReplacer,
-    },
     // Percentage tokens → --dt-layout-*-percent (context-independent, straight prefix swap)
     {
       from: /var\(--dt-size-([0-9]+)-percent\)/g,
       to: (match, stop) => `var(--dt-layout-${stop}-percent)`,
     },
-    // Spacing-context properties → --dt-spacing-*
+    // Each declaration holding a size token, routed by its property, or a lone token,
+    // routed by the layout fallback.
     {
       from: new RegExp(
-        `((?:${SPACING_PROPS})\\s*:[^;]*?)var\\(--dt-size-([0-9]+)(-negative|-percent)?\\)`,
-        'gm',
+        `(${PROPERTY})(\\s*:\\s*)(${VALUE_CHAR}*?var\\(--dt-size-[0-9]+(?:-negative)?\\)${VALUE_CHAR}*)` +
+        '|var\\(--dt-size-[0-9]+\\)',
+        'g',
       ),
-      to: spacingReplacer,
+      to: routeDeclaration,
     },
-    // Layout-context properties → --dt-layout-* (or raw rem for out-of-scale values)
+    // Negative and above-scale tokens left after routing → keep as is, flag for manual review.
+    // Lookahead: skip tokens already flagged, so a second run adds nothing.
+    // Lookbehind: skip tokens inside a block comment (a /* before them with no */
+    // since), because the TODO's own */ would end that comment early.
     {
       from: new RegExp(
-        `((?:${LAYOUT_PROPS})\\s*:[^;]*?)var\\(--dt-size-([0-9]+)(-negative)?\\)`,
-        'gm',
+        `var\\(--dt-size-(?:([0-9]+)-negative|(${Object.keys(BEYOND_LAYOUT_SCALE).join('|')}))\\)` +
+        '(?!\\s*\\/\\* TODO: --dt-size-)(?<!\\/\\*(?:(?!\\*\\/)[\\s\\S])*)',
+        'g',
       ),
-      to: layoutReplacer,
-    },
-    // Default: remaining --dt-size-* not matched by a known property context → layout map
-    {
-      from: /var\(--dt-size-([0-9]+)(-negative|-percent)?\)/g,
-      to: (match, stop, suffix) => {
-        const s = Number(stop);
-        if (LAYOUT_MAP[s]) return `var(--dt-layout-${LAYOUT_MAP[s]}${suffix || ''})`;
-        if (RAW_FALLBACK[s]) {
-          return `${RAW_FALLBACK[s]} /* TODO: no --dt-layout-* equivalent for --dt-size-${s} — replace with a layout token when one is added */`;
-        }
-        return match;
-      },
+      to: (match, negativeStop, beyondStop) => negativeStop
+        ? `${match} ${MANUAL_REVIEW_TODO.negative(negativeStop)}`
+        : `${match} ${MANUAL_REVIEW_TODO.beyondScale(beyondStop)}`,
     },
     // Cleanup: calc(var(--dt-spacing-*) * -1) → var(--dt-spacing-*-negative)
     {

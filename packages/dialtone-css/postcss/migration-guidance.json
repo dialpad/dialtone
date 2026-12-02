@@ -152,13 +152,13 @@
     "1080": "1400",
     "1100": "1600"
   },
-  "RAW_FALLBACK": {
-    "1115": "71.25rem",
-    "1120": "79.25rem",
-    "1125": "80rem",
-    "1130": "83.75rem",
-    "1150": "96rem",
-    "1200": "128rem"
+  "SIZE_BEYOND_LAYOUT_SCALE": {
+    "1115": "1140px",
+    "1120": "1268px",
+    "1125": "1280px",
+    "1130": "1340px",
+    "1150": "1536px",
+    "1200": "2048px"
   },
   "UTILITY_REVIEW_REQUIRED": {
     "d-flg2": "Legacy d-flg2 resolves to 1px; its suffix does not identify its value. Manual layout review required."
