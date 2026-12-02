@@ -117,7 +117,7 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 
 - Guide page and registrations: Constraints 3. Most migrations consumers run have a guide page or a section of one (`base-to-semantic` in `color-stops`, `text-variant` in `typography`), breaking or not; give yours one.
 - `migration/index.md`, "Individual scripts": add `npx dialtone-migrate --only <id> --cwd ./src` before the ESLint step. The list is numbered in comments (`# 17. ESLint auto-fix pass`): renumber, and use the step's real name.
-- Lint guidance: `scripts/generate-migration-guidance.mjs` reads only the files in its `sources`; CI checks it with `--check` (`unit_tests.yml`). If you change a map in one of those configs, rerun the generator and commit the `migration-guidance.json` files it writes (in `dialtone-css` and the ESLint and Stylelint plugins).
+- Lint guidance: `scripts/generate-migration-guidance.mjs` reads only the files in its `sources`; CI checks it with `--check` (`unit_tests.yml`). If you change a map in one of those configs, rerun the generator and commit every file it writes: `migration-guidance.json` in `dialtone-css` and the ESLint plugin, and in each plugin's `lib/generated/`, `deprecated-tokens.json` and `token-occurrences.js`.
 - Before release, `--dry-run` it on a real consumer (`npx dialtone-migrate --only <id> --dry-run --cwd <consumer>/src`) and put the result in the PR.
 
 ### 6. Running migrations
