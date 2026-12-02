@@ -34,7 +34,7 @@ import { normalizeComponents } from './component-identity.js';
 import type { BundledProvenance, DomainStamp } from './retrieval.js';
 import type { UtilityClassesData, TokensData, Component, IconsData, DocumentationRecord } from './types.js';
 import { parseComponentExports } from './component-exports.js';
-import { normalizeTokens } from './deprecation-entry.js';
+import { normalizeTokens, object } from './deprecation-entry.js';
 
 export const DOMAINS = ['components', 'utilities', 'tokens', 'icons', 'docs'] as const;
 export type Domain = typeof DOMAINS[number];
@@ -155,8 +155,6 @@ function findProject(cwd: string): { projectDir: string; spec: string | null } {
   return { projectDir: cwd, spec: null };
 }
 
-const object = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function readManifest(pkgPath: string): unknown {
   try {

@@ -70,8 +70,8 @@ function reportCssText (context, node, text, key) {
 }
 
 const stringValue = node => {
-  if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
-  if (node?.type === 'TemplateElement') return node.value?.cooked ?? null;
+  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+  if (node.type === 'TemplateElement') return node.value.cooked;
   return null;
 };
 
@@ -96,7 +96,6 @@ function checkString (context, node) {
   if (text?.includes('--dt-')) reportCssText(context, node, text, propertyKey(node));
 }
 
-// Every string inside a `:style` binding expression.
 function checkExpression (context, expression) {
   const literals = [];
   findStringLiterals(expression, literals);

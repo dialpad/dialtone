@@ -31,7 +31,7 @@ const OPTIONAL_FIELDS: Record<string, (value: unknown) => boolean> = {
   migration: value => value === null || typeof value === 'string',
 };
 
-const object = (value: unknown): value is Record<string, unknown> =>
+export const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**

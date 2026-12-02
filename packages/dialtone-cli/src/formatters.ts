@@ -132,7 +132,6 @@ function minimalComponent(result: SearchResult, importFrom: string, describe = f
   return lines.join('\n');
 }
 
-// The deprecation and its per-context advice, for the readable --values formats.
 function tokenDeprecationLines(result: SearchResult): string[] {
   if (!result.metadata?.deprecated) return [];
   return [`Deprecated: ${result.metadata.reason || ''}`.trimEnd(), ...formatTokenDeprecation(result.metadata)];
