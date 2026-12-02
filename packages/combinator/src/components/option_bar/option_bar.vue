@@ -117,7 +117,7 @@
               <dt-stack gap="150">
                 <dtc-option-bar-member-group
                   :component="component"
-                  :control-selector="(prop, value) => getBindingControls(prop, value, 'null')"
+                  :control-selector="getMemberControls"
                   :members="filteredMainProps"
                   :values="options.props"
                   :exclusion-rules="info.exclusions"
@@ -164,7 +164,7 @@
                 <dtc-option-bar-member-group
                   v-if="filteredNativeClassAttributes.length"
                   :component="component"
-                  :control-selector="(attribute, value) => getBindingControls(attribute, value, 'null')"
+                  :control-selector="getMemberControls"
                   :members="filteredNativeClassAttributes"
                   :values="options.attributes"
                   :exclusion-rules="info.exclusions"
@@ -178,7 +178,7 @@
                 <dtc-option-bar-member-group
                   v-if="filteredClassProps.length"
                   :component="component"
-                  :control-selector="(prop, value) => getBindingControls(prop, value, 'null')"
+                  :control-selector="getMemberControls"
                   :members="filteredClassProps"
                   :values="options.props"
                   :exclusion-rules="info.exclusions"
@@ -204,7 +204,7 @@ import DtcOptionBarMemberGroup from './option_bar_member_group.vue';
 import DtcOptionBarSettings from './option_bar_settings.vue';
 import { computed, ref, nextTick } from 'vue';
 import { OPTIONS_UPDATE_EVENT, SETTINGS_UPDATE_EVENT } from '@/src/lib/constants';
-import { getBindingControls } from '@/src/lib/control';
+import { getMemberControls } from '@/src/lib/control';
 import { reconcileSliderControlValues } from '@/src/lib/slider_control';
 import { isIconSlot } from '@/src/lib/icons';
 import { isClassProp } from '@/src/lib/utils';

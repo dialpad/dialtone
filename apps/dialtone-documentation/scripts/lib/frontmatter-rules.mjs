@@ -13,10 +13,10 @@ export const PAGE_STATUSES = ['ready', 'planned', 'deprecated', 'new', 'beta'];
 // `beta` keeps a page out of CLI/MCP lookup until it's promoted, so `new` is the default.
 export const NEW_PAGE_STATUSES = ['new', 'beta'];
 
-export const MAX_DESCRIPTION_LENGTH = 90;
+const MAX_DESCRIPTION_LENGTH = 90;
 
 // Branches whose sync PRs bring in the other side's pages, which would all read as added.
-export const LONG_LIVED_BRANCHES = ['staging', 'next', 'alpha', 'beta', 'production'];
+const LONG_LIVED_BRANCHES = ['staging', 'next', 'alpha', 'beta', 'production'];
 
 const DOCS_DIR = 'apps/dialtone-documentation/docs/';
 const ALLOWED = `Use one of: ${PAGE_STATUSES.join(', ')}.`;
@@ -28,7 +28,7 @@ const ALLOWED = `Use one of: ${PAGE_STATUSES.join(', ')}.`;
  * @param {string} path - Repo-relative path.
  * @returns {boolean}
  */
-export function isComponentPage (path) {
+function isComponentPage (path) {
   const match = new RegExp(`^${DOCS_DIR}components/(?:([^/]+)\\.md|([^/]+)/index\\.md)$`).exec(path);
   if (!match) return false;
   return match[1] !== 'index' && match[2] !== 'status';
@@ -55,7 +55,7 @@ export function frontmatterLanguage (source) {
  * @param {*} status - The frontmatter value.
  * @returns {string|null} The problem, or null.
  */
-export function statusProblem (status) {
+function statusProblem (status) {
   if (isAbsent(status)) return null;
   if (typeof status !== 'string') return `status must be a string. ${ALLOWED}`;
   return PAGE_STATUSES.includes(status) ? null : `status "${status}" isn't allowed. ${ALLOWED}`;
@@ -68,7 +68,7 @@ export function statusProblem (status) {
  * @param {string} description
  * @returns {number}
  */
-export function displayedLength (description) {
+function displayedLength (description) {
   const shown = description.replace(/^[ \t\r\n\f]+|[ \t\r\n\f]+$/g, '').replace(/[ \t\r\n\f]+/g, ' ');
   return [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(shown)].length;
 }
@@ -88,14 +88,19 @@ export function pageProblems (path, data) {
 
   if (isAbsent(data.status)) problems.push({ key: 'status', message: `component page has no status. Add one of: ${PAGE_STATUSES.join(', ')}.` });
   const { description } = data;
-  if (isAbsent(description) || (typeof description === 'string' && !description.trim())) {
+  if (description == null || (typeof description === 'string' && !description.trim())) {
     problems.push({ key: 'description', message: 'component page has no description.' });
-  } else if (typeof description !== 'string') {
+    return problems;
+  }
+  if (typeof description !== 'string') {
     problems.push({ key: 'description', message: 'description must be text.' });
-  } else if (displayedLength(description) > MAX_DESCRIPTION_LENGTH) {
+    return problems;
+  }
+  const length = displayedLength(description);
+  if (length > MAX_DESCRIPTION_LENGTH) {
     problems.push({
       key: 'description',
-      message: `description is ${displayedLength(description)} characters. Component card descriptions are ${MAX_DESCRIPTION_LENGTH} or fewer.`,
+      message: `description is ${length} characters. Component card descriptions are ${MAX_DESCRIPTION_LENGTH} or fewer.`,
     });
   }
   return problems;
@@ -163,7 +168,7 @@ export function navProblems (nav) {
   const visit = (node, key) => {
     if (Array.isArray(node)) return node.forEach(item => visit(item, key));
     if (!node || typeof node !== 'object') return;
-    const problem = 'status' in node ? statusProblem(node.status) : null;
+    const problem = statusProblem(node.status);
     if (problem) problems.push({ link: node.link ?? key, message: `item "${node.link ?? node.text ?? key}" ${problem}` });
     Object.entries(node).forEach(([childKey, child]) => visit(child, key ?? childKey));
   };

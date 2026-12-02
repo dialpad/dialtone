@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const REBUILD_COMMAND = 'pnpm nx run dialtone-vue:build';
+const REBUILD_COMMAND = 'pnpm nx run dialtone-vue:build';
 
 /**
  * Tag titles that are allowed anywhere in component docs. A title outside this set
@@ -24,7 +24,7 @@ export const REBUILD_COMMAND = 'pnpm nx run dialtone-vue:build';
  * - tags vue-docgen-api handles itself;
  * - standard JSDoc/TSDoc block tags, so authors can use them without editing this list.
  */
-export const KNOWN_TAGS = new Set([
+const KNOWN_TAGS = new Set([
   // Found in the built docs data.
   'see', 'deprecated', 'type', 'param', 'property', 'default', 'example', 'access', 'model',
   'values', 'typedef',
@@ -54,6 +54,14 @@ const COMMENT_LINE_PREFIX = /^\s*(?:\/\*\*|<!--)?\s*\*?\s*/;
 
 /**
  * @param {string} file - Absolute path.
+ * @returns {string} The file's text.
+ */
+export function readText (file) {
+  return fs.readFileSync(file, 'utf8');
+}
+
+/**
+ * @param {string} file - Absolute path.
  * @param {string} repoRoot - Absolute repo root.
  * @returns {string} The path as a contributor would type it.
  */
@@ -68,6 +76,7 @@ export function repoRelative (file, repoRoot) {
  * @param {string} repoRoot - Absolute repo root.
  * @returns {string} Repo-relative path.
  */
+// Same path rule as sourceFile in packages/combinator/src/control_drift.js.
 export function componentPath (doc, repoRoot) {
   const sourcePath = doc.identity?.source?.path;
   if (sourcePath) return `packages/dialtone-vue/${sourcePath}`;
@@ -88,7 +97,7 @@ function lineAt (source, index) {
  * @param {string} file - Repo-relative path, for the finding.
  * @returns {object[]} Findings.
  */
-export function findSourceTagProblems (source, file) {
+function findSourceTagProblems (source, file) {
   const findings = [];
   for (const block of source.matchAll(COMMENT_BLOCKS)) {
     const startLine = lineAt(source, block.index);
@@ -118,7 +127,7 @@ export function findSourceTagProblems (source, file) {
  * @param {Function} [options.readFile] - Reads a file's text.
  * @returns {object[]} Findings.
  */
-export function findBuildProblems (docs, { repoRoot, readFile = file => fs.readFileSync(file, 'utf8') }) {
+export function findBuildProblems (docs, { repoRoot, readFile = readText }) {
   const files = [...new Set(docs.flatMap(doc => doc.sourceFiles ?? []))].sort();
   return files.flatMap(file => findSourceTagProblems(readFile(file), repoRelative(file, repoRoot)));
 }
@@ -127,7 +136,7 @@ export function findBuildProblems (docs, { repoRoot, readFile = file => fs.readF
  * @param {object} finding - A build finding from the source scan or `applyDeprecatedValues`.
  * @returns {string} One line for the build log.
  */
-export function formatBuildFinding (finding) {
+function formatBuildFinding (finding) {
   const rerun = `Rerun: ${REBUILD_COMMAND}`;
   if (finding.rule === 'hyphenated-tag') {
     return `[vue-docs] hyphenated-tag ${finding.file}:${finding.line} ${finding.tag}: ` +
@@ -181,7 +190,7 @@ function editDistance (a, b) {
  * @param {string} title - A tag title.
  * @returns {string|undefined} The meaningful tag it looks like a misspelling of.
  */
-export function nearMissOf (title) {
+function nearMissOf (title) {
   if (KNOWN_TAGS.has(title)) return undefined;
   const lower = title.toLowerCase();
   return MEANINGFUL_TAGS.find(tag => {
@@ -199,7 +208,10 @@ function tagTitles (tags) {
     (Array.isArray(entries) ? entries : [entries]).map(entry => entry?.title ?? bucket));
 }
 
-const MEMBER_GROUPS = [['props', 'prop'], ['events', 'event'], ['slots', 'slot'], ['methods', 'method'], ['expose', 'expose']];
+// Member groups in docgen output, with the singular kind messages use.
+export const MEMBER_GROUPS = [
+  ['props', 'prop'], ['events', 'event'], ['slots', 'slot'], ['methods', 'method'], ['expose', 'expose'],
+];
 
 function* documentedTags (doc) {
   for (const title of tagTitles(doc.tags)) yield { kind: 'component', name: doc.displayName, title };
@@ -215,12 +227,11 @@ const SLOT_COMMENT = /<!--\s*@(\w+)(?:(?!-->)[\s\S])*-->\s*<slot\b/g;
 
 function nearMissSlotComments (source) {
   return [...source.matchAll(SLOT_COMMENT)]
-    .filter(match => match[1] !== 'slot' && nearMissOf(match[1]))
-    .map(match => ({ title: match[1], line: lineAt(source, match.index) }));
+    .map(match => ({ title: match[1], tag: nearMissOf(match[1]), line: lineAt(source, match.index) }))
+    .filter(comment => comment.tag);
 }
 
-function nearMissMessage (title) {
-  const tag = nearMissOf(title);
+function nearMissMessage (title, tag) {
   if (tag === 'deprecated') {
     return `"@${title}" isn't a tag vue-docgen-api knows, so it's ignored. ` +
       'For a deprecated member use "@deprecated <note>"; for a deprecated value, use ' +
@@ -238,17 +249,19 @@ function nearMissMessage (title) {
  * @param {Function} [options.readFile] - Reads a file's text.
  * @returns {string[]} Messages.
  */
-export function findNearMissTags (doc, { repoRoot, readFile = file => fs.readFileSync(file, 'utf8') }) {
+export function findNearMissTags (doc, { repoRoot, readFile = readText }) {
   const componentFile = componentPath(doc, repoRoot);
   const messages = [];
   for (const { kind, name, title } of documentedTags(doc)) {
-    if (nearMissOf(title)) {
-      messages.push(`[vue-docs] near-miss-tag ${doc.displayName} ${kind} "${name}" (${componentFile}): ${nearMissMessage(title)}`);
+    const tag = nearMissOf(title);
+    if (tag) {
+      messages.push(`[vue-docs] near-miss-tag ${doc.displayName} ${kind} "${name}" (${componentFile}): ${nearMissMessage(title, tag)}`);
     }
   }
   for (const file of (doc.sourceFiles ?? []).filter(file => file.endsWith('.vue'))) {
-    for (const { title, line } of nearMissSlotComments(readFile(file))) {
-      messages.push(`[vue-docs] near-miss-tag ${doc.displayName} slot comment (${repoRelative(file, repoRoot)}:${line}): ${nearMissMessage(title)}`);
+    for (const { title, tag, line } of nearMissSlotComments(readFile(file))) {
+      const where = `${repoRelative(file, repoRoot)}:${line}`;
+      messages.push(`[vue-docs] near-miss-tag ${doc.displayName} slot comment (${where}): ${nearMissMessage(title, tag)}`);
     }
   }
   return messages;
@@ -258,7 +271,7 @@ export function findNearMissTags (doc, { repoRoot, readFile = file => fs.readFil
  * Notes on `@deprecated` that are known to be fine although they read as value-only.
  * Keyed `<DtComponent>.<prop>` → note → reason.
  */
-export const VALUE_ONLY_DEPRECATION_EXCEPTIONS = {};
+const VALUE_ONLY_DEPRECATION_EXCEPTIONS = {};
 
 const NON_VALUE_SUBJECTS = new Set(['this', 'it', 'prop', 'property', 'component', 'attribute', 'slot', 'event']);
 const VALUE_TOKEN = '`?[\\w.-]+`?';
@@ -279,7 +292,7 @@ function kebab (name) {
  * @param {string} propName - The prop it's on.
  * @returns {string[]} The deprecated values it names, or an empty array.
  */
-export function valueOnlyDeprecation (note, propName) {
+function valueOnlyDeprecation (note, propName) {
   if (typeof note !== 'string') return [];
   const firstClause = note.replace(/\s*\(aka [^)]*\)/gi, '').trim().split(/[.;:]\s/)[0];
   const match = VALUE_ONLY_NOTE.exec(firstClause);
@@ -298,14 +311,13 @@ export function valueOnlyDeprecation (note, propName) {
  * @param {object} doc - One component's built docs.
  * @param {object} options
  * @param {string} options.repoRoot - Absolute repo root.
- * @param {object} [options.exceptions] - See `VALUE_ONLY_DEPRECATION_EXCEPTIONS`.
  * @returns {string[]} Messages.
  */
-export function findValueOnlyDeprecations (doc, { repoRoot, exceptions = VALUE_ONLY_DEPRECATION_EXCEPTIONS }) {
+export function findValueOnlyDeprecations (doc, { repoRoot }) {
   const componentFile = componentPath(doc, repoRoot);
   return (doc.props ?? []).flatMap(prop => (prop.tags?.deprecated ?? []).flatMap(({ description: note }) => {
     const values = valueOnlyDeprecation(note, prop.name);
-    if (!values.length || exceptions[`${doc.displayName}.${prop.name}`]?.[note]) return [];
+    if (!values.length || VALUE_ONLY_DEPRECATION_EXCEPTIONS[`${doc.displayName}.${prop.name}`]?.[note]) return [];
     return [`[vue-docs] value-only-deprecation ${doc.displayName} prop "${prop.name}" (${componentFile}): ` +
       `the @deprecated note reads as deprecating the value${values.length > 1 ? 's' : ''} ` +
       `${values.map(value => `"${value}"`).join(', ')}, but @deprecated marks the whole prop. ` +

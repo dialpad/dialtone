@@ -293,7 +293,6 @@ function extendMember (member) {
   const dynamicHide = !member.required
     && shouldHideProp(key, dependencyMap.value, props.values);
 
-
   const isDisabled = !member.required
     && (
       shouldDisable(key, props.memberGroup, props.exclusionRules, props.propValues, props.slotValues) ||

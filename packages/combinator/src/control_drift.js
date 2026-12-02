@@ -16,11 +16,12 @@
  *   default isn't a literal, differs from Vue's, or is missing. These run for every
  *   public component, with or without Combinator support.
  */
-import { getBindingControls, hasModeValues } from '@/src/lib/control';
+import { getMemberControls, hasModeValues } from '@/src/lib/control';
 import {
   CLEARED_VALUE,
   isClearableMember,
   isDocDeprecated,
+  isSelectionOptionDisabled,
   segmentedValueMap,
   selectionEmitValue,
 } from '@/src/lib/control_emit';
@@ -30,7 +31,14 @@ import { normalizeDocValue } from '@/src/lib/info_extend';
 import { buildVariantInfo, computeDisabledMembers, getInitialValues, listVariantNames } from '@/src/lib/variant_state';
 import { parseDocValue } from '@/src/lib/parse';
 import { getSliderControlConfig, isSliderControlValue } from '@/src/lib/slider_control';
-import { hasFactoryDefault, resolvePropDeclarations, resolveProps, validateCandidate } from '@/src/lib/vue_props';
+import {
+  acceptsTextAndNumber,
+  hasFactoryDefault,
+  resolvePropDeclarations,
+  resolveProps,
+  staticDefault,
+  validateCandidate,
+} from '@/src/lib/vue_props';
 
 const MEMBER_GROUPS = ['props', 'slots', 'attributes', 'events'];
 const EXCEPTIONS_FILE = 'packages/combinator/src/control_drift_exceptions.json';
@@ -43,7 +51,7 @@ const STRUCTURED_TYPES = new Set(['object', 'array', 'function', 'func']);
  * @param {*} value
  * @returns {string}
  */
-export function valueKey (value) {
+function valueKey (value) {
   return value === undefined ? 'undefined' : JSON.stringify(value);
 }
 
@@ -56,6 +64,7 @@ function variantsFile (componentName) {
   return `packages/combinator/src/variants/variants_${snake}.js`;
 }
 
+// Same path rule as componentPath in scripts/lib/vue-doc-checks.mjs.
 function sourceFile (documentation) {
   const path = documentation.identity?.source?.path;
   return path ? `packages/dialtone-vue/${path}` : documentation.displayName;
@@ -71,7 +80,7 @@ function isStructured (member) {
  * @param {object} variants - The component's variant bank, if any.
  * @returns {string[]}
  */
-export function listPresets (variants) {
+function listPresets (variants) {
   const initialPreset = variants?.defaults?.metadata?.initialPreset ?? 'default';
   return [...new Set(['default', initialPreset, ...listVariantNames(variants)])];
 }
@@ -90,11 +99,12 @@ function bankEntries (variants) {
  * @param {Set<string>} disabledValues - Values disabled by exclusions.
  * @returns {Array} Emitted values.
  */
-export function controlEmissions (control, member, disabledValues) {
+function controlEmissions (control, member, disabledValues) {
   const values = member.values ?? [];
   const cleared = isClearableMember(member) ? [CLEARED_VALUE] : [];
   if (control === 'selection') {
-    return [...values.filter(value => !disabledValues.has(String(value))).map(selectionEmitValue), ...cleared];
+    const enabled = values.filter(value => !isSelectionOptionDisabled(value, disabledValues));
+    return [...enabled.map(selectionEmitValue), ...cleared];
   }
   if (control === 'segmented') {
     const map = segmentedValueMap(values);
@@ -114,7 +124,7 @@ export function controlEmissions (control, member, disabledValues) {
  * @param {object} [sliderConfig] - The slider's grid in this state, from `getSliderControlConfig`.
  * @returns {boolean}
  */
-export function isRepresentable (control, member, value, runtimeDefault, sliderConfig) {
+function isRepresentable (control, member, value, runtimeDefault, sliderConfig) {
   if (isClearableMember(member) && (value == null || sameValue(value, runtimeDefault))) return true;
   if (control === 'slider') return isSliderControlValue(value, sliderConfig);
   if (control === 'selection' || control === 'segmented') {
@@ -173,10 +183,9 @@ function checkEmittedValues (state, member, control, report) {
 }
 
 // 3b, 3c: documented and preset values Vue accepts must be showable, and not on a Boolean switch.
-function checkAcceptedValues (state, member, control, { documentedValues, runtimeDefault }, report) {
+function checkAcceptedValues (state, member, control, { documentedValues, runtimeDefault, sliderConfig }, report) {
   const presetValue = Object.hasOwn(state.assigned, member.name) ? [state.assigned[member.name]] : [];
   const accepted = [...documentedValues, ...presetValue].filter(value => !state.rejects(member, value));
-  const sliderConfig = getSliderControlConfig(member, state.propValues);
   for (const value of accepted) {
     if (!isRepresentable(control, member, value, runtimeDefault, sliderConfig)) {
       report('missing-value', value, `the ${control} control can't show it`);
@@ -189,10 +198,9 @@ function checkAcceptedValues (state, member, control, { documentedValues, runtim
 }
 
 // 3d(iii): Vue's default, judged against the control the prop gets at that default.
-function checkVueDefault (state, member, runtimeDefault, report) {
+function checkVueDefault (member, runtimeDefault, sliderConfig, report) {
   if (runtimeDefault === undefined) return;
-  const [, control] = getBindingControls(member, runtimeDefault, 'null');
-  const sliderConfig = getSliderControlConfig(member, state.propValues);
+  const [, control] = getMemberControls(member, runtimeDefault);
   if (!isRepresentable(control, member, runtimeDefault, runtimeDefault, sliderConfig)) {
     const pair = `${valueKey(runtimeDefault)}->(${control} control)`;
     report('default-mismatch', pair, `the ${control} control can't show Vue's default`);
@@ -216,12 +224,13 @@ function sweepPreset (context, preset) {
     const report = (rule, value, detail) => {
       findings.push({ rule, component: context.name, prop: member.name, preset, value, detail });
     };
-    const [, control] = getBindingControls(member, state.propValues[member.name], 'null');
+    const [, control] = getMemberControls(member, state.propValues[member.name]);
     const runtimeDefault = context.vueDefaults[member.name];
+    const sliderConfig = getSliderControlConfig(member, state.propValues);
     checkEmittedValues(state, member, control, report);
     const documentedValues = context.documentedValues[member.name] ?? [];
-    checkAcceptedValues(state, member, control, { documentedValues, runtimeDefault }, report);
-    checkVueDefault(state, member, runtimeDefault, report);
+    checkAcceptedValues(state, member, control, { documentedValues, runtimeDefault, sliderConfig }, report);
+    checkVueDefault(member, runtimeDefault, sliderConfig, report);
   }
   return findings;
 }
@@ -230,7 +239,7 @@ function sweepPreset (context, preset) {
 // On a string|number prop, '100' and 100 are the same value, as the component accepts both.
 function isDeprecatedValue (member, value) {
   const types = member.types ?? [];
-  const textOrNumber = types.includes('string') && types.includes('number');
+  const textOrNumber = acceptsTextAndNumber(types);
   return (member.deprecatedValues ?? []).some(entry => {
     const deprecated = normalizeDocValue(entry.value, types);
     return textOrNumber && typeof value === 'number' ? deprecated === String(value) : deprecated === value;
@@ -325,7 +334,7 @@ function sweepBank (context) {
  * @param {object} finding
  * @returns {string} The exception key for a finding's value.
  */
-export function exceptionValueKey (finding) {
+function exceptionValueKey (finding) {
   return finding.rule === 'default-mismatch' ? finding.value : valueKey(finding.value);
 }
 
@@ -399,14 +408,9 @@ export function applyExceptions (findings, exceptions) {
   return { findings: remaining, problems };
 }
 
-function typeNames (declaration) {
-  return (Array.isArray(declaration.type) ? declaration.type : [declaration.type]).map(type => type?.name);
-}
-
 function sameDefault (documented, runtime, declaration) {
-  const types = typeNames(declaration);
-  if (types.includes('String') && types.includes('Number')) return String(documented) === String(runtime);
-  return sameValue(documented, runtime);
+  const types = (Array.isArray(declaration.type) ? declaration.type : [declaration.type]).map(type => type?.name);
+  return acceptsTextAndNumber(types) ? String(documented) === String(runtime) : sameValue(documented, runtime);
 }
 
 /**
@@ -431,9 +435,7 @@ export function checkDocumentedDefaults ({ name, component, documentation }) {
     const declaration = declarations[propName];
     if (!declaration) continue;
     const documented = prop.defaultValue?.value;
-    // Vue resolves an absent Boolean prop with no declared default to false.
-    const castsToFalse = !Object.hasOwn(declaration, 'default') && typeNames(declaration).includes('Boolean');
-    const runtime = castsToFalse ? false : declaration.default;
+    const runtime = staticDefault(declaration);
     // A factory isn't called: some have side effects, such as a unique ID counter.
     if (typeof runtime === 'function') continue;
     if (runtime === undefined) {

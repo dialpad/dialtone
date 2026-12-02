@@ -192,7 +192,7 @@ import { DtIconClose, DtIconChevronsUpDown, DtIconSearch } from '@dialpad/dialto
 
 import DtcControlClearableShell from './control_clearable_shell.vue';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
-import { CLEARED_VALUE, selectionEmitValue } from '@/src/lib/control_emit';
+import { CLEARED_VALUE, isSelectionOptionDisabled, selectionEmitValue } from '@/src/lib/control_emit';
 import { resolveTokenValue } from '@/src/lib/tokens';
 import { useClearableState } from '@/src/lib/utils_vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -274,7 +274,7 @@ function onInput (e) {
 
 const options = computed(() => {
   return props.validValues?.map(selection => {
-    const optionDisabled = props.disabledValues?.has(String(selection)) ?? false;
+    const optionDisabled = isSelectionOptionDisabled(selection, props.disabledValues);
     const rawResolved = props.tokenCategory
       ? resolveTokenValue(props.tokenCategory, selection, props.propValues)
       : null;

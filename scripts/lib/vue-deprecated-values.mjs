@@ -15,10 +15,9 @@
  * Entry fields follow the token deprecation records: `replacement` (null for a gap) and
  * `note`. `automated`, `valueChange` and `migration` are reserved and not emitted yet.
  */
-import fs from 'node:fs';
-import { componentPath, repoRelative } from './vue-doc-checks.mjs';
+import { componentPath, MEMBER_GROUPS, readText, repoRelative } from './vue-doc-checks.mjs';
 
-export const DEPRECATED_VALUE_TAG = 'deprecatedValue';
+const DEPRECATED_VALUE_TAG = 'deprecatedValue';
 const GRAMMAR = '@deprecatedValue <value> [use <replacement>] [; <note>]';
 const HEAD = /^(\S+)(?:\s+use\s+(\S+))?$/;
 
@@ -37,7 +36,7 @@ function documentedValues (prop) {
  * @param {*} text - The tag description docgen recorded (`true` for a bare tag).
  * @returns {{ entry?: object, problem?: string }}
  */
-export function parseDeprecatedValue (text) {
+function parseDeprecatedValue (text) {
   if (typeof text !== 'string' || !text.trim()) return { problem: `the tag doesn't parse; write ${GRAMMAR}` };
   const separator = text.indexOf(';');
   const head = (separator < 0 ? text : text.slice(0, separator)).trim();
@@ -91,7 +90,7 @@ function braceDepth (code, index) {
  * @param {string} source - File contents.
  * @returns {Set<string>}
  */
-export function declaredPropNames (source) {
+function declaredPropNames (source) {
   const code = withoutComments(source);
   const names = new Set();
   for (const match of code.matchAll(PROPS_OPENER)) {
@@ -138,12 +137,12 @@ export function declaredPropNames (source) {
  * @param {Function} [options.readFile] - Reads a file's text.
  * @returns {{ docs: object[], findings: object[] }}
  */
-export function applyDeprecatedValues (docs, { repoRoot, readFile = file => fs.readFileSync(file, 'utf8') }) {
+export function applyDeprecatedValues (docs, { repoRoot, readFile = readText }) {
   const findings = [];
   const output = docs.map(doc => {
     const file = componentPath(doc, repoRoot);
     const report = (rule, member, detail) => findings.push({ rule, component: doc.displayName, member, file, detail });
-    for (const [group, kind] of [['events', 'event'], ['slots', 'slot'], ['methods', 'method'], ['expose', 'expose']]) {
+    for (const [group, kind] of MEMBER_GROUPS.filter(([group]) => group !== 'props')) {
       for (const member of doc[group] ?? []) {
         if (hasTag(member)) report('not-on-a-prop', `${kind} "${member.name}"`, '@deprecatedValue works on props only');
       }

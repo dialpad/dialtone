@@ -28,6 +28,17 @@ export function selectionEmitValue (option) {
 }
 
 /**
+ * Whether the selection editor shows an option as disabled by an exclusion's `disableValues`.
+ *
+ * @param {*} option - The option.
+ * @param {Set<string>} [disabledValues] - Disabled values, as strings.
+ * @returns {boolean}
+ */
+export function isSelectionOptionDisabled (option, disabledValues) {
+  return disabledValues?.has(String(option)) ?? false;
+}
+
+/**
  * DtSegmentedControl reports values as strings. This maps each string back to
  * the option it came from, so the segmented editor emits the original type.
  *

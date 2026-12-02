@@ -170,6 +170,17 @@ export function hasModeValues (values = []) {
   return values.some(value => ![true, false, null, undefined, 'null'].includes(value));
 }
 
+/**
+ * The option bar's controls for a prop or attribute: its type controls plus the nullish control.
+ *
+ * @param {object} member - The member.
+ * @param {*} value - Its current value.
+ * @returns {Array} Valid controls and the default control.
+ */
+export function getMemberControls (member, value) {
+  return getBindingControls(member, value, 'null');
+}
+
 function isMixedBooleanEnum (values) {
   return values.length === 3 &&
     values.includes(true) &&

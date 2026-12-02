@@ -3,8 +3,9 @@
  * (`normalizePropsOptions`, `resolvePropValue` and `validateProp`), without mounting it.
  */
 
+import { camelize } from 'vue';
+
 const hyphenate = name => name.replace(/\B([A-Z])/g, '-$1').toLowerCase();
-const camelize = name => name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
 const typeList = type => (Array.isArray(type) ? type : [type]);
 
 function normalizeDeclarations (props) {
@@ -46,6 +47,28 @@ export function resolvePropDeclarations (component) {
  */
 export function hasFactoryDefault (declaration) {
   return typeof declaration.default === 'function' && declaration.type !== Function && !declaration.skipFactory;
+}
+
+/**
+ * The default Vue uses when a prop isn't bound, without calling a factory: an absent Boolean
+ * prop with no declared default is false.
+ *
+ * @param {object} declaration - A prop declaration.
+ * @returns {*} The default, or the factory itself.
+ */
+export function staticDefault (declaration) {
+  return !Object.hasOwn(declaration, 'default') && castsBoolean(declaration).cast ? false : declaration.default;
+}
+
+/**
+ * Whether a prop takes both strings and numbers, so `'100'` and `100` are the same value to it.
+ *
+ * @param {string[]} typeNames - Type names, in any case (`String` or `string`).
+ * @returns {boolean}
+ */
+export function acceptsTextAndNumber (typeNames) {
+  const names = typeNames.map(name => name?.toLowerCase());
+  return names.includes('string') && names.includes('number');
 }
 
 function castsBoolean (declaration) {
@@ -103,7 +126,7 @@ function matchesType (value, type) {
  * @param {object} props - All resolved props, for validators that read siblings.
  * @returns {string|null} Why the value is rejected, or `null` when it's accepted.
  */
-export function validatePropValue (declaration, value, props) {
+function validatePropValue (declaration, value, props) {
   if (value == null) return declaration.required ? 'it is required' : null;
   if (declaration.type != null && declaration.type !== true &&
     !typeList(declaration.type).some(type => matchesType(value, type))) {
