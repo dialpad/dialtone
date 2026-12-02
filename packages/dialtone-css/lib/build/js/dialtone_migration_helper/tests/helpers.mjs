@@ -1,3 +1,5 @@
+import { applyConfigUntilStable } from '../../dialtone_migrate/config_migration.mjs';
+
 /**
  * Simulate modifyFileContents behavior from helpers.mjs.
  * For each expression, apply the regex replace with function replacer.
@@ -17,25 +19,12 @@ export function applyConfig (config, input, filepath = 'test.txt') {
   return result;
 }
 
-/**
- * Simulate runConfigMigration in dialtone_migrate/index.mjs: each expression
- * replaces the whole file directly (so replacers get the real offset and
- * lookaheads see the following text), repeated until nothing changes unless
- * the config sets singlePass.
- */
-export function applyConfigUntilStable (config, input) {
-  let result = input;
-  let changed;
-  let passes = 0;
-  do {
-    // The real loop has no cap; fail instead of hanging when a config never settles.
-    if (++passes > 20) throw new Error('config did not converge after 20 passes');
-    changed = false;
-    for (const expr of config.expressions) {
-      const before = result;
-      result = result.replace(expr.from, expr.to);
-      if (result !== before) changed = true;
-    }
-  } while (changed && !config.singlePass);
-  return result;
-}
+// A config that never settles fails the test instead of hanging it.
+export const SETTLE = { maxPasses: 20 };
+
+// Both shipped entry points run the configs: dialtone-migration-helper replaces
+// once per expression, dialtone-migrate replaces directly and repeats until stable.
+export const runners = {
+  'dialtone-migration-helper': applyConfig,
+  'dialtone-migrate': (migration, input) => applyConfigUntilStable(migration, input, SETTLE).data,
+};

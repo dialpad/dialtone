@@ -1,47 +1,36 @@
-// Derive search/lint data from the unchanged preferred migration-helper configs.
-// The extractor accepts only their bounded flat maps: numeric/identifier keys,
+// Derive search/lint data from the unchanged preferred migration-helper configs, and
+// write each deprecated size, space and success token's $deprecated text and
+// $extensions.dt.deprecation record into the token source.
+// The extractors accept only bounded flat maps and sets: numeric/identifier keys,
 // single-quoted string values, commas and line comments. Other syntax fails closed;
-// update this extractor deliberately if a source map changes shape. Never evaluate it.
+// update scripts/lib/migration-guidance.mjs deliberately if a source changes shape.
+// Never evaluate the configs.
 // Run with --check to verify all committed outputs without writing them.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyDeprecations, computeDeprecations, extractMap, HELPER_ROOT, readDeprecationInputs, TOKEN_ROOT } from './lib/migration-guidance.mjs';
 
-const helperRoot = 'packages/dialtone-css/lib/build/js/dialtone_migration_helper';
 const dataFile = 'packages/dialtone-css/postcss/migration-guidance.json';
+// The token records also read success-to-positive.mjs and the token files; those
+// inputs feed only the token files, so they are not listed in _sources.
 const sources = {
-  space: `${helperRoot}/configs/space-to-spacing.mjs`,
-  utility: `${helperRoot}/configs/utility-class-to-token-stops.mjs`,
-  size: `${helperRoot}/configs/size-to-layout.mjs`,
+  space: `${HELPER_ROOT}/configs/space-to-spacing.mjs`,
+  utility: `${HELPER_ROOT}/configs/utility-class-to-token-stops.mjs`,
+  size: `${HELPER_ROOT}/configs/size-to-layout.mjs`,
   flex: 'packages/dialtone-css/lib/build/less/utilities/flex.less',
 };
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-function extractMap (source, name) {
-  const declarations = [...source.matchAll(new RegExp(`^const ${name} = \\{\\r?\\n([\\s\\S]*?)^\\};`, 'gm'))];
-  if (declarations.length !== 1 || declarations[0][1].length > 16000) {
-    throw new Error(`Expected one bounded flat map: ${name}`);
-  }
-  const entries = declarations[0][1].replace(/\/\/[^\n]*/g, '').split(',').map(entry => entry.trim());
-  if (entries.at(-1) === '') entries.pop();
-  if (entries.some(entry => entry === '')) throw new Error(`Empty map entry: ${name}`);
-  if (entries.length === 0 || entries.length > 128) throw new Error(`Unexpected map size: ${name}`);
-  const result = {};
-  for (const entry of entries) {
-    const match = /^((?:0|[1-9]\d*|[a-z][a-z0-9_]*))\s*:\s*'([a-z0-9.-]+)'$/.exec(entry);
-    if (!match || Object.hasOwn(result, match[1])) throw new Error(`Unsupported or duplicate map entry: ${name}`);
-    result[match[1]] = match[2];
-  }
-  return result;
-}
-
+const inputs = readDeprecationInputs(read);
+const { maps } = inputs;
+const deprecations = computeDeprecations(inputs);
 const utility = read(sources.utility);
-const size = read(sources.size);
 const guidance = {
-  SPACE_TOKEN_MAP: extractMap(read(sources.space), 'MAP'),
+  SPACE_TOKEN_MAP: maps.SPACE_TOKEN_MAP,
   ...Object.fromEntries(['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP'].map(name => [name, extractMap(utility, name)])),
-  SIZE_LAYOUT_MAP: extractMap(size, 'LAYOUT_MAP'),
-  SIZE_BEYOND_LAYOUT_SCALE: extractMap(size, 'BEYOND_LAYOUT_SCALE'),
+  SIZE_LAYOUT_MAP: maps.SIZE_LAYOUT_MAP,
+  SIZE_BEYOND_LAYOUT_SCALE: maps.SIZE_BEYOND_LAYOUT_SCALE,
 };
 
 // Search/lint advice must account for this shipped legacy declaration's 1px value.
@@ -64,13 +53,20 @@ function writeOrCheck (path, content) {
   }
 }
 
-writeOrCheck(dataFile, `${JSON.stringify({ _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.', _sources: Object.values(sources), ...guidance }, null, 2)}\n`);
+const outputs = [
+  [dataFile, `${JSON.stringify({ _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.', _sources: Object.values(sources), ...guidance }, null, 2)}\n`],
+];
 
 const projections = {
   'eslint-plugin-dialtone': ['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP', 'UTILITY_REVIEW_REQUIRED'],
   'stylelint-plugin-dialtone': ['SPACE_TOKEN_MAP'],
 };
 for (const [pkg, keys] of Object.entries(projections)) {
-  const content = `${JSON.stringify(Object.fromEntries(keys.map(key => [key, guidance[key]])), null, 2)}\n`;
-  writeOrCheck(`packages/${pkg}/lib/generated/migration-guidance.json`, content);
+  outputs.push([`packages/${pkg}/lib/generated/migration-guidance.json`, `${JSON.stringify(Object.fromEntries(keys.map(key => [key, guidance[key]])), null, 2)}\n`]);
 }
+for (const [set, records] of deprecations) {
+  outputs.push([`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records)]);
+}
+
+// Every output is rendered before the first write, so a failure leaves them all as they were.
+for (const [path, content] of outputs) writeOrCheck(path, content);
