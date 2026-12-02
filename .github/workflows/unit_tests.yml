@@ -245,6 +245,9 @@ jobs:
               - 'apps/dialtone-documentation/docs/**/*.md'
               - 'packages/dialtone-docs/src/content/**'
               - '.agents/**'
+              - '.claude/**'
+              - '**/CLAUDE.md'
+              - '**/AGENTS.md'
               - '.github/workflows/unit_tests.yml'
             # The server reads token data from dialtone-tokens' doc.json (its sources and build).
             language_server:
