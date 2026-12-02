@@ -31,7 +31,8 @@
       "bell": [
         "notification",
         "alert",
-        "ring"
+        "ring",
+        "notification"
       ],
       "concierge-bell": [
         "notification"
