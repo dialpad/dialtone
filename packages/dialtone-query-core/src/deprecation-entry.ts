@@ -115,7 +115,7 @@ function normalizeDeprecatedValueEntry(value: unknown): DeprecatedValueEntry | n
   return Object.fromEntries(Object.entries(value).filter(([key]) => !dropped(key))) as DeprecatedValueEntry;
 }
 
-function normalizePropValues(prop: ComponentProp): ComponentProp {
+export function normalizePropValues(prop: ComponentProp): ComponentProp {
   if (!object(prop) || !('deprecatedValues' in prop)) return prop;
   const { deprecatedValues, ...rest } = prop;
   if (!Array.isArray(deprecatedValues)) return rest;

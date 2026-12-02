@@ -347,6 +347,18 @@ describe('deprecated prop values in search results', () => {
     expect(formatSingleResult(results[0], 1)).toContain(`   ${line}\n`);
   });
 
+  test('the exported formatters clean results that skipped search', () => {
+    // Past both previews, as in the search case above.
+    const result = { type: 'component' as const, name: 'DtStack', metadata: null, details: { props: [...props,
+      { name: 'kind', deprecatedValues: 'legacy' },
+      { name: 'justify', deprecatedValues: [null, { value: 'around', replacement: 'space-around' }] },
+      null,
+    ] } };
+    const cleaned = '   **Deprecated values:** justify=around → space-around\n';
+    expect(formatComponentResults([result], 'DtStack')).toContain(cleaned);
+    expect(formatSingleResult(result, 1)).toContain(cleaned);
+  });
+
   test('no line for a component without deprecated values', () => {
     const { results } = searchComponents('DtButton', fixture);
     expect(formatComponentResults(results, 'DtButton')).not.toContain('Deprecated values');

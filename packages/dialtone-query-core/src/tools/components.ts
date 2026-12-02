@@ -6,7 +6,7 @@ import type { ComponentDocCatalog } from '../component-documentation.js';
 import { keywordMatcher, normalizeKeywordText, matchesDiscoveryPhrase, discoveryPhraseCoverage } from '../keyword-matching.js';
 import { applySmartFilter } from '../utils/filters.js';
 import { directiveIdentifiers } from '../directive-identifiers.js';
-import { formatDeprecatedValue, normalizeDeprecatedValues } from '../deprecation-entry.js';
+import { formatDeprecatedValue, normalizeDeprecatedValues, normalizePropValues, object } from '../deprecation-entry.js';
 import { normalizeComponents, normalizeComponentName, compactName, componentNames, componentImportStatement, componentImportNote } from '../component-identity.js';
 import type {
   Component,
@@ -201,10 +201,11 @@ function evidenceList(values: string[], limit = 8): string {
   return values.slice(0, limit).join(', ') + (values.length > limit ? ` (+${values.length - limit} more)` : '');
 }
 
-// Component-level, so it doesn't depend on which props the preview shows.
+// Component-level, so it doesn't depend on which props the preview shows. The formatters
+// are exported, so a result may not have come through search: each prop is cleaned here too.
 const DEPRECATED_VALUES_SHOWN = 4;
 function deprecatedValuesLine(props: ComponentProp[] | undefined): string {
-  const entries = (props ?? []).flatMap(prop => (prop.deprecatedValues ?? [])
+  const entries = (props ?? []).filter(object).flatMap(prop => (normalizePropValues(prop).deprecatedValues ?? [])
     .map(entry => formatDeprecatedValue(entry, { label: `${prop.name}=${entry.value}`, note: false })));
   return entries.length ? `   **Deprecated values:** ${evidenceList(entries, DEPRECATED_VALUES_SHOWN)}\n\n` : '';
 }
