@@ -172,7 +172,7 @@ kind: deprecated value inverted: no replacement value (gap). Use the v-dt-mode d
 justify: deprecated value around → space-around
 ```
 
-With `--format json`, the same entries are in the prop's `deprecatedValues` field.
+With `--format json`, the same entries are in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, so no lines print, though the prop description may still mention the deprecated value.
 
 `--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 

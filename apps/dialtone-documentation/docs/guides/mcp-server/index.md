@@ -214,7 +214,7 @@ Directive identifiers such as `v-dt-tooltip` or `DtTooltipDirective` are not com
 
 - Component names, descriptions, the first five props and sampled event/slot names
 - Deprecation metadata and verified export hints where available
-- One line of deprecated prop values, such as `kind=inverted: no replacement value (gap)` or `justify=around → space-around`, for any prop, including those past the first five. It shows up to four, then a count of the rest
+- One line of deprecated prop values from any prop, including those past the first five, such as `kind=inverted: no replacement value (gap)` or `justify=around → space-around`. It shows up to four, then `(+N more)`. Notes are left off; `get_component` returns them. Data installed from an older Dialtone shows no line
 - Exact detail and pagination continuation calls
 - Selected data package versions and hashes; installed runtime compatibility is not checked
 

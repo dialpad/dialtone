@@ -51,7 +51,7 @@ Directive identifiers such as `v-dt-tooltip` or `DtTooltipDirective` return no c
 | `formatResults(results, query, page?: SearchPage)` | Format utility class results as markdown |
 | `formatTokenResults(results, query, page?: SearchPage)` | Format token results as markdown |
 | `formatTokenDeprecation(metadata)` | A deprecated token's replacement advice as lines: one per context, or its flat `alternatives` for older data. Used by `formatTokenResults`, `formatTokenThemes` and the CLI. |
-| `formatDeprecatedValue(entry)` | One line for a deprecated prop value, with the same marks as token entries: `around → space-around`, or `inverted: no replacement value (gap). <note>`. No migration command is printed. Used by component search (without the note) and the CLI. |
+| `formatDeprecatedValue(entry)` | One line for a deprecated prop value: `around → space-around`, or `inverted: no replacement value (gap). <note>`. Uses the token marks (`≈` for a value change, `manual`, `migration <id>`), except that only an explicit `automated: false` reads as `manual`, the note follows the line, and no migration command is printed. Used by component search (without the note) and the CLI. |
 | `formatComponentResults(results, query, page?: SearchPage)` | Format component results as markdown; marks deprecated props and slots, lists up to four deprecated prop values on one line, and names the `@dialpad/dialtone/vue` route once for bundled results |
 | `bundledImportRouteNote(identity)` | The umbrella import-route sentence for a bundled (`source-export`) identity, or `undefined` for installed routes |
 | `formatIconResults(results, query, page?: SearchPage)` | Format icon results as markdown |
