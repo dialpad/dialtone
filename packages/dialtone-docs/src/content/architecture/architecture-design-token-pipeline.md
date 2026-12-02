@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [design-tokens, style-dictionary, figma, dialtone-tokens, css-custom-properties, less, themes, token-pipeline, rem, runtime-theming]
 ai_summary: How Dialtone tokens flow from Tokens Studio JSON through Style Dictionary into CSS, LESS, JS, Vue, Figma variables, and the runtime theming API.
-last_updated: 2026-10-15
+last_updated: 2026-12-01
 related_packages: [dialtone-tokens, dialtone-css, dialtone-vue]
 ---
 
@@ -176,8 +176,8 @@ Component LESS files reference semantic tokens directly:
 ```less
 // packages/dialtone-css — button component
 .d-btn--primary {
-  background-color: var(--dt-color-brand-primary);
-  color: var(--dt-color-foreground-inverted);
+  background-color: var(--dt-action-color-background-base-primary-default);
+  color: var(--dt-action-color-foreground-base-primary-default);
   border-radius: var(--dt-size-radius-400);
 }
 ```
@@ -194,7 +194,7 @@ Vue components in `packages/dialtone-vue/` apply Dialtone CSS utility classes an
 </template>
 ```
 
-The `d-btn--primary` class resolves to `background-color: var(--dt-color-brand-primary)`, which resolves to the current theme's brand primary color.
+The `d-btn--primary` class sets `--button-color-background` from `--dt-action-color-background-base-primary-default`, which resolves to the current theme's primary action color.
 
 ### Runtime Theme Switching
 
@@ -259,4 +259,4 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-shadow-card-3-color          # shadow system
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps), `layout` (heights, widths, sizes), `size` (border widths, radii and percentages under `size.border.*`, `size.radius.*` and `size.*-percent`; the direct numeric stops such as `size.400` are legacy), `opacity`, `shadow`, `typography` (composites).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps, insets), `layout` (heights, widths, sizes and percentages such as `layout.100-percent`), `size` (border widths and radii under `size.border.*` and `size.radius.*`; the direct numeric stops such as `size.400` and the percentages such as `size.100-percent` are legacy), `opacity`, `shadow`, `text` (composite text styles; most `typography` composites are deprecated).
