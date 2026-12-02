@@ -416,14 +416,13 @@ jobs:
       - name: Check generated migration guidance
         run: node scripts/generate-migration-guidance.mjs --check
 
-      # The test timeout fails a migration config that never settles instead of hanging the job.
       - name: Test token deprecation records
-        run: node --test --test-timeout=60000 scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs
+        run: node --test scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs
 
       # hsl-to-oklch.test.mjs in the same folder is a Vitest file, so it is not listed.
       - name: Test migration helpers
         run: >-
-          node --test --test-timeout=60000
+          node --test
           packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/base-to-semantic.test.mjs
           packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/color-stops.test.mjs
           packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
