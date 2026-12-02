@@ -2168,7 +2168,10 @@
         "preferences",
         "configure"
       ],
-      "whatsapp-outlined": []
+      "whatsapp-outlined": [],
+      "zz-planted-stroke": [
+        "test"
+      ]
     },
     "os": {
       "clipboard-check": [
