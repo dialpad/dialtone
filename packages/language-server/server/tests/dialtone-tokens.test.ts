@@ -92,18 +92,10 @@ describe('deprecated tokens in standalone stylesheets', () => {
 });
 
 describe('text that is not live CSS', () => {
-  it('ignores a style example in a script string and a token in a comment', async () => {
+  it('ignores tokens in comments and quoted strings', async () => {
     const { service, open } = setUp();
-    const text = [
-      '<script>',
-      'const example = `<style>.x { padding: var(--dt-size-300); }</style>`;',
-      '</script>',
-      '<style>',
-      '/* was: var(--dt-size-300) */',
-      '.a { padding: var(--dt-size-500); }',
-      '</style>',
-    ].join('\n');
-    assert.deepEqual(located(await service.getDiagnostics(open('a.vue', text)), text), [[5, '--dt-size-500']]);
+    const text = '/* was: var(--dt-size-300) */\n.a { content: "var(--dt-size-300)"; padding: var(--dt-size-500); }\n';
+    assert.deepEqual(located(await service.getDiagnostics(open('a.css', text)), text), [[1, '--dt-size-500']]);
   });
 
   it('hovers a reference written with spaces inside var()', async () => {

@@ -172,7 +172,7 @@ test('standalone, CSS-only and icons-only installs select only their installed d
 test('both readers drop a malformed deprecation field from that token only', async () => {
   const entries = [
     { context: 'spacing', token: '--dt-spacing-50', automated: true, source: 'newer data' },
-    { context: 'layout', token: null, note: 'no layout token at 4px' },
+    { context: 'layout', token: null, note: 'no layout token at 4px', automated: 'no' },
   ];
   const tokens = {
     '--dt-size-300': { base: { value: '4px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: entries, migration: 'size-to-layout' } },
@@ -187,7 +187,11 @@ test('both readers drop a malformed deprecation field from that token only', asy
   expect(mcp.provenance.domains.tokens.selection).toBe('installed');
   for (const data of [mcp.data, resolveData(false, app.dependencyRoot)]) {
     expect(data.sources.tokens).toMatchObject({ kind: 'local', package: '@dialpad/dialtone' });
-    expect(data.tokens['--dt-size-300'].metadata).toEqual(tokens['--dt-size-300'].metadata);
+    // A malformed optional field goes; the entry, its unknown keys and the other entries stay.
+    expect(data.tokens['--dt-size-300'].metadata).toEqual({
+      ...tokens['--dt-size-300'].metadata,
+      replacementsByContext: [entries[0], { context: 'layout', token: null, note: 'no layout token at 4px' }],
+    });
     // A gap without a note is unusable, so the whole list goes; so does a non-string migration.
     expect(data.tokens['--dt-size-400'].metadata).toEqual({ deprecated: true, alternatives: [] });
     expect(data.tokens['--dt-space-400']).toEqual(tokens['--dt-space-400']);

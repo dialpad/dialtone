@@ -38,7 +38,7 @@ export const object = (value: unknown): value is Record<string, unknown> =>
  * The entry with any malformed optional field dropped, or null when it names no
  * context, or neither a token nor a noted gap.
  */
-export function normalizeDeprecationEntry(value: unknown): DeprecationEntry | null {
+function normalizeDeprecationEntry(value: unknown): DeprecationEntry | null {
   if (!object(value) || typeof value.context !== 'string') return null;
   const entry = Object.fromEntries(Object.entries(value).filter(([key, field]) => !Object.hasOwn(OPTIONAL_FIELDS, key) || OPTIONAL_FIELDS[key](field)));
   const usable = typeof entry.token === 'string' || (entry.token === null && typeof entry.note === 'string');
@@ -50,7 +50,7 @@ export function normalizeDeprecationEntry(value: unknown): DeprecationEntry | nu
  * A list with any unusable entry is removed whole, so a reader falls back to
  * `alternatives` rather than show advice with a context missing.
  */
-export function normalizeTokenMetadata(metadata: Metadata): Metadata {
+function normalizeTokenMetadata(metadata: Metadata): Metadata {
   const { replacementsByContext, migration, ...rest } = metadata;
   const entries = Array.isArray(replacementsByContext) ? replacementsByContext.map(normalizeDeprecationEntry) : null;
   return {
@@ -86,7 +86,7 @@ const COMMANDS: Record<string, unknown> = migrationCommands.commands;
  * The command for a migration id, from the committed projection only, never from
  * installed data. Null while the helper version is unset.
  */
-export function migrationCommand(id: string | null | undefined): string | null {
+function migrationCommand(id: string | null | undefined): string | null {
   if (!id || !Object.hasOwn(COMMANDS, id)) return null;
   const command = COMMANDS[id];
   return typeof command === 'string' ? command : null;
