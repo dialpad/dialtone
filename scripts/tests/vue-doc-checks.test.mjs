@@ -65,6 +65,24 @@ test('1a reads only the HTML comments docgen reads: slot docs, not commented-out
     [{ rule: 'hyphenated-tag', file: 'Fixture.vue', line: 8, tag: '@deprecated-values' }]);
 });
 
+test('1a keeps each comment in a run to its own closing delimiter', () => {
+  const source = [
+    '<template>',
+    '  <!--',
+    '    <dt-emoji',
+    '      @highlight-change="onChange"',
+    '    />',
+    '  -->',
+    '  <!-- note -->',
+    '  <hr />',
+    '  <!-- @slot Content -->',
+    '  <slot />',
+    '</template>',
+  ].join('\n');
+
+  assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => source }), []);
+});
+
 test('1a reads a slot doc whose @slot line comes later, or that sits before another comment', () => {
   const source = [
     '<template>',

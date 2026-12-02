@@ -106,13 +106,13 @@ function findSourceTagProblems (source, file) {
     // comments directly before a <slot>. Others, such as commented-out markup with @kebab-listeners,
     // are skipped.
     const slotDoc = /(?:^<!--|\n)\s*@slot\b/.test(block[0]);
-    const beforeSlot = /^(?:\s*<!--[\s\S]*?-->)*\s*<slot\b/.test(source.slice(block.index + block[0].length));
+    const beforeSlot = /^(?:\s*<!--(?:(?!-->)[\s\S])*-->)*\s*<slot\b/.test(source.slice(block.index + block[0].length));
     if (html && !slotDoc && !beforeSlot) continue;
     block[0].split('\n').forEach((line, offset) => {
       const text = line.replace(COMMENT_LINE_PREFIX, '');
       const tag = HYPHENATED_TAG.exec(text)?.[0] ?? (html ? SLOT_HYPHENATED_TAG.exec(text)?.[1] : undefined);
       if (tag) findings.push({ rule: 'hyphenated-tag', file, line: startLine + offset, tag });
-      if (html && SLOT_DEPRECATED_VALUE.test(text)) {
+      if (html && (SLOT_DEPRECATED_VALUE.test(text) || /^@deprecatedValue\b/.test(text))) {
         findings.push({ rule: 'not-on-a-prop', file, line: startLine + offset, detail: '@deprecatedValue works on props only' });
       }
     });

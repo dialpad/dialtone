@@ -70,8 +70,8 @@ const PROPS_OPENER = /(?:\bprops|(['"])props\1)\s*:\s*([{[])|\bdefineProps\s*(?:
 const TOP_LEVEL_KEY = /(?:^|[{,\s])['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:/g;
 
 // The script code of a file: the <script> blocks of an SFC, or the whole file. Comments become spaces
-// so braces in JSDoc (`{String}`) can't unbalance the scan; string literals are kept as they are, so a
-// `//` inside one (a URL default) isn't read as a comment.
+// so braces in JSDoc (`{String}`) can't unbalance the scan. String literals keep their quotes and text,
+// so quoted keys still read, but their brackets become spaces and a `//` in one (a URL) isn't a comment.
 function scriptCode (source) {
   const blocks = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
   const code = blocks.length ? blocks.join('\n') : source;
@@ -83,7 +83,7 @@ function scriptCode (source) {
     if (char === '\'' || char === '"' || char === '`') {
       while (end < code.length && code[end] !== char) end += code[end] === '\\' ? 2 : 1;
       end += 1;
-      out += code.slice(index, end);
+      out += code.slice(index, end).replace(/[{}[\]()]/g, ' ');
     } else if (pair === '/*' || pair === '//') {
       const close = pair === '/*' ? code.indexOf('*/', index + 2) : code.indexOf('\n', index);
       end = close < 0 ? code.length : close + (pair === '/*' ? 2 : 0);

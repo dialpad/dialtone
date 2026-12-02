@@ -67,9 +67,11 @@ defineExpose({
   const { findings: onExpose } = applyDeprecatedValues([{ ...exposed, sourceFiles: ['/repo/Exposed.vue'] }], { repoRoot, readFile: () => '' });
   assert.deepEqual(onExpose.map(finding => [finding.rule, finding.member]), [['not-on-a-prop', 'expose "scrollToBottom"']]);
 
-  const slot = '<template>\n  <!-- @slot @deprecatedValue inverted; x -->\n  <slot />\n</template>';
-  assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => slot }),
-    [{ rule: 'not-on-a-prop', file: 'Fixture.vue', line: 2, detail: '@deprecatedValue works on props only' }]);
+  const slot = '<template>\n  <!-- @slot @deprecatedValue inverted; x -->\n  <slot />\n  <!-- Content.\n    @deprecatedValue inverted; x -->\n  <slot name="end" />\n</template>';
+  assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => slot }), [
+    { rule: 'not-on-a-prop', file: 'Fixture.vue', line: 2, detail: '@deprecatedValue works on props only' },
+    { rule: 'not-on-a-prop', file: 'Fixture.vue', line: 5, detail: '@deprecatedValue works on props only' },
+  ]);
 });
 
 test('1d reads @values from defineProps<T>(), and fails a tagged prop declared in more than one file', async () => {
@@ -102,6 +104,7 @@ defineProps<{
     ['quoted props key', 'export default { \'props\': { kind: { type: String } } };'],
     ['URL default before it', 'export default { props: { href: { default: \'https://x\' }, kind: { type: String } } };'],
     ['template braces before it', '<template><p>{</p></template>\n<script>\nexport default { props: { kind: { type: String } } };\n</script>'],
+    ['a brace in a string before it', 'export default { props: { label: { default: \'{\' }, kind: String } };'],
   ];
   for (const [name, component] of tricky) {
     const { findings: found } = await apply(tagged, { files: { '/repo/mixin.js': mixin, '/repo/Fixture.vue': component }, sourceFiles });
