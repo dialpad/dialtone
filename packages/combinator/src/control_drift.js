@@ -29,6 +29,7 @@ import { getComponentDefaults, getComponentInfo } from '@/src/lib/info';
 import { normalizeDocValue } from '@/src/lib/info_extend';
 import { buildVariantInfo, computeDisabledMembers, getInitialValues, listVariantNames } from '@/src/lib/variant_state';
 import { parseDocValue } from '@/src/lib/parse';
+import { getSliderControlConfig, isSliderControlValue } from '@/src/lib/slider_control';
 import { hasFactoryDefault, resolvePropDeclarations, resolveProps, validateCandidate } from '@/src/lib/vue_props';
 
 const MEMBER_GROUPS = ['props', 'slots', 'attributes', 'events'];
@@ -110,10 +111,12 @@ export function controlEmissions (control, member, disabledValues) {
  * @param {object} member - The extended member.
  * @param {*} value - The candidate.
  * @param {*} runtimeDefault - Vue's default for the prop.
+ * @param {object} [sliderConfig] - The slider's grid in this state, from `getSliderControlConfig`.
  * @returns {boolean}
  */
-export function isRepresentable (control, member, value, runtimeDefault) {
+export function isRepresentable (control, member, value, runtimeDefault, sliderConfig) {
   if (isClearableMember(member) && (value == null || sameValue(value, runtimeDefault))) return true;
+  if (control === 'slider') return isSliderControlValue(value, sliderConfig);
   if (control === 'selection' || control === 'segmented') {
     return (member.values ?? []).some(option => String(option) === String(value));
   }
@@ -137,9 +140,9 @@ function presetState ({ component, documentation, variants, declarations }, pres
   const info = buildVariantInfo(component, documentation, variants, preset);
   const { props: propValues = {}, slots: slotValues = {} } = getInitialValues(info);
   const inactive = computeDisabledMembers(info, propValues, slotValues);
-  // As the preview renders (renderer_target.vue): disabled members aren't bound.
-  const rawBindings = Object.fromEntries(Object.entries(propValues)
-    .filter(([name, value]) => value !== undefined && !inactive.has(name)));
+  // As the preview renders (renderer_target.vue): every member is bound, even when unset, except
+  // disabled ones. A bound undefined isn't Boolean-cast by Vue; an omitted one is.
+  const rawBindings = Object.fromEntries(Object.entries(propValues).filter(([name]) => !inactive.has(name)));
   return {
     info,
     propValues,
@@ -173,8 +176,9 @@ function checkEmittedValues (state, member, control, report) {
 function checkAcceptedValues (state, member, control, { documentedValues, runtimeDefault }, report) {
   const presetValue = Object.hasOwn(state.assigned, member.name) ? [state.assigned[member.name]] : [];
   const accepted = [...documentedValues, ...presetValue].filter(value => !state.rejects(member, value));
+  const sliderConfig = getSliderControlConfig(member, state.propValues);
   for (const value of accepted) {
-    if (!isRepresentable(control, member, value, runtimeDefault)) {
+    if (!isRepresentable(control, member, value, runtimeDefault, sliderConfig)) {
       report('missing-value', value, `the ${control} control can't show it`);
     }
   }
@@ -185,10 +189,11 @@ function checkAcceptedValues (state, member, control, { documentedValues, runtim
 }
 
 // 3d(iii): Vue's default, judged against the control the prop gets at that default.
-function checkVueDefault (member, runtimeDefault, report) {
+function checkVueDefault (state, member, runtimeDefault, report) {
   if (runtimeDefault === undefined) return;
   const [, control] = getBindingControls(member, runtimeDefault, 'null');
-  if (!isRepresentable(control, member, runtimeDefault, runtimeDefault)) {
+  const sliderConfig = getSliderControlConfig(member, state.propValues);
+  if (!isRepresentable(control, member, runtimeDefault, runtimeDefault, sliderConfig)) {
     const pair = `${valueKey(runtimeDefault)}->(${control} control)`;
     report('default-mismatch', pair, `the ${control} control can't show Vue's default`);
   }
@@ -216,14 +221,20 @@ function sweepPreset (context, preset) {
     checkEmittedValues(state, member, control, report);
     const documentedValues = context.documentedValues[member.name] ?? [];
     checkAcceptedValues(state, member, control, { documentedValues, runtimeDefault }, report);
-    checkVueDefault(member, runtimeDefault, report);
+    checkVueDefault(state, member, runtimeDefault, report);
   }
   return findings;
 }
 
 // Deprecated values are published as text; read them with the prop's value types, as @values are.
+// On a string|number prop, '100' and 100 are the same value, as the component accepts both.
 function isDeprecatedValue (member, value) {
-  return (member.deprecatedValues ?? []).some(entry => normalizeDocValue(entry.value, member.types) === value);
+  const types = member.types ?? [];
+  const textOrNumber = types.includes('string') && types.includes('number');
+  return (member.deprecatedValues ?? []).some(entry => {
+    const deprecated = normalizeDocValue(entry.value, types);
+    return textOrNumber && typeof value === 'number' ? deprecated === String(value) : deprecated === value;
+  });
 }
 
 // 3d(ii), 3e, 3f over each raw bank entry.

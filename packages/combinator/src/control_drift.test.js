@@ -83,12 +83,38 @@ describe('control drift rules', () => {
     expect(findings).toEqual([]);
   });
 
+  it('3a: keeps an unset binding bound, as the preview does, so Vue doesn\'t cast it', () => {
+    const props = {
+      compact: { type: Boolean },
+      max: { type: Number, default: 3, validator: (value, all) => all.compact === false || value < 5 },
+    };
+
+    // The preview binds compact as undefined, which Vue leaves undefined rather than casting to false.
+    expect(sweep({ props, docProps: [docProp('compact', 'boolean'), docProp('max', 'number', { values: [3, 10] })] }))
+      .toEqual([{ rule: 'emitted-value-rejected', prop: 'max', preset: 'default', value: 10 }]);
+  });
+
   it('3b: flags a value Vue accepts that the control can\'t show', () => {
     expect(sweep({
       ...SIZE,
       docProps: [docProp('size', 'string', { values: ['sm', 'md', 'lg'] })],
       variants: { huge: { props: { size: { initialValue: 'xl' } } } },
     })).toEqual([{ rule: 'missing-value', prop: 'size', preset: 'huge', value: 'xl' }]);
+  });
+
+  it('3b: flags a preset value that is off the slider grid', () => {
+    const props = { value: { type: Number, default: 0, validator: value => value >= 0 && value <= 100 } };
+    const slider = { value: { slider: { min: 0, max: 100, step: 1 } } };
+
+    expect(sweep({
+      props,
+      docProps: [docProp('value', 'number')],
+      variants: {
+        defaults: { props: slider },
+        default: { props: { value: { initialValue: 66 } } },
+        partial: { props: { value: { initialValue: 66.5 } } },
+      },
+    })).toEqual([{ rule: 'missing-value', prop: 'value', preset: 'partial', value: 66.5 }]);
   });
 
   it('3c: flags a Boolean switch on a prop with modes, but not on a nullable switch', () => {
@@ -185,22 +211,33 @@ describe('control drift rules', () => {
   });
 
   it('3f: matches a deprecated value with the prop\'s value types', () => {
-    const props = { columns: { type: Number, default: 2 }, sticky: { type: [Boolean, String], default: false } };
+    const props = {
+      columns: { type: Number, default: 2 },
+      sticky: { type: [Boolean, String], default: false },
+      size: { type: [String, Number], default: '200' },
+    };
     const findings = sweep({
       props,
       docProps: [
         docProp('columns', 'number', { values: ['0', '2'], deprecatedValues: [{ value: '0', replacement: '2' }] }),
+        docProp('size', 'string|number', {
+          values: ['100', '200'],
+          deprecatedValues: [{ value: '100', replacement: '200' }],
+        }),
         docProp('sticky', 'boolean|string', {
           values: ['true', 'false'],
           deprecatedValues: [{ value: 'true', replacement: null }],
         }),
       ],
-      variants: { dense: { props: { columns: { initialValue: 0 }, sticky: { initialValue: true } } } },
+      variants: {
+        dense: { props: { columns: { initialValue: 0 }, sticky: { initialValue: true }, size: { initialValue: 100 } } },
+      },
     });
 
     expect(findings.filter(finding => finding.rule === 'preset-sets-deprecated')).toEqual([
       { rule: 'preset-sets-deprecated', prop: 'columns', preset: 'dense', value: 0 },
       { rule: 'preset-sets-deprecated', prop: 'sticky', preset: 'dense', value: true },
+      { rule: 'preset-sets-deprecated', prop: 'size', preset: 'dense', value: 100 },
     ]);
   });
 
