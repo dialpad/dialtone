@@ -103,19 +103,21 @@ export function normalizeTokens(data: TokensData): TokensData {
 
 /**
  * A prop value entry checked by the token entry rules, with `value` as the context and
- * `replacement` as the token. Returns the same object when nothing is dropped.
+ * `replacement` as the token. `raw` is token-only, so here it is an unknown key: kept,
+ * never checked. Returns the same object when nothing is dropped.
  */
 function normalizeDeprecatedValueEntry(value: unknown): DeprecatedValueEntry | null {
   if (!object(value)) return null;
-  const shared = normalizeDeprecationEntry({ ...value, context: value.value, token: value.replacement });
+  const { raw: _tokenOnly, ...fields } = value;
+  const shared = normalizeDeprecationEntry({ ...fields, context: value.value, token: value.replacement });
   if (!shared) return null;
-  const dropped = (key: string) => Object.hasOwn(OPTIONAL_FIELDS, key) && !Object.hasOwn(shared, key);
+  const dropped = (key: string) => key !== 'raw' && Object.hasOwn(OPTIONAL_FIELDS, key) && !Object.hasOwn(shared, key);
   if (!Object.keys(value).some(dropped)) return value as DeprecatedValueEntry;
   return Object.fromEntries(Object.entries(value).filter(([key]) => !dropped(key))) as DeprecatedValueEntry;
 }
 
 function normalizePropValues(prop: ComponentProp): ComponentProp {
-  if (!('deprecatedValues' in prop)) return prop;
+  if (!object(prop) || !('deprecatedValues' in prop)) return prop;
   const { deprecatedValues, ...rest } = prop;
   if (!Array.isArray(deprecatedValues)) return rest;
   const entries = deprecatedValues.map(normalizeDeprecatedValueEntry);
@@ -132,8 +134,10 @@ function normalizePropValues(prop: ComponentProp): ComponentProp {
 export function normalizeDeprecatedValues(components: Component[]): Component[] {
   let result = components;
   components.forEach((component, index) => {
-    const props = component.props?.map(normalizePropValues);
-    if (!props || props.every((prop, i) => prop === component.props![i])) return;
+    // The CLI reads installed data without the validity check, so any shape can reach here.
+    if (!object(component) || !Array.isArray(component.props)) return;
+    const props = component.props.map(normalizePropValues);
+    if (props.every((prop, i) => prop === component.props![i])) return;
     if (result === components) result = [...components];
     result[index] = { ...component, props };
   });
@@ -205,6 +209,6 @@ export function formatTokenDeprecation(metadata: Metadata | null | undefined): s
  * command is printed: the command projection covers token migrations only.
  */
 export function formatDeprecatedValue(entry: DeprecatedValueEntry, { label = entry.value, note = true }: { label?: string; note?: boolean } = {}): string {
-  const { value, replacement, ...fields } = entry;
+  const { value, replacement, raw: _tokenOnly, ...fields } = entry;
   return entryLine(label, { ...fields, context: value, token: replacement, note: note ? fields.note : undefined }, undefined, 'value');
 }

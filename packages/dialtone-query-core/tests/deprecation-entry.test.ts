@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { formatDeprecatedValue, formatTokenDeprecation, normalizeTokens } from '../src/deprecation-entry.js';
+import { formatDeprecatedValue, formatTokenDeprecation, normalizeDeprecatedValues, normalizeTokens } from '../src/deprecation-entry.js';
 
 // A command for a migration no real token uses, so PR B's cases above are unaffected.
 vi.mock('../src/migration-commands.json', async importOriginal => {
@@ -58,4 +58,11 @@ test('a deprecated prop value names its migration but never prints a command', (
     .toContain('Migrate with: npx dialtone-migrate value-rename');
   expect(formatDeprecatedValue({ value: 'around', replacement: 'space-around', migration: 'value-rename' }))
     .toBe('around → space-around (migration value-rename)');
+});
+
+test('raw is a token-only field, so a prop value keeps it as unknown data and never prints it', () => {
+  const components = [{ displayName: 'DtButton', props: [{ name: 'kind', deprecatedValues: [{ value: 'inverted', replacement: null, note: 'Use the directive.', raw: { source: 'legacy' } }] }] }];
+  expect(normalizeDeprecatedValues(components)).toBe(components);
+  expect(formatDeprecatedValue({ value: 'inverted', replacement: null, note: 'Use the directive.', raw: 'legacy' }))
+    .toBe('inverted: no replacement value (gap). Use the directive.');
 });
