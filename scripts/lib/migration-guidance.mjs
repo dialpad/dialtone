@@ -186,15 +186,15 @@ function chainDifference (chain, files, from, to) {
   return `${alphaOnly ? 'alpha ' : ''}${left} → ${right}`;
 }
 
-// Compares a token with its replacement in every theme that includes the token's
-// defining set. An alias to the replacement, or the same value with identical
+// Compares a token with its replacement in every theme that includes any of the sets
+// defining it. An alias to the replacement, or the same value with identical
 // modifiers, is exact. Otherwise the difference is named: an alpha change alone as
 // "alpha 0.60 → 0.85", anything else as both references. Themes with the same
 // difference are named once, by their dp themes when they have any. Values that are
 // not a reference with at most an alpha modifier throw.
-export function colourChange ({ chains, files }, definingSet, from, to) {
+export function colourChange ({ chains, files }, definingSets, from, to) {
   const groups = new Map();
-  for (const chain of chains.filter(({ sets }) => sets.includes(definingSet))) {
+  for (const chain of chains.filter(({ sets }) => sets.some(set => definingSets.includes(set)))) {
     const difference = chainDifference(chain, files, from, to);
     if (difference === undefined) continue;
     if (!groups.has(difference)) groups.set(difference, []);
@@ -346,10 +346,9 @@ export function computeDeprecations ({ maps, success, files, themes, tokenSetOrd
       if (typeof token.$deprecated !== 'string') throw new Error(`${set} ${path}: success token without $deprecated`);
       if (!successRecords.has(path)) {
         const { target, automated } = successReplacement(path, success);
-        const changes = [...new Set(successSets.filter(defining => getToken(files[defining], path))
-          .map(defining => colourChange(colours, defining, path, target)).filter(Boolean))];
-        if (changes.length > 1) throw new Error(`${path}: differing comparisons per defining set`);
-        successRecords.set(path, { migration: 'success-to-positive', replacements: [replacement('any', target, automated, changes[0])] });
+        const defining = successSets.filter(candidate => getToken(files[candidate], path));
+        const valueChange = colourChange(colours, defining, path, target);
+        successRecords.set(path, { migration: 'success-to-positive', replacements: [replacement('any', target, automated, valueChange)] });
       }
       add(set, path, token.$deprecated, successRecords.get(path));
     }

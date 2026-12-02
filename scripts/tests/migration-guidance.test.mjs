@@ -25,6 +25,19 @@ describe('token deprecations: inputs the generator must not misreport', () => {
     assert.ok(record.deprecation.replacements[0].valueChange);
   });
 
+  it('a token that differs in light and in dark gets one record naming both', () => {
+    const run = withInputs(files => {
+      getToken(files['theme/dp/default'], 'color.surface.success-subtle-opaque').value = '{color.green.300}';
+    });
+    const { record } = run().get('theme/dp/dark').get('color.surface.success-subtle-opaque');
+    assert.equal(record.deprecation.replacements[0].valueChange, [
+      'light: color.green.300 → color.surface.positive α0.50',
+      'dark: alpha 0.60 → 0.85',
+      'prota-deuter light: color.green.300 → color.green.200 α0.50',
+      'prota-deuter dark: color.green.50 α0.60 → color.green.200 α0.30',
+    ].join('; '));
+  });
+
   it('a dimension defined in another set fails', () => {
     const run = withInputs(files => {
       files['base/dark'].layout = { '50-percent': { value: '60%', type: 'dimension' } };
@@ -42,12 +55,12 @@ describe('token deprecations: inputs the generator must not misreport', () => {
   it('names every dp theme that shares a difference', () => {
     const colourFiles = { a: { color: { s: { value: '{color.x}', $extensions: alpha(0.6) }, p: { value: '{color.x}', $extensions: alpha(0.85) } } } };
     const chains = [chain('light', ['a']), chain('dark', ['a'])];
-    assert.equal(colourChange({ chains, files: colourFiles }, 'a', 'color.s', 'color.p'), 'light, dark: alpha 0.60 → 0.85');
+    assert.equal(colourChange({ chains, files: colourFiles }, ['a'], 'color.s', 'color.p'), 'light, dark: alpha 0.60 → 0.85');
   });
 
   it('alphas that differ but print the same fail', () => {
     const colourFiles = { a: { color: { s: { value: '{color.x}', $extensions: alpha(0.851) }, p: { value: '{color.x}', $extensions: alpha(0.85) } } } };
-    assert.throws(() => colourChange({ chains: [chain('dark', ['a'])], files: colourFiles }, 'a', 'color.s', 'color.p'), /color\.s/);
+    assert.throws(() => colourChange({ chains: [chain('dark', ['a'])], files: colourFiles }, ['a'], 'color.s', 'color.p'), /color\.s/);
   });
 
   it('a later set that drops an earlier modifier fails', () => {
@@ -55,6 +68,6 @@ describe('token deprecations: inputs the generator must not misreport', () => {
       a: { color: { s: { value: '{color.x}', $extensions: alpha(0.6) }, p: { value: '{color.y}' } } },
       b: { color: { s: { value: '{color.z}' } } },
     };
-    assert.throws(() => colourChange({ chains: [chain('dark', ['a', 'b'])], files: colourFiles }, 'a', 'color.s', 'color.p'), /color\.s/);
+    assert.throws(() => colourChange({ chains: [chain('dark', ['a', 'b'])], files: colourFiles }, ['a'], 'color.s', 'color.p'), /color\.s/);
   });
 });
