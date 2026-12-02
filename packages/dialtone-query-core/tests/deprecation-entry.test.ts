@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { formatDeprecatedValue, formatTokenDeprecation, normalizeDeprecatedValues, normalizeTokens } from '../src/deprecation-entry.js';
 
-// A command for a migration no real token uses, so PR B's cases above are unaffected.
+// A command for a migration no real token uses, so the token cases above are unaffected.
 vi.mock('../src/migration-commands.json', async importOriginal => {
   const { default: actual } = await importOriginal<{ default: { commands: Record<string, string | null> } }>();
   return { default: { ...actual, commands: { ...actual.commands, 'value-rename': 'npx dialtone-migrate value-rename' } } };
