@@ -22,7 +22,7 @@ or standalone as SVG files.
 {
   "categories": {
     "arrows": {
-      "arrow-left": ["arrow", "left", "direction"],
+      "arrow-left": ["back", "previous", "direction"],
       // ...
     }
     // ...
@@ -41,7 +41,7 @@ or standalone as SVG files.
 
 ## SVG Preparation
 
-Figma exports require cleanup before committing. These steps apply to **standard icons** (all categories except `brand-full-color`). Icons in `brand-full-color` may use solid brand hex colors, gradients, and other attributes that should be preserved as-is.
+Figma exports require cleanup before committing. These steps apply to **standard icons** (all categories except `brand-full-color`). Icons in `brand-full-color` keep their brand hex colors, gradients and other attributes, but the black fills listed under [Normalize fill colors](#normalize-fill-colors) still become `currentColor`, as in `brand-full-color/x-brand.svg`.
 
 ### Source from 12px (size 100)
 
@@ -55,7 +55,7 @@ Icons must be fill-based, not stroke-based. In Figma, run **Edit > Outline Strok
 
 The build pipeline replaces these fill values with `currentColor`: `black`, `#000`, `#000000`, `#0D0C0F`, `#222`, `#222222`.
 
-Figma commonly exports `fill="#1C1C1C"` or other near-black hex values. **These are NOT in the replacement list** and will pass through as hardcoded colors, preventing CSS color inheritance. Change any non-standard dark fill to `fill="black"` before committing.
+Figma commonly exports `fill="#1C1C1C"` or other near-black hex values. **These are NOT in the replacement list** and would pass through as hardcoded colors, preventing CSS color inheritance, so the icon build fails on them. Change any non-standard dark fill to `fill="black"` before committing.
 
 ### Remove no-op clipPath wrappers
 
@@ -64,6 +64,18 @@ Figma adds `<g clip-path="url(#...)">` with a `<clipPath><rect width="12" height
 ### Consider combining path elements
 
 If multiple `<path>` elements share all attributes (fill, fill-rule, clip-rule, opacity, transform, etc.), consider combining them into a single `<path>` by concatenating their `d` values. Do not combine paths that differ in any attribute beyond `d`.
+
+## Icon checks
+
+`nx run dialtone-icons:build` checks every icon before it cleans or writes any output. It stops with one line per problem naming the file, and a failing build leaves the previous output in place.
+
+- **Standard icons** (every category except `brand-full-color`) are plain filled shapes. Elements: `svg`, `g`, `path`, `circle`, `ellipse`, `rect`, `polygon`, `polyline`, `line`, `defs`, `clipPath`. Attributes: `xmlns`, `viewBox`, `width`, `height`, `fill`, `fill-rule`, `clip-rule`, `clip-path`, `id`, `d`, `transform`, `x`, `y`, `rx`, `ry`, `cx`, `cy`, `r`, `points`. No strokes, and `fill="none"` only on the root `<svg>`. After the build, every shape outside `<defs>` and `<clipPath>` must resolve to `fill="currentColor"`.
+- **Files and entries:** each SVG sits at `src/svg/icons/<category>/<name>.svg` with a lowercase kebab-case name and has an entry at `categories.<category>.<name>` in `keywords-icons.json`, and every entry has its SVG. Names and generated Vue export names are unique across categories.
+- **Keywords** (all icons): each keyword is one lowercase term (phrases with single spaces are fine; no hyphens, capitals or punctuation), appears once per icon, and isn't the icon's name or a run of words from it. An empty list is allowed.
+
+The build can't tell whether a glyph is visible or centred: a zero-area path, a path outside the viewBox or a fully clipped shape passes. Check the icon on the [docs icon page](https://dialtone.dialpad.com/design/icons/).
+
+The checks live in `icon-checks.cjs`; run `nx run dialtone-icons:test` after changing them.
 
 ## Icon build process
 

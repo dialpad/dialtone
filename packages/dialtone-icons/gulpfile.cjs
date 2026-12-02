@@ -17,16 +17,24 @@ const { src, dest, series } = require('gulp');
 const merge = require('merge-stream');
 const rename = require('gulp-rename');
 const fs = require('fs');
+const { pipeline, Readable, Writable } = require('stream');
 const jsonFormat = require('gulp-json-format');
 const { glob } = require('glob');
 const exec = require('child_process').exec;
 const execSync = require('child_process').execSync;
+const {
+  toExportName,
+  checkSources,
+  checkBuiltIcons,
+  formatProblem,
+  githubAnnotation,
+  summarizeProblems,
+} = require('./icon-checks.cjs');
 
 //  @@ SVGs
 const path = settings.svgs ? require('path') : null;
 const svgmin = settings.svgs ? require('gulp-svgmin') : null;
 const replace = settings.svgs ? require('gulp-replace') : null;
-const svgListIcons = glob.sync('./src/svg/icons/**/*.svg').sort();
 const svgListIllustrations = glob.sync('./src/svg/illustrations/**/*.svg').sort();
 
 //  ================================================================================
@@ -81,28 +89,76 @@ const cleanIllustrations = (done) => {
 };
 
 //  ================================================================================
-//  @@  COMPILE SVGS
-//      Lint and optimize SVG files
+//  @@  CHECK AND COMPILE ICONS
+//      Every icon task works from one snapshot, read once before anything is cleaned:
+//      the source SVGs, the keywords they were checked against, and the optimized
+//      output. A failing check stops the build with the previous output in place.
 //  ================================================================================
-const buildIcons = function (done) {
+const iconSnapshot = {
+  sources: [], // [{ file, contents }], file relative to this package
+  keywords: null, // parsed and checked keywords-icons.json
+  outputs: [], // [{ source, contents }], optimized SVG for each source
+};
+
+const reportProblems = (problems, done) => {
+  if (!problems.length) return done();
+  problems.forEach(problem => {
+    console.error(formatProblem(problem));
+    if (process.env.GITHUB_ACTIONS) console.log(githubAnnotation(problem));
+  });
+  return done(new Error(summarizeProblems(problems)));
+};
+
+const readIconSources = function (done) {
+  const files = glob.sync(paths.icons.input).sort();
+  iconSnapshot.sources = files.map(file => ({
+    file: path.relative('.', file).split(path.sep).join('/'),
+    contents: fs.readFileSync(file),
+  }));
+  const svgFiles = iconSnapshot.sources.map(({ file, contents }) => ({ file, text: contents.toString('utf8') }));
+  const { problems, keywords } = checkSources(svgFiles, fs.readFileSync(paths.exports.keywordsIcons, 'utf8'));
+  iconSnapshot.keywords = keywords;
+  return reportProblems(problems, done);
+};
+
+// gulp-replace and gulp-svgmin only need these members of a vinyl file. Feeding the
+// snapshot in memory keeps the optimized output tied to the bytes that were checked.
+const toMemoryFile = ({ file, contents }) => ({
+  path: path.resolve(file),
+  contents,
+  isNull: () => false,
+  isBuffer: () => true,
+  isStream: () => false,
+});
+
+const optimizeIcons = function (done) {
   //  Make sure this feature is activated before running
   if (!settings.svgs) return done();
 
-  //  Compile icons
-  return src(paths.icons.input)
-    .pipe(replace(' fill="none"', ''))
-    .pipe(replace(' fill="#000"', ' fill="currentColor"'))
-    .pipe(replace(' fill="#000000"', ' fill="currentColor"'))
-    .pipe(replace(' fill="black"', ' fill="currentColor"'))
-    .pipe(replace(' fill="#0D0C0F"', ' fill="currentColor"'))
-    .pipe(replace(' fill="#222"', ' fill="currentColor"'))
-    .pipe(replace(' fill="#222222"', ' fill="currentColor"'))
-    .pipe(replace(/<svg.*(width="[0-9]+|height="[0-9]+)"/g, (match) => {
+  iconSnapshot.outputs = [];
+  const collect = new Writable({
+    objectMode: true,
+    write (file, encoding, callback) {
+      iconSnapshot.outputs.push({ source: path.relative('.', file.path).split(path.sep).join('/'), contents: file.contents });
+      callback();
+    },
+  });
+
+  pipeline(
+    Readable.from(iconSnapshot.sources.map(toMemoryFile)),
+    replace(' fill="none"', ''),
+    replace(' fill="#000"', ' fill="currentColor"'),
+    replace(' fill="#000000"', ' fill="currentColor"'),
+    replace(' fill="black"', ' fill="currentColor"'),
+    replace(' fill="#0D0C0F"', ' fill="currentColor"'),
+    replace(' fill="#222"', ' fill="currentColor"'),
+    replace(' fill="#222222"', ' fill="currentColor"'),
+    replace(/<svg.*(width="[0-9]+|height="[0-9]+)"/g, (match) => {
       return match
         .replace(/width="[0-9]+"/, '')
         .replace(/height="[0-9]+"/, '');
-    }))
-    .pipe(replace('<svg', function (match) {
+    }),
+    replace('<svg', function (match) {
       const name = path.parse(this.file.path).name;
       const title = name
         .replace(/\b\S/g, t => t.toUpperCase())
@@ -113,8 +169,8 @@ const buildIcons = function (done) {
       role="img"
       data-name="${title}"
       class="d-icon d-icon--${name}"`;
-    }))
-    .pipe(svgmin(function getOptions () {
+    }),
+    svgmin(function getOptions () {
       return {
         multipass: true,
         plugins: [
@@ -130,9 +186,26 @@ const buildIcons = function (done) {
           },
         ],
       };
-    }))
-    .pipe(rename({ dirname: '' }))
-    .pipe(dest(paths.icons.outputSvg));
+    }),
+    collect,
+    (error) => {
+      if (error) return done(error);
+      const outputs = iconSnapshot.outputs.map(({ source, contents }) => ({ source, text: contents.toString('utf8') }));
+      return reportProblems(checkBuiltIcons(iconSnapshot.sources, outputs), done);
+    },
+  );
+};
+
+//  --  Writes the checked output, flattened into dist/svg/icons/
+const writeIcons = function (done) {
+  //  Make sure this feature is activated before running
+  if (!settings.svgs) return done();
+
+  fs.mkdirSync(paths.icons.outputSvg, { recursive: true });
+  iconSnapshot.outputs.forEach(({ source, contents }) => {
+    fs.writeFileSync(path.join(paths.icons.outputSvg, path.basename(source)), contents);
+  });
+  return done();
 };
 
 const buildIllustrations = function (done) {
@@ -166,19 +239,18 @@ const transformSVGtoVue = function (done) {
 };
 
 //  ================================================================================
-//  @@ Updates keywords-icons.json file with any newly added icons
-//  Reads previous keywords-icons.json file to extract keywords and add any new icon
-//  into the respective category.
+//  @@ Rewrites keywords-icons.json sorted by icon file, and writes the icon name list.
+//  The checks guarantee every icon has exactly one entry, so this only reorders and
+//  reformats the checked keywords; illustrations still get [] for a missing entry.
 //  ================================================================================
 const updateIconsJSON = function () {
-  const rawData = fs.readFileSync(paths.exports.keywordsIcons);
-  const keywordsJSON = JSON.parse(rawData).categories;
+  const keywordsJSON = iconSnapshot.keywords.categories;
   const iconsList = [];
 
-  const updatedKeywords = svgListIcons.reduce((acc, file) => {
+  const updatedKeywords = iconSnapshot.sources.reduce((acc, { file }) => {
     const [category, fileName] = file.split('/').slice(-2);
     const iconName = fileName.replace('.svg', '');
-    const keywords = keywordsJSON[category][iconName] || [];
+    const keywords = keywordsJSON[category][iconName];
     acc[category] = { ...acc[category], [iconName]: keywords };
 
     iconsList.push(iconName);
@@ -240,12 +312,9 @@ const updateExports = function (done) {
   let exportsListIcons = 'export const icons = import.meta.glob(\'./src/icons/*.vue\', { eager: true, import: \'default\' });\n';
   let exportsListIllustrations = 'export const illustrations = import.meta.glob(\'./src/illustrations/*.vue\', { eager: true, import: \'default\' });\n';
 
-  svgListIcons.forEach(file => {
+  iconSnapshot.sources.forEach(({ file }) => {
     const fileName = file.split('/').slice(-2)[1].split('.')[0];
-    const iconName = `dt-icon-${fileName}`.toLowerCase()
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join('');
+    const iconName = toExportName(fileName);
     exportsListIcons += `export { default as ${iconName} } from './src/icons/${fileName}.vue';\n`;
   });
 
@@ -270,10 +339,12 @@ const updateExports = function (done) {
 
 // default build task
 exports.default = series(
+  readIconSources,
+  optimizeIcons,
   cleanDist,
   cleanIcons,
   cleanIllustrations,
-  buildIcons,
+  writeIcons,
   buildIllustrations,
   transformSVGtoVue,
   updateIconsJSON,

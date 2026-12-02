@@ -7,6 +7,8 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+      - '.github/actions/setup-environment/**'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -56,6 +58,8 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+      - '.github/actions/setup-environment/**'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -116,6 +120,7 @@ jobs:
       tokens: ${{ steps.filter.outputs.tokens }}
       figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
       combinator: ${{ steps.filter.outputs.combinator }}
+      icons: ${{ steps.filter.outputs.icons }}
       cli: ${{ steps.filter.outputs.cli }}
       lookup_release: ${{ steps.filter.outputs.lookup_release }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
@@ -138,6 +143,16 @@ jobs:
               - 'packages/dialtone-tokens/**'
             combinator:
               - 'packages/combinator/**'
+            # The icon build and its checks, plus the toolchain that runs them.
+            icons:
+              - 'packages/dialtone-icons/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+              - 'nx.json'
+              - '.nvmrc'
+              - '.github/actions/setup-environment/**'
+              - '.github/workflows/unit_tests.yml'
             # Lookup adapters, their source datasets/generators, and the shared retrieval fixtures.
             cli:
               - 'packages/combinator/**'
@@ -298,6 +313,28 @@ jobs:
 
       - name: Run dialtone-combinator tests
         run: pnpm nx run dialtone-combinator:test
+
+  test-icons:
+    needs: changes
+    if: needs.changes.outputs.icons == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Test icon checks
+        run: pnpm nx run dialtone-icons:test
+
+      # Runs gulp directly: no Nx cache replay, and no Nx line prefix in front of the ::error annotations.
+      - name: Build icons and run icon checks
+        run: pnpm --dir packages/dialtone-icons exec gulp
 
   test-cli:
     needs: changes
