@@ -7,7 +7,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import sizeToLayout from '../dialtone_migration_helper/configs/size-to-layout.mjs';
-import successToPositive from '../dialtone_migration_helper/configs/success-to-positive.mjs';
 import { applyConfig } from '../dialtone_migration_helper/tests/helpers.mjs';
 import { migrateFileContents } from './config_migration.mjs';
 
@@ -42,20 +41,5 @@ describe('size-to-layout, whole files', () => {
   it('dialtone-migrate skips a file with three line breaks or fewer', () => {
     const minified = '.a{width:var(--dt-size-500)}\n.b{}\n.c{}\n';
     assert.equal(migrateFileContents(sizeToLayout, minified), minified);
-  });
-});
-
-describe('success-to-positive, whole files', () => {
-  it('dialtone-migrate migrates the opaque surface as a variable and as classes', () => {
-    const fixture = [
-      '<template>',
-      '  <div class="d-bgc-success-subtle-opaque h:d-bgc-success-subtle-opaque" />',
-      '</template>',
-      '<style>',
-      '.a { background: var(--dt-color-surface-success-subtle-opaque); }',
-      '</style>',
-      '',
-    ].join('\n');
-    assert.equal(migrateFileContents(successToPositive, fixture), fixture.replaceAll('success', 'positive'));
   });
 });

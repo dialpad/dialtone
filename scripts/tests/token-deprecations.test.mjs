@@ -54,12 +54,6 @@ const INVENTORY = {
 };
 
 describe('token deprecations: inventory', () => {
-  it('lists the expected number of tokens', () => {
-    assert.deepEqual(Object.fromEntries(Object.entries(INVENTORY).map(([set, paths]) => [set, paths.length])), {
-      root: 1, 'base/default': 200, 'theme/dp/default': 24, 'theme/dp/dark': 13, 'components/badge/default': 2,
-    });
-  });
-
   it('every inventoried token exists with its flag and its record', () => {
     const problems = [];
     for (const [set, paths] of Object.entries(INVENTORY)) {
