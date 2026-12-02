@@ -57,6 +57,7 @@ const paths = {
   },
   exports: {
     keywordsIcons: './src/keywords-icons.json',
+    distKeywordsIcons: './dist/keywords-icons.json',
     keywordsIllustrations: './src/keywords-illustrations.json',
     illustrationsList: './dist/illustrations.js',
     iconsList: './dist/icons.js',
@@ -96,6 +97,7 @@ const cleanIllustrations = (done) => {
 //  ================================================================================
 const iconSnapshot = {
   sources: [], // [{ file, contents }], file relative to this package
+  keywordsText: '', // keywords-icons.json as read, to detect an edit saved during the build
   keywords: null, // parsed and checked keywords-icons.json
   outputs: [], // [{ source, contents }], optimized SVG for each source
 };
@@ -116,7 +118,8 @@ const readIconSources = function (done) {
     contents: fs.readFileSync(file),
   }));
   const svgFiles = iconSnapshot.sources.map(({ file, contents }) => ({ file, text: contents.toString('utf8') }));
-  const { problems, keywords } = checkSources(svgFiles, fs.readFileSync(paths.exports.keywordsIcons, 'utf8'));
+  iconSnapshot.keywordsText = fs.readFileSync(paths.exports.keywordsIcons, 'utf8');
+  const { problems, keywords } = checkSources(svgFiles, iconSnapshot.keywordsText);
   iconSnapshot.keywords = keywords;
   return reportProblems(problems, done);
 };
@@ -260,12 +263,21 @@ const updateIconsJSON = function () {
 
   iconsList.sort();
 
-  fs.writeFileSync(paths.exports.keywordsIcons, JSON.stringify({ categories: { ...updatedKeywords } }));
+  const keywordsText = JSON.stringify({ categories: { ...updatedKeywords } });
   fs.writeFileSync(paths.exports.iconsList, `export default ${JSON.stringify(iconsList)}`);
+  // dist/ gets the checked keywords, never a file edited after the checks ran.
+  fs.writeFileSync(paths.exports.distKeywordsIcons, keywordsText);
 
-  // Copies the icons.js and keywords-icons.json to dist/
-  const copyStream = src([paths.exports.keywordsIcons, paths.exports.iconsList])
+  // Copies the icons.js to dist/
+  const copyStream = src(paths.exports.iconsList)
     .pipe(dest('./dist/'));
+
+  // Keep a keyword edit saved after the build read the file; the next build checks it.
+  if (fs.readFileSync(paths.exports.keywordsIcons, 'utf8') !== iconSnapshot.keywordsText) {
+    console.warn(`${paths.exports.keywordsIcons} changed during the build; kept your edit. Build again to check it.`);
+    return copyStream;
+  }
+  fs.writeFileSync(paths.exports.keywordsIcons, keywordsText);
 
   // Prettifies the JSON to improve readability and easier keyword adding.
   const prettifyStream = src(paths.exports.keywordsIcons)

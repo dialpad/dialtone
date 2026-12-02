@@ -25,8 +25,8 @@ const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const KEYWORD_FORM = /^[\p{Ll}\p{N}]+( [\p{Ll}\p{N}]+)*$/u;
 
 // Same conversion the generated Vue exports use: dt-icon-arrow-up → DtIconArrowUp.
-function toExportName (name, prefix = 'dt-icon') {
-  return `${prefix}-${name}`.toLowerCase()
+function toExportName (name) {
+  return `dt-icon-${name}`.toLowerCase()
     .split('-')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join('');
@@ -122,10 +122,18 @@ function sourceElementProblems (element) {
   return problems.filter(Boolean);
 }
 
+function sourceSvgMessages (text) {
+  const { elements, error } = parseSvg(text);
+  if (error) return [`can't read the SVG: ${error}.`];
+  // The Vue template wraps the whole file, so anything but one <svg> root breaks the component.
+  const roots = elements.filter(element => !element.parent && !/^[?!]/.test(element.name));
+  const rootMessages = roots.length === 1 && roots[0].name === 'svg' ? [] : ['the file must be a single root <svg> element.'];
+  return [...rootMessages, ...elements.flatMap(sourceElementProblems)];
+}
+
 function checkSourceSvg ({ file, text }) {
   if (!isStandard(file)) return [];
-  const { elements, error } = parseSvg(text);
-  const messages = error ? [`can't read the SVG: ${error}.`] : elements.flatMap(sourceElementProblems);
+  const messages = sourceSvgMessages(text);
   const { id } = readIconPath(file);
   return [...new Set(messages)].map(message => ({ file, icon: id, message }));
 }
@@ -207,7 +215,7 @@ function keywordShapeProblems (json) {
 
 function iconFileProblems (file, icon, categories) {
   if (icon.nested) {
-    return [`icons must sit at ${ICONS_DIR}<category>/<name>.svg; nested folders aren't supported.`];
+    return [`icons must sit at ${ICONS_DIR}<category>/<name>.svg, one category folder deep.`];
   }
   const messages = [];
   if (!KEBAB_CASE.test(icon.name)) messages.push(`icon name "${icon.name}" must be lowercase kebab-case (a-z, 0-9, single hyphens).`);

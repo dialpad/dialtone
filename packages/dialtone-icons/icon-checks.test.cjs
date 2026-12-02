@@ -85,6 +85,12 @@ test('a color attribute next to a currentColor fill fails', () => {
   ]);
 });
 
+test('a standard icon without a root <svg> fails', () => {
+  const files = [{ file: 'src/svg/icons/general/foo.svg', text: `<path ${SQUARE} fill="black"/>` }];
+
+  assert.deepEqual(sourceProblems(files), ['src/svg/icons/general/foo.svg: the file must be a single root <svg> element.']);
+});
+
 test('fill="none" on a child element fails', () => {
   const files = [icon('general/foo', `<path ${SQUARE} fill="none"/>`)];
 
@@ -170,8 +176,8 @@ test('an icon in a nested folder fails', () => {
   const files = [icon('general/extra/foo', `<path ${SQUARE} fill="black"/>`)];
 
   assert.deepEqual(sourceProblems(files, { categories: {} }), [
-    'src/svg/icons/general/extra/foo.svg: icons must sit at src/svg/icons/<category>/<name>.svg; ' +
-      'nested folders aren\'t supported.',
+    'src/svg/icons/general/extra/foo.svg: icons must sit at src/svg/icons/<category>/<name>.svg, ' +
+      'one category folder deep.',
   ]);
 });
 
