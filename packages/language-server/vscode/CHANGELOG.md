@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/dialpad/dialtone/compare/vscode-extension/v1.2.0...vscode-extension/v1.3.0) (2026-12-02)
+
+
+### Features
+
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+
 # [1.2.0](https://github.com/dialpad/dialtone/compare/vscode-extension/v1.1.5...vscode-extension/v1.2.0) (2026-09-16)
 
 
