@@ -1,3 +1,16 @@
+# [9.10.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.9.0...dialtone-css/v9.10.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3932 stop size-to-layout changing negative, large and shorthand values ([#1740](https://github.com/dialpad/dialtone/issues/1740)) ([6114ba2](https://github.com/dialpad/dialtone/commit/6114ba2cffce0a3f44726c5b88e9ae72268b8c20))
+
+
+### Features
+
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+* **Tokens,dialtone Css:** DLT-3936 DLT-3937 DLT-3938 mark deprecated tokens once, at the source ([#1745](https://github.com/dialpad/dialtone/issues/1745)) ([4ee1604](https://github.com/dialpad/dialtone/commit/4ee1604a424f47116fc65060705e1d0f621d771c))
+
 # [9.9.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.8.0...dialtone-css/v9.9.0) (2026-12-01)
 
 
