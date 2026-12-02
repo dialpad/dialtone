@@ -1,6 +1,6 @@
 ---
 name: project-start
-description: Start a Dialtone effort safely. Use when the user invokes $project-start or asks to start a new task, tooling update, bug fix, chore, PR cleanup, or NO-JIRA effort.
+description: The Dialtone repo's workflow for starting a task safely (ticket mode, branch name, base branch, working-tree check). Use in the Dialtone repo when the user invokes $project-start or /project-start, or asks to start a new task, tooling update, bug fix, chore, PR cleanup, or NO-JIRA effort.
 ---
 
 # Dialtone Project Start
@@ -11,7 +11,7 @@ Establish ticket mode, branch name, base branch, working-tree safety, and the ne
 
 ## Trigger
 
-- `$project-start <ticket-or-NO-JIRA> <description>`
+- `$project-start <ticket-or-NO-JIRA> <description>` or `/project-start <ticket-or-NO-JIRA> <description>`
 - Starting a new Dialtone implementation, chore, docs update, tooling update, fix, or PR follow-up.
 
 ## Required Context
@@ -21,8 +21,8 @@ Establish ticket mode, branch name, base branch, working-tree safety, and the ne
 - `git rev-parse origin/staging` when `origin/staging` exists locally
 - `AGENTS.md`
 - `.agents/README.md`
-- `resources/package-map.md`
-- `resources/agent-tooling-parity.md` for agent tooling work
+- `.agents/resources/package-map.md`
+- `.agents/resources/agent-tooling-parity.md` for agent tooling work
 
 ## Constraints
 

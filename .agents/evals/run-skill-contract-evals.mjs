@@ -203,16 +203,8 @@ const claudeRuleParityAllowlist = new Map([
 
 // Shared skills with no thin Claude wrapper yet. Remove a name once its wrapper exists.
 const claudeWrapperPendingAllowlist = new Map([
-  ['commit', 'No Claude wrapper yet'],
   ['dialtone-lookup', 'No Claude wrapper yet'],
   ['doc-sync-check', 'No Claude wrapper yet'],
-  ['merge-next', 'Full Claude copy, not yet a thin wrapper'],
-  ['pr-comments', 'No Claude wrapper yet'],
-  ['pr-complete', 'No Claude wrapper yet'],
-  ['pr-create', 'No Claude wrapper yet'],
-  ['project-start', 'No Claude wrapper yet'],
-  ['review', 'Full Claude copy, not yet a thin wrapper'],
-  ['validate', 'No Claude wrapper yet'],
 ]);
 
 const agentRuleParityAllowlist = new Map([
@@ -592,6 +584,55 @@ for (const ruleName of ['vue-components', 'slot-class-props']) {
     failures,
   );
 }
+// The CSS and token rules have one text. The scoped Claude rule keeps its paths,
+// and the package-local CLAUDE.md imports the shared file.
+for (const [ruleName, packageDir, glob, label] of [
+  ['css-utilities', 'packages/dialtone-css', 'packages/dialtone-css/**', 'shared CSS utility rules'],
+  ['design-tokens', 'packages/dialtone-tokens', 'packages/dialtone-tokens/**', 'shared design token rules'],
+]) {
+  const adapter = `.claude/rules/${ruleName}.md`;
+  const sharedRule = `.agents/resources/rules/${ruleName}.md`;
+  const packageInstructions = `${packageDir}/CLAUDE.md`;
+  assert(
+    new RegExp(`^---\\npaths:\\n {2}- ["']${glob.replace(/\*/g, '\\*')}["']\\n---`).test(
+      read(adapter),
+    ),
+    `${adapter} must remain scoped to ${glob}`,
+    failures,
+  );
+  // The glob and the rule must sit on one rule-map row, so another row naming
+  // the same rule cannot stand in for this one.
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ruleMapRow = new RegExp(
+    `^\\|\\s*\`${escape(glob)}\`\\s*\\|[^|\\n]*\`${escape(sharedRule)}\``,
+    'm',
+  );
+  assert(
+    existsSync(join(repoRoot, sharedRule)) && ruleMapRow.test(ruleMap),
+    `.agents/resources/rule-map.md must route ${glob} to ${sharedRule} on one row`,
+    failures,
+  );
+  // Like a skill wrapper, the adapter body is fixed, link text included.
+  const adapterBody = read(adapter)
+    .replace(/^---\n[\s\S]*?\n---\n/, '')
+    .trim();
+  const heading = existsSync(join(repoRoot, sharedRule))
+    ? read(sharedRule).match(/^# .+$/m)?.[0]
+    : undefined;
+  const routeOnly = `${heading}\n\nThe [package-local CLAUDE.md](../../${packageInstructions}) imports the [${label}](../../${sharedRule}) when Claude works in this subtree. Maintain policy in that shared resource; this adapter retains the existing scoped rule name.`;
+  assert(
+    heading !== undefined && adapterBody === routeOnly,
+    `${adapter} must only route to ${sharedRule}; keep policy in the shared file`,
+    failures,
+  );
+  assert(
+    existsSync(join(repoRoot, packageInstructions)) &&
+      read(packageInstructions).trim() === `@../../${sharedRule}`,
+    `${packageInstructions} must import ${sharedRule}`,
+    failures,
+  );
+}
+
 const badRuleParityFixture = `
 | Claude rule | Codex peer or status | Decision | Rationale |
 | --- | --- | --- | --- |
