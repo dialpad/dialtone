@@ -83,6 +83,45 @@ export function extractSuccessRules (source) {
   return { suffixes, roles, literals };
 }
 
+// The property routes size-to-layout.mjs picks a token's replacement by, in its
+// priority order, as [context, regex source]. A property matches a route when its
+// normalized name ends in the route's pattern; one that matches none falls back to
+// layout. Each pattern is a run of single-quoted strings joined by +, one per line,
+// with line comments between them.
+const ROUTE_LINE = /^ {2}\[new RegExp\(`\(\?:\$\{([A-Z]+)_PROPS\}\)\$`\), to([A-Z][a-z]+)\],$/;
+const ROUTE_LOOKUP = [
+  '  const name = property.replace(/^[@$]/, \'--\').replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);',
+  '  const route = ROUTES.find(([props]) => props.test(name))?.[1] ?? toLayout;',
+];
+
+export function extractPropertyRoutes (source) {
+  const block = [...source.matchAll(/^const ROUTES = \[\r?\n((?:.*\r?\n)*?)\];$/gm)];
+  if (block.length !== 1) throw new Error('Expected one ROUTES list in size-to-layout');
+  const routes = block[0][1].split(/\r?\n/).filter(Boolean).map(line => {
+    const match = ROUTE_LINE.exec(line);
+    if (!match || match[1].toLowerCase() !== match[2].toLowerCase()) throw new Error(`Unsupported route: ${line}`);
+    return match[1];
+  });
+  if (ROUTE_LOOKUP.some(line => !source.split(/\r?\n/).includes(line))) {
+    throw new Error('size-to-layout no longer looks routes up the way the lint projection assumes');
+  }
+  return routes.map(name => {
+    const props = [...source.matchAll(new RegExp(`^const ${name}_PROPS =\\r?\\n((?:[ \\t]+(?:\\/\\/[^\\n]*|'[^'\\\\\\n]*' \\+)\\r?\\n)*[ \\t]+'[^'\\\\\\n]*');$`, 'gm'))];
+    if (props.length !== 1) throw new Error(`Expected one ${name}_PROPS pattern`);
+    const pattern = [...props[0][1].matchAll(/^[ \t]+'([^']*)'/gm)].map(match => match[1]).join('');
+    new RegExp(pattern);
+    return [name.toLowerCase(), pattern];
+  });
+}
+
+// The guide each migration's messages link to. Space tokens with no migration (the
+// percents and space.base) use the layout and spacing guide.
+export const MIGRATION_GUIDES = {
+  'size-to-layout': 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
+  'space-to-spacing': 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
+  'success-to-positive': 'https://dialtone.dialpad.com/guides/migration/success-to-positive/',
+};
+
 // ── Token access ──────────────────────────────────────────────────────────────
 
 export const cssName = path => `--dt-${path.replaceAll('.', '-')}`;
@@ -399,4 +438,23 @@ export function applyDeprecations (json, deprecations) {
     token.$extensions = { ...token.$extensions, dt: { ...token.$extensions?.dt, ...record } };
   }
   return `${JSON.stringify(copy, null, 2)}\n`;
+}
+
+// The lint plugins' view of every deprecated token, keyed by CSS name: the
+// per-context replacements as CSS names, the migration and its guide, and the
+// command once one is published.
+export function lintProjection (deprecations) {
+  const tokens = {};
+  for (const records of deprecations.values()) {
+    for (const [path, { record: { deprecation } }] of records) {
+      const command = deprecation.migration && renderMigrationCommand(deprecation.migration);
+      tokens[cssName(path)] = {
+        migration: deprecation.migration,
+        guide: MIGRATION_GUIDES[deprecation.migration ?? 'space-to-spacing'],
+        replacements: deprecation.replacements.map(entry => ({ ...entry, token: entry.token && cssName(entry.token) })),
+        ...(command && { command }),
+      };
+    }
+  }
+  return Object.fromEntries(Object.entries(tokens).sort(([a], [b]) => a.localeCompare(b)));
 }
