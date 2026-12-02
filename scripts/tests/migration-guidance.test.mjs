@@ -55,12 +55,15 @@ describe('token deprecations: inputs the generator must not misreport', () => {
     assert.throws(run, /size\.50-percent.*print the same/);
   });
 
-  it('a success literal rule the extractor cannot read fails', () => {
-    const source = read(`${HELPER_ROOT}/configs/success-to-positive.mjs`).replace(
-      'from: /var\\(--dt-badge-color-foreground-success\\)/g,\n      to:',
+  it('a success rule the extractor cannot read fails', () => {
+    const config = read(`${HELPER_ROOT}/configs/success-to-positive.mjs`);
+    const rule = 'from: /var\\(--dt-badge-color-foreground-success\\)/g,\n      to:';
+    for (const variant of [
       'from: /var\\(--dt-badge-color-foreground-success\\)/g, to:',
-    );
-    assert.throws(() => extractSuccessRules(source), /literal/);
+      'from:  /var\\(--dt-badge-color-foreground-success\\)/g,\n      to:',
+    ]) {
+      assert.throws(() => extractSuccessRules(config.replace(rule, variant)), /success rule/, variant);
+    }
   });
 
   it('a raw value that no longer matches the token fails', () => {

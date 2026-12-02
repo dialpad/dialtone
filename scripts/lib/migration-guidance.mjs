@@ -54,7 +54,8 @@ export function extractNumberSet (source, name) {
 const SUFFIX_BLOCK = /^const SUFFIX_ALTERNATION =\r?\n((?:[ \t]+'[a-z|-]+' \+\r?\n)*[ \t]+'[a-z|-]+');$/gm;
 const ROLE_EXPR = /from: new RegExp\(`var\\\\\(--dt-color-\(([a-z|]+)\)-\$\{SUCCESS_WITH_SUFFIX\}\\\\\)`, 'g'\)/g;
 const LITERAL_EXPR = /from: \/var\\\(--dt-([a-z-]+)\\\)\/g,\r?\n\s+to: \(\) => 'var\(--dt-([a-z-]+)\)',/g;
-const LITERAL_FROM = /from: \/var\\\(--dt-/g;
+const CLASS_EXPR = /from: new RegExp\(`\$\{CLASS_BOUNDARY_START\}d-\(fc\|bgc\|bc\)-\$\{SUCCESS_WITH_SUFFIX\}/g;
+const ANY_FROM = /\bfrom\s*:/g;
 
 // What success-to-positive.mjs renames: the suffixes and roles of its variable
 // expression, and its whole-token literals for component tokens.
@@ -76,10 +77,9 @@ export function extractSuccessRules (source) {
     literals[from] = to;
   }
   if (Object.keys(literals).length === 0) throw new Error('Expected success component literals');
-  // Every literal rule must be one the extractor read, or its swap would read as manual.
-  if ([...source.matchAll(LITERAL_FROM)].length !== Object.keys(literals).length) {
-    throw new Error('Unsupported success literal rule shape');
-  }
+  // Every rule must be one the extractor read, or a swap it makes would read as manual.
+  const known = variable.length + [...source.matchAll(CLASS_EXPR)].length + Object.keys(literals).length;
+  if ([...source.matchAll(ANY_FROM)].length !== known) throw new Error('Unsupported success rule shape');
   return { suffixes, roles, literals };
 }
 
