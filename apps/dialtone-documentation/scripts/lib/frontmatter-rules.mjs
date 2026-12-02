@@ -37,14 +37,16 @@ export function isComponentPage (path) {
 const isAbsent = value => value === null || value === undefined || value === '';
 
 /**
- * The language a frontmatter block names after its opening `---`, such as `js` in `---js`.
- * gray-matter would evaluate a JavaScript block, so the lint doesn't parse one.
+ * A language other than YAML that a frontmatter block names after its opening `---`, such
+ * as `js` in `---js`. gray-matter would evaluate a JavaScript block, so the lint reports one
+ * instead of parsing it. A leading byte order mark is ignored, as gray-matter ignores it.
  *
  * @param {string} source - The file's text.
  * @returns {string|null}
  */
 export function frontmatterLanguage (source) {
-  return /^---[ \t]*([^\s-][^\r\n]*?)[ \t]*\r?\n/.exec(source)?.[1] ?? null;
+  const language = /^\uFEFF?---[ \t]*([^\s-][^\r\n]*?)[ \t]*\r?\n/.exec(source)?.[1];
+  return !language || /^ya?ml$/i.test(language) ? null : language;
 }
 
 /**

@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { parseMarkdownFrontmatter } from './lib/frontmatter.mjs';
+import matter from 'gray-matter';
 import {
   addedComponentPages,
   frontmatterLanguage,
@@ -28,6 +28,21 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOCS = 'apps/dialtone-documentation/docs';
+
+// YAML only: every other gray-matter engine (its JavaScript engine evaluates the block) throws before
+// it runs, in case a block reaches the parser despite `frontmatterLanguage`.
+const refuse = { parse () { throw new Error('only YAML frontmatter is allowed'); } };
+const YAML_ONLY = Object.fromEntries(
+  [...Object.keys(matter.engines), 'js'].filter(name => name !== 'yaml').map(name => [name, refuse]),
+);
+
+function parseFrontmatter (source, file) {
+  try {
+    return matter(source, { engines: YAML_ONLY }).data;
+  } catch (error) {
+    throw new Error(`Invalid frontmatter in ${file}: ${error.message}`, { cause: error });
+  }
+}
 const NAV = `${DOCS}/_data/site-nav.json`;
 
 const { values: args } = parseArgs({
@@ -72,7 +87,7 @@ for (const file of markdownFiles(DOCS).sort()) {
     continue;
   }
   try {
-    const { data } = parseMarkdownFrontmatter(source, { filePath: file });
+    const data = parseFrontmatter(source, file);
     pages.set(file, { source, data });
     for (const { key, message } of pageProblems(file, data)) {
       findings.push({ file, line: keyLine(source, key), message });

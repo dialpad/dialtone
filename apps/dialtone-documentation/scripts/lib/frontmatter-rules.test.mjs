@@ -99,15 +99,20 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     write(`${DOCS}/_data/site-nav.json`, '{}');
     write(`${DOCS}/guides/broken.md`, '---\nkeywords: [a\n---\n');
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\nstatus: beat\n---\n');
-    write(`${DOCS}/guides/script.md`,
-      `---js\n(require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'), { title: 'Script' })\n---\n`);
+    const script = `(require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'), { title: 'Script' })`;
+    write(`${DOCS}/guides/script.md`, `---js\n${script}\n---\n`);
+    write(`${DOCS}/guides/bom-script.md`, `\uFEFF---javascript\n${script}\n---\n`);
+    write(`${DOCS}/guides/bom-yaml.md`, '\uFEFF---\ntitle: BOM\n---\n');
+    write(`${DOCS}/guides/named-yaml.md`, '---yaml\ntitle: Named\n---\n');
 
     const local = run();
     assert.equal(local.status, 1);
     assert.match(local.stderr, /^apps\/dialtone-documentation\/docs\/guides\/broken\.md:1 {2}Invalid frontmatter/m);
     assert.match(local.stderr, /^apps\/dialtone-documentation\/docs\/guides\/typo\.md:3 {2}status "beat" isn't/m);
     assert.match(local.stderr, /guides\/script\.md:1 {2}frontmatter names a language \("js"\)/);
-    assert.equal(fs.existsSync(marker), false, 'the ---js frontmatter must not run');
+    assert.match(local.stderr, /guides\/bom-script\.md:1 {2}frontmatter names a language \("javascript"\)/);
+    assert.doesNotMatch(local.stderr, /bom-yaml\.md|named-yaml\.md/);
+    assert.equal(fs.existsSync(marker), false, 'JavaScript frontmatter must not run');
     assert.match(run([], { GITHUB_ACTIONS: 'true' }).stdout,
       /^::error file=apps\/dialtone-documentation\/docs\/guides\/typo\.md,line=3,title=Page frontmatter::status/m);
 
@@ -117,7 +122,7 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     assert.match(noRepo.stderr, /typo\.md:3 {2}status "beat"/);
     assert.match(noRepo.stderr, /PR base unavailable; no comparison was made/);
 
-    fs.rmSync(path.join(root, DOCS, 'guides/script.md'));
+    for (const file of ['script.md', 'bom-script.md']) fs.rmSync(path.join(root, DOCS, 'guides', file));
     write(`${DOCS}/guides/broken.md`, '---\ntitle: Fixed\n---\n');
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\n---\n');
     git('init', '-q');
