@@ -154,7 +154,7 @@ const skills = {
       /centred in its viewBox/,
       /no `stroke`, `stroke-width` or `stroke-linecap`/i,
       /singular name unless the object itself is plural/,
-      /A category folder with no key in the JSON crashes the build/,
+      /stops with a message naming the file if they don't match/,
     ],
     references: ['.agents/skills/pr-prep/references/specialists/icons.md'],
   },
