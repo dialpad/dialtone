@@ -106,10 +106,12 @@ describe('DialtoneLocalization Tests', () => {
     });
 
     it('does nothing when setting the current locale again', () => {
+      window.localStorage.setItem(localeManagerStorageKey, 'stored-value');
+
       localization.currentLocale = 'en-US';
 
       expect(localization.currentLocale).toBe('en-US');
-      expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Click to close');
+      expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('stored-value');
     });
 
     it('throws for a locale that is not allowed and keeps the current one', () => {
@@ -118,11 +120,11 @@ describe('DialtoneLocalization Tests', () => {
     });
 
     it('keeps the old locale and rethrows when the switch fails', () => {
-      vi.spyOn(localization._localeManager, 'updateLocaleSettings').mockImplementation(() => {
-        throw new Error('switch failed');
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Storage is full', 'QuotaExceededError');
       });
 
-      expect(() => { localization.currentLocale = 'fr-FR'; }).toThrow('switch failed');
+      expect(() => { localization.currentLocale = 'fr-FR'; }).toThrow('Storage is full');
       expect(localization.currentLocale).toBe('en-US');
       expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Click to close');
     });

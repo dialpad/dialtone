@@ -84,6 +84,7 @@ export class DialtoneLocalization {
     }
 
     DialtoneLocalization.instance = this;
+    /** @private */
     this._localeManager = localeManager;
     this.i18n = localeManager.useI18N(dialtoneNamespace);
 
@@ -173,8 +174,8 @@ export class DialtoneLocalization {
     }
 
     // Call the manager Dialtone owns directly: `i18n.setI18N` only finds managers provided to a Vue app or
-    // registered globally, and Dialtone's is neither, so it throws. Only `preferredLocale` is passed, so
-    // `allowedLocales` and `namespaces` are left as they are.
+    // registered globally, and Dialtone's is neither, so it throws. Only `preferredLocale` is passed, so the
+    // manager keeps the allowed locales and namespaces Dialtone gave it.
     // `_locale` is assigned afterwards so it keeps its old value if the switch throws.
     this._localeManager.updateLocaleSettings({ preferredLocale: newLocale });
     this._locale = newLocale;
