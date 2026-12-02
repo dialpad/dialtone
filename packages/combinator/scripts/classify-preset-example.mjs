@@ -76,7 +76,9 @@ export function classifyPresetExample({
     checkTemplateApi(ast, documentation, [], icons);
   } catch (error) {
     if (!(error instanceof TemplateApiError)) throw error;
-    entry.disposition = error.code === 'deprecated' ? 'deprecated' : 'unresolved';
+    // A deprecated prop value is deprecated API, as in documentation example classification.
+    const deprecated = error.code === 'deprecated' || error.code === 'deprecated-value';
+    entry.disposition = deprecated ? 'deprecated' : 'unresolved';
     entry.reasons.push(`API ${error.code}: ${error.message}`);
     return entry;
   }

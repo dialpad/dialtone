@@ -13,6 +13,7 @@ module.exports = {
     'scripts/build-dialtone-vue-docs.mjs',
     'scripts/lib/vue-component-identity.mjs',
     'scripts/lib/vue-slot-bindings.mjs',
+    'scripts/lib/vue-default-tags.mjs',
     'scripts/lib/vue-deprecated-values.mjs',
     'common/utils/server.mjs',
   ],
