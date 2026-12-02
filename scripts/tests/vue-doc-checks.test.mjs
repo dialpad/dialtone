@@ -19,7 +19,7 @@ async function parseFixture (source) {
 function propDoc (name, notes, values) {
   return {
     displayName: 'DtFixture',
-    sourceFiles: ['/repo/Fixture.vue'],
+    sourceFiles: ['/repo/mixin.js', '/repo/Fixture.vue'],
     props: [{ name, values, tags: { deprecated: notes.map(description => ({ title: 'deprecated', description })) } }],
   };
 }

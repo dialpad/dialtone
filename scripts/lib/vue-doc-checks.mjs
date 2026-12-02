@@ -58,6 +58,19 @@ export function repoRelative (file, repoRoot) {
   return path.relative(repoRoot, file).split(path.sep).join('/');
 }
 
+/**
+ * The component's own file. docgen lists mixins and `extends` sources before it in `sourceFiles`.
+ *
+ * @param {object} doc - One component's docs.
+ * @param {string} repoRoot - Absolute repo root.
+ * @returns {string} Repo-relative path.
+ */
+export function componentPath (doc, repoRoot) {
+  const sourcePath = doc.identity?.source?.path;
+  if (sourcePath) return `packages/dialtone-vue/${sourcePath}`;
+  return doc.sourceFiles?.length ? repoRelative(doc.sourceFiles.at(-1), repoRoot) : '';
+}
+
 function lineAt (source, index) {
   return source.slice(0, index).split('\n').length;
 }
@@ -208,7 +221,7 @@ function nearMissMessage (title) {
  * @returns {string[]} Messages.
  */
 export function findNearMissTags (doc, { repoRoot, readFile = file => fs.readFileSync(file, 'utf8') }) {
-  const componentFile = doc.sourceFiles?.[0] ? repoRelative(doc.sourceFiles[0], repoRoot) : '';
+  const componentFile = componentPath(doc, repoRoot);
   const messages = [];
   for (const { kind, name, title } of documentedTags(doc)) {
     if (nearMissOf(title)) {
@@ -271,7 +284,7 @@ export function valueOnlyDeprecation (note, propName) {
  * @returns {string[]} Messages.
  */
 export function findValueOnlyDeprecations (doc, { repoRoot, exceptions = VALUE_ONLY_DEPRECATION_EXCEPTIONS }) {
-  const componentFile = doc.sourceFiles?.[0] ? repoRelative(doc.sourceFiles[0], repoRoot) : '';
+  const componentFile = componentPath(doc, repoRoot);
   return (doc.props ?? []).flatMap(prop => (prop.tags?.deprecated ?? []).flatMap(({ description: note }) => {
     const values = valueOnlyDeprecation(note, prop.name);
     if (!values.length || exceptions[`${doc.displayName}.${prop.name}`]?.[note]) return [];
