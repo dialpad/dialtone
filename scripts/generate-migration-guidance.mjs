@@ -22,7 +22,6 @@ const sources = {
 };
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-// Everything is computed before the first write, so a failure leaves every output as it was.
 const inputs = readDeprecationInputs(read);
 const { maps } = inputs;
 const deprecations = computeDeprecations(inputs);
@@ -54,17 +53,20 @@ function writeOrCheck (path, content) {
   }
 }
 
-writeOrCheck(dataFile, `${JSON.stringify({ _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.', _sources: Object.values(sources), ...guidance }, null, 2)}\n`);
+const outputs = [
+  [dataFile, `${JSON.stringify({ _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.', _sources: Object.values(sources), ...guidance }, null, 2)}\n`],
+];
 
 const projections = {
   'eslint-plugin-dialtone': ['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP', 'UTILITY_REVIEW_REQUIRED'],
   'stylelint-plugin-dialtone': ['SPACE_TOKEN_MAP'],
 };
 for (const [pkg, keys] of Object.entries(projections)) {
-  const content = `${JSON.stringify(Object.fromEntries(keys.map(key => [key, guidance[key]])), null, 2)}\n`;
-  writeOrCheck(`packages/${pkg}/lib/generated/migration-guidance.json`, content);
+  outputs.push([`packages/${pkg}/lib/generated/migration-guidance.json`, `${JSON.stringify(Object.fromEntries(keys.map(key => [key, guidance[key]])), null, 2)}\n`]);
+}
+for (const [set, records] of deprecations) {
+  outputs.push([`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records)]);
 }
 
-for (const [set, records] of deprecations) {
-  writeOrCheck(`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records));
-}
+// Every output is rendered before the first write, so a failure leaves them all as they were.
+for (const [path, content] of outputs) writeOrCheck(path, content);
