@@ -90,3 +90,26 @@ describe('deprecated tokens in standalone stylesheets', () => {
     });
   }
 });
+
+describe('text that is not live CSS', () => {
+  it('ignores a style example in a script string and a token in a comment', async () => {
+    const { service, open } = setUp();
+    const text = [
+      '<script>',
+      'const example = `<style>.x { padding: var(--dt-size-300); }</style>`;',
+      '</script>',
+      '<style>',
+      '/* was: var(--dt-size-300) */',
+      '.a { padding: var(--dt-size-500); }',
+      '</style>',
+    ].join('\n');
+    assert.deepEqual(located(await service.getDiagnostics(open('a.vue', text)), text), [[5, '--dt-size-500']]);
+  });
+
+  it('hovers a reference written with spaces inside var()', async () => {
+    const { service, open } = setUp();
+    const text = '.a {\n  padding: var( --dt-size-300 );\n}\n';
+    const hover = await service.getHover(open('a.css', text), { line: 1, character: text.split('\n')[1].indexOf('--dt-size-300') + 2 });
+    assert.match((hover?.contents as { value: string }).value, /^\*\*Deprecated in Dialtone 10\.\*\*/);
+  });
+});

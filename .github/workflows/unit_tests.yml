@@ -217,6 +217,7 @@ jobs:
               - 'packages/dialtone-css/lib/build/js/dialtone_migrate_text_variant/**'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
+              - 'packages/dialtone-query-core/src/migration-commands.json'
               - 'packages/dialtone-tokens/tokens/**'
               - 'scripts/generate-migration-guidance.mjs'
               - 'scripts/lib/migration-guidance.mjs'
@@ -225,10 +226,10 @@ jobs:
               - 'scripts/tests/migration-guidance.test.mjs'
               - 'scripts/tests/token-occurrences.test.mjs'
               - '.github/workflows/unit_tests.yml'
-            # The server reads token data from dialtone-tokens' doc.json.
+            # The server reads token data from dialtone-tokens' doc.json (its sources and build).
             language_server:
               - 'packages/language-server/**'
-              - 'packages/dialtone-tokens/tokens/**'
+              - 'packages/dialtone-tokens/**'
               - '.github/workflows/unit_tests.yml'
             # Agent skills, rules and review config the contract eval reads, and the eval's own imports.
             agent_guidance:

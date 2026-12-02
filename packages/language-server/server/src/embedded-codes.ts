@@ -50,7 +50,7 @@ function templateCode(content: string): EmbeddedCode | undefined {
 
 /**
  * The embedded documents for a file: a stylesheet is one `style_0` document; a Vue file
- * has its template and one `style_<n>` document per `<style>` block, in source order.
+ * has its template and one `style_<n>` document per top-level `<style>` block, in source order.
  * @param content the whole file
  * @param fileName its path, which decides whether it is a stylesheet
  */
@@ -62,7 +62,8 @@ export function buildEmbeddedCodes(content: string, fileName: string): EmbeddedC
   const template = templateCode(content);
   if (template) codes.push(template);
 
-  const opener = /<style\b([^>]*)>/g;
+  // Top-level blocks start a line; a `<style>` inside a script string or template doesn't.
+  const opener = /^<style\b([^>]*)>/gm;
   let match: RegExpExecArray | null;
   while ((match = opener.exec(content))) {
     const start = match.index + match[0].length;

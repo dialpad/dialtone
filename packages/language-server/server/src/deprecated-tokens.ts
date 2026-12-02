@@ -25,13 +25,17 @@ export interface TokenRange {
 
 const PREFIX = 'Deprecated in Dialtone 10';
 
+// Comments and quoted strings blanked to spaces, so offsets still index the original text.
+const liveCss = (text: string) =>
+  text.replace(/\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, inactive => ' '.repeat(inactive.length));
+
 /**
- * Every `--dt-*` name referenced through `var(` in the text, including ones inside a
- * fallback, that `isDeprecated` accepts, as offsets into the text.
+ * Every `--dt-*` name referenced through `var(` in live CSS (not in a comment or string),
+ * including ones inside a fallback, that `isDeprecated` accepts, as offsets into the text.
  */
 export function findDeprecatedTokenRanges(text: string, isDeprecated: (name: string) => boolean): TokenRange[] {
   const ranges: TokenRange[] = [];
-  for (const match of text.matchAll(/var\(\s*(--dt-[\w-]+)/g)) {
+  for (const match of liveCss(text).matchAll(/var\(\s*(--dt-[\w-]+)/g)) {
     const name = match[1];
     if (!isDeprecated(name)) continue;
     const start = match.index! + match[0].length - name.length;

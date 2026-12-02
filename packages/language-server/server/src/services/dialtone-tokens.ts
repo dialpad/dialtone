@@ -58,7 +58,7 @@ export function create(): LanguageServicePlugin {
 
                     const currentLine: string = content.split('\n')[position.line];
 
-                    if (!currentLine.includes('var(--dt-')) return;
+                    if (!currentLine.includes('--dt-')) return;
 
                     // Any token on the line, not only the first.
                     const token = tokenAt(currentLine, position.character);
