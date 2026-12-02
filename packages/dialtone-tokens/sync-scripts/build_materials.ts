@@ -42,7 +42,7 @@
  */
 
 import 'dotenv/config';
-import { closeSync, openSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, statSync, writeFileSync } from 'node:fs';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { parseColor, colorApproximatelyEqual } from './color.js';
@@ -177,6 +177,15 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
   if (args.includes('--out')) {
     if (!out || out.startsWith('--')) {
       console.error('--out needs a file path');
+      process.exit(2);
+    }
+    // The same file under any name would replace the snapshot this run reads.
+    const sameFile = (a: string, b: string): boolean => {
+      const [x, y] = [statSync(a), statSync(b)];
+      return x.dev === y.dev && x.ino === y.ino;
+    };
+    if (localSnapshot && existsSync(out) && existsSync(localSnapshot) && sameFile(out, localSnapshot)) {
+      console.error('--out must not be the --local-snapshot file');
       process.exit(2);
     }
     try {
