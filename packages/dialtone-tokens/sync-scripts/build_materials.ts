@@ -42,7 +42,8 @@
  */
 
 import 'dotenv/config';
-import { writeFileSync } from 'node:fs';
+import { accessSync, constants, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { parseColor, colorApproximatelyEqual } from './color.js';
@@ -171,6 +172,19 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
   const dryRun = args.includes('--dry-run');
   const localSnapshot = flag('local-snapshot');
   const out = flag('out');
+  // Checked before any request: the file is written after the materials are posted.
+  if (args.includes('--out')) {
+    if (!out || out.startsWith('--')) {
+      console.error('--out needs a file path');
+      process.exit(2);
+    }
+    try {
+      accessSync(dirname(out), constants.W_OK);
+    } catch {
+      console.error(`--out: cannot write to ${dirname(out)}`);
+      process.exit(2);
+    }
+  }
   const pat = process.env.PERSONAL_ACCESS_TOKEN;
   if (!pat || !fileKey) {
     console.error('PERSONAL_ACCESS_TOKEN and FILE_KEY are required, in .env or via --file-key');
