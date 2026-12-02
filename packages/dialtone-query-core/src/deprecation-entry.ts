@@ -121,7 +121,7 @@ function normalizePropValues(prop: ComponentProp): ComponentProp {
   const { deprecatedValues, ...rest } = prop;
   if (!Array.isArray(deprecatedValues)) return rest;
   const entries = deprecatedValues.map(normalizeDeprecatedValueEntry);
-  if (entries.every((entry, index) => entry === deprecatedValues[index])) return prop;
+  if (entries.every((entry, index) => entry !== null && entry === deprecatedValues[index])) return prop;
   return { ...rest, deprecatedValues: entries.filter((entry): entry is DeprecatedValueEntry => entry !== null) };
 }
 

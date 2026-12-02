@@ -224,6 +224,7 @@ test('both readers drop a malformed deprecated-value field or entry and still lo
 });
 
 test('the CLI reader, which skips the validity check, tolerates props that are not objects', async () => {
-  const app = await fixture('dt9-legacy', [{ displayName: 'DtButton', props: {} }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: 'between' }] }]);
-  expect(resolveData(false, app.dependencyRoot).components[1].props).toEqual([null, { name: 'justify' }]);
+  const around = { value: 'around', replacement: 'space-around' };
+  const app = await fixture('dt9-legacy', [{ displayName: 'DtButton', props: {} }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: [null, around] }] }]);
+  expect(resolveData(false, app.dependencyRoot).components[1].props).toEqual([null, { name: 'justify', deprecatedValues: [around] }]);
 });
