@@ -16,6 +16,10 @@ describe('control.js test', function () {
       expect(getControlByMemberType('boolean', { values: [true, false, 'mixed'] })).toBe('segmented');
     });
 
+    it('offers true, false and the modes when a Boolean prop also takes modes', function () {
+      expect(getControlByMemberType('boolean', { values: [true, false, 'reference', 'popper'] })).toBe('selection');
+    });
+
     it('uses the segmented control for short string values', function () {
       expect(getControlByMemberType('string', { values: ['sm', 'md', 'lg'] })).toBe('segmented');
     });
@@ -49,12 +53,20 @@ describe('control.js test', function () {
       expect(member.values).toEqual([true, false, 'mixed']);
     });
 
-    it('leaves non-boolean string enums untouched', function () {
-      const member = { type: { name: 'string' }, values: ['\'body\'', '\'parent\''] };
+    it('unquotes string enums and keeps numeric token strings', function () {
+      const member = { type: { name: 'string|number' }, values: ['\'body\'', '"parent"', '200'] };
 
       extendMember(member);
 
-      expect(member.values).toEqual(['\'body\'', '\'parent\'']);
+      expect(member.values).toEqual(['body', 'parent', '200']);
+    });
+
+    it('turns numeric strings into numbers on a number-only prop', function () {
+      const member = { type: { name: 'number' }, values: ['0', '6'] };
+
+      extendMember(member);
+
+      expect(member.values).toEqual([0, 6]);
     });
   });
 });

@@ -118,7 +118,8 @@ export function getControlByMemberType (type, args) {
   const values = args?.values ?? [];
 
   if (isMixedBooleanEnum(values)) return 'segmented';
-  if (type === 'boolean') return 'boolean';
+  // A switch can't offer modes: a Boolean prop that also takes modes lists true and false as options.
+  if (type === 'boolean' && !hasModeValues(values)) return 'boolean';
   if (type === 'number' && getSliderControlConfig(args)) return 'slider';
 
   if (values.length > 0) {

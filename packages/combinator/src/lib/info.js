@@ -2,6 +2,7 @@ import clone from 'just-clone';
 import { controlMap } from '@/src/lib/control';
 import { extendBinding, extendEvent, extendMember } from '@/src/lib/info_extend';
 import { supportsRootClass } from '@/src/lib/utils';
+import { hasFactoryDefault, resolvePropDeclarations } from '@/src/lib/vue_props';
 
 /**
  * Gets component data from the documentation and processing on it
@@ -176,37 +177,13 @@ function processMembers (members, ...processors) {
  * @returns {object} Map of member name to `{ default, validator, declaration }`.
  */
 export function getComponentDefaults (component) {
-  /**
-   * Get all objects containing members to search for default values.
-   * Contains all the base props and props for each mixin.
-   *
-   * @type {Array}
-   */
-  const componentSearchObjects = [
-    component.props,
-    ...(component.mixins?.map(mixin => mixin.props) ?? []),
-    ...(component.extends?.mixins?.map(mixin => mixin.props) ?? []),
-  ].filter(obj => obj);
-
-  /**
-   * Searches each member in each object and returns an object of key-value
-   * pairs for each member and its default value respectively.
-   */
-  return {
-    ...Object.fromEntries(componentSearchObjects.filter(path => path).map(path => {
-      return Object.entries(path).map(([entryKey, entryValue]) => {
-        const entryDefault = entryValue.default;
-        return [
-          entryKey,
-          {
-            default: entryValue.type !== Function && typeof entryDefault === 'function'
-              ? entryDefault({})
-              : entryDefault,
-            validator: entryValue.validator,
-            declaration: entryValue,
-          },
-        ];
-      });
-    }).flat()),
-  };
+  // The declaration Vue uses for each prop: extends, then mixins in order, then own props.
+  return Object.fromEntries(Object.entries(resolvePropDeclarations(component)).map(([name, declaration]) => [
+    name,
+    {
+      default: hasFactoryDefault(declaration) ? declaration.default({}) : declaration.default,
+      validator: declaration.validator,
+      declaration,
+    },
+  ]));
 }

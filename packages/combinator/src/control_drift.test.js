@@ -5,7 +5,7 @@ import { DIALTONE_PREFIX } from '@/src/lib/constants';
 import { isSupportedComponent } from '@/src/lib/component_support';
 import variantBank from '@/src/variants/variants';
 import exceptions from './control_drift_exceptions.json';
-import { applyExceptions, formatFinding, sweepComponent } from './control_drift';
+import { applyExceptions, checkDocumentedDefaults, formatFinding, sweepComponent } from './control_drift';
 
 // The components the Combinator app offers (App.vue), with their docs and banks.
 function supportedTargets () {
@@ -75,19 +75,17 @@ describe('control drift rules', () => {
 
   it('3c: flags a Boolean switch on a prop with modes, but not on a nullable switch', () => {
     const props = {
-      sticky: {
-        type: [Boolean, String],
-        default: false,
-        validator: value => [true, false, 'reference'].includes(value),
-      },
+      sticky: { type: [Boolean, String], default: false },
       open: { type: Boolean, default: null },
     };
     const findings = sweep({
       props,
       docProps: [
-        docProp('sticky', 'boolean|string', { values: ['true', 'false', '\'reference\''] }),
+        docProp('sticky', 'boolean', { values: ['true', 'false', 'reference'] }),
         docProp('open', 'boolean', { values: ['null', 'true', 'false'] }),
       ],
+      // A bank that narrows the options to on/off brings back the switch.
+      variants: { defaults: { props: { sticky: { values: [true, false] } } } },
     });
 
     expect(findings.filter(finding => finding.rule === 'boolean-control-for-modes'))
@@ -97,20 +95,20 @@ describe('control drift rules', () => {
   it('3d: flags bank, control and Combinator defaults that differ from Vue\'s', () => {
     const props = {
       size: { type: String, default: 'md', validator: value => ['sm', 'md'].includes(value) },
-      appendTo: { type: String, default: 'body' },
+      placement: { type: String, default: 'middle' },
       id: { type: String, default: () => 'id-1' },
     };
     const findings = sweep({
       props,
       docProps: [
         docProp('size', 'string', { values: ['sm', 'md'] }),
-        docProp('appendTo', 'string', { values: ['\'body\''] }),
+        docProp('placement', 'string', { values: ['top', 'bottom'] }),
         docProp('id', 'string'),
       ],
       variants: { defaults: { props: { size: { defaultValue: 'sm' } } } },
       combinatorDefaults: {
         size: { default: 'xs' },
-        appendTo: { default: 'body' },
+        placement: { default: 'middle' },
         id: { declaration: { default: () => 'id-1' } },
       },
     });
@@ -119,7 +117,7 @@ describe('control drift rules', () => {
       { rule: 'default-mismatch', prop: 'size', preset: 'defaults', value: '"md"->"sm"' },
       { rule: 'default-mismatch', prop: 'size', preset: 'combinator', value: '"md"->"xs"' },
       { rule: 'default-mismatch', prop: 'id', preset: 'combinator', value: '"id-1"->undefined' },
-      { rule: 'default-mismatch', prop: 'appendTo', preset: 'default', value: '"body"->(selection control)' },
+      { rule: 'default-mismatch', prop: 'placement', preset: 'default', value: '"middle"->(selection control)' },
     ]);
   });
 
@@ -169,9 +167,22 @@ describe('control drift rules', () => {
   });
 });
 
+// Every public component, with or without Combinator support, for the documented-default rule.
+function publicTargets () {
+  return documentation
+    .filter(doc => doc.identity?.kind === 'public')
+    .map(doc => {
+      const name = doc.identity.canonicalName;
+      return { name, component: modules[name], documentation: doc };
+    });
+}
+
 describe('Combinator controls match component props', () => {
   it('has no findings outside the reasoned exceptions', () => {
-    const findings = supportedTargets().flatMap(sweepComponent);
+    const findings = [
+      ...supportedTargets().flatMap(target => sweepComponent(target)),
+      ...publicTargets().flatMap(checkDocumentedDefaults),
+    ];
     const { findings: remaining, problems } = applyExceptions(findings, exceptions);
 
     expect([...remaining.map(formatFinding), ...problems]).toEqual([]);

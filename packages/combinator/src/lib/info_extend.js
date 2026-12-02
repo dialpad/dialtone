@@ -65,16 +65,22 @@ function normalizeDocValues (member) {
   member.values = member.values.map(value => normalizeDocValue(value, member.types));
 }
 
-// Only boolean-typed enums are normalized — 'true'/'false' become booleans and the
-// quoted 'mixed' sentinel is unwrapped so DtToggle routes to a segmented control.
-// Skipping everything else leaves string enums and numeric token strings ('200') intact.
+// docgen records `@values` as source text, so they're normalized to the values the
+// component accepts:
+// - on a boolean-typed prop, 'true'/'false' become booleans;
+// - on a number-only prop, numeric strings become numbers;
+// - on a boolean- or string-typed prop, one level of matching quotes is removed.
+// Numeric token strings ('200') on string|number props stay strings.
 // (parseDocValue/JSON5 isn't reused here precisely because it would coerce '200' to a number.)
 function normalizeDocValue (value, types = []) {
-  if (typeof value !== 'string' || !types.includes('boolean')) return value;
+  if (typeof value !== 'string') return value;
 
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  if (isQuotedString(value)) return value.slice(1, -1);
+  if (types.includes('boolean') && value === 'true') return true;
+  if (types.includes('boolean') && value === 'false') return false;
+  if (types.length === 1 && types[0] === 'number' && value.trim() !== '' && !Number.isNaN(Number(value))) {
+    return Number(value);
+  }
+  if ((types.includes('boolean') || types.includes('string')) && isQuotedString(value)) return value.slice(1, -1);
 
   return value;
 }

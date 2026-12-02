@@ -12,7 +12,10 @@ Apply to `packages/dialtone-vue/components/**`. These are shared authoring rules
 
 - Use `validator` — NEVER `validate`. Vue silently ignores `validate`.
 - Import allowed values from the component's current constants module (`*Constants.js` or `*Constants.ts`) or an existing shared constants module in component validators; never hardcode valid value arrays in components. Validator tests may declare expected public values independently of production constants.
-- Add JSDoc with `@values` annotation.
+- Add JSDoc with `@values` annotation. List values only: describe accepted types such as an `HTMLElement` in prose.
+- `@deprecated` on a prop marks the whole prop deprecated. Don't use it for a value the prop still accepts.
+- A default set from a constant, or spread in from a shared prop definition, needs `@default <literal>` so the docs show the value. `dialtone-combinator:check-controls` compares every documented default with the runtime default.
+- Tag checks: a hyphenated tag (`@deprecated-values`) fails `dialtone-vue:build`; a near-miss of a meaningful tag (`@value`, `@deprecate`) or a `@deprecated` note that deprecates only values fails the CI metadata test (`scripts/tests/vue-doc-data.test.mjs`); an unresolved or wrong default fails `check-controls`.
 - Boolean visibility toggles: use positive polarity (`showClose`, `showHeader`, `showArrow`). Never use negative names (`hideX`, `preventX`, `skipX`).
 
 ## Events
