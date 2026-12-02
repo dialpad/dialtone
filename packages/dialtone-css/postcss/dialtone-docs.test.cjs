@@ -62,7 +62,8 @@ test('generated metadata carries safe legacy migrations and source token depreca
   ]);
   // The record, not the name, decides: per-context advice, with value changes and gaps kept.
   const layoutEntry = name => tokens[name].metadata.replacementsByContext.find(entry => entry.context === 'layout');
-  for (const name of ['--dt-size-825', '--dt-size-1115']) {
+  // Every context has a token here, but a different one, so none is a flat alternative.
+  for (const name of ['--dt-size-825', '--dt-size-1115', '--dt-size-400']) {
     assert.equal(tokens[name].metadata.deprecated, true);
     assert.equal(tokens[name].metadata.migration, 'size-to-layout');
     assert.deepEqual(tokens[name].metadata.alternatives, []);

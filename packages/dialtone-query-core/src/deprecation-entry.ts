@@ -40,7 +40,7 @@ const object = (value: unknown): value is Record<string, unknown> =>
  */
 export function normalizeDeprecationEntry(value: unknown): DeprecationEntry | null {
   if (!object(value) || typeof value.context !== 'string') return null;
-  const entry = Object.fromEntries(Object.entries(value).filter(([key, field]) => !OPTIONAL_FIELDS[key] || OPTIONAL_FIELDS[key](field)));
+  const entry = Object.fromEntries(Object.entries(value).filter(([key, field]) => !Object.hasOwn(OPTIONAL_FIELDS, key) || OPTIONAL_FIELDS[key](field)));
   const usable = typeof entry.token === 'string' || (entry.token === null && typeof entry.note === 'string');
   return usable ? entry as DeprecationEntry : null;
 }
@@ -68,7 +68,7 @@ export function normalizeTokenMetadata(metadata: Metadata): Metadata {
 export function normalizeTokens(data: TokensData): TokensData {
   let result = data;
   for (const [name, record] of Object.entries(data)) {
-    const metadata = record.metadata;
+    const metadata = object(record) ? record.metadata : undefined;
     if (!object(metadata) || !('replacementsByContext' in metadata || 'migration' in metadata)) continue;
     const normalized = normalizeTokenMetadata(metadata as Metadata);
     if (JSON.stringify(normalized) === JSON.stringify(metadata)) continue;

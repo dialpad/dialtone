@@ -57,16 +57,19 @@ function utilityMetadata (name, hasClass = () => false) {
 }
 
 // `record` is the token's source deprecation record ({ migration, replacements }) from
-// doc.json. The flat `alternatives` keep only answers that hold in every context: each
-// replacement names a token, the helper applies it, and no value changes in any mode.
+// doc.json. The flat `alternatives` keep only an answer that holds in every context: one
+// token for all of them, which the helper applies, with no value change in any mode. A
+// token whose replacement depends on the context (size stops) gets none.
 function tokenMetadata (name, deprecated, record) {
   if (record) {
-    const exact = record.replacements.every(entry => entry.token && entry.automated === true && !entry.valueChange);
+    const tokens = new Set(record.replacements.map(entry => entry.token));
+    const exact = tokens.size === 1 &&
+      record.replacements.every(entry => entry.token && entry.automated === true && !entry.valueChange);
     return {
       deprecated: true,
       category: 'migration',
       reason: typeof deprecated === 'string' ? deprecated : 'Deprecated in the source token contract.',
-      alternatives: exact ? [...new Set(record.replacements.map(entry => entry.token))] : [],
+      alternatives: exact ? [...tokens] : [],
       replacementsByContext: record.replacements,
       migration: record.migration,
       docs: MIGRATION_GUIDES[record.migration] ?? MIGRATION_GUIDES['space-to-spacing'],

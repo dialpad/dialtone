@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatTokenDeprecation, normalizeDeprecationEntry } from '../src/deprecation-entry.js';
+import { formatTokenDeprecation, normalizeDeprecationEntry, normalizeTokens } from '../src/deprecation-entry.js';
 
 test('prints one line per context, marking approximate, manual and gap entries', () => {
   expect(formatTokenDeprecation({
@@ -30,4 +30,11 @@ test('drops a malformed optional field but keeps the entry and its unknown keys'
   expect(normalizeDeprecationEntry({ context: 'any', token: '--dt-x', automated: 'yes', future: 1 }))
     .toEqual({ context: 'any', token: '--dt-x', future: 1 });
   expect(normalizeDeprecationEntry({ context: 'any', token: null, note: 7 })).toBeNull();
+});
+
+test('keeps keys named like Object.prototype members as unknown keys, and skips records that are not objects', () => {
+  const entry = JSON.parse('{"context":"any","token":"--dt-x","__proto__":1,"constructor":2}');
+  expect(normalizeDeprecationEntry(entry)).toEqual(entry);
+  const data = { '--dt-x': null, '--dt-y': { base: { value: '1px' } } } as never;
+  expect(normalizeTokens(data)).toBe(data);
 });
