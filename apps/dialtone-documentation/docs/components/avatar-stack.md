@@ -42,7 +42,6 @@ By default, each item is rendered as a `DtAvatar` from these fields:
 - `name`: the person's name. Screen readers hear it, and the avatar shows its initials.
 - `imageSrc` (optional): a photo. The stack names the person itself, so the image's `alt` is always empty.
 - `seed` (optional): passed to `DtAvatar`'s `seed`, so the same person always gets the same color.
-- `color` (optional): passed to `DtAvatar`'s `color`, which `DtAvatar` has deprecated in favor of `seed`.
 
 If your items have another shape, tell the stack how to read them with `item-key` and `item-name`. `item-key` returns a unique key for an item, and gets the item and its index. `item-name` returns the name screen readers hear. The stack uses no other field as a name.
 

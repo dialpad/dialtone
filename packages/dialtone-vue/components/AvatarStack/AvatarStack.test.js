@@ -166,7 +166,7 @@ describe('DtAvatarStack Tests', () => {
 
     describe('Default rendering', () => {
       it('renders a DtAvatar from the item, with an empty image-alt', () => {
-        mockProps = { items: [person(1, { imageSrc: 'a.png', seed: 'seed-1', color: '540' })] };
+        mockProps = { items: [person(1, { imageSrc: 'a.png', seed: 'seed-1' })] };
         updateWrapper();
         const avatar = wrapper.findComponent(DtAvatar);
         expect(avatar.props()).toEqual(expect.objectContaining({
@@ -174,9 +174,40 @@ describe('DtAvatarStack Tests', () => {
           imageSrc: 'a.png',
           imageAlt: '',
           seed: 'seed-1',
-          color: '540',
         }));
         expect(wrapper.find('[data-qa="dt-avatar-image"]').attributes('alt')).toBe('');
+      });
+
+      it('does not pass an item\'s color to DtAvatar', () => {
+        mockProps = { items: [person(1, { color: '540' })] };
+        updateWrapper();
+        expect(wrapper.findComponent(DtAvatar).props('color')).not.toBe('540');
+      });
+
+      it.each([
+        { case: 'a string', avatarClass: 'my-avatar', expected: ['my-avatar'] },
+        { case: 'an object', avatarClass: { 'my-avatar': true, 'not-this': false }, expected: ['my-avatar'] },
+        { case: 'an array', avatarClass: ['my-avatar', 'other-avatar'], expected: ['my-avatar', 'other-avatar'] },
+      ])('adds avatarClass as $case to every avatar, with the stack\'s class', ({ avatarClass, expected }) => {
+        mockProps = { avatarClass };
+        updateWrapper();
+        expect(avatars()).toHaveLength(3);
+        avatars().forEach((avatar) => {
+          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', ...expected]));
+          expect(avatar.classes()).not.toContain('not-this');
+        });
+      });
+
+      it('adds avatarClass to a wrapper in #avatar that forwards avatarProps', () => {
+        mockProps = { avatarClass: 'my-avatar' };
+        mockSlots = {
+          avatar: ({ item, avatarProps }) => h(ContactAvatar, { ...avatarProps, contact: { displayName: item.name } }),
+        };
+        updateWrapper();
+        expect(avatars()).toHaveLength(3);
+        avatars().forEach((avatar) => {
+          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', 'my-avatar']));
+        });
       });
 
       it('passes no presence, group or overlay', () => {

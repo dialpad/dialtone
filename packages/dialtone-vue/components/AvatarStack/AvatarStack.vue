@@ -23,12 +23,10 @@
       data-qa="dt-avatar-stack-item"
     >
       <!--
-        @slot Renders one avatar. Bind avatarProps onto a DtAvatar, or onto a wrapper
-        that forwards them to one, and render nothing else focusable.
+        @slot Renders one avatar; bind avatarProps onto a DtAvatar, or a wrapper that forwards them to one.
         @binding {object} item The item.
         @binding {number} index Its index in items.
-        @binding {object} avatar-props size, avatarClass and canvasClass;
-        with interactive, also interactive, aria-label and onClick.
+        @binding {object} avatar-props Size and classes for the avatar, plus the button props when interactive.
       -->
       <slot
         name="avatar"
@@ -42,7 +40,6 @@
           :image-src="entry.item?.imageSrc"
           image-alt=""
           :seed="entry.item?.seed"
-          :color="entry.item?.color"
         />
       </slot>
     </component>
@@ -124,7 +121,7 @@ const props = defineProps({
   /**
    * The people, in the order to show them; the stack doesn't sort them.
    * Without an #avatar slot, each is rendered as a DtAvatar from
-   * `{ id, name, imageSrc, seed, color }`, all optional but `name`.
+   * `{ id, name, imageSrc, seed }`, all optional but `name`.
    */
   items: {
     type: Array,
@@ -261,6 +258,15 @@ const props = defineProps({
   },
 
   /**
+   * Additional class(es) for every avatar, after the stack's own. Reaches the default
+   * DtAvatars and any #avatar content that binds avatarProps.
+   */
+  avatarClass: {
+    type: [String, Array, Object],
+    default: undefined,
+  },
+
+  /**
    * Additional class(es) for the overflow slot's content.
    */
   overflowClass: {
@@ -336,6 +342,7 @@ const entries = computed(() => {
     names: shownItems.map((item) => resolveItemName(props.itemName(item))),
     visualCount: visualCount.value,
     firstInFront: firstInFront.value,
+    avatarClass: props.avatarClass,
   });
 });
 

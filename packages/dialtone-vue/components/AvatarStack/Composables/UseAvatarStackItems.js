@@ -30,8 +30,12 @@ export function useAvatarStackItems (props, emit) {
    * The props each avatar gets, through the #avatar slot or the default DtAvatar.
    * With interactive, each avatar is a button named by itemName.
    */
-  function avatarProps ({ item, index, name }, layout) {
-    const own = { size: props.size, avatarClass: layout.avatarClass, canvasClass: layout.canvasClass };
+  function avatarProps ({ item, index, name }, layout, avatarClass) {
+    const own = {
+      size: props.size,
+      avatarClass: [layout.avatarClass, avatarClass],
+      canvasClass: layout.canvasClass,
+    };
     if (!props.interactive) return own;
     return {
       ...own,
@@ -45,11 +49,11 @@ export function useAvatarStackItems (props, emit) {
   /**
    * Builds an entry for each shown item, with its resolved key and name.
    */
-  function buildEntries ({ items, keys, names, visualCount, firstInFront }) {
+  function buildEntries ({ items, keys, names, visualCount, firstInFront, avatarClass }) {
     return items.map((item, index) => {
       const entry = { item, index, key: keys[index], name: names[index] };
       const layout = itemLayout(index, visualCount, firstInFront);
-      return { ...entry, style: layout.style, avatarProps: avatarProps(entry, layout) };
+      return { ...entry, style: layout.style, avatarProps: avatarProps(entry, layout, avatarClass) };
     });
   }
 
