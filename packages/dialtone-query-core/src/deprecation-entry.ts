@@ -108,8 +108,7 @@ export function normalizeTokens(data: TokensData): TokensData {
  */
 function normalizeDeprecatedValueEntry(value: unknown): DeprecatedValueEntry | null {
   if (!object(value)) return null;
-  const { raw: _tokenOnly, ...fields } = value;
-  const shared = normalizeDeprecationEntry({ ...fields, context: value.value, token: value.replacement });
+  const shared = normalizeDeprecationEntry({ ...value, context: value.value, token: value.replacement });
   if (!shared) return null;
   const dropped = (key: string) => key !== 'raw' && Object.hasOwn(OPTIONAL_FIELDS, key) && !Object.hasOwn(shared, key);
   if (!Object.keys(value).some(dropped)) return value as DeprecatedValueEntry;
