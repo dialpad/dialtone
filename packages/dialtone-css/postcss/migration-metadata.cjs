@@ -1,5 +1,8 @@
 // Consume the preferred migration-helper authority; do not maintain a second stop map.
-const { SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, UTILITY_REVIEW_REQUIRED } = require('./migration-guidance.json');
+const {
+  SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, UTILITY_REVIEW_REQUIRED,
+  MIGRATION_GUIDES,
+} = require('./migration-guidance.json');
 const LEGACY_GAP_PREFIXES = { flg: 'g', gg: 'g', grg: 'rg', gcg: 'cg' };
 // Physical side/inset prefix -> logical twin (logical-naming rule). The generators emit both names
 // in one rule, so the twin has identical declarations; the caller still checks that it exists.
@@ -52,12 +55,6 @@ function utilityMetadata (name, hasClass = () => false) {
     docs: 'https://dialtone.dialpad.com/guides/migration/',
   };
 }
-
-const MIGRATION_GUIDES = {
-  'size-to-layout': 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
-  'space-to-spacing': 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
-  'success-to-positive': 'https://dialtone.dialpad.com/guides/migration/success-to-positive/',
-};
 
 // `record` is the token's source deprecation record ({ migration, replacements }) from
 // doc.json. The flat `alternatives` keep only answers that hold in every context: each

@@ -6,6 +6,11 @@ const {
   rule: { messages, ruleName },
 } = plugin;
 
+const GUIDE = 'https://dialtone.dialpad.com/guides/migration/success-to-positive/';
+const advice = (property, name, replacement) => messages.deprecated(
+  `"${name}" is deprecated in Dialtone 10. For ${property} (any use), use "${replacement}". Migration: success-to-positive, ${GUIDE}`,
+);
+
 testRule({
   plugins: [plugin],
   ruleName,
@@ -41,62 +46,54 @@ testRule({
 
   reject: [
     {
+      code: '.badge { color: var(--dt-badge-color-foreground-success); }',
+      description: 'badge component success token (deprecated)',
+      message: advice('color', '--dt-badge-color-foreground-success', '--dt-badge-color-foreground-positive'),
+    },
+    {
+      code: '.input { border-color: var(--dt-inputs-color-border-success); }',
+      description: 'inputs component success token (deprecated)',
+      message: advice('border-color', '--dt-inputs-color-border-success', '--dt-inputs-color-border-positive'),
+    },
+    {
       code: '.card { background-color: var(--dt-color-surface-success); }',
       description: 'surface success token (deprecated)',
-      message: messages.deprecated('--dt-color-surface-success', '--dt-color-surface-positive'),
+      message: advice('background-color', '--dt-color-surface-success', '--dt-color-surface-positive'),
     },
     {
       code: '.card { border-color: var(--dt-color-border-success-subtle); }',
       description: 'border success-subtle token (deprecated)',
-      message: messages.deprecated(
-        '--dt-color-border-success-subtle',
-        '--dt-color-border-positive-subtle',
-      ),
+      message: advice('border-color', '--dt-color-border-success-subtle', '--dt-color-border-positive-subtle'),
     },
     {
       code: '.card { color: var(--dt-color-link-success); }',
       description: 'link success token (deprecated)',
-      message: messages.deprecated('--dt-color-link-success', '--dt-color-link-positive'),
+      message: advice('color', '--dt-color-link-success', '--dt-color-link-positive'),
     },
     {
       code: '.card { color: var(--dt-color-foreground-success); }',
       description: 'foreground success token (deprecated)',
-      message: messages.deprecated(
-        '--dt-color-foreground-success',
-        '--dt-color-foreground-positive',
-      ),
+      message: advice('color', '--dt-color-foreground-success', '--dt-color-foreground-positive'),
     },
     {
       code: '.card { color: var(--dt-color-foreground-success-inverted); }',
       description: 'foreground success-inverted token (deprecated)',
-      message: messages.deprecated(
-        '--dt-color-foreground-success-inverted',
-        '--dt-color-foreground-positive-inverted',
-      ),
+      message: advice('color', '--dt-color-foreground-success-inverted', '--dt-color-foreground-positive-inverted'),
     },
     {
-      code: '.card { background-color: var(--dt-color-surface-success-strong-inverted); }',
-      description: 'surface success-strong-inverted token (deprecated)',
-      message: messages.deprecated(
-        '--dt-color-surface-success-strong-inverted',
-        '--dt-color-surface-positive-strong-inverted',
-      ),
+      code: '.card { background-color: var(--dt-color-surface-success-opaque-inverted); }',
+      description: 'surface success-opaque-inverted token (deprecated)',
+      message: advice('background-color', '--dt-color-surface-success-opaque-inverted', '--dt-color-surface-positive-opaque-inverted'),
     },
     {
       code: '.card { background-color: var(--dt-color-surface-success); color: var(--dt-color-foreground-success); }',
       description: 'multiple success tokens across declarations (deprecated)',
       warnings: [
         {
-          message: messages.deprecated(
-            '--dt-color-surface-success',
-            '--dt-color-surface-positive',
-          ),
+          message: advice('background-color', '--dt-color-surface-success', '--dt-color-surface-positive'),
         },
         {
-          message: messages.deprecated(
-            '--dt-color-foreground-success',
-            '--dt-color-foreground-positive',
-          ),
+          message: advice('color', '--dt-color-foreground-success', '--dt-color-foreground-positive'),
         },
       ],
     },
@@ -105,16 +102,10 @@ testRule({
       description: 'multiple success tokens of different roles (deprecated)',
       warnings: [
         {
-          message: messages.deprecated(
-            '--dt-color-border-success',
-            '--dt-color-border-positive',
-          ),
+          message: advice('border', '--dt-color-border-success', '--dt-color-border-positive'),
         },
         {
-          message: messages.deprecated(
-            '--dt-color-surface-success-subtle',
-            '--dt-color-surface-positive-subtle',
-          ),
+          message: advice('background', '--dt-color-surface-success-subtle', '--dt-color-surface-positive-subtle'),
         },
       ],
     },

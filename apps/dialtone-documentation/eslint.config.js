@@ -3,9 +3,18 @@ import vue from 'eslint-plugin-vue';
 import vueAccessibility from 'eslint-plugin-vuejs-accessibility';
 import jest from 'eslint-plugin-jest';
 import globals from 'globals';
+// The workspace's own ESLint plugin, loaded from source so no install is needed.
+import dialtone from '../../packages/eslint-plugin-dialtone/lib/index.js';
 
 export default [
   js.configs.recommended,
+  {
+    // Inline styles, :style bindings and script strings that Stylelint can't see.
+    plugins: { dialtone },
+    rules: {
+      'dialtone/deprecated-tokens': 'error',
+    },
+  },
   ...vue.configs['flat/base'],
   ...vue.configs['flat/recommended'],
   ...vueAccessibility.configs['flat/recommended'],

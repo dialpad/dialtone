@@ -1,0 +1,4098 @@
+{
+  "_generated": "node scripts/generate-migration-guidance.mjs; do not edit.",
+  "PROPERTY_ROUTES": [
+    [
+      "border",
+      "border(?:-(?:top|right|bottom|left|block(?:-(?:start|end))?|inline(?:-(?:start|end))?))?(?:-width)?|outline(?:-width)?|--[a-z0-9-]*border-width[a-z0-9-]*"
+    ],
+    [
+      "radius",
+      "border-radius|border-(?:top|bottom)-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius|--[a-z0-9-]*radius[a-z0-9-]*"
+    ],
+    [
+      "spacing",
+      "padding(?:-(?:top|right|bottom|left|block(?:-(?:start|end))?|inline(?:-(?:start|end))?))?|margin(?:-(?:top|right|bottom|left|block(?:-(?:start|end))?|inline(?:-(?:start|end))?))?|gap|row-gap|column-gap|inset(?:-(?:block(?:-(?:start|end))?|inline(?:-(?:start|end))?))?|--[a-z0-9-]*(?:padding|margin|gap|spacing|inset|offset)[a-z0-9-]*"
+    ],
+    [
+      "layout",
+      "(?:min-|max-)?width|(?:min-|max-)?height|flex-basis|(?:min-|max-)?inline-size|(?:min-|max-)?block-size|--[a-z0-9-]*(?:width|basis)[a-z0-9-]*"
+    ]
+  ],
+  "DEPRECATED_TOKENS": {
+    "--dt-badge-color-background-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-badge-color-background-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-badge-color-foreground-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-badge-color-foreground-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-border-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-border-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-border-success-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-border-positive-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-border-success-strong": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-border-positive-strong",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-border-success-strong-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-border-positive-strong-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-border-success-subtle": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-border-positive-subtle",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-border-success-subtle-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-border-positive-subtle-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-foreground-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-foreground-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-foreground-success-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-foreground-positive-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-foreground-success-strong": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-foreground-positive-strong",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-foreground-success-strong-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-foreground-positive-strong-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-link-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-link-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-link-success-hover": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-link-positive-hover",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-link-success-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-link-positive-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-link-success-inverted-hover": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-link-positive-inverted-hover",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-opaque": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-opaque",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-opaque-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-opaque-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-strong": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-strong",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-subtle": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-subtle",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-subtle-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-subtle-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-color-surface-success-subtle-opaque": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-subtle-opaque",
+          "automated": true,
+          "valueChange": "dark: alpha 0.60 → 0.85; prota-deuter dark: color.green.50 α0.60 → color.green.200 α0.30"
+        }
+      ]
+    },
+    "--dt-color-surface-success-subtle-opaque-inverted": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-color-surface-positive-subtle-opaque-inverted",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-inputs-color-border-success": {
+      "migration": "success-to-positive",
+      "guide": "https://dialtone.dialpad.com/guides/migration/success-to-positive/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-inputs-color-border-positive",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-0": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-0",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-0",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": "--dt-size-border-0",
+          "automated": true
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-0",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-0-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-0-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-10-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-10-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-100": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-1",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1px",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": "--dt-size-border-100",
+          "automated": true
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-100",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-100-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-1-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-100-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-100-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-1000": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 512px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-800",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 512px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 512px"
+        }
+      ]
+    },
+    "--dt-size-1000-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -512px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1020": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 628px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1000",
+          "automated": true,
+          "valueChange": "628px → 640px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 628px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 628px"
+        }
+      ]
+    },
+    "--dt-size-1020-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -628px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1040": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 764px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1200",
+          "automated": true,
+          "valueChange": "764px → 768px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 764px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 764px"
+        }
+      ]
+    },
+    "--dt-size-1040-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -764px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1050": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 768px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1200",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 768px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 768px"
+        }
+      ]
+    },
+    "--dt-size-1050-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -768px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1060": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 828px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1300",
+          "automated": true,
+          "valueChange": "828px → 832px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 828px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 828px"
+        }
+      ]
+    },
+    "--dt-size-1060-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -828px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1080": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 912px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1400",
+          "automated": true,
+          "valueChange": "912px → 896px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 912px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 912px"
+        }
+      ]
+    },
+    "--dt-size-1080-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -912px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1100": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1024px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1600",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 1024px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 1024px"
+        }
+      ]
+    },
+    "--dt-size-1100-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1024px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1115": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1140px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1140px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 1140px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 1140px"
+        }
+      ]
+    },
+    "--dt-size-1115-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1140px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1140px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1120": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1268px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1268px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 1268px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 1268px"
+        }
+      ]
+    },
+    "--dt-size-1120-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1268px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1268px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1125": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1280px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1280px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 1280px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 1280px"
+        }
+      ]
+    },
+    "--dt-size-1125-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1280px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1280px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1130": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1340px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1340px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 1340px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 1340px"
+        }
+      ]
+    },
+    "--dt-size-1130-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1340px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1340px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1150": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1536px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1536px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 1536px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 1536px"
+        }
+      ]
+    },
+    "--dt-size-1150-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1536px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1536px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-1200": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 2048px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "2048px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 2048px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 2048px"
+        }
+      ]
+    },
+    "--dt-size-1200-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -2048px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-2048px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-20-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-20-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-200": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-25",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-2px",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": "--dt-size-border-200",
+          "automated": true
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-200",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-200-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-25-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-25-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-25-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-30-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-30-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-300": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-50",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no layout token at 4px"
+        },
+        {
+          "context": "border",
+          "token": "--dt-size-border-300",
+          "automated": true
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-300",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-300-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-50-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-33-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-33-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-350": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-75",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no layout token at 6px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 6px"
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-350",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-350-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-75-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-40-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-40-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-400": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-100",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-8px",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": "--dt-size-border-400",
+          "automated": true
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-400",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-400-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-100-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-450": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-150",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no layout token at 12px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 12px"
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-450",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-450-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-150-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-5-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-5-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-50": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-1",
+          "automated": true,
+          "valueChange": "0.5px → 1px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no layout token at 0.5px"
+        },
+        {
+          "context": "border",
+          "token": "--dt-size-border-50",
+          "automated": true
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 0.5px"
+        }
+      ]
+    },
+    "--dt-size-50-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-1-negative",
+          "automated": true,
+          "valueChange": "-0.5px → -1px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-50-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-50-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-500": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-200",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-25",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 16px"
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-500",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-500-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-200-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-525": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-250",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-20px",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 20px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 20px"
+        }
+      ]
+    },
+    "--dt-size-525-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-250-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-550": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-300",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-24px",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 24px"
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-550",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-550-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-300-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-60-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-60-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-600": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-400",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-50",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 32px"
+        },
+        {
+          "context": "radius",
+          "token": "--dt-size-radius-600",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-600-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-400-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-625": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-525",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no layout token at 42px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 42px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 42px"
+        }
+      ]
+    },
+    "--dt-size-625-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-525-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-650": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-600",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-75",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 48px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 48px"
+        }
+      ]
+    },
+    "--dt-size-650-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-600-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-66-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-66-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-70-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-70-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-700": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-800",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-100",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 64px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 64px"
+        }
+      ]
+    },
+    "--dt-size-700-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-800-negative",
+          "automated": true
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-720": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 72px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-100",
+          "automated": true,
+          "valueChange": "72px → 64px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 72px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 72px"
+        }
+      ]
+    },
+    "--dt-size-720-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -72px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-730": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 84px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-125",
+          "automated": true,
+          "valueChange": "84px → 80px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 84px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 84px"
+        }
+      ]
+    },
+    "--dt-size-730-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -84px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-75-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-75-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-750": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 96px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-150",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 96px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 96px"
+        }
+      ]
+    },
+    "--dt-size-750-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -96px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-760": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 102px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-150",
+          "automated": true,
+          "valueChange": "102px → 96px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 102px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 102px"
+        }
+      ]
+    },
+    "--dt-size-760-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -102px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-775": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 114px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-175",
+          "automated": true,
+          "valueChange": "114px → 112px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 114px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 114px"
+        }
+      ]
+    },
+    "--dt-size-775-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -114px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-80-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-80-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-800": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 128px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-200",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 128px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 128px"
+        }
+      ]
+    },
+    "--dt-size-800-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -128px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-825": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 164px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-250",
+          "automated": true,
+          "valueChange": "164px → 160px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 164px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 164px"
+        }
+      ]
+    },
+    "--dt-size-825-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -164px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-850": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 192px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-300",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 192px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 192px"
+        }
+      ]
+    },
+    "--dt-size-850-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -192px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-875": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 216px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-350",
+          "automated": true,
+          "valueChange": "216px → 224px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 216px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 216px"
+        }
+      ]
+    },
+    "--dt-size-875-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -216px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-90-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-90-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-900": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 256px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-400",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 256px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 256px"
+        }
+      ]
+    },
+    "--dt-size-900-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -256px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-905": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 264px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-400",
+          "automated": true,
+          "valueChange": "264px → 256px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 264px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 264px"
+        }
+      ]
+    },
+    "--dt-size-905-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -264px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-925": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 332px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-500",
+          "automated": true,
+          "valueChange": "332px → 320px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 332px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 332px"
+        }
+      ]
+    },
+    "--dt-size-925-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -332px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-95-percent": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-95-percent",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-size-950": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 384px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-600",
+          "automated": true
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 384px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 384px"
+        }
+      ]
+    },
+    "--dt-size-950-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -384px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-size-975": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 464px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-700",
+          "automated": true,
+          "valueChange": "464px → 448px"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no border token at 464px"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no radius token at 464px"
+        }
+      ]
+    },
+    "--dt-size-975-negative": {
+      "migration": "size-to-layout",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -464px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        },
+        {
+          "context": "border",
+          "token": null,
+          "note": "no negative border token"
+        },
+        {
+          "context": "radius",
+          "token": null,
+          "note": "no negative radius token"
+        }
+      ]
+    },
+    "--dt-space-0": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-0",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-0-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-0-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-10-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-10-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-100": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-1",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-100-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-1-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-100-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-100-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-1000": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 512px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-800",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-1000-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -512px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1020": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 628px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1000",
+          "automated": false,
+          "valueChange": "628px → 640px"
+        }
+      ]
+    },
+    "--dt-space-1020-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -628px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1040": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 764px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1200",
+          "automated": false,
+          "valueChange": "764px → 768px"
+        }
+      ]
+    },
+    "--dt-space-1040-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -764px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1050": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 768px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1200",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-1050-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -768px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1060": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 828px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1300",
+          "automated": false,
+          "valueChange": "828px → 832px"
+        }
+      ]
+    },
+    "--dt-space-1060-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -828px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1080": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 912px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1400",
+          "automated": false,
+          "valueChange": "912px → 896px"
+        }
+      ]
+    },
+    "--dt-space-1080-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -912px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1100": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1024px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-1600",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-1100-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1024px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-1115": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1140px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1140px"
+        }
+      ]
+    },
+    "--dt-space-1115-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1140px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1140px"
+        }
+      ]
+    },
+    "--dt-space-1120": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1268px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1268px"
+        }
+      ]
+    },
+    "--dt-space-1120-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1268px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1268px"
+        }
+      ]
+    },
+    "--dt-space-1125": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1280px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1280px"
+        }
+      ]
+    },
+    "--dt-space-1125-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1280px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1280px"
+        }
+      ]
+    },
+    "--dt-space-1130": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1340px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1340px"
+        }
+      ]
+    },
+    "--dt-space-1130-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1340px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1340px"
+        }
+      ]
+    },
+    "--dt-space-1150": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 1536px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "1536px"
+        }
+      ]
+    },
+    "--dt-space-1150-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -1536px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-1536px"
+        }
+      ]
+    },
+    "--dt-space-1200": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 2048px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "2048px"
+        }
+      ]
+    },
+    "--dt-space-1200-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -2048px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "above the largest layout token (1024px); left in place for manual review",
+          "raw": "-2048px"
+        }
+      ]
+    },
+    "--dt-space-20-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-20-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-200": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-25",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-200-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-25-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-25-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-25-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-30-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-30-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-300": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-50",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-300-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-50-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-33-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-33-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-350": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-75",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-350-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-75-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-40-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-40-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-400": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-100",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-400-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-100-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-450": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-150",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-450-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-150-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-5-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-5-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-50": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 0.5px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no layout token at 0.5px"
+        }
+      ]
+    },
+    "--dt-space-50-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -0.5px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-50-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-50-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-500": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-200",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-500-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-200-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-525": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-250",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-525-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-250-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-550": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-300",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-550-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-300-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-60-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-60-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-600": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-400",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-600-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-400-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-625": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-525",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-625-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-525-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-650": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-600",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-650-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-600-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-66-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-66-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-70-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-70-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-700": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-800",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-700-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": "--dt-spacing-800-negative",
+          "automated": true
+        }
+      ]
+    },
+    "--dt-space-720": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 72px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-100",
+          "automated": false,
+          "valueChange": "72px → 64px"
+        }
+      ]
+    },
+    "--dt-space-720-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -72px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-730": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 84px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-125",
+          "automated": false,
+          "valueChange": "84px → 80px"
+        }
+      ]
+    },
+    "--dt-space-730-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -84px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-75-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-75-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-750": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 96px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-150",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-750-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -96px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-760": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 102px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-150",
+          "automated": false,
+          "valueChange": "102px → 96px"
+        }
+      ]
+    },
+    "--dt-space-760-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -102px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-775": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 114px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-175",
+          "automated": false,
+          "valueChange": "114px → 112px"
+        }
+      ]
+    },
+    "--dt-space-775-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -114px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-80-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-80-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-800": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 128px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-200",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-800-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -128px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-825": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 164px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-250",
+          "automated": false,
+          "valueChange": "164px → 160px"
+        }
+      ]
+    },
+    "--dt-space-825-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -164px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-850": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 192px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-300",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-850-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -192px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-875": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 216px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-350",
+          "automated": false,
+          "valueChange": "216px → 224px"
+        }
+      ]
+    },
+    "--dt-space-875-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -216px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-90-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-90-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-900": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 256px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-400",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-900-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -256px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-905": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 264px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-400",
+          "automated": false,
+          "valueChange": "264px → 256px"
+        }
+      ]
+    },
+    "--dt-space-905-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -264px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-925": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 332px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-500",
+          "automated": false,
+          "valueChange": "332px → 320px"
+        }
+      ]
+    },
+    "--dt-space-925-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -332px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-95-percent": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": "--dt-layout-95-percent",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-950": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 384px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-600",
+          "automated": false
+        }
+      ]
+    },
+    "--dt-space-950-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -384px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-975": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at 464px"
+        },
+        {
+          "context": "layout",
+          "token": "--dt-layout-700",
+          "automated": false,
+          "valueChange": "464px → 448px"
+        }
+      ]
+    },
+    "--dt-space-975-negative": {
+      "migration": "space-to-spacing",
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "spacing",
+          "token": null,
+          "note": "no spacing token at -464px"
+        },
+        {
+          "context": "layout",
+          "token": null,
+          "note": "no negative layout token"
+        }
+      ]
+    },
+    "--dt-space-base": {
+      "migration": null,
+      "guide": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+      "replacements": [
+        {
+          "context": "any",
+          "token": null,
+          "note": "internal; use a spacing.* stop"
+        }
+      ]
+    }
+  }
+}

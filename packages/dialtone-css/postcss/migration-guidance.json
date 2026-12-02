@@ -178,6 +178,11 @@
     "1150": "1536px",
     "1200": "2048px"
   },
+  "MIGRATION_GUIDES": {
+    "size-to-layout": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+    "space-to-spacing": "https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/",
+    "success-to-positive": "https://dialtone.dialpad.com/guides/migration/success-to-positive/"
+  },
   "UTILITY_REVIEW_REQUIRED": {
     "d-flg2": "Legacy d-flg2 resolves to 1px; its suffix does not identify its value. Manual layout review required."
   }

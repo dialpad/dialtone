@@ -5,12 +5,21 @@ import storybook from 'eslint-plugin-storybook';
 import vitest from 'eslint-plugin-vitest';
 import globals from 'globals'
 import componentsList from '../../common/components_list.js';
+// The workspace's own ESLint plugin, loaded from source so no install is needed.
+import dialtone from '../eslint-plugin-dialtone/lib/index.js';
 
 componentsList.push('btn', 'select', 'validation-message', 'label', 'description', 'split-btn', 'mention-suggestion', 'suggestion-list');
 const componentsNames = componentsList.map(name => name.replace('_', '-').replace('.vue', ''));
 
 export default [
   js.configs.recommended,
+  {
+    // Inline styles, :style bindings and script strings that Stylelint can't see.
+    plugins: { dialtone },
+    rules: {
+      'dialtone/deprecated-tokens': 'error',
+    },
+  },
   ...vue.configs['flat/essential'],
   ...vue.configs['flat/strongly-recommended'],
   ...vue.configs['flat/recommended'],

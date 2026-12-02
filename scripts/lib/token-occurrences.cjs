@@ -1,0 +1,110 @@
+'use strict';
+
+// Finds deprecated Dialtone token references in CSS values and words the advice for
+// each one. scripts/generate-migration-guidance.mjs copies this file into both lint
+// plugins' lib/generated/, so each packed plugin is self-contained; edit it here.
+
+/**
+ * Every var(--*) reference in a CSS value, outer references before the ones in their
+ * fallbacks. `canonical` is true only for the exact `var(--name)` text, the one form
+ * the migration helpers rewrite.
+ * @param {string} value
+ * @returns {{ name: string, start: number, end: number, canonical: boolean }[]}
+ */
+function findTokenOccurrences (value) {
+  const found = [];
+  scan(value, 0, value.length, found);
+  return found;
+}
+
+function scan (text, from, to, found) {
+  const opener = /var\(/gi;
+  opener.lastIndex = from;
+  let match;
+  while ((match = opener.exec(text)) && match.index < to) {
+    const open = match.index + 3;
+    const close = closingParen(text, open, to);
+    const inner = text.slice(open + 1, close);
+    const name = /^\s*(--[A-Za-z0-9_-]+)/.exec(inner);
+    if (name) {
+      const end = Math.min(close + 1, to);
+      found.push({ name: name[1], start: match.index, end, canonical: text.slice(match.index, end) === `var(${name[1]})` });
+      const comma = inner.indexOf(',', name[0].length);
+      if (comma !== -1) scan(text, open + 1 + comma + 1, close, found);
+    }
+    opener.lastIndex = Math.max(open + 1, close);
+  }
+}
+
+// The index of the parenthesis that closes the one at `open`, or `to` when unbalanced.
+function closingParen (text, open, to) {
+  let depth = 0;
+  for (let index = open; index < to; index++) {
+    if (text[index] === '(') depth++;
+    else if (text[index] === ')' && --depth === 0) return index;
+  }
+  return to;
+}
+
+/**
+ * The context the size-to-layout helper routes a property's tokens to: border,
+ * radius, spacing or layout, or null when no route matches (the helper then falls
+ * back to layout). Less/Sass variables count as custom properties and camelCase
+ * names (Vue :style keys) as their kebab-case property, as in the helper.
+ * @param {string} property
+ * @param {[string, string][]} routes  PROPERTY_ROUTES from deprecated-tokens.json
+ * @returns {string|null}
+ */
+function classifyProperty (property, routes) {
+  const name = property.replace(/^[@$]/, '--').replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  const route = routes.find(([, pattern]) => new RegExp(`(?:${pattern})$`).test(name));
+  return route ? route[0] : null;
+}
+
+/**
+ * The record entry for a context: the record's single `any` entry, else the entry for
+ * `context`, where null (no known property) means the layout entry, as the helper's
+ * last-resort rule does.
+ */
+function pickEntry (record, context) {
+  return record.replacements.find(entry => entry.context === 'any') ??
+    record.replacements.find(entry => entry.context === (context ?? 'layout'));
+}
+
+const MANUAL_FORM = 'manual: the migration rewrites only var(--dt-…) with no spaces or fallback';
+
+/**
+ * The lint message for one occurrence of a deprecated token.
+ * @param {string} name  the token's CSS name
+ * @param {object} record  its DEPRECATED_TOKENS entry
+ * @param {object} where
+ * @param {string} [where.property]  the declaration's property, when there is one
+ * @param {string|null} where.context  the context to advise for, or null for none known
+ * @param {boolean} where.canonical  whether the occurrence is the plain var(--name) form
+ * @returns {string}
+ */
+function deprecationMessage (name, record, { property, context, canonical }) {
+  const entry = pickEntry(record, context);
+  const wanted = context ?? 'layout';
+  let scope = wanted;
+  if (entry && entry.context === 'any') scope = 'any use';
+  else if (context === null) scope = 'no known context, so layout';
+  const subject = `${property ?? 'this use'} (${scope})`;
+  let advice;
+  if (!entry) {
+    const others = record.replacements.filter(other => other.token).map(other => `for ${other.context}, "${other.token}"`);
+    advice = `No ${wanted} replacement is recorded for ${subject}${others.length ? `; ${others.join('; ')}` : ''}. Review manually.`;
+  } else if (entry.token === null) {
+    advice = `No token for ${subject}: ${entry.note}${entry.raw ? ` (value ${entry.raw})` : ''}. Review manually.`;
+  } else {
+    const notes = [];
+    if (entry.valueChange) notes.push(`≈, ${entry.valueChange}`);
+    if (entry.automated !== true) notes.push('manual');
+    else if (!canonical) notes.push(MANUAL_FORM);
+    advice = `For ${subject}, use "${entry.token}"${notes.length ? ` (${notes.join('; ')})` : ''}.`;
+  }
+  const migration = record.migration ? `Migration: ${record.migration}, ${record.guide}` : `Guide: ${record.guide}`;
+  return `"${name}" is deprecated in Dialtone 10. ${advice} ${migration}${record.command ? `. Run: ${record.command}` : ''}`;
+}
+
+module.exports = { findTokenOccurrences, classifyProperty, pickEntry, deprecationMessage };

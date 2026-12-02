@@ -1,10 +1,19 @@
 import { testRule } from 'stylelint-test-rule-node';
+// The package test script already uses node --test on its supported Node 18 floor.
+// eslint-disable-next-line n/no-unsupported-features/node-builtins
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import stylelint from 'stylelint';
 
 import plugin from '../../../lib/rules/no-deprecated-size-tokens.js';
 
 const {
   rule: { messages, ruleName },
 } = plugin;
+
+const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
+const advice = (name, text, migration = 'size-to-layout') =>
+  messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: ${migration}, ${GUIDE}`);
 
 testRule({
   plugins: [plugin],
@@ -22,38 +31,46 @@ testRule({
       description: 'spacing token for padding (correct)',
     },
     {
-      code: '.card { margin: var(--dt-spacing-200); }',
-      description: 'spacing token for margin (correct)',
+      code: '.card { border-width: var(--dt-size-border-100); border-radius: var(--dt-size-radius-300); }',
+      description: 'border and radius size tokens are current (correct)',
     },
     {
-      code: '.card { width: 80rem; }',
-      description: 'raw rem value after migration (correct)',
+      code: '.card { width: var(--dt-size-base); }',
+      description: '--dt-size-base is not deprecated (correct)',
     },
   ],
 
   reject: [
     {
       code: '.card { width: var(--dt-size-500); }',
-      description: 'size token for layout (deprecated)',
-      message: messages.deprecatedSizeToken,
+      description: 'size token in a layout property names the layout token',
+      message: advice('--dt-size-500', 'For width (layout), use "--dt-layout-25".'),
     },
     {
-      code: '.card { padding: var(--dt-size-400); }',
-      description: 'size token for spacing (deprecated)',
-      message: messages.deprecatedSizeToken,
+      code: '.card { width: var(--dt-size-300); }',
+      description: 'size token with no token for the property names the gap',
+      message: advice('--dt-size-300', 'No token for width (layout): no layout token at 4px. Review manually.'),
     },
     {
       code: '.card { padding: var(--dt-space-400); }',
-      description: 'space token (deprecated)',
-      message: messages.deprecatedSpaceToken,
+      description: 'space tokens are included by default, so a size-only config keeps flagging them',
+      message: advice('--dt-space-400', 'For padding (spacing), use "--dt-spacing-100".', 'space-to-spacing'),
     },
     {
       code: '.card { padding: var(--dt-size-400) var(--dt-size-200); }',
-      description: 'multiple size tokens in one declaration (deprecated)',
+      description: 'one warning per occurrence in a shorthand',
       warnings: [
-        { message: messages.deprecatedSizeToken },
-        { message: messages.deprecatedSizeToken },
+        { message: advice('--dt-size-400', 'For padding (spacing), use "--dt-spacing-100".') },
+        { message: advice('--dt-size-200', 'For padding (spacing), use "--dt-spacing-25".') },
       ],
     },
   ],
+});
+
+test('includeSpaceTokens: false leaves space tokens to the space rule', async () => {
+  const result = await stylelint.lint({
+    code: '.card { padding: var(--dt-space-400) var(--dt-size-400); }',
+    config: { plugins: [plugin], rules: { [ruleName]: [true, { includeSpaceTokens: false }] } },
+  });
+  assert.deepEqual(result.results[0].warnings.map(warning => warning.text.match(/^"([^"]+)"/)[1]), ['--dt-size-400']);
 });

@@ -15,7 +15,7 @@
 // Anchor at token boundaries. `\b` would slice through
 // `d-bgc-success-strong-inverted-foo`, so we use explicit lookarounds.
 // TOKEN_END mirrors the `success-to-positive` migration helper's CLASS_BOUNDARY
-// so every lint finding is auto-fixable by the CLI the rule's message points to.
+// so every lint finding matches a class the success-to-positive helper rewrites.
 const TOKEN_START = '(?<![A-Za-z0-9_-])';
 const TOKEN_END = '(?=$|[\\s"\'><:=,;{}()\\[\\]!`./])';
 
@@ -53,7 +53,7 @@ const DOCS_BORDER = 'https://dialtone.dialpad.com/utilities/borders/color.html';
 
 // Build per-role messages following the precedent of deprecated-base-color-classes
 // (separate messageId per role family).
-const MESSAGE_PREFIX = '`d-{role}-success-...` is deprecated. Use `d-{role}-positive-...` instead. Run `npx dialtone-migration-helper --config success-to-positive` to migrate automatically.';
+const MESSAGE_PREFIX = '`d-{role}-success-...` is deprecated. Use `d-{role}-positive-...` instead. A fixed success-to-positive migration helper is pending; review manually.';
 const buildMessage = (role, docs) =>
   MESSAGE_PREFIX.replace(/\{role\}/g, role) + ` See the utility docs: ${docs}`;
 
