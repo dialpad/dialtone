@@ -69,9 +69,11 @@ function reportCssText (context, node, text, key) {
   }
 }
 
+// A template literal is read as one string, so a quoted CSS value stays quoted across
+// `${…}`. Each interpolation stands in as a NUL, which can't complete a token name.
 const stringValue = node => {
   if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
-  if (node.type === 'TemplateElement') return node.value.cooked;
+  if (node.type === 'TemplateLiteral') return node.quasis.map(quasi => quasi.value.cooked ?? '').join('\u0000');
   return null;
 };
 
@@ -85,7 +87,7 @@ const wraps = (parent, value) => (VALUE_WRAPPERS.has(parent?.type) && parent.tes
 // size-to-layout helper doesn't recognise a quoted key (`'padding-top'`) and falls back to
 // its layout map, so a replacement for that property is a manual swap.
 function propertyKey (node) {
-  let value = node.type === 'TemplateElement' ? node.parent : node;
+  let value = node;
   while (wraps(value.parent, value)) value = value.parent;
   const parent = value.parent;
   if (parent?.type !== 'Property' || parent.value !== value || parent.computed) return undefined;
@@ -102,7 +104,8 @@ function checkString (context, node) {
 function checkExpression (context, expression) {
   const literals = [];
   findStringLiterals(expression, literals);
-  for (const { node } of literals) checkString(context, node);
+  const strings = new Set(literals.map(({ node }) => (node.type === 'TemplateElement' ? node.parent : node)));
+  for (const node of strings) checkString(context, node);
 }
 
 const isStyleBinding = node => node.directive &&
@@ -131,7 +134,7 @@ module.exports = {
     // Strings in <script> blocks and in plain .js/.ts files.
     const scriptVisitor = {
       Literal: node => checkString(context, node),
-      TemplateElement: node => checkString(context, node),
+      TemplateLiteral: node => checkString(context, node),
     };
 
     if (!defineTemplateBodyVisitor) return scriptVisitor;

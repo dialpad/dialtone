@@ -18,8 +18,10 @@ function reportDeprecatedTokens ({ root, result, ruleName, message, owns }) {
   root.walkDecls((declaration) => {
     const valueStart = declaration.prop.length + (declaration.raws.between ?? ':').length;
     // PostCSS drops comments from `value` and keeps the source text in `raws.value.raw`;
-    // offsets must index the source.
-    const source = declaration.raws.value?.raw ?? declaration.value;
+    // offsets must index the source. Like PostCSS's stringifier, use the raw text only while
+    // it still matches the value, since an earlier plugin may have changed the value.
+    const raw = declaration.raws.value;
+    const source = raw?.value === declaration.value ? raw.raw : declaration.value;
     // Most declarations name no Dialtone token, so a substring check comes before parsing.
     if (!source.includes('--dt-')) return;
     for (const occurrence of findTokenOccurrences(source)) {

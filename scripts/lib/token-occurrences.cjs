@@ -48,8 +48,9 @@ function scan (text, from, to, found) {
     const open = match.index + 3;
     const close = closingParen(text, open, to);
     const inner = text.slice(open + 1, close);
-    // The whole first argument must be the name: `--dt-size-300é` is another property.
-    const name = /^\s*(--[A-Za-z0-9_-]+)(?=\s|,|$)/.exec(inner);
+    // The whole first argument must be the name: `--dt-size-300é` is another property. CSS
+    // whitespace is only space, tab and line breaks; a no-break space belongs to the name.
+    const name = /^[ \t\n\f\r]*(--[A-Za-z0-9_-]+)(?=[ \t\n\f\r]|,|$)/.exec(inner);
     if (name) {
       const end = Math.min(close + 1, to);
       const nameStart = open + 1 + name[0].length - name[1].length;

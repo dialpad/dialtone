@@ -26,6 +26,10 @@ ruleTester.run('deprecated-tokens', rule, {
     { code: '<template><div style="padding: var(--dt-spacing-50)" /></template>' },
     { code: '<template><div :style="{ paddingTop: \'var(--dt-spacing-50)\' }" /></template>' },
     { code: 'const width = \'var(--dt-size-base)\';' },
+    // A quoted CSS value stays quoted across an interpolation.
+    { code: 'const css = `content: "${label} var(--dt-size-300)";`;' },
+    // An interpolated name isn't a known token.
+    { code: 'const width = `var(--dt-size-${stop})`;' },
   ],
   invalid: [
     {
