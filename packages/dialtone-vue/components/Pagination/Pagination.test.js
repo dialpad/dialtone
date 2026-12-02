@@ -201,18 +201,16 @@ describe('DtPagination Tests', () => {
         await prev.trigger('click');
         const change = wrapper.emitted('change');
         const update = wrapper.emitted('update:activePage');
-        expect(update.length).toBe(change.length);
-        expect(update.length).toBe(3);
-        expect(update).toEqual(change);
-        expect(update[0]).toEqual([2]);
+        expect(update).toEqual([[2], [4], [3]]);
+        expect(change).toEqual(update);
       });
 
-      it('should emit the clicked page number', async () => {
-        const buttons = wrapper.findAllComponents(DtButton);
-        const target = buttons.find(b => b.text() === '3');
-        await target.trigger('click');
-        expect(wrapper.emitted('update:activePage')).toEqual([[3]]);
-        expect(wrapper.emitted('change')).toEqual([[3]]);
+      it('should keep a clicked page when only totalPages changes', async () => {
+        await wrapper.findAll('[data-qa="dt-pagination-page"]').find(b => b.text() === '3').trigger('click');
+        await wrapper.setProps({ totalPages: 6 });
+        const active = wrapper.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary');
+        expect(active.map(b => b.text())).toEqual(['3']);
       });
 
       it('should emit on totalPages shrink with new last page and no change', async () => {
@@ -240,6 +238,52 @@ describe('DtPagination Tests', () => {
         const active = pageBtns().filter(b => b.props('importance') === 'primary');
         expect(active.map(b => b.text())).toEqual(['4']);
         expect(active[0].props('kind')).toBe('default');
+      });
+
+      it('should keep the page and not emit when the total goes to 0 and back', async () => {
+        const page = ref(3);
+        const total = ref(5);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, total }),
+          template: '<dt-pagination v-model:active-page="page" :total-pages="total" aria-label="pagination" />',
+        };
+        const parent = mount(Parent);
+        total.value = 0;
+        await parent.vm.$nextTick();
+        total.value = 5;
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(page.value).toBe(3);
+        expect(parent.findComponent(DtPagination).emitted('update:activePage')).toBeUndefined();
+      });
+
+      it('should update the bound page before the change event handler runs', async () => {
+        const page = ref(1);
+        const seen = [];
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, onChange: (value) => seen.push([value, page.value]) }),
+          template: '<dt-pagination v-model:active-page="page" :total-pages="5" aria-label="pagination" @change="onChange" />',
+        };
+        const parent = mount(Parent);
+        await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+        expect(seen).toEqual([[2, 2]]);
+      });
+
+      it('should send a page of 0 or less to page 1 when the total changes', async () => {
+        const page = ref(0);
+        const total = ref(5);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, total }),
+          template: '<dt-pagination v-model:active-page="page" :total-pages="total" aria-label="pagination" />',
+        };
+        const parent = mount(Parent);
+        total.value = 6;
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(page.value).toBe(1);
       });
 
       // Resetting the page and shrinking the page count in one update must keep the parent's page,

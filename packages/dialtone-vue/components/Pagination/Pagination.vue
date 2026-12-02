@@ -143,8 +143,9 @@ export default {
 
     /**
      * Active page update event, enables `v-model:active-page`.
-     * Also emitted (without `change`) when `total-pages` shrinks below the active page, with the new last page.
-     * Not emitted if the `active-page` supplied in the same update is valid for the new total.
+     * Emitted before `change`. Also emitted (without `change`) when `total-pages` shrinks below the active page,
+     * with the new last page, or when the active page is 0 or less, with page 1.
+     * Not emitted when `total-pages` becomes 0, or if the `active-page` supplied in the same update is valid.
      *
      * @event update:activePage
      * @type {Number}
@@ -249,8 +250,8 @@ export default {
         if (page !== oldPage) {
           this.currentPage = page;
         }
-        if (pages !== oldPages && (this.currentPage > pages || this.currentPage <= 0)) {
-          this.currentPage = pages;
+        if (pages !== oldPages && pages > 0 && (this.currentPage > pages || this.currentPage <= 0)) {
+          this.currentPage = this.currentPage > pages ? pages : 1;
           this.$emit('update:activePage', this.currentPage);
         }
       },
@@ -269,8 +270,8 @@ export default {
 
     changePage (page) {
       this.currentPage = page;
-      this.$emit('change', this.currentPage);
       this.$emit('update:activePage', this.currentPage);
+      this.$emit('change', this.currentPage);
     },
   },
 };
