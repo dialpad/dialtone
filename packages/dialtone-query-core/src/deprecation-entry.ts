@@ -139,10 +139,10 @@ export function normalizePropValues(prop: ComponentProp): ComponentProp {
 export function normalizeDeprecatedValues(components: Component[]): Component[] {
   let result = components;
   components.forEach((component, index) => {
-    // The CLI reads installed data without the validity check, so any shape can reach here.
-    if (!object(component) || !Array.isArray(component.props)) return;
-    const props = component.props.map(normalizePropValues);
-    if (props.every((prop, i) => prop === component.props![i])) return;
+    const original = component.props;
+    if (!Array.isArray(original)) return;
+    const props = original.map(normalizePropValues);
+    if (props.every((prop, i) => prop === original[i])) return;
     if (result === components) result = [...components];
     result[index] = { ...component, props };
   });

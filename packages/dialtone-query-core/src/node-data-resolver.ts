@@ -212,13 +212,13 @@ function installedComponentNames(found: Found, importFrom: string): string[] | n
 
 const MEMBERS = ['props', 'events', 'slots', 'methods', 'expose'] as const;
 const named = (value: unknown) => object(value) && typeof value.name === 'string';
+const readable = (record: unknown): record is Record<string, unknown> =>
+  object(record) && typeof record.displayName === 'string' && record.displayName !== '';
 
 // The CLI reads installed data without validData, so drop what search and the formatters
 // can't read, not the whole set: records without a name, member lists that aren't
 // arrays, and members without a name.
 function readableComponents(records: unknown[]): Component[] {
-  const readable = (record: unknown): record is Record<string, unknown> =>
-    object(record) && typeof record.displayName === 'string' && record.displayName !== '';
   return records.filter(readable).map(record => {
     const unreadable = MEMBERS.filter(key => key in record && !(Array.isArray(record[key]) && record[key].every(named)));
     if (!unreadable.length) return record as unknown as Component;
