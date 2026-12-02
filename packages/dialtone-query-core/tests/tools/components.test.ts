@@ -357,6 +357,10 @@ describe('deprecated prop values in search results', () => {
     const cleaned = '   **Deprecated values:** justify=around → space-around\n';
     expect(formatComponentResults([result], 'DtStack')).toContain(cleaned);
     expect(formatSingleResult(result, 1)).toContain(cleaned);
+    // Props that aren't a list skip the preview, as before, and the line.
+    const unlisted = { ...result, details: { props: {} } };
+    expect(formatComponentResults([unlisted], 'DtStack')).not.toContain('Deprecated values');
+    expect(formatSingleResult(unlisted, 1)).not.toContain('Deprecated values');
   });
 
   test('no line for a component without deprecated values', () => {

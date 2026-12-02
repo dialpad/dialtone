@@ -205,7 +205,7 @@ function evidenceList(values: string[], limit = 8): string {
 // are exported, so a result may not have come through search: each prop is cleaned here too.
 const DEPRECATED_VALUES_SHOWN = 4;
 function deprecatedValuesLine(props: ComponentProp[] | undefined): string {
-  const entries = (props ?? []).filter(object).flatMap(prop => (normalizePropValues(prop).deprecatedValues ?? [])
+  const entries = (Array.isArray(props) ? props : []).filter(object).flatMap(prop => (normalizePropValues(prop).deprecatedValues ?? [])
     .map(entry => `${prop.name}=${formatDeprecatedValue({ ...entry, note: undefined })}`));
   return entries.length ? `   **Deprecated values:** ${evidenceList(entries, DEPRECATED_VALUES_SHOWN)}\n\n` : '';
 }
