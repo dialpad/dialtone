@@ -31,6 +31,7 @@ import {
 } from './data.js';
 import { bundledProvenance } from './data.js';
 import { normalizeComponents } from './component-identity.js';
+import { COMPONENT_SECTIONS } from './component-detail.js';
 import type { BundledProvenance, DomainStamp } from './retrieval.js';
 import type { UtilityClassesData, TokensData, Component, IconsData, DocumentationRecord } from './types.js';
 import { parseComponentExports } from './component-exports.js';
@@ -136,7 +137,9 @@ function tryRead(fromDir: string, specifier: string, domain: Domain, policy?: Re
     const { name, version, exports, module, dependencies } = JSON.parse(readFileSync(manifest, 'utf-8'));
     if (policy && (name !== packageName || typeof version !== 'string' || !version || !validData(domain, data)))
       return fail('malformed-or-unsupported-dataset');
-    return { data, file, source: { kind: 'local', package: packageName, version }, exports: exports ?? {}, module: exports ? undefined : module, dependencies: dependencies ?? {}, hash: policy ? createHash('sha256').update(bytes).digest('hex') : '', root };
+    // Only the CLI reads without validData, so only its records need unreadable parts dropped.
+    const usable = domain === 'components' && !policy ? readableComponents(data) : data;
+    return { data: usable, file, source: { kind: 'local', package: packageName, version }, exports: exports ?? {}, module: exports ? undefined : module, dependencies: dependencies ?? {}, hash: policy ? createHash('sha256').update(bytes).digest('hex') : '', root };
   } catch (error) {
     return fail(error instanceof SyntaxError ? 'malformed-or-unsupported-dataset' : 'missing-or-unreadable-dataset');
   }
@@ -210,17 +213,15 @@ function installedComponentNames(found: Found, importFrom: string): string[] | n
   }
 }
 
-const MEMBERS = ['props', 'events', 'slots', 'methods', 'expose'] as const;
 const named = (value: unknown) => object(value) && typeof value.name === 'string';
 const readable = (record: unknown): record is Record<string, unknown> =>
   object(record) && typeof record.displayName === 'string' && record.displayName !== '';
 
-// The CLI reads installed data without validData, so drop what search and the formatters
-// can't read, not the whole set: records without a name, member lists that aren't
-// arrays, and members without a name.
+// Drops what search and the formatters can't read, not the whole set: records without a
+// name, member lists that aren't arrays, and members without a name.
 function readableComponents(records: unknown[]): Component[] {
   return records.filter(readable).map(record => {
-    const unreadable = MEMBERS.filter(key => key in record && !(Array.isArray(record[key]) && record[key].every(named)));
+    const unreadable = COMPONENT_SECTIONS.filter(key => key in record && !(Array.isArray(record[key]) && record[key].every(named)));
     if (!unreadable.length) return record as unknown as Component;
     const members = unreadable.map(key => {
       const list = record[key];
@@ -238,7 +239,7 @@ function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedDa
   return {
     // Deprecated values get their own pass after identity. validData never checks them,
     // so one bad entry can't reject an installed set.
-    components: normalizeDeprecatedValues(components ? normalizeComponents(readableComponents(components.data as unknown[]), {
+    components: normalizeDeprecatedValues(components ? normalizeComponents(components.data as Component[], {
       package: components.source.package,
       version: components.source.version ?? 'unknown',
       from: importFrom,
