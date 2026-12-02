@@ -214,20 +214,27 @@ function installedComponentNames(found: Found, importFrom: string): string[] | n
 }
 
 const named = (value: unknown) => object(value) && typeof value.name === 'string';
+const validIdentity = (identity: unknown) => object(identity) &&
+  typeof identity.canonicalName === 'string' &&
+  ['public', 'internal', 'unknown'].includes(identity.kind as string) &&
+  Array.isArray(identity.aliases) && identity.aliases.every(alias => typeof alias === 'string') &&
+  Array.isArray(identity.imports) && identity.imports.every(object);
 const readable = (record: unknown): record is Record<string, unknown> =>
   object(record) && typeof record.displayName === 'string' && record.displayName !== '';
 
 // Drops what search and the formatters can't read, not the whole set: records without a
-// name, member lists that aren't arrays, and members without a name.
+// name, member lists that aren't arrays, members without a name, and an identity that
+// validData would reject (the record then reads as having no recorded identity).
 function readableComponents(records: unknown[]): Component[] {
   return records.filter(readable).map(record => {
     const unreadable = COMPONENT_SECTIONS.filter(key => key in record && !(Array.isArray(record[key]) && record[key].every(named)));
-    if (!unreadable.length) return record as unknown as Component;
+    const badIdentity = record.identity !== undefined && !validIdentity(record.identity);
+    if (!unreadable.length && !badIdentity) return record as unknown as Component;
     const members = unreadable.map(key => {
       const list = record[key];
       return [key, Array.isArray(list) ? list.filter(named) : undefined];
     });
-    return { ...record, ...Object.fromEntries(members) } as unknown as Component;
+    return { ...record, ...Object.fromEntries(members), ...(badIdentity && { identity: undefined }) } as unknown as Component;
   });
 }
 
@@ -355,11 +362,7 @@ function validData(domain: Domain, data: unknown): boolean {
       record[key] === undefined || (Array.isArray(record[key]) && record[key].every(item => object(item) && typeof item.name === 'string' && optionalText(item.description)))) &&
     (record.props === undefined || (record.props as Record<string, unknown>[]).every(prop =>
       prop.values === undefined || (Array.isArray(prop.values) && prop.values.every(value => typeof value === 'string')))) &&
-    (record.identity === undefined || (object(record.identity) &&
-      typeof record.identity.canonicalName === 'string' &&
-      ['public', 'internal', 'unknown'].includes(record.identity.kind as string) &&
-      Array.isArray(record.identity.aliases) && record.identity.aliases.every(alias => typeof alias === 'string') &&
-      Array.isArray(record.identity.imports) && record.identity.imports.every(object))));
+    (record.identity === undefined || validIdentity(record.identity)));
   if (!object(data)) return false;
   if (domain === 'utilities') return Object.values(data).every(record => object(record) &&
     validMetadata(record.metadata) &&
