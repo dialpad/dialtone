@@ -71,7 +71,9 @@ export function normalizeTokens(data: TokensData): TokensData {
     const metadata = object(record) ? record.metadata : undefined;
     if (!object(metadata) || !('replacementsByContext' in metadata || 'migration' in metadata)) continue;
     const normalized = normalizeTokenMetadata(metadata as Metadata);
-    if (JSON.stringify(normalized) === JSON.stringify(metadata)) continue;
+    const unchanged = normalized.migration === metadata.migration &&
+      JSON.stringify(normalized.replacementsByContext) === JSON.stringify(metadata.replacementsByContext);
+    if (unchanged) continue;
     if (result === data) result = { ...data };
     result[name] = { ...record, metadata: normalized };
   }

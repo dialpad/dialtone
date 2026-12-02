@@ -35,6 +35,11 @@ test('drops a malformed optional field but keeps the entry and its unknown keys'
 test('keeps keys named like Object.prototype members as unknown keys, and skips records that are not objects', () => {
   const entry = JSON.parse('{"context":"any","token":"--dt-x","__proto__":1,"constructor":2}');
   expect(normalizeDeprecationEntry(entry)).toEqual(entry);
-  const data = { '--dt-x': null, '--dt-y': { base: { value: '1px' } } } as never;
+  const data = {
+    '--dt-x': null,
+    '--dt-y': { base: { value: '1px' } },
+    '--dt-z': { metadata: { deprecated: true, alternatives: [], replacementsByContext: [{ context: 'any', token: '--dt-w' }], migration: null, docs: '/guide/' } },
+  } as never;
+  // Nothing to drop, so the data comes back as it was.
   expect(normalizeTokens(data)).toBe(data);
 });
