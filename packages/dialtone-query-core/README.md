@@ -94,7 +94,7 @@ Import filesystem-based resolution from `@dialpad/dialtone-query-core/node`. The
 
 | Export | Description |
 | --- | --- |
-| `resolveData(forceBundled?, cwd?)` | Apply the CLI's existing installed-data policy from `cwd` (default: `process.cwd()`), or use bundled data when `forceBundled` is true. Installed component data isn't validated: a file that isn't a list is treated as missing, and records without a name, member lists that aren't arrays, and members without a name are dropped. |
+| `resolveData(forceBundled?, cwd?)` | Apply the CLI's existing installed-data policy from `cwd` (default: `process.cwd()`), or use bundled data when `forceBundled` is true. Installed component data isn't validated: a file that isn't a list is treated as missing, and records without a name, member lists that aren't arrays, members without a name, and an identity the MCP check would reject are dropped. |
 | `resolveProjectData(projectRoot?, lookupRoot?)` | Select MCP startup data within explicit absolute project/lookup roots. Returns `data`, per-domain `provenance`, static `componentExports` and `configured`; missing or invalid configuration reports a bundled fallback reason. Documentation remains bundled. |
 
 Failed MCP selection preserves bundled discovery and source-verified imports, with explicit fallback warnings; it never claims installed verification. Normal bundled documentation/links carry no fallback reason. An explicit lookup boundary also authorizes the nearest ancestor Dialtone declaration, without crossing a Git boundary or combining app declarations.
