@@ -98,6 +98,15 @@ defineProps<{
   const unrelated = 'export default {\n  computed: {\n    attrs () { return {\n      kind: this.tone,\n    }; },\n  },\n};';
   const { findings: none } = await apply(tagged, { files: { '/repo/mixin.js': unrelated, '/repo/Fixture.vue': mixin }, sourceFiles });
   assert.deepEqual(none, []);
+  const tricky = [
+    ['quoted props key', 'export default { \'props\': { kind: { type: String } } };'],
+    ['URL default before it', 'export default { props: { href: { default: \'https://x\' }, kind: { type: String } } };'],
+    ['template braces before it', '<template><p>{</p></template>\n<script>\nexport default { props: { kind: { type: String } } };\n</script>'],
+  ];
+  for (const [name, component] of tricky) {
+    const { findings: found } = await apply(tagged, { files: { '/repo/mixin.js': mixin, '/repo/Fixture.vue': component }, sourceFiles });
+    assert.deepEqual(found.map(finding => finding.rule), ['ambiguous-declaration'], name);
+  }
   const nested = 'export default {\n  methods: {\n    build () { return { props: { kind: 1 } }; },\n  },\n};';
   const { findings: alsoNone } = await apply(tagged, { files: { '/repo/mixin.js': nested, '/repo/Fixture.vue': mixin }, sourceFiles });
   assert.deepEqual(alsoNone, []);

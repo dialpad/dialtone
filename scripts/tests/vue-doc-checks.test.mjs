@@ -47,7 +47,7 @@ test('1a flags a hyphenated tag at line start and after @slot, in every consumed
   ]);
 });
 
-test('1a reads only the HTML comments docgen reads: a slot comment, or one directly before a slot', () => {
+test('1a reads only the HTML comments docgen reads: slot docs, not commented-out markup elsewhere', () => {
   const source = [
     '<template>',
     '  <!--',
@@ -55,13 +55,31 @@ test('1a reads only the HTML comments docgen reads: a slot comment, or one direc
     '      @highlight-change="onChange"',
     '    />',
     '  -->',
+    '  <hr />',
     '  <!-- @deprecated-values x -->',
     '  <slot />',
     '</template>',
   ].join('\n');
 
   assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => source }),
-    [{ rule: 'hyphenated-tag', file: 'Fixture.vue', line: 7, tag: '@deprecated-values' }]);
+    [{ rule: 'hyphenated-tag', file: 'Fixture.vue', line: 8, tag: '@deprecated-values' }]);
+});
+
+test('1a reads a slot doc whose @slot line comes later, or that sits before another comment', () => {
+  const source = [
+    '<template>',
+    '  <!-- Header content.',
+    '    @slot @deprecated-values legacy -->',
+    '  <!-- @deprecated-values x -->',
+    '  <!-- eslint-disable-next-line -->',
+    '  <slot />',
+    '</template>',
+  ].join('\n');
+
+  assert.deepEqual(findBuildProblems([{ sourceFiles: ['/repo/Fixture.vue'] }], { repoRoot, readFile: () => source }), [
+    { rule: 'hyphenated-tag', file: 'Fixture.vue', line: 3, tag: '@deprecated-values' },
+    { rule: 'hyphenated-tag', file: 'Fixture.vue', line: 4, tag: '@deprecated-values' },
+  ]);
 });
 
 test('a slot is tagged deprecated by @deprecated, not by a longer tag name', () => {

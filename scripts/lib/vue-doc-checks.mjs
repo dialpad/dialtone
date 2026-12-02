@@ -102,10 +102,12 @@ function findSourceTagProblems (source, file) {
   for (const block of source.matchAll(COMMENT_BLOCKS)) {
     const startLine = lineAt(source, block.index);
     const html = block[0].startsWith('<!--');
-    // docgen reads an HTML comment only as a slot's doc: one that starts with @slot, or one directly
-    // before a <slot>. Others, such as commented-out markup with @kebab-listeners, are skipped.
-    const beforeSlot = /^\s*<slot\b/.test(source.slice(block.index + block[0].length));
-    if (html && !/^<!--\s*@slot\b/.test(block[0]) && !beforeSlot) continue;
+    // docgen reads an HTML comment only as a slot's doc: one with an @slot line, or one in the run of
+    // comments directly before a <slot>. Others, such as commented-out markup with @kebab-listeners,
+    // are skipped.
+    const slotDoc = /(?:^<!--|\n)\s*@slot\b/.test(block[0]);
+    const beforeSlot = /^(?:\s*<!--[\s\S]*?-->)*\s*<slot\b/.test(source.slice(block.index + block[0].length));
+    if (html && !slotDoc && !beforeSlot) continue;
     block[0].split('\n').forEach((line, offset) => {
       const text = line.replace(COMMENT_LINE_PREFIX, '');
       const tag = HYPHENATED_TAG.exec(text)?.[0] ?? (html ? SLOT_HYPHENATED_TAG.exec(text)?.[1] : undefined);

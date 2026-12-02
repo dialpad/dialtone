@@ -66,12 +66,34 @@ function entriesFor (prop) {
   return { entries, problems };
 }
 
-const PROPS_OPENER = /\bprops\s*:\s*([{[])|\bdefineProps\s*(?:<\s*|\(\s*)(\{)/g;
+const PROPS_OPENER = /(?:\bprops|(['"])props\1)\s*:\s*([{[])|\bdefineProps\s*(?:<\s*|\(\s*)(\{)/g;
 const TOP_LEVEL_KEY = /(?:^|[{,\s])['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:/g;
 
-// Comments become spaces so braces in JSDoc (`{String}`) can't unbalance the scan.
-function withoutComments (source) {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, match => match.replace(/[^\n]/g, ' '));
+// The script code of a file: the <script> blocks of an SFC, or the whole file. Comments become spaces
+// so braces in JSDoc (`{String}`) can't unbalance the scan; string literals are kept as they are, so a
+// `//` inside one (a URL default) isn't read as a comment.
+function scriptCode (source) {
+  const blocks = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+  const code = blocks.length ? blocks.join('\n') : source;
+  let out = '';
+  for (let index = 0; index < code.length;) {
+    const char = code[index];
+    const pair = code.slice(index, index + 2);
+    let end = index + 1;
+    if (char === '\'' || char === '"' || char === '`') {
+      while (end < code.length && code[end] !== char) end += code[end] === '\\' ? 2 : 1;
+      end += 1;
+      out += code.slice(index, end);
+    } else if (pair === '/*' || pair === '//') {
+      const close = pair === '/*' ? code.indexOf('*/', index + 2) : code.indexOf('\n', index);
+      end = close < 0 ? code.length : close + (pair === '/*' ? 2 : 0);
+      out += code.slice(index, end).replace(/[^\n]/g, ' ');
+    } else {
+      out += char;
+    }
+    index = end;
+  }
+  return out;
 }
 
 function braceDepth (code, index) {
@@ -91,11 +113,11 @@ function braceDepth (code, index) {
  * @returns {Set<string>}
  */
 function declaredPropNames (source) {
-  const code = withoutComments(source);
+  const code = scriptCode(source);
   const names = new Set();
   for (const match of code.matchAll(PROPS_OPENER)) {
     // `props:` counts only as a key of a component or mixin options object, not inside a method.
-    if (match[0].startsWith('props') && braceDepth(code, match.index) !== 1) continue;
+    if (match[2] && braceDepth(code, match.index) !== 1) continue;
     const open = match.index + match[0].length - 1;
     const close = code[open] === '[' ? ']' : '}';
     let depth = 0;
