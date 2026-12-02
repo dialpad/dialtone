@@ -41,7 +41,7 @@ const color = 'var(--dt-color-foreground-positive)';
 
 ## Auto-fix
 
-This rule is not auto-fixable. When the migration rewrites that use, the message ends with its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it.
+This rule is not auto-fixable. When the replacement a message recommends is one the migration makes, the message ends with its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it.
 
 ## Options
 

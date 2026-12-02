@@ -75,7 +75,7 @@ Use `null` to turn off a rule inherited from a shared configuration.
 
 <!-- GENERATED:stylelint-rules:end -->
 
-`no-deprecated-size-tokens` reports numeric size tokens and names the replacement for the declaration's property: spacing, layout, border or radius. By default it also reports `--dt-space-*` tokens, so a configuration that enables only that rule keeps flagging them. When you also enable `no-deprecated-space-tokens`, set `includeSpaceTokens: false` so each space token is reported once. `no-deprecated-space-tokens` names the same-value `--dt-spacing-*` token for spacing properties, and says to review manually where there is none. When the migration rewrites a use, its message names the command, pinned to an exact `@dialpad/dialtone-css` version; see the [layout and spacing migration guide](../migration/layout-and-spacing-tokens/#migration-tool).
+`no-deprecated-size-tokens` reports numeric size tokens and names the replacement for the declaration's property: spacing, layout, border or radius. By default it also reports `--dt-space-*` tokens, so a configuration that enables only that rule keeps flagging them. When you also enable `no-deprecated-space-tokens`, set `includeSpaceTokens: false` so each space token is reported once. `no-deprecated-space-tokens` names the same-value `--dt-spacing-*` token for spacing properties, and says to review manually where there is none. When the replacement a message recommends for that property is one the migration makes, the message includes the command, pinned to an exact `@dialpad/dialtone-css` version; see the [layout and spacing migration guide](../migration/layout-and-spacing-tokens/#migration-tool).
 
 ## Logical properties
 

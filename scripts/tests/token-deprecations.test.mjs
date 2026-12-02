@@ -367,7 +367,7 @@ describe('migration command gate', () => {
     const ids = GATED_MIGRATIONS.join('|');
     let found = '';
     try {
-      found = execFileSync('git', ['grep', '-n', '-E', `@dialpad/dialtone-css@[^ \`<$][^ \`]* dialtone-migrate|dialtone-migrate --only (${ids})`,
+      found = execFileSync('git', ['grep', '-n', '-E', `@dialpad/dialtone-css@[^ \`<$][^ \`]* dialtone-migrate|dialtone-migrate --only ['"]?(${ids})`,
         '--', '.', ':!scripts/tests/token-deprecations.test.mjs', ':!**/lib/generated/**', ':!**/CHANGELOG.md',
         ':!packages/dialtone-query-core/src/migration-commands.json'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
     } catch (error) {
@@ -375,9 +375,11 @@ describe('migration command gate', () => {
     }
     const otherVersion = line => [...line.matchAll(/@dialpad\/dialtone-css@([^ `<$][^ `]*) dialtone-migrate/g)]
       .some(([, version]) => version !== HELPER_VERSION);
-    const notPinned = line => [...line.matchAll(new RegExp(`dialtone-migrate --only (${ids})\\b`, 'g'))].some(match => {
+    // The pinned form ends the command: nothing but a closing quote or the line end may follow it.
+    const notPinned = line => [...line.matchAll(new RegExp(`dialtone-migrate --only ['"]?(${ids})\\b`, 'g'))].some(match => {
       const command = renderMigrationCommand(match[1]);
-      return !command || !line.startsWith(command, match.index - command.indexOf('dialtone-migrate'));
+      const start = match.index - (command ?? '').indexOf('dialtone-migrate');
+      return !command || !line.startsWith(command, start) || !/^(?:$|[`'"])/.test(line.slice(start + command.length));
     });
     const wrong = found.split('\n').filter(line => line && (otherVersion(line) || notPinned(line)));
     assert.deepEqual(wrong, []);

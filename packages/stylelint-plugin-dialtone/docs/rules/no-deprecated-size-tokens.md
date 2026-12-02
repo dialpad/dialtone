@@ -54,4 +54,4 @@ The `recommended` preset sets it to `false`. The default is expected to change t
 
 ## Migration
 
-When the migration rewrites that use, the message ends with its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it. See the [layout and spacing migration guide](https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/).
+When the replacement a message recommends for that property is one the migration makes, the message includes its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Review its dry run, then run it again without `--dry-run` to apply it. See the [layout and spacing migration guide](https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/).
