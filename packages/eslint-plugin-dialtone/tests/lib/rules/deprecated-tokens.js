@@ -30,6 +30,8 @@ ruleTester.run('deprecated-tokens', rule, {
     { code: 'const css = `content: "${label} var(--dt-size-300)";`;' },
     // An interpolated name isn't a known token.
     { code: 'const width = `var(--dt-size-${stop})`;' },
+    // A quoted CSS value stays quoted across concatenation.
+    { code: 'const css = \'content: "\' + label + \' var(--dt-size-300)";\';' },
   ],
   invalid: [
     {
@@ -69,6 +71,16 @@ ruleTester.run('deprecated-tokens', rule, {
     {
       // Declarations under a key that isn't a property are read as declarations.
       code: 'const props = { style: \'padding: var(--dt-size-300)\' };',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
+    },
+    {
+      // A no-break space isn't CSS whitespace, so it doesn't start a declaration name.
+      code: 'const css = \'color: red;\\u00A0padding: var(--dt-size-300)\';',
+      errors: [sizeError('No token for this use (no known context, so layout): no layout token at 4px. Review manually.')],
+    },
+    {
+      // A tagged template with an invalid escape has no cooked text; its raw text is read.
+      code: 'const style = css`\\u{zz} padding: var(--dt-size-300)`;',
       errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
     },
     {

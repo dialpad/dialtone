@@ -39,6 +39,13 @@ describe('token occurrences', () => {
     assert.deepEqual(names('var(--app-é, var(--dt-size-300))'), ['--dt-size-300']);
     // CSS whitespace is space, tab and line breaks; a no-break space is part of the name.
     assert.deepEqual(names('var(--dt-size-300\u00A0)'), []);
+    assert.deepEqual(names('évar(--dt-size-300) var(--dt-size-300)'), ['--dt-size-300']);
+    assert.deepEqual(names('"a\\\r\nvar(--dt-size-300)" var(--dt-size-500)'), ['--dt-size-500']);
+  });
+
+  it('reads deeply nested fallbacks without recursion', () => {
+    const value = 'var(--a, '.repeat(20000) + 'var(--dt-size-300)' + ')'.repeat(20000);
+    assert.deepEqual(findTokenOccurrences(value).map(({ name }) => name).slice(-1), ['--dt-size-300']);
   });
 });
 

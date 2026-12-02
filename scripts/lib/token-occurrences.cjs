@@ -11,8 +11,11 @@
 // "/*" is a string, not a comment. A url(…) holds no references either, which also keeps
 // `url(//cdn…)` from reading as a comment. `//` starts a line comment (Less, Sass, Stylus)
 // unless it follows `:`, `/` or a word character, as in `https://`.
-const STRING = String.raw`"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'`;
-const INACTIVE = new RegExp(String.raw`\/\*[\s\S]*?(?:\*\/|$)|~(?:${STRING})|${STRING}|(?<![\w-])url\((?:${STRING}|[^()"'])*\)|(?<![:\w/])\/\/[^\n]*`, 'gi');
+// A backslash escapes the next character, or continues the string over a line break (CRLF too).
+const STRING = String.raw`"(?:[^"\\\n]|\\(?:\r\n|[\s\S]))*"|'(?:[^'\\\n]|\\(?:\r\n|[\s\S]))*'`;
+// A character that can continue a CSS name: any non-ASCII character counts.
+const NAME_CHAR = String.raw`\w\u0080-￿-`;
+const INACTIVE = new RegExp(String.raw`\/\*[\s\S]*?(?:\*\/|$)|~(?:${STRING})|${STRING}|(?<![${NAME_CHAR}])url\((?:${STRING}|[^()"'])*\)|(?<![:\w/])\/\/[^\n]*`, 'gi');
 
 /**
  * The text with comments and quoted strings blanked to spaces, so offsets still index
@@ -33,44 +36,37 @@ function maskInactive (value) {
  * @returns {{ name: string, start: number, end: number, nameStart: number, canonical: boolean }[]}
  */
 function findTokenOccurrences (value) {
-  const found = [];
   const text = maskInactive(value);
-  scan(text, 0, text.length, found);
+  const closing = closingParens(text);
+  const found = [];
+  // One pass: a reference nested in another's fallback is just a later match.
+  for (const match of text.matchAll(OPENER)) {
+    const open = match.index + 3;
+    NAME.lastIndex = open + 1;
+    const name = NAME.exec(text);
+    if (!name) continue;
+    const end = closing.has(open) ? closing.get(open) + 1 : text.length;
+    const nameStart = NAME.lastIndex - name[1].length;
+    found.push({ name: name[1], start: match.index, end, nameStart, canonical: text.slice(match.index, end) === `var(${name[1]})` });
+  }
   return found;
 }
 
-function scan (text, from, to, found) {
-  // `var(` itself, not the end of another function's name such as `custom-var(`.
-  const opener = /(?<![\w-])var\(/gi;
-  opener.lastIndex = from;
-  let match;
-  while ((match = opener.exec(text)) && match.index < to) {
-    const open = match.index + 3;
-    const close = closingParen(text, open, to);
-    const inner = text.slice(open + 1, close);
-    // The whole first argument must be the name: `--dt-size-300é` is another property. CSS
-    // whitespace is only space, tab and line breaks; a no-break space belongs to the name.
-    const name = /^[ \t\n\f\r]*(--[A-Za-z0-9_-]+)(?=[ \t\n\f\r]|,|$)/.exec(inner);
-    if (name) {
-      const end = Math.min(close + 1, to);
-      const nameStart = open + 1 + name[0].length - name[1].length;
-      found.push({ name: name[1], start: match.index, end, nameStart, canonical: text.slice(match.index, end) === `var(${name[1]})` });
-    }
-    // A fallback can hold references, whatever the first argument is.
-    const comma = inner.indexOf(',');
-    if (comma !== -1) scan(text, open + 1 + comma + 1, close, found);
-    opener.lastIndex = Math.max(open + 1, close);
-  }
-}
+// `var(` itself, not the end of another function's name such as `custom-var(` or `évar(`.
+const OPENER = new RegExp(String.raw`(?<![${NAME_CHAR}])var\(`, 'gi');
+// The whole first argument must be the name: `--dt-size-300é` is another property. CSS
+// whitespace is only space, tab and line breaks; a no-break space belongs to the name.
+const NAME = /[ \t\n\f\r]*(--[A-Za-z0-9_-]+)(?=[ \t\n\f\r]|,|\)|$)/y;
 
-// The index of the parenthesis that closes the one at `open`, or `to` when unbalanced.
-function closingParen (text, open, to) {
-  let depth = 0;
-  for (let index = open; index < to; index++) {
-    if (text[index] === '(') depth++;
-    else if (text[index] === ')' && --depth === 0) return index;
+// Each opening parenthesis's closing one, found in one pass.
+function closingParens (text) {
+  const open = [];
+  const closing = new Map();
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] === '(') open.push(index);
+    else if (text[index] === ')' && open.length) closing.set(open.pop(), index);
   }
-  return to;
+  return closing;
 }
 
 /**

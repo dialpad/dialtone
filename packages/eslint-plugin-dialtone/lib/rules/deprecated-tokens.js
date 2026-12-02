@@ -12,8 +12,9 @@ const { findStringLiterals } = require('../util/string-literals');
 
 // Cheap checks on text with comments and strings blanked: a reference (spaces after
 // `var(` still count) and a `property:` declaration.
-const MARKER = /var\(\s*--dt-/i;
-const DECLARATION = /(?:^|[;{}])\s*-{0,2}[A-Za-z][\w-]*\s*:/;
+// CSS whitespace is only space, tab and line breaks.
+const MARKER = /var\([ \t\n\f\r]*--dt-/i;
+const DECLARATION = /(?:^|[;{}])[ \t\n\f\r]*-{0,2}[A-Za-z][\w-]*[ \t\n\f\r]*:/;
 
 // CSS text as declarations, split at `;`, `{` and `}` outside parentheses of its masked
 // copy, so a selector is never read as a property. Text with no `property:` is an entry
@@ -32,7 +33,7 @@ function declarations (text, masked) {
     }
   }
   return parts.map(([from, to]) => {
-    const match = /^\s*(-{0,2}[A-Za-z][\w-]*)\s*:/.exec(masked.slice(from, to));
+    const match = /^[ \t\n\f\r]*(-{0,2}[A-Za-z][\w-]*)[ \t\n\f\r]*:/.exec(masked.slice(from, to));
     return match
       ? { property: match[1], value: text.slice(from + match[0].length, to) }
       : { property: undefined, value: text.slice(from, to) };
@@ -69,13 +70,26 @@ function reportCssText (context, node, text, key) {
   }
 }
 
-// A template literal is read as one string, so a quoted CSS value stays quoted across
-// `${…}`. Each interpolation stands in as a NUL, which can't complete a token name.
-const stringValue = node => {
-  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
-  if (node.type === 'TemplateLiteral') return node.quasis.map(quasi => quasi.value.cooked ?? '').join('\u0000');
-  return null;
-};
+const isConcatenation = node => node?.type === 'BinaryExpression' && node.operator === '+';
+
+// A template literal or a `+` chain is read as one string, so a quoted CSS value stays
+// quoted across `${…}` and concatenation. Each interpolation or non-string operand stands
+// in as a NUL, which can't complete a token name. A quasi with an invalid escape (in a
+// tagged template) has no cooked text, so its raw text is read.
+function stringValue (node) {
+  if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : null;
+  if (node.type === 'TemplateLiteral') return node.quasis.map(quasi => quasi.value.cooked ?? quasi.value.raw).join('\u0000');
+  if (!isConcatenation(node)) return null;
+  const [left, right] = [stringValue(node.left), stringValue(node.right)];
+  return left === null && right === null ? null : `${left ?? '\u0000'}${right ?? '\u0000'}`;
+}
+
+// The outermost `+` chain a string belongs to, or the string itself.
+function stringRoot (node) {
+  let root = node.type === 'TemplateElement' ? node.parent : node;
+  while (isConcatenation(root.parent)) root = root.parent;
+  return root;
+}
 
 // Expressions a string can sit in and still be part of an object key's value: a template
 // literal, a ternary branch, `||`, `+` and a Vue fallback array.
@@ -95,8 +109,10 @@ function propertyKey (node) {
   return typeof parent.key.value === 'string' ? { name: parent.key.value, quoted: true } : undefined;
 }
 
-// Most strings name no token, so a substring check comes before any parsing.
+// Most strings name no token, so a substring check comes before any parsing. A string in a
+// `+` chain is checked once, as part of the whole chain.
 function checkString (context, node) {
+  if (stringRoot(node) !== node) return;
   const text = stringValue(node);
   if (text?.includes('--dt-')) reportCssText(context, node, text, propertyKey(node));
 }
@@ -104,7 +120,7 @@ function checkString (context, node) {
 function checkExpression (context, expression) {
   const literals = [];
   findStringLiterals(expression, literals);
-  const strings = new Set(literals.map(({ node }) => (node.type === 'TemplateElement' ? node.parent : node)));
+  const strings = new Set(literals.map(({ node }) => stringRoot(node)));
   for (const node of strings) checkString(context, node);
 }
 
@@ -135,6 +151,7 @@ module.exports = {
     const scriptVisitor = {
       Literal: node => checkString(context, node),
       TemplateLiteral: node => checkString(context, node),
+      BinaryExpression: node => checkString(context, node),
     };
 
     if (!defineTemplateBodyVisitor) return scriptVisitor;
