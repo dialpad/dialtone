@@ -1,0 +1,19 @@
+packages/dialtone-vue/percy.config.cjs
+  s_ae33630cf205de::t_858354e424f7d2 36-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "069a3089266275f82411b09acc9b044b2ee5fc5c",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

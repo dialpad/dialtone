@@ -1,0 +1,21 @@
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_d3946d279b5f87::t_5bb37162a9e7f1 47
+.coderabbit.yaml
+  s_d3946d279b5f87::t_946887f93c58a1 142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a50290b732ff5919d2a2cecafd0066e4d1040a89",
+  "prompts": {},
+  "sessions": {
+    "s_d3946d279b5f87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e21d218e-29c4-4356-b7b6-064f1e579a98",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

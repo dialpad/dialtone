@@ -1,0 +1,21 @@
+.agents/skills/migration-work/SKILL.md
+  s_52be0803ad51f0::t_fee6a90b561606 120
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_52be0803ad51f0::t_fee6a90b561606 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "857fa329cad0d74f36f8966d383aa0694390da7b",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
