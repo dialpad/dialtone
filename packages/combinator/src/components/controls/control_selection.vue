@@ -192,6 +192,7 @@ import { DtIconClose, DtIconChevronsUpDown, DtIconSearch } from '@dialpad/dialto
 
 import DtcControlClearableShell from './control_clearable_shell.vue';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
+import { CLEARED_VALUE, selectionEmitValue } from '@/src/lib/control_emit';
 import { resolveTokenValue } from '@/src/lib/tokens';
 import { useClearableState } from '@/src/lib/utils_vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -266,7 +267,7 @@ const swatchStyle = (color) => ({
 });
 
 function onInput (e) {
-  const value = e === 'null' ? null : e;
+  const value = selectionEmitValue(e);
   hasPendingValue.value = value !== null && value !== undefined && value !== '';
   emit(VALUE_UPDATE_EVENT, value);
 }
@@ -363,7 +364,7 @@ function clearValue () {
   dropdownOpen.value = null;
   expanded.value = false;
   hasPendingValue.value = false;
-  onInput(null);
+  onInput(CLEARED_VALUE);
 }
 
 watch(() => props.value, () => {

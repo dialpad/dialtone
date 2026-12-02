@@ -204,7 +204,7 @@ import DtcOptionBarMemberGroup from './option_bar_member_group.vue';
 import DtcOptionBarSettings from './option_bar_settings.vue';
 import { computed, ref, nextTick } from 'vue';
 import { OPTIONS_UPDATE_EVENT, SETTINGS_UPDATE_EVENT } from '@/src/lib/constants';
-import { getControlByMemberType, getControlByValue } from '@/src/lib/control';
+import { getBindingControls } from '@/src/lib/control';
 import { reconcileSliderControlValues } from '@/src/lib/slider_control';
 import { isIconSlot } from '@/src/lib/icons';
 import { isClassProp } from '@/src/lib/utils';
@@ -327,36 +327,6 @@ const initialTab = computed(() => {
 });
 
 const selectedPanel = computed(() => initialTab.value ? `panel-${initialTab.value}` : '');
-
-/**
- * Gets an array of controls for a binding.
- * Calls the utility function `getControlByMemberType(...)` which converts
- * each type for a member to a given control.
- *
- * Extra controls can be passed in as parameters.
- *
- * @param binding - The binding member.
- * @param value - The binding member value.
- * @param controls - The extra controls to allow.
- * @returns {Array} Array of a default control and valid controls.
- */
-function getBindingControls (binding, value, ...controls) {
-  const typeControls = binding.types?.map(type => getControlByMemberType(type, binding)) ?? [];
-  const validControls = [
-    ...typeControls,
-    ...controls,
-  ];
-
-  const valueControl = getControlByValue(value);
-  const defaultControl = valueControl === 'null' && typeControls.length > 0
-    ? typeControls[0]
-    : validControls.find(control => control === valueControl) ?? validControls[0];
-
-  return [
-    validControls,
-    defaultControl,
-  ];
-}
 
 function getSlotControls (member) {
   if (isIconSlot(member)) {

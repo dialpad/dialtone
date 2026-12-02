@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getControlByMemberType } from './control';
+import { getBindingControls, getControlByMemberType } from './control';
 import { extendMember } from './info_extend';
 
 describe('control.js test', function () {
@@ -28,6 +28,15 @@ describe('control.js test', function () {
 
     it('uses the selection control for longer string values', function () {
       expect(getControlByMemberType('string', { values: ['label', 'count'] })).toBe('selection');
+    });
+  });
+
+  describe('getBindingControls', function () {
+    it('offers each type control plus the extras, defaulting to the first type control when unset', function () {
+      const binding = { types: ['string', 'boolean'], values: [] };
+
+      expect(getBindingControls(binding, undefined, 'null')).toEqual([['string', 'boolean', 'null'], 'string']);
+      expect(getBindingControls(binding, true, 'null')).toEqual([['string', 'boolean', 'null'], 'boolean']);
     });
   });
 

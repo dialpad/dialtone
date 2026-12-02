@@ -128,6 +128,36 @@ export function getControlByMemberType (type, args) {
   return type === 'string' ? 'string' : type;
 }
 
+/**
+ * Gets an array of controls for a binding.
+ * Calls the utility function `getControlByMemberType(...)` which converts
+ * each type for a member to a given control.
+ *
+ * Extra controls can be passed in as parameters.
+ *
+ * @param binding - The binding member.
+ * @param value - The binding member value.
+ * @param controls - The extra controls to allow.
+ * @returns {Array} Array of a default control and valid controls.
+ */
+export function getBindingControls (binding, value, ...controls) {
+  const typeControls = binding.types?.map(type => getControlByMemberType(type, binding)) ?? [];
+  const validControls = [
+    ...typeControls,
+    ...controls,
+  ];
+
+  const valueControl = getControlByValue(value);
+  const defaultControl = valueControl === 'null' && typeControls.length > 0
+    ? typeControls[0]
+    : validControls.find(control => control === valueControl) ?? validControls[0];
+
+  return [
+    validControls,
+    defaultControl,
+  ];
+}
+
 function isMixedBooleanEnum (values) {
   return values.length === 3 &&
     values.includes(true) &&
