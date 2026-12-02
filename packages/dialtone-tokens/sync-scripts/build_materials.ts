@@ -42,7 +42,7 @@
  */
 
 import 'dotenv/config';
-import { accessSync, constants, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
@@ -179,9 +179,14 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
       process.exit(2);
     }
     try {
-      accessSync(dirname(out), constants.W_OK);
+      if (existsSync(out)) {
+        if (statSync(out).isDirectory()) throw new Error('is a directory');
+        accessSync(out, constants.W_OK);
+      } else {
+        accessSync(dirname(out), constants.W_OK);
+      }
     } catch {
-      console.error(`--out: cannot write to ${dirname(out)}`);
+      console.error(`--out: cannot write to ${out}`);
       process.exit(2);
     }
   }
