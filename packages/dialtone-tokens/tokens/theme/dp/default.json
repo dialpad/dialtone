@@ -1322,8 +1322,7 @@
       },
       "positive-subtle-inverted": {
         "value": "{color.green.900}",
-        "type": "color",
-        "$deprecated": "Use positive-subtle-inverted instead."
+        "type": "color"
       },
       "success-subtle-inverted": {
         "value": "{color.border.positive-subtle-inverted}",
