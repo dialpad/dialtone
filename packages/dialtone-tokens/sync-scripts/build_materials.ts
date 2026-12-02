@@ -42,8 +42,7 @@
  */
 
 import 'dotenv/config';
-import { accessSync, constants, existsSync, statSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { closeSync, openSync, writeFileSync } from 'node:fs';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { parseColor, colorApproximatelyEqual } from './color.js';
@@ -172,19 +171,16 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
   const dryRun = args.includes('--dry-run');
   const localSnapshot = flag('local-snapshot');
   const out = flag('out');
-  // Checked before any request: the file is written after the materials are posted.
+  // Checked before any request, because the file is written after the materials are
+  // posted. Opening it the way the final write will catches every reason that write
+  // could fail; it leaves an empty file if the run fails later.
   if (args.includes('--out')) {
     if (!out || out.startsWith('--')) {
       console.error('--out needs a file path');
       process.exit(2);
     }
     try {
-      if (existsSync(out)) {
-        if (statSync(out).isDirectory()) throw new Error('is a directory');
-        accessSync(out, constants.W_OK);
-      } else {
-        accessSync(dirname(out), constants.W_OK);
-      }
+      closeSync(openSync(out, 'a'));
     } catch {
       console.error(`--out: cannot write to ${out}`);
       process.exit(2);
