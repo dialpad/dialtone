@@ -332,11 +332,16 @@ function checkSources (svgFiles, keywordsText) {
 }
 
 //  @@ REPORTING
-const formatProblem = ({ file, where, message }) => `${file}${where ? ` (${where})` : ''}: ${message}`;
+// File names and keywords come from the repository, so a line break in them must not start a new
+// log line, which GitHub Actions could read as a workflow command.
+const formatProblem = ({ file, where, message }) =>
+  `${file}${where ? ` (${where})` : ''}: ${message}`.replace(/\r\n|\r|\n/g, '\\n');
 
 const escapeAnnotation = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const escapeAnnotationProperty = text => escapeAnnotation(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
 const githubAnnotation = ({ file, where, message }) =>
-  `::error file=${PACKAGE_DIR}${file}::${escapeAnnotation(`${where ? `${where}: ` : ''}${message}`)}`;
+  `::error file=${escapeAnnotationProperty(`${PACKAGE_DIR}${file}`)}::` +
+  escapeAnnotation(`${where ? `${where}: ` : ''}${message}`);
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 function summarizeProblems (problems) {

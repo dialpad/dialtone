@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { checkSources, checkBuiltIcons, formatProblem } = require('./icon-checks.cjs');
+const { checkSources, checkBuiltIcons, formatProblem, githubAnnotation } = require('./icon-checks.cjs');
 
 const KEYWORDS_FILE = 'src/keywords-icons.json';
 const svg = body => `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -223,4 +223,14 @@ test('a keyword that is a run of words from the icon name fails', () => {
     `${KEYWORDS_FILE}: general/circle-half-filled: keyword "half filled" repeats the icon name; ` +
       'search already matches the name.',
   ]);
+});
+
+// Reporting: problem text comes from the repository, so it can't add log lines or workflow commands.
+
+test('a line break or command separator in a problem stays on one escaped line', () => {
+  const problem = { file: 'src/svg/icons/general/a,b:c.svg', message: 'keyword "x\n::error::y" is bad' };
+
+  assert.equal(formatProblem(problem), 'src/svg/icons/general/a,b:c.svg: keyword "x\\n::error::y" is bad');
+  assert.equal(githubAnnotation(problem),
+    '::error file=packages/dialtone-icons/src/svg/icons/general/a%2Cb%3Ac.svg::keyword "x%0A::error::y" is bad');
 });

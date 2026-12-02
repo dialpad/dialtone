@@ -42,8 +42,7 @@ If you need to add an icon into Dialtone, here’s how you would go about doing 
    {
      "categories": {
        "arrows": {
-         "arrow-left": ["back", "previous", "direction"],
-         ...
+         "arrow-left": ["back", "previous", "direction"]
        }
      }
    }

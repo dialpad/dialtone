@@ -32,7 +32,7 @@ const {
 } = require('./icon-checks.cjs');
 
 //  @@ SVGs
-const path = settings.svgs ? require('path') : null;
+const path = require('path');
 const svgmin = settings.svgs ? require('gulp-svgmin') : null;
 const replace = settings.svgs ? require('gulp-replace') : null;
 const svgListIllustrations = glob.sync('./src/svg/illustrations/**/*.svg').sort();
@@ -263,28 +263,25 @@ const updateIconsJSON = function () {
 
   iconsList.sort();
 
-  const keywordsText = JSON.stringify({ categories: { ...updatedKeywords } });
+  const keywords = { categories: { ...updatedKeywords } };
   fs.writeFileSync(paths.exports.iconsList, `export default ${JSON.stringify(iconsList)}`);
   // dist/ gets the checked keywords, never a file edited after the checks ran.
-  fs.writeFileSync(paths.exports.distKeywordsIcons, keywordsText);
+  fs.writeFileSync(paths.exports.distKeywordsIcons, JSON.stringify(keywords));
 
   // Copies the icons.js to dist/
   const copyStream = src(paths.exports.iconsList)
     .pipe(dest('./dist/'));
 
   // Keep a keyword edit saved after the build read the file; the next build checks it.
+  // The comparison and the rewrite run back to back, synchronously.
   if (fs.readFileSync(paths.exports.keywordsIcons, 'utf8') !== iconSnapshot.keywordsText) {
     console.warn(`${paths.exports.keywordsIcons} changed during the build; kept your edit. Build again to check it.`);
-    return copyStream;
+  } else {
+    // Sorted and prettified (2-space indent) for readability and easier keyword adding.
+    fs.writeFileSync(paths.exports.keywordsIcons, JSON.stringify(keywords, null, 2));
   }
-  fs.writeFileSync(paths.exports.keywordsIcons, keywordsText);
 
-  // Prettifies the JSON to improve readability and easier keyword adding.
-  const prettifyStream = src(paths.exports.keywordsIcons)
-    .pipe(jsonFormat(2))
-    .pipe(dest('./src/'));
-
-  return merge(copyStream, prettifyStream);
+  return copyStream;
 };
 
 const updateIllustrationsJSON = function () {
