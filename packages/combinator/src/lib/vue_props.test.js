@@ -47,4 +47,13 @@ describe('vue_props.js', () => {
     expect(validateCandidate(declarations, {}, 'size', 2)).toBe('the validator rejects it');
     expect(validateCandidate(declarations, {}, 'shape', {})).toMatch(/^the validator throws/);
   });
+
+  it('keeps a bound undefined bound, so a Boolean prop isn\'t cast to false', () => {
+    const declarations = resolvePropDeclarations({
+      props: { compact: { type: Boolean, validator: value => value !== false } },
+    });
+
+    expect(validateCandidate(declarations, {}, 'compact', undefined)).toBe(null);
+    expect(validateCandidate(declarations, {}, 'compact', false)).toBe('the validator rejects it');
+  });
 });

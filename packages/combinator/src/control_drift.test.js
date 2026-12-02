@@ -302,18 +302,25 @@ describe('documented defaults (3g)', () => {
       items: { type: Array, default: () => [] },
       size: { type: [String, Number], default: '500' },
       open: { type: Boolean },
+      wide: { type: [Boolean, String], default: '' },
     };
     const component = {
       extends: { props: { kind: { type: String, default: 'parent' } } },
       props: { ...props, kind: { type: String, default: 'child' } },
     };
-    const documented = { label: 'undefined', items: '() => []', size: '500', open: 'false', kind: '\'child\'' };
+    const documented = {
+      label: 'undefined', items: '() => []', size: '500', open: 'false', wide: 'true', kind: '\'child\'',
+    };
 
     expect(check(props, documented, component)).toEqual([]);
   });
 });
 
 describe('Combinator controls match component props', () => {
+  it('finds an export for every public component', () => {
+    expect(publicTargets().filter(target => !target.component).map(target => target.name)).toEqual([]);
+  });
+
   it('has no findings outside the reasoned exceptions', () => {
     const findings = [
       ...supportedTargets().flatMap(target => sweepComponent(target)),

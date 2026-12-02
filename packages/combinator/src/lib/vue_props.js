@@ -50,14 +50,17 @@ export function hasFactoryDefault (declaration) {
 }
 
 /**
- * The default Vue uses when a prop isn't bound, without calling a factory: an absent Boolean
- * prop with no declared default is false.
+ * The default Vue uses when a prop isn't bound, without calling a factory, after Boolean casting:
+ * an absent Boolean prop with no declared default is false, and a `''` default on a prop whose
+ * Boolean type comes before String is true.
  *
  * @param {object} declaration - A prop declaration.
  * @returns {*} The default, or the factory itself.
  */
 export function staticDefault (declaration) {
-  return !Object.hasOwn(declaration, 'default') && castsBoolean(declaration).cast ? false : declaration.default;
+  const { cast, castTrue } = castsBoolean(declaration);
+  if (!Object.hasOwn(declaration, 'default')) return cast ? false : undefined;
+  return castTrue && declaration.default === '' ? true : declaration.default;
 }
 
 /**
@@ -151,8 +154,8 @@ function validatePropValue (declaration, value, props) {
  * @returns {string|null} Why the value is rejected, or `null` when it's accepted.
  */
 export function validateCandidate (declarations, rawBindings, key, candidate) {
+  // Bound even when undefined, as the preview binds it: Vue doesn't Boolean-cast a bound undefined.
   const bindings = { ...rawBindings, [key]: candidate };
-  if (candidate === undefined) delete bindings[key];
   const props = resolveProps(declarations, bindings);
   return validatePropValue(declarations[key], props[key], props);
 }
