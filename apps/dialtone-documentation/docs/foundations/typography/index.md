@@ -110,7 +110,7 @@ Titles and headings to establish hierarchy and set the tone of contextual groupi
             </dt-stack>
           </td>
           <td class="d-p-50 d-ws-nowrap">
-            <dt-stack direction="row" justify="between" class="dialtone-copy-utility">
+            <dt-stack direction="row" justify="space-between" class="dialtone-copy-utility">
               <code class="dialtone-copy-utility__utility d-bgc-transparent d-text-code--xs">{{ varName }}</code>
               <div class="dialtone-copy-utility__btn">
                 <copy-button :text="varName" aria-label="Copy" />
@@ -144,7 +144,7 @@ Default text style for longer-form prose content, designed for comfort and clari
           </dt-stack>
         </td>
         <td class="d-p-50 d-ws-nowrap">
-          <dt-stack direction="row" justify="between" class="dialtone-copy-utility">
+          <dt-stack direction="row" justify="space-between" class="dialtone-copy-utility">
             <code class="dialtone-copy-utility__utility d-bgc-transparent d-text-code--xs">{{ varName }}</code>
             <div class="dialtone-copy-utility__btn">
               <copy-button :text="varName" aria-label="Copy" />
@@ -178,7 +178,7 @@ interaction.
           </dt-stack>
         </td>
         <td class="d-p-50 d-ws-nowrap">
-          <dt-stack direction="row" justify="between" class="dialtone-copy-utility">
+          <dt-stack direction="row" justify="space-between" class="dialtone-copy-utility">
             <code class="dialtone-copy-utility__utility d-bgc-transparent d-text-code--xs">{{ varName }}</code>
             <div class="dialtone-copy-utility__btn">
               <copy-button :text="varName" aria-label="Copy" />
@@ -211,7 +211,7 @@ Code snippets, technical commands, or data values rendered as a monospaced font.
           </dt-stack>
         </td>
         <td class="d-p-50 d-ws-nowrap">
-          <dt-stack direction="row" justify="between" class="dialtone-copy-utility">
+          <dt-stack direction="row" justify="space-between" class="dialtone-copy-utility">
             <code class="dialtone-copy-utility__utility d-bgc-transparent d-text-code--xs">{{ varName }}</code>
             <div class="dialtone-copy-utility__btn">
               <copy-button :text="varName" aria-label="Copy" />

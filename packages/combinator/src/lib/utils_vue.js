@@ -1,6 +1,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { getUniqueString } from '@/src/lib/utils';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
+import { CLEARED_VALUE } from '@/src/lib/control_emit';
 
 /**
  * Property that can be used to store persistent data in local storage for a reactive `ref(...)` object.
@@ -159,7 +160,7 @@ export function useClearableInput ({ props, emit, parse = (value) => value }) {
     if (clearDisabled.value) return;
     expanded.value = false;
     hasPendingValue.value = false;
-    emit(VALUE_UPDATE_EVENT, null);
+    emit(VALUE_UPDATE_EVENT, CLEARED_VALUE);
   }
 
   watch(() => props.value, () => {

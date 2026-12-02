@@ -132,7 +132,7 @@ reviews:
           postcss-responsive-variations; dialtone-css does not configure them.
           Breakpoints: sm:480px, md:640px, lg:960px, xl:1264px.
 
-        Follow the conventions in .claude/rules/css-utilities.md.
+        Follow the conventions in .agents/resources/rules/css-utilities.md.
 
     # Design tokens
     - path: 'packages/dialtone-tokens/**'
@@ -157,7 +157,7 @@ reviews:
           folders are brand overrides; flag a missing one only when that brand
           needs a different value.
 
-        Follow the conventions in .claude/rules/design-tokens.md.
+        Follow the conventions in .agents/resources/rules/design-tokens.md.
 
     # Icons
     - path: 'packages/dialtone-icons/**'
@@ -226,8 +226,9 @@ reviews:
         - Variant files drive Combinator presets, documentation examples, and
           component-wall thumbnail input.
 
-        - Match component docgen member names exactly. Unknown prop, slot, or
-          attribute names are ignored.
+        - Match component docgen member names exactly. The variant merge ignores
+          unknown prop, slot, or attribute names, and
+          dialtone-combinator:check-controls fails on them.
 
         - Use exclusions only for invalid or misleading combinations; simple
           parent-off child-disabled cases should come from component JSDoc when
@@ -237,6 +238,16 @@ reviews:
           packages/combinator/src/variants/variants.js.
 
         Follow the conventions in .claude/rules/combinator-variants.md.
+
+    # Combinator control drift exceptions
+    - path: 'packages/combinator/src/control_drift_exceptions.json'
+      instructions: >
+        - Each entry waives one control drift finding for one typed value. Challenge
+          every new entry: ask whether the component's @values, default or the
+          variant bank should be fixed instead.
+
+        - Every entry needs a reason that says why the difference is intentional,
+          and an expiry when removal is planned.
 
     # ESLint plugin
     - path: 'packages/eslint-plugin-dialtone/**'

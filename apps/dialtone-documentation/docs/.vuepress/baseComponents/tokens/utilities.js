@@ -1,5 +1,6 @@
 import tokensJson from '@dialpad/dialtone-tokens/dist/doc.json';
 import { CATEGORY_MAP, SUBCATEGORY_MAP, FORMAT_MAP, MODES, THEMES, getTokensStructure } from './constants';
+import { replacementText } from './replacement-text';
 
 /**
   Process the file tokensJson and fill processedTokens with the data we want to show.
@@ -71,14 +72,25 @@ const sortFontStyleTokens = (a, b) => {
   return aSize - bSize;
 };
 
+/**
+ * One "Use instead" line per context from a deprecated token's CSS replacements.
+ * @param {object[]} replacements  the css/variables entry's replacements
+ * @returns {string[]}
+ */
+const useInsteadLines = (replacements) => replacements.map((entry) =>
+  `${entry.context === 'any' ? 'Use instead' : `Use instead for ${entry.context}`}: ${replacementText(entry)}`);
+
 // eslint-disable-next-line complexity
 const addTokensToCategories = (token, format, structure) => {
   const [key, value] = token;
   if (!value[FORMAT_MAP[format]] || !value[FORMAT_MAP.CSS] || isBaseToken(key)) return;
 
   const { name, value: tokenValue, description, keywords, isCompositionToken, deprecated } = value[FORMAT_MAP[format]];
-  const { value: exampleValue, name: exampleName } = value[FORMAT_MAP.CSS];
+  const { value: exampleValue, name: exampleName, replacements } = value[FORMAT_MAP.CSS];
   const displayToken = { exampleValue, exampleName, name, tokenValue, description, keywords, deprecated };
+
+  // Replacements are CSS names, so only the CSS view shows them; native views show the badge.
+  if (format === 'CSS' && replacements) displayToken.useInstead = useInsteadLines(replacements);
 
   if (isCompositionToken) {
     displayToken.tokenValue = splitCompositionTokenIntoArray(tokenValue);
@@ -205,8 +217,11 @@ const addTokensToCategories = (token, format, structure) => {
     return;
   }
 
-  // Old size base/negative tokens are deprecated - suppress from display
-  // They are replaced by spacing (0-64px) and layout (64px+) tokens
+  // Numeric size and space tokens (deprecated, replaced by spacing, layout, border and
+  // radius tokens) are listed last in Size, so they stay findable.
+  if (/^size\/\d/.test(key) || key.startsWith('space/')) {
+    structure.size.deprecated._children.push(displayToken);
+  }
 };
 
 const addTokenToSubcategory = (token, category, subcategory, structure) => {

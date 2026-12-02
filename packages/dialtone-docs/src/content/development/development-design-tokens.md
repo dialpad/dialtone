@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [design-tokens, style-dictionary, figma, tokens-json, semantic-tokens, raw-tokens, css-custom-properties, less, theme, build]
 ai_summary: How to add design tokens to dialtone-tokens — file structure, reference syntax, semantic vs raw distinction, and build steps.
-last_updated: 2026-03-04
+last_updated: 2026-12-01
 related_packages: [dialtone-tokens, dialtone-css]
 ---
 
@@ -150,20 +150,20 @@ This overrides `color.foreground.primary` for that brand only. All other brands 
 
 ## Adding a New Spacing Token
 
-Edit `tokens/base/default.json` in the `space` object:
+Edit `tokens/base/default.json` in the `spacing` object. Stops from `25` up are multiples of `{spacing.base}` (8px, set in `root.json`); `0` and `1` are literal pixel values. Each stop also needs its negative pair (`"100-negative": { "value": "{spacing.100} * -1", "type": "dimension" }`), and a stop gets utility classes only once it's in `SPACING_STOPS` in `packages/dialtone-css/postcss/constants.cjs`. The `description` records the pixel value:
 
 ```json
 {
-  "space": {
-    "100": { "value": "8px",  "type": "spacing" },
-    "200": { "value": "16px", "type": "spacing" },
-    "350": { "value": "28px", "type": "spacing" },
-    "400": { "value": "32px", "type": "spacing" }
+  "spacing": {
+    "100": { "value": "{spacing.base}",       "type": "dimension", "description": "8px" },
+    "200": { "value": "{spacing.base} * 2",   "type": "dimension", "description": "16px" },
+    "350": { "value": "{spacing.base} * 3.5", "type": "dimension", "description": "28px" },
+    "400": { "value": "{spacing.base} * 4",   "type": "dimension", "description": "32px" }
   }
 }
 ```
 
-The `dt/size/pxToRem` transform converts pixel values using the 10px root font size set in `root.json`:
+Spacing stops built from `{spacing.base}` stay in pixels. `spacing.base` comes from `size.base` (8px) in `root.json`, which the `dt/size/pxToRem` transform skips, and the CSS output keeps the references (`--dt-spacing-200: calc(var(--dt-spacing-base) * 2)`). The transform converts `dimension` tokens written as pixel values, such as `spacing.1`, `size.radius.*` and `size.border.*`, using the 10px root font size set in `root.json`:
 
 ```
 8px  → 0.8rem
@@ -173,7 +173,7 @@ The `dt/size/pxToRem` transform converts pixel values using the 10px root font s
 
 This base is intentional — it makes mental arithmetic straightforward without a calculator.
 
-Output CSS: `--dt-space-100`, `--dt-space-200`, `--dt-space-350`, `--dt-space-400`
+Output CSS: `--dt-spacing-100`, `--dt-spacing-200`, `--dt-spacing-350`, `--dt-spacing-400`
 
 ## Token JSON Format
 
@@ -193,7 +193,7 @@ Every token entry needs `value` and `type`. `description` is optional but recomm
 }
 ```
 
-Valid `type` values: `color`, `spacing`, `sizing`, `fontSizes`, `fontFamilies`, `fontWeights`, `lineHeights`, `borderRadius`, `boxShadow`, `opacity`, `number`.
+`type` values in use: `color`, `dimension` (spacing, layout, sizes, radii, border widths, font sizes and line heights), `number` (including opacity), `typography`, `boxShadow`, `fontWeight` and `fontWeights`, `fontFamilies`, `textCase` and `other`.
 
 ## CSS Variable Naming
 
@@ -202,10 +202,10 @@ Output CSS variable names follow the token JSON path hierarchy, converted to keb
 | JSON path | CSS variable |
 |-----------|-------------|
 | `color.foreground.primary` | `--dt-color-foreground-primary` |
-| `space.400` | `--dt-space-400` |
-| `size.radius.md` | `--dt-size-radius-md` |
+| `spacing.100` | `--dt-spacing-100` |
+| `size.radius.400` | `--dt-size-radius-400` |
 | `shadow.card.3.color` | `--dt-shadow-card-3-color` |
-| `typography.body.md` | `--dt-typography-body-md` |
+| `text.body.md` | `--dt-text-body-md` |
 
 LESS output uses `@` prefix instead: `@dt-color-foreground-primary`
 

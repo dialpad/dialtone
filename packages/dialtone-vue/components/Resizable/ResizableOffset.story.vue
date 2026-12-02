@@ -13,7 +13,7 @@
         background: var(--dt-color-surface-secondary);
         display: flex;
         align-items: center;
-        padding: 0 var(--dt-size-500);
+        padding: 0 var(--dt-spacing-200);
         border-bottom: 1px solid var(--dt-color-border-default);
         font-size: var(--dt-font-size-100);
       "

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getControlByMemberType } from './control';
+import { getBindingControls, getControlByMemberType } from './control';
 import { extendMember } from './info_extend';
 
 describe('control.js test', function () {
@@ -14,6 +14,10 @@ describe('control.js test', function () {
 
     it('uses the segmented control for the mixed boolean enum', function () {
       expect(getControlByMemberType('boolean', { values: [true, false, 'mixed'] })).toBe('segmented');
+    });
+
+    it('offers true, false and the modes when a Boolean prop also takes modes', function () {
+      expect(getControlByMemberType('boolean', { values: [true, false, 'reference', 'popper'] })).toBe('selection');
     });
 
     it('uses the segmented control for short string values', function () {
@@ -31,6 +35,15 @@ describe('control.js test', function () {
     });
   });
 
+  describe('getBindingControls', function () {
+    it('offers each type control plus the extras, defaulting to the first type control when unset', function () {
+      const binding = { types: ['string', 'boolean'], values: [] };
+
+      expect(getBindingControls(binding, undefined, 'null')).toEqual([['string', 'boolean', 'null'], 'string']);
+      expect(getBindingControls(binding, true, 'null')).toEqual([['string', 'boolean', 'null'], 'boolean']);
+    });
+  });
+
   describe('docgen value normalization', function () {
     it('normalizes a mixed boolean enum to runtime values', function () {
       const member = { type: { name: 'boolean|string' }, values: ['true', 'false', '\'mixed\''] };
@@ -40,12 +53,20 @@ describe('control.js test', function () {
       expect(member.values).toEqual([true, false, 'mixed']);
     });
 
-    it('leaves non-boolean string enums untouched', function () {
-      const member = { type: { name: 'string' }, values: ['\'body\'', '\'parent\''] };
+    it('unquotes string enums and keeps numeric token strings', function () {
+      const member = { type: { name: 'string|number' }, values: ['\'body\'', '"parent"', '200'] };
 
       extendMember(member);
 
-      expect(member.values).toEqual(['\'body\'', '\'parent\'']);
+      expect(member.values).toEqual(['body', 'parent', '200']);
+    });
+
+    it('turns numeric strings into numbers on a number-only prop', function () {
+      const member = { type: { name: 'number' }, values: ['0', '6'] };
+
+      extendMember(member);
+
+      expect(member.values).toEqual([0, 6]);
     });
   });
 });

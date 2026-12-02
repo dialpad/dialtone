@@ -15,7 +15,21 @@ VuePress 2 site at `apps/dialtone-documentation/docs/`. Pages organized under `c
 
 ## Required Frontmatter
 
-Every page needs: `title`, `description`, `status` (ready | planned | deprecated | new | beta). `new` and `beta` render a badge (see `docs/.vuepress/theme/constants/statusBadges.js`) — use `new` for a recently-shipped component, `ready` once it's no longer newsworthy. Optional: `thumb`, `image`, `storybook`, `figma_url`.
+Every page needs a `title`. Component pages (`docs/components/<name>.md` or `docs/components/<name>/index.md`) also need a `description` and a `status`. Optional: `thumb`, `image`, `storybook`, `figma_url`.
+
+`status`, on any page or `site-nav.json` item, is one of:
+
+- `ready`: shipped and stable.
+- `planned`: not built yet.
+- `deprecated`: still available, being replaced.
+- `new`: recently shipped; renders a "New" badge (see `docs/.vuepress/theme/constants/statusBadges.js`). Move it to `ready` once it's no longer newsworthy.
+- `beta`: renders a "Beta" badge, and **keeps the page out of CLI/MCP lookup and examples** until it's promoted. An example with an explicit ID on a `beta` page fails the lookup build unless it has an authored exclusion.
+
+A new component page starts at `new`. Use `beta` only on purpose, while the API settles; the component owner moves it off `beta` in the PR that declares the API stable.
+
+A component page's `description` is 90 characters or fewer, as the component card shows it.
+
+The docs build checks `status` and the component page fields (`dialtone-documentation:lint-frontmatter`), and the docs CI workflow checks that a component page a PR adds starts at `new` or `beta`.
 
 For a component page’s `description`, follow the [component page description guideline](../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions).
 
