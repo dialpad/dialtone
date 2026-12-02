@@ -49,8 +49,20 @@ const OPTIONAL_FIELDS: Record<string, (value: unknown) => boolean> = {
   migration: value => value === null || text(value),
 };
 
+// `raw` is token-only: on a prop value it's an unknown key, kept and never checked.
+const { raw: _tokenOnly, ...VALUE_FIELDS } = OPTIONAL_FIELDS;
+
 export const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** The value without its malformed optional fields, or the same object when there are none. */
+function withoutMalformed(value: Record<string, unknown>, fields: typeof OPTIONAL_FIELDS): Record<string, unknown> {
+  const malformed = Object.keys(value).filter(key => Object.hasOwn(fields, key) && !fields[key](value[key]));
+  return malformed.length ? Object.fromEntries(Object.entries(value).filter(([key]) => !malformed.includes(key))) : value;
+}
+
+/** Advice is usable when it names a target, or is a gap (`null`) with a note. */
+const usable = (target: unknown, note: unknown) => text(target) || (target === null && text(note));
 
 /**
  * The entry with any malformed optional field dropped (the same object when there is
@@ -58,10 +70,8 @@ export const object = (value: unknown): value is Record<string, unknown> =>
  */
 function normalizeDeprecationEntry(value: unknown): DeprecationEntry | null {
   if (!object(value) || !text(value.context)) return null;
-  const malformed = Object.keys(value).filter(key => Object.hasOwn(OPTIONAL_FIELDS, key) && !OPTIONAL_FIELDS[key](value[key]));
-  const entry = malformed.length ? Object.fromEntries(Object.entries(value).filter(([key]) => !malformed.includes(key))) : value;
-  const usable = text(entry.token) || (entry.token === null && text(entry.note));
-  return usable ? entry as DeprecationEntry : null;
+  const entry = withoutMalformed(value, OPTIONAL_FIELDS);
+  return usable(entry.token, entry.note) ? entry as DeprecationEntry : null;
 }
 
 /**
@@ -102,17 +112,13 @@ export function normalizeTokens(data: TokensData): TokensData {
 }
 
 /**
- * A prop value entry checked by the token entry rules, with `value` as the context and
- * `replacement` as the token. `raw` is token-only, so here it is an unknown key: kept,
- * never checked. Returns the same object when nothing is dropped.
+ * A prop value entry under the token entry rules, with `value` and `replacement` in place
+ * of `context` and `token`. Returns the same object when nothing is dropped.
  */
 function normalizeDeprecatedValueEntry(value: unknown): DeprecatedValueEntry | null {
-  if (!object(value)) return null;
-  const shared = normalizeDeprecationEntry({ ...value, context: value.value, token: value.replacement });
-  if (!shared) return null;
-  const dropped = (key: string) => key !== 'raw' && Object.hasOwn(OPTIONAL_FIELDS, key) && !Object.hasOwn(shared, key);
-  if (!Object.keys(value).some(dropped)) return value as DeprecatedValueEntry;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => !dropped(key))) as DeprecatedValueEntry;
+  if (!object(value) || !text(value.value)) return null;
+  const entry = withoutMalformed(value, VALUE_FIELDS);
+  return usable(entry.replacement, entry.note) ? entry as DeprecatedValueEntry : null;
 }
 
 export function normalizePropValues(prop: ComponentProp): ComponentProp {
@@ -203,11 +209,10 @@ export function formatTokenDeprecation(metadata: Metadata | null | undefined): s
 
 /**
  * One line for a deprecated prop value: `around → space-around`, or for a gap
- * `inverted: no replacement value (gap). <note>`. The label defaults to the value;
- * `note: false` leaves the note off, for a summary. A migration is named, but no
+ * `inverted: no replacement value (gap). <note>`. A migration is named, but no
  * command is printed: the command projection covers token migrations only.
  */
-export function formatDeprecatedValue(entry: DeprecatedValueEntry, { label = entry.value, note = true }: { label?: string; note?: boolean } = {}): string {
-  const { value, replacement, raw: _tokenOnly, ...fields } = entry;
-  return entryLine(label, { ...fields, context: value, token: replacement, note: note ? fields.note : undefined }, undefined, 'value');
+export function formatDeprecatedValue(entry: DeprecatedValueEntry): string {
+  const { value, replacement, raw: _raw, ...fields } = entry;
+  return entryLine(value, { ...fields, context: value, token: replacement }, undefined, 'value');
 }

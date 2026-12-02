@@ -236,7 +236,8 @@ function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedDa
   const [components, utilities, tokens, icons] = [pick('components'), pick('utilities'), pick('tokens'), pick('icons')];
   const importFrom = componentImportPath(components);
   return {
-    // Its own step, after the identity-only one; validData never reads the field.
+    // Deprecated values get their own pass after identity. validData never checks them,
+    // so one bad entry can't reject an installed set.
     components: normalizeDeprecatedValues(components ? normalizeComponents(readableComponents(components.data as unknown[]), {
       package: components.source.package,
       version: components.source.version ?? 'unknown',
