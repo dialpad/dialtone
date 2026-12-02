@@ -2,8 +2,8 @@
 type: workflow
 category: workflows
 keywords: [component-lifecycle, status, ready, beta, planned, deprecated, component-status, frontmatter, vuepress, dialtone-documentation]
-ai_summary: How component status works in Dialtone — ready, beta, and planned values, where they are set, and how they appear on the doc site.
-last_updated: 2026-03-04
+ai_summary: How component status works in Dialtone — the ready, new, beta, planned and deprecated values, where they are set, and how they appear on the doc site.
+last_updated: 2026-12-02
 related_packages: [dialtone-vue, dialtone-documentation]
 ---
 
@@ -13,15 +13,25 @@ Each component in the Dialtone documentation site has a `status` field in its fr
 
 ## Status Values
 
-The `status` field in component markdown frontmatter (`apps/dialtone-documentation/docs/components/*.md`) accepts three values:
+The `status` field in component markdown frontmatter (`apps/dialtone-documentation/docs/components/*.md`) accepts five values. Any other value fails the docs build.
 
 | Value | Meaning |
 |-------|---------|
 | `ready` | Stable and recommended for production use. Full CSS, Vue, and Figma implementations exist. |
-| `beta` | In progress. Implementation exists but the API may still change. |
+| `new` | Recently added and usable. Shows a "New" badge on the Components overview card and the page header. |
+| `beta` | Implementation exists but the API may still change. Shows a "Beta" badge. A `beta` page is left out of CLI/MCP lookup and examples until it's promoted. |
 | `planned` | Not yet implemented. Appears in the status table to signal intent. |
+| `deprecated` | No longer recommended. The page stays published but is left off the Components overview. |
 
-There is currently no `deprecated` value in use — no components are formally deprecated in the current codebase.
+### Rules the docs build enforces
+
+The docs build checks component page frontmatter (`apps/dialtone-documentation/scripts/lint-frontmatter.mjs`) and fails on:
+
+- a missing `status` or `description` on a component page;
+- a `status` outside the five values above (on any page);
+- a component page `description` longer than 90 characters. `apps/dialtone-documentation/.github/CONTRIBUTING.md` (Component page descriptions) says how to write one.
+
+On pull requests, a component page added by the PR must start at `new` or `beta`. Start at `new`; use `beta` only on purpose, since it keeps the component out of lookup and examples. The component owner moves a page off `beta` in the PR that declares the API stable.
 
 ## Where Status Is Set
 
@@ -41,7 +51,7 @@ figma_url: https://www.figma.com/design/...
 
 The fields that together determine full component readiness:
 
-- `status` — CSS readiness: `ready`, `beta`, or `planned`
+- `status` — CSS readiness: `ready`, `new`, `beta`, `planned`, or `deprecated`
 - `storybook` — Vue readiness: a valid URL means Vue is ready; the string `"planned"` means Vue is planned; absent means N/A
 - `figma_url` or `figma` — Figma readiness: a URL means ready; absent or `"planned"` means planned or N/A
 
@@ -83,7 +93,7 @@ There is no formally documented promotion ceremony, but the implicit workflow is
 1. Component is scaffolded with the Yeoman generator (`pnpm exec yo dialtone`)
 2. Initial Vue implementation and Storybook story added
 3. CSS classes added to `dialtone-css`
-4. Frontmatter updated: `status: beta`, `storybook:` URL added
+4. Frontmatter updated: `status: new` (or `beta` on purpose), `storybook:` URL added. The new-page check fails a first page that starts at any other status
 5. PR merged to `staging`
 
 **Beta → Ready**
@@ -106,16 +116,15 @@ The transition to `ready` signals to consuming teams that the component API is s
 
 These counts reflect the state at last documentation update. The authoritative source is always the component status page at `dialtone.dialpad.com/components/status/`.
 
-## The `new` Badge
+## The "New" Badge
 
-Separate from `status`, component pages can show a "New" badge via `new: true` in frontmatter:
+The "New" badge comes from `status: new`; there is no separate `new` field:
 
 ```yaml
 ---
 title: Split Button
-status: beta
-new: true
+status: new
 ---
 ```
 
-This badge indicates the component was recently added. It is independent of lifecycle status — a component can be `ready` and also `new` immediately after graduating from beta.
+The badge marks a recently added component. When it no longer needs the badge, move the page to `ready`.
