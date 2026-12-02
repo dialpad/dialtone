@@ -38,6 +38,7 @@ Use layout tokens for `width`, `height`, `min-width`, `max-width`, `min-height`,
 
 | Old Token | Old Value | New Token | New Value |
 | --- | --- | --- | --- |
+| `--dt-size-0` | 0px | `--dt-layout-0` | 0px |
 | `--dt-size-500` | 16px | `--dt-layout-25` | 16px |
 | `--dt-size-600` | 32px | `--dt-layout-50` | 32px |
 | `--dt-size-650` | 48px | `--dt-layout-75` | 48px |

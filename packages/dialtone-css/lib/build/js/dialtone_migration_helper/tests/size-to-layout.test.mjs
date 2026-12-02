@@ -1,13 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import config from '../configs/size-to-layout.mjs';
-import { applyConfig, applyConfigUntilStable } from './helpers.mjs';
+import { applyConfigUntilStable } from '../../dialtone_migrate/config_migration.mjs';
+import { applyConfig } from './helpers.mjs';
 
 // Both shipped entry points run this config: dialtone-migration-helper replaces
 // once per expression, dialtone-migrate replaces directly and repeats until stable.
 const runners = {
   'dialtone-migration-helper': applyConfig,
-  'dialtone-migrate': applyConfigUntilStable,
+  'dialtone-migrate': (migration, input) => applyConfigUntilStable(migration, input).data,
 };
 
 for (const [runner, run] of Object.entries(runners)) {
@@ -69,6 +70,8 @@ for (const [runner, run] of Object.entries(runners)) {
         ['width',   '--dt-size-1100', '--dt-layout-1600'], // 1024px
         ['padding', '--dt-size-700',  '--dt-spacing-800'], // 64px
         ['margin',  '--dt-size-500',  '--dt-spacing-200'], // 16px
+        ['width',   '--dt-size-0',    '--dt-layout-0'],    // 0px
+        ['border-radius', '--dt-size-550', '--dt-size-radius-550'], // 24px
       ];
 
       for (const [prop, from, to] of scaleCases) {
