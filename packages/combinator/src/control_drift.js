@@ -164,12 +164,16 @@ function presetState ({ component, documentation, variants, declarations }, pres
   };
 }
 
-// 3a, 3a-preset: the value the control starts at, and every value it can emit.
+// 3a-preset: a value the bank sets.
+function checkPresetValue (state, member, report) {
+  if (!Object.hasOwn(state.assigned, member.name)) return;
+  const reason = state.rejects(member, state.assigned[member.name]);
+  if (reason) report('invalid-preset-value', state.assigned[member.name], reason);
+}
+
+// 3a: the value the control starts at, and every value it can emit.
 function checkEmittedValues (state, member, control, report) {
-  if (Object.hasOwn(state.assigned, member.name)) {
-    const reason = state.rejects(member, state.assigned[member.name]);
-    if (reason) report('invalid-preset-value', state.assigned[member.name], reason);
-  } else if (member.initialValue !== undefined) {
+  if (!Object.hasOwn(state.assigned, member.name) && member.initialValue !== undefined) {
     const reason = state.rejects(member, member.initialValue);
     if (reason) report('emitted-value-rejected', member.initialValue, `the control starts at it, and ${reason}`);
   }
@@ -218,12 +222,14 @@ function sweepPreset (context, preset) {
   const state = presetState(context, preset);
   const findings = [];
   for (const member of state.info.props ?? []) {
-    // Deprecated props are hidden by default (3f covers them); structured props have no options.
-    if (!context.declarations[member.name] || isDocDeprecated(member) || isStructured(member)) continue;
-    if (!state.isActive(member)) continue;
+    // Deprecated props are hidden by default (3f covers them).
+    if (!context.declarations[member.name] || isDocDeprecated(member) || !state.isActive(member)) continue;
     const report = (rule, value, detail) => {
       findings.push({ rule, component: context.name, prop: member.name, preset, value, detail });
     };
+    checkPresetValue(state, member, report);
+    // Structured props (objects, arrays, functions) have no options for the control checks.
+    if (isStructured(member)) continue;
     const [, control] = getMemberControls(member, state.propValues[member.name]);
     const runtimeDefault = context.vueDefaults[member.name];
     const sliderConfig = getSliderControlConfig(member, state.propValues);

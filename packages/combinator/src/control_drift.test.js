@@ -44,6 +44,14 @@ const SIZE = {
 };
 
 describe('control drift rules', () => {
+  it('3a: checks a preset value on a structured prop, which has no options', () => {
+    expect(sweep({
+      props: { items: { type: Array, default: () => [] } },
+      docProps: [docProp('items', 'array')],
+      variants: { broken: { props: { items: { initialValue: 'invalid' } } } },
+    })).toEqual([{ rule: 'invalid-preset-value', prop: 'items', preset: 'broken', value: 'invalid' }]);
+  });
+
   it('3a: flags an option the validator rejects, and a preset value it rejects', () => {
     expect(sweep({
       ...SIZE,
