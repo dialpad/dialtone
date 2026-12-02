@@ -258,12 +258,11 @@ const props = defineProps({
   },
 
   /**
-   * Additional class(es) for every avatar, after the stack's own. Reaches the default
-   * DtAvatars and any #avatar content that binds avatarProps.
+   * Additional class(es) for every person's avatar, after the stack's own, but not for the "+N" tile (use `overflowClass` to style the tile's content). Reaches the default DtAvatars and any #avatar content that binds avatarProps.
    */
   avatarClass: {
     type: [String, Array, Object],
-    default: undefined,
+    default: '',
   },
 
   /**
