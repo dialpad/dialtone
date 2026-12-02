@@ -22,8 +22,10 @@ const sources = {
 };
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
+// Everything is computed before the first write, so a failure leaves every output as it was.
 const inputs = readDeprecationInputs(read);
 const { maps } = inputs;
+const deprecations = computeDeprecations(inputs);
 const utility = read(sources.utility);
 const guidance = {
   SPACE_TOKEN_MAP: maps.SPACE_TOKEN_MAP,
@@ -63,6 +65,6 @@ for (const [pkg, keys] of Object.entries(projections)) {
   writeOrCheck(`packages/${pkg}/lib/generated/migration-guidance.json`, content);
 }
 
-for (const [set, records] of computeDeprecations(inputs)) {
+for (const [set, records] of deprecations) {
   writeOrCheck(`${TOKEN_ROOT}/${set}.json`, applyDeprecations(inputs.files[set], records));
 }
