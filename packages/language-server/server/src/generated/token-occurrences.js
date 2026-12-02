@@ -9,10 +9,11 @@
 
 // Comments and quoted strings hold no live references. A Less `~"…"` escape is live CSS,
 // so it is matched (keeping its quotes paired) and left as it is. One pass, so a quoted
-// "/*" is a string, not a comment. `//` starts a line comment (Less, Sass, Stylus) unless
-// it follows `:`, `/`, `(` or a word character, as in a URL.
+// "/*" is a string, not a comment. A url(…) holds no references either, which also keeps
+// `url(//cdn…)` from reading as a comment. `//` starts a line comment (Less, Sass, Stylus)
+// unless it follows `:`, `/` or a word character, as in `https://`.
 const STRING = String.raw`"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'`;
-const INACTIVE = new RegExp(String.raw`\/\*[\s\S]*?(?:\*\/|$)|~(?:${STRING})|${STRING}|(?<![:\w/(])\/\/[^\n]*`, 'g');
+const INACTIVE = new RegExp(String.raw`\/\*[\s\S]*?(?:\*\/|$)|~(?:${STRING})|${STRING}|(?<![\w-])url\((?:${STRING}|[^()"'])*\)|(?<![:\w/])\/\/[^\n]*`, 'gi');
 
 /**
  * The text with comments and quoted strings blanked to spaces, so offsets still index
@@ -54,9 +55,10 @@ function scan (text, from, to, found) {
       const end = Math.min(close + 1, to);
       const nameStart = open + 1 + name[0].length - name[1].length;
       found.push({ name: name[1], start: match.index, end, nameStart, canonical: text.slice(match.index, end) === `var(${name[1]})` });
-      const comma = inner.indexOf(',', name[0].length);
-      if (comma !== -1) scan(text, open + 1 + comma + 1, close, found);
     }
+    // A fallback can hold references, whatever the first argument is.
+    const comma = inner.indexOf(',');
+    if (comma !== -1) scan(text, open + 1 + comma + 1, close, found);
     opener.lastIndex = Math.max(open + 1, close);
   }
 }
@@ -155,8 +157,10 @@ function deprecationMessage (name, record, { property, context, canonical, helpe
   } else {
     const notes = [];
     if (entry.valueChange) notes.push(`≈, ${entry.valueChange}`);
-    // Only size-to-layout routes by property; the space and success helpers ignore it.
-    if (entry.automated !== true || (helperSkips && record.migration === 'size-to-layout')) notes.push('manual');
+    // Only size-to-layout routes by property, and only for entries with a context; the
+    // space and success helpers, and percent tokens, ignore the property.
+    const routed = record.migration === 'size-to-layout' && entry.context !== 'any';
+    if (entry.automated !== true || (helperSkips && routed)) notes.push('manual');
     else if (!canonical) notes.push(MANUAL_FORM);
     advice = `For ${subject}, use "${entry.token}"${notes.length ? ` (${notes.join('; ')})` : ''}.`;
   }

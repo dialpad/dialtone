@@ -99,10 +99,13 @@ ruleTester.run('deprecated-tokens', rule, {
     },
     {
       // success-to-positive renames the token whatever its key, so a quoted key doesn't make it manual.
-      code: '<template><div :style="{ \'border-color\': \'var(--dt-color-border-success)\' }" /></template>',
+      code: '<template><div :style="{ \'border-color\': \'var(--dt-color-border-success)\', \'min-width\': \'var(--dt-size-50-percent)\' }" /></template>',
       errors: [{
         messageId: 'deprecatedToken',
         data: { message: '"--dt-color-border-success" is deprecated in Dialtone 10. For border-color (any use), use "--dt-color-border-positive". Migration: success-to-positive, https://dialtone.dialpad.com/guides/migration/success-to-positive/' },
+      }, {
+        messageId: 'deprecatedToken',
+        data: { message: `"--dt-size-50-percent" is deprecated in Dialtone 10. For min-width (any use), use "--dt-layout-50-percent". Migration: size-to-layout, ${GUIDE}` },
       }],
     },
     {

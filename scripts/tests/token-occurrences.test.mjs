@@ -29,12 +29,14 @@ describe('token occurrences', () => {
     assert.deepEqual(names('~"calc(100% - var(--dt-size-500))"'), ['--dt-size-500']);
     assert.deepEqual(names('~"var(--dt-size-500)" var(--dt-size-300) "x"'), ['--dt-size-500', '--dt-size-300']);
     assert.deepEqual(names('"a\\\nvar(--dt-size-300)"'), []);
-    assert.deepEqual(names('url(//cdn.example.com/a.png) var(--dt-size-300) // var(--dt-size-500)'), ['--dt-size-300']);
+    assert.deepEqual(names('url( //cdn.example.com/a.png) var(--dt-size-300) // var(--dt-size-500)'), ['--dt-size-300']);
+    assert.deepEqual(names('calc(// var(--dt-size-500)\n1px)'), []);
   });
 
   it('reads only a whole var() function with a whole token name', () => {
     const names = value => findTokenOccurrences(value).map(({ name }) => name);
     assert.deepEqual(names('custom-var(--dt-size-300) var(--dt-size-300é)'), []);
+    assert.deepEqual(names('var(--app-é, var(--dt-size-300))'), ['--dt-size-300']);
   });
 });
 
