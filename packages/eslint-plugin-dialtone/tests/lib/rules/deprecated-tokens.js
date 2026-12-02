@@ -68,6 +68,28 @@ ruleTester.run('deprecated-tokens', rule, {
       errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
     },
     {
+      // A whole CSS rule: the selector isn't a property.
+      code: 'const css = `.x { padding: var(--dt-size-300); }`;',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
+    },
+    {
+      code: '<template><dt-popover content-style="padding: var(--dt-size-300)" /></template>',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
+    },
+    {
+      code: '<template><div style="/* legacy */ padding: var(--dt-size-300)" /></template>',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50".')],
+    },
+    {
+      code: '<template><div style="padding: var(/* legacy */ --dt-size-300)" /></template>',
+      errors: [sizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
+    },
+    {
+      // The helper doesn't rewrite a token under a quoted key, so the swap is manual.
+      code: '<template><div :style="{ \'padding-top\': \'var(--dt-size-300)\' }" /></template>',
+      errors: [sizeError('For padding-top (spacing), use "--dt-spacing-50" (manual).')],
+    },
+    {
       // Space tokens in inset properties keep their spacing replacement, as in Stylelint.
       code: '<template><div :style="{ top: \'var(--dt-space-400)\' }" /></template>',
       errors: [{

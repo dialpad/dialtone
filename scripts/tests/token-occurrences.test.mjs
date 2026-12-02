@@ -21,6 +21,13 @@ describe('token occurrences', () => {
       ['--dt-size-300', true],
     ]);
   });
+
+  it('skips comments and CSS strings, but not a quoted /* or a Less ~"…" escape', () => {
+    const names = value => findTokenOccurrences(value).map(({ name }) => name);
+    assert.deepEqual(names('"/*" var(--dt-size-400) /* var(--dt-size-300) */'), ['--dt-size-400']);
+    assert.deepEqual(names('"var(--dt-size-300)"'), []);
+    assert.deepEqual(names('~"calc(100% - var(--dt-size-500))"'), ['--dt-size-500']);
+  });
 });
 
 describe('lint property routes agree with size-to-layout', () => {

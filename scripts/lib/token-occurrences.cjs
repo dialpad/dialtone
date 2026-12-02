@@ -5,17 +5,30 @@
 // plugins' lib/generated/, so each packed plugin is self-contained; edit it here.
 // CommonJS, unlike other scripts, because both plugins load it with require().
 
+// Block comments and quoted strings, which hold no live references. A Less `~"…"`
+// escape is live CSS, so it is kept. One pass, so a quoted "/*" is a string, not a comment.
+const INACTIVE = /\/\*[\s\S]*?(?:\*\/|$)|(?<!~)"(?:[^"\\\n]|\\.)*"|(?<!~)'(?:[^'\\\n]|\\.)*'/g;
+
+/**
+ * The text with comments and quoted strings blanked to spaces, so offsets still index
+ * the original.
+ * @param {string} value
+ * @returns {string}
+ */
+function maskInactive (value) {
+  return value.replace(INACTIVE, inactive => ' '.repeat(inactive.length));
+}
+
 /**
  * Every var(--*) reference in a CSS value, outer references before the ones in their
- * fallbacks, skipping block comments. `canonical` is true only for the exact `var(--name)` text, the one form
- * the migration helpers rewrite.
+ * fallbacks, skipping comments and quoted strings. `canonical` is true only for the exact
+ * `var(--name)` text, the one form the migration helpers rewrite.
  * @param {string} value
  * @returns {{ name: string, start: number, end: number, canonical: boolean }[]}
  */
 function findTokenOccurrences (value) {
   const found = [];
-  // Comments are blanked to spaces, so offsets still index the original text.
-  const text = value.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, comment => ' '.repeat(comment.length));
+  const text = maskInactive(value);
   scan(text, 0, text.length, found);
   return found;
 }
@@ -103,9 +116,10 @@ const MANUAL_FORM = 'manual: the migration rewrites only var(--dt-…) with no s
  * @param {string} [where.property]  the declaration's property, when there is one
  * @param {string|null} where.context  the context to advise for, or null for none known
  * @param {boolean} where.canonical  whether the occurrence is the plain var(--name) form
+ * @param {boolean} [where.helperSkips]  whether the helper won't see this property (a quoted key)
  * @returns {string}
  */
-function deprecationMessage (name, record, { property, context, canonical }) {
+function deprecationMessage (name, record, { property, context, canonical, helperSkips = false }) {
   const entry = pickEntry(record, context);
   const wanted = context ?? 'layout';
   let scope = wanted;
@@ -121,7 +135,7 @@ function deprecationMessage (name, record, { property, context, canonical }) {
   } else {
     const notes = [];
     if (entry.valueChange) notes.push(`≈, ${entry.valueChange}`);
-    if (entry.automated !== true) notes.push('manual');
+    if (entry.automated !== true || helperSkips) notes.push('manual');
     else if (!canonical) notes.push(MANUAL_FORM);
     advice = `For ${subject}, use "${entry.token}"${notes.length ? ` (${notes.join('; ')})` : ''}.`;
   }
@@ -129,4 +143,4 @@ function deprecationMessage (name, record, { property, context, canonical }) {
   return `"${name}" is deprecated in Dialtone 10. ${advice} ${migration}${record.command ? `. Run: ${record.command}` : ''}`;
 }
 
-module.exports = { findTokenOccurrences, classifyProperty, contextFor, pickEntry, deprecationMessage };
+module.exports = { findTokenOccurrences, maskInactive, classifyProperty, contextFor, pickEntry, deprecationMessage };

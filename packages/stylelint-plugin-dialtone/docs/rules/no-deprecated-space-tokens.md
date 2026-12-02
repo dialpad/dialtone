@@ -1,6 +1,6 @@
 # Detects usage of deprecated space tokens (no-deprecated-space-tokens)
 
-For the Dialtone 9 to 10 migration, legacy space tokens (`--dt-space-*`) use the preferred `space-to-spacing` route. This rule reports each occurrence and names the replacement for the declaration's property: the same-value spacing token in spacing properties (padding, margin, gap and inset), or the noted gap when there is none. Stops with no spacing token point to the nearest layout token, marked manual. Percentages, `--dt-space-base` and other property contexts require manual review.
+For the Dialtone 9 to 10 migration, legacy space tokens (`--dt-space-*`) use the preferred `space-to-spacing` route. This rule reports each occurrence and names the replacement for the declaration's property: the same-value spacing token in spacing properties (padding, margin, gap and inset), or the noted gap when there is none. Stops with no spacing token have no replacement in spacing properties; in layout properties, such as `width`, the rule names the nearest layout token, marked manual. Percentages, `--dt-space-base` and other property contexts require manual review.
 
 ## Rule Details
 
