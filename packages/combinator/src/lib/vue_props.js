@@ -38,12 +38,14 @@ export function resolvePropDeclarations (component) {
 
 /**
  * Whether a declared default is a factory Vue calls for each instance, rather than the value.
+ * Vue calls it unless the type is exactly `Function` (a union such as `[Function, String]`
+ * still gets the factory called) or the declaration sets `skipFactory`.
  *
  * @param {object} declaration - A prop declaration.
  * @returns {boolean}
  */
 export function hasFactoryDefault (declaration) {
-  return typeof declaration.default === 'function' && !typeList(declaration.type).includes(Function);
+  return typeof declaration.default === 'function' && declaration.type !== Function && !declaration.skipFactory;
 }
 
 function castsBoolean (declaration) {

@@ -72,7 +72,7 @@ function normalizeDocValues (member) {
 // - on a boolean- or string-typed prop, one level of matching quotes is removed.
 // Numeric token strings ('200') on string|number props stay strings.
 // (parseDocValue/JSON5 isn't reused here precisely because it would coerce '200' to a number.)
-function normalizeDocValue (value, types = []) {
+export function normalizeDocValue (value, types = []) {
   if (typeof value !== 'string') return value;
 
   if (types.includes('boolean') && value === 'true') return true;

@@ -65,6 +65,24 @@ describe('control drift rules', () => {
       .toEqual([{ rule: 'emitted-value-rejected', prop: 'max', preset: 'default', value: 3 }]);
   });
 
+  it('3a: validates without the bindings the preview drops for disabled members', () => {
+    const props = {
+      min: { type: Number, default: 0 },
+      max: { type: Number, default: 10, validator: (value, all) => value > all.min },
+    };
+    const findings = sweep({
+      props,
+      docProps: [docProp('min', 'number'), docProp('max', 'number', { values: [3, 10] })],
+      variants: {
+        raised: { props: { min: { initialValue: 5 } } },
+        exclusions: [{ when: { min: 5 }, disable: { props: ['min'] } }],
+      },
+    });
+
+    // The preview drops the disabled min, so Vue validates max against min's default, 0.
+    expect(findings).toEqual([]);
+  });
+
   it('3b: flags a value Vue accepts that the control can\'t show', () => {
     expect(sweep({
       ...SIZE,
@@ -166,6 +184,26 @@ describe('control drift rules', () => {
     ]);
   });
 
+  it('3f: matches a deprecated value with the prop\'s value types', () => {
+    const props = { columns: { type: Number, default: 2 }, sticky: { type: [Boolean, String], default: false } };
+    const findings = sweep({
+      props,
+      docProps: [
+        docProp('columns', 'number', { values: ['0', '2'], deprecatedValues: [{ value: '0', replacement: '2' }] }),
+        docProp('sticky', 'boolean|string', {
+          values: ['true', 'false'],
+          deprecatedValues: [{ value: 'true', replacement: null }],
+        }),
+      ],
+      variants: { dense: { props: { columns: { initialValue: 0 }, sticky: { initialValue: true } } } },
+    });
+
+    expect(findings.filter(finding => finding.rule === 'preset-sets-deprecated')).toEqual([
+      { rule: 'preset-sets-deprecated', prop: 'columns', preset: 'dense', value: 0 },
+      { rule: 'preset-sets-deprecated', prop: 'sticky', preset: 'dense', value: true },
+    ]);
+  });
+
   it('an exception covers only its exact typed value, and fails when it has no reason or no longer fires', () => {
     const findings = [
       { component: 'DtText', prop: 'slide', rule: 'missing-value', value: true },
@@ -194,6 +232,49 @@ function publicTargets () {
       return { name, component: modules[name], documentation: doc };
     });
 }
+
+describe('documented defaults (3g)', () => {
+  const docs = props => ({
+    displayName: 'DtFixture',
+    identity: { source: { path: 'components/Fixture/Fixture.vue' } },
+    props: Object.entries(props).map(([name, value]) => {
+      return value === undefined ? { name } : { name, defaultValue: { value } };
+    }),
+  });
+  const check = (props, documented, component = { props }) => checkDocumentedDefaults({
+    name: 'DtFixture', component, documentation: docs(documented),
+  }).map(({ rule, prop, value }) => ({ rule, prop, value }));
+
+  it('flags an unresolved, a wrong and an undocumented default', () => {
+    const props = {
+      size: { type: Number, default: 200 },
+      kind: { type: String, default: 'muted' },
+      gap: { type: Number, default: 4 },
+    };
+
+    expect(check(props, { size: 'SIZE_DEFAULT', kind: '\'default\'', gap: undefined })).toEqual([
+      { rule: 'unresolved-default', prop: 'size', value: 'SIZE_DEFAULT' },
+      { rule: 'documented-default-mismatch', prop: 'kind', value: '\'default\'' },
+      { rule: 'undocumented-default', prop: 'gap', value: 4 },
+    ]);
+  });
+
+  it('passes explicit undefined, factories, String/Number unions, Boolean casting and the winning declaration', () => {
+    const props = {
+      label: { type: String, default: undefined },
+      items: { type: Array, default: () => [] },
+      size: { type: [String, Number], default: '500' },
+      open: { type: Boolean },
+    };
+    const component = {
+      extends: { props: { kind: { type: String, default: 'parent' } } },
+      props: { ...props, kind: { type: String, default: 'child' } },
+    };
+    const documented = { label: 'undefined', items: '() => []', size: '500', open: 'false', kind: '\'child\'' };
+
+    expect(check(props, documented, component)).toEqual([]);
+  });
+});
 
 describe('Combinator controls match component props', () => {
   it('has no findings outside the reasoned exceptions', () => {

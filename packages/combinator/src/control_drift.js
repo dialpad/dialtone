@@ -26,6 +26,7 @@ import {
 } from '@/src/lib/control_emit';
 import { getDisabledValues, shouldClear } from '@/src/lib/exclusion_rules';
 import { getComponentDefaults, getComponentInfo } from '@/src/lib/info';
+import { normalizeDocValue } from '@/src/lib/info_extend';
 import { buildVariantInfo, computeDisabledMembers, getInitialValues, listVariantNames } from '@/src/lib/variant_state';
 import { parseDocValue } from '@/src/lib/parse';
 import { hasFactoryDefault, resolvePropDeclarations, resolveProps, validateCandidate } from '@/src/lib/vue_props';
@@ -136,7 +137,9 @@ function presetState ({ component, documentation, variants, declarations }, pres
   const info = buildVariantInfo(component, documentation, variants, preset);
   const { props: propValues = {}, slots: slotValues = {} } = getInitialValues(info);
   const inactive = computeDisabledMembers(info, propValues, slotValues);
-  const rawBindings = Object.fromEntries(Object.entries(propValues).filter(([, value]) => value !== undefined));
+  // As the preview renders (renderer_target.vue): disabled members aren't bound.
+  const rawBindings = Object.fromEntries(Object.entries(propValues)
+    .filter(([name, value]) => value !== undefined && !inactive.has(name)));
   return {
     info,
     propValues,
@@ -218,8 +221,9 @@ function sweepPreset (context, preset) {
   return findings;
 }
 
+// Deprecated values are published as text; read them with the prop's value types, as @values are.
 function isDeprecatedValue (member, value) {
-  return (member.deprecatedValues ?? []).some(entry => entry.value === value);
+  return (member.deprecatedValues ?? []).some(entry => normalizeDocValue(entry.value, member.types) === value);
 }
 
 // 3d(ii), 3e, 3f over each raw bank entry.
@@ -416,7 +420,9 @@ export function checkDocumentedDefaults ({ name, component, documentation }) {
     const declaration = declarations[propName];
     if (!declaration) continue;
     const documented = prop.defaultValue?.value;
-    const runtime = declaration.default;
+    // Vue resolves an absent Boolean prop with no declared default to false.
+    const castsToFalse = !Object.hasOwn(declaration, 'default') && typeNames(declaration).includes('Boolean');
+    const runtime = castsToFalse ? false : declaration.default;
     // A factory isn't called: some have side effects, such as a unique ID counter.
     if (typeof runtime === 'function') continue;
     if (runtime === undefined) {

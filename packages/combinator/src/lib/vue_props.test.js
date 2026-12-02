@@ -22,6 +22,18 @@ describe('vue_props.js', () => {
     expect(resolveProps(declarations, { open: '', label: '' })).toEqual({ open: true, label: '' });
   });
 
+  it('calls a default factory unless the type is exactly Function, as Vue does', () => {
+    const handler = () => 'handler';
+    const declarations = resolvePropDeclarations({
+      props: {
+        label: { type: [Function, String], default: () => 'fallback' },
+        onSave: { type: Function, default: handler },
+      },
+    });
+
+    expect(resolveProps(declarations, {})).toEqual({ label: 'fallback', onSave: handler });
+  });
+
   it('accepts null on an optional prop, checks the type, and counts a throwing validator as a rejection', () => {
     const declarations = resolvePropDeclarations({
       props: {
