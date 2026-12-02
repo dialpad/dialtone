@@ -8,6 +8,12 @@
     v-bind="stack.root.attrs"
     data-qa="dt-avatar-stack"
   >
+    <!-- Never rendered: prepare() reads the children. This <slot> only tells
+         vue-docgen-api (and so the docs and the Combinator) the slot exists. -->
+    <template v-if="RENDER_DOCS_ONLY_SLOT">
+      <!-- @slot DtAvatar children, in the order to show them. Other elements are dropped. -->
+      <slot />
+    </template>
     <span
       v-if="stack.srText"
       key="sr-text"
@@ -42,8 +48,7 @@
             aria-hidden="true"
             data-qa="dt-avatar-stack-overflow-text"
           >
-            <!-- @slot Replaces the tile's visible content. Hidden from screen readers;
-                 the stack announces the count itself. Scoped with hiddenCount and total. -->
+            <!-- @slot Replaces the visible "+N", scoped with hiddenCount and total. Screen readers don't hear it. -->
             <slot
               name="overflow"
               :hidden-count="stack.hiddenCount"
@@ -216,6 +221,9 @@ const emit = defineEmits([
   'overflow-click',
 ]);
 
+// The template's <slot> exists only for vue-docgen-api; see the template.
+const RENDER_DOCS_ONLY_SLOT = false;
+
 const slots = useSlots();
 const attrs = useAttrs();
 const text = useAvatarStackText(props);
@@ -298,7 +306,8 @@ const stack = {};
  * @returns {boolean} whether to render the stack.
  */
 function prepare () {
-  const { avatars, dropped, unkeyed } = collectAvatarChildren(slots.default?.() ?? [], DtAvatar);
+  const slotNodes = slots.default?.() ?? [];
+  const { avatars, dropped, unkeyed } = collectAvatarChildren(slotNodes, DtAvatar);
   const counts = resolveAvatarStackCounts({ childCount: avatars.length, max: props.max, total: props.total });
   warnAboutChildren({ unkeyed, dropped, totalBelowChildren: counts.totalBelowChildren, childCount: avatars.length });
   if (counts.total === 0) return false;
