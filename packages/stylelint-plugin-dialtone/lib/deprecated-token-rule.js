@@ -20,6 +20,8 @@ function reportDeprecatedTokens ({ root, result, ruleName, message, owns }) {
     // PostCSS drops comments from `value` and keeps the source text in `raws.value.raw`;
     // offsets must index the source.
     const source = declaration.raws.value?.raw ?? declaration.value;
+    // Most declarations name no Dialtone token, so a substring check comes before parsing.
+    if (!source.includes('--dt-')) return;
     for (const occurrence of findTokenOccurrences(source)) {
       const record = DEPRECATED_TOKENS[occurrence.name];
       if (!record || !owns(occurrence.name, record)) continue;

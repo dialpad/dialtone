@@ -1,49 +1,29 @@
-// Splits a document into the embedded documents the services work on. Dependency-free,
-// so tests can run it without the language server.
+// Splits a document into the embedded documents the services work on. Free of Volar's
+// runtime, so tests can run it on its own.
 
-export interface EmbeddedMapping {
-  sourceOffsets: number[];
-  lengths: number[];
-  generatedOffsets: number[];
-  data: { completion: boolean; semantic: boolean; verification?: boolean };
-}
+import type { CodeMapping } from "@volar/language-core";
+import { getLanguageService, TextDocument } from "vscode-html-languageservice";
 
 export interface EmbeddedCode {
   id: string;
   languageId: string;
   content: string;
-  mappings: EmbeddedMapping[];
+  mappings: CodeMapping[];
 }
 
-// verification lets diagnostics map back to the source document.
-function styleCode(index: number, languageId: string, content: string, sourceOffset: number): EmbeddedCode {
+const html = getLanguageService();
+
+function code(id: string, languageId: string, content: string, sourceOffset: number, verification: boolean): EmbeddedCode {
   return {
-    id: `style_${index}`,
+    id,
     languageId,
     content,
     mappings: [{
       sourceOffsets: [sourceOffset],
       lengths: [content.length],
       generatedOffsets: [0],
-      data: { completion: true, semantic: true, verification: true },
-    }],
-  };
-}
-
-function templateCode(content: string): EmbeddedCode | undefined {
-  const open = /<template>/.exec(content);
-  if (!open) return;
-  const start = open.index + open[0].length;
-  const template = content.substring(start, content.lastIndexOf('</template>'));
-  return {
-    id: 'template',
-    languageId: 'html',
-    content: template,
-    mappings: [{
-      sourceOffsets: [start],
-      lengths: [template.length],
-      generatedOffsets: [0],
-      data: { completion: true, semantic: true },
+      // verification lets diagnostics map back to the source document.
+      data: { completion: true, semantic: true, ...(verification && { verification: true }) },
     }],
   };
 }
@@ -56,31 +36,22 @@ function templateCode(content: string): EmbeddedCode | undefined {
  */
 export function buildEmbeddedCodes(content: string, fileName: string): EmbeddedCode[] {
   const sheet = /\.(css|less)$/i.exec(fileName);
-  if (sheet) return [styleCode(0, sheet[1].toLowerCase(), content, 0)];
+  if (sheet) return [code('style_0', sheet[1].toLowerCase(), content, 0, true)];
 
+  // The SFC's top-level blocks, so a <style> in the template, a script or a comment isn't one.
   const codes: EmbeddedCode[] = [];
-  const template = templateCode(content);
-  if (template) codes.push(template);
-
-  // A `<style>` inside the template, a script block or an HTML comment isn't a top-level block.
-  const nested: [number, number][] = [...content.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g)]
-    .map(found => [found.index!, found.index! + found[0].length]);
-  if (template) {
-    const start = template.mappings[0].sourceOffsets[0];
-    nested.push([start, start + template.content.length]);
-  }
-  const insideNested = (offset: number) => nested.some(([start, end]) => offset >= start && offset < end);
-
-  const opener = /<style\b([^>]*)>/g;
-  let match: RegExpExecArray | null;
-  while ((match = opener.exec(content))) {
-    if (insideNested(match.index)) continue;
-    const start = match.index + match[0].length;
-    const end = content.indexOf('</style>', start);
-    const block = content.substring(start, end === -1 ? content.length : end);
-    const lang = /\blang=["']?(\w+)/.exec(match[1])?.[1] ?? 'css';
-    codes.push(styleCode(codes.length - (template ? 1 : 0), lang, block, start));
-    opener.lastIndex = end === -1 ? content.length : end;
+  let styles = 0;
+  let hasTemplate = false;
+  for (const node of html.parseHTMLDocument(TextDocument.create('', 'html', 0, content)).roots) {
+    if (node.startTagEnd === undefined) continue;
+    const block = content.substring(node.startTagEnd, node.endTagStart ?? node.end);
+    if (node.tag === 'template' && !hasTemplate) {
+      hasTemplate = true;
+      codes.push(code('template', 'html', block, node.startTagEnd, false));
+    } else if (node.tag === 'style') {
+      const lang = node.attributes?.lang?.replace(/^["']|["']$/g, '') || 'css';
+      codes.push(code(`style_${styles++}`, lang, block, node.startTagEnd, true));
+    }
   }
   return codes;
 }

@@ -1,5 +1,5 @@
 // Deprecated-token text and ranges for hover, completion and diagnostics.
-// Dependency-free, so tests can run it without the language server.
+// Free of language-server dependencies, so tests can run it on its own.
 
 /** One context's replacement, or a gap (`token: null` with a note), from doc.json. */
 export interface TokenReplacement {
@@ -25,26 +25,19 @@ export interface TokenRange {
 
 const PREFIX = 'Deprecated in Dialtone 10';
 
-// Block comments and quoted strings (but not a Less ~"…" escape, which is live), plus Less
-// line comments, blanked to spaces so offsets still index the original text.
-const INACTIVE = /\/\*[\s\S]*?(?:\*\/|$)|(?<!~)"(?:[^"\\\n]|\\.)*"|(?<!~)'(?:[^'\\\n]|\\.)*'/g;
-const INACTIVE_LESS = new RegExp(`${INACTIVE.source}|(?<![:\\w/])\\/\\/[^\\n]*`, 'g');
-const liveCss = (text: string, less: boolean) =>
-  text.replace(less ? INACTIVE_LESS : INACTIVE, inactive => ' '.repeat(inactive.length));
+// The lint plugins' reference parser, copied in by scripts/generate-migration-guidance.mjs.
+const { findTokenOccurrences } = require('./generated/token-occurrences.js') as {
+  findTokenOccurrences: (value: string, options?: { less?: boolean }) => { name: string; nameStart: number }[];
+};
 
 /**
  * Every `--dt-*` name referenced through `var(` in live CSS (not in a comment or string),
  * including ones inside a fallback, that `isDeprecated` accepts, as offsets into the text.
  */
 export function findDeprecatedTokenRanges(text: string, isDeprecated: (name: string) => boolean, { less = false } = {}): TokenRange[] {
-  const ranges: TokenRange[] = [];
-  for (const match of liveCss(text, less).matchAll(/var\(\s*(--dt-[\w-]+)/g)) {
-    const name = match[1];
-    if (!isDeprecated(name)) continue;
-    const start = match.index! + match[0].length - name.length;
-    ranges.push({ name, start, end: start + name.length });
-  }
-  return ranges;
+  return findTokenOccurrences(text, { less })
+    .filter(({ name }) => name.startsWith('--dt-') && isDeprecated(name))
+    .map(({ name, nameStart }) => ({ name, start: nameStart, end: nameStart + name.length }));
 }
 
 /** The `--dt-*` name on a line that spans `character`, if any. */

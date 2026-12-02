@@ -443,11 +443,11 @@ export function applyDeprecations (json, deprecations) {
 // The lint plugins' view of every deprecated token, keyed by CSS name: the
 // per-context replacements as CSS names, the migration and its guide, and the
 // command once one is published.
-export function lintProjection (deprecations, version = HELPER_VERSION) {
+export function lintProjection (deprecations) {
   const tokens = {};
   for (const records of deprecations.values()) {
     for (const [path, { record: { deprecation } }] of records) {
-      const command = deprecation.migration && renderMigrationCommand(deprecation.migration, version);
+      const command = deprecation.migration && renderMigrationCommand(deprecation.migration);
       tokens[cssName(path)] = {
         migration: deprecation.migration,
         guide: MIGRATION_GUIDES[deprecation.migration ?? 'space-to-spacing'],

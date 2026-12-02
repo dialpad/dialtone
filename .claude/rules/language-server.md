@@ -24,7 +24,8 @@ Both have their own `package.json`, `tsconfig.json`, and `CHANGELOG.md`. They ve
 - `src/services/` — one file per Dialtone domain (`dialtone-tokens`, `dialtone-classes`, `dialtone-components`)
 - `src/resolvers/` — completion item builders that pull from data sources
 - `src/language-plugin.ts` — the Volar language plugin
-- `src/embedded-codes.ts` and `src/deprecated-tokens.ts` — dependency-free helpers, so tests can run them without the server
+- `src/embedded-codes.ts` (top-level SFC blocks, parsed with `vscode-html-languageservice`) and `src/deprecated-tokens.ts` — free of Volar's runtime, so tests can run them on their own
+- `src/generated/token-occurrences.js` — the lint plugins' reference parser, copied in by `scripts/generate-migration-guidance.mjs`; edit `scripts/lib/token-occurrences.cjs` and rerun the generator
 
 ## Embedded documents
 

@@ -8,16 +8,17 @@
 
 const { DEPRECATED_TOKENS, PROPERTY_ROUTES } = require('../generated/deprecated-tokens.json');
 const { contextFor, deprecationMessage, findTokenOccurrences, maskInactive } = require('../generated/token-occurrences.js');
+const { findStringLiterals } = require('../util/string-literals');
 
 // Cheap checks on text with comments and strings blanked: a reference (spaces after
 // `var(` still count) and a `property:` declaration.
 const MARKER = /var\(\s*--dt-/i;
 const DECLARATION = /(?:^|[;{}])\s*-{0,2}[A-Za-z][\w-]*\s*:/;
 
-// CSS text as declarations, split at `;`, `{` and `}` outside parentheses, so a selector
-// is never read as a property. Text with no `property:` is an entry with no property.
-function declarations (text) {
-  const masked = maskInactive(text);
+// CSS text as declarations, split at `;`, `{` and `}` outside parentheses of its masked
+// copy, so a selector is never read as a property. Text with no `property:` is an entry
+// with no property.
+function declarations (text, masked) {
   const parts = [];
   let depth = 0;
   let start = 0;
@@ -62,7 +63,7 @@ function reportCssText (context, node, text, key) {
   const masked = maskInactive(text);
   if (!MARKER.test(masked)) return;
   if (DECLARATION.test(masked)) {
-    for (const { property, value } of declarations(text)) reportValue(context, node, value, property);
+    for (const { property, value } of declarations(text, masked)) reportValue(context, node, value, property);
   } else {
     reportValue(context, node, text, key?.name, key?.quoted);
   }
@@ -89,24 +90,17 @@ function propertyKey (node) {
   return typeof parent.key.value === 'string' ? { name: parent.key.value, quoted: true } : undefined;
 }
 
+// Most strings name no token, so a substring check comes before any parsing.
 function checkString (context, node) {
   const text = stringValue(node);
-  if (text !== null) reportCssText(context, node, text, propertyKey(node));
+  if (text?.includes('--dt-')) reportCssText(context, node, text, propertyKey(node));
 }
 
 // Every string inside a `:style` binding expression.
-function checkExpression (context, node) {
-  if (!node || typeof node !== 'object') return;
-  if (stringValue(node) !== null) {
-    checkString(context, node);
-    return;
-  }
-  for (const [key, child] of Object.entries(node)) {
-    if (key === 'parent') continue;
-    for (const item of Array.isArray(child) ? child : [child]) {
-      if (item && typeof item === 'object' && typeof item.type === 'string') checkExpression(context, item);
-    }
-  }
+function checkExpression (context, expression) {
+  const literals = [];
+  findStringLiterals(expression, literals);
+  for (const { node } of literals) checkString(context, node);
 }
 
 const isStyleBinding = node => node.directive &&
@@ -149,7 +143,7 @@ module.exports = {
           }
           // A static attribute's value (style="…" or any other) is read like any CSS text.
           const text = !node.directive && node.value?.value;
-          if (typeof text === 'string') reportCssText(context, node, text);
+          if (typeof text === 'string' && text.includes('--dt-')) reportCssText(context, node, text);
         },
       },
       scriptVisitor,

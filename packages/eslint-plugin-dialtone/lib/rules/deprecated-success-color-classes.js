@@ -8,6 +8,8 @@
  */
 'use strict';
 
+const { findStringLiterals } = require('../util/string-literals');
+
 // ------------------------------------------------------------------------------
 // Rule Definition
 // ------------------------------------------------------------------------------
@@ -66,32 +68,6 @@ function checkClassString (context, node, classes) {
   }
   if (BORDER_SUCCESS_RE.test(classes)) {
     context.report({ node, messageId: 'deprecatedBorderSuccess' });
-  }
-}
-
-/**
- * Walk every Literal/TemplateElement string descendant of an expression node
- * (used for `:class="[...]"` / `:class="{...}"` / template-literal bindings).
- * Best-effort — fully dynamic class names (`d-bgc-' + variant`) cannot be
- * matched without runtime knowledge.
- */
-function findStringLiterals (n, out) {
-  if (!n || typeof n !== 'object') return;
-  if (n.type === 'Literal' && typeof n.value === 'string') {
-    out.push({ node: n, value: n.value });
-  } else if (n.type === 'TemplateElement' && n.value && typeof n.value.cooked === 'string') {
-    out.push({ node: n, value: n.value.cooked });
-  }
-  for (const key of Object.keys(n)) {
-    if (key === 'parent') continue;
-    const child = n[key];
-    if (child && typeof child === 'object') {
-      if (Array.isArray(child)) {
-        for (const c of child) findStringLiterals(c, out);
-      } else {
-        findStringLiterals(child, out);
-      }
-    }
   }
 }
 

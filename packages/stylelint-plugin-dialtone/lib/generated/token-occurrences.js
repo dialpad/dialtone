@@ -3,33 +3,39 @@
 
 // Finds deprecated Dialtone token references in CSS values and words the advice for
 // each one. scripts/generate-migration-guidance.mjs copies this file into both lint
-// plugins' lib/generated/, so each packed plugin is self-contained; edit it here.
-// CommonJS, unlike other scripts, because both plugins load it with require().
+// plugins' lib/generated/ and the language server's src/generated/, so each package is
+// self-contained; edit it here. CommonJS, unlike other scripts, because they load it
+// with require().
 
 // Block comments and quoted strings, which hold no live references. A Less `~"…"`
 // escape is live CSS, so it is kept. One pass, so a quoted "/*" is a string, not a comment.
+// Less also has line comments; `//` after `:` or a word character (a URL) isn't one.
 const INACTIVE = /\/\*[\s\S]*?(?:\*\/|$)|(?<!~)"(?:[^"\\\n]|\\.)*"|(?<!~)'(?:[^'\\\n]|\\.)*'/g;
+const INACTIVE_LESS = new RegExp(`${INACTIVE.source}|(?<![:\\w/])\\/\\/[^\\n]*`, 'g');
 
 /**
  * The text with comments and quoted strings blanked to spaces, so offsets still index
  * the original.
  * @param {string} value
+ * @param {{ less?: boolean }} [options]  also blank Less line comments
  * @returns {string}
  */
-function maskInactive (value) {
-  return value.replace(INACTIVE, inactive => ' '.repeat(inactive.length));
+function maskInactive (value, { less = false } = {}) {
+  return value.replace(less ? INACTIVE_LESS : INACTIVE, inactive => ' '.repeat(inactive.length));
 }
 
 /**
  * Every var(--*) reference in a CSS value, outer references before the ones in their
  * fallbacks, skipping comments and quoted strings. `canonical` is true only for the exact
- * `var(--name)` text, the one form the migration helpers rewrite.
+ * `var(--name)` text, the one form the migration helpers rewrite. `nameStart` is the
+ * offset of the name itself.
  * @param {string} value
- * @returns {{ name: string, start: number, end: number, canonical: boolean }[]}
+ * @param {{ less?: boolean }} [options]  also skip Less line comments
+ * @returns {{ name: string, start: number, end: number, nameStart: number, canonical: boolean }[]}
  */
-function findTokenOccurrences (value) {
+function findTokenOccurrences (value, options) {
   const found = [];
-  const text = maskInactive(value);
+  const text = maskInactive(value, options);
   scan(text, 0, text.length, found);
   return found;
 }
@@ -45,7 +51,8 @@ function scan (text, from, to, found) {
     const name = /^\s*(--[A-Za-z0-9_-]+)/.exec(inner);
     if (name) {
       const end = Math.min(close + 1, to);
-      found.push({ name: name[1], start: match.index, end, canonical: text.slice(match.index, end) === `var(${name[1]})` });
+      const nameStart = open + 1 + name[0].length - name[1].length;
+      found.push({ name: name[1], start: match.index, end, nameStart, canonical: text.slice(match.index, end) === `var(${name[1]})` });
       const comma = inner.indexOf(',', name[0].length);
       if (comma !== -1) scan(text, open + 1 + comma + 1, close, found);
     }
@@ -73,9 +80,21 @@ function closingParen (text, open, to) {
  * @returns {string|null}
  */
 function classifyProperty (property, routes) {
-  const name = property.replace(/^[@$]/, '--').replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-  const route = routes.find(([, pattern]) => new RegExp(`(?:${pattern})$`).test(name));
+  const name = kebab(property).replace(/^[@$]/, '--');
+  const route = compiled(routes).find(([, pattern]) => pattern.test(name));
   return route ? route[0] : null;
+}
+
+// camelCase (Vue :style keys) to the kebab-case property name.
+const kebab = property => property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+
+// Each routes array's patterns, compiled once.
+const compiledRoutes = new WeakMap();
+function compiled (routes) {
+  if (!compiledRoutes.has(routes)) {
+    compiledRoutes.set(routes, routes.map(([context, pattern]) => [context, new RegExp(`(?:${pattern})$`)]));
+  }
+  return compiledRoutes.get(routes);
 }
 
 // Properties where a spacing token keeps a legacy space token's meaning. space-to-spacing
@@ -92,8 +111,7 @@ const SPACE_SPACING_PROPERTY = /^(?:padding|margin|inset)(?:-|$)|^(?:gap|row-gap
  */
 function contextFor (name, property, routes) {
   if (!property) return null;
-  const kebab = property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-  if (name.startsWith('--dt-space-') && SPACE_SPACING_PROPERTY.test(kebab)) return 'spacing';
+  if (name.startsWith('--dt-space-') && SPACE_SPACING_PROPERTY.test(kebab(property))) return 'spacing';
   return classifyProperty(property, routes);
 }
 
@@ -144,4 +162,4 @@ function deprecationMessage (name, record, { property, context, canonical, helpe
   return `"${name}" is deprecated in Dialtone 10. ${advice} ${migration}${record.command ? `. Run: ${record.command}` : ''}`;
 }
 
-module.exports = { findTokenOccurrences, maskInactive, classifyProperty, contextFor, pickEntry, deprecationMessage };
+module.exports = { findTokenOccurrences, maskInactive, classifyProperty, contextFor, deprecationMessage };

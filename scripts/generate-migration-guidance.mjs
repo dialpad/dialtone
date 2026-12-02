@@ -80,6 +80,8 @@ for (const pkg of ['eslint-plugin-dialtone', 'stylelint-plugin-dialtone']) {
   outputs.push([`packages/${pkg}/lib/generated/deprecated-tokens.json`, deprecatedTokens]);
   outputs.push([`packages/${pkg}/lib/generated/token-occurrences.js`, occurrences]);
 }
+// The language server finds references with the same parser; its token data comes from doc.json.
+outputs.push(['packages/language-server/server/src/generated/token-occurrences.js', occurrences]);
 // CLI and MCP render the migration command from this committed projection, never from
 // installed data. Every command is null until HELPER_VERSION is set.
 outputs.push(['packages/dialtone-query-core/src/migration-commands.json', `${JSON.stringify({
