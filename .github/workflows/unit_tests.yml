@@ -325,9 +325,6 @@ jobs:
       - name: Build lookup adapters and source datasets
         run: pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-server
 
-      - name: Check Combinator controls against component props
-        run: pnpm nx run dialtone-combinator:check-controls
-
       - name: Run query-core, CLI, documentation and ESLint suites
         run: |
           pnpm --dir packages/dialtone-query-core test
@@ -371,6 +368,10 @@ jobs:
 
       - name: Run existing documentation search scenarios
         run: node packages/dialtone-mcp-server/scripts/run-acceptance-scenarios.mjs
+
+      # Last, so a drift finding doesn't hide the other suites' results.
+      - name: Check Combinator controls against component props
+        run: pnpm nx run dialtone-combinator:check-controls
 
   # Packs the runtime closure and both adapters from this commit, qualifies every delivered example
   # against the exact candidate archives and probes the installed CLI/stdio MCP bundles. Runs for lookup
