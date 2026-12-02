@@ -95,17 +95,29 @@ test('the CLI reports every finding with repo-relative paths, and compares again
   });
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env: cleanEnv });
   try {
+    const marker = path.join(root, 'ran.txt');
     write(`${DOCS}/_data/site-nav.json`, '{}');
     write(`${DOCS}/guides/broken.md`, '---\nkeywords: [a\n---\n');
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\nstatus: beat\n---\n');
+    write(`${DOCS}/guides/script.md`,
+      `---js\n(require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'), { title: 'Script' })\n---\n`);
 
     const local = run();
     assert.equal(local.status, 1);
     assert.match(local.stderr, /^apps\/dialtone-documentation\/docs\/guides\/broken\.md:1 {2}Invalid frontmatter/m);
     assert.match(local.stderr, /^apps\/dialtone-documentation\/docs\/guides\/typo\.md:3 {2}status "beat" isn't/m);
+    assert.match(local.stderr, /guides\/script\.md:1 {2}frontmatter names a language \("js"\)/);
+    assert.equal(fs.existsSync(marker), false, 'the ---js frontmatter must not run');
     assert.match(run([], { GITHUB_ACTIONS: 'true' }).stdout,
       /^::error file=apps\/dialtone-documentation\/docs\/guides\/typo\.md,line=3,title=Page frontmatter::status/m);
 
+    // An unusable base still reports what was checked, then exits 2.
+    const noRepo = run(['--base', 'HEAD^1']);
+    assert.equal(noRepo.status, 2);
+    assert.match(noRepo.stderr, /typo\.md:3 {2}status "beat"/);
+    assert.match(noRepo.stderr, /PR base unavailable; no comparison was made/);
+
+    fs.rmSync(path.join(root, DOCS, 'guides/script.md'));
     write(`${DOCS}/guides/broken.md`, '---\ntitle: Fixed\n---\n');
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\n---\n');
     git('init', '-q');

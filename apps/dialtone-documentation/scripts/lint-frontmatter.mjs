@@ -17,7 +17,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parseMarkdownFrontmatter } from './lib/frontmatter.mjs';
-import { addedComponentPages, isBranchSync, navProblems, newPageProblem, pageProblems } from './lib/frontmatter-rules.mjs';
+import {
+  addedComponentPages,
+  frontmatterLanguage,
+  isBranchSync,
+  navProblems,
+  newPageProblem,
+  pageProblems,
+} from './lib/frontmatter-rules.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOCS = 'apps/dialtone-documentation/docs';
@@ -59,6 +66,11 @@ const pages = new Map();
 
 for (const file of markdownFiles(DOCS).sort()) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const language = frontmatterLanguage(source);
+  if (language) {
+    findings.push({ file, line: 1, message: `frontmatter names a language ("${language}"); only YAML frontmatter is allowed.` });
+    continue;
+  }
   try {
     const { data } = parseMarkdownFrontmatter(source, { filePath: file });
     pages.set(file, { source, data });
@@ -76,18 +88,18 @@ for (const { link, message } of navProblems(JSON.parse(navSource))) {
   findings.push({ file: NAV, line: index < 0 ? 1 : navSource.slice(0, index).split('\n').length, message });
 }
 
+let baseError = null;
 if (args.base) {
   const pr = { headRef: args['head-ref'], headRepo: args['head-repo'], baseRepo: args['base-repo'] };
   if (isBranchSync(pr)) {
     console.info(`Skipping the new-page check: ${pr.headRef} is a branch-sync PR.`);
   } else {
-    let diff;
+    let diff = '';
     try {
       git('rev-parse', '--verify', `${args.base}^{commit}`);
       diff = git('diff', '--name-status', '-z', '--find-renames', args.base, 'HEAD', '--', `${DOCS}/`);
     } catch (error) {
-      console.error(`PR base unavailable; no comparison was made. ${error.stderr?.toString().trim() ?? error.message}`);
-      process.exit(2);
+      baseError = `PR base unavailable; no comparison was made. ${error.stderr?.toString().trim() ?? error.message}`;
     }
     for (const file of addedComponentPages(diff)) {
       const page = pages.get(file);
@@ -108,5 +120,11 @@ for (const { file, line, message } of findings) {
     console.error(`${file}:${line}  ${message}`);
   }
 }
-if (findings.length) process.exitCode = 1;
-else console.info('Page frontmatter: no findings.');
+if (baseError) {
+  console.error(baseError);
+  process.exitCode = 2;
+} else if (findings.length) {
+  process.exitCode = 1;
+} else {
+  console.info('Page frontmatter: no findings.');
+}
