@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 assert.equal(
   require('nx/package.json').version,
@@ -203,14 +204,36 @@ test('core and adapters hash the generated data they consume through dependency 
   }
 });
 test('dialtone-css build hashes the token outputs it reads through dependency outputs', () => {
-  const read = [
+  // Token reads come from the build sources, not from built files (dist may not exist).
+  const cssRoot = new URL('../../packages/dialtone-css/', import.meta.url);
+  const sources = [
+    'gulpfile.cjs',
+    ...readdirSync(new URL('postcss/', cssRoot))
+      .filter((file) => file.endsWith('.cjs') && !file.endsWith('.test.cjs'))
+      .map((file) => `postcss/${file}`),
+    ...readdirSync(new URL('lib/build/less/', cssRoot), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(fileURLToPath(cssRoot), join(entry.parentPath, entry.name))),
+  ];
+  const scanned = new Map();
+  for (const source of sources) {
+    const text = readFileSync(new URL(source, cssRoot), 'utf8');
+    for (const [, rest] of text.matchAll(/['"`][^'"`\n]*dialtone-tokens\/dist\/([^'"`\n]+)['"`]/g)) {
+      // A glob (gulp's css/*.css) can't be matched as a literal path: probe it with a made-up file name.
+      scanned.set(`packages/dialtone-tokens/dist/${rest.replaceAll('*', '__probe__')}`, source);
+    }
+  }
+  const read = [...scanned.keys()];
+  // Sanity: the scan must at least find today's reads (new reads are checked against the inputs below).
+  const known = [
+    'packages/dialtone-tokens/dist/css/__probe__.css',
     'packages/dialtone-tokens/dist/css/tokens-base-light.css',
     'packages/dialtone-tokens/dist/css/tokens-dp-light.css',
-    'packages/dialtone-tokens/dist/css/tokens-dp-dark.css',
+    'packages/dialtone-tokens/dist/doc.json',
     'packages/dialtone-tokens/dist/tokens-base-light.json',
     'packages/dialtone-tokens/dist/tokens-dp-light.json',
-    'packages/dialtone-tokens/dist/doc.json',
   ];
+  assert.deepEqual(known.filter((path) => !read.includes(path)), [], 'the scan missed known token reads');
   const unread = [
     'packages/dialtone-tokens/dist/tokens-dp-dark.json',
     'packages/dialtone-tokens/dist/css/layered/tokens-core.css',
