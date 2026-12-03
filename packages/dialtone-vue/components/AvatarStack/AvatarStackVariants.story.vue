@@ -2,7 +2,7 @@
   <dt-stack gap="500">
     <section>
       <h2>Sizes</h2>
-      <p>Sizes 100 and 150 show "+" only.</p>
+      <p>The tile widens when its count is wider than an avatar.</p>
       <dt-stack gap="300">
         <dt-avatar-stack
           v-for="size in sizes"

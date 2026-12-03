@@ -2,8 +2,10 @@ import {
   AVATAR_STACK_AVATAR_CLASS,
   AVATAR_STACK_CUT_END_CLASS,
   AVATAR_STACK_CUT_START_CLASS,
-  AVATAR_STACK_SIGN_ONLY_SIZES,
   AVATAR_STACK_SMALL_TEXT_FROM,
+  AVATAR_STACK_SMALL_TEXT_SIZES,
+  AVATAR_STACK_TILE_CANVAS_CLASS,
+  AVATAR_STACK_TILE_CLASS,
 } from '../AvatarStackConstants';
 import { formatOverflowCount } from '../Utils';
 
@@ -60,24 +62,23 @@ export function useAvatarStackItems (props, emit) {
   // plain: no avatar is shown, so the tile stands for everyone and shows the total without "+".
   function overflowText (hiddenCount, plain) {
     if (plain) return formatOverflowCount(hiddenCount);
-    if (AVATAR_STACK_SIGN_ONLY_SIZES.includes(Number(props.size))) return '+';
     return `+${formatOverflowCount(hiddenCount)}`;
   }
 
   /**
    * The "+N" tile. Its screen-reader strings are added at render time, since they
    * read the current locale. In C, a tile that isn't a button is hidden next to "N more".
+   * The tile classes let it grow wider than an avatar to fit its count.
    */
   function buildTile ({ hiddenCount, structure, visualCount, firstInFront, plain = false }) {
     const layout = itemLayout(visualCount - 1, visualCount, firstInFront);
     const isButton = props.overflowInteractive;
-    // The plain number is wider than the sign alone at the sign-only sizes, so it gets the small text.
-    const smallText = hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM ||
-      (plain && AVATAR_STACK_SIGN_ONLY_SIZES.includes(Number(props.size)));
+    const smallText = AVATAR_STACK_SMALL_TEXT_SIZES.includes(Number(props.size)) ||
+      hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM;
     return {
       style: layout.style,
-      avatarClass: layout.avatarClass,
-      canvasClass: layout.canvasClass,
+      avatarClass: [layout.avatarClass, AVATAR_STACK_TILE_CLASS],
+      canvasClass: [layout.canvasClass, AVATAR_STACK_TILE_CANVAS_CLASS],
       interactive: isButton,
       saysMore: structure === 'list' && !isButton,
       text: overflowText(hiddenCount, plain),

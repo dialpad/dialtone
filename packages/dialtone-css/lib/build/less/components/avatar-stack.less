@@ -131,12 +131,29 @@
   //  ============================================================================
   //  $   TILE
   //  ----------------------------------------------------------------------------
+  //  The tile is at least as wide as an avatar, and grows wider when its count
+  //  is, so the count is never cut off. Its height and corners stay an
+  //  avatar's. Set on the tile's DtAvatar canvas only; avatars keep their size.
+  &__tile-canvas {
+    inline-size: auto;
+    min-inline-size: var(--avatar-size-shape);
+
+    // Fills the canvas, rather than a percentage of the canvas's automatic width.
+    > :where(.d-avatar__canvas-inner) {
+      flex-grow: 1;
+      inline-size: auto;
+    }
+  }
+
+  //  The count's padding sets when the tile starts to grow: a count up to
+  //  7/8 of the avatar's width keeps the tile square.
   &__overflow {
     display: flex;
+    flex-grow: 1;
     align-items: center;
     justify-content: center;
-    inline-size: var(--dt-layout-100-percent);
     block-size: var(--dt-layout-100-percent);
+    padding-inline: calc(var(--avatar-border-radius) / 2);
     font-size: var(--avatar-size-text);
     line-height: var(--dt-font-line-height-100);
     white-space: nowrap;

@@ -310,10 +310,37 @@ describe('DtAvatarStack Tests', () => {
         expect(tileText().text()).toBe(text);
       });
 
-      it.each([100, 150])('shows "+" only at size %s', (size) => {
+      it.each([100, 150])('shows "+N", in small text, at size %s', (size) => {
         mockProps = { size, total: 10 };
         updateWrapper();
-        expect(tileText().text()).toBe('+');
+        expect(tileText().text()).toBe('+7');
+        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(true);
+      });
+
+      it.each([
+        { size: 100, total: 15, text: '+12' },
+        { size: 100, total: 123, text: '+120' },
+        { size: 100, total: 1253, text: '+1.2K' },
+        { size: 150, total: 15, text: '+12' },
+        { size: 150, total: 123, text: '+120' },
+        { size: 150, total: 1253, text: '+1.2K' },
+      ])('shows $text next to avatars at size $size', ({ size, total, text }) => {
+        mockProps = { size, total };
+        updateWrapper();
+        expect(items()).toHaveLength(3);
+        expect(tileText().text()).toBe(text);
+      });
+
+      it('marks the tile, and not the avatars, so only the tile grows to fit its count', () => {
+        mockProps = { total: 10 };
+        updateWrapper();
+        expect(tile().classes()).toContain('d-avatar-stack__tile');
+        expect(canvasOf(tile()).classList).toContain('d-avatar-stack__tile-canvas');
+        expect(avatars()).toHaveLength(3);
+        avatars().forEach((avatar) => {
+          expect(avatar.classes()).not.toContain('d-avatar-stack__tile');
+          expect(canvasOf(avatar).classList).not.toContain('d-avatar-stack__tile-canvas');
+        });
       });
 
       it('shows the compact total without "+" when max is 0', () => {

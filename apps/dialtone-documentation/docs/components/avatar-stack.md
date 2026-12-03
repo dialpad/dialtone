@@ -72,9 +72,9 @@ When `items` has only some of the people, pass the real number as `total`. The t
 </dt-stack>
 ```
 
-From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". At sizes 100 and 150 there's no room for a number, so the tile shows "+" only.
+From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off.
 
-With `max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K", at every size.
+With `max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K".
 
 ```vue demo
 <!-- @wrapper -->
