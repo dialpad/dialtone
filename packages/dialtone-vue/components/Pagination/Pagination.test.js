@@ -362,8 +362,9 @@ describe('DtPagination Tests', () => {
           template: '<dt-pagination :active-page="page" :total-pages="total" aria-label="pagination" @update:active-page="onUpdate" @change="onChange" />',
         };
         const parent = mount(Parent);
-        // click a page past the new total
-        parent.findComponent(DtPagination).vm.changePage(10);
+        // click the last page, which is past the new total
+        const lastPageBtn = parent.findAll('[data-qa="dt-pagination-page"]').find(b => b.text() === '10');
+        await lastPageBtn.trigger('click');
         await parent.vm.$nextTick();
         await parent.vm.$nextTick();
         await parent.vm.$nextTick();
@@ -372,6 +373,28 @@ describe('DtPagination Tests', () => {
         const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
           .filter(b => b.props('importance') === 'primary');
         expect(active.map(b => b.text())).toEqual(['2']);
+      });
+
+      it('should clamp from the held page when the total shrinks and the parent holds the page', async () => {
+        const page = ref(8);
+        const total = ref(10);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, total, onChange: () => {} }),
+          template: '<dt-pagination v-model:active-page="page" :total-pages="total" aria-label="pagination" @change="onChange" />',
+        };
+        const parent = mount(Parent);
+        total.value = 3;
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        const pagination = parent.findComponent(DtPagination);
+        const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary');
+        expect(page.value).toBe(3);
+        expect(active.map(b => b.text())).toEqual(['3']);
+        expect(pagination.emitted('update:activePage')).toEqual([[3]]);
+        expect(pagination.emitted('change')).toBeUndefined();
       });
 
       it('should send a page of 0 or less to page 1 when the total changes', async () => {
