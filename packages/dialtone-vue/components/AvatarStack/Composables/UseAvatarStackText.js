@@ -38,9 +38,11 @@ export function useAvatarStackText (props) {
 
   // Below 1,000 the exact count. From there the visible compact form, passed as
   // a string (it falls to [other]), so the button's name contains its visible text.
-  function overflowButtonName (hiddenCount) {
-    return moreText(hiddenCount < AVATAR_STACK_COMPACT_FROM ? hiddenCount : formatOverflowCount(hiddenCount));
+  // plain: no avatar is shown, so the tile stands for everyone: "12 people", not "12 more".
+  function overflowButtonName (hiddenCount, plain = false) {
+    const count = hiddenCount < AVATAR_STACK_COMPACT_FROM ? hiddenCount : formatOverflowCount(hiddenCount);
+    return plain ? peopleText(count) : moreText(count);
   }
 
-  return { moreText, imageSentence, textSentence, overflowButtonName };
+  return { moreText, peopleText, imageSentence, textSentence, overflowButtonName };
 }

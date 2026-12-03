@@ -58,7 +58,7 @@
         :avatar-class="tile.avatarClass"
         :canvas-class="tile.canvasClass"
         :icon-class="tile.iconClass"
-        :aria-label="tile.interactive ? text.overflowButtonName(counts.hiddenCount) : undefined"
+        :aria-label="tile.interactive ? text.overflowButtonName(counts.hiddenCount, plainTotal) : undefined"
         :aria-hidden="tile.saysMore ? 'true' : undefined"
         data-qa="dt-avatar-stack-overflow"
         @click="onOverflowClick"
@@ -88,7 +88,7 @@
         v-if="tile.saysMore"
         class="d-vi-visible-sr"
         data-qa="dt-avatar-stack-sr-more"
-      >{{ text.moreText(counts.hiddenCount) }}</span>
+      >{{ plainTotal ? text.peopleText(counts.hiddenCount) : text.moreText(counts.hiddenCount) }}</span>
     </component>
   </component>
 </template>
@@ -160,6 +160,7 @@ const props = defineProps({
   /**
    * How many avatars to show; the "+N" tile is extra. When only one person would be
    * hidden, that avatar shows instead of a "+1" tile, so up to max + 1 avatars can show.
+   * With 0, no avatar shows and the tile shows the total without "+".
    */
   max: {
     type: Number,
@@ -321,6 +322,8 @@ const keys = computed(() => props.items.map((item, index) => props.itemKey(item,
 
 const firstInFront = computed(() => props.stacking === 'first-in-front');
 const hasTile = computed(() => counts.value.hiddenCount > 0);
+// No avatar is shown, so the tile stands for everyone.
+const plainTotal = computed(() => hasTile.value && counts.value.shown === 0);
 const visualCount = computed(() => counts.value.shown + (hasTile.value ? 1 : 0));
 const hiddenItems = computed(() => props.items.slice(counts.value.shown));
 
@@ -351,6 +354,7 @@ const tile = computed(() => (hasTile.value
     structure: structure.value,
     visualCount: visualCount.value,
     firstInFront: firstInFront.value,
+    plain: plainTotal.value,
   })
   : null));
 

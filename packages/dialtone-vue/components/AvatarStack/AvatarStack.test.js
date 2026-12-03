@@ -109,7 +109,7 @@ describe('DtAvatarStack Tests', () => {
       it.each([
         { case: 'more items than max', count: 5, props: {}, shown: 3, tile: '+2' },
         { case: 'never "+1": one hidden avatar shows instead', count: 4, props: {}, shown: 4, tile: null },
-        { case: 'max 0', count: 3, props: { max: 0 }, shown: 0, tile: '+3' },
+        { case: 'max 0', count: 3, props: { max: 0 }, shown: 0, tile: '3' },
         { case: 'max 0 with one item', count: 1, props: { max: 0 }, shown: 1, tile: null },
         { case: 'total above the items', count: 3, props: { total: 137 }, shown: 3, tile: '+134' },
         { case: '"+1" when the hidden person is not in items', count: 3, props: { total: 4 }, shown: 3, tile: '+1' },
@@ -144,7 +144,7 @@ describe('DtAvatarStack Tests', () => {
         mockProps = { items: [], total: 5 };
         updateWrapper();
         expect(items()).toHaveLength(0);
-        expect(tileText().text()).toBe('+5');
+        expect(tileText().text()).toBe('5');
         expect(root().attributes('aria-label')).toBe(labelled(`${fsi(5)} people`));
       });
 
@@ -314,6 +314,19 @@ describe('DtAvatarStack Tests', () => {
         mockProps = { size, total: 10 };
         updateWrapper();
         expect(tileText().text()).toBe('+');
+      });
+
+      it('shows the compact total without "+" when max is 0', () => {
+        mockProps = { items: [], max: 0, total: 1253 };
+        updateWrapper();
+        expect(tileText().text()).toBe('1.2K');
+      });
+
+      it.each([100, 150])('shows the number without "+", in small text, at size %s when max is 0', (size) => {
+        mockProps = { items: people(3), max: 0, size };
+        updateWrapper();
+        expect(tileText().text()).toBe('3');
+        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(true);
       });
 
       it('shows the count at size 200', () => {
@@ -622,6 +635,18 @@ describe('DtAvatarStack Tests', () => {
         expect(warned('An item has no name and is left out of the announcement')).toBe(true);
       });
 
+      it('names the button "N people" when no avatar is shown', () => {
+        mockProps = { items: people(12), max: 0, overflowInteractive: true };
+        updateWrapper();
+        expect(tile().attributes('aria-label')).toBe(`${fsi(12)} people`);
+      });
+
+      it('names the button by the compact count and "people" from 1,000 when no avatar is shown', () => {
+        mockProps = { items: [], total: 1253, overflowInteractive: true };
+        updateWrapper();
+        expect(tile().attributes('aria-label')).toBe(`${fsi('1.2K')} people`);
+      });
+
       it('says people when nobody shown has a name', () => {
         mockProps = { items: [{ id: 'a' }, { id: 'b' }], total: 10, overflowInteractive: true };
         updateWrapper();
@@ -702,6 +727,13 @@ describe('DtAvatarStack Tests', () => {
         expect(tileItem().element.tagName).toBe('LI');
         expect(tile().attributes('aria-hidden')).toBe('true');
         expect(srMore().text()).toBe(more(7));
+      });
+
+      it('says "N people" instead of "N more" when no avatar is shown', () => {
+        mockProps = { items: people(4), max: 0, interactive: true, size: 400 };
+        updateWrapper();
+        expect(items()).toHaveLength(0);
+        expect(srMore().text()).toBe(`${fsi(4)} people`);
       });
 
       it('makes the tile a button item with overflowInteractive', () => {

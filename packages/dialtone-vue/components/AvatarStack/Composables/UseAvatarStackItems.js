@@ -57,7 +57,9 @@ export function useAvatarStackItems (props, emit) {
     });
   }
 
-  function overflowText (hiddenCount) {
+  // plain: no avatar is shown, so the tile stands for everyone and shows the total without "+".
+  function overflowText (hiddenCount, plain) {
+    if (plain) return formatOverflowCount(hiddenCount);
     if (AVATAR_STACK_SIGN_ONLY_SIZES.includes(Number(props.size))) return '+';
     return `+${formatOverflowCount(hiddenCount)}`;
   }
@@ -66,22 +68,25 @@ export function useAvatarStackItems (props, emit) {
    * The "+N" tile. Its screen-reader strings are added at render time, since they
    * read the current locale. In C, a tile that isn't a button is hidden next to "N more".
    */
-  function buildTile ({ hiddenCount, structure, visualCount, firstInFront }) {
+  function buildTile ({ hiddenCount, structure, visualCount, firstInFront, plain = false }) {
     const layout = itemLayout(visualCount - 1, visualCount, firstInFront);
     const isButton = props.overflowInteractive;
+    // The plain number is wider than the sign alone at the sign-only sizes, so it gets the small text.
+    const smallText = hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM ||
+      (plain && AVATAR_STACK_SIGN_ONLY_SIZES.includes(Number(props.size)));
     return {
       style: layout.style,
       avatarClass: layout.avatarClass,
       canvasClass: layout.canvasClass,
       interactive: isButton,
       saysMore: structure === 'list' && !isButton,
-      text: overflowText(hiddenCount),
+      text: overflowText(hiddenCount, plain),
       iconClass: [
         'd-avatar-stack__overflow',
         'd-bgc-moderate',
         'd-fc-secondary',
         'd-fw-bold',
-        { 'd-avatar-stack__overflow--small-text': hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM },
+        { 'd-avatar-stack__overflow--small-text': smallText },
       ],
     };
   }

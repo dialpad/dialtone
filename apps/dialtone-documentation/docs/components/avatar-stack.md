@@ -74,6 +74,8 @@ When `items` has only some of the people, pass the real number as `total`. The t
 
 From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". At sizes 100 and 150 there's no room for a number, so the tile shows "+" only.
 
+With `max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K", at every size.
+
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
@@ -325,8 +327,8 @@ Names come from `item-name` only. An item without a name is counted with the peo
 How the stack is built depends on what can be focused in it:
 
 - **Nothing focusable:** the stack is a single image named by the whole sentence.
-- **Only the "+N" button:** screen readers hear the label and names, then the button, named after the people it stands for, such as "134 more". From 1,000 the name uses the same compact form as the tile, such as "1.2K more", so it matches what's on screen.
-- **`interactive`:** the stack is a list named by `label`, with one item per avatar. Each avatar is a button named by `item-name`; give every item a name, since a button needs one. The tile is the last item, read as "134 more", or the "+N" button. Focusable avatars stay in their visual order.
+- **Only the "+N" button:** screen readers hear the label and names, then the button, named after the people it stands for, such as "134 more". From 1,000 the name uses the same compact form as the tile, such as "1.2K more", so it matches what's on screen. With no avatars shown, the button is named "12 people" instead, and "1.2K people" from 1,000.
+- **`interactive`:** the stack is a list named by `label`, with one item per avatar. Each avatar is a button named by `item-name`; give every item a name, since a button needs one. The tile is the last item, read as "134 more" (or "12 people" with no avatars shown), or the "+N" button. Focusable avatars stay in their visual order.
 
 The stack isn't a live region: changes to who is shown aren't announced.
 
