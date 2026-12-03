@@ -147,7 +147,7 @@ export default {
      * with the new last page if the active page is past it, or with page 1 if the active page is 0 or less.
      * Not emitted when `total-pages` becomes 0, or if the page the parent holds is valid for the new total.
      * With `active-page` bound and a listener for `update:activePage` (as `v-model:active-page` sets up),
-     * the component shows the page its parent holds after a page change.
+     * the component shows the page its parent holds after a page change, when that page is from 1 to `total-pages`.
      *
      * @event update:activePage
      * @type {Number}
@@ -277,10 +277,12 @@ export default {
       this.$emit('change', this.currentPage);
       // A parent that binds the page can reject or replace it in its handlers. If its page ends
       // up where it was, the activePage watcher does not run, so show the parent's page once
-      // its updates have settled.
+      // its updates have settled, unless it is outside 1..totalPages (then keep the clicked page).
       if (this.parentHoldsActivePage()) {
         this.$nextTick(() => {
-          this.currentPage = this.activePage;
+          if (this.activePage >= 1 && this.activePage <= this.totalPages) {
+            this.currentPage = this.activePage;
+          }
         });
       }
     },

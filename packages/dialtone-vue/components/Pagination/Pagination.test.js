@@ -397,6 +397,37 @@ describe('DtPagination Tests', () => {
         expect(pagination.emitted('change')).toBeUndefined();
       });
 
+      it('should keep the clicked page after a change when the parent holds a page past the end', async () => {
+        const page = ref(8);
+        const total = ref(10);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, total, onUpdate: () => {} }),
+          template: '<dt-pagination :active-page="page" :total-pages="total" aria-label="pagination" @update:active-page="onUpdate" />',
+        };
+        const parent = mount(Parent);
+        const shown = () => parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary').map(b => b.text());
+        total.value = 3;
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(shown()).toEqual(['3']);
+        expect(page.value).toBe(8);
+
+        await parent.findAll('[data-qa="dt-pagination-page"]').find(b => b.text() === '2').trigger('click');
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(shown()).toEqual(['2']);
+
+        await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        const updates = parent.findComponent(DtPagination).emitted('update:activePage');
+        expect(updates[updates.length - 1]).toEqual([3]);
+        expect(shown()).toEqual(['3']);
+      });
+
       it('should send a page of 0 or less to page 1 when the total changes', async () => {
         const page = ref(0);
         const total = ref(5);
