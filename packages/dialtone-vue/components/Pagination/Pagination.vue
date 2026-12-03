@@ -146,7 +146,8 @@ export default {
      * Emitted before `change`. Also emitted (without `change`) when `total-pages` changes to a positive number:
      * with the new last page if the active page is past it, or with page 1 if the active page is 0 or less.
      * Not emitted when `total-pages` becomes 0, or if the `active-page` supplied in the same update is valid.
-     * With a listener for `update:activePage`, the component shows the page its parent holds after a page change.
+     * With `active-page` bound and a listener for `update:activePage` (as `v-model:active-page` sets up),
+     * the component shows the page its parent holds after a page change.
      *
      * @event update:activePage
      * @type {Number}
@@ -276,18 +277,22 @@ export default {
       // A parent that binds the page can reject or replace it in its handlers. If its page ends
       // up where it was, the activePage watcher does not run, so show the parent's page once
       // its updates have settled.
-      if (this.hasActivePageListener()) {
+      if (this.parentHoldsActivePage()) {
         this.$nextTick(() => {
           this.currentPage = this.activePage;
         });
       }
     },
 
-    // Templates compile v-model:active-page, @update:active-page and @update:activePage to
-    // onUpdate:activePage; Vue's emit also accepts onUpdate:active-page from render functions.
-    hasActivePageListener () {
+    // True when the parent both passes a page and listens for its updates. Templates compile
+    // v-model:active-page, @update:active-page and @update:activePage to onUpdate:activePage;
+    // Vue's emit also accepts onUpdate:active-page from render functions. A bound page is the
+    // vnode prop activePage or active-page (v-model:active-page compiles to the latter).
+    parentHoldsActivePage () {
       const props = this.$.vnode.props || {};
-      return Boolean(props['onUpdate:activePage'] || props['onUpdate:active-page']);
+      const hasListener = Boolean(props['onUpdate:activePage'] || props['onUpdate:active-page']);
+      const hasPage = props.activePage !== undefined || props['active-page'] !== undefined;
+      return hasListener && hasPage;
     },
   },
 };

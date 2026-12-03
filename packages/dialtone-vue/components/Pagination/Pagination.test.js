@@ -331,6 +331,20 @@ describe('DtPagination Tests', () => {
           expect(page.value).toBe(1);
           expect(activePages(parent)).toEqual(['1']);
         });
+
+        it('should keep the clicked page when the parent listens but passes no active-page', async () => {
+          const Parent = {
+            components: { DtPagination },
+            setup: () => ({ onUpdate: () => {} }),
+            template: '<dt-pagination :total-pages="5" aria-label="pagination" @update:active-page="onUpdate" />',
+          };
+          const parent = mount(Parent);
+          await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+          expect(activePages(parent)).toEqual(['2']);
+          await parent.vm.$nextTick();
+          await parent.vm.$nextTick();
+          expect(activePages(parent)).toEqual(['2']);
+        });
       });
 
       it('should send a page of 0 or less to page 1 when the total changes', async () => {
