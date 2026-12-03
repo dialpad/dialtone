@@ -4,14 +4,15 @@
 // Run: node --test scripts/tests/token-deprecations.test.mjs
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import sizeToLayout from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/size-to-layout.mjs';
 import spaceToSpacing from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/space-to-spacing.mjs';
 import successToPositive from '../../packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/success-to-positive.mjs';
 import { migrateFileContents } from '../../packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.mjs';
 import {
-  computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension, getToken, HELPER_VERSION,
-  listTokens, readDeprecationInputs, renderMigrationCommand,
+  commandProjection, computeDeprecations, createDimensionResolver, cssName, DEPRECATED_TEXT, formatDimension,
+  GATED_MIGRATIONS, getToken, HELPER_VERSION, lintProjection, listTokens, readDeprecationInputs, renderMigrationCommand,
 } from '../lib/migration-guidance.mjs';
 
 // A config that never settles fails the test instead of hanging it.
@@ -326,27 +327,70 @@ describe('token deprecations: helper output', () => {
 // ── Command gate ──────────────────────────────────────────────────────────────
 
 describe('migration command gate', () => {
-  it('names no command until a fixed helper version is set', () => {
-    assert.equal(HELPER_VERSION, null);
-    assert.equal(renderMigrationCommand('size-to-layout'), null);
+  const deprecations = computeDeprecations(inputs);
+
+  it('is pinned to the exact published helper version', () => {
+    assert.equal(HELPER_VERSION, '9.10.0');
   });
 
-  it('renders only the exact-version, scoped, dry-run form once a version is set', () => {
+  it('renders only the exact-version, scoped, dry-run form, and nothing without a version', () => {
     assert.equal(
       renderMigrationCommand('size-to-layout', '10.18.0'),
       'npx --package @dialpad/dialtone-css@10.18.0 dialtone-migrate --only size-to-layout --dry-run',
     );
+    assert.equal(renderMigrationCommand('size-to-layout', null), null);
     assert.throws(() => renderMigrationCommand('size-to-layout', '^10.18.0'));
     assert.throws(() => renderMigrationCommand('color-stops', '10.18.0'));
   });
 
-  it('no generated output names a command for these migrations', () => {
+  it('renders the pinned form for each record the migration changes, and nothing for the rest', () => {
+    const pinned = id => `npx --package @dialpad/dialtone-css@${HELPER_VERSION} dialtone-migrate --only ${id} --dry-run`;
+    assert.deepEqual(commandProjection().commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, pinned(id)])));
+    const wrong = Object.entries(lintProjection(deprecations))
+      .filter(([, record]) => {
+        const migrates = record.migration && record.replacements.some(entry => entry.token && entry.automated === true);
+        return record.command !== (migrates ? pinned(record.migration) : undefined);
+      })
+      .map(([name]) => name);
+    assert.deepEqual(wrong, []);
+  });
+
+  it('names no command anywhere while no version is set', () => {
+    const lint = Object.entries(lintProjection(deprecations, null)).filter(([, record]) => 'command' in record);
+    assert.deepEqual(lint.map(([name]) => name), []);
+    assert.deepEqual(commandProjection(null).commands, Object.fromEntries(GATED_MIGRATIONS.map(id => [id, null])));
+  });
+
+  it('every migration command written by hand is the pinned form', () => {
+    // Guides, skills and tests copy the command: each copy must be the pinned form and end the
+    // command, and with no version set none may remain. Generated outputs are checked above and
+    // by the generator's --check, and changelogs keep history.
+    const ids = GATED_MIGRATIONS.join('|');
+    let found = '';
+    try {
+      found = execFileSync('git', ['grep', '-n', '-E', `@dialpad/dialtone-css@[^ \`<$][^ \`]* dialtone-migrate|dialtone-migrate --only ['"]?(${ids})`,
+        '--', '.', ':!scripts/tests/token-deprecations.test.mjs', ':!**/lib/generated/**', ':!**/CHANGELOG.md',
+        ':!packages/dialtone-query-core/src/migration-commands.json'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+    } catch (error) {
+      if (error.status !== 1) throw error; // git grep exits 1 when nothing matches
+    }
+    const otherVersion = line => [...line.matchAll(/@dialpad\/dialtone-css@([^ `<$][^ `]*) dialtone-migrate/g)]
+      .some(([, version]) => version !== HELPER_VERSION);
+    // The pinned form ends the command: nothing but a closing quote or the line end may follow it.
+    const notPinned = line => [...line.matchAll(new RegExp(`dialtone-migrate --only ['"]?(${ids})\\b`, 'g'))].some(match => {
+      const command = renderMigrationCommand(match[1]);
+      const start = match.index - (command ?? '').indexOf('dialtone-migrate');
+      return !command || !line.startsWith(command, start) || !/^(?:$|[`'"])/.test(line.slice(start + command.length));
+    });
+    const wrong = found.split('\n').filter(line => line && (otherVersion(line) || notPinned(line)));
+    assert.deepEqual(wrong, []);
+  });
+
+  it('the token source and the CSS migration data name no command', () => {
     const outputs = [
       ...Object.keys(INVENTORY).map(set => `packages/dialtone-tokens/tokens/${set}.json`),
       'packages/dialtone-css/postcss/migration-guidance.json',
-      'packages/dialtone-query-core/src/migration-commands.json',
       'packages/eslint-plugin-dialtone/lib/generated/migration-guidance.json',
-      ...['eslint', 'stylelint'].map(lint => `packages/${lint}-plugin-dialtone/lib/generated/deprecated-tokens.json`),
     ];
     assert.deepEqual(outputs.filter(path => /dialtone-migrat|npx /.test(read(path))), []);
   });

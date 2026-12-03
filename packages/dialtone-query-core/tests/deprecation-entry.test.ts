@@ -7,7 +7,7 @@ vi.mock('../src/migration-commands.json', async importOriginal => {
   return { default: { ...actual, commands: { ...actual.commands, 'value-rename': 'npx dialtone-migrate value-rename' } } };
 });
 
-test('prints one line per context, marking approximate, manual and gap entries', () => {
+test('prints one line per context, marking approximate, manual and gap entries, then the pinned command', () => {
   expect(formatTokenDeprecation({
     deprecated: true,
     alternatives: [],
@@ -24,6 +24,23 @@ test('prints one line per context, marking approximate, manual and gap entries',
     '  layout → ≈ --dt-layout-250 (164px → 160px)',
     '  border → --dt-size-border-300 (manual)',
     '  radius → no token: above the largest layout token (value 1140px)',
+    'Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run',
+  ]);
+});
+
+test('names no command when the migration makes none of the swaps', () => {
+  expect(formatTokenDeprecation({
+    deprecated: true,
+    alternatives: [],
+    migration: 'space-to-spacing',
+    replacementsByContext: [
+      { context: 'spacing', token: null, note: 'no spacing token at 72px' },
+      { context: 'layout', token: '--dt-layout-100', automated: false, valueChange: '72px → 64px' },
+    ],
+  })).toEqual([
+    'Replacement by context (migration: space-to-spacing):',
+    '  spacing → no token: no spacing token at 72px',
+    '  layout → ≈ --dt-layout-100 (manual; 72px → 64px)',
   ]);
 });
 

@@ -3,9 +3,9 @@
 // scripts/tests/token-deprecations.test.mjs runs the helpers themselves.
 
 // The published @dialpad/dialtone-css version whose dialtone-migrate has every helper
-// fix and passed the old-install tests. Until it is set, no message or guide names a
+// fix and passed the old-install tests. While it is null, no message or guide names a
 // command for these migrations.
-export const HELPER_VERSION = null;
+export const HELPER_VERSION = '9.10.0';
 
 export const GATED_MIGRATIONS = ['space-to-spacing', 'size-to-layout', 'success-to-positive'];
 
@@ -442,12 +442,13 @@ export function applyDeprecations (json, deprecations) {
 
 // The lint plugins' view of every deprecated token, keyed by CSS name: the
 // per-context replacements as CSS names, the migration and its guide, and the
-// command once one is published.
-export function lintProjection (deprecations) {
+// command once one is published, for tokens the migration makes at least one swap for.
+export function lintProjection (deprecations, version = HELPER_VERSION) {
   const tokens = {};
   for (const records of deprecations.values()) {
     for (const [path, { record: { deprecation } }] of records) {
-      const command = deprecation.migration && renderMigrationCommand(deprecation.migration);
+      const migrates = deprecation.replacements.some(entry => entry.token && entry.automated === true);
+      const command = deprecation.migration && migrates && renderMigrationCommand(deprecation.migration, version);
       tokens[cssName(path)] = {
         migration: deprecation.migration,
         guide: MIGRATION_GUIDES[deprecation.migration ?? 'space-to-spacing'],
@@ -457,4 +458,14 @@ export function lintProjection (deprecations) {
     }
   }
   return Object.fromEntries(Object.entries(tokens).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+// What CLI and MCP render the command from: every gated migration's command, null
+// while no version is set.
+export function commandProjection (version = HELPER_VERSION) {
+  return {
+    _generated: 'node scripts/generate-migration-guidance.mjs; do not edit.',
+    helperVersion: version,
+    commands: Object.fromEntries(GATED_MIGRATIONS.map(id => [id, renderMigrationCommand(id, version)])),
+  };
 }

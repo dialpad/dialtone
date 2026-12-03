@@ -11,14 +11,14 @@ keywords: ["status color", "semantic color", "token rename", "lint rules", "styl
 
 - Surface, border, and link `success*` design tokens are renamed to `positive*`. Foreground tokens were renamed in a previous pass; this completes the rename across every color role.
 - Utility classes `d-bgc-success*`, `d-bc-success*`, and `d-fc-success*` are deprecated. Use `d-bgc-positive*`, `d-bc-positive*`, and `d-fc-positive*` instead.
-- Use the [ESLint rule](#eslint-rule) (utility-class detection) or the [Stylelint rule](#stylelint-rule) (CSS-variable detection) to find usages. A fixed [migration helper](#migration-tool) is pending; review manually until it is published.
+- Use the [ESLint rule](#eslint-rule) (utility-class detection) or the [Stylelint rule](#stylelint-rule) (CSS-variable detection) to find usages. Then run the [migration helper](#migration-tool) at its exact version to rename them.
 - Component prop-value renames (`kind="success"`, `tone="success"`, `surface="success"`, etc.) live in the [Component Props & Events guide](../component-props/). Run `dialtone-migrate-props` to migrate those.
 
 ## What's affected
 
 - **Components updated:** [DtBox](/components/box.html), [DtToast](/components/toast.html), [DtNotice](/components/notice.html), [DtModal](/components/modal.html), [DtProgressCircle](/components/progress-circle.html), [DtLink](/components/link.html), and any other component whose internal LESS referenced `var(--dt-color-{surface,border}-success-*)`.
 - **Documentation refreshed:** [Background color](/utilities/backgrounds/color.html), [Border color](/utilities/borders/color.html), [Font color](/utilities/typography/font-color.html), and component pages whose examples used `success*` token names or utility classes.
-- **New tooling:** A `success-to-positive` migration helper config (a fixed version is pending), a new `dialtone/deprecated-success-color-classes` ESLint rule, and a new `dialtone/no-deprecated-success-tokens` Stylelint rule.
+- **New tooling:** A `success-to-positive` migration, run at an exact `@dialpad/dialtone-css` version (see [Migration tool](#migration-tool)), a new `dialtone/deprecated-success-color-classes` ESLint rule, and a new `dialtone/no-deprecated-success-tokens` Stylelint rule.
 
 ## Token renames
 
@@ -372,7 +372,7 @@ Then run:
 npx eslint "src/**/*.{vue,js,ts,jsx,tsx}"
 ```
 
-The rule reports each occurrence with a per-role message pointing at the matching utility-class docs page. It does not auto-fix, and a fixed migration helper is pending, so review and rename these classes manually for now.
+The rule reports each occurrence with a per-role message pointing at the matching utility-class docs page. It names the [migration command](#migration-tool) but does not auto-fix.
 
 ## Stylelint rule
 
@@ -396,11 +396,17 @@ Then run:
 npx stylelint "src/**/*.{css,less,scss,vue}"
 ```
 
-The rule reports each occurrence with the exact token name to replace. It marks `--dt-color-surface-success-subtle-opaque` approximate, because its positive replacement is more opaque in dark themes. It does not auto-fix, and a fixed migration helper is pending, so review and replace these tokens manually for now.
+The rule reports each occurrence with the exact token name to replace. It marks `--dt-color-surface-success-subtle-opaque` approximate, because its positive replacement is more opaque in dark themes. It names the [migration command](#migration-tool) but does not auto-fix.
 
 ## Migration tool
 
-A fixed migration helper for these tokens and classes is pending. Until it is published, review and replace them manually. Once it is, it rewrites every `var(--dt-color-{foreground,surface,border,link}-success*)` reference and every `d-bgc-success*` / `d-bc-success*` / `d-fc-success*` class name across `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx`, and `.tsx` files. Suffix matching is anchored, so words like `successful` and `successfully` are not touched.
+Run the migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes this migration needs. The dry run lists the files it would change; run the same command without `--dry-run` to apply it, then review the diff. Files with three or fewer line breaks, such as minified files, are skipped; update those by hand. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
+
+```bash
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run
+```
+
+In the files it processes, it rewrites every `var(--dt-color-{foreground,surface,border,link}-success*)` reference and every `d-bgc-success*` / `d-bc-success*` / `d-fc-success*` class name across `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx`, and `.tsx` files. Suffix matching is anchored, so words like `successful` and `successfully` are not touched.
 
 **The helper migrates:**
 

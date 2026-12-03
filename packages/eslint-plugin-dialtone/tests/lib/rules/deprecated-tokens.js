@@ -16,10 +16,14 @@ const ruleTester = new RuleTester({
 });
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
-const sizeError = (advice, name = '--dt-size-300') => ({
+const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only ${migration} --dry-run`;
+const sizeMessage = (advice, name, command) => ({
   messageId: 'deprecatedToken',
-  data: { message: `"${name}" is deprecated in Dialtone 10. ${advice} Migration: size-to-layout, ${GUIDE}` },
+  data: { message: `"${name}" is deprecated in Dialtone 10. ${advice} Migration: size-to-layout, ${GUIDE}${command}` },
 });
+const sizeError = (advice, name = '--dt-size-300') => sizeMessage(advice, name, run('size-to-layout'));
+// The migration won't rewrite this occurrence, so the message names no command.
+const manualSizeError = (advice, name = '--dt-size-300') => sizeMessage(advice, name, '');
 
 ruleTester.run('deprecated-tokens', rule, {
   valid: [
@@ -46,7 +50,7 @@ ruleTester.run('deprecated-tokens', rule, {
       code: '<template><div style="border-radius: var(--dt-size-300); width: var(--dt-size-300)" /></template>',
       errors: [
         sizeError('For border-radius (radius), use "--dt-size-radius-300".'),
-        sizeError('No token for width (layout): no layout token at 4px. Review manually.'),
+        manualSizeError('No token for width (layout): no layout token at 4px. Review manually.'),
       ],
     },
     {
@@ -61,7 +65,7 @@ ruleTester.run('deprecated-tokens', rule, {
     {
       // Spaces inside var() still count; the migration skips that form, so it is manual.
       code: '<template><div style="padding: var( --dt-size-300 )" /></template>',
-      errors: [sizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
+      errors: [manualSizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
     },
     {
       // A conditional value still belongs to its key.
@@ -76,7 +80,7 @@ ruleTester.run('deprecated-tokens', rule, {
     {
       // A no-break space isn't CSS whitespace, so it doesn't start a declaration name.
       code: 'const css = \'color: red;\\u00A0padding: var(--dt-size-300)\';',
-      errors: [sizeError('No token for this use (no known context, so layout): no layout token at 4px. Review manually.')],
+      errors: [manualSizeError('No token for this use (no known context, so layout): no layout token at 4px. Review manually.')],
     },
     {
       // A tagged template with an invalid escape has no cooked text; its raw text is read.
@@ -98,12 +102,12 @@ ruleTester.run('deprecated-tokens', rule, {
     },
     {
       code: '<template><div style="padding: var(/* legacy */ --dt-size-300)" /></template>',
-      errors: [sizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
+      errors: [manualSizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
     },
     {
       // The helper doesn't rewrite a token under a quoted key, so the swap is manual.
       code: '<template><div :style="{ \'padding-top\': \'var(--dt-size-300)\' }" /></template>',
-      errors: [sizeError('For padding-top (spacing), use "--dt-spacing-50" (manual).')],
+      errors: [manualSizeError('For padding-top (spacing), use "--dt-spacing-50" (manual).')],
     },
     {
       // Vue fallback arrays and concatenations are still the key's value.
@@ -118,10 +122,10 @@ ruleTester.run('deprecated-tokens', rule, {
       code: '<template><div :style="{ \'border-color\': \'var(--dt-color-border-success)\', \'min-width\': \'var(--dt-size-50-percent)\' }" /></template>',
       errors: [{
         messageId: 'deprecatedToken',
-        data: { message: '"--dt-color-border-success" is deprecated in Dialtone 10. For border-color (any use), use "--dt-color-border-positive". Migration: success-to-positive, https://dialtone.dialpad.com/guides/migration/success-to-positive/' },
+        data: { message: `"--dt-color-border-success" is deprecated in Dialtone 10. For border-color (any use), use "--dt-color-border-positive". Migration: success-to-positive, https://dialtone.dialpad.com/guides/migration/success-to-positive/${run('success-to-positive')}` },
       }, {
         messageId: 'deprecatedToken',
-        data: { message: `"--dt-size-50-percent" is deprecated in Dialtone 10. For min-width (any use), use "--dt-layout-50-percent". Migration: size-to-layout, ${GUIDE}` },
+        data: { message: `"--dt-size-50-percent" is deprecated in Dialtone 10. For min-width (any use), use "--dt-layout-50-percent". Migration: size-to-layout, ${GUIDE}${run('size-to-layout')}` },
       }],
     },
     {
@@ -129,12 +133,12 @@ ruleTester.run('deprecated-tokens', rule, {
       code: '<template><div :style="{ top: \'var(--dt-space-400)\' }" /></template>',
       errors: [{
         messageId: 'deprecatedToken',
-        data: { message: `"--dt-space-400" is deprecated in Dialtone 10. For top (spacing), use "--dt-spacing-100". Migration: space-to-spacing, ${GUIDE}` },
+        data: { message: `"--dt-space-400" is deprecated in Dialtone 10. For top (spacing), use "--dt-spacing-100". Migration: space-to-spacing, ${GUIDE}${run('space-to-spacing')}` },
       }],
     },
     {
       code: '<template><div style="padding: var(--dt-size-300, 4px)" /></template>',
-      errors: [sizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
+      errors: [manualSizeError('For padding (spacing), use "--dt-spacing-50" (manual: the migration rewrites only var(--dt-…) with no spaces or fallback).')],
     },
   ],
 });

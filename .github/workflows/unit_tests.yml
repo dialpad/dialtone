@@ -241,6 +241,13 @@ jobs:
               - 'scripts/tests/token-deprecations.test.mjs'
               - 'scripts/tests/migration-guidance.test.mjs'
               - 'scripts/tests/token-occurrences.test.mjs'
+              # Hand-written copies of the pinned migration command, which token-deprecations.test.mjs checks.
+              - 'apps/dialtone-documentation/docs/**/*.md'
+              - 'packages/dialtone-docs/src/content/**'
+              - '.agents/**'
+              - '.claude/**'
+              - '**/CLAUDE.md'
+              - '**/AGENTS.md'
               - '.github/workflows/unit_tests.yml'
             # The server reads token data from dialtone-tokens' doc.json (its sources and build).
             language_server:

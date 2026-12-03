@@ -12,8 +12,8 @@ keywords: ["size tokens", "dimension tokens", "css variables", "whitespace", "st
 - `--dt-size-*` → `--dt-layout-*` for layout use (widths, heights — 64px base unit)
 - `--dt-space-*` → `--dt-spacing-*` for spacing use (padding, margin, gap — 8px base unit)
 - Old tokens still compile (deprecated aliases) but will be removed in a future major version
-- A fixed migration helper is pending; review manually until it is published (see [Migration tool](#migration-tool))
-- The previous `space-to-size` config has been **removed**; its replacements, `space-to-spacing` and `size-to-layout`, wait on the fixed helper
+- Migrate with `dialtone-migrate`, run at the exact version in [Migration tool](#migration-tool)
+- The previous `space-to-size` config has been **removed**; use `space-to-spacing` and `size-to-layout` instead
 
 The 8px and 64px bases are fixed Dialtone values. Migration changes which scale a value uses; it does not configure either scale per project.
 
@@ -123,9 +123,16 @@ Tokens at `--dt-space-720` (72px), `--dt-space-730` (84px), and `--dt-space-750`
 
 ## Migration Tool
 
-A fixed migration helper for these tokens is pending. Until it is published, review and replace them manually. The [lint rules](#lint-rule) and `dialtone token --name=--dt-size-300` name the replacement for each use.
+Run each migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes these migrations need. The dry run lists the files it would change; run the same command without `--dry-run` to apply it, then review the diff. Files with three or fewer line breaks, such as minified files, are skipped; update those by hand. Run space-to-spacing first. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
 
-The helper will have two configs:
+```bash
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
+```
+
+The [lint rules](#lint-rule) and `dialtone token --name=--dt-size-300` name the replacement for each use, and the same command.
+
+The two migrations:
 
 - **`space-to-spacing`** — migrates `--dt-space-*` → `--dt-spacing-*`
 - **`size-to-layout`** — migrates `--dt-size-*` → `--dt-layout-*` or `--dt-spacing-*` based on the property of each token's own declaration (spacing properties route to `--dt-spacing-*`, layout properties route to `--dt-layout-*`, and every value in a shorthand follows that shorthand). Tokens in other properties or outside a declaration fall back to the layout map. Negative tokens outside spacing properties, and tokens above the layout scale, are left as is with a `TODO` comment.
