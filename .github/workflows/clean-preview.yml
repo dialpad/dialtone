@@ -82,6 +82,26 @@ jobs:
       - name: Delete previews of closed pull requests
         run: |
           set -euo pipefail
+
+          # `gcloud storage ls` also exits non-zero when a prefix has no objects. Tell that apart from a real
+          # failure without relying on its error text: if the listing fails, list the parent. A prefix the
+          # parent does not contain is empty; one it does contain means the failure is real.
+          list_prefix() {
+            local prefix="$1" err parent parent_listing
+            err="$(mktemp)"
+            if gcloud storage ls "$prefix" 2>"$err"; then
+              rm -f "$err"
+              return 0
+            fi
+            parent="${prefix%/*/}/"
+            parent_listing="$(gcloud storage ls "$parent")" || return 1
+            if grep -qxF "$prefix" <<< "$parent_listing"; then
+              cat "$err" >&2
+              return 1
+            fi
+            echo "::notice::$prefix does not exist, nothing to sweep" >&2
+          }
+
           deleted=0
           kept=0
 
@@ -90,7 +110,7 @@ jobs:
             "gs://dialtone.dialpad.com/vue/deploy-previews/"; do
             echo "::group::$prefix"
             # List first, as its own command, so a failed listing fails the job instead of looking like an empty prefix.
-            listing="$(gcloud storage ls "$prefix")"
+            listing="$(list_prefix "$prefix")"
             while IFS= read -r url; do
               [[ "$url" =~ /pr-([0-9]+)/$ ]] || continue
               pr="${BASH_REMATCH[1]}"
