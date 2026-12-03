@@ -1,0 +1,22 @@
+packages/dialtone-tokens/project.json
+  s_6adbd9b5376a9a::t_91fc87cd6912d0 17
+  s_6adbd9b5376a9a::t_697460a3f19488 45
+packages/dialtone-tokens/build-sd-transforms.js
+  s_6adbd9b5376a9a::t_7c63570cf7061f 233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2bf868bc82ffdd847d455cacc24c8de04a807e4",
+  "prompts": {},
+  "sessions": {
+    "s_6adbd9b5376a9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eca72224-a03c-427c-95d8-48a1c00756e1",
+        "model": "unknown"
+      },
+      "human_author": "John Parker <john.parker@dialpad.com>"
+    }
+  }
+}
