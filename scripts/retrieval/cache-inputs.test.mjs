@@ -218,9 +218,10 @@ test('dialtone-css build hashes the token outputs it reads through dependency ou
   const scanned = new Map();
   for (const source of sources) {
     const text = readFileSync(new URL(source, cssRoot), 'utf8');
-    for (const [, rest] of text.matchAll(/['"`][^'"`\n]*dialtone-tokens\/dist\/([^'"`\n]+)['"`]/g)) {
+    // Match any subpath: a read through an export (themes/*, postcss/*) hides its dist/ file and fails below. Require the dist/ path instead.
+    for (const [, rest] of text.matchAll(/['"`][^'"`\n]*dialtone-tokens\/([^'"`\n]+)['"`]/g)) {
       // A glob (gulp's css/*.css) can't be matched as a literal path: probe it with a made-up file name.
-      scanned.set(`packages/dialtone-tokens/dist/${rest.replaceAll('*', '__probe__')}`, source);
+      scanned.set(`packages/dialtone-tokens/${rest.replaceAll('*', '__probe__')}`, source);
     }
   }
   const read = [...scanned.keys()];
@@ -245,7 +246,9 @@ test('dialtone-css build hashes the token outputs it reads through dependency ou
   const deps = inputs('dialtone-css').depsOutputs;
   assert.ok(deps.every((input) => !input.transitive), 'direct dependency outputs are enough');
   const outputs = deps.map((input) => input.dependentTasksOutputFiles);
-  assert.deepEqual(covered(read, outputs), read);
+  const hashed = covered(read, outputs);
+  const uncovered = read.filter((path) => !hashed.includes(path)).map((path) => `${path} (read in ${scanned.get(path)})`);
+  assert.deepEqual(uncovered, [], 'token reads not covered by the dependency outputs');
   assert.deepEqual(covered(unread, outputs), []);
 });
 
