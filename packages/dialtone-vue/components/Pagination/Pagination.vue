@@ -143,8 +143,8 @@ export default {
 
     /**
      * Active page update event, enables `v-model:active-page`.
-     * Emitted before `change`. Also emitted (without `change`) when `total-pages` shrinks below the active page,
-     * with the new last page, or when the active page is 0 or less, with page 1.
+     * Emitted before `change`. Also emitted (without `change`) when `total-pages` changes to a positive number:
+     * with the new last page if the active page is past it, or with page 1 if the active page is 0 or less.
      * Not emitted when `total-pages` becomes 0, or if the `active-page` supplied in the same update is valid.
      *
      * @event update:activePage
