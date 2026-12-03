@@ -89,6 +89,8 @@ jobs:
             "gs://dialtone.dialpad.com/deploy-previews/" \
             "gs://dialtone.dialpad.com/vue/deploy-previews/"; do
             echo "::group::$prefix"
+            # List first, as its own command, so a failed listing fails the job instead of looking like an empty prefix.
+            listing="$(gcloud storage ls "$prefix")"
             while IFS= read -r url; do
               [[ "$url" =~ /pr-([0-9]+)/$ ]] || continue
               pr="${BASH_REMATCH[1]}"
@@ -106,7 +108,7 @@ jobs:
                 gcloud storage rm --recursive "$url" || echo "::warning::Failed to delete $url"
                 deleted=$((deleted + 1))
               fi
-            done < <(gcloud storage ls "$prefix")
+            done <<< "$listing"
             echo "::endgroup::"
           done
 
