@@ -66,6 +66,7 @@ export default {
      * - 'dark': Always dark mode
      * @type {String}
      * @values inverted, light, dark
+     * @default 'inverted'
      */
     mode: {
       type: String,

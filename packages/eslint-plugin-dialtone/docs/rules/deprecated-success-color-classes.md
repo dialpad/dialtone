@@ -28,11 +28,7 @@ This rule does NOT flag:
 
 ## Auto-fix
 
-This rule is not auto-fixable. Run the migration helper to rewrite occurrences in bulk:
-
-```sh
-npx dialtone-migration-helper --config success-to-positive
-```
+This rule is not auto-fixable. Each message ends with the migration command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Its dry run lists the files it would change; run it again without `--dry-run` to apply it, then review the diff. See the [success to positive migration guide](https://dialtone.dialpad.com/guides/migration/success-to-positive/).
 
 ## Options
 

@@ -128,5 +128,9 @@ export const getTokensStructure = () => ({
     components: {
       _children: [],
     },
+    // Numeric size and space tokens, deprecated in Dialtone 10; last, so current tokens come first.
+    deprecated: {
+      _children: [],
+    },
   },
 });

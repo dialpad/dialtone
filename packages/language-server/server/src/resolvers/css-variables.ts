@@ -1,5 +1,6 @@
 import type { CompletionItem, CompletionList, MarkupContent, NullableProviderResult } from "@volar/language-server/node";
-import { CompletionItemKind } from "@volar/language-server/node";
+import { CompletionItemKind, CompletionItemTag } from "@volar/language-server/node";
+import { deprecationMarkdown, type TokenDeprecation, type TokenReplacement } from "../deprecated-tokens";
 
 const tokensDocumentation: DialtoneTokensDoc = require('../../node_modules/@dialpad/dialtone-tokens/dist/doc.json');
 
@@ -12,6 +13,10 @@ export type DialtoneTokensDoc = {
                 description?: string;
                 keywords?: string[];
                 isCompositionToken?: boolean;
+                deprecated?: string;
+                // Only tokens with a structured deprecation record carry these (css/variables entries).
+                replacements?: TokenReplacement[];
+                migration?: string | null;
             };
         };
     };
@@ -37,6 +42,7 @@ function processDocumentation(docs: DialtoneTokensDoc) {
     const themeNames = Object.keys(docs).filter(themeName => ['dp-light', 'base-light', 'dp-dark', 'base-dark'].includes(themeName));
     const variableNames = new Set(themeNames.map(themeName => Object.keys(docs[themeName])).flat())
     const variablesDocumentation: CompletionItem[] = [];
+    const deprecations = new Map<string, TokenDeprecation>();
 
     for (const variableName of variableNames) {
         const variable: CompletionItem = {
@@ -49,6 +55,15 @@ function processDocumentation(docs: DialtoneTokensDoc) {
             const cssVariable = docs[themeName][variableName]?.['css/variables'];
             if (!cssVariable) return;
 
+            // Only structured deprecations are flagged; a bare $deprecated (typography) is not.
+            if (cssVariable.replacements && !deprecations.has(variable.label)) {
+                deprecations.set(variable.label, {
+                    deprecated: cssVariable.deprecated ?? '',
+                    migration: cssVariable.migration ?? null,
+                    replacements: cssVariable.replacements,
+                });
+            }
+
             variable.detail = cssVariable.description || variable.detail;
 
             // Small text to the right of the variable label
@@ -60,22 +75,28 @@ function processDocumentation(docs: DialtoneTokensDoc) {
 
         });
 
+        const deprecation = deprecations.get(variable.label);
+        if (deprecation) variable.tags = [CompletionItemTag.Deprecated];
+
         variable.documentation = {
             kind: 'markdown',
-            value: documentation,
+            value: `${deprecation ? deprecationMarkdown(deprecation) : ''}${documentation}`,
         } as MarkupContent;
 
         variablesDocumentation.push(variable)
     }
 
-    return variablesDocumentation;
+    return { variablesDocumentation, deprecations };
 }
 
 // @TODO: Process the tokens on build, as it is a static file that will not change on runtime.
-export const cssVariablesDocumentation: CompletionItem[] = processDocumentation(tokensDocumentation);
+const processed = processDocumentation(tokensDocumentation);
+export const cssVariablesDocumentation: CompletionItem[] = processed.variablesDocumentation;
+/** Each deprecated token's record, keyed by CSS name. */
+export const tokenDeprecations: Map<string, TokenDeprecation> = processed.deprecations;
 
 export function resolveCSSVariables(currentWord: string): NullableProviderResult<CompletionList> {
-    console.log('Resolving CSS Variables', currentWord);
+    console.error('Resolving CSS Variables', currentWord);
     // @TODO: Filter the tokens to send less info to the client at once.
     return { isIncomplete: false, items: cssVariablesDocumentation };
 }

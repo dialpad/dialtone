@@ -42,7 +42,9 @@
         </thead>
         <tbody>
           <tr
-            v-for="({ exampleValue, exampleName, name, tokenValue, description, deprecated }) in shownTokens"
+            v-for="({
+              exampleValue, exampleName, name, tokenValue, description, deprecated, useInstead,
+            }) in shownTokens"
             :key="name"
             tabindex="0"
             @mouseenter="onEnterRow(name)"
@@ -81,6 +83,16 @@
               </dt-stack>
               <!-- eslint-disable-next-line vue/no-v-text-v-html-on-component -->
               <dt-text kind="body" :size="200" tone="tertiary" v-html="description" />
+              <dt-text
+                v-for="line in useInstead"
+                :key="line"
+                as="p"
+                kind="body"
+                :size="200"
+                tone="secondary"
+              >
+                {{ line }}
+              </dt-text>
               <token-value
                 v-if="isSmallDevice && showValue"
                 :token-value="valueToString(tokenValue)"

@@ -47,10 +47,15 @@ ruleTester.run('deprecated-success-color-classes', rule, {
   ],
 
   invalid: [
-    // Bare `d-bgc-success`.
+    // Bare `d-bgc-success`, with the whole message. It ends on the pinned command, so copying
+    // it doesn't carry punctuation into `--dry-run`.
     {
       code: '<template><div class="d-bgc-success" /></template>',
-      errors: [{ messageId: 'deprecatedBackgroundSuccess' }],
+      errors: [{
+        message: '`d-bgc-success-...` is deprecated. Use `d-bgc-positive-...` instead ' +
+          '(utility docs: https://dialtone.dialpad.com/utilities/backgrounds/color.html). ' +
+          'Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run',
+      }],
     },
     // Border with `-subtle` suffix.
     {

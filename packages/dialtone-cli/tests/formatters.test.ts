@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vitest';
+import { components, searchComponents } from '@dialpad/dialtone-query-core';
 import type { SearchResult } from '@dialpad/dialtone-query-core';
 import { formatComponentOutput, formatPrompt, formatSearchOutput } from '../src/formatters.js';
+import { formatSingleProp } from '../src/commands/component.js';
 
 describe('import hints name the given package', () => {
   // Not a real Dialtone path, so a hint hard-coded to any of them fails.
@@ -111,6 +113,26 @@ describe('prop deprecation notices', () => {
       { name: 'headerHeight', tags: { deprecated: [{ description: true, title: 'deprecated' }] } },
     ] } }, 'markdown', undefined, options);
     expect(text).toContain('| headerHeight | unknown | Deprecated |  |');
+  });
+});
+
+describe('deprecated prop value notices, from the bundled seeds', () => {
+  const options = { importFrom: '@dialpad/dialtone-vue' };
+  const result = (name: string) => searchComponents(name, components).results[0];
+  const prop = (name: string, propName: string) => result(name).details.props.find((p: { name: string }) => p.name === propName);
+  const gap = 'kind: deprecated value inverted: no replacement value (gap). Use the v-dt-mode directive instead.';
+  const justify = ['around', 'between', 'evenly'].map(value => `justify: deprecated value ${value} → space-${value}`);
+
+  test.each(['minimal', 'markdown'] as const)('the %s props view lists every one', format => {
+    expect(formatComponentOutput(result('DtButton'), format, 'props', options)).toContain(gap);
+    const stack = formatComponentOutput(result('DtStack'), format, 'props', options);
+    justify.forEach(line => expect(stack).toContain(line));
+  });
+
+  test('single-prop output lists every one', () => {
+    expect(formatSingleProp(prop('DtButton', 'kind'))).toContain(`  ${gap}`);
+    const stack = formatSingleProp(prop('DtStack', 'justify'));
+    justify.forEach(line => expect(stack).toContain(`  ${line}`));
   });
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/stylelint-plugin-dialtone",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "dialtone stylelint plugin",
   "keywords": [
     "Dialpad",
@@ -46,12 +46,16 @@
     "lib",
     "bin"
   ],
-  "exports": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./recommended": "./lib/configs/recommended.js",
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "lint": "run-s lint:docs lint:code",
     "lint:code": "eslint '**/*.js'",
     "lint:docs": "markdownlint 'docs/**/*.md'",
-    "test": "node --test ./tests/lib/rules/*.mjs"
+    "test": "node --test ./tests/lib/*/*.mjs"
   },
   "dependencies": {
     "stylelint-use-logical": "^2.1.2"
