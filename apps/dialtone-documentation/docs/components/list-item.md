@@ -140,7 +140,7 @@ When `type` is set to "custom" the list item will not render any styles or slots
           Custom list item example lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua
         </dt-text>
       </dt-stack>
-      <dt-stack direction="row">
+      <dt-stack direction="row" gap="50">
         <dt-button
           :size="100"
           kind="muted"
