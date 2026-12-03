@@ -36,7 +36,7 @@ export const utilityCommand = defineCommand({
           .map((p: ValueObject) => `\`${p.prop}: ${p.value}\``)
           .join(', ');
         console.log(`- **${r.name}** — ${props}`);
-        utilityNotices(r).forEach(line => console.log(`  - ${line}`));
+        utilityNotices(r).forEach(line => console.log(`  - ${line.replace(/\*/g, '\\*')}`));
       });
     } else {
       // Calculate column widths for table

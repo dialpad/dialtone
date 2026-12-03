@@ -240,7 +240,11 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
   test('utility output marks a deprecated class in minimal and markdown', () => {
     expect(run(['utility', 'd-stack8']).stdout).toMatch(/^d-stack8: Deprecated: .+\n  Docs: https:\/\//m);
     expect(run(['utility', 'd-stack8', '--format', 'markdown']).stdout).toMatch(/^- \*\*d-stack8\*\* — .+\n  - Deprecated: .+\n  - Docs: https:\/\//m);
-    expect(run(['utility', 'd-stack--row']).stdout).not.toContain('Deprecated');
+    expect(run(['utility', 'd-fw-bold']).stdout).toContain('\n  Use instead: d-headline-*, d-body-*');
+    expect(run(['utility', 'd-fw-bold', '--format', 'markdown']).stdout).toContain('Use instead: d-headline-\\*, d-body-\\*');
+    const unflagged = run(['utility', 'd-stack--row']).stdout;
+    expect(unflagged).toMatch(/^  d-stack--row\s/m);
+    expect(unflagged).not.toContain('Deprecated');
   });
 });
 
