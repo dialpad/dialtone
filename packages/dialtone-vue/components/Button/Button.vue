@@ -76,7 +76,7 @@
         iconClass,
       ]"
     >
-      <!-- @slot Button icon -->
+      <!-- @slot @deprecated Use startIcon, endIcon, blockStartIcon or blockEndIcon -->
       <slot
         name="icon"
         :icon-size="iconSize"
