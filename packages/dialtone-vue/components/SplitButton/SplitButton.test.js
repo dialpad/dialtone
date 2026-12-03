@@ -54,9 +54,9 @@ describe('DtSplitButton Tests', function () {
     });
 
     startButton = wrapper.find('[data-qa="dt-split-button-start"]');
-    startIconSlot = startButton.find('[data-qa="dt-button-icon"]');
+    startIconSlot = startButton.find('.base-button__icon');
     endButton = wrapper.find('[data-qa="dt-split-button-end"]');
-    endIconSlot = endButton.find('[data-qa="dt-button-icon"]');
+    endIconSlot = endButton.find('[data-qa="dt-button-start-icon"]');
   };
 
   beforeAll(() => {
@@ -245,6 +245,28 @@ describe('DtSplitButton Tests', function () {
 
           expect(startIconSlot.classes().includes('d-btn__icon--right')).toBe(true);
         });
+      });
+    });
+
+    describe('When icons are set, the inner buttons use the logical icon slots', () => {
+      it.each([
+        ['left', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['end', 'dt-button-end-icon', 'd-btn__icon--right', false],
+        ['top', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['blockEnd', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
+        ['center', 'dt-button-start-icon', 'd-btn__icon--left', false],
+      ])('Should place the start icon at %s', (position, dataQa, positionClass, vertical) => {
+        mockSlots = { startIcon: '<dt-icon-send />', endIcon: '<dt-icon-send />' };
+        mockProps = { startIconPosition: position };
+
+        updateWrapper();
+
+        const icon = startButton.find(`[data-qa="${dataQa}"]`);
+        expect(icon.findComponent(DtIconSend).exists()).toBe(true);
+        expect(icon.classes()).toContain(positionClass);
+        expect(startButton.classes().includes('d-btn--vertical')).toBe(vertical);
+        expect(endIconSlot.findComponent(DtIconSend).exists()).toBe(true);
+        expect(wrapper.find('[data-qa="dt-button-icon"]').exists()).toBe(false);
       });
     });
 

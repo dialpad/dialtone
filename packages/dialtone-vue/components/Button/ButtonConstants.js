@@ -43,6 +43,18 @@ export const ICON_POSITION_MODIFIERS = {
   bottom: 'd-btn__icon--bottom',
 };
 
+// The logical icon slot for each iconPosition value, for code that still takes a position.
+export const ICON_POSITION_SLOTS = {
+  start: 'startIcon',
+  end: 'endIcon',
+  blockStart: 'blockStartIcon',
+  blockEnd: 'blockEndIcon',
+  left: 'startIcon',
+  right: 'endIcon',
+  top: 'blockStartIcon',
+  bottom: 'blockEndIcon',
+};
+
 export const INVALID_COMBINATION = [
   {
     circle: true,

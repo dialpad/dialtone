@@ -37,10 +37,10 @@
           :size="iconSize"
         />
       </template>
-      <!-- Legacy single-icon path: uses DtButton's icon slot with iconPosition -->
+      <!-- Single-icon path: the icon goes to the logical slot that matches startIconPosition -->
       <template
         v-if="!$slots.startEndIcon"
-        #icon="{ size: iconSize }"
+        #[startIconSlot]="{ size: iconSize }"
       >
         <!-- @slot Start (left) button icon slot -->
         <slot
@@ -149,6 +149,7 @@ import {
   BUTTON_SIZE_MODIFIERS,
   ICON_POSITION_MODIFIERS,
 } from '@/components/Button';
+import { ICON_POSITION_SLOTS } from '@/components/Button/ButtonConstants';
 import SplitButtonStart from './SplitButtonStart.vue';
 import SplitButtonEnd from './SplitButtonEnd.vue';
 import { DtDropdown } from '@/components/Dropdown';
@@ -600,6 +601,11 @@ export default {
   },
 
   computed: {
+    startIconSlot () {
+      // An invalid position still shows the icon, as the old icon slot did.
+      return ICON_POSITION_SLOTS[this.alphaIconPosition ?? this.startIconPosition] ?? 'startIcon';
+    },
+
     startButtonProps () {
       return {
         active: this.alphaActive ?? this.startActive,
