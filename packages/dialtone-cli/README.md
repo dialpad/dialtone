@@ -42,6 +42,8 @@ dialtone component button --examples           # usage example
 
 The full view, `--props` and `--prop` print one line for each deprecated prop value, with its replacement or `no replacement value (gap)` and a note, for example `justify: deprecated value around → space-around`. JSON output carries them in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, and nothing prints for it.
 
+The full view and `--slots` also print one line for each deprecated slot, with its replacement, for example DtButton's `icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon`, and `dialtone prompt` text marks the slot `(deprecated)`. Data installed from a Dialtone that does not mark a slot deprecated prints nothing for it.
+
 ### `dialtone docs [query]`
 
 Search bundled reference documentation, including directive imports, registration and behavior.
