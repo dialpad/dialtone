@@ -918,18 +918,58 @@ describe('DtInput tests', () => {
       });
 
       it('should not emit update:modelValue while composing', async () => {
+        await nativeInput.trigger('compositionstart');
         nativeInput.element.value = '1';
-        nativeInput.element.dispatchEvent(new InputEvent('input', { isComposing: true }));
+        await nativeInput.trigger('input');
 
         expect(wrapper.emitted()['update:modelValue']).toBeUndefined();
       });
 
       it('should emit the committed value after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
         nativeInput.element.value = '12';
-        nativeInput.element.dispatchEvent(new InputEvent('input', { isComposing: true }));
+        await nativeInput.trigger('input');
         await nativeInput.trigger('compositionend');
 
         expect(wrapper.emitted()['update:modelValue']).toEqual([['12']]);
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('input');
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeInput.element.value).toBe('12');
+      });
+
+      it('should render modelValue again after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('compositionend');
+
+        await wrapper.setProps({ modelValue: '34' });
+
+        expect(nativeInput.element.value).toBe('34');
+      });
+    });
+
+    describe('When a deprecated value attribute is provided', () => {
+      beforeEach(() => {
+        mockProps = { modelValue: '' };
+        mockAttrs = { value: 'attribute value' };
+        updateWrapper();
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = 'attribute value テ';
+        await nativeInput.trigger('input');
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeInput.element.value).toBe('attribute value テ');
       });
     });
   });

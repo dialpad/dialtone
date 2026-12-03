@@ -95,12 +95,13 @@
         <input
           v-else
           ref="input"
-          :value="resolvedValue"
+          :value="unmodeledValue()"
           :type="type"
           v-bind="nativeAttrs()"
           v-on="inputListeners"
           @input="onUnmodeledInput"
-          @compositionend="onUnmodeledInput"
+          @compositionstart="onUnmodeledCompositionStart"
+          @compositionend="onUnmodeledCompositionEnd"
         >
         <span
           :class="['d-input-icon', 'd-input-icon--right', endIconClass]"
@@ -670,10 +671,28 @@ export default {
       };
     },
 
-    // Handles both `input` and `compositionend`: input events during a composition are
-    // skipped, and the committed text is emitted when the composition ends.
+    // Number and file inputs mirror what `vModelText` does for the other types: a
+    // non-reactive `composing` flag on the element skips input events and DOM writes during a
+    // composition, and the committed text is emitted when it ends.
+    unmodeledValue () {
+      const el = this.$refs.input;
+      // The type check skips an element from another branch that the ref still holds while
+      // `type` switches.
+      if (el?.composing && el.type === this.type) return el.value;
+      return this.resolvedValue;
+    },
+
+    onUnmodeledCompositionStart (event) {
+      event.target.composing = true;
+    },
+
+    onUnmodeledCompositionEnd (event) {
+      event.target.composing = false;
+      this.onUnmodeledInput(event);
+    },
+
     onUnmodeledInput (event) {
-      if (event.isComposing) return;
+      if (event.target.composing) return;
       let val = event.target.value;
       if (this.type === INPUT_TYPES.FILE) {
         val = Array.from(event.target.files).map(file => file.name);
