@@ -108,6 +108,8 @@
 
   //  Covered on the inline-start side (first-in-front).
   &__canvas--cut-start {
+    // Read by the tile's count, which keeps clear of the cut-out.
+    --avatar-stack-cut-reserve: var(--avatar-stack-cut-width);
     --avatar-stack-cut-side: left;
     --avatar-stack-cut-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
 
@@ -146,7 +148,11 @@
   }
 
   //  The count's padding sets when the tile starts to grow: a count up to
-  //  7/8 of the avatar's width keeps the tile square.
+  //  7/8 of the avatar's width keeps the tile square. With first-in-front,
+  //  the tile is cut on its inline-start side, so the padding there also
+  //  reserves the cut-out's width: the count is centred in what's visible,
+  //  and the tile grows sooner. The reserve follows the cut-out, so it's 0
+  //  while the stack is spread, and for last-in-front.
   &__overflow {
     display: flex;
     flex-grow: 1;
@@ -154,6 +160,7 @@
     justify-content: center;
     block-size: var(--dt-layout-100-percent);
     padding-inline: calc(var(--avatar-border-radius) / 2);
+    padding-inline-start: calc(var(--avatar-border-radius) / 2 + var(--avatar-stack-cut-reserve, var(--dt-spacing-0)));
     font-size: var(--avatar-size-text);
     line-height: var(--dt-font-line-height-100);
     white-space: nowrap;

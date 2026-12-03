@@ -41,6 +41,17 @@
           :total="12"
           :label="`Participants, ${stacking}`"
         />
+        <!-- first-in-front cuts the tile's inline-start side; a wide count stays clear of the cut-out -->
+        <dt-avatar-stack
+          v-for="spacing in spacings"
+          :key="`first-in-front-${spacing}`"
+          :items="peopleWithoutPhotos.slice(0, 3)"
+          stacking="first-in-front"
+          :spacing="spacing"
+          :size="400"
+          :total="1203"
+          :label="`Participants, first-in-front, ${spacing} spacing, wide count`"
+        />
       </dt-stack>
     </section>
 
@@ -147,6 +158,16 @@
           :size="400"
           :total="12"
           :label="`Participants, ${stacking}, right to left`"
+        />
+        <dt-avatar-stack
+          v-for="spacing in spacings"
+          :key="`first-in-front-${spacing}`"
+          :items="peopleWithoutPhotos.slice(0, 3)"
+          stacking="first-in-front"
+          :spacing="spacing"
+          :size="400"
+          :total="1203"
+          :label="`Participants, first-in-front, ${spacing} spacing, wide count, right to left`"
         />
       </dt-stack>
     </section>
