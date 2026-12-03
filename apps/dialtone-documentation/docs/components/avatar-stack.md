@@ -20,6 +20,8 @@ Use `DtAvatarStack` to show some of the people in a group, such as the participa
 <dt-avatar-stack :items="participants.slice(0, 5)" label="Participants" />
 <!-- @code -->
 <script setup>
+import { DtAvatarStack } from '@dialpad/dialtone/vue';
+
 const participants = [
   { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },
   { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
@@ -168,6 +170,7 @@ To anchor a [DtPopover](/components/popover.md) to the button, pass the popover'
 <!-- @code -->
 <script setup>
 import { ref } from 'vue';
+import { DtAvatarStack, DtPopover, DtStack } from '@dialpad/dialtone/vue';
 
 const participants = [
   { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
