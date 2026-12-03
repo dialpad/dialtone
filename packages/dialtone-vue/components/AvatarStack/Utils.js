@@ -5,6 +5,17 @@ import {
 
 export const isCount = (value) => Number.isInteger(value) && value >= 0;
 
+const indexKeys = [];
+
+/**
+ * The key of an item that has none: a symbol per index, so no item id can equal
+ * it, and the same one on every render.
+ */
+export function indexKey (index) {
+  indexKeys[index] ??= Symbol(`item-${index}`);
+  return indexKeys[index];
+}
+
 /**
  * The counting rules: how many avatars show, and how many the tile counts.
  * Invalid max/total fall back to their defaults so they never reach a formatter.

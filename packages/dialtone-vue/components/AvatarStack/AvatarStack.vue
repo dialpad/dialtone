@@ -105,7 +105,7 @@ import {
   AVATAR_STACK_SPACING,
   AVATAR_STACK_STACKING,
 } from './AvatarStackConstants';
-import { isCount, resolveAvatarStackCounts, resolveItemName } from './Utils';
+import { indexKey, isCount, resolveAvatarStackCounts, resolveItemName } from './Utils';
 import { useAvatarStackItems } from './Composables/UseAvatarStackItems';
 import { useAvatarStackText } from './Composables/UseAvatarStackText';
 import { isDevelopment, useAvatarStackWarnings } from './Composables/UseAvatarStackWarnings';
@@ -130,11 +130,12 @@ const props = defineProps({
 
   /**
    * Returns an item's unique key, for rendering and for animations.
-   * Defaults to the item's `id`, else its index. Warns in development on duplicates.
+   * Defaults to the item's `id`. An item with no key is keyed by its index, in a way
+   * no `id` can equal. Warns in development on duplicates.
    */
   itemKey: {
     type: Function,
-    default: (item, index) => item?.id ?? index,
+    default: (item) => item?.id,
   },
 
   /**
@@ -319,8 +320,9 @@ const counts = computed(() => resolveAvatarStackCounts({
   total: props.total,
 }));
 
-// A custom itemKey that returns nothing falls back to the index, so every item stays keyed.
-const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? index));
+// An item itemKey gives no key to falls back to a key for its index, which no
+// item key can equal, so every item stays keyed and keys stay unique.
+const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? indexKey(index)));
 
 const firstInFront = computed(() => props.stacking === 'first-in-front');
 const hasTile = computed(() => counts.value.hiddenCount > 0);

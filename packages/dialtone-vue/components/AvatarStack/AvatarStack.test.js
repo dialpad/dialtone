@@ -271,6 +271,25 @@ describe('DtAvatarStack Tests', () => {
         expect(avatars().map((avatar) => avatar.text())).toEqual(['ZY', 'AB']);
       });
 
+      it('keeps an index fallback key apart from an id equal to that index', () => {
+        mockProps = { items: [{ id: 1, name: 'Amy Brown' }, { name: 'Zed Young' }] };
+        updateWrapper();
+        expect(avatars().map((avatar) => avatar.text())).toEqual(['AB', 'ZY']);
+        expect(warned('itemKey returned the same key')).toBe(false);
+        expect(warned('Duplicate keys')).toBe(false);
+      });
+
+      it('keeps the index fallback key of a custom itemKey apart from item keys', () => {
+        mockProps = {
+          items: [{ uid: 1, name: 'Amy Brown' }, { name: 'Zed Young' }],
+          itemKey: (item) => item.uid,
+        };
+        updateWrapper();
+        expect(avatars().map((avatar) => avatar.text())).toEqual(['AB', 'ZY']);
+        expect(warned('itemKey returned the same key')).toBe(false);
+        expect(warned('Duplicate keys')).toBe(false);
+      });
+
       it('keys items with a custom itemKey', async () => {
         const list = [{ uid: 'a', name: 'Amy Brown' }, { uid: 'z', name: 'Zed Young' }];
         mockProps = { items: list, itemKey: (item) => item.uid };
