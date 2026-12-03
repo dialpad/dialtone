@@ -48,8 +48,8 @@ export function propDeprecation(prop: ComponentProp): string {
 }
 
 /**
- * A slot's deprecation notice, by get_component's rule: the first line of the first tag with text, else of the
- * `@deprecated` description prefix that older slot data carries alone.
+ * A slot's deprecation notice, by search_components' rule (query-core `deprecationSuffix`): the first line of the first
+ * tag with text, else of the `@deprecated` description prefix that older slot data carries alone.
  */
 export function slotDeprecation(slot: ComponentSlot): string {
   const tags = slot.tags?.deprecated;
@@ -283,7 +283,10 @@ export function formatPrompt(component: Component, importFrom: string): string {
   }
 
   if (component.slots?.length) {
-    lines.push(`Slots: ${component.slots.map((s: ComponentSlot) => slotDeprecation(s) ? `${s.name} (deprecated)` : s.name).join(', ')}`);
+    lines.push(`Slots: ${component.slots.map((s: ComponentSlot) => {
+      const notice = slotDeprecation(s);
+      return notice ? `${s.name} (${notice})` : s.name;
+    }).join(', ')}`);
   }
 
   if (component.events?.length) {

@@ -174,6 +174,14 @@ justify: deprecated value around → space-around
 
 With `--format json`, the same entries are in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, so no lines print, though the prop description may still mention the deprecated value.
 
+When a slot is deprecated, the full component view and `--slots` print one line for it with its replacement, in minimal and Markdown formats, and `dialtone prompt` puts the same notice after the slot name:
+
+```text
+icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon
+```
+
+Data installed from a Dialtone that does not mark the slot deprecated prints nothing for it.
+
 `--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 
 ### Find a design token

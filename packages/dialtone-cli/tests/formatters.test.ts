@@ -127,7 +127,7 @@ describe('slot deprecation notices', () => {
     const markdown = formatComponentOutput(button(), 'markdown', undefined, options);
     expect(markdown).toContain('- `icon`: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon');
     expect(markdown).toMatch(/^- `startIcon`$/m);
-    expect(formatPrompt(button().details as Component, options.importFrom)).toMatch(/^Slots: .*\bicon \(deprecated\)/m);
+    expect(formatPrompt(button().details as Component, options.importFrom)).toMatch(/^Slots: .*\bicon \(Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon\)/m);
   });
 
   test.each([
@@ -135,14 +135,15 @@ describe('slot deprecation notices', () => {
     ['older data with only the description prefix', { name: 'leftIcon', description: '@deprecated Use startIcon' }, 'leftIcon: Deprecated: Use startIcon'],
     ['a tag over two lines', { name: 'alphaIcon', tags: { deprecated: [{ description: 'Use startIcon\nfrom 10.0', title: 'deprecated' }] } }, 'alphaIcon: Deprecated: Use startIcon'],
     ['a bare tag with the description prefix', { name: 'omegaIcon', description: '@deprecated Use endIcon\nRenders the end icon.', tags: { deprecated: [{ description: true, title: 'deprecated' }] } }, 'omegaIcon: Deprecated: Use endIcon'],
+    ['a bare tag before one with text', { name: 'betaIcon', tags: { deprecated: [{ description: true, title: 'deprecated' }, { description: 'Use startIcon', title: 'deprecated' }] } }, 'betaIcon: Deprecated: Use startIcon'],
   ])('%s gives one notice line', (_, slot, line) => {
-    expect(slotsTable([slot]).split('\n')).toContain(line);
+    expect(slotsTable([slot]).split('\n').at(-1)).toBe(line);
   });
 
   test.each([
     ['a description that only mentions @deprecated later', { name: 'note', description: 'Replaces the @deprecated icon slot.' }],
     ['a tag that is not a generated list', { name: 'note', tags: { deprecated: 'Use x' } }],
-  ])('%s is not a deprecation, as in get_component', (_, slot) => {
+  ])('%s is not a deprecation, as in search_components', (_, slot) => {
     expect(slotsTable([slot])).not.toContain('Deprecated');
   });
 });
