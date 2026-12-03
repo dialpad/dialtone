@@ -82,9 +82,22 @@ function formatTokenName (platformName, tokenName) {
   return tokenName;
 }
 
+// Platform builds finish in a nondeterministic order, so the platform keys inside each
+// token are written alphabetically. Theme and token keys already follow a stable order
+// and are left as they are.
+function withSortedPlatforms (themes) {
+  return Object.fromEntries(Object.entries(themes).map(([theme, tokens]) => [
+    theme,
+    Object.fromEntries(Object.entries(tokens).map(([tokenKey, platforms]) => [
+      tokenKey,
+      Object.fromEntries(Object.entries(platforms).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+    ])),
+  ]));
+}
+
 export function writeDocs () {
   const DOC_OUTPUT_PATH = './dist/doc.json';
-  fs.writeFile(DOC_OUTPUT_PATH, JSON.stringify(docTokens, null, 2), err => {
+  fs.writeFile(DOC_OUTPUT_PATH, JSON.stringify(withSortedPlatforms(docTokens), null, 2), err => {
     if (err) {
       throw err;
     }
