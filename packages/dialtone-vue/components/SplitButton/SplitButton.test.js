@@ -14,6 +14,8 @@ const MOCK_END_BUTTON_STUB = vi.fn();
 const MOCK_START_TOOLTIP_TEXT = 'Start tooltip text';
 const MOCK_END_TOOLTIP_TEXT = 'End tooltip text';
 const MOCK_ROOT_CLASS = 'custom-class';
+const LOGICAL_ICON_SELECTOR = ['start', 'end', 'block-start', 'block-end']
+  .map(slot => `[data-qa="dt-button-${slot}-icon"]`).join(', ');
 
 const baseProps = {
   endTooltipText: MOCK_END_TOOLTIP_TEXT,
@@ -54,7 +56,7 @@ describe('DtSplitButton Tests', function () {
     });
 
     startButton = wrapper.find('[data-qa="dt-split-button-start"]');
-    startIconSlot = startButton.find('.base-button__icon');
+    startIconSlot = startButton.find(LOGICAL_ICON_SELECTOR);
     endButton = wrapper.find('[data-qa="dt-split-button-end"]');
     endIconSlot = endButton.find('[data-qa="dt-button-start-icon"]');
   };
@@ -255,6 +257,7 @@ describe('DtSplitButton Tests', function () {
         ['top', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
         ['blockEnd', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
         ['center', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['constructor', 'dt-button-start-icon', 'd-btn__icon--left', false],
       ])('Should place the start icon at %s', (position, dataQa, positionClass, vertical) => {
         mockSlots = { startIcon: '<dt-icon-send />', endIcon: '<dt-icon-send />' };
         mockProps = { startIconPosition: position };

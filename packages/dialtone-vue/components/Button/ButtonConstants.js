@@ -44,7 +44,8 @@ export const ICON_POSITION_MODIFIERS = {
 };
 
 // The logical icon slot for each iconPosition value, for code that still takes a position.
-export const ICON_POSITION_SLOTS = {
+// No prototype, so a position such as "constructor" finds nothing and callers fall back.
+export const ICON_POSITION_SLOTS = Object.assign(Object.create(null), {
   start: 'startIcon',
   end: 'endIcon',
   blockStart: 'blockStartIcon',
@@ -53,7 +54,7 @@ export const ICON_POSITION_SLOTS = {
   right: 'endIcon',
   top: 'blockStartIcon',
   bottom: 'blockEndIcon',
-};
+});
 
 export const INVALID_COMBINATION = [
   {
