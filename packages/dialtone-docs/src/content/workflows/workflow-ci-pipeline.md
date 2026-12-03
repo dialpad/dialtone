@@ -266,7 +266,7 @@ Secrets required: `SMARTLING_API_USER`, `SMARTLING_API_SECRET`, `SMARTLING_PROJE
 
 ### `clean-preview.yml`
 
-**Trigger:** PR closed (any branch)
+**Trigger:** PR closed (same-repository PRs only, any branch), a weekly schedule (Mondays 06:00 UTC), and manual `workflow_dispatch`
 
 **What it does:**
 Deletes GCS objects for both the documentation and Storybook preview deployments when a PR is closed:
@@ -274,6 +274,8 @@ Deletes GCS objects for both the documentation and Storybook preview deployments
 gcloud storage rm --recursive gs://dialtone.dialpad.com/deploy-previews/pr-{number}/
 gcloud storage rm --recursive gs://dialtone.dialpad.com/vue/deploy-previews/pr-{number}/
 ```
+
+It uses `pull_request` rather than `pull_request_target`, which GitHub blocks by default on public repositories. Fork PRs are skipped because they get no secrets and no deployed preview. GitHub does not run `pull_request` workflows while a PR has a merge conflict, so a weekly sweep lists the `pr-{number}/` folders in both locations and deletes those whose PR GitHub reports as closed. Open PRs, lookup failures and any other folder are left alone. A manual run defaults to a dry run that only lists what it would delete.
 
 ---
 
