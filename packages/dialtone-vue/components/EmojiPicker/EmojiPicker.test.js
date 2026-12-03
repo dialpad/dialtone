@@ -300,6 +300,37 @@ describe('DtEmojiPicker Tests', () => {
       expect(searchInput.attributes('placeholder')).toBe('Rechercher...');
       expect(foodTab().attributes('aria-label')).toBe('Alimentation');
     });
+
+    it('shows the sticky category heading in the new locale', async () => {
+      const stickyLabel = () => wrapper.find('[data-qa="dt-emoji-picker-sticky-label"]');
+
+      expect(stickyLabel().text()).toBe(MOCK_TAB_SET_LABELS[0]);
+
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(stickyLabel().text()).not.toBe(MOCK_TAB_SET_LABELS[0]);
+      expect(stickyLabel().text()).toBe(
+        wrapper.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]').at(0).attributes('aria-label'),
+      );
+    });
+
+    it('still scrolls to a group when a tab is selected after the switch', async () => {
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      const list = wrapper.find('#d-emoji-picker-list').element;
+
+      list.scrollTop = 500;
+
+      const foodTab = wrapper.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]').at(3);
+
+      await foodTab.trigger('click');
+      await nextTick();
+      await nextTick();
+
+      expect(list.scrollTop).not.toBe(500);
+    });
   });
 
   describe('Interactivity Tests', () => {
