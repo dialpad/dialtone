@@ -334,11 +334,9 @@ describe('DtAvatarStack Tests', () => {
       it('marks the tile, and not the avatars, so only the tile grows to fit its count', () => {
         mockProps = { total: 10 };
         updateWrapper();
-        expect(tile().classes()).toContain('d-avatar-stack__tile');
         expect(canvasOf(tile()).classList).toContain('d-avatar-stack__tile-canvas');
         expect(avatars()).toHaveLength(3);
         avatars().forEach((avatar) => {
-          expect(avatar.classes()).not.toContain('d-avatar-stack__tile');
           expect(canvasOf(avatar).classList).not.toContain('d-avatar-stack__tile-canvas');
         });
       });

@@ -5,7 +5,6 @@ import {
   AVATAR_STACK_SMALL_TEXT_FROM,
   AVATAR_STACK_SMALL_TEXT_SIZES,
   AVATAR_STACK_TILE_CANVAS_CLASS,
-  AVATAR_STACK_TILE_CLASS,
 } from '../AvatarStackConstants';
 import { formatOverflowCount } from '../Utils';
 
@@ -68,7 +67,7 @@ export function useAvatarStackItems (props, emit) {
   /**
    * The "+N" tile. Its screen-reader strings are added at render time, since they
    * read the current locale. In C, a tile that isn't a button is hidden next to "N more".
-   * The tile classes let it grow wider than an avatar to fit its count.
+   * The tile canvas class lets it grow wider than an avatar to fit its count.
    */
   function buildTile ({ hiddenCount, structure, visualCount, firstInFront, plain = false }) {
     const layout = itemLayout(visualCount - 1, visualCount, firstInFront);
@@ -77,7 +76,7 @@ export function useAvatarStackItems (props, emit) {
       hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM;
     return {
       style: layout.style,
-      avatarClass: [layout.avatarClass, AVATAR_STACK_TILE_CLASS],
+      avatarClass: layout.avatarClass,
       canvasClass: [layout.canvasClass, AVATAR_STACK_TILE_CANVAS_CLASS],
       interactive: isButton,
       saysMore: structure === 'list' && !isButton,

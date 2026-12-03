@@ -150,6 +150,7 @@ const props = defineProps({
    * Size of every avatar and of the "+N" tile.
    * interactive or overflowInteractive need 300 or larger (400 when compact).
    * @values 100, 150, 200, 250, 300, 400, 500, 600
+   * @default 300
    */
   size: {
     type: [String, Number],
@@ -161,6 +162,7 @@ const props = defineProps({
    * How many avatars to show; the "+N" tile is extra. When only one person would be
    * hidden, that avatar shows instead of a "+1" tile, so up to max + 1 avatars can show.
    * With 0, no avatar shows and the tile shows the total without "+".
+   * @default 3
    */
   max: {
     type: Number,
