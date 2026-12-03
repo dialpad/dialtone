@@ -1,4 +1,6 @@
 import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
+import { DialtoneLocalization } from '@/localization';
 import { formatDate, formatMonth } from '@/components/Datepicker/Utils.js';
 import DtDatepicker from './Datepicker.vue';
 import { INTL_MONTH_FORMAT } from '@/components/Datepicker/DatepickerConstants.js';
@@ -381,6 +383,25 @@ describe('DtDatepicker Tests', () => {
       const weekDays = wrapper.findAll('[data-qa="dt-datepicker-weekday"]');
 
       expect(weekDays.at(0).text()).toBe('Sa');
+    });
+  });
+
+  describe('When the locale is switched', () => {
+    afterEach(() => {
+      new DialtoneLocalization().currentLocale = 'en-US';
+    });
+
+    it('shows the weekday headers and the month heading in the new locale, without remounting', async () => {
+      const weekDayNames = () => wrapper.findAll('[data-qa="dt-datepicker-weekday"]').map(day => day.text());
+
+      expect(weekDayNames()).toEqual(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
+      expect(datepickerValue.text()).toBe(MOCK_HEADER_SELECTED_DATE);
+
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(weekDayNames()).toEqual(['di', 'lu', 'ma', 'me', 'je', 've', 'sa']);
+      expect(datepickerValue.text()).toBe(`juillet ${MOCK_YEAR}`);
     });
   });
 
