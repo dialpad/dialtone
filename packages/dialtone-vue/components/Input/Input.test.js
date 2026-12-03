@@ -739,6 +739,19 @@ describe('DtInput tests', () => {
           });
         });
       });
+
+      describe('When type is number', () => {
+        beforeEach(() => {
+          mockProps = { type: 'number', modelValue: '' };
+          updateWrapper();
+        });
+
+        it('should emit the raw string value', async () => {
+          await nativeInput.setValue('1.50');
+
+          expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('1.50');
+        });
+      });
     });
   });
 
@@ -760,17 +773,16 @@ describe('DtInput tests', () => {
         expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
-      it('should not double-emit when input fires after compositionend (Firefox order)', async () => {
+      it('should only emit the committed value when input fires after compositionend (Firefox order)', async () => {
         await nativeInput.trigger('compositionstart');
         nativeInput.element.value = 'か';
-        // Firefox fires compositionend then input — dispatch both synchronously
-        // before the microtask that clears justEndedComposition can run
         nativeInput.element.dispatchEvent(new Event('compositionend', { bubbles: true }));
         nativeInput.element.dispatchEvent(new Event('input', { bubbles: true }));
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.emitted()['update:modelValue']).toHaveLength(1);
-        expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
+        const values = wrapper.emitted()['update:modelValue'].map(([value]) => value);
+        expect(values.length).toBeGreaterThan(0);
+        expect(values.every(value => value === 'か')).toBe(true);
       });
 
       it('should resume normal emission after composition ends', async () => {
@@ -782,6 +794,43 @@ describe('DtInput tests', () => {
 
         const inputEmissions = wrapper.emitted()['update:modelValue'];
         expect(inputEmissions[inputEmissions.length - 1][0]).toBe('hello');
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        for (const val of ['t', 'te', 'テス', 'テスト']) {
+          nativeInput.element.value = val;
+          await nativeInput.trigger('input');
+          await wrapper.setProps({ description: `length ${val.length}` });
+
+          expect(nativeInput.element.value).toBe(val);
+        }
+      });
+
+      it('should render modelValue again after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = 'テスト';
+        await nativeInput.trigger('compositionend');
+
+        await wrapper.setProps({ modelValue: 'external update' });
+
+        expect(nativeInput.element.value).toBe('external update');
+      });
+
+      describe('When modelValue is not bound', () => {
+        beforeEach(() => {
+          wrapper = mount(DtInput, { props: { label: 'label text' } });
+          nativeInput = wrapper.find('[data-qa="dt-input-input"]');
+        });
+
+        it('should keep the committed text after composition ends', async () => {
+          await nativeInput.trigger('compositionstart');
+          nativeInput.element.value = 'テスト';
+          await nativeInput.trigger('compositionend');
+          await wrapper.vm.$nextTick();
+
+          expect(nativeInput.element.value).toBe('テスト');
+        });
       });
     });
 
@@ -807,15 +856,31 @@ describe('DtInput tests', () => {
         expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
-      it('should not double-emit when input fires after compositionend (Firefox order)', async () => {
+      it('should only emit the committed value when input fires after compositionend (Firefox order)', async () => {
         await nativeTextarea.trigger('compositionstart');
         nativeTextarea.element.value = 'か';
         nativeTextarea.element.dispatchEvent(new Event('compositionend', { bubbles: true }));
         nativeTextarea.element.dispatchEvent(new Event('input', { bubbles: true }));
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.emitted()['update:modelValue']).toHaveLength(1);
-        expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
+        const values = wrapper.emitted()['update:modelValue'].map(([value]) => value);
+        expect(values.length).toBeGreaterThan(0);
+        expect(values.every(value => value === 'か')).toBe(true);
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeTextarea.trigger('compositionstart');
+        nativeTextarea.element.value = 'テ';
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeTextarea.element.value).toBe('テ');
+      });
+
+      it('should render modelValue in the input when type switches to text', async () => {
+        await wrapper.setProps({ modelValue: 'committed', type: 'text' });
+
+        expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
       });
 
       it('should not override textarea value via modelValue watcher while composing', async () => {

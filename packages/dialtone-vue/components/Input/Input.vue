@@ -80,34 +80,26 @@
         <textarea
           v-if="isTextarea"
           ref="input"
-          :name="name"
-          :disabled="disabled"
-          :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="inputClasses()"
-          :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
-          :aria-label="!showLabel && label ? label : undefined"
-          :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
-          data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-model="nativeValue"
+          v-bind="nativeAttrs()"
           v-on="inputListeners"
         />
+        <input
+          v-else-if="usesNativeModel"
+          ref="input"
+          v-model="nativeValue"
+          :type="type"
+          v-bind="nativeAttrs()"
+          v-on="inputListeners"
+        >
         <input
           v-else
           ref="input"
           :value="modelValue"
-          :name="name"
           :type="type"
-          :disabled="disabled"
-          :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="inputClasses()"
-          :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
-          :aria-label="!showLabel && label ? label : undefined"
-          :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
-          data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="nativeAttrs()"
           v-on="inputListeners"
+          @input="onUnmodeledInput"
         >
         <span
           :class="['d-input-icon', 'd-input-icon--right', endIconClass]"
@@ -437,8 +429,6 @@ export default {
       isInvalid: false,
       defaultLength: 0,
       hasSlotContent,
-      isComposing: false,
-      justEndedComposition: false,
       messagesId: getUniqueString(),
     };
   },
@@ -473,34 +463,31 @@ export default {
       return 'input';
     },
 
+    /**
+     * Native `v-model` (`vModelText`) handles IME composition: it ignores `input` while
+     * composing, emits once the text is committed, and doesn't overwrite the DOM value
+     * on re-renders during a composition.
+     */
+    nativeValue: {
+      get () {
+        return this.modelValue;
+      },
+
+      set (val) {
+        this.$emit('update:modelValue', val);
+      },
+    },
+
+    /**
+     * File inputs can't take a `v-model`, and `v-model` on a number input emits numbers
+     * and rewrites the displayed value on change, so both keep a plain `:value` binding.
+     */
+    usesNativeModel () {
+      return this.type !== INPUT_TYPES.FILE && this.type !== INPUT_TYPES.NUMBER;
+    },
+
     inputListeners () {
       return {
-        compositionstart: () => {
-          this.isComposing = true;
-        },
-
-        compositionend: () => {
-          this.isComposing = false;
-          this.justEndedComposition = true;
-          const val = this.$refs.input.value;
-          this.$emit('update:modelValue', val);
-          // Clear the flag after the current synchronous event processing so
-          // Firefox's post-compositionend input event is skipped, but the
-          // next real user input (a separate browser task) is not.
-          Promise.resolve().then(() => { this.justEndedComposition = false; });
-        },
-
-        input: async event => {
-          if (this.isComposing) return;
-          if (this.justEndedComposition) return;
-          let val = event.target.value;
-          if (this.type === INPUT_TYPES.FILE) {
-            const files = Array.from(event.target.files);
-            val = files.map(file => file.name);
-          }
-          this.$emit('update:modelValue', val);
-        },
-
         blur: event => {
           this.isInputFocused = false;
           this.onBlur(event);
@@ -644,26 +631,39 @@ export default {
         if (this.currentLength == null) {
           this.$emit('update:length', this.calculateLength(newValue));
         }
-
-        // Set textarea value programmatically to avoid attribute binding
-        // Skip during IME composition to avoid interrupting in-progress input
-        if (this.isTextarea && !this.isComposing && this.$refs.input && this.$refs.input.value !== newValue) {
-          this.$refs.input.value = newValue;
-        }
       },
     },
   },
 
   mounted () {
-    // Set initial textarea value programmatically
-    if (this.isTextarea && this.$refs.input) {
-      this.$refs.input.value = this.modelValue;
-    }
     this.runValidations();
   },
 
   methods: {
-    removeClassStyleAttrs,
+    // A method rather than a computed because `$attrs` isn't reactive in computed properties.
+    nativeAttrs () {
+      return {
+        name: this.name,
+        disabled: this.disabled,
+        autocomplete: this.$attrs.autocomplete ?? 'off',
+        class: this.inputClasses(),
+        maxlength: this.shouldLimitMaxLength ? this.validationProps.length.max : null,
+        'aria-label': !this.showLabel && this.label ? this.label : undefined,
+        'aria-invalid': this.ariaInvalid,
+        'aria-describedby': this.ariaDescribedBy,
+        'data-qa': 'dt-input-input',
+        ...removeClassStyleAttrs(this.$attrs),
+      };
+    },
+
+    onUnmodeledInput (event) {
+      let val = event.target.value;
+      if (this.type === INPUT_TYPES.FILE) {
+        val = Array.from(event.target.files).map(file => file.name);
+      }
+      this.$emit('update:modelValue', val);
+    },
+
     inputClasses () {
       return [
         'd-input__input',
