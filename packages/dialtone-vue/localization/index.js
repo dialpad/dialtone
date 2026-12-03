@@ -43,6 +43,49 @@ const localeManagerStorageKey = 'user-locale';
 const currentLocaleRef = ref(fallbackLocale);
 
 /**
+ * The storage Dialtone gives its locale manager. Reads and writes go through to the given storage, but writes are
+ * skipped while `skipSaving` is set, so a locale another tab already saved can be applied without saving it again.
+ * `@dialpad/i18n` saves on every switch and has no option to skip it, but it takes the storage as an option.
+ * @private
+ */
+class LocaleStorage {
+  constructor (storage) {
+    this.storage = storage;
+    this.skipSaving = false;
+  }
+
+  getItem (key) {
+    return this.storage.getItem(key);
+  }
+
+  setItem (key, value) {
+    if (!this.skipSaving) this.storage.setItem(key, value);
+  }
+
+  removeItem (key) {
+    this.storage.removeItem(key);
+  }
+
+  clear () {
+    this.storage.clear();
+  }
+}
+
+/**
+ * The latest locale another tab saved: read from storage when the event arrives, as a newer event may follow with a
+ * newer value. Falls back to the event's value when storage can't be read.
+ * @param {StorageEvent} event
+ * @returns {string|null}
+ */
+function latestStoredLocale (event) {
+  try {
+    return event.storageArea ? event.storageArea.getItem(event.key) : event.newValue;
+  } catch {
+    return event.newValue;
+  }
+}
+
+/**
  * Dialtone localization class, follows the singleton pattern to make sure only one instance of the class is created.
  * Initializes the localeManager and looks for changes on the browser storage to update the current locale.
  * https://github.com/dialpad/goblin-client-tools/tree/main/packages/i18n#i18n-vue-3-compatible
@@ -84,28 +127,35 @@ export class DialtoneLocalization {
       namespaces: [dialtoneNamespace],
     };
     let localeManager;
+    let localeStorage;
     try {
-      localeManager = new LocaleManager(localeOptions);
+      // Reading `localStorage` throws a SecurityError when the browser blocks storage.
+      localeStorage = new LocaleStorage(globalThis.localStorage ?? new MemoryStorageWrapper());
+      localeManager = new LocaleManager({ ...localeOptions, storageWrapper: localeStorage });
     } catch (error) {
       if (error.name !== 'SecurityError') throw error;
-      localeManager = new LocaleManager({ ...localeOptions, storageWrapper: new MemoryStorageWrapper() });
+      localeStorage = new LocaleStorage(new MemoryStorageWrapper());
+      localeManager = new LocaleManager({ ...localeOptions, storageWrapper: localeStorage });
     }
 
     DialtoneLocalization.instance = this;
     currentLocaleRef.value = this._locale;
     /** @private */
     this._localeManager = localeManager;
+    /** @private */
+    this._localeStorage = localeStorage;
     this.i18n = localeManager.useI18N(dialtoneNamespace);
 
     if (typeof window !== 'undefined') {
       /**
        * @description
-       * When the browser storage changes, update the current locale
+       * When another tab saves a locale, switch to the latest saved one without saving it again: saving it back
+       * could overwrite a newer choice, and two tabs switching at once would keep overwriting each other.
        * @param event
        */
       window.addEventListener('storage', (event) => {
         if (event.key === localeManagerStorageKey) {
-          this.currentLocale = event.newValue;
+          this._switchLocale(latestStoredLocale(event), { save: false });
         }
       });
     }
@@ -177,6 +227,17 @@ export class DialtoneLocalization {
   }
 
   set currentLocale (newLocale) {
+    this._switchLocale(newLocale, { save: true });
+  }
+
+  /**
+   * Switches the locale. A switch made in this tab is saved, so other tabs follow it; one that comes from another
+   * tab isn't, since that tab already saved it.
+   * @param {string} newLocale
+   * @param {{ save: boolean }} options
+   * @private
+   */
+  _switchLocale (newLocale, { save }) {
     if (newLocale === this._locale) return;
     if (!Object.values(allowedLocales).includes(newLocale)) {
       throw new Error(`Locale ${newLocale} is not allowed, please use one of the following: ${Object.values(allowedLocales).join(', ')}`);
@@ -186,7 +247,12 @@ export class DialtoneLocalization {
     // registered globally, and Dialtone's is neither, so it throws. Only `preferredLocale` is passed, so the
     // manager keeps the allowed locales and namespaces Dialtone gave it.
     // `_locale` and the reactive copy are assigned afterwards so they keep their old value if the switch throws.
-    this._localeManager.updateLocaleSettings({ preferredLocale: newLocale });
+    this._localeStorage.skipSaving = !save;
+    try {
+      this._localeManager.updateLocaleSettings({ preferredLocale: newLocale });
+    } finally {
+      this._localeStorage.skipSaving = false;
+    }
     this._locale = newLocale;
     currentLocaleRef.value = newLocale;
   }
