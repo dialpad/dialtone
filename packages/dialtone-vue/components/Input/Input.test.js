@@ -752,6 +752,24 @@ describe('DtInput tests', () => {
           expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('1.50');
         });
       });
+
+      describe('When a deprecated value attribute is provided', () => {
+        beforeEach(() => {
+          mockProps = { modelValue: '' };
+          mockAttrs = { value: 'attribute value' };
+          updateWrapper();
+        });
+
+        it('should render the value attribute', () => {
+          expect(nativeInput.element.value).toBe('attribute value');
+        });
+
+        it('should render an updated value attribute', async () => {
+          await wrapper.setProps({ value: 'updated attribute value' });
+
+          expect(nativeInput.element.value).toBe('updated attribute value');
+        });
+      });
     });
   });
 
@@ -883,13 +901,35 @@ describe('DtInput tests', () => {
         expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
       });
 
-      it('should not override textarea value via modelValue watcher while composing', async () => {
+      it('should not override the textarea value with a new modelValue while composing', async () => {
         nativeTextarea.element.value = 'composing...';
         await nativeTextarea.trigger('compositionstart');
 
         await wrapper.setProps({ modelValue: 'external update' });
 
         expect(nativeTextarea.element.value).toBe('composing...');
+      });
+    });
+
+    describe('When type is number', () => {
+      beforeEach(() => {
+        mockProps = { type: 'number', modelValue: '' };
+        updateWrapper();
+      });
+
+      it('should not emit update:modelValue while composing', async () => {
+        nativeInput.element.value = '1';
+        nativeInput.element.dispatchEvent(new InputEvent('input', { isComposing: true }));
+
+        expect(wrapper.emitted()['update:modelValue']).toBeUndefined();
+      });
+
+      it('should emit the committed value after composition ends', async () => {
+        nativeInput.element.value = '12';
+        nativeInput.element.dispatchEvent(new InputEvent('input', { isComposing: true }));
+        await nativeInput.trigger('compositionend');
+
+        expect(wrapper.emitted()['update:modelValue']).toEqual([['12']]);
       });
     });
   });

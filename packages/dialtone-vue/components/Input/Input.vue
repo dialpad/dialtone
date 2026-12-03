@@ -95,11 +95,12 @@
         <input
           v-else
           ref="input"
-          :value="modelValue"
+          :value="resolvedValue"
           :type="type"
           v-bind="nativeAttrs()"
           v-on="inputListeners"
           @input="onUnmodeledInput"
+          @compositionend="onUnmodeledInput"
         >
         <span
           :class="['d-input-icon', 'd-input-icon--right', endIconClass]"
@@ -470,7 +471,7 @@ export default {
      */
     nativeValue: {
       get () {
-        return this.modelValue;
+        return this.resolvedValue;
       },
 
       set (val) {
@@ -479,8 +480,18 @@ export default {
     },
 
     /**
+     * A `value` attribute (deprecated in favour of `modelValue`) still takes precedence, as it
+     * did when `$attrs` were bound after `:value`. It's routed through here rather than bound
+     * as an attribute so it can't overwrite the DOM value during a composition.
+     */
+    resolvedValue () {
+      return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
+    },
+
+    /**
      * File inputs can't take a `v-model`, and `v-model` on a number input emits numbers
-     * and rewrites the displayed value on change, so both keep a plain `:value` binding.
+     * and rewrites the displayed value on change, so both keep a plain `:value` binding
+     * and guard composition themselves.
      */
     usesNativeModel () {
       return this.type !== INPUT_TYPES.FILE && this.type !== INPUT_TYPES.NUMBER;
@@ -640,8 +651,11 @@ export default {
   },
 
   methods: {
-    // A method rather than a computed because `$attrs` isn't reactive in computed properties.
+    // A method rather than a computed because inputClasses() reads `$slots`, which computed
+    // properties don't track. `value` is left out: it's applied through resolvedValue.
     nativeAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      delete attrs.value;
       return {
         name: this.name,
         disabled: this.disabled,
@@ -652,11 +666,14 @@ export default {
         'aria-invalid': this.ariaInvalid,
         'aria-describedby': this.ariaDescribedBy,
         'data-qa': 'dt-input-input',
-        ...removeClassStyleAttrs(this.$attrs),
+        ...attrs,
       };
     },
 
+    // Handles both `input` and `compositionend`: input events during a composition are
+    // skipped, and the committed text is emitted when the composition ends.
     onUnmodeledInput (event) {
+      if (event.isComposing) return;
       let val = event.target.value;
       if (this.type === INPUT_TYPES.FILE) {
         val = Array.from(event.target.files).map(file => file.name);
