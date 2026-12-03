@@ -347,6 +347,33 @@ describe('DtPagination Tests', () => {
         });
       });
 
+      it('should keep the parent page when its change handler restores it and shrinks the total', async () => {
+        const page = ref(2);
+        const total = ref(10);
+        const emitted = [];
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({
+            page,
+            total,
+            onUpdate: (value) => { emitted.push(value); page.value = value; },
+            onChange: () => { page.value = 2; total.value = 3; },
+          }),
+          template: '<dt-pagination :active-page="page" :total-pages="total" aria-label="pagination" @update:active-page="onUpdate" @change="onChange" />',
+        };
+        const parent = mount(Parent);
+        // click a page past the new total
+        parent.findComponent(DtPagination).vm.changePage(10);
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(page.value).toBe(2);
+        expect(emitted).not.toContain(3);
+        const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary');
+        expect(active.map(b => b.text())).toEqual(['2']);
+      });
+
       it('should send a page of 0 or less to page 1 when the total changes', async () => {
         const page = ref(0);
         const total = ref(5);
