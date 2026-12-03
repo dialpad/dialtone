@@ -222,6 +222,12 @@ test('dialtone-css build hashes the token outputs it reads through dependency ou
     for (const [, rest] of text.matchAll(/['"`][^'"`\n]*dialtone-tokens\/([^'"`\n]+)['"`]/g)) {
       // A glob (gulp's css/*.css) can't be matched as a literal path: probe it with a made-up file name.
       scanned.set(`packages/dialtone-tokens/${rest.replaceAll('*', '__probe__')}`, source);
+      // The glob also reads every top-level CSS file the tokens build writes: one per theme ($themes.json) plus the two debug files (build.js).
+      if (rest === 'dist/css/*.css') {
+        const themes = JSON.parse(readFileSync(new URL('../../packages/dialtone-tokens/tokens/$themes.json', import.meta.url), 'utf8'));
+        for (const name of [...themes.map((theme) => `${theme.group}-${theme.name}`), 'debug-base', 'debug-dp'])
+          scanned.set(`packages/dialtone-tokens/dist/css/tokens-${name}.css`, source);
+      }
     }
   }
   const read = [...scanned.keys()];
@@ -230,6 +236,7 @@ test('dialtone-css build hashes the token outputs it reads through dependency ou
     'packages/dialtone-tokens/dist/css/__probe__.css',
     'packages/dialtone-tokens/dist/css/tokens-base-light.css',
     'packages/dialtone-tokens/dist/css/tokens-dp-light.css',
+    'packages/dialtone-tokens/dist/css/tokens-dp-dark.css',
     'packages/dialtone-tokens/dist/doc.json',
     'packages/dialtone-tokens/dist/tokens-base-light.json',
     'packages/dialtone-tokens/dist/tokens-dp-light.json',
