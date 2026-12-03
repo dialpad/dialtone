@@ -1,0 +1,49 @@
+packages/language-server/server/src/resolvers/css-variables.ts
+  s_52be0803ad51f0::t_433ae8ecc244ff 2-3,16-19,45,58-66,78-80,83,89,93-96,99
+packages/language-server/server/tests/dialtone-tokens.test.ts
+  s_52be0803ad51f0::t_744d8f5a73e083 1-29,35-92
+  s_52be0803ad51f0::t_4895385b749234 30-34
+packages/language-server/server/src/embedded-codes.ts
+  s_52be0803ad51f0::t_95531bfc19776d 1-79
+packages/language-server/server/src/language-plugin.ts
+  s_52be0803ad51f0::t_ce12c5f3d38922 4,7-8,26-27,29-31,44
+packages/language-server/server/package.json
+  s_52be0803ad51f0::t_b43107b05fd633 27-28
+packages/language-server/vscode/README.md
+  s_52be0803ad51f0::t_8d994e4c9b561f 52-61
+packages/language-server/server/src/services/dialtone-tokens.ts
+  s_52be0803ad51f0::t_19f07be8b06967 48,67
+  s_52be0803ad51f0::t_eb4f1c348efaf4 1-3,5-6,27-30,33,36,54,63-65,69,75-76,80-90
+  s_52be0803ad51f0::t_192cc9f644905f 91
+packages/language-server/server/src/deprecated-tokens.ts
+  s_52be0803ad51f0::t_691d38a84e2390 1-73
+packages/language-server/project.json
+  s_52be0803ad51f0::t_8c69f04acbc25c 12-13,21-28
+  s_52be0803ad51f0::t_71c84923733d57 29-30
+.github/workflows/unit_tests.yml
+  s_52be0803ad51f0::t_71d0d75f26e417 21,71,124,228-232,448-464
+  s_52be0803ad51f0::t_87328d904f9f2f 465
+.agents/resources/rules/language-server.md
+  s_52be0803ad51f0::t_bcf7bf312bc6d3 9-10,15,19-21
+.claude/rules/language-server.md
+  s_52be0803ad51f0::t_bcf7bf312bc6d3 27-36,42,46,49-50,58,60,66,69,73-74,79
+  s_52be0803ad51f0::t_54e4ee8bb6938f 65
+pnpm-lock.yaml
+  s_52be0803ad51f0::t_c64ab08cdd6897 1068-1070
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "83534eb1dc2a9ba9e4251f692b006254256dfeba",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
