@@ -30,8 +30,6 @@ jobs:
       DIALTONE_BUCKET_DIRECTORY: dialtone.dialpad.com/deploy-previews/pr-${{ github.event.pull_request.number }}/
       DIALTONE_VUE_3_BUCKET_DIRECTORY: dialtone.dialpad.com/vue/deploy-previews/pr-${{ github.event.pull_request.number }}/
     steps:
-      - uses: actions/checkout@v4
-
       - id: auth
         name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -103,7 +101,10 @@ jobs:
           }
 
           deleted=0
-          kept=0
+          would_delete=0
+          kept_open=0
+          unknown=0
+          failed=0
 
           for prefix in \
             "gs://dialtone.dialpad.com/deploy-previews/" \
@@ -117,19 +118,26 @@ jobs:
 
               state="$(gh api "repos/$REPO/pulls/$pr" --jq .state 2>/dev/null || echo unknown)"
 
-              if [[ "$state" != "closed" ]]; then
-                echo "keep   pr-$pr ($state)"
-                kept=$((kept + 1))
+              if [[ "$state" == "open" ]]; then
+                echo "keep   pr-$pr (open)"
+                kept_open=$((kept_open + 1))
+              elif [[ "$state" != "closed" ]]; then
+                echo "::warning::Could not get the state of PR #$pr, keeping $url"
+                unknown=$((unknown + 1))
               elif [[ "$DRY_RUN" == "true" ]]; then
                 echo "would delete $url"
+                would_delete=$((would_delete + 1))
+              elif gcloud storage rm --recursive "$url"; then
+                echo "deleted $url"
                 deleted=$((deleted + 1))
               else
-                echo "delete $url"
-                gcloud storage rm --recursive "$url" || echo "::warning::Failed to delete $url"
-                deleted=$((deleted + 1))
+                echo "::error::Failed to delete $url"
+                failed=$((failed + 1))
               fi
             done <<< "$listing"
             echo "::endgroup::"
           done
 
-          echo "dry_run=$DRY_RUN deleted_or_would_delete=$deleted kept=$kept"
+          echo "dry_run=$DRY_RUN deleted=$deleted would_delete=$would_delete kept_open=$kept_open unknown=$unknown failed=$failed"
+          # A failed delete leaves a preview behind: fail the run so it is noticed instead of passing green.
+          [[ "$failed" -eq 0 ]]
