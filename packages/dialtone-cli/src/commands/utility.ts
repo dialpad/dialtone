@@ -2,7 +2,7 @@ import { defineCommand } from 'citty';
 import { searchUtilityClasses, getDocumentationExampleIds } from '@dialpad/dialtone-query-core';
 import type { SearchResult, ValueObject } from '@dialpad/dialtone-query-core';
 import { getContext } from '../context.js';
-import { type Format } from '../formatters.js';
+import { type Format, utilityNotices } from '../formatters.js';
 
 export const utilityCommand = defineCommand({
   meta: { name: 'utility', description: 'Search CSS utility classes' },
@@ -36,6 +36,7 @@ export const utilityCommand = defineCommand({
           .map((p: ValueObject) => `\`${p.prop}: ${p.value}\``)
           .join(', ');
         console.log(`- **${r.name}** — ${props}`);
+        utilityNotices(r).forEach(line => console.log(`  - ${line}`));
       });
     } else {
       // Calculate column widths for table
@@ -48,6 +49,14 @@ export const utilityCommand = defineCommand({
           .join('; ');
         console.log(`  ${r.name.padEnd(nameWidth)}  ${props}`);
       });
+      const noticed = shown.map((r: SearchResult) => ({ name: r.name, lines: utilityNotices(r) })).filter(n => n.lines.length);
+      if (noticed.length) {
+        console.log('');
+        noticed.forEach(({ name, lines }) => {
+          console.log(`${name}: ${lines[0]}`);
+          lines.slice(1).forEach(line => console.log(`  ${line}`));
+        });
+      }
     }
 
     if (limit && results.length > limit) {

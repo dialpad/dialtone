@@ -236,6 +236,12 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(run(['utility', 'd-ww-normal']).stdout)
       .toContain('examples/utility-word-wrap-normal: dialtone docs --id examples/utility-word-wrap-normal');
   });
+
+  test('utility output marks a deprecated class in minimal and markdown', () => {
+    expect(run(['utility', 'd-stack8']).stdout).toMatch(/^d-stack8: Deprecated: .+\n  Docs: https:\/\//m);
+    expect(run(['utility', 'd-stack8', '--format', 'markdown']).stdout).toMatch(/^- \*\*d-stack8\*\* — .+\n  - Deprecated: .+\n  - Docs: https:\/\//m);
+    expect(run(['utility', 'd-stack--row']).stdout).not.toContain('Deprecated');
+  });
 });
 
 test('docs context has bounded native continuation while ordinary JSON remains an array', () => {
