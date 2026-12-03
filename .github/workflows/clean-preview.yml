@@ -1,13 +1,27 @@
 name: Clean Preview
 
+# Deletes the deploy previews that deploy.yml uploads for pull requests.
+#
+# - `pull_request: closed` is the fast path. GitHub does not run `pull_request` workflows while a PR has
+#   a merge conflict, so a PR closed in that state is never cleaned up by it.
+# - `schedule` / `workflow_dispatch` run a sweep that catches those, and anything missed during an outage.
+#   Manual runs default to a dry run (list only); scheduled runs always delete.
 on:
   pull_request:
     types: [closed]
+  schedule:
+    - cron: '0 6 * * 1' # Mondays, 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list the previews that would be deleted'
+        type: boolean
+        default: true
 
 jobs:
   clean:
     # Fork PRs get no secrets or OIDC token (and never get a deployed preview), so skip them.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
@@ -37,3 +51,63 @@ jobs:
         continue-on-error: true
         run: |
           gcloud storage rm --recursive ${{ format('gs://{0}', env.DIALTONE_VUE_3_BUCKET_DIRECTORY) }}
+
+  sweep:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+      pull-requests: 'read'
+    concurrency:
+      group: clean-preview-sweep
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+    steps:
+      - id: auth
+        name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.DIALTONE_GCP_WIP }}
+          service_account: ${{ secrets.DIALTONE_GCP_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      # Only a PR that GitHub positively reports as closed (or merged) is deleted. Open PRs, lookup
+      # failures and anything not named pr-<number>/ are left alone.
+      - name: Delete previews of closed pull requests
+        run: |
+          set -euo pipefail
+          deleted=0
+          kept=0
+
+          for prefix in \
+            "gs://dialtone.dialpad.com/deploy-previews/" \
+            "gs://dialtone.dialpad.com/vue/deploy-previews/"; do
+            echo "::group::$prefix"
+            while IFS= read -r url; do
+              [[ "$url" =~ /pr-([0-9]+)/$ ]] || continue
+              pr="${BASH_REMATCH[1]}"
+
+              state="$(gh api "repos/$REPO/pulls/$pr" --jq .state 2>/dev/null || echo unknown)"
+
+              if [[ "$state" != "closed" ]]; then
+                echo "keep   pr-$pr ($state)"
+                kept=$((kept + 1))
+              elif [[ "$DRY_RUN" == "true" ]]; then
+                echo "would delete $url"
+                deleted=$((deleted + 1))
+              else
+                echo "delete $url"
+                gcloud storage rm --recursive "$url" || echo "::warning::Failed to delete $url"
+                deleted=$((deleted + 1))
+              fi
+            done < <(gcloud storage ls "$prefix")
+            echo "::endgroup::"
+          done
+
+          echo "dry_run=$DRY_RUN deleted_or_would_delete=$deleted kept=$kept"
