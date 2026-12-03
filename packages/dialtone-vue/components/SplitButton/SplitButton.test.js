@@ -252,9 +252,12 @@ describe('DtSplitButton Tests', function () {
 
     describe('When icons are set, the inner buttons use the logical icon slots', () => {
       it.each([
+        ['start', 'dt-button-start-icon', 'd-btn__icon--left', false],
         ['left', 'dt-button-start-icon', 'd-btn__icon--left', false],
         ['end', 'dt-button-end-icon', 'd-btn__icon--right', false],
         ['top', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['blockStart', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['bottom', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
         ['blockEnd', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
         ['center', 'dt-button-start-icon', 'd-btn__icon--left', false],
         ['constructor', 'dt-button-start-icon', 'd-btn__icon--left', false],
