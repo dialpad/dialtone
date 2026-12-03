@@ -8,6 +8,8 @@
  */
 'use strict';
 
+const { findStringLiterals } = require('../util/string-literals');
+
 // ------------------------------------------------------------------------------
 // Rule Definition
 // ------------------------------------------------------------------------------
@@ -15,7 +17,7 @@
 // Anchor at token boundaries. `\b` would slice through
 // `d-bgc-success-strong-inverted-foo`, so we use explicit lookarounds.
 // TOKEN_END mirrors the `success-to-positive` migration helper's CLASS_BOUNDARY
-// so every lint finding is auto-fixable by the CLI the rule's message points to.
+// so every lint finding matches a class the success-to-positive helper rewrites.
 const TOKEN_START = '(?<![A-Za-z0-9_-])';
 const TOKEN_END = '(?=$|[\\s"\'><:=,;{}()\\[\\]!`./])';
 
@@ -51,11 +53,16 @@ const DOCS_BACKGROUND = 'https://dialtone.dialpad.com/utilities/backgrounds/colo
 const DOCS_FOREGROUND = 'https://dialtone.dialpad.com/utilities/typography/font-color.html';
 const DOCS_BORDER = 'https://dialtone.dialpad.com/utilities/borders/color.html';
 
+// The pinned success-to-positive command, read from the generated projection so the
+// version is set in one place; null while no version is set.
+const { COMMANDS } = require('../generated/deprecated-tokens.json');
+const COMMAND = COMMANDS['success-to-positive'];
+
 // Build per-role messages following the precedent of deprecated-base-color-classes
-// (separate messageId per role family).
-const MESSAGE_PREFIX = '`d-{role}-success-...` is deprecated. Use `d-{role}-positive-...` instead. Run `npx dialtone-migration-helper --config success-to-positive` to migrate automatically.';
+// (separate messageId per role family). The command comes last, so nothing follows `--dry-run`.
 const buildMessage = (role, docs) =>
-  MESSAGE_PREFIX.replace(/\{role\}/g, role) + ` See the utility docs: ${docs}`;
+  `\`d-${role}-success-...\` is deprecated. Use \`d-${role}-positive-...\` instead (utility docs: ${docs}).` +
+  (COMMAND ? ` Run: ${COMMAND}` : '');
 
 function checkClassString (context, node, classes) {
   if (BG_SUCCESS_RE.test(classes)) {
@@ -66,32 +73,6 @@ function checkClassString (context, node, classes) {
   }
   if (BORDER_SUCCESS_RE.test(classes)) {
     context.report({ node, messageId: 'deprecatedBorderSuccess' });
-  }
-}
-
-/**
- * Walk every Literal/TemplateElement string descendant of an expression node
- * (used for `:class="[...]"` / `:class="{...}"` / template-literal bindings).
- * Best-effort — fully dynamic class names (`d-bgc-' + variant`) cannot be
- * matched without runtime knowledge.
- */
-function findStringLiterals (n, out) {
-  if (!n || typeof n !== 'object') return;
-  if (n.type === 'Literal' && typeof n.value === 'string') {
-    out.push({ node: n, value: n.value });
-  } else if (n.type === 'TemplateElement' && n.value && typeof n.value.cooked === 'string') {
-    out.push({ node: n, value: n.value.cooked });
-  }
-  for (const key of Object.keys(n)) {
-    if (key === 'parent') continue;
-    const child = n[key];
-    if (child && typeof child === 'object') {
-      if (Array.isArray(child)) {
-        for (const c of child) findStringLiterals(c, out);
-      } else {
-        findStringLiterals(child, out);
-      }
-    }
   }
 }
 

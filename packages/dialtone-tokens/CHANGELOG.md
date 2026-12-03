@@ -1,3 +1,17 @@
+# [2.3.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.2.0...dialtone-tokens/v2.3.0) (2026-12-02)
+
+
+### Features
+
+* **Tokens,dialtone Css:** DLT-3936 DLT-3937 DLT-3938 mark deprecated tokens once, at the source ([#1745](https://github.com/dialpad/dialtone/issues/1745)) ([4ee1604](https://github.com/dialpad/dialtone/commit/4ee1604a424f47116fc65060705e1d0f621d771c))
+
+# [2.2.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.1.2...dialtone-tokens/v2.2.0) (2026-12-01)
+
+
+### Features
+
+* **Tokens:** NO-JIRA add T-Mobile theme for mobile ([#1478](https://github.com/dialpad/dialtone/issues/1478)) ([788fc70](https://github.com/dialpad/dialtone/commit/788fc703de676ee30047cf093b2ac5a6bd050f05))
+
 ## [2.1.2](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.1.1...dialtone-tokens/v2.1.2) (2026-11-10)
 
 

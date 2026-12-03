@@ -255,7 +255,6 @@
       ],
       "dialpad-sparkle": [
         "ai",
-        "sparkle",
         "brand"
       ],
       "dialpad-star-mark-color": [
@@ -268,8 +267,7 @@
       "dpm-logo": [
         "brand",
         "dialpad",
-        "meetings",
-        "logo"
+        "meetings"
       ],
       "evernote": [],
       "facebook": [],
@@ -361,9 +359,7 @@
       ],
       "codepen": [],
       "default-ai-agent-fab": [
-        "fab",
-        "brand",
-        "agent"
+        "brand"
       ],
       "dialpad-ai-reversed": [
         "dp",
@@ -380,10 +376,8 @@
       ],
       "dialpad-meetings-star": [
         "dp",
-        "meetings",
         "brand",
-        "sparkle",
-        "star"
+        "sparkle"
       ],
       "dialpad-star-mark": [
         "dp",
@@ -393,13 +387,11 @@
       "dialpad-star-reversed": [
         "dp",
         "brand",
-        "sparkle",
-        "star"
+        "sparkle"
       ],
       "dialpad-star": [
         "brand",
-        "sparkle",
-        "star"
+        "sparkle"
       ],
       "dialpad-wfm": [
         "brand",
@@ -452,8 +444,7 @@
       ],
       "hand-filled": [
         "gesture",
-        "palm",
-        "filled"
+        "palm"
       ],
       "hand": [
         "gesture",
@@ -471,7 +462,6 @@
         "read"
       ],
       "mail-rejected": [
-        "Mail",
         "email",
         "decline",
         "ignore",
@@ -493,7 +483,6 @@
         "copy"
       ],
       "message-rejected": [
-        "Message",
         "chat",
         "decline",
         "ignore",
@@ -520,11 +509,9 @@
         "ring"
       ],
       "phone-forward": [
-        "call",
-        "forward"
+        "call"
       ],
       "phone-hold": [
-        "phone",
         "pause",
         "call"
       ],
@@ -559,8 +546,7 @@
       ],
       "quick-reply": [
         "message",
-        "chat",
-        "reply"
+        "chat"
       ],
       "reply-all": [
         "email"
@@ -574,8 +560,7 @@
         "submit"
       ],
       "simultaneous-ring": [
-        "simultaneous",
-        "multi-ring",
+        "multi ring",
         "multiple calls",
         "phone"
       ],
@@ -623,7 +608,7 @@
       "circle-slashed": [
         "diameter",
         "zero",
-        "Ø",
+        "ø",
         "null",
         "nothing",
         "maths"
@@ -663,7 +648,6 @@
       "filter-filled": [
         "funnel",
         "hopper",
-        "filled",
         "sort",
         "active"
       ],
@@ -731,7 +715,6 @@
         "secure"
       ],
       "large-self-view": [
-        "view",
         "focus"
       ],
       "layout-dashboard": [
@@ -814,7 +797,6 @@
       ],
       "multi-line-dept": [
         "selection",
-        "line",
         "department",
         "fork"
       ],
@@ -970,13 +952,12 @@
         "panel"
       ],
       "skip-15-sec": [
-        "fast-forward",
+        "fast forward",
         "advance",
         "forward"
       ],
       "skip-back-ten": [
         "rewind",
-        "back",
         "jump"
       ],
       "skip-back": [
@@ -986,12 +967,10 @@
       ],
       "skip-forward-ten": [
         "fast",
-        "forward",
         "jump"
       ],
       "skip-forward": [
         "arrow",
-        "skip",
         "next",
         "music"
       ],
@@ -1185,8 +1164,7 @@
       ],
       "bluetooth-connected": [
         "paired",
-        "linked",
-        "connected"
+        "linked"
       ],
       "bluetooth-off": [
         "lost",
@@ -1226,7 +1204,6 @@
         "plug",
         "plugin",
         "connected",
-        "connection",
         "connections"
       ],
       "dect-base-station": [],
@@ -1250,7 +1227,6 @@
       ],
       "file-audio": [
         "music",
-        "audio",
         "sound",
         "headphones"
       ],
@@ -1422,37 +1398,35 @@
     "editing": {
       "ai-write": [
         "edit",
-        "AI",
         "call length",
         "summary",
         "pencil"
       ],
       "align-center": [
-        "Text",
-        "Format",
-        "Flush"
+        "text",
+        "format",
+        "flush"
       ],
       "align-justify": [
-        "Text",
-        "Format",
-        "Flush"
+        "text",
+        "format",
+        "flush"
       ],
       "align-left": [
-        "Text",
-        "Format",
-        "Flush"
+        "text",
+        "format",
+        "flush"
       ],
       "align-right": [
-        "Text",
-        "Format",
-        "Flush"
+        "text",
+        "format",
+        "flush"
       ],
       "asterisk": [
         "reference"
       ],
       "at-sign": [
         "mention",
-        "at",
         "email",
         "message"
       ],
@@ -1589,25 +1563,21 @@
       "list-spacing-compact": [
         "line",
         "density",
-        "spacing",
         "tight"
       ],
       "list-spacing-expanded": [
         "line",
         "density",
-        "spacing",
         "comfortable"
       ],
       "list-spacing-regular": [
         "line",
         "density",
-        "spacing",
         "default"
       ],
       "paint-bucket": [
         "color",
-        "fill",
-        "paint"
+        "fill"
       ],
       "paperclip": [
         "attachment",
@@ -1675,9 +1645,7 @@
         "book"
       ],
       "archive-restore": [
-        "archive",
         "unarchive",
-        "restore",
         "index",
         "box"
       ],
@@ -1742,7 +1710,6 @@
         "cluster"
       ],
       "breakout-rooms": [
-        "rooms",
         "groups"
       ],
       "bullet": [
@@ -1762,8 +1729,6 @@
         "success"
       ],
       "circle-dashed": [
-        "circle",
-        "dashed",
         "dotted",
         "outline",
         "shape",
@@ -1771,9 +1736,6 @@
         "selection"
       ],
       "circle-half-filled": [
-        "circle",
-        "half",
-        "half-filled",
         "semi",
         "partial",
         "mode",
@@ -1783,7 +1745,6 @@
         "contrast"
       ],
       "circle": [
-        "circle",
         "ring",
         "outline",
         "shape",
@@ -1791,7 +1752,6 @@
       ],
       "close": [
         "cancel",
-        "close",
         "delete",
         "remove",
         "times",
@@ -1899,13 +1859,11 @@
       "isolated-queries": [
         "list",
         "alert",
-        "query",
-        "queries"
+        "query"
       ],
       "keypad": [
         "number",
-        "dialpad",
-        "keypad"
+        "dialpad"
       ],
       "library": [
         "book",
@@ -1948,8 +1906,7 @@
       "not-enough-queries": [
         "list",
         "plus",
-        "query",
-        "queries"
+        "query"
       ],
       "package": [
         "box",
@@ -1958,8 +1915,7 @@
       "party-popper": [
         "emoji",
         "congratulations",
-        "celebration",
-        "party"
+        "celebration"
       ],
       "power": [
         "on",
@@ -1975,8 +1931,7 @@
       "queries": [
         "list",
         "question mark",
-        "query",
-        "queries"
+        "query"
       ],
       "rocket": [
         "release",
@@ -2168,8 +2123,7 @@
       "too-many-queries": [
         "list",
         "minus",
-        "query",
-        "queries"
+        "query"
       ],
       "tools": [
         "wrench"
@@ -2222,11 +2176,9 @@
         "pasted"
       ],
       "clipboard-copy": [
-        "copy",
         "paste"
       ],
       "clipboard-edit": [
-        "edit",
         "paste",
         "signature"
       ],
@@ -2236,8 +2188,7 @@
         "tasks"
       ],
       "clipboard-signature": [
-        "paste",
-        "signature"
+        "paste"
       ],
       "clipboard-type": [
         "paste",
@@ -2297,7 +2248,6 @@
       ],
       "folder-tree": [
         "directory",
-        "tree",
         "browser"
       ],
       "folder": [
@@ -2337,7 +2287,6 @@
         "floppy disk"
       ],
       "scan-face": [
-        "face",
         "biometric",
         "authentication",
         "2fa"
@@ -2348,7 +2297,7 @@
         "scanner"
       ],
       "scan": [
-        "qr-code"
+        "qr code"
       ],
       "share-2": [
         "network",
@@ -2456,15 +2405,13 @@
       ],
       "user-remove": [
         "delete",
-        "remove",
         "unfollow",
         "unsubscribe",
         "unavailable"
       ],
       "user-speak": [
         "voice",
-        "talk",
-        "speak"
+        "talk"
       ],
       "user": [
         "person",
@@ -2545,7 +2492,7 @@
       ],
       "alarm-clock-off": [
         "morning",
-        "turn-off"
+        "turn off"
       ],
       "alarm-minus": [
         "remove"
@@ -2570,8 +2517,7 @@
       "calendar-clock": [
         "date",
         "time",
-        "event",
-        "clock"
+        "event"
       ],
       "calendar-days": [
         "date",
@@ -2582,7 +2528,6 @@
         "date",
         "time",
         "event",
-        "heart",
         "favourite",
         "subscribe"
       ],
@@ -2613,13 +2558,11 @@
         "date",
         "time",
         "event",
-        "range",
         "period"
       ],
       "calendar-search": [
         "date",
         "time",
-        "search",
         "events"
       ],
       "calendar-x": [
@@ -2716,17 +2659,14 @@
       "loading": [],
       "timer-off": [
         "time",
-        "timer",
         "stopwatch"
       ],
       "timer-reset": [
         "time",
-        "timer",
         "stopwatch"
       ],
       "timer": [
         "time",
-        "timer",
         "stopwatch"
       ]
     },
@@ -2807,13 +2747,11 @@
       ],
       "sun-dim": [
         "brightness",
-        "dim",
         "low",
         "brightness low"
       ],
       "sun-medium": [
-        "brightness",
-        "medium"
+        "brightness"
       ],
       "sun": [
         "brightness",

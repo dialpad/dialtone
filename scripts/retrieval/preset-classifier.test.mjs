@@ -30,6 +30,14 @@ test('deprecated prop use is explicitly deprecated rather than a materialization
   assert.equal(mixed.disposition, 'deprecated');
   assert.match(mixed.reasons[0], /^API deprecated: DtIcon/);
 
+  const value = classify(() => '<dt-button size="100">Label</dt-button>', {
+    documentation: [{
+      ...metadata[0],
+      props: [{ name: 'size', values: ['100', '200'], deprecatedValues: [{ value: '100', replacement: '200' }] }],
+    }],
+  });
+  assert.equal(value.disposition, 'deprecated');
+  assert.match(value.reasons[0], /^API deprecated-value: DtButton\.size=100/);
 });
 
 test('API member and value failures retain their category separately from materialization', () => {

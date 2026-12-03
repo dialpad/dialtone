@@ -60,6 +60,117 @@ In place of the `inverted` prop, use the [v-dt-mode directive](mode-island.html#
 </div>
 ```
 
+## Navigation
+
+Each breadcrumb renders a [DtLink](link.html), which handles the navigation. Give each item either an `href` for a native link or a `to` for a Vue Router destination. `to` requires Vue Router in your app; use `href` otherwise.
+
+The examples in this section show only ancestor crumbs, which link to their pages.
+
+### href
+
+Use `href` for standard anchor links.
+
+```vue code-only
+<dt-breadcrumbs
+  :breadcrumbs="[
+    { href: '/', label: 'Home' },
+    { href: '/settings', label: 'Settings' },
+    { href: '/settings/team', label: 'Team' },
+  ]"
+/>
+```
+
+### to
+
+Use `to` with a path string or a route location object. A truthy `to` (anything but `''`, `null` or `undefined`, including a route object) takes precedence over `href`.
+
+```vue code-only
+<dt-breadcrumbs
+  :breadcrumbs="[
+    { to: '/', label: 'Home' },
+    { to: { name: 'settings' }, label: 'Settings' },
+    { to: { name: 'team', params: { id: '42' } }, label: 'Team' },
+  ]"
+/>
+```
+
+The same destinations work on slotted items:
+
+```vue code-only
+<dt-breadcrumbs>
+  <dt-breadcrumb-item to="/" label="Home" />
+  <dt-breadcrumb-item :to="{ name: 'settings' }" label="Settings" />
+  <dt-breadcrumb-item :to="{ name: 'team', params: { id: '42' } }" label="Team" />
+</dt-breadcrumbs>
+```
+
+### Replace history
+
+Use `replace` to replace the current history entry instead of pushing a new one. It only applies with `to`.
+
+```vue code-only
+<dt-breadcrumbs :breadcrumbs="[{ to: '/settings', label: 'Settings', replace: true }]" />
+
+<dt-breadcrumbs>
+  <dt-breadcrumb-item to="/settings" label="Settings" replace />
+</dt-breadcrumbs>
+```
+
+### Mixed trails
+
+A trail can mix `href` and `to` items, for example when the root is outside the router app.
+
+```vue code-only
+<dt-breadcrumbs
+  :breadcrumbs="[
+    { href: 'https://example.com', label: 'Example' },
+    { to: '/settings', label: 'Settings' },
+    { to: '/settings/team', label: 'Team' },
+  ]"
+/>
+```
+
+### Cancelling navigation
+
+`@click.prevent` doesn't cancel a `to` navigation, because the router handles the click first. Cancel it in the capture phase instead: `@click.capture.prevent`, or a `@click.capture` handler that calls `event.preventDefault()`. A router navigation guard also works. In the array form, pass the handler as `onClickCapture`.
+
+```vue code-only
+<script setup>
+import { ref } from 'vue';
+import { DtBreadcrumbItem, DtBreadcrumbs } from '@dialpad/dialtone-vue';
+
+const hasUnsavedChanges = ref(true);
+
+function cancelWhenUnsaved (event) {
+  if (hasUnsavedChanges.value) {
+    event.preventDefault();
+  }
+}
+</script>
+
+<template>
+  <dt-breadcrumbs>
+    <dt-breadcrumb-item to="/settings" label="Settings" @click.capture="cancelWhenUnsaved" />
+  </dt-breadcrumbs>
+
+  <dt-breadcrumbs :breadcrumbs="[{ to: '/settings', label: 'Settings', onClickCapture: cancelWhenUnsaved }]" />
+</template>
+```
+
+### Active route classes
+
+Vue Router adds its `router-link-active` and `router-link-exact-active` classes to `to` crumbs by its own matching rules, which compare route records and params, not URL path prefixes. For example, a crumb for the parent of the current nested route gets `router-link-active`. Your app can rename these classes. Scope any global styles for them away from breadcrumbs. Breadcrumbs don't set `aria-current` from the route; use `selected` for that.
+
+### Navigation attributes
+
+`DtBreadcrumbItem` forwards these attributes to [DtLink](link.html). In the array form, set them as keys on each item.
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `href` | `string` | URL for a native link. Ignored when `to` is truthy. An empty or `null` value renders a placeholder link. |
+| `to` | `string \| object` | Vue Router destination: a path string or a route location object. Requires Vue Router. Takes precedence over `href`. |
+| `replace` | `boolean` | Replaces the current history entry instead of pushing one. Only applies with `to`. |
+
 ## Accessibility
 
 HTML doesn't provide dedicated semantic elements for breadcrumbs, so we need to add a few ARIA attributes to make them accessible.
@@ -68,7 +179,13 @@ HTML doesn't provide dedicated semantic elements for breadcrumbs, so we need to 
 
 ## Vue API
 
-<component-vue-api component-name="breadcrumbs" />
+### Breadcrumbs
+
+<component-vue-api component-name="breadcrumbs" :also-import="['breadcrumbitem']" />
+
+### Breadcrumb Item
+
+<component-vue-api component-name="breadcrumbitem" :show-import="false" />
 
 ## Classes
 

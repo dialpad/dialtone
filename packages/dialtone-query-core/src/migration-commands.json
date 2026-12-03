@@ -1,0 +1,9 @@
+{
+  "_generated": "node scripts/generate-migration-guidance.mjs; do not edit.",
+  "helperVersion": "9.10.0",
+  "commands": {
+    "space-to-spacing": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run",
+    "size-to-layout": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run",
+    "success-to-positive": "npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run"
+  }
+}

@@ -8,12 +8,16 @@
         "{projectRoot}/common/**/*",
         "{projectRoot}/components/**/*",
         "{projectRoot}/directives/**/*",
+        "{projectRoot}/entries/**/*",
         "{projectRoot}/localization/**/*",
         "{projectRoot}/prototypes/**/*",
         "{projectRoot}/index.js",
         "{projectRoot}/package.json",
         "{projectRoot}/vite.config.js",
         "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tests/types/**/*",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/pnpm-lock.yaml",
         "{workspaceRoot}/scripts/build-dialtone-vue-docs.mjs",
         "{workspaceRoot}/scripts/lib/**/*.mjs",
         "{workspaceRoot}/common/utils/server.mjs"
@@ -23,6 +27,7 @@
         "cwd": "{projectRoot}",
         "commands": [
           "pnpm exec vite build",
+          "pnpm test:types",
           "node ../../scripts/build-dialtone-vue-docs.mjs"
         ],
         "parallel": false

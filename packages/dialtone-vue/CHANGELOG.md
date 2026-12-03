@@ -1,3 +1,19 @@
+# [4.12.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.1...dialtone-vue/v4.12.0) (2026-12-02)
+
+
+### Features
+
+* **Breadcrumbs:** DLT-3713 support to and href navigation ([#1743](https://github.com/dialpad/dialtone/issues/1743)) ([372b200](https://github.com/dialpad/dialtone/commit/372b200513528b63649fc7e1698e274fd97b659a))
+* **Dialtone Vue, Lookup:** DLT-3928 DLT-3931 flag deprecated prop values; check tags, controls and frontmatter ([#1748](https://github.com/dialpad/dialtone/issues/1748)) ([d1d1dac](https://github.com/dialpad/dialtone/commit/d1d1dac883537300eada926081d28be4e3b4a0f8))
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+
+## [4.11.1](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.0...dialtone-vue/v4.11.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Vue:** DP-207028 repair published type declarations ([#1737](https://github.com/dialpad/dialtone/issues/1737)) ([92900ca](https://github.com/dialpad/dialtone/commit/92900ca5e7526c659cc444af0d1b452422607fa4))
+
 # [4.11.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.10.0...dialtone-vue/v4.11.0) (2026-12-01)
 
 

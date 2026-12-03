@@ -1,6 +1,6 @@
 ---
 name: validate
-description: Select and run focused Dialtone validation. Use when the user invokes $validate, asks to run checks, or before commit/PR readiness.
+description: The Dialtone repo's workflow for choosing and running focused validation for changed files (package checks, lint, tests). Use in the Dialtone repo when the user invokes $validate or /validate, asks to run checks or to validate this, or before commit or PR readiness.
 ---
 
 # Dialtone Validate
@@ -11,7 +11,7 @@ Map changed files to the smallest useful validation set and report pass/fail/ski
 
 ## Trigger
 
-- `$validate`
+- `$validate` or `/validate`
 - "run checks"
 - "validate this"
 - Before commit, PR prep, or PR creation.

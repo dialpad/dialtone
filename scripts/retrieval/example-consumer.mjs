@@ -66,10 +66,13 @@ export function checkTemplateApi(ast, metadata, directives, icons = {}) {
         const expression = directive ? attribute.exp?.content : attribute.value?.content;
         const literalPattern = /^(?:-?\d+(?:\.\d+)?|true|false|'[^']*'|"[^"]*")$/;
         const literal = expression && (directive ? expression.match(literalPattern)?.[0] : expression);
+        const value = literal?.replace(/^['"]|['"]$/g, '');
         if (literal && prop.values?.length) {
-          const value = literal.replace(/^['"]|['"]$/g, '');
           requireApi(prop.values.some(item => String(item).replace(/^['"]|['"]$/g, '') === value), 'invalid-value', `${name}.${prop.name}=${literal}`);
         }
+        // Read defensively: older or installed docs data has no deprecatedValues.
+        const deprecatedValues = Array.isArray(prop.deprecatedValues) ? prop.deprecatedValues : [];
+        if (literal) requireApi(!deprecatedValues.some(entry => typeof entry?.value === 'string' && entry.value === value), 'deprecated-value', `${name}.${prop.name}=${literal} deprecated`);
         if (prop.name === 'direction' && directive && expression?.startsWith('{')) {
           requireApi(expression === '{ \'default\': \'column\', \'md\': \'row\' }', 'invalid-value', `${name}.direction=${expression}`);
           for (const value of ['column', 'row']) requireApi(prop.values.includes(value), 'invalid-value', `${name}.direction=${value}`);

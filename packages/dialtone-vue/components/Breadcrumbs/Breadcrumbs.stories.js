@@ -3,6 +3,18 @@ import DtBreadcrumbs from './Breadcrumbs.vue';
 
 import DtBreadcrumbsDefaultTemplate from './BreadcrumbsDefault.story.vue';
 import DtBreadcrumbsVariantsTemplate from './BreadcrumbsVariants.story.vue';
+import DtBreadcrumbsRouterDestinationsTemplate from './BreadcrumbsRouterDestinations.story.vue';
+
+const RouteView = { render: () => null };
+
+// Memory-router routes for the Breadcrumbs stories (see .storybook/preview.js); `team` is named so
+// route objects such as `{ name: 'team' }` resolve in the controls too.
+export const routerParametersData = {
+  routes: [
+    { path: '/', component: RouteView },
+    { path: '/settings', component: RouteView, children: [{ path: 'team', name: 'team', component: RouteView }] },
+  ],
+};
 
 // Default Prop Values
 export const argsData = {
@@ -46,8 +58,11 @@ export const argTypesData = {
   breadcrumbs: {
     control: 'object',
     table: {
+      type: {
+        summary: '{ label: string, href?: string, to?: string | object, replace?: boolean, selected?: boolean }[]',
+      },
       defaultValue: {
-        summary: '{ href: string, label: string }[]',
+        summary: '[]',
       },
     },
   },
@@ -67,6 +82,9 @@ export default {
   args: argsData,
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
+  parameters: {
+    router: routerParametersData,
+  },
 };
 
 // Templates
@@ -74,6 +92,8 @@ const DefaultTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, DtBreadcrumbsDefaultTemplate);
 const VariantsTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, DtBreadcrumbsVariantsTemplate);
+const RouterDestinationsTemplate = (args, { argTypes }) =>
+  createTemplateFromVueFile(args, argTypes, DtBreadcrumbsRouterDestinationsTemplate);
 
 export const Default = {
   render: DefaultTemplate,
@@ -98,5 +118,15 @@ export const Variants = {
         ],
       },
     },
+  },
+};
+
+export const RouterDestinations = {
+  render: RouterDestinationsTemplate,
+  args: {},
+
+  parameters: {
+    router: { ...routerParametersData, start: '/settings' },
+    controls: { disable: true },
   },
 };

@@ -202,6 +202,29 @@ test('core and adapters hash the generated data they consume through dependency 
       assert.deepEqual(covered(coreOutputs, outputs), coreOutputs, name);
   }
 });
+test('dialtone-css build hashes the token outputs it reads through dependency outputs', () => {
+  const read = [
+    'packages/dialtone-tokens/dist/css/tokens-base-light.css',
+    'packages/dialtone-tokens/dist/css/tokens-dp-light.css',
+    'packages/dialtone-tokens/dist/css/tokens-dp-dark.css',
+    'packages/dialtone-tokens/dist/tokens-base-light.json',
+    'packages/dialtone-tokens/dist/tokens-dp-light.json',
+    'packages/dialtone-tokens/dist/doc.json',
+  ];
+  const unread = [
+    'packages/dialtone-tokens/dist/tokens-dp-dark.json',
+    'packages/dialtone-tokens/dist/css/layered/tokens-core.css',
+    'packages/dialtone-tokens/dist/less/tokens-dp-light.less',
+    'packages/dialtone-tokens/dist/android/res/values/colors-dp-light.xml',
+  ];
+  const css = JSON.parse(readFileSync(new URL('../../packages/dialtone-css/project.json', import.meta.url)));
+  assert.ok(css.targets.build.dependsOn?.includes('dialtone-tokens:build'));
+  const deps = inputs('dialtone-css').depsOutputs;
+  assert.ok(deps.every((input) => !input.transitive), 'direct dependency outputs are enough');
+  const outputs = deps.map((input) => input.dependentTasksOutputFiles);
+  assert.deepEqual(covered(read, outputs), read);
+  assert.deepEqual(covered(unread, outputs), []);
+});
 
 test('preset generation hashes authored presets, serializers and component defaults', () => {
   const paths = [

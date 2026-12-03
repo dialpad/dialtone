@@ -417,7 +417,8 @@ export default {
      * >
      *   Popper.js docs
      * </a>
-     * @values clippingParents, viewport, document, HTMLElement
+     * An HTMLElement is also accepted.
+     * @values clippingParents, viewport, document
      */
     boundary: {
       type: [String, HTML_ELEMENT_TYPE],
@@ -597,7 +598,7 @@ export default {
      * To always append to body regardless of dialog context, pass document.body as an HTMLElement.
      * 'root' will try append to the iFrame's parent body if it is contained in an iFrame
      * and has permissions to access it, else, it'd default to 'parent'.
-     * @values 'body', 'parent', 'root', HTMLElement
+     * @values 'body', 'parent', 'root'
      */
     appendTo: {
       type: [HTML_ELEMENT_TYPE, String],

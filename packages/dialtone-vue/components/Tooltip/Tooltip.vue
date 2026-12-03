@@ -186,7 +186,7 @@ export default {
      * (keeping the tooltip in the browser's top layer), or to the nearest body otherwise.
      * To always append to body regardless of dialog context, pass document.body as an HTMLElement.
      * This prop is not reactive, must be set on initial render.
-     * @values 'body', 'parent', 'root', HTMLElement,
+     * @values 'body', 'parent', 'root'
      */
     appendTo: {
       type: [HTML_ELEMENT_TYPE, String],

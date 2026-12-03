@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/dialtone-combinator",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Dialtone vue component combinator",
   "scripts": {
     "lint": "eslint --fix src",
@@ -41,6 +41,7 @@
     "prismjs": "^1.30.0"
   },
   "devDependencies": {
+    "@dialpad/eslint-plugin-dialtone": "workspace:*",
     "@dialpad/postcss-responsive-variations": "workspace:*",
     "@vue/test-utils": "^2.4.0",
     "eslint-plugin-jsdoc": "^51.4.1",
