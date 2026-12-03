@@ -213,6 +213,23 @@ describe('DtPagination Tests', () => {
         expect(active.map(b => b.text())).toEqual(['3']);
       });
 
+      it('should keep a clicked page with a static active page and no update listener', async () => {
+        const changes = [];
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ onChange: (value) => changes.push(value) }),
+          template: '<dt-pagination :active-page="1" :total-pages="5" aria-label="pagination" @change="onChange" />',
+        };
+        const parent = mount(Parent);
+        await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary');
+        expect(changes).toEqual([2]);
+        expect(active.map(b => b.text())).toEqual(['2']);
+      });
+
       it('should emit on totalPages shrink with new last page and no change', async () => {
         await wrapper.setProps({ activePage: 5 });
         await wrapper.setProps({ totalPages: 3 });
@@ -269,6 +286,51 @@ describe('DtPagination Tests', () => {
         const parent = mount(Parent);
         await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
         expect(seen).toEqual([[2, 2]]);
+      });
+
+      describe('When the change handler sets the bound page', () => {
+        const mountWithChange = (onChange) => {
+          const page = ref(1);
+          const Parent = {
+            components: { DtPagination },
+            setup: () => ({ page, onChange: () => onChange(page) }),
+            template: '<dt-pagination v-model:active-page="page" :total-pages="5" aria-label="pagination" @change="onChange" />',
+          };
+          return { page, parent: mount(Parent) };
+        };
+        const activePages = (parent) => parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary')
+          .map(b => b.text());
+
+        it('should stay on the parent page when the parent rejects the change', async () => {
+          const { page, parent } = mountWithChange((p) => { p.value = 1; });
+          await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+          await parent.vm.$nextTick();
+          expect(page.value).toBe(1);
+          expect(activePages(parent)).toEqual(['1']);
+        });
+
+        it('should show the page the parent moves to', async () => {
+          const { page, parent } = mountWithChange((p) => { p.value = 4; });
+          await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+          await parent.vm.$nextTick();
+          expect(page.value).toBe(4);
+          expect(activePages(parent)).toEqual(['4']);
+        });
+
+        it('should stay on the parent page with @update:active-page instead of v-model', async () => {
+          const page = ref(1);
+          const Parent = {
+            components: { DtPagination },
+            setup: () => ({ page, onUpdate: (value) => { page.value = value; }, onChange: () => { page.value = 1; } }),
+            template: '<dt-pagination :active-page="page" :total-pages="5" aria-label="pagination" @update:active-page="onUpdate" @change="onChange" />',
+          };
+          const parent = mount(Parent);
+          await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+          await parent.vm.$nextTick();
+          expect(page.value).toBe(1);
+          expect(activePages(parent)).toEqual(['1']);
+        });
       });
 
       it('should send a page of 0 or less to page 1 when the total changes', async () => {
