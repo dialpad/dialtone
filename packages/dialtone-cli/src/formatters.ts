@@ -47,6 +47,22 @@ export function propDeprecation(prop: ComponentProp): string {
   return description ? `Deprecated: ${description}` : 'Deprecated';
 }
 
+/**
+ * A slot's deprecation notice, by get_component's rule: the first line of the first tag with text, else of the
+ * `@deprecated` description prefix that older slot data carries alone.
+ */
+export function slotDeprecation(slot: ComponentSlot): string {
+  const tags = slot.tags?.deprecated;
+  const tagged: Array<{ description?: unknown }> = Array.isArray(tags) ? tags : [];
+  const legacy = /^@deprecated\b\s*(.*)/s.exec(slot.description ?? '');
+  if (tagged.length === 0 && !legacy) return '';
+  const text = tagged.map(tag => tag?.description)
+    .find((description): description is string => typeof description === 'string' && description.trim().length > 0)
+    ?? legacy?.[1] ?? '';
+  const note = text.trim().split('\n')[0].trim();
+  return note ? `Deprecated: ${note}` : 'Deprecated';
+}
+
 /** One line per deprecated value of the prop, for every prop renderer. */
 export function propValueNotices(prop: ComponentProp): string[] {
   return (prop.deprecatedValues ?? []).map(entry => `${prop.name}: deprecated value ${formatDeprecatedValue(entry)}`);
@@ -91,7 +107,11 @@ export function eventsTable(events: ComponentEvent[]): string {
 
 export function slotsTable(slots: ComponentSlot[]): string {
   if (!slots.length) return 'No slots.';
-  return makeTable(['Slot'], slots.map(s => [s.name]));
+  const notices = slots.flatMap(slot => {
+    const notice = slotDeprecation(slot);
+    return notice ? [`${slot.name}: ${notice}`] : [];
+  });
+  return makeTable(['Slot'], slots.map(s => [s.name])) + (notices.length ? `\n\n${notices.join('\n')}` : '');
 }
 
 // ── Minimal (plain text) formatters ─────────────────────────────────────────
@@ -211,7 +231,8 @@ function markdownComponent(result: SearchResult, importFrom: string): string {
   if (result.details.slots?.length) {
     lines.push('', '## Slots', '');
     result.details.slots.forEach((s: ComponentSlot) => {
-      lines.push(`- \`${s.name}\``);
+      const notice = slotDeprecation(s);
+      lines.push(`- \`${s.name}\`${notice ? `: ${notice}` : ''}`);
     });
   }
 
@@ -262,7 +283,7 @@ export function formatPrompt(component: Component, importFrom: string): string {
   }
 
   if (component.slots?.length) {
-    lines.push(`Slots: ${component.slots.map((s: ComponentSlot) => s.name).join(', ')}`);
+    lines.push(`Slots: ${component.slots.map((s: ComponentSlot) => slotDeprecation(s) ? `${s.name} (deprecated)` : s.name).join(', ')}`);
   }
 
   if (component.events?.length) {

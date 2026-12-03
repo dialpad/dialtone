@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { components, searchComponents } from '@dialpad/dialtone-query-core';
-import type { SearchResult } from '@dialpad/dialtone-query-core';
-import { formatComponentOutput, formatPrompt, formatSearchOutput } from '../src/formatters.js';
+import type { Component, SearchResult } from '@dialpad/dialtone-query-core';
+import { formatComponentOutput, formatPrompt, formatSearchOutput, slotsTable } from '../src/formatters.js';
 import { formatSingleProp } from '../src/commands/component.js';
 
 describe('import hints name the given package', () => {
@@ -113,6 +113,37 @@ describe('prop deprecation notices', () => {
       { name: 'headerHeight', tags: { deprecated: [{ description: true, title: 'deprecated' }] } },
     ] } }, 'markdown', undefined, options);
     expect(text).toContain('| headerHeight | unknown | Deprecated |  |');
+  });
+});
+
+describe('slot deprecation notices', () => {
+  const options = { importFrom: '@dialpad/dialtone-vue' };
+  const button = () => searchComponents('DtButton', components).results[0];
+  const notice = 'icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon';
+
+  test('the bundled DtButton icon slot shows its replacement in every slot view', () => {
+    expect(slotsTable(button().details.slots)).toContain(notice);
+    expect(formatComponentOutput(button(), 'minimal', undefined, options)).toContain(notice);
+    const markdown = formatComponentOutput(button(), 'markdown', undefined, options);
+    expect(markdown).toContain('- `icon`: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon');
+    expect(markdown).toMatch(/^- `startIcon`$/m);
+    expect(formatPrompt(button().details as Component, options.importFrom)).toMatch(/^Slots: .*\bicon \(deprecated\)/m);
+  });
+
+  test.each([
+    ['a bare generated tag', { name: 'legacy', tags: { deprecated: [{ description: true, title: 'deprecated' }] } }, 'legacy: Deprecated'],
+    ['older data with only the description prefix', { name: 'leftIcon', description: '@deprecated Use startIcon' }, 'leftIcon: Deprecated: Use startIcon'],
+    ['a tag over two lines', { name: 'alphaIcon', tags: { deprecated: [{ description: 'Use startIcon\nfrom 10.0', title: 'deprecated' }] } }, 'alphaIcon: Deprecated: Use startIcon'],
+    ['a bare tag with the description prefix', { name: 'omegaIcon', description: '@deprecated Use endIcon\nRenders the end icon.', tags: { deprecated: [{ description: true, title: 'deprecated' }] } }, 'omegaIcon: Deprecated: Use endIcon'],
+  ])('%s gives one notice line', (_, slot, line) => {
+    expect(slotsTable([slot]).split('\n')).toContain(line);
+  });
+
+  test.each([
+    ['a description that only mentions @deprecated later', { name: 'note', description: 'Replaces the @deprecated icon slot.' }],
+    ['a tag that is not a generated list', { name: 'note', tags: { deprecated: 'Use x' } }],
+  ])('%s is not a deprecation, as in get_component', (_, slot) => {
+    expect(slotsTable([slot])).not.toContain('Deprecated');
   });
 });
 
