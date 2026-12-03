@@ -161,6 +161,12 @@
 
     &--small-text {
       font-size: calc(var(--avatar-size-text) * 0.75);
+
+      // DtAvatar sets no text size at 100, where it shows no initials, so the
+      // tile takes 150's.
+      :where(.d-avatar--size-100, .d-avatar--xs) & {
+        font-size: calc(var(--dt-font-size-100) * 0.75);
+      }
     }
   }
 
