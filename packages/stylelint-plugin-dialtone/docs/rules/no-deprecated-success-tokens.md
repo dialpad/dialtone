@@ -1,10 +1,12 @@
 # Detects usage of deprecated success color tokens (no-deprecated-success-tokens)
 
-Success-named color tokens (`--dt-color-foreground-success-*`, `--dt-color-surface-success-*`, `--dt-color-border-success-*`, `--dt-color-link-success-*`) have been deprecated in favor of `positive`-named tokens. This rule detects usage of deprecated success tokens and suggests the equivalent positive token.
+Success-named color tokens have been deprecated in favor of `positive`-named tokens. This rule reports each occurrence of a deprecated success token and names its positive replacement.
 
 ## Rule Details
 
-This rule aims to detect and prevent usage of deprecated `--dt-color-<role>-success-*` tokens, where `<role>` is one of `foreground`, `surface`, `border`, or `link`.
+This rule reports every success token the Dialtone token source marks as deprecated: the `--dt-color-<role>-success-*` tokens, where `<role>` is one of `foreground`, `surface`, `border`, or `link`, and component tokens such as `--dt-badge-color-foreground-success` and `--dt-inputs-color-border-success`. It finds references written with spaces or a fallback, such as `var( --dt-color-foreground-success , green)`, and warns once per occurrence.
+
+A replacement that doesn't match in every theme is marked `≈` with the difference. For example, `--dt-color-surface-success-subtle-opaque` is more opaque as `--dt-color-surface-positive-subtle-opaque` in dark themes.
 
 Examples of **incorrect** code for this rule:
 
@@ -44,8 +46,4 @@ Examples of **correct** code for this rule:
 
 ## Migration
 
-Use the migration tool to automatically convert all success color tokens to positive color tokens:
-
-```bash
-npx dialtone-migration-helper --config success-to-positive
-```
+When the replacement a message recommends is one the migration makes (the plain `var(--dt-…)` form), the message includes its command, pinned to the exact `@dialpad/dialtone-css` version that has the fixed helper. Its dry run lists the files it would change; run it again without `--dry-run` to apply it, then review the diff. See the [success to positive migration guide](https://dialtone.dialpad.com/guides/migration/success-to-positive/).

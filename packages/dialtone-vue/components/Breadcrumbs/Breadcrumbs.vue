@@ -40,14 +40,21 @@ export default {
 
   props: {
     /**
-     * A provided list of breadcrumbs. Overridden by default slot
+     * A provided list of breadcrumbs. Each item needs a `label` and either `href` (native link)
+     * or `to` (Vue Router destination). Use `href` unless the app installs Vue Router.
+     * Other item keys (for example `selected`, `replace`, attributes and listeners) are
+     * passed to DtBreadcrumbItem. Overridden by default slot.
      */
     breadcrumbs: {
       type: Array,
       default: () => [],
       validator (breadcrumbs) {
-        return breadcrumbs.every(({ href, label }) => {
-          return href !== undefined && label !== undefined;
+        return breadcrumbs.every((item) => {
+          const { href, label } = item;
+          if (label === undefined) return false;
+          // Read `to` only when `href` is undefined: items that were valid before `to` support, including
+          // ones whose `to` is a getter or proxy trap, must not run any new code during validation.
+          return href !== undefined || !!item.to;
         });
       },
     },

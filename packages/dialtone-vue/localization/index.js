@@ -92,8 +92,7 @@ function latestStoredLocale (event) {
  */
 export class DialtoneLocalization {
   /**
-   * @prop {import('@dialpad/i18n').UseI18N} i18n
-   * @private
+   * @param {string | null} [locale] The preferred locale, or the browser preference when omitted.
    */
   constructor (locale = null) {
     if (typeof DialtoneLocalization.instance === 'object') {

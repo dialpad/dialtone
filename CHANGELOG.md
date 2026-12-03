@@ -1,3 +1,42 @@
+# [10.18.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.17.0...dialtone/v10.18.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3932 stop size-to-layout changing negative, large and shorthand values ([#1740](https://github.com/dialpad/dialtone/issues/1740)) ([6114ba2](https://github.com/dialpad/dialtone/commit/6114ba2cffce0a3f44726c5b88e9ae72268b8c20))
+
+
+### Documentation
+
+* **Dialtone Docs:** DLT-3945 fix token naming and CSS utilities pages ([#1741](https://github.com/dialpad/dialtone/issues/1741)) ([5dfbfaf](https://github.com/dialpad/dialtone/commit/5dfbfaf6e56e0f2554af613f1b7c81d384dba3dc))
+
+
+### Features
+
+* **Breadcrumbs:** DLT-3713 support to and href navigation ([#1743](https://github.com/dialpad/dialtone/issues/1743)) ([372b200](https://github.com/dialpad/dialtone/commit/372b200513528b63649fc7e1698e274fd97b659a))
+* **Dialtone Vue, Lookup:** DLT-3928 DLT-3931 flag deprecated prop values; check tags, controls and frontmatter ([#1748](https://github.com/dialpad/dialtone/issues/1748)) ([d1d1dac](https://github.com/dialpad/dialtone/commit/d1d1dac883537300eada926081d28be4e3b4a0f8))
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+* **Tokens,dialtone Css:** DLT-3936 DLT-3937 DLT-3938 mark deprecated tokens once, at the source ([#1745](https://github.com/dialpad/dialtone/issues/1745)) ([4ee1604](https://github.com/dialpad/dialtone/commit/4ee1604a424f47116fc65060705e1d0f621d771c))
+
+# [10.17.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.16.1...dialtone/v10.17.0) (2026-12-01)
+
+
+### Documentation
+
+* **Dialtone Docs:** DLT-3913 stop teaching deprecated space tokens ([#1738](https://github.com/dialpad/dialtone/issues/1738)) ([d8d41ef](https://github.com/dialpad/dialtone/commit/d8d41ef541a7f5a749623ab5c2040841c35f9bb2))
+
+
+### Features
+
+* **Tokens:** NO-JIRA add T-Mobile theme for mobile ([#1478](https://github.com/dialpad/dialtone/issues/1478)) ([788fc70](https://github.com/dialpad/dialtone/commit/788fc703de676ee30047cf093b2ac5a6bd050f05))
+
+## [10.16.1](https://github.com/dialpad/dialtone/compare/dialtone/v10.16.0...dialtone/v10.16.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Vue:** DP-207028 repair published type declarations ([#1737](https://github.com/dialpad/dialtone/issues/1737)) ([92900ca](https://github.com/dialpad/dialtone/commit/92900ca5e7526c659cc444af0d1b452422607fa4))
+
 # [10.16.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.15.0...dialtone/v10.16.0) (2026-12-01)
 
 

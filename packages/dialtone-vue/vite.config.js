@@ -76,7 +76,7 @@ export default defineConfig({
         'shared/sr_only_close_button': './common/sr_only_close_button.vue',
 
         // Dependencies
-        'node_modules/@tiptap/vue-3': './node_modules/@tiptap/vue-3/dist/index.js',
+        'node_modules/@tiptap/vue-3': './entries/tiptap-vue.js',
 
         // Localization
         'localization/index': './localization/index.js',
@@ -96,7 +96,25 @@ export default defineConfig({
       formats: ['es', 'cjs'],
     },
   },
-  plugins: [vue(), dts({ vue: true, parallel: true, compilerOptions: { skipLibCheck: true } })],
+  plugins: [
+    vue(),
+    dts({ vue: true, parallel: true, compilerOptions: { skipLibCheck: true } }),
+    {
+      name: 'component-type-entries',
+      apply: config => Boolean(config.build?.lib),
+      generateBundle () {
+        // Declarations follow source paths; public barrels follow the runtime entry names.
+        for (const [entry, source] of Object.entries({ ...componentEntries, ...directiveEntries })) {
+          if (!entry.endsWith('/index')) continue;
+          this.emitFile({
+            type: 'asset',
+            fileName: `${entry}.d.ts`,
+            source: `export * from '../../${source}';\n`,
+          });
+        }
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('.', import.meta.url)),

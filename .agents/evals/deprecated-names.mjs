@@ -57,6 +57,16 @@ export const DEPRECATED_NAME_RULES = [
     why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
   },
   {
+    id: 'success-token',
+    // A looser, any-order copy of the suffixes in success-to-positive's SUFFIX_ALTERNATION, so `d-bgc-success-foo` passes.
+    pattern: new RegExp(
+      String.raw`--dt-[a-z-]*-success(?![a-z])|\{(?:color|badge|inputs)\.[a-z.-]*success(?![a-z])|` +
+        String.raw`\b(?:dtColor|dtBadge|dtInputs)[A-Za-z]*Success(?![a-z])|(?<![\w-])d-(?:fc|bgc|bc)-success` +
+        String.raw`(?:-(?:subtle|strong|opaque|inverted|hover))*(?![\w-])`,
+    ),
+    why: '`success` color tokens (`--dt-*`, `{color.*}` and `dtColor*` names) and `d-fc-success*`, `d-bgc-success*` and `d-bc-success*` classes are deprecated; use the `positive` name (`--dt-color-surface-success` → `--dt-color-surface-positive`)',
+  },
+  {
     id: 'stack-flow-class',
     pattern: /(?<![\w-])d-(stack|flow)\d+\b/,
     why: 'numbered `d-stack*` and `d-flow*` classes are deprecated; use DtStack `gap` (with `direction="row"` for `d-flow`)',
@@ -69,6 +79,7 @@ export const GUIDANCE_PATHS = [
   '.claude',
   '.codex',
   'packages/dialtone-mcp-server/skills',
+  'packages/dialtone-docs/src/content',
   'packages/dialtone-mcp-server/client-rules.json',
   '.coderabbit.yaml',
   'AGENTS.md',
@@ -91,7 +102,7 @@ const WARNING_WORDS = new RegExp(
 const SKIPPED_FILES = [/^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
-const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]';
+const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]|[-.]success|Success';
 
 // The sentence (split at `. `, `; `, `? ` or `! `) that contains the character at `index`.
 function sentenceAt(text, index) {
@@ -196,6 +207,11 @@ const SELF_TEST = {
     ['numeric-size-token', '1) Deprecated tokens\nuse `--dt-size-400` for padding'],
     ['space-token', 'Migration: replace `--dt-space-400` with `--dt-spacing-100`.'],
     ['space-token', '## Deprecated tokens\nuse `--dt-space-400` for padding'],
+    ['success-token', 'Use `--dt-color-surface-success-subtle` for the banner.'],
+    ['success-token', 'Add `d-bgc-success` to the row.'],
+    ['success-token', 'Add `h:d-bgc-success-subtle-opaque` on hover.'],
+    ['success-token', 'Reference `{color.surface.success}` in the theme.'],
+    ['success-token', 'Import `dtColorSurfaceSuccessSubtle`.'],
   ],
   pass: [
     '`--dt-size-400` is deprecated.',
@@ -206,6 +222,9 @@ const SELF_TEST = {
     'Use DtStack, which renders `d-stack` and `d-stack--wrap`.',
     'Use `d-p-100` and `d-w100p`.',
     'Use `--dt-size-border-100` and `dtSizeBorder100`.',
+    'Use `--dt-color-surface-positive` and `d-bgc-positive`; the request was successful.',
+    'Style the row with `d-bgc-success-foo`, which no migration renames.',
+    'Reference `{color.surface.positive}` and import `dtColorSurfacePositive`.',
   ],
 };
 

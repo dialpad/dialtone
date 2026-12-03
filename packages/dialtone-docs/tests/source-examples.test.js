@@ -101,6 +101,14 @@ describe('source-driven component examples', () => {
     expect(coverage.candidates[0].reason).toContain(reason);
   });
 
+  it('classifies a deprecated prop value as deprecated API', () => {
+    const coverage = buildExampleCoverage(input(`## Default\n${fence('<dt-button kind="inverted">Save</dt-button>')}`));
+
+    expect(coverage.candidates[0].syntax).toEqual({
+      kind: 'deprecated-api', reason: 'API deprecated-value: DtButton.kind=inverted deprecated',
+    });
+  });
+
   it('keeps a non-string readiness value published like the prose reader', () => {
     const [record] = produce('---\nstatus: [beta]\n---\n\n' + ordinary);
     expect(record?.id).toBe('examples/docs/components/example/default');

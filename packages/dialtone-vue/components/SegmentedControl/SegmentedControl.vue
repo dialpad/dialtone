@@ -71,6 +71,7 @@ const props = defineProps({
    * Orientation of the segmented control.
    * Maps to DtStack direction: horizontal -> row, vertical -> column.
    * @values horizontal, vertical
+   * @default 'horizontal'
    */
   orientation: {
     type: String,
@@ -81,6 +82,7 @@ const props = defineProps({
   /**
    * DtButton size for all items. Inherited by children via provide.
    * @values 100, 200, 300, 400, 500
+   * @default 200
    */
   size: {
     type: [String, Number],
@@ -91,6 +93,7 @@ const props = defineProps({
   /**
    * Controls whether items are selected on focus (auto) or on click/Space/Enter (manual).
    * @values auto, manual
+   * @default 'auto'
    */
   activationMode: {
     type: String,
@@ -128,6 +131,7 @@ const props = defineProps({
    * 'grow' (default): items size to their content.
    * 'evenly': items share space equally.
    * @values grow, evenly
+   * @default 'grow'
    */
   spread: {
     type: String,

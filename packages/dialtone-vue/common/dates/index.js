@@ -49,7 +49,7 @@ function _checkLocaleSet () {
 
 /**
  * Sets the locale for date-fns. This should be called before any date-fns functions are called.
- * @param {Locale} locale A date-fns locale object
+ * @param {import('date-fns').Locale} locale A date-fns locale object
  */
 export function setDateLocale (locale) {
   dialtoneLocale = locale;
