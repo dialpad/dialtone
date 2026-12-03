@@ -1,0 +1,24 @@
+packages/dialtone-docs/src/content/architecture/architecture-design-token-pipeline.md
+  s_fe8cbf39fc6cba::t_5908487fbf9d6e 6,123
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_fe8cbf39fc6cba::t_5908487fbf9d6e 18,32
+  s_fe8cbf39fc6cba::t_32934b45da2e69 33
+packages/dialtone-docs/src/content/workflows/workflow-figma-sync.md
+  s_fe8cbf39fc6cba::t_5908487fbf9d6e 6,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4acffac0401410acbdddfa8c2bcb54e99d0ef62",
+  "prompts": {},
+  "sessions": {
+    "s_fe8cbf39fc6cba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "071a73b5-8a0b-406c-adb5-bb0269f1752d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
