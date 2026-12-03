@@ -117,7 +117,7 @@ Avatars overlap by 25% of their size. Set `spacing="compact"` to overlap them by
 
 ### Stacking
 
-By default the first avatar is in front (`stacking="first-in-front"`). Set `stacking="last-in-front"` to put each later avatar in front of the one before it. The "+N" tile is always last.
+By default the last avatar is in front (`stacking="last-in-front"`). Set `stacking="first-in-front"` to put each earlier avatar in front of the one after it. The "+N" tile is always last.
 
 ```vue demo
 <!-- @wrapper -->
@@ -127,7 +127,7 @@ By default the first avatar is in front (`stacking="first-in-front"`). Set `stac
     :items="participants.slice(0, 3)"
     label="Participants"
     size="400"
-    stacking="last-in-front"
+    stacking="first-in-front"
     :total="12"
   />
 </dt-stack>

@@ -7,7 +7,7 @@ export const AVATAR_STACK_DEFAULT_MAX = 3;
 
 export const AVATAR_STACK_SPACING = ['default', 'compact'];
 
-export const AVATAR_STACK_STACKING = ['first-in-front', 'last-in-front'];
+export const AVATAR_STACK_STACKING = ['last-in-front', 'first-in-front'];
 
 // At these sizes "+N" doesn't fit, so the tile shows "+" only.
 export const AVATAR_STACK_SIGN_ONLY_SIZES = [100, 150];

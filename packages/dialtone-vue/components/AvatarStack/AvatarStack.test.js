@@ -373,7 +373,18 @@ describe('DtAvatarStack Tests', () => {
         mockProps = { total: 10 };
       });
 
+      it('puts the last avatar in front when stacking is not set', () => {
+        updateWrapper();
+        const visual = [...avatars(), tile()];
+        expect(visual.map((avatar) => canvasOf(avatar).classList.contains('d-avatar-stack__canvas--cut-end')))
+          .toEqual([true, true, true, false]);
+        [...items(), tileItem()].forEach((item) => {
+          expect(item.element.style.getPropertyValue('--avatar-stack-item-z')).toBe('');
+        });
+      });
+
       it('first-in-front cuts each later avatar on its inline-start side and lowers its z-index', () => {
+        mockProps = { ...mockProps, stacking: 'first-in-front' };
         updateWrapper();
         const visual = [...avatars(), tile()];
         expect(visual.map((avatar) => canvasOf(avatar).classList.contains('d-avatar-stack__canvas--cut-start')))
@@ -426,7 +437,8 @@ describe('DtAvatarStack Tests', () => {
         expect(wrapper.findAll('[data-qa="contact-avatar"]')).toHaveLength(2);
         const [first, second] = avatars();
         expect(first.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', 'd-avatar-stack__avatar--first', 'd-avatar--size-400']));
-        expect(canvasOf(second).classList).toContain('d-avatar-stack__canvas--cut-start');
+        expect(canvasOf(first).classList).toContain('d-avatar-stack__canvas--cut-end');
+        expect(canvasOf(second).classList).not.toContain('d-avatar-stack__canvas--cut-end');
         expect(root().attributes('aria-label')).toBe(labelled('Ada Lovelace and Alan Turing'));
         expect(warned('avatarProps')).toBe(false);
       });

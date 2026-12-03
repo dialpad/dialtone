@@ -30,7 +30,7 @@ export const argsData = {
   total: 137,
   label: 'Participants',
   spacing: 'default',
-  stacking: 'first-in-front',
+  stacking: 'last-in-front',
   interactive: false,
   animate: false,
   expandOnHover: false,

@@ -45,11 +45,11 @@ export default {
     },
   },
 
-  'last in front': {
+  'first in front': {
     props: {
       items: { initialValue: people(4) },
       label: { initialValue: 'Participants' },
-      stacking: { initialValue: 'last-in-front' },
+      stacking: { initialValue: 'first-in-front' },
       size: { initialValue: '400' },
       total: { initialValue: 12 },
     },

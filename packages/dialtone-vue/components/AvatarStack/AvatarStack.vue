@@ -198,13 +198,13 @@ const props = defineProps({
   },
 
   /**
-   * Which avatar is in front where two overlap: the earlier one (first-in-front)
-   * or the later one (last-in-front).
-   * @values first-in-front, last-in-front
+   * Which avatar is in front where two overlap: the later one (last-in-front, the default)
+   * or the earlier one (first-in-front).
+   * @values last-in-front, first-in-front
    */
   stacking: {
     type: String,
-    default: 'first-in-front',
+    default: 'last-in-front',
     validator: (value) => AVATAR_STACK_STACKING.includes(value),
   },
 
