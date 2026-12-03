@@ -138,13 +138,15 @@ export class DialtoneLocalization {
       localeManager = new LocaleManager({ ...localeOptions, storageWrapper: localeStorage });
     }
 
-    DialtoneLocalization.instance = this;
-    currentLocaleRef.value = this._locale;
     /** @private */
     this._localeManager = localeManager;
+    DialtoneLocalization.instance = this;
+    /** @private */
+    this.i18n = localeManager.useI18N(dialtoneNamespace);
+
     /** @private */
     this._localeStorage = localeStorage;
-    this.i18n = localeManager.useI18N(dialtoneNamespace);
+    currentLocaleRef.value = this._locale;
 
     if (typeof window !== 'undefined') {
       /**
