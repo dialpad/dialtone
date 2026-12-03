@@ -9,6 +9,7 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-wit
 
 ```vue demo
 <dt-combobox-with-popover
+  class="d-w-500 d-wmx100p"
   label="Label Text"
   :show-list="showList"
   content-width="anchor"
@@ -69,6 +70,7 @@ You can add header and footer content to the popover using the `header` and `foo
 
 ```vue demo
 <dt-combobox-with-popover
+  class="d-w-500 d-wmx100p"
   label="Label Text"
   :show-list="showListHeaderFooter"
   content-width="anchor"
