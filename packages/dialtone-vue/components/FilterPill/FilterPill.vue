@@ -487,8 +487,8 @@ import DtFilterPillOptionGroup from './modules/FilterPillOptionGroup.vue';
  * @property {string} value Stable choice identity.
  * @property {string} label Required choice label.
  * @property {string | null} [shortLabel] Optional anchor summary; null uses label.
- * @property {boolean | null} [hidden] True keeps the choice selectable by value and labelled in the pill, but gives it
- * no menu row or checkbox. Use it for a known value the application doesn't offer; a value with no record reads "Unavailable".
+ * @property {boolean | null} [hidden] True keeps the choice selectable by value and summarized in the pill like a listed
+ * option, but gives it no menu row or checkbox. Use it for a known value the application doesn't offer; a value with no record reads "Unavailable".
  * @property {boolean | null} [disabled] Dropdown only. True keeps the row visible and focusable but refuses activation.
  * @property {string | null} [description] Dropdown only. Visible secondary text and the row's accessible description.
  * @property {string | null} [group] Dropdown only. Heading text; consecutive options with the same group share a section.

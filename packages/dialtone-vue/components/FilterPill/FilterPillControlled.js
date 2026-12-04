@@ -422,8 +422,8 @@ export default {
       if (!active) return;
       const index = previous.findIndex(value => this.optionIds.get(value) === active?.id);
       if (index < 0) return;
-      const listed = this.controlledState.listedOptions;
-      const retained = listed.find(option => this.optionIds.get(option.value) === active.id);
+      const retained = this.controlledState.listedOptions
+        .find(option => this.optionIds.get(option.value) === active.id);
       const session = this.draftSession;
       await this.$nextTick();
       const current = root.activeElement ?? active.ownerDocument.activeElement;
