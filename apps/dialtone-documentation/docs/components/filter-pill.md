@@ -109,7 +109,7 @@ Your application decides which choices are available and supplies translated des
 
 For `disabled`, `null` or an omitted field means the choice is available. For `description` and `group`, `null`, an omitted field or an empty string means the field is absent. A malformed value is ignored with a development warning and doesn’t disable the pill. Multiple-selection popovers ignore all three fields.
 
-In either selection pattern, `hidden: true` leaves an option out of the menu, but a selected hidden option still shows its `shortLabel` or `label` in the pill and its accessible name. It has no row or checkbox, doesn’t count toward “All”, and ignores `disabled`, `description` and `group`. Use `hidden` for a value your application knows but doesn’t offer right now; leave out a value only when it’s stale or deleted, which the pill shows as “Unavailable”.
+In either selection pattern, `hidden: true` leaves an option out of the menu, but the pill and its accessible name still summarize a selected hidden option by its `shortLabel` or `label`, the same as a listed one. It has no row or checkbox, doesn’t count toward “All”, and ignores `disabled`, `description` and `group`. Use `hidden` for a value your application knows but doesn’t offer right now; leave out a value only when it’s stale or deleted, which the pill shows as “Unavailable”.
 
 ```vue demo
 <dt-filter-pill

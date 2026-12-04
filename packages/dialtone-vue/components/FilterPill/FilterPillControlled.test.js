@@ -332,6 +332,7 @@ describe('DtFilterPill controlled selection', () => {
     [options, ['private-id', 'engineering', 'support', 'sales'], 'Engineering', '+3'],
     [optionsWithHidden, ['engineering', 'support', 'sales'], 'All', ''],
     [optionsWithHidden, ['archived', 'engineering', 'support', 'sales'], 'Archived', '+3'],
+    [optionsWithHidden, ['archived', 'support', 'sales'], 'Archived', '+2'],
   ])('separates the dimension and resolved multiple summary for %j', (available, selected, summary, overflow) => {
     updateWrapper({ options: available, selected });
     expect(wrapper.get('[data-qa="dt-filter-pill__accessible-label"]').text()).toContain(summary);
