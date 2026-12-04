@@ -284,7 +284,7 @@ const tabLabels = computed(() => {
  * This is used to display the fixed label
  */
 const fixedLabelIndex = ref(0);
-const fixedLabel = computed(() => (tabLabels.value[fixedLabelIndex.value] ?? tabLabels.value[0])?.label);
+const fixedLabel = computed(() => tabLabels.value[Math.min(fixedLabelIndex.value, tabLabels.value.length - 1)]?.label);
 
 /**
  * The list of tabs

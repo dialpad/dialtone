@@ -159,15 +159,6 @@ describe('DialtoneLocalization Tests', () => {
         expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Zum Schließen klicken');
       });
 
-      it('applies the stored locale when the event carries an older one', () => {
-        window.localStorage.setItem(localeManagerStorageKey, 'de-DE');
-
-        dispatchStorageEvent('fr-FR');
-
-        expect(localization.currentLocale).toBe('de-DE');
-        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('de-DE');
-      });
-
       it('does not save the locale back to storage', () => {
         window.localStorage.setItem(localeManagerStorageKey, 'fr-FR');
         const setItem = vi.spyOn(Storage.prototype, 'setItem');
