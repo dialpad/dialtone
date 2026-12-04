@@ -163,6 +163,7 @@ const props = defineProps({
    * How many avatars to show; the "+N" tile is extra. When only one person would be
    * hidden, that avatar shows instead of a "+1" tile, so up to max + 1 avatars can show.
    * With 0, no avatar shows and the tile shows the total without "+".
+   * Except for one person in total: that avatar shows, with no tile.
    * @default 3
    */
   max: {
