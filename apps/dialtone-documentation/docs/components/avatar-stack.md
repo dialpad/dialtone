@@ -62,7 +62,7 @@ In development, the stack warns about two items with the same key, and about ite
 
 ### Counting
 
-`max` (3 by default) is the number of avatars shown; the tile is extra. A "+1" tile takes the same room as the avatar it would hide, so when exactly one person is left over, their avatar shows instead. That means up to `max + 1` avatars can show. Items past the ones shown aren't rendered at all.
+`max` (3 by default) is the number of avatars shown; the tile is extra. A "+1" tile takes the same room as the avatar it would hide, so when exactly one person is left over, their avatar shows instead. The tile shows "+1" only when that person isn't in `items` (for example when `total` counts people who aren't loaded), since there's no avatar to show. That means up to `max + 1` avatars can show. Items past the ones shown aren't rendered at all.
 
 When `items` has only some of the people, pass the real number as `total`. The tile counts everyone who isn't shown.
 
@@ -76,7 +76,7 @@ When `items` has only some of the people, pass the real number as `total`. The t
 
 From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off. With `first-in-front`, the avatar in front covers the start of the tile and the count stays clear of it, so the tile widens sooner. Even "+9" makes it slightly wider than an avatar at sizes 300 and 400.
 
-With `max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K". The one exception is a lone person: when `items` has exactly one person and the total is 1, that person's avatar shows instead of a "1" tile, as with any lone "+1". There is then no tile and no overflow button.
+With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K". The one exception is a lone person: when `items` has exactly one person and the total is 1, that person's avatar shows instead of a "1" tile, as with any lone "+1". There is then no tile and no overflow button.
 
 ```vue demo
 <!-- @wrapper -->
