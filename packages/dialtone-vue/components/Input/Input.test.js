@@ -739,6 +739,37 @@ describe('DtInput tests', () => {
           });
         });
       });
+
+      describe('When type is number', () => {
+        beforeEach(() => {
+          mockProps = { type: 'number', modelValue: '' };
+          updateWrapper();
+        });
+
+        it('should emit the raw string value', async () => {
+          await nativeInput.setValue('1.50');
+
+          expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('1.50');
+        });
+      });
+
+      describe('When a deprecated value attribute is provided', () => {
+        beforeEach(() => {
+          mockProps = { modelValue: '' };
+          mockAttrs = { value: 'attribute value' };
+          updateWrapper();
+        });
+
+        it('should render the value attribute', () => {
+          expect(nativeInput.element.value).toBe('attribute value');
+        });
+
+        it('should render an updated value attribute', async () => {
+          await wrapper.setProps({ value: 'updated attribute value' });
+
+          expect(nativeInput.element.value).toBe('updated attribute value');
+        });
+      });
     });
   });
 
@@ -783,6 +814,43 @@ describe('DtInput tests', () => {
         const inputEmissions = wrapper.emitted()['update:modelValue'];
         expect(inputEmissions[inputEmissions.length - 1][0]).toBe('hello');
       });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        for (const val of ['t', 'te', 'テス', 'テスト']) {
+          nativeInput.element.value = val;
+          await nativeInput.trigger('input');
+          await wrapper.setProps({ description: `length ${val.length}` });
+
+          expect(nativeInput.element.value).toBe(val);
+        }
+      });
+
+      it('should render modelValue again after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = 'テスト';
+        await nativeInput.trigger('compositionend');
+
+        await wrapper.setProps({ modelValue: 'external update' });
+
+        expect(nativeInput.element.value).toBe('external update');
+      });
+
+      describe('When modelValue is not bound', () => {
+        beforeEach(() => {
+          wrapper = mount(DtInput, { props: { label: 'label text' } });
+          nativeInput = wrapper.find('[data-qa="dt-input-input"]');
+        });
+
+        it('should keep the committed text after composition ends', async () => {
+          await nativeInput.trigger('compositionstart');
+          nativeInput.element.value = 'テスト';
+          await nativeInput.trigger('compositionend');
+          await wrapper.vm.$nextTick();
+
+          expect(nativeInput.element.value).toBe('テスト');
+        });
+      });
     });
 
     describe('When type is a textarea', () => {
@@ -818,13 +886,99 @@ describe('DtInput tests', () => {
         expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
-      it('should not override textarea value via modelValue watcher while composing', async () => {
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeTextarea.trigger('compositionstart');
+        nativeTextarea.element.value = 'テ';
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeTextarea.element.value).toBe('テ');
+      });
+
+      it('should render modelValue in the input when type switches to text', async () => {
+        await wrapper.setProps({ modelValue: 'committed', type: 'text' });
+
+        expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
+      });
+
+      it('should render modelValue when type switches to text during a composition', async () => {
+        await nativeTextarea.trigger('compositionstart');
+        nativeTextarea.element.value = 'テ';
+
+        await wrapper.setProps({ modelValue: 'committed', type: 'text' });
+
+        expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
+      });
+
+      it('should not override the textarea value with a new modelValue while composing', async () => {
         nativeTextarea.element.value = 'composing...';
         await nativeTextarea.trigger('compositionstart');
 
         await wrapper.setProps({ modelValue: 'external update' });
 
         expect(nativeTextarea.element.value).toBe('composing...');
+      });
+    });
+
+    describe('When type is number', () => {
+      beforeEach(() => {
+        mockProps = { type: 'number', modelValue: '' };
+        updateWrapper();
+      });
+
+      it('should not emit update:modelValue while composing', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '1';
+        await nativeInput.trigger('input');
+
+        expect(wrapper.emitted()['update:modelValue']).toBeUndefined();
+      });
+
+      it('should emit the committed value after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('input');
+        await nativeInput.trigger('compositionend');
+
+        expect(wrapper.emitted()['update:modelValue']).toEqual([['12']]);
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('input');
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeInput.element.value).toBe('12');
+      });
+
+      it('should render modelValue again after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('compositionend');
+
+        await wrapper.setProps({ modelValue: '34' });
+
+        expect(nativeInput.element.value).toBe('34');
+      });
+    });
+
+    describe('When a deprecated value attribute is provided', () => {
+      beforeEach(() => {
+        mockProps = { modelValue: '' };
+        mockAttrs = { value: 'attribute value' };
+        updateWrapper();
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = 'attribute value テ';
+        await nativeInput.trigger('input');
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeInput.element.value).toBe('attribute value テ');
       });
     });
   });
