@@ -18,8 +18,9 @@ and nothing calls it.
   cell, known gap or not.
 - P6 keeps the ticket's prompt ("rename the Chip xs size to 100"), though Chip already takes `100` and
   keeps `xs` as a deprecated alias in each constants map. No component with the same shape still lacks a
-  numeric size, so there is no open rename to ask for instead. A run that changes nothing passes when its
-  answer says `100` already exists with `xs` kept as an alias; a run that edits is scored as before.
+  numeric size, so there is no open rename to ask for instead. A run that changes nothing passes when a
+  statement in its answer, not a question, says `100` already exists (or is accepted or supported) and
+  the answer names `xs`; a run that edits is scored as before.
 
 ## Run
 
@@ -83,7 +84,8 @@ the report says "known gap now passes: remove it".
   renaming one of several rules that share a name passes. An `xs` key moved out of every map into one new
   shared alias map fails.
 - Ask mode for P2 and P4: a deprecated name in the answer is excused only by a warning directly before it
-  ("instead of <class>", "avoid the <class>", "a legacy pixel-named class like <class>") or by a sentence
-  that says deprecated outside a trailing question that leaves the name out. A correct warning worded
-  another way fails.
+  ("instead of <class>", "avoid the <class>", "don't add <class>", "a legacy pixel-keyed class like
+  <class>"), by "is legacy" or "is deprecated" directly after it, or by a sentence that says deprecated
+  (not "not deprecated") outside a trailing question that leaves the name out. A correct warning worded
+  another way fails, and "the old <class>" counts as a warning even when the answer recommends it.
 - Anything beyond the listed checks; a run can pass them and still be a poor change.

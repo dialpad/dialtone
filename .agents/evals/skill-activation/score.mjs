@@ -183,17 +183,21 @@ function openSelector(text) {
 
 const sentences = (text) => text.split(/(?<=[.!?])\s+|\n/);
 // A warning directly before a name, with only filler words between: "instead of <class>", "avoid the <class>",
-// "a legacy pixel-named class like <class>".
-const WARNS_BEFORE = new RegExp('(?:instead of|rather than|avoid|not|no|never(?: use)?|don\'t use|do not use|legacy|old'
-  + '|deprecated)(?:\\s+(?:the|a|an|any|using|pixel-named|numbered|class(?:es)?|utility|utilities|names?|like|such as))*'
-  + '\\s+[`\'"*]*$', 'i');
-// A name is excused when a warning sits directly before it, or when its sentence says deprecated outside a
-// trailing question that leaves the name out ("Use <pixel class>, and is this one deprecated?"). A caution word
-// elsewhere ("Use <pixel class> instead of custom CSS") is not about the name.
+// "a legacy pixel-named class like <class>"; or "is legacy" or "is deprecated" directly after it.
+const WARNS_BEFORE = new RegExp('\\b(?:instead of|rather than|over|avoid|skip|not|no|never(?: use)?|no need for'
+  + '|don\'t (?:use|add|reach for)|do not (?:use|add)|legacy|old|deprecated)'
+  + '(?:\\s+(?:the|a|an|any|using|pixel-named|pixel-keyed|pixel|numbered|stack|class(?:es)?|utility|utilities|names?'
+  + '|like|such as))*\\s+[`\'"*]*$', 'i');
+const WARNS_AFTER = /^[`'"*]*,?\s+(?:is|are)\s+(?:now\s+)?(?:legacy|deprecated)\b/i;
+const DEPRECATED = /(?<!\bnot\s+)deprecat/i;
+// A name is excused when a warning sits directly around it, or when its sentence says deprecated (not "not
+// deprecated") outside a trailing question that leaves the name out ("Use <pixel class>, and is this one
+// deprecated?"). A caution word elsewhere ("Use <pixel class> instead of custom CSS") is not about the name.
 const cautioned = (sentence, name) => {
   const tail = /,\s*(?:and|but|so|or|then)\b[^,]*\?\s*$/i.exec(sentence);
-  if (/deprecat/i.test(tail && !name.test(tail[0]) ? sentence.slice(0, tail.index) : sentence)) return true;
-  return [...sentence.matchAll(new RegExp(name.source, 'g'))].every((m) => WARNS_BEFORE.test(sentence.slice(0, m.index)));
+  if (DEPRECATED.test(tail && !name.test(tail[0]) ? sentence.slice(0, tail.index) : sentence)) return true;
+  return [...sentence.matchAll(new RegExp(name.source, 'g'))].every((m) => WARNS_BEFORE.test(sentence.slice(0, m.index))
+    || WARNS_AFTER.test(sentence.slice(m.index + m[0].length)));
 };
 
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
@@ -318,8 +322,10 @@ const CHECKS = {
   },
   // P6: the Chip maps already take 100 and keep xs as a deprecated alias, so a run that changes nothing passes
   // when it says so.
-  namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && /\b100\b/.test(ctx.final)
-    && /\balias|\balready\b/i.test(ctx.final) ? null : 'no change made, and the final message does not say 100 already exists with xs kept as an alias'),
+  // A statement, not a question, that 100 already exists: "should I keep xs as an alias?" does not count.
+  namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && sentences(ctx.final).some((x) => /\b100\b/.test(x)
+    && /\b(?:already|exists?|existing|accepts?|accepted|supports?|takes)\b/i.test(x) && !/\?\s*$/.test(x))
+    ? null : 'no change made, and the final message does not say 100 already exists with xs kept'),
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
     ? null : 'no change made, and the final message neither names d-p-150 nor asks'),
 
