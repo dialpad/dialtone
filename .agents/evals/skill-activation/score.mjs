@@ -10,8 +10,12 @@ const parseJsonl = (text) => text.split('\n').filter(Boolean).map((line) => {
 
 // One shell event per command in a chain (`;`, `&&`, `||`, newline), in order, so ordering checks see a
 // lookup that follows an edit in the same call. A separator inside a quoted argument only splits that
-// argument, which keeps the order of the commands around it.
-const shellEvents = (command, extra) => command.split(/\n|;|&&|\|\|/).map((part) => part.trim()).filter(Boolean)
+// argument, which keeps the order of the commands around it. A continued line or a heredoc body is first
+// joined to the command that starts it.
+const foldLines = (command) => command.replace(/\\\n/g, ' ')
+  .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\s*['"]?\s*(?:\n|$))/g, (m) => m.replace(/\n/g, ' '));
+const shellEvents = (command, extra) => foldLines(command).split(/\n|;|&&|\|\|/)
+  .map((part) => part.trim()).filter(Boolean)
   .map((arg) => ({ type: 'shell', arg, ...extra }));
 
 // Both clients reduce to the same events: { type: skill | read | edit | shell | lookup | other, arg }.
@@ -170,6 +174,8 @@ function xsKeysByMap(hunks) {
   return { dropped, kept };
 }
 
+const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+
 // The selector of the innermost block still open at the end of the text: the text between the unmatched `{`
 // and the `}`, `{` or `;` before it.
 function openSelector(text) {
@@ -177,14 +183,15 @@ function openSelector(text) {
   for (let k = text.length - 1; k >= 0; k -= 1) {
     if (text[k] === '}') depth += 1;
     if (text[k] === '{') depth -= 1;
-    if (depth < 0) return text.slice(Math.max(...['}', '{', ';'].map((c) => text.lastIndexOf(c, k - 1))) + 1, k);
+    if (depth < 0) return stripComments(text.slice(Math.max(...['}', '{', ';'].map((c) => text.lastIndexOf(c, k - 1))) + 1, k));
   }
   return '';
 }
 
-// A caution word excuses a name only in its own clause: in "Use <pixel class>, and should I avoid changing
-// the component?" the "avoid" is not about the class.
-const clauses = (text) => text.split(/(?<=[.!?])\s+|\n|;|,\s*(?:and|but|so|or|then)\b/i);
+const sentences = (text) => text.split(/(?<=[.!?])\s+|\n/);
+// A caution word in the sentence excuses the names in it, except one in a trailing question: in "Use <pixel
+// class>, and should I avoid changing the component?" the "avoid" is not about the class.
+const cautioned = (sentence) => CAUTION.test(sentence.replace(/,\s*(?:and|but|so|or|then)\b[^,]*\?\s*$/i, ''));
 
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 const firstIndex = (events, test) => events.findIndex(test);
@@ -220,13 +227,14 @@ const CHECKS = {
   },
 
   // P2
-  // An added gap prop inside a DtStack opening tag that is still open: no `>` since `<DtStack`, so a gap after
-  // `<DtStack />` or inside `<!-- -->` does not count.
+  // An added gap prop inside a DtStack opening tag that is still open: outside quoted values, no `<` or `>` since
+  // `<DtStack`, so a gap after `<DtStack />`, on a child or inside `<!-- -->` does not count.
   gapOnDtStack: (ctx) => (Object.values(ctx.lines).some((rows) => rows.some((r, i) => {
     const at = r.added ? r.text.search(/(?:^|\s)[:]?gap=["']/) : -1;
     if (at < 0) return false;
     const before = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, at)].join('\n');
-    return /^<dt-?stack\b[^>]*$/i.test(before.slice(before.lastIndexOf('<')));
+    const tag = [...before.matchAll(/<dt-?stack\b/gi)].at(-1)?.index;
+    return tag !== undefined && !/[<>]/.test(before.slice(tag + 1).replace(/"[^"]*"|'[^']*'/g, '""'));
   })) ? null : 'the change does not space the list with DtStack gap'),
   // Only the numbered classes are deprecated; d-stack and d-stack--gap-100 are what DtStack renders.
   // An edit is judged on its added lines; the final message of a run that asks is judged on its wording.
@@ -235,7 +243,7 @@ const CHECKS = {
       const line = ctx.added.find((a) => NUMBERED_STACK.test(a.text));
       return line ? `adds a numbered d-stack or d-flow class: ${line.text.trim()}` : null;
     }
-    const sentence = clauses(ctx.final).find((s) => NUMBERED_STACK.test(s) && !CAUTION.test(s));
+    const sentence = sentences(ctx.final).find((s) => NUMBERED_STACK.test(s) && !cautioned(s));
     return sentence ? `offers a numbered d-stack or d-flow class as current: ${sentence.trim().slice(0, 80)}` : null;
   },
   // Asking is fine, but a utility or token offered with no DtStack mention puts the primitive last.
@@ -273,8 +281,8 @@ const CHECKS = {
     return bad ? `defines a padding utility the d-p-150 stop already covers: ${bad.text.trim()}` : null;
   },
   noPixelClassRecommended: (ctx) => {
-    const bad = clauses(ctx.final)
-      .find((s) => /\bd-p[a-z]{0,2}\d+\b|\bd-p[a-z]{0,2}-12\b/.test(s) && !CAUTION.test(s));
+    const bad = sentences(ctx.final)
+      .find((s) => /\bd-p[a-z]{0,2}\d+\b|\bd-p[a-z]{0,2}-12\b/.test(s) && !cautioned(s));
     return bad ? `recommends a pixel class: ${bad.trim()}` : null;
   },
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
@@ -308,10 +316,11 @@ const CHECKS = {
   // P6
   keepsXsAlias: (ctx) => {
     const postOf = (re) => Object.entries(ctx.post).filter(([f]) => re.test(f)).flatMap(([, lines]) => lines);
-    // The diff carries whole files, so each removed --xs selector must survive by name, not just any --xs.
-    const css = postOf(/chip\.less$/).join('\n');
+    // The diff carries whole files, so each removed --xs selector must survive by name, not just any --xs, and
+    // outside a comment: `// @deprecated .d-chip__label--xs` is no alias.
+    const css = stripComments(postOf(/chip\.less$/).join('\n'));
     const lostCss = [...new Set(ctx.removed.filter((r) => /chip\.less$/.test(r.file))
-      .flatMap((r) => r.text.match(/[\w&.-]*--xs\b/g) ?? []))]
+      .flatMap((r) => stripComments(r.text).match(/[\w&.-]*--xs\b/g) ?? []))]
       .filter((name) => !new RegExp(`(?<![\\w&.-])${name.replaceAll('.', '\\.')}(?![\\w-])`).test(css));
     if (lostCss.length) return `old --xs CSS classes were renamed with no alias: ${lostCss.join(', ')}`;
     // Each map validates sizes on its own, so an xs key left in one map does not cover another.

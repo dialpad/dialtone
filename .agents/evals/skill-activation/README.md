@@ -73,4 +73,7 @@ the report says "known gap now passes: remove it".
 - Dark and high-contrast values of a new token: the check only rejects a raw color literal or a base
   palette reference such as `{color.purple.600}` in a component token; it does not check that any
   other reference is a semantic token.
+- P6 Chip aliases: each removed `--xs` selector must still appear by name, but not as often as before, so
+  renaming one of several rules that share a name passes. An `xs` key moved out of every map into one new
+  shared alias map fails.
 - Anything beyond the listed checks; a run can pass them and still be a poor change.
