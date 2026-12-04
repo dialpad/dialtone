@@ -73,15 +73,15 @@ class LocaleStorage {
 
 /**
  * The latest locale another tab saved: read from storage when the event arrives, as a newer event may follow with a
- * newer value. Falls back to the event's value when storage can't be read.
+ * newer value. Returns undefined when storage can't be read, as the event's value can't be confirmed as saved.
  * @param {StorageEvent} event
- * @returns {string|null}
+ * @returns {string|null|undefined}
  */
 function latestStoredLocale (event) {
   try {
     return event.storageArea.getItem(event.key);
   } catch {
-    return event.newValue;
+    return undefined;
   }
 }
 
@@ -158,7 +158,9 @@ export class DialtoneLocalization {
       window.addEventListener('storage', (event) => {
         if (event.storageArea !== this._localeStorage.storage) return;
         if (event.key === localeManagerStorageKey) {
-          this._switchLocale(latestStoredLocale(event), { save: false });
+          const latestLocale = latestStoredLocale(event);
+          if (latestLocale === undefined) return;
+          this._switchLocale(latestLocale, { save: false });
         }
       });
     }

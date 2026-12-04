@@ -194,6 +194,24 @@ describe('DialtoneLocalization Tests', () => {
         }
       });
 
+      it('ignores events when the stored locale cannot be read', () => {
+        const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+          throw new DOMException('Storage is unavailable', 'SecurityError');
+        });
+
+        try {
+          dispatchStorageEvent('fr-FR');
+
+          expect(localization.currentLocale).toBe('en-US');
+        } finally {
+          getItem.mockRestore();
+        }
+
+        localization.currentLocale = 'fr-FR';
+
+        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
+      });
+
       it('ignores events without a storage area', () => {
         window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
 
