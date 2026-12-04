@@ -169,6 +169,22 @@ describe('DialtoneLocalization Tests', () => {
         expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
         expect(setItem).not.toHaveBeenCalled();
       });
+
+      it('ignores events from other storage areas', () => {
+        window.sessionStorage.setItem(localeManagerStorageKey, 'fr-FR');
+        window.dispatchEvent(new StorageEvent('storage', {
+          key: localeManagerStorageKey,
+          newValue: 'fr-FR',
+          storageArea: window.sessionStorage,
+        }));
+
+        expect(localization.currentLocale).toBe('en-US');
+
+        localization.currentLocale = 'fr-FR';
+
+        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
+        window.sessionStorage.removeItem(localeManagerStorageKey);
+      });
     });
 
     it('saves a switch made in this tab to storage', () => {
