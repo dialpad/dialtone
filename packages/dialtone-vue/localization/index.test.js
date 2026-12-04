@@ -130,7 +130,12 @@ describe('DialtoneLocalization Tests', () => {
     });
 
     it('switches the locale when another tab changes it in storage', () => {
-      window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
+      window.localStorage.setItem(localeManagerStorageKey, 'fr-FR');
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: localeManagerStorageKey,
+        newValue: 'fr-FR',
+        storageArea: window.localStorage,
+      }));
 
       expect(localization.currentLocale).toBe('fr-FR');
       expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
@@ -171,19 +176,32 @@ describe('DialtoneLocalization Tests', () => {
       });
 
       it('ignores events from other storage areas', () => {
-        window.sessionStorage.setItem(localeManagerStorageKey, 'fr-FR');
-        window.dispatchEvent(new StorageEvent('storage', {
-          key: localeManagerStorageKey,
-          newValue: 'fr-FR',
-          storageArea: window.sessionStorage,
-        }));
+        try {
+          window.sessionStorage.setItem(localeManagerStorageKey, 'fr-FR');
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: localeManagerStorageKey,
+            newValue: 'fr-FR',
+            storageArea: window.sessionStorage,
+          }));
+
+          expect(localization.currentLocale).toBe('en-US');
+
+          localization.currentLocale = 'fr-FR';
+
+          expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
+        } finally {
+          window.sessionStorage.removeItem(localeManagerStorageKey);
+        }
+      });
+
+      it('ignores events without a storage area', () => {
+        window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
 
         expect(localization.currentLocale).toBe('en-US');
 
         localization.currentLocale = 'fr-FR';
 
         expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
-        window.sessionStorage.removeItem(localeManagerStorageKey);
       });
     });
 

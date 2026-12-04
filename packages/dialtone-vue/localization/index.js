@@ -79,7 +79,7 @@ class LocaleStorage {
  */
 function latestStoredLocale (event) {
   try {
-    return event.storageArea ? event.storageArea.getItem(event.key) : event.newValue;
+    return event.storageArea.getItem(event.key);
   } catch {
     return event.newValue;
   }
@@ -152,11 +152,11 @@ export class DialtoneLocalization {
        * @description
        * When another tab saves a locale, switch to the latest saved one without saving it again: saving it back
        * could overwrite a newer choice, and two tabs switching at once would keep overwriting each other.
-       * Ignores events from storage areas other than the one the locale is saved to.
+       * Acts only on events from the storage area the locale is saved to.
        * @param event
        */
       window.addEventListener('storage', (event) => {
-        if (event.storageArea && event.storageArea !== this._localeStorage.storage) return;
+        if (event.storageArea !== this._localeStorage.storage) return;
         if (event.key === localeManagerStorageKey) {
           this._switchLocale(latestStoredLocale(event), { save: false });
         }
