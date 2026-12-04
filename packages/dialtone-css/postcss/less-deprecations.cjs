@@ -58,7 +58,7 @@ function lessDeprecations (folder = path.resolve(__dirname, '../lib/build/less')
       for (const className of classes) {
         marked.set(className, {
           deprecated: true,
-          category: 'deprecated-class',
+          category: 'deprecated',
           reason: note || 'Marked deprecated in the Dialtone CSS source.',
           alternatives: named.filter(name => name !== className),
         });
