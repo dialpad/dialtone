@@ -83,6 +83,7 @@
           v-model="nativeValue"
           v-bind="nativeAttrs()"
           v-on="inputListeners"
+          @input="onNativeInput"
         />
         <input
           v-else-if="usesNativeModel"
@@ -91,6 +92,7 @@
           :type="type"
           v-bind="nativeAttrs()"
           v-on="inputListeners"
+          @input="onNativeInput"
         >
         <input
           v-else
@@ -473,12 +475,13 @@ export default {
      * composing, emits once the text is committed, and doesn't overwrite the DOM value
      * on re-renders during a composition.
      *
-     * It reads localValue rather than modelValue so text typed into an input whose parent
-     * doesn't bind `v-model` survives re-renders.
+     * A parent that listens for `update:modelValue` controls the value, so an edit it rejects
+     * or transforms (a mask, `parseInt`) is replaced on the next render. Without a listener,
+     * localValue keeps the typed text across re-renders.
      */
     nativeValue: {
       get () {
-        return this.localValue;
+        return this.isModelBound() ? this.resolvedValue : this.localValue;
       },
 
       set (val) {
@@ -689,11 +692,29 @@ export default {
     // non-reactive `composing` flag on the element skips input events and DOM writes during a
     // composition, and the committed text is emitted when it ends.
     unmodeledValue () {
+      // File inputs throw on any value other than ''.
+      if (this.type === INPUT_TYPES.FILE) return '';
       const el = this.$refs.input;
       // The type check skips an element from another branch that the ref still holds while
       // `type` switches.
       if (el?.composing && el.type === this.type) return el.value;
-      return this.localValue;
+      return this.nativeValue;
+    },
+
+    // vnode props aren't reactive, so this is read on each access rather than cached.
+    isModelBound () {
+      const props = this.$.vnode.props ?? {};
+      return 'onUpdate:modelValue' in props || 'onUpdate:model-value' in props;
+    },
+
+    // Runs after the consumer's fallthrough `@input`. vModelText stores and emits the value
+    // before that handler runs, so if the handler edited the element (e.g. stripped
+    // characters), adopt and emit the edited value.
+    onNativeInput (event) {
+      const el = event.target;
+      if (el.composing || el.value === this.localValue) return;
+      this.localValue = el.value;
+      this.$emit('update:modelValue', el.value);
     },
 
     onUnmodeledCompositionStart (event) {
@@ -789,6 +810,7 @@ export default {
     },
 
     clearInput () {
+      this.localValue = '';
       this.$refs.input.value = '';
       this.$refs.input.focus();
       this.emitClearEvents();
