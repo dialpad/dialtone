@@ -83,7 +83,7 @@ dialtone token --name=--dt-spacing-100 --values # canonical CSS token identifier
 
 ### `dialtone utility <query>`
 
-Search CSS utility classes. General searches filter deprecated utilities; exact legacy names retain their contract and migration metadata in `--format json` output.
+Search CSS utility classes. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; `--format json` output has the same metadata.
 
 ```bash
 dialtone utility "padding 8px"

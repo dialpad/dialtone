@@ -63,6 +63,17 @@ export function slotDeprecation(slot: ComponentSlot): string {
   return note ? `Deprecated: ${note}` : 'Deprecated';
 }
 
+/** A utility class's notice, worded like the MCP server's utility results (query-core `formatResults`) so both tools say the same. */
+export function utilityNotices(result: SearchResult): string[] {
+  const meta = result.metadata;
+  if (!meta?.deprecated && !meta?.discouraged) return [];
+  const label = meta.deprecated ? 'Deprecated' : 'Discouraged';
+  const notices = [meta.reason ? `${label}: ${meta.reason}` : label];
+  if (meta.alternatives?.length) notices.push(`Use instead: ${meta.alternatives.join(', ')}`);
+  if (meta.docs) notices.push(`Docs: ${meta.docs}`);
+  return notices;
+}
+
 /** One line per deprecated value of the prop, for every prop renderer. */
 export function propValueNotices(prop: ComponentProp): string[] {
   return (prop.deprecatedValues ?? []).map(entry => `${prop.name}: deprecated value ${formatDeprecatedValue(entry)}`);

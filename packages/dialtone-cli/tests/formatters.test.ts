@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { components, searchComponents } from '@dialpad/dialtone-query-core';
 import type { Component, SearchResult } from '@dialpad/dialtone-query-core';
-import { formatComponentOutput, formatPrompt, formatSearchOutput, slotsTable } from '../src/formatters.js';
+import { formatComponentOutput, formatPrompt, formatSearchOutput, slotsTable, utilityNotices } from '../src/formatters.js';
 import { formatSingleProp } from '../src/commands/component.js';
 
 describe('import hints name the given package', () => {
@@ -178,5 +178,32 @@ describe('documentation search results', () => {
     ['markdown', '1. **Modal / Usage** _(docs)_'],
   ] as const)('%s identifies documentation instead of a utility class', (format, expected) => {
     expect(formatSearchOutput([result], format)).toBe(expected);
+  });
+});
+
+describe('utility notices', () => {
+  const notices = (metadata: SearchResult['metadata']) => utilityNotices(
+    { type: 'utility-class', name: 'd-fixture', details: {}, metadata } as SearchResult,
+  );
+
+  test('a deprecated class gets its reason, replacement and docs link', () => {
+    expect(notices({ deprecated: true, reason: 'R', alternatives: ['d-a', 'd-b'], docs: 'https://x' }))
+      .toEqual(['Deprecated: R', 'Use instead: d-a, d-b', 'Docs: https://x']);
+  });
+
+  test('a discouraged class says so', () => {
+    expect(notices({ discouraged: true, reason: 'R', alternatives: [], docs: '' })).toEqual(['Discouraged: R']);
+  });
+
+  test('deprecated wins when both are set', () => {
+    expect(notices({ deprecated: true, discouraged: true, reason: 'R' })).toEqual(['Deprecated: R']);
+  });
+
+  test('a deprecated class without a reason is still marked', () => {
+    expect(notices({ deprecated: true })).toEqual(['Deprecated']);
+  });
+
+  test.each([null, {}, { deprecated: false, discouraged: false, reason: 'R', docs: 'https://x' }])('no notice for %j', metadata => {
+    expect(notices(metadata)).toEqual([]);
   });
 });
