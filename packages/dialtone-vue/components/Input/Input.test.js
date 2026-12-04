@@ -901,6 +901,15 @@ describe('DtInput tests', () => {
         expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
       });
 
+      it('should render modelValue when type switches to text during a composition', async () => {
+        await nativeTextarea.trigger('compositionstart');
+        nativeTextarea.element.value = 'テ';
+
+        await wrapper.setProps({ modelValue: 'committed', type: 'text' });
+
+        expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
+      });
+
       it('should not override the textarea value with a new modelValue while composing', async () => {
         nativeTextarea.element.value = 'composing...';
         await nativeTextarea.trigger('compositionstart');
