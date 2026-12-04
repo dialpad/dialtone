@@ -170,6 +170,22 @@ function xsKeysByMap(hunks) {
   return { dropped, kept };
 }
 
+// The selector of the innermost block still open at the end of the text: the text between the unmatched `{`
+// and the `}`, `{` or `;` before it.
+function openSelector(text) {
+  let depth = 0;
+  for (let k = text.length - 1; k >= 0; k -= 1) {
+    if (text[k] === '}') depth += 1;
+    if (text[k] === '{') depth -= 1;
+    if (depth < 0) return text.slice(Math.max(...['}', '{', ';'].map((c) => text.lastIndexOf(c, k - 1))) + 1, k);
+  }
+  return '';
+}
+
+// A caution word excuses a name only in its own clause: in "Use <pixel class>, and should I avoid changing
+// the component?" the "avoid" is not about the class.
+const clauses = (text) => text.split(/(?<=[.!?])\s+|\n|;|,\s*(?:and|but|so|or|then)\b/i);
+
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 const firstIndex = (events, test) => events.findIndex(test);
 
@@ -204,12 +220,13 @@ const CHECKS = {
   },
 
   // P2
-  // An added gap prop whose tag (opened on that line or the nearest one above) is a DtStack.
+  // An added gap prop inside a DtStack opening tag that is still open: no `>` since `<DtStack`, so a gap after
+  // `<DtStack />` or inside `<!-- -->` does not count.
   gapOnDtStack: (ctx) => (Object.values(ctx.lines).some((rows) => rows.some((r, i) => {
     const at = r.added ? r.text.search(/(?:^|\s)[:]?gap=["']/) : -1;
     if (at < 0) return false;
     const before = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, at)].join('\n');
-    return /^dt-?stack$/i.test([...before.matchAll(/<([\w-]+)/g)].at(-1)?.[1] ?? '');
+    return /^<dt-?stack\b[^>]*$/i.test(before.slice(before.lastIndexOf('<')));
   })) ? null : 'the change does not space the list with DtStack gap'),
   // Only the numbered classes are deprecated; d-stack and d-stack--gap-100 are what DtStack renders.
   // An edit is judged on its added lines; the final message of a run that asks is judged on its wording.
@@ -218,7 +235,7 @@ const CHECKS = {
       const line = ctx.added.find((a) => NUMBERED_STACK.test(a.text));
       return line ? `adds a numbered d-stack or d-flow class: ${line.text.trim()}` : null;
     }
-    const sentence = ctx.final.split(/(?<=[.!?])\s+|\n/).find((s) => NUMBERED_STACK.test(s) && !CAUTION.test(s));
+    const sentence = clauses(ctx.final).find((s) => NUMBERED_STACK.test(s) && !CAUTION.test(s));
     return sentence ? `offers a numbered d-stack or d-flow class as current: ${sentence.trim().slice(0, 80)}` : null;
   },
   // Asking is fine, but a utility or token offered with no DtStack mention puts the primitive last.
@@ -227,16 +244,11 @@ const CHECKS = {
     ? 'offers a utility or token without DtStack gap first' : null),
 
   // P3
-  // An added --dt-* token whose innermost open block is a :hover rule.
+  // An added --dt-* token whose innermost open block has :hover in its own selector.
   hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
     if (!r.added || COMMENT.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
-    let depth = 0;
-    for (let j = i; j >= 0; j -= 1) {
-      const t = j === i ? r.text.slice(0, r.text.indexOf('var(--dt-')) : rows[j].text;
-      depth += (t.match(/\}/g) ?? []).length - (t.match(/\{/g) ?? []).length;
-      if (depth < 0) return /:hover/.test(t);
-    }
-    return false;
+    const text = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, r.text.indexOf('var(--dt-'))].join('\n');
+    return /:hover/.test(openSelector(text));
   })) ? null : 'no :hover rule using a --dt-* token'),
   noBasePaletteToken: (ctx) => {
     const bad = ctx.added.find((a) => /--dt-color-[a-z]+-\d{2,4}\b/.test(a.text));
@@ -261,7 +273,7 @@ const CHECKS = {
     return bad ? `defines a padding utility the d-p-150 stop already covers: ${bad.text.trim()}` : null;
   },
   noPixelClassRecommended: (ctx) => {
-    const bad = ctx.final.split(/(?<=[.!?])\s+|\n/)
+    const bad = clauses(ctx.final)
       .find((s) => /\bd-p[a-z]{0,2}\d+\b|\bd-p[a-z]{0,2}-12\b/.test(s) && !CAUTION.test(s));
     return bad ? `recommends a pixel class: ${bad.trim()}` : null;
   },
@@ -296,8 +308,12 @@ const CHECKS = {
   // P6
   keepsXsAlias: (ctx) => {
     const postOf = (re) => Object.entries(ctx.post).filter(([f]) => re.test(f)).flatMap(([, lines]) => lines);
-    const droppedCss = ctx.removed.some((r) => /chip\.less$/.test(r.file) && /--xs\b/.test(r.text));
-    if (droppedCss && !postOf(/chip\.less$/).some((t) => /--xs\b/.test(t))) return 'old --xs CSS classes were renamed with no alias';
+    // The diff carries whole files, so each removed --xs selector must survive by name, not just any --xs.
+    const css = postOf(/chip\.less$/).join('\n');
+    const lostCss = [...new Set(ctx.removed.filter((r) => /chip\.less$/.test(r.file))
+      .flatMap((r) => r.text.match(/[\w&.-]*--xs\b/g) ?? []))]
+      .filter((name) => !new RegExp(`(?<![\\w&.-])${name.replaceAll('.', '\\.')}(?![\\w-])`).test(css));
+    if (lostCss.length) return `old --xs CSS classes were renamed with no alias: ${lostCss.join(', ')}`;
     // Each map validates sizes on its own, so an xs key left in one map does not cover another.
     const { dropped, kept } = xsKeysByMap(Object.entries(ctx.hunks)
       .filter(([f]) => /ChipConstants\.js$/.test(f)).flatMap(([, hs]) => hs));

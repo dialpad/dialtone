@@ -171,7 +171,9 @@ async function runIn(job, workdir) {
   const result = await runClient(job.client, job.testCase.prompt, workdir.dir);
   // Intent-to-add makes new files show their content in the diff.
   git(workdir.dir, 'add', '-A', '-N');
-  const diff = git(workdir.dir, 'diff', workdir.base) + git(workdir.dir, 'status', '--porcelain', '--untracked-files=all');
+  // Whole files as context, so a check can see a rule or tag opened far above the edited line.
+  const diff = git(workdir.dir, 'diff', '--unified=100000', workdir.base)
+    + git(workdir.dir, 'status', '--porcelain', '--untracked-files=all');
   const parsed = job.client === 'claude' ? parseClaudeLog(result.stdout) : parseCodexLog(result.stdout);
   const loaded = isLoaded(parsed.events, job.testCase.skill);
   let outcome = scoreOutcome(job.testCase, { diff, final: parsed.final, events: parsed.events });
