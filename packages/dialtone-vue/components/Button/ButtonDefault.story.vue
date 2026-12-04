@@ -38,8 +38,8 @@
       />
     </template>
     <template
-      v-if="$attrs.icon"
-      #icon="{ iconSize }"
+      v-if="showIconArg()"
+      #[iconArgSlot()]="{ iconSize }"
     >
       <dt-icon
         :name="$attrs.icon"
@@ -78,10 +78,23 @@
 
 <script>
 import DtButton from './Button.vue';
+import { ICON_POSITION_SLOTS } from './ButtonConstants';
 import { DtIcon } from '@/components/Icon';
 
 export default {
   name: 'ButtonDefault',
   components: { DtButton, DtIcon },
+
+  methods: {
+    // The deprecated icon arg renders like the icon slot did: not on links or next to a logical icon slot.
+    showIconArg () {
+      const { icon, link, startIcon, endIcon, blockStartIcon, blockEndIcon } = this.$attrs;
+      return Boolean(icon) && !link && !(startIcon || endIcon || blockStartIcon || blockEndIcon);
+    },
+
+    iconArgSlot () {
+      return ICON_POSITION_SLOTS[this.$attrs.iconPosition] ?? 'startIcon';
+    },
+  },
 };
 </script>
