@@ -217,7 +217,7 @@ test('legacy side spacing and inset replacements point at the logical twin when 
 
 test('a class marked // @deprecated in the Less source is deprecated in lookup with its replacement', async () => {
   const { marked, unmatched } = lessDeprecations();
-  assert.deepEqual(unmatched, [], 'put each // @deprecated note directly above a top-level rule of plain class selectors');
+  assert.deepEqual(unmatched, [], 'put each // @deprecated note unindented, directly above an unindented rule of plain class selectors');
   assert.ok(marked.has('d-input--error') && marked.has('d-input--success'));
   // Replacements count only if the stylesheet has them: give the build every note's replacement that the
   // Less source defines, so a misspelled one is dropped and fails below.
@@ -227,7 +227,7 @@ test('a class marked // @deprecated in the Less source is deprecated in lookup w
       const file = path.join(folder, item.name);
       if (item.isDirectory()) read(file);
       else if (item.name.endsWith('.less')) {
-        const code = fs.readFileSync(file, 'utf8').replace(/\/\/.*$/gm, '');
+        const code = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
         for (const match of code.matchAll(/\.(d-[\w-]+)/g)) lessClasses.add(match[1]);
       }
     }
