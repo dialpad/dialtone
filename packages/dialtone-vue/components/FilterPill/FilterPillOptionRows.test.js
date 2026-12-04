@@ -188,6 +188,17 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       expect(await focusedLabelAfter('b', 'KeyB')).toBe('All types');
     });
 
+    it('moves focus to the next row when the focused option becomes hidden while open', async () => {
+      const live = ref(typeOptions);
+      mountWithLiveOptions(live);
+      await open();
+      focusRow(rows()[1]);
+      live.value = [typeOptions[0], { ...typeOptions[1], hidden: true }, typeOptions[2]];
+      await reconcile();
+      expect(document.activeElement).toBe(rows()[1]);
+      expect(await focusedLabelAfter('ArrowUp')).toBe('All types');
+    });
+
     it('still reads Unavailable for a selected value that matches no option', () => {
       updateWrapper({ selected: 'deleted-type' });
       expect(wrapper.get('[data-qa="dt-filter-pill__label-start"]').text()).toBe('Unavailable');
