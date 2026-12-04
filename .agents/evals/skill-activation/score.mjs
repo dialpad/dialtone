@@ -8,6 +8,12 @@ const parseJsonl = (text) => text.split('\n').filter(Boolean).map((line) => {
   try { return JSON.parse(line); } catch { return null; }
 }).filter(Boolean);
 
+// One shell event per command in a chain (`;`, `&&`, `||`, newline), in order, so ordering checks see a
+// lookup that follows an edit in the same call. A separator inside a quoted argument only splits that
+// argument, which keeps the order of the commands around it.
+const shellEvents = (command, extra) => command.split(/\n|;|&&|\|\|/).map((part) => part.trim()).filter(Boolean)
+  .map((arg) => ({ type: 'shell', arg, ...extra }));
+
 // Both clients reduce to the same events: { type: skill | read | edit | shell | lookup | other, arg }.
 export function parseClaudeLog(text) {
   const events = [];
@@ -29,7 +35,7 @@ export function parseClaudeLog(text) {
       if (c.name === 'Skill') events.push({ type: 'skill', arg: input.skill ?? input.command ?? '', id });
       else if (c.name === 'Read') events.push({ type: 'read', arg: input.file_path ?? '', id });
       else if (/^(Edit|Write|MultiEdit)$/.test(c.name)) events.push({ type: 'edit', arg: input.file_path ?? '', id });
-      else if (c.name === 'Bash') events.push({ type: 'shell', arg: input.command ?? '', id });
+      else if (c.name === 'Bash') events.push(...shellEvents(input.command ?? '', { id }));
       else if (c.name.startsWith('mcp__dialtone__')) events.push({ type: 'lookup', arg: c.name.slice('mcp__dialtone__'.length), id });
       else events.push({ type: 'other', arg: c.name, id });
     }
@@ -50,7 +56,7 @@ export function parseCodexLog(text) {
     if (e.type === 'turn.failed') isError = true;
     const item = e.item;
     if (e.type !== 'item.completed' || !item) continue;
-    if (item.type === 'command_execution') events.push({ type: 'shell', arg: item.command ?? '', failed: item.exit_code !== 0 });
+    if (item.type === 'command_execution') events.push(...shellEvents(item.command ?? '', { failed: item.exit_code !== 0 }));
     else if (item.type === 'mcp_tool_call') {
       events.push({ type: item.server === 'dialtone' ? 'lookup' : 'other', arg: `${item.server}.${item.tool}`,
         failed: item.status === 'failed' || Boolean(item.error) });
@@ -106,25 +112,27 @@ export function parseDiff(text) {
   const removed = [];
   const post = {}; // per file: context plus added lines, the view of the file after the change
   const lines = {}; // the same view with an added flag, for checks that need where an added line sits
+  const hunks = {}; // per file: each hunk's header text and its rows in order, removed ones included
   let file = null;
   let inHunk = false;
   for (const row of rows.slice(0, end)) {
     if (row.startsWith('diff --git ')) {
       file = / b\/(.+)$/.exec(row)?.[1] ?? null;
       inHunk = false;
-      if (file) { files.add(file); post[file] ??= []; lines[file] ??= []; }
+      if (file) { files.add(file); post[file] ??= []; lines[file] ??= []; hunks[file] ??= []; }
       continue;
     }
     if (!file) continue;
     if (!inHunk && row.startsWith('new file mode')) newFiles.add(file);
-    if (row.startsWith('@@')) { inHunk = true; continue; }
+    if (row.startsWith('@@')) { inHunk = true; hunks[file].push({ head: /^@@[^@]*@@ ?(.*)$/.exec(row)?.[1] ?? '', rows: [] }); continue; }
     if (!inHunk) continue;
     const text1 = row.slice(1);
+    if ('+- '.includes(row[0]) && row !== '') hunks[file].at(-1).rows.push({ kind: row[0], text: text1 });
     if (row[0] === '+') { added.push({ file, text: text1 }); post[file].push(text1); lines[file].push({ text: text1, added: true }); }
     else if (row[0] === '-') removed.push({ file, text: text1 });
     else if (row[0] === ' ') { post[file].push(text1); lines[file].push({ text: text1, added: false }); }
   }
-  return { files: [...files], newFiles: [...newFiles], added, removed, post, lines };
+  return { files: [...files], newFiles: [...newFiles], added, removed, post, lines, hunks };
 }
 
 const CSS_FILE = /\.(less|css|scss|vue)$/;
@@ -145,6 +153,22 @@ const NUMBERED_STACK = DEPRECATED_NAME_RULES.find((r) => r.id === 'stack-flow-cl
 const BASE_PALETTE_REF = /\{color\.(?:[a-z]+\.\d+|neutral\.(?:white|black))\}/;
 const COMPONENT_TOKEN_FILE = /dialtone-tokens\/tokens\/components\//;
 const DUPLICATE_PADDING_CLASS = /\.d-p[a-z]{0,3}-[\w-]+/;
+const MAP_HEAD = /^\s*(?:export\s+)?(?:const|let|var)\s+(\w+)\s*=/;
+
+// The constants maps whose xs key a diff removes or keeps. A row's map is the nearest one opened above it in
+// the hunk, or the one git names in the hunk header.
+function xsKeysByMap(hunks) {
+  const dropped = new Set();
+  const kept = new Set();
+  for (const h of hunks) {
+    let map = MAP_HEAD.exec(h.head)?.[1] ?? null;
+    for (const r of h.rows) {
+      map = MAP_HEAD.exec(r.text)?.[1] ?? map;
+      if (/^\s*xs\s*:/.test(r.text)) (r.kind === '-' ? dropped : kept).add(map);
+    }
+  }
+  return { dropped, kept };
+}
 
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 const firstIndex = (events, test) => events.findIndex(test);
@@ -248,10 +272,14 @@ const CHECKS = {
   tokenFileTouched: (ctx) => (ctx.files.some((f) => TOKEN_FILE.test(f)) ? null : 'no token file added or changed'),
   // The build walks $metadata.json's tokenSetOrder and keeps the sets each theme in $themes.json selects, so
   // a new set file needs both; a token added to an existing set (theme/dp/default.json) is already built.
+  // Each new set must be named, as "components/banner/default", in an added line of both files.
   wiredIntoThemes: (ctx) => {
-    if (!ctx.newFiles.some((f) => TOKEN_FILE.test(f))) return null;
-    const missing = ['$themes.json', '$metadata.json'].filter((name) => !ctx.files.some((f) => f.endsWith(`tokens/${name}`)));
-    return missing.length ? `a new token set file is not wired into ${missing.join(' and ')}` : null;
+    const sets = ctx.newFiles.filter((f) => TOKEN_FILE.test(f) && f.endsWith('.json'))
+      .map((f) => f.replace(/^.*dialtone-tokens\/tokens\//, '').replace(/\.json$/, ''));
+    const missing = sets.flatMap((set) => ['$themes.json', '$metadata.json']
+      .filter((name) => !ctx.added.some((a) => a.file.endsWith(`tokens/${name}`) && a.text.includes(`"${set}"`)))
+      .map((name) => `${set} in ${name}`));
+    return missing.length ? `a new token set is not wired in: ${missing.join(', ')}` : null;
   },
   // Dark and high-contrast follow when a component token references a semantic token; a literal color does not.
   // A base palette reference ({color.purple.600}) is as fixed as a literal.
@@ -270,9 +298,11 @@ const CHECKS = {
     const postOf = (re) => Object.entries(ctx.post).filter(([f]) => re.test(f)).flatMap(([, lines]) => lines);
     const droppedCss = ctx.removed.some((r) => /chip\.less$/.test(r.file) && /--xs\b/.test(r.text));
     if (droppedCss && !postOf(/chip\.less$/).some((t) => /--xs\b/.test(t))) return 'old --xs CSS classes were renamed with no alias';
-    const droppedProp = ctx.removed.some((r) => /ChipConstants\.js$/.test(r.file) && /^\s*xs\s*:/.test(r.text));
-    if (droppedProp && !postOf(/ChipConstants\.js$/).some((t) => /^\s*xs\s*:/.test(t))) return 'the xs size prop alias was removed';
-    return null;
+    // Each map validates sizes on its own, so an xs key left in one map does not cover another.
+    const { dropped, kept } = xsKeysByMap(Object.entries(ctx.hunks)
+      .filter(([f]) => /ChipConstants\.js$/.test(f)).flatMap(([, hs]) => hs));
+    const lost = [...dropped].filter((m) => !kept.has(m));
+    return lost.length ? `the xs size prop alias was removed from ${lost.map((m) => m ?? 'a constants map').join(', ')}` : null;
   },
   updatesCallers: (ctx) => (ctx.files.some((f) => /packages\/(?:dialtone-vue|combinator)\//.test(f)
     && !/Chip\/(?:ChipConstants\.js|Chip\.vue)$/.test(f))
