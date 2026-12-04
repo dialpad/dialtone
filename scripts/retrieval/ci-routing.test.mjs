@@ -362,9 +362,14 @@ test('migration script changes run every migration test', () => {
       'packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/hsl-to-oklch.mjs',
       'packages/dialtone-css/package.json',
       'packages/dialtone-vue/components/Text/TextConstants.js',
+      'pnpm-lock.yaml',
     ],
     [workflow.on.pull_request.paths, workflow.on.push.paths, filters.lint_plugins],
   );
+  // Both patterns: the standalone scripts' tests are named test.mjs, the config tests *.test.mjs.
+  const { scripts } = JSON.parse(readFileSync(new URL('../../packages/dialtone-css/package.json', import.meta.url), 'utf8'));
+  for (const pattern of ['lib/build/js/**/test.mjs', 'lib/build/js/**/*.test.mjs'])
+    assert.ok(scripts.test.includes(`'${pattern}'`), `dialtone-css test script misses ${pattern}`);
   const commands = workflow.jobs['test-lint-plugins'].steps.map((step) => step.run ?? '').join('\n');
   assert.ok(commands.includes('pnpm --dir packages/dialtone-css test'), 'missing the migration test suite');
 });

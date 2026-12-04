@@ -231,6 +231,7 @@ jobs:
               - 'packages/dialtone-css/lib/build/js/**'
               - 'packages/dialtone-css/package.json'
               - 'packages/dialtone-vue/components/Text/TextConstants.js'
+              - 'pnpm-lock.yaml'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
               - 'packages/dialtone-query-core/src/migration-commands.json'
