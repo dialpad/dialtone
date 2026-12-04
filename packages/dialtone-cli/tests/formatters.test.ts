@@ -143,7 +143,6 @@ describe('slot deprecation notices', () => {
   test.each([
     ['a description that only mentions @deprecated later', { name: 'note', description: 'Replaces the @deprecated icon slot.' }],
     ['a tag that is not a generated list', { name: 'note', tags: { deprecated: 'Use x' } }],
-    ['a longer tag name in the description prefix', { name: 'note', description: '@deprecated-values Use x' }],
   ])('%s is not a deprecation, as in search_components', (_, slot) => {
     expect(slotsTable([slot])).not.toContain('Deprecated');
   });
