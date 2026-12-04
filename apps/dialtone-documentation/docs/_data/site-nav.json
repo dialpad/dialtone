@@ -347,6 +347,10 @@
           "link": "/components/avatar.html"
         },
         {
+          "text": "Avatar Stack",
+          "link": "/components/avatar-stack.html"
+        },
+        {
           "text": "Badge",
           "link": "/components/badge.html"
         },

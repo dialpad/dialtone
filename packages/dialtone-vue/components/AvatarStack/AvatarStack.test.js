@@ -1,0 +1,911 @@
+import { mount } from '@vue/test-utils';
+import { TransitionGroup, defineComponent, h } from 'vue';
+import { LocaleManager, RawBundleSource, MemoryStorageWrapper } from '@dialpad/i18n';
+import { DialtoneLocalization } from '@/localization';
+import enUS from '@/localization/en-US.ftl?raw';
+import { DtAvatar } from '@/components/Avatar';
+import DtAvatarStack from './AvatarStack.vue';
+
+// @dialpad/i18n wraps each placeable in Unicode isolation marks.
+const fsi = (text) => `⁨${text}⁩`;
+const more = (count) => `${fsi(count)} more`;
+const labelled = (names, label = 'Participants') => `${fsi(label)}: ${fsi(names)}`;
+
+const person = (index, extra = {}) => ({ id: `p${index}`, name: `Person ${index}`, ...extra });
+const people = (count) => Array.from({ length: count }, (_, i) => person(i + 1));
+
+// An app's own avatar component, as consumers write them: it takes its own
+// props and forwards everything else (avatarProps) to a DtAvatar inside.
+const ContactAvatar = defineComponent({
+  name: 'ContactAvatar',
+  inheritAttrs: false,
+  props: { contact: { type: Object, required: true } },
+  render () {
+    return h('span', { 'data-qa': 'contact-avatar' }, [
+      h(DtAvatar, { ...this.$attrs, fullName: this.contact.displayName }),
+    ]);
+  },
+});
+
+const baseProps = { label: 'Participants' };
+const baseAttrs = {};
+
+let mockProps = {};
+let mockAttrs = {};
+let mockSlots = {};
+
+describe('DtAvatarStack Tests', () => {
+  let wrapper;
+  let warnSpy;
+
+  const updateWrapper = () => {
+    wrapper = mount(DtAvatarStack, {
+      props: { ...baseProps, items: people(3), ...mockProps },
+      attrs: { ...baseAttrs, ...mockAttrs },
+      slots: { ...mockSlots },
+      global: { stubs: { 'transition-group': false } },
+    });
+  };
+
+  const root = () => wrapper.find('[data-qa="dt-avatar-stack"]');
+  const items = () => wrapper.findAll('[data-qa="dt-avatar-stack-item"]');
+  const avatars = () => wrapper.findAll('[data-qa="dt-avatar"]');
+  const tile = () => wrapper.find('[data-qa="dt-avatar-stack-overflow"]');
+  const tileItem = () => wrapper.find('[data-qa="dt-avatar-stack-overflow-item"]');
+  const tileText = () => wrapper.find('[data-qa="dt-avatar-stack-overflow-text"]');
+  const srText = () => wrapper.find('[data-qa="dt-avatar-stack-sr-text"]');
+  const srMore = () => wrapper.find('[data-qa="dt-avatar-stack-sr-more"]');
+  const canvasOf = (avatar) => avatar.element.firstElementChild;
+  const warned = (text) => warnSpy.mock.calls.some(([message]) => String(message).includes(text));
+
+  beforeEach(() => {
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    updateWrapper();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    mockProps = {};
+    mockAttrs = {};
+    mockSlots = {};
+  });
+
+  describe('Presentation Tests', () => {
+    it('renders the root with an avatar per item, in the given order', () => {
+      mockProps = { items: [{ id: 'z', name: 'Zed Young' }, { id: 'a', name: 'Amy Brown' }] };
+      updateWrapper();
+      expect(root().exists()).toBe(true);
+      expect(avatars().map((avatar) => avatar.text())).toEqual(['ZY', 'AB']);
+      expect(items()).toHaveLength(2);
+    });
+
+    it('binds attrs to the root', () => {
+      mockAttrs = { class: 'my-stack', 'data-test': 'x' };
+      updateWrapper();
+      expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-stack', 'my-stack']));
+      expect(root().attributes('data-test')).toBe('x');
+    });
+
+    it('sets the spacing and expand classes on the root', () => {
+      mockProps = { spacing: 'compact', expandOnHover: true };
+      updateWrapper();
+      expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-stack--compact', 'd-avatar-stack--expand-on-hover']));
+    });
+
+    it('sets the z-index a focused item is raised to above every other item', () => {
+      mockProps = { total: 10 };
+      updateWrapper();
+      expect(root().element.style.getPropertyValue('--avatar-stack-z-raised')).toBe('5');
+    });
+
+    it('has no default slot', () => {
+      mockSlots = { default: () => h('span', 'not rendered') };
+      updateWrapper();
+      expect(wrapper.text()).not.toContain('not rendered');
+      expect(avatars()).toHaveLength(3);
+    });
+
+    describe('Counting', () => {
+      it.each([
+        { case: 'more items than max', count: 5, props: {}, shown: 3, tile: '+2' },
+        { case: 'never "+1": one hidden avatar shows instead', count: 4, props: {}, shown: 4, tile: null },
+        { case: 'max 0', count: 3, props: { max: 0 }, shown: 0, tile: '3' },
+        { case: 'max 0 with one item', count: 1, props: { max: 0 }, shown: 1, tile: null },
+        { case: 'total above the items', count: 3, props: { total: 137 }, shown: 3, tile: '+134' },
+        { case: '"+1" when the hidden person is not in items', count: 3, props: { total: 4 }, shown: 3, tile: '+1' },
+        { case: 'total below the items uses the items', count: 4, props: { total: 2, max: 2 }, shown: 2, tile: '+2' },
+        { case: 'an invalid max uses the default', count: 5, props: { max: -1 }, shown: 3, tile: '+2' },
+        { case: 'a fractional max uses the default', count: 5, props: { max: 2.5 }, shown: 3, tile: '+2' },
+        { case: 'an invalid total is ignored', count: 3, props: { total: 7.5 }, shown: 3, tile: null },
+      ])('$case', ({ count, props, shown, tile: expectedTile }) => {
+        mockProps = { items: people(count), ...props };
+        updateWrapper();
+        expect(items()).toHaveLength(shown);
+        if (expectedTile) {
+          expect(tileText().text()).toBe(expectedTile);
+        } else {
+          expect(tile().exists()).toBe(false);
+        }
+      });
+
+      it('warns when total is below the number of items', () => {
+        mockProps = { items: people(4), total: 2 };
+        updateWrapper();
+        expect(warned('total (2) is below the number of items (4)')).toBe(true);
+      });
+
+      it('renders nothing when there is nobody', () => {
+        mockProps = { items: [] };
+        updateWrapper();
+        expect(root().exists()).toBe(false);
+      });
+
+      it('renders the tile alone when there are no items but a total', () => {
+        mockProps = { items: [], total: 5 };
+        updateWrapper();
+        expect(items()).toHaveLength(0);
+        expect(tileText().text()).toBe('5');
+        expect(root().attributes('aria-label')).toBe(labelled(`${fsi(5)} people`));
+      });
+
+      it('does not render items past the shown ones at all', () => {
+        const rendered = [];
+        mockProps = { items: people(10) };
+        mockSlots = {
+          avatar: ({ item, avatarProps }) => {
+            rendered.push(item.id);
+            return h(DtAvatar, { ...avatarProps, fullName: item.name });
+          },
+        };
+        updateWrapper();
+        expect(rendered).toEqual(['p1', 'p2', 'p3']);
+        expect(avatars()).toHaveLength(3);
+        expect(wrapper.html()).not.toContain('P4');
+      });
+    });
+
+    describe('Default rendering', () => {
+      it('renders a DtAvatar from the item, with an empty image-alt', () => {
+        mockProps = { items: [person(1, { imageSrc: 'a.png', seed: 'seed-1' })] };
+        updateWrapper();
+        const avatar = wrapper.findComponent(DtAvatar);
+        expect(avatar.props()).toEqual(expect.objectContaining({
+          fullName: 'Person 1',
+          imageSrc: 'a.png',
+          imageAlt: '',
+          seed: 'seed-1',
+        }));
+        expect(wrapper.find('[data-qa="dt-avatar-image"]').attributes('alt')).toBe('');
+      });
+
+      it('does not pass an item\'s color to DtAvatar', () => {
+        mockProps = { items: [person(1, { color: '540' })] };
+        updateWrapper();
+        expect(wrapper.findComponent(DtAvatar).props('color')).not.toBe('540');
+      });
+
+      it.each([
+        { case: 'a string', avatarClass: 'my-avatar', expected: ['my-avatar'] },
+        { case: 'an object', avatarClass: { 'my-avatar': true, 'not-this': false }, expected: ['my-avatar'] },
+        { case: 'an array', avatarClass: ['my-avatar', 'other-avatar'], expected: ['my-avatar', 'other-avatar'] },
+      ])('adds avatarClass as $case to every avatar, with the stack\'s class', ({ avatarClass, expected }) => {
+        mockProps = { avatarClass };
+        updateWrapper();
+        expect(avatars()).toHaveLength(3);
+        avatars().forEach((avatar) => {
+          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', ...expected]));
+          expect(avatar.classes()).not.toContain('not-this');
+        });
+      });
+
+      it('adds no extra class to the avatars without avatarClass', () => {
+        mockProps = {};
+        updateWrapper();
+        expect(avatars()).toHaveLength(3);
+        const base = ['d-avatar', 'd-avatar--size-300'];
+        const expected = [
+          [...base, 'd-avatar-stack__avatar', 'd-avatar-stack__avatar--first'],
+          [...base, 'd-avatar-stack__avatar'],
+          [...base, 'd-avatar-stack__avatar'],
+        ];
+        avatars().forEach((avatar, i) => {
+          expect([...avatar.classes()].sort()).toEqual([...expected[i]].sort());
+        });
+      });
+
+      it('adds avatarClass to a wrapper in #avatar that forwards avatarProps', () => {
+        mockProps = { avatarClass: 'my-avatar' };
+        mockSlots = {
+          avatar: ({ item, avatarProps }) => h(ContactAvatar, { ...avatarProps, contact: { displayName: item.name } }),
+        };
+        updateWrapper();
+        expect(avatars()).toHaveLength(3);
+        avatars().forEach((avatar) => {
+          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', 'my-avatar']));
+        });
+      });
+
+      it('passes no presence, group or overlay', () => {
+        const avatar = wrapper.findComponent(DtAvatar);
+        expect(avatar.props()).toEqual(expect.objectContaining({
+          presence: '',
+          group: undefined,
+          overlayText: '',
+        }));
+        expect(wrapper.find('[data-qa="dt-presence"]').exists()).toBe(false);
+      });
+
+      it('applies the stack size to every avatar', () => {
+        mockProps = { size: 400 };
+        updateWrapper();
+        avatars().forEach((avatar) => expect(avatar.classes()).toContain('d-avatar--size-400'));
+      });
+
+      it('does not warn about avatarProps or focusable content', () => {
+        expect(warned('avatarProps')).toBe(false);
+        expect(warned('focusable')).toBe(false);
+      });
+    });
+
+    describe('itemKey', () => {
+      const reorder = async (list) => {
+        await wrapper.setProps({ items: [list[1], list[0]] });
+      };
+
+      it('keys items by id by default, so their elements move with them', async () => {
+        const list = [person(1), person(2)];
+        mockProps = { items: list };
+        updateWrapper();
+        const [first, second] = items().map((item) => item.element);
+        await reorder(list);
+        expect(items().map((item) => item.element)).toEqual([second, first]);
+      });
+
+      it('keys items by index without an id', async () => {
+        const list = [{ name: 'Amy Brown' }, { name: 'Zed Young' }];
+        mockProps = { items: list };
+        updateWrapper();
+        const [first, second] = items().map((item) => item.element);
+        await reorder(list);
+        expect(items().map((item) => item.element)).toEqual([first, second]);
+        expect(avatars().map((avatar) => avatar.text())).toEqual(['ZY', 'AB']);
+      });
+
+      it('keeps an index fallback key apart from an id equal to that index', () => {
+        mockProps = { items: [{ id: 1, name: 'Amy Brown' }, { name: 'Zed Young' }] };
+        updateWrapper();
+        expect(avatars().map((avatar) => avatar.text())).toEqual(['AB', 'ZY']);
+        expect(warned('itemKey returned the same key')).toBe(false);
+        expect(warned('Duplicate keys')).toBe(false);
+      });
+
+      it('keeps the index fallback key of a custom itemKey apart from item keys', () => {
+        mockProps = {
+          items: [{ uid: 1, name: 'Amy Brown' }, { name: 'Zed Young' }],
+          itemKey: (item) => item.uid,
+        };
+        updateWrapper();
+        expect(avatars().map((avatar) => avatar.text())).toEqual(['AB', 'ZY']);
+        expect(warned('itemKey returned the same key')).toBe(false);
+        expect(warned('Duplicate keys')).toBe(false);
+      });
+
+      it('keys items with a custom itemKey', async () => {
+        const list = [{ uid: 'a', name: 'Amy Brown' }, { uid: 'z', name: 'Zed Young' }];
+        mockProps = { items: list, itemKey: (item) => item.uid };
+        updateWrapper();
+        const [first, second] = items().map((item) => item.element);
+        await reorder(list);
+        expect(items().map((item) => item.element)).toEqual([second, first]);
+      });
+
+      it('passes the item and its index to itemKey', () => {
+        const itemKey = vi.fn((item, index) => `k${index}`);
+        mockProps = { itemKey };
+        updateWrapper();
+        expect(itemKey).toHaveBeenCalledWith(people(3)[1], 1);
+      });
+
+      it('warns about duplicate keys', () => {
+        mockProps = { items: [person(1, { id: 'same' }), person(2, { id: 'same' })] };
+        updateWrapper();
+        expect(warned('itemKey returned the same key for two items')).toBe(true);
+      });
+
+      it('does not warn when keys are unique', () => {
+        expect(warned('itemKey returned the same key')).toBe(false);
+      });
+    });
+
+    describe('Tile', () => {
+      it.each([
+        { total: 1002, text: '+999' },
+        { total: 1003, text: '+1K' },
+        { total: 1253, text: '+1.2K' },
+        { total: 120003, text: '+120K' },
+      ])('shows $text for $total people', ({ total, text }) => {
+        mockProps = { total };
+        updateWrapper();
+        expect(tileText().text()).toBe(text);
+      });
+
+      it.each([100, 150])('shows "+N", in small text, at size %s', (size) => {
+        mockProps = { size, total: 10 };
+        updateWrapper();
+        expect(tileText().text()).toBe('+7');
+        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(true);
+      });
+
+      it.each([
+        { size: 100, total: 15, text: '+12' },
+        { size: 100, total: 123, text: '+120' },
+        { size: 100, total: 1253, text: '+1.2K' },
+        { size: 150, total: 15, text: '+12' },
+        { size: 150, total: 123, text: '+120' },
+        { size: 150, total: 1253, text: '+1.2K' },
+      ])('shows $text next to avatars at size $size', ({ size, total, text }) => {
+        mockProps = { size, total };
+        updateWrapper();
+        expect(items()).toHaveLength(3);
+        expect(tileText().text()).toBe(text);
+      });
+
+      it('marks the tile, and not the avatars, so only the tile grows to fit its count', () => {
+        mockProps = { total: 10 };
+        updateWrapper();
+        expect(canvasOf(tile()).classList).toContain('d-avatar-stack__tile-canvas');
+        expect(avatars()).toHaveLength(3);
+        avatars().forEach((avatar) => {
+          expect(canvasOf(avatar).classList).not.toContain('d-avatar-stack__tile-canvas');
+        });
+      });
+
+      it('shows the compact total without "+" when max is 0', () => {
+        mockProps = { items: [], max: 0, total: 1253 };
+        updateWrapper();
+        expect(tileText().text()).toBe('1.2K');
+      });
+
+      it.each([100, 150])('shows the number without "+", in small text, at size %s when max is 0', (size) => {
+        mockProps = { items: people(3), max: 0, size };
+        updateWrapper();
+        expect(tileText().text()).toBe('3');
+        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(true);
+      });
+
+      it('shows the count at size 200', () => {
+        mockProps = { size: 200, total: 10 };
+        updateWrapper();
+        expect(tileText().text()).toBe('+7');
+      });
+
+      it('uses the stack size for the tile', () => {
+        mockProps = { size: 500, total: 10 };
+        updateWrapper();
+        expect(tile().classes()).toContain('d-avatar--size-500');
+      });
+
+      it.each([
+        { total: 102, small: false },
+        { total: 103, small: true },
+      ])('uses smaller text from 3 digits ($total people → $small)', ({ total, small }) => {
+        mockProps = { total };
+        updateWrapper();
+        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(small);
+      });
+
+      it('hides the visible "+N" from screen readers', () => {
+        mockProps = { total: 10 };
+        updateWrapper();
+        expect(tileText().attributes('aria-hidden')).toBe('true');
+      });
+
+      it('replaces the content with the overflow slot, scoped with hiddenItems, hiddenCount and total', () => {
+        let bindings;
+        const list = people(5);
+        mockProps = { items: list, max: 2, total: 9, overflowClass: 'my-overflow' };
+        mockSlots = { overflow: (data) => { bindings = data; return 'custom'; } };
+        updateWrapper();
+        expect(tileText().text()).toBe('custom');
+        expect(tileText().classes()).toContain('my-overflow');
+        expect(bindings).toEqual({ hiddenItems: list.slice(2), hiddenCount: 7, total: 9 });
+      });
+    });
+
+    describe('Stacking', () => {
+      beforeEach(() => {
+        mockProps = { total: 10 };
+      });
+
+      it('puts the last avatar in front when stacking is not set', () => {
+        updateWrapper();
+        const visual = [...avatars(), tile()];
+        expect(visual.map((avatar) => canvasOf(avatar).classList.contains('d-avatar-stack__canvas--cut-end')))
+          .toEqual([true, true, true, false]);
+        [...items(), tileItem()].forEach((item) => {
+          expect(item.element.style.getPropertyValue('--avatar-stack-item-z')).toBe('');
+        });
+      });
+
+      it('first-in-front cuts each later avatar on its inline-start side and lowers its z-index', () => {
+        mockProps = { ...mockProps, stacking: 'first-in-front' };
+        updateWrapper();
+        const visual = [...avatars(), tile()];
+        expect(visual.map((avatar) => canvasOf(avatar).classList.contains('d-avatar-stack__canvas--cut-start')))
+          .toEqual([false, true, true, true]);
+        const zIndexes = [...items(), tileItem()].map((item) => item.element.style.getPropertyValue('--avatar-stack-item-z'));
+        expect(zIndexes).toEqual(['4', '3', '2', '1']);
+      });
+
+      it('last-in-front cuts each earlier avatar on its inline-end side and leaves paint order to the DOM', () => {
+        mockProps = { ...mockProps, stacking: 'last-in-front' };
+        updateWrapper();
+        const visual = [...avatars(), tile()];
+        expect(visual.map((avatar) => canvasOf(avatar).classList.contains('d-avatar-stack__canvas--cut-end')))
+          .toEqual([true, true, true, false]);
+        [...items(), tileItem()].forEach((item) => {
+          expect(item.element.style.getPropertyValue('--avatar-stack-item-z')).toBe('');
+        });
+      });
+
+      it('removes the overlap from the first avatar only', () => {
+        updateWrapper();
+        const visual = [...avatars(), tile()];
+        expect(visual.map((avatar) => avatar.classes().includes('d-avatar-stack__avatar--first')))
+          .toEqual([true, false, false, false]);
+        visual.forEach((avatar) => expect(avatar.classes()).toContain('d-avatar-stack__avatar'));
+      });
+    });
+
+    describe('Avatar slot', () => {
+      it('receives the item, its index and avatarProps', () => {
+        const scopes = [];
+        mockProps = { size: 400 };
+        mockSlots = {
+          avatar: (scope) => {
+            scopes.push(scope);
+            return h(DtAvatar, scope.avatarProps);
+          },
+        };
+        updateWrapper();
+        expect(scopes.map(({ item, index }) => [item, index])).toEqual(people(3).map((item, index) => [item, index]));
+        expect(Object.keys(scopes[1].avatarProps).sort()).toEqual(['avatarClass', 'canvasClass', 'size']);
+        expect(scopes[1].avatarProps.size).toBe(400);
+      });
+
+      it('gives a wrapper that forwards avatarProps the stack\'s classes and size', () => {
+        const contacts = [{ id: 'c1', displayName: 'Ada Lovelace' }, { id: 'c2', displayName: 'Alan Turing' }];
+        mockProps = { items: contacts, itemName: (contact) => contact.displayName, size: 400 };
+        mockSlots = { avatar: ({ item, avatarProps }) => h(ContactAvatar, { contact: item, ...avatarProps }) };
+        updateWrapper();
+        expect(wrapper.findAll('[data-qa="contact-avatar"]')).toHaveLength(2);
+        const [first, second] = avatars();
+        expect(first.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', 'd-avatar-stack__avatar--first', 'd-avatar--size-400']));
+        expect(canvasOf(first).classList).toContain('d-avatar-stack__canvas--cut-end');
+        expect(canvasOf(second).classList).not.toContain('d-avatar-stack__canvas--cut-end');
+        expect(root().attributes('aria-label')).toBe(labelled('Ada Lovelace and Alan Turing'));
+        expect(warned('avatarProps')).toBe(false);
+      });
+
+      it('warns in development when avatarProps are not bound', () => {
+        mockSlots = { avatar: ({ item }) => h(DtAvatar, { fullName: item.name }) };
+        updateWrapper();
+        expect(warned('An avatar didn\'t get avatarProps')).toBe(true);
+      });
+
+      it('warns when the slot renders something other than a DtAvatar', () => {
+        mockSlots = { avatar: ({ item }) => h('img', { src: 'a.png', alt: item.name }) };
+        updateWrapper();
+        expect(warned('An avatar didn\'t get avatarProps')).toBe(true);
+      });
+
+      it('checks again after an update', async () => {
+        const unbound = { value: false };
+        mockSlots = {
+          avatar: ({ item, avatarProps }) => h(DtAvatar, unbound.value ? { fullName: item.name } : avatarProps),
+        };
+        updateWrapper();
+        expect(warned('avatarProps')).toBe(false);
+        unbound.value = true;
+        await wrapper.setProps({ items: people(2) });
+        expect(warned('An avatar didn\'t get avatarProps')).toBe(true);
+      });
+
+      it('warns in development about something focusable in a stack that is not interactive', () => {
+        mockSlots = { avatar: ({ avatarProps }) => [h(DtAvatar, avatarProps), h('button', 'Badge')] };
+        updateWrapper();
+        expect(warned('An avatar has something focusable in it')).toBe(true);
+      });
+
+      it('does not warn about focusable avatars when the stack is interactive', () => {
+        mockProps = { interactive: true, size: 400 };
+        mockSlots = { avatar: ({ avatarProps }) => h(DtAvatar, avatarProps) };
+        updateWrapper();
+        expect(warned('focusable')).toBe(false);
+      });
+    });
+  });
+
+  describe('Accessibility Tests', () => {
+    describe('Nothing focusable (A)', () => {
+      it('is one image named by the label, the names and the exact remainder', () => {
+        mockProps = { total: 137 };
+        updateWrapper();
+        expect(root().attributes('role')).toBe('img');
+        expect(root().attributes('aria-label'))
+          .toBe(labelled(`Person 1, Person 2, Person 3, and ${more(134)}`));
+      });
+
+      it('has no "more" part without a remainder', () => {
+        expect(root().attributes('aria-label')).toBe(labelled('Person 1, Person 2, and Person 3'));
+      });
+
+      it('announces the exact remainder, not the compact one', () => {
+        mockProps = { total: 1256 };
+        updateWrapper();
+        expect(tileText().text()).toBe('+1.2K');
+        expect(root().attributes('aria-label'))
+          .toBe(labelled(`Person 1, Person 2, Person 3, and ${more('1,253')}`));
+      });
+
+      it('names people with a custom itemName', () => {
+        mockProps = { items: [{ id: 'a', displayName: 'Ada Lovelace' }], itemName: (item) => item.displayName };
+        updateWrapper();
+        expect(root().attributes('aria-label')).toBe(labelled('Ada Lovelace'));
+        expect(avatars()[0].text()).toBe('AL');
+      });
+
+      it('does not use other fields as a fallback name', () => {
+        mockProps = { items: [{ id: 'a', fullName: 'Not Used', imageAlt: 'Not used' }] };
+        updateWrapper();
+        expect(root().attributes('aria-label')).toBe(labelled(`${fsi(1)} person`));
+      });
+
+      it.each([
+        { case: 'no name', item: { id: 'x' } },
+        { case: 'an empty name', item: { id: 'x', name: '' } },
+        { case: 'a blank name', item: { id: 'x', name: '  ' } },
+      ])('adds an item with $case to the remainder and warns', ({ item }) => {
+        mockProps = { items: [person(1), item, person(3)] };
+        updateWrapper();
+        expect(root().attributes('aria-label')).toBe(labelled(`Person 1, Person 3, and ${more(1)}`));
+        expect(warned('An item has no name and is counted in the remainder')).toBe(true);
+      });
+
+      it('counts people when nobody shown has a name', () => {
+        mockProps = { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
+        updateWrapper();
+        expect(root().attributes('aria-label')).toBe(labelled(`${fsi(3)} people`));
+      });
+
+      it('does not name the avatars themselves', () => {
+        avatars().forEach((avatar) => expect(avatar.attributes('aria-label')).toBeUndefined());
+      });
+
+      it('is the names alone without a label, and warns', () => {
+        mockProps = { label: undefined };
+        updateWrapper();
+        expect(root().attributes('aria-label')).toBe('Person 1, Person 2, and Person 3');
+        expect(warned('Set label')).toBe(true);
+      });
+
+      it('does not warn about the label or names when they are set', () => {
+        expect(warned('Set label')).toBe(false);
+        expect(warned('has no name')).toBe(false);
+      });
+
+      describe('In another locale', () => {
+        const localization = new DialtoneLocalization();
+        const englishI18n = localization.i18n;
+
+        // As FilterPill's tests do: a Spanish resource without the new keys, so
+        // the strings fall back to English, as they will until the sync adds them.
+        beforeEach(() => {
+          const manager = new LocaleManager({
+            bundleSource: new RawBundleSource({
+              resources: RawBundleSource.builtResources([
+                ['en-US', 'avatar-stack-test', enUS],
+                ['es-LA', 'avatar-stack-test', 'TEST_ONLY_MESSAGE = Fixture without DtAvatarStack keys'],
+              ]),
+            }),
+            allowedLocales: ['en-US', 'es-LA'],
+            fallbackLocale: 'en-US',
+            preferredLocale: 'es-LA',
+            namespaces: ['avatar-stack-test'],
+            storageWrapper: new MemoryStorageWrapper(),
+          });
+          localization.i18n = manager.useI18N('avatar-stack-test');
+          vi.spyOn(DialtoneLocalization.prototype, 'currentLocale', 'get').mockReturnValue('es-LA');
+        });
+
+        afterEach(() => {
+          localization.i18n = englishI18n;
+        });
+
+        it('falls back to English strings with that locale\'s list punctuation', () => {
+          mockProps = { total: 137 };
+          updateWrapper();
+          expect(root().attributes('aria-label'))
+            .toBe(labelled(`Person 1, Person 2, Person 3 y ${more(134)}`));
+        });
+      });
+    });
+
+    describe('Only the tile is focusable (B)', () => {
+      beforeEach(() => {
+        mockProps = { total: 137, overflowInteractive: true };
+        updateWrapper();
+      });
+
+      it('has no role and says the names without the remainder', () => {
+        expect(root().attributes('role')).toBeUndefined();
+        expect(root().attributes('aria-label')).toBeUndefined();
+        expect(srText().text()).toBe(labelled('Person 1, Person 2, and Person 3'));
+        expect(srText().classes()).toContain('d-vi-visible-sr');
+      });
+
+      it('hides the avatars', () => {
+        items().forEach((item) => expect(item.attributes('aria-hidden')).toBe('true'));
+      });
+
+      it('makes the tile a button in the same root, named by the exact count', () => {
+        expect(tile().element.tagName).toBe('BUTTON');
+        expect(root().element.contains(tile().element)).toBe(true);
+        expect(tile().attributes('aria-label')).toBe(more(134));
+      });
+
+      it('names the button by the visible compact count from 1,000', () => {
+        mockProps = { total: 1253, overflowInteractive: true };
+        updateWrapper();
+        expect(tile().attributes('aria-label')).toBe(more('1.2K'));
+      });
+
+      it('binds overflowButtonAttrs onto the button', () => {
+        mockProps = {
+          total: 137,
+          overflowInteractive: true,
+          overflowButtonAttrs: { 'aria-expanded': 'false', 'aria-controls': 'popover-1', 'aria-haspopup': 'dialog' },
+        };
+        updateWrapper();
+        expect(tile().attributes()).toEqual(expect.objectContaining({
+          'aria-expanded': 'false',
+          'aria-controls': 'popover-1',
+          'aria-haspopup': 'dialog',
+        }));
+      });
+
+      it('emits overflow-click with the event and the hidden items', async () => {
+        const list = people(6);
+        mockProps = { items: list, overflowInteractive: true };
+        updateWrapper();
+        await tile().trigger('click');
+        const [[event, hiddenItems]] = wrapper.emitted('overflow-click');
+        expect(event).toBeInstanceOf(Event);
+        expect(hiddenItems).toEqual(list.slice(3));
+      });
+
+      it('leaves an unnamed item out of the sentence and warns', () => {
+        mockProps = { items: [person(1), { id: 'x' }], total: 10, overflowInteractive: true };
+        updateWrapper();
+        expect(srText().text()).toBe(labelled('Person 1'));
+        expect(warned('An item has no name and is left out of the announcement')).toBe(true);
+      });
+
+      it('names the button "N people" when no avatar is shown', () => {
+        mockProps = { items: people(12), max: 0, overflowInteractive: true };
+        updateWrapper();
+        expect(tile().attributes('aria-label')).toBe(`${fsi(12)} people`);
+      });
+
+      it('names the button by the compact count and "people" from 1,000 when no avatar is shown', () => {
+        mockProps = { items: [], total: 1253, overflowInteractive: true };
+        updateWrapper();
+        expect(tile().attributes('aria-label')).toBe(`${fsi('1.2K')} people`);
+      });
+
+      it('says people when nobody shown has a name', () => {
+        mockProps = { items: [{ id: 'a' }, { id: 'b' }], total: 10, overflowInteractive: true };
+        updateWrapper();
+        expect(srText().text()).toBe(labelled(`${fsi(2)} people`));
+      });
+    });
+
+    it('does not emit overflow-click when the tile is not a button', async () => {
+      mockProps = { total: 10 };
+      updateWrapper();
+      await tile().trigger('click');
+      expect(wrapper.emitted('overflow-click')).toBeUndefined();
+    });
+
+    it('does not emit avatar-click when the stack is not interactive', async () => {
+      await avatars()[0].trigger('click');
+      expect(wrapper.emitted('avatar-click')).toBeUndefined();
+    });
+
+    describe('Interactive (C)', () => {
+      beforeEach(() => {
+        mockProps = { total: 10, interactive: true, size: 400 };
+        updateWrapper();
+      });
+
+      it('is a list named by the label', () => {
+        expect(root().element.tagName).toBe('UL');
+        expect(root().attributes('role')).toBe('list');
+        expect(root().attributes('aria-label')).toBe('Participants');
+        items().forEach((item) => expect(item.element.tagName).toBe('LI'));
+      });
+
+      it('makes every avatar a button named by itemName', () => {
+        expect(avatars().map((avatar) => avatar.element.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON']);
+        expect(avatars().map((avatar) => avatar.attributes('aria-label'))).toEqual(['Person 1', 'Person 2', 'Person 3']);
+      });
+
+      it('names the buttons with a custom itemName', () => {
+        mockProps = {
+          interactive: true,
+          size: 400,
+          items: [{ id: 'a', displayName: 'Ada Lovelace' }],
+          itemName: (item) => item.displayName,
+        };
+        updateWrapper();
+        expect(avatars()[0].attributes('aria-label')).toBe('Ada Lovelace');
+      });
+
+      it('emits avatar-click with the item, its index and the event', async () => {
+        await avatars()[1].trigger('click');
+        const [[item, index, event]] = wrapper.emitted('avatar-click');
+        expect(item).toEqual(person(2));
+        expect(index).toBe(1);
+        expect(event).toBeInstanceOf(Event);
+      });
+
+      it('adds interactive, aria-label and onClick to avatarProps', async () => {
+        let scope;
+        mockSlots = {
+          avatar: (data) => {
+            if (data.index === 0) scope = data;
+            return h(ContactAvatar, { contact: { displayName: data.item.name }, ...data.avatarProps });
+          },
+        };
+        updateWrapper();
+        expect(scope.avatarProps).toEqual(expect.objectContaining({
+          interactive: true,
+          'aria-label': 'Person 1',
+          onClick: expect.any(Function),
+        }));
+        await avatars()[0].trigger('click');
+        expect(wrapper.emitted('avatar-click')[0][0]).toEqual(person(1));
+      });
+
+      it('puts the tile last, hidden next to "N more"', () => {
+        const listItems = root().element.children;
+        expect(listItems[listItems.length - 1]).toBe(tileItem().element);
+        expect(tileItem().element.tagName).toBe('LI');
+        expect(tile().attributes('aria-hidden')).toBe('true');
+        expect(srMore().text()).toBe(more(7));
+      });
+
+      it('says "N people" instead of "N more" when no avatar is shown', () => {
+        mockProps = { items: people(4), max: 0, interactive: true, size: 400 };
+        updateWrapper();
+        expect(items()).toHaveLength(0);
+        expect(srMore().text()).toBe(`${fsi(4)} people`);
+      });
+
+      it('makes the tile a button item with overflowInteractive', () => {
+        mockProps = { total: 10, interactive: true, size: 400, overflowInteractive: true };
+        updateWrapper();
+        expect(tile().element.tagName).toBe('BUTTON');
+        expect(tile().attributes('aria-label')).toBe(more(7));
+        expect(tileItem().element.tagName).toBe('LI');
+        expect(srMore().exists()).toBe(false);
+      });
+
+      it('keeps an unnamed item a button, without an empty name, and warns', () => {
+        mockProps = { items: [person(1), { id: 'x' }], interactive: true, size: 400 };
+        updateWrapper();
+        expect(avatars()[1].element.tagName).toBe('BUTTON');
+        expect(avatars()[1].attributes('aria-label')).toBeUndefined();
+        expect(warned('An item has no name and is a button with no name')).toBe(true);
+      });
+    });
+
+    describe.each([
+      { structure: 'A', props: { total: 10 } },
+      { structure: 'B', props: { total: 10, overflowInteractive: true } },
+      { structure: 'C', props: { total: 10, interactive: true } },
+      { structure: 'C with the "+N" button', props: { total: 10, interactive: true, overflowInteractive: true } },
+    ])('In every structure ($structure)', ({ props }) => {
+      beforeEach(() => {
+        mockProps = { ...props, size: 400 };
+        updateWrapper();
+      });
+
+      it('has nothing focusable inside role="img" or a hidden part', () => {
+        const hiddenParts = root().element.querySelectorAll('[role="img"], [aria-hidden="true"]');
+        const containers = root().attributes('role') === 'img' ? [root().element, ...hiddenParts] : [...hiddenParts];
+        containers.forEach((container) => {
+          expect(container.querySelector('button, a[href], input, select, textarea, [tabindex]')).toBeNull();
+          expect(container.matches('button')).toBe(false);
+        });
+      });
+
+      it('is not a live region and adds no tabindex', () => {
+        expect(wrapper.html()).not.toContain('aria-live');
+        expect(wrapper.html()).not.toContain('tabindex');
+      });
+    });
+
+    describe('Target size', () => {
+      it.each([
+        { case: 'interactive at 250', size: 250, spacing: 'default', interactive: true, warns: true },
+        { case: 'interactive at 300', size: 300, spacing: 'default', interactive: true, warns: false },
+        { case: 'interactive at 300 compact', size: 300, spacing: 'compact', interactive: true, warns: true },
+        { case: 'interactive at 400 compact', size: 400, spacing: 'compact', interactive: true, warns: false },
+        { case: 'overflowInteractive at 200', size: 200, spacing: 'default', overflow: true, warns: true },
+        { case: 'nothing focusable at 100', size: 100, spacing: 'default', warns: false },
+      ])('warns for $case: $warns', ({ size, spacing, interactive, overflow, warns }) => {
+        mockProps = { size, spacing, total: 10, interactive: !!interactive, overflowInteractive: !!overflow };
+        updateWrapper();
+        expect(warned('need size')).toBe(warns);
+      });
+    });
+  });
+
+  describe('Animation Tests', () => {
+    it('renders a TransitionGroup only when animate is set', () => {
+      expect(wrapper.findComponent(TransitionGroup).exists()).toBe(false);
+      mockProps = { animate: true };
+      updateWrapper();
+      expect(wrapper.findComponent(TransitionGroup).exists()).toBe(true);
+    });
+
+    it('keeps the root element, its name and classes when animated', () => {
+      mockProps = { animate: true, total: 10 };
+      updateWrapper();
+      expect(root().element.tagName).toBe('DIV');
+      expect(root().classes()).toContain('d-avatar-stack');
+      expect(root().attributes('role')).toBe('img');
+      expect(items()).toHaveLength(3);
+    });
+
+    it('renders the list as the TransitionGroup tag when animated', () => {
+      mockProps = { interactive: true, animate: true };
+      updateWrapper();
+      expect(root().element.tagName).toBe('UL');
+      expect(root().attributes('role')).toBe('list');
+    });
+
+    it('pins leaving avatars, then removes them', async () => {
+      mockProps = { animate: true };
+      updateWrapper();
+      await wrapper.setProps({ max: 1, total: 5 });
+      expect(tileText().text()).toBe('+4');
+      const leaving = items().slice(1);
+      leaving.forEach((item) => {
+        expect(item.classes()).toContain('d-avatar-stack__item--leave-active');
+        expect(item.element.style.getPropertyValue('inset-inline-start')).toBe('0px');
+      });
+      await vi.waitFor(() => expect(items()).toHaveLength(1));
+    });
+
+    it('keys leaving avatars by itemKey: only the removed item leaves', async () => {
+      const list = people(3);
+      mockProps = { animate: true, items: list };
+      updateWrapper();
+      const [first, , third] = items().map((item) => item.element);
+      await wrapper.setProps({ items: [list[0], list[2]] });
+      const leaving = items().filter((item) => item.classes().includes('d-avatar-stack__item--leave-active'));
+      expect(leaving).toHaveLength(1);
+      expect(leaving[0].text()).toBe('P2');
+      await vi.waitFor(() => expect(items()).toHaveLength(2));
+      expect(items().map((item) => item.element)).toEqual([first, third]);
+    });
+
+    it('does not animate the first render', () => {
+      mockProps = { animate: true };
+      updateWrapper();
+      items().forEach((item) => expect(item.classes()).not.toContain('d-avatar-stack__item--enter-active'));
+    });
+  });
+});

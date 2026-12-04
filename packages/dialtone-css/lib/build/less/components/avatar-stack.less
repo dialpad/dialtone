@@ -1,0 +1,220 @@
+//
+//  DIALTONE
+//  COMPONENTS: AVATAR STACK
+//
+//  Overlapping DtAvatars with a "+N" tile. For further documentation,
+//  visit https://dialtone.dialpad.com/components/avatar-stack.html
+//
+//  TABLE OF CONTENTS
+//  • @PROPERTY REGISTRATIONS
+//  • BASE STYLE
+//  • AVATARS AND CUT-OUT
+//  • TILE
+//  • MOTION
+//
+//  @@  @PROPERTY REGISTRATIONS
+//  ----------------------------------------------------------------------------
+//  Registered so it can transition: the overlap margin and the cut-out both
+//  compute from it, so they move together while the stack expands.
+@property --avatar-stack-overlap-ratio { syntax: "<number>"; inherits: true; initial-value: 0.25; }
+
+//  ============================================================================
+//  $   BASE STYLE
+//  ----------------------------------------------------------------------------
+@layer dialtone.components {
+.d-avatar-stack {
+  // Overlap as a fraction of the avatar size. Expanded, it turns into a gap
+  // as wide as the cut-out's, so the cut-out has closed by then.
+  --avatar-stack-overlap-ratio: 0.25;
+  --avatar-stack-gap-ratio: calc(3 / 32);
+  --avatar-stack-expanded-ratio: calc(var(--avatar-stack-gap-ratio) * -1);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: var(--dt-spacing-0);
+  padding: var(--dt-spacing-0);
+  list-style: none;
+  isolation: isolate;
+
+  &--compact {
+    --avatar-stack-overlap-ratio: 0.375;
+  }
+
+  &--expand-on-hover {
+    transition: --avatar-stack-overlap-ratio var(--td200) var(--ttf-in-out);
+
+    &:hover,
+    &:focus-within {
+      --avatar-stack-overlap-ratio: var(--avatar-stack-expanded-ratio);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  //  --  ITEM
+  //  One per avatar and for the tile. Vue sets --avatar-stack-item-z for
+  //  first-in-front; last-in-front paints in DOM order.
+  //  ------------------------------------------------------------------------
+  &__item {
+    position: relative;
+    z-index: var(--avatar-stack-item-z, auto);
+
+    // Keep a focused avatar's ring above its neighbours.
+    &:focus-within {
+      z-index: var(--avatar-stack-z-raised);
+    }
+  }
+
+  //  ============================================================================
+  //  $   AVATARS AND CUT-OUT
+  //  ----------------------------------------------------------------------------
+  //  Set on each DtAvatar root, where --avatar-size-shape is declared.
+  &__avatar {
+    --avatar-stack-overlap: calc(var(--avatar-size-shape) * var(--avatar-stack-overlap-ratio));
+    --avatar-stack-gap: calc(var(--avatar-size-shape) * var(--avatar-stack-gap-ratio));
+
+    inline-size: auto;
+    margin-inline-start: calc(var(--avatar-stack-overlap) * -1);
+
+    &--first {
+      margin-inline-start: var(--dt-spacing-0);
+    }
+  }
+
+  //  The covered avatar's canvas loses a notch shaped like its neighbour,
+  //  grown by the gap, so the neighbour sits in a transparent gap. The notch
+  //  is a straight strip between two corner circles, plus a full-height strip
+  //  past the circles; together they're subtracted from the canvas.
+  //  --avatar-stack-cut-side and --avatar-stack-cut-corner-x pick the side.
+  &__canvas {
+    --avatar-stack-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-stack-overlap) + var(--avatar-stack-gap)));
+    --avatar-stack-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-stack-gap));
+    --avatar-stack-cut-edge-fade: var(--dt-spacing-1);
+  }
+
+  &__canvas--cut-start,
+  &__canvas--cut-end {
+    mask:
+      linear-gradient(#000 0 0),
+      linear-gradient(to var(--avatar-stack-cut-side), transparent, #000 var(--avatar-stack-cut-edge-fade)) var(--avatar-stack-cut-side) center / var(--avatar-stack-cut-width) calc(100% - 2 * var(--avatar-border-radius)) no-repeat,
+      radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) var(--avatar-border-radius), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent),
+      radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent),
+      linear-gradient(#000 0 0) var(--avatar-stack-cut-side) / max(var(--dt-spacing-0), calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius))) 100% no-repeat;
+    mask-composite: subtract, add, add, add, add;
+  }
+
+  //  Covered on the inline-start side (first-in-front).
+  &__canvas--cut-start {
+    // Read by the tile's count, which keeps clear of the cut-out.
+    --avatar-stack-cut-reserve: var(--avatar-stack-cut-width);
+    --avatar-stack-cut-side: left;
+    --avatar-stack-cut-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
+
+    &:where(:dir(rtl)) {
+      --avatar-stack-cut-side: right;
+      --avatar-stack-cut-corner-x: calc(100% - var(--avatar-stack-cut-width) + var(--avatar-stack-cut-radius));
+    }
+  }
+
+  //  Covered on the inline-end side (last-in-front).
+  &__canvas--cut-end {
+    --avatar-stack-cut-side: right;
+    --avatar-stack-cut-corner-x: calc(100% - var(--avatar-stack-cut-width) + var(--avatar-stack-cut-radius));
+
+    &:where(:dir(rtl)) {
+      --avatar-stack-cut-side: left;
+      --avatar-stack-cut-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
+    }
+  }
+
+  //  ============================================================================
+  //  $   TILE
+  //  ----------------------------------------------------------------------------
+  //  The tile is at least as wide as an avatar, and grows wider when its count
+  //  is, so the count is never cut off. Its height and corners stay an
+  //  avatar's. Set on the tile's DtAvatar canvas only; avatars keep their size.
+  &__tile-canvas {
+    inline-size: auto;
+    min-inline-size: var(--avatar-size-shape);
+
+    // Fills the canvas, rather than a percentage of the canvas's automatic width.
+    > :where(.d-avatar__canvas-inner) {
+      flex-grow: 1;
+      inline-size: auto;
+    }
+  }
+
+  //  The count's padding sets when the tile starts to grow: a count up to
+  //  7/8 of the avatar's width keeps the tile square. With first-in-front,
+  //  the tile is cut on its inline-start side, so the padding there also
+  //  reserves the cut-out's width: the count is centred in what's visible,
+  //  and the tile grows sooner. The reserve follows the cut-out, so it's 0
+  //  while the stack is spread, and for last-in-front.
+  &__overflow {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--dt-layout-100-percent);
+    padding-inline: calc(var(--avatar-border-radius) / 2);
+    padding-inline-start: calc(var(--avatar-border-radius) / 2 + var(--avatar-stack-cut-reserve, var(--dt-spacing-0)));
+    font-size: var(--avatar-size-text);
+    line-height: var(--dt-font-line-height-100);
+    white-space: nowrap;
+    user-select: none;
+
+    &--small-text {
+      font-size: calc(var(--avatar-size-text) * 0.75);
+
+      // DtAvatar sets no text size at 100, where it shows no initials, so the
+      // tile takes 150's.
+      :where(.d-avatar--size-100, .d-avatar--xs) & {
+        font-size: calc(var(--dt-font-size-100) * 0.75);
+      }
+    }
+  }
+
+  //  ============================================================================
+  //  $   MOTION
+  //  ----------------------------------------------------------------------------
+  //  Classes set by TransitionGroup when animate is on. Vue pins a leaving
+  //  item's inline-start and block-start before it leaves the flow.
+  &__item--enter-active {
+    transition:
+      opacity var(--td200) var(--ttf-out),
+      transform var(--td200) var(--ttf-out);
+  }
+
+  &__item--leave-active {
+    position: absolute;
+    transition:
+      opacity var(--td100) var(--ttf-in),
+      transform var(--td100) var(--ttf-in);
+  }
+
+  &__item--enter-from,
+  &__item--leave-to {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+
+  &__item--move {
+    transition: transform var(--td200) var(--ttf-in-out);
+  }
+
+  //  Reduced motion: fade only.
+  @media (prefers-reduced-motion: reduce) {
+    &__item--enter-from,
+    &__item--leave-to {
+      transform: none;
+    }
+
+    &__item--move {
+      transition: none;
+    }
+  }
+}
+}
