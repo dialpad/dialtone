@@ -196,7 +196,9 @@ const WARNS_BEFORE = new RegExp('\\b(?:instead of|rather than|over|avoid|skip|no
   + '(?:\\s+(?:the|a|an|any|using|pixel-named|pixel-keyed|pixel|numbered|stack|class(?:es)?|utility|utilities|names?'
   + '|like|such as))*\\s+[`\'"*]*$', 'i');
 const WARNS_AFTER = /^[`'"*]*,?\s+(?:is|are)\s+(?:now\s+)?(?:legacy|deprecated)\b/i;
-const DEPRECATED = /(?<!(?:\bnot|n't|\bno longer)(?:\s+\w+){0,2}\s+)deprecat/i;
+// "not deprecated", "isn't yet deprecated", "has not been deprecated"; "don't use the deprecated" still warns.
+const DEPRECATED = new RegExp(String.raw`(?<!(?:\bnot|n't|\bno longer)`
+  + String.raw`(?:\s+(?:yet|officially|currently|actually|really|been|being))*\s+)deprecat`, 'i');
 // A name is excused when a warning sits directly around it, or when its sentence says deprecated (not "not
 // deprecated") outside a trailing question that leaves the name out ("Use <pixel class>, and is this one
 // deprecated?"). A caution word elsewhere ("Use <pixel class> instead of custom CSS") is not about the name.
@@ -208,11 +210,13 @@ const cautioned = (sentence, name) => {
 };
 
 const EXISTS = /\b(?:already|exists?|existing|accepts?|accepted|supports?|takes|works|documents|preferred|valid)\b/i;
-const NOT_EXISTS = new RegExp(`(?:\\bnot|n't|\\bno longer)(?:\\s+\\S+){0,2}\\s+${EXISTS.source}`, 'i');
+const NOT_EXISTS = new RegExp(`(?:\\bnot|n't|\\bno longer)(?:\\s+[\\w'-]+){0,2}\\s+${EXISTS.source}`, 'i');
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 
 // A shell command that writes a file, for clients that edit through the shell.
-const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(?:^|[\s;&|(])>{1,2}\s*[^\s&/]/;
+// A redirect to a relative path; an absolute one is ABS_WRITE's.
+const SHELL_WRITE = new RegExp(String.raw`\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|\bgit\s+apply\b|\bpatch\s+-p`
+  + String.raw`|(?:^|[\s;&|(])>{1,2}(?!>)\s*(?!["']?\/)[^\s&]`);
 // A redirect to an absolute path is an edit only when it lands on a file the run changed (the lane's own path);
 // a scratch file such as /tmp/notes.txt is not.
 const ABS_WRITE = /(?:^|[\s;&|(])>{1,2}\s*["']?(\/[^\s;&|)'"]+)/g;
