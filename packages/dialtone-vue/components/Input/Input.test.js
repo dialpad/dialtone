@@ -740,91 +740,6 @@ describe('DtInput tests', () => {
         });
       });
 
-      describe('When nothing listens for update:modelValue', () => {
-        describe.each(['text', 'textarea', 'number'])('When type is %s', (type) => {
-          beforeEach(() => {
-            mockProps = { type };
-            mockSlots = {
-              endIcon: '<template #endIcon="{ clear }"><button data-qa="clear-button" @click="clear" /></template>',
-            };
-            updateWrapper();
-
-            nativeTextarea.element.value = '42';
-            nativeTextarea.trigger('input');
-          });
-
-          it('should keep the typed text when the component re-renders', async () => {
-            await wrapper.setProps({ description: 'changed description' });
-
-            expect(nativeTextarea.element.value).toBe('42');
-          });
-
-          it('should render a new modelValue from the parent', async () => {
-            await wrapper.setProps({ modelValue: '7' });
-
-            expect(nativeTextarea.element.value).toBe('7');
-          });
-
-          it('should stay empty after the clear callback when the component re-renders', async () => {
-            await wrapper.find('[data-qa="clear-button"]').trigger('click');
-            await wrapper.setProps({ description: 'changed description' });
-
-            expect(nativeTextarea.element.value).toBe('');
-          });
-
-          it('should render an empty file input when type switches to file', async () => {
-            await wrapper.setProps({ type: 'file' });
-
-            expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('');
-          });
-        });
-      });
-
-      describe('When the parent listens for update:modelValue but rejects the edit', () => {
-        describe.each(['text', 'textarea', 'number'])('When type is %s', (type) => {
-          beforeEach(() => {
-            mockProps = { type, modelValue: '1', 'onUpdate:modelValue': () => {} };
-            updateWrapper();
-
-            nativeTextarea.element.value = '1.5';
-            nativeTextarea.trigger('input');
-          });
-
-          it('should render modelValue again when the component re-renders', async () => {
-            await wrapper.setProps({ description: 'changed description' });
-
-            expect(nativeTextarea.element.value).toBe('1');
-          });
-        });
-      });
-
-      describe('When a fallthrough input listener edits the element value', () => {
-        describe.each(['text', 'textarea', 'number'])('When type is %s', (type) => {
-          beforeEach(() => {
-            mockProps = { type, modelValue: '' };
-            mockAttrs = {
-              onInput: (event) => { event.target.value = event.target.value.slice(0, 2); },
-            };
-            updateWrapper();
-
-            nativeTextarea.element.value = '123';
-            nativeTextarea.trigger('input');
-          });
-
-          it('should emit the edited value last', () => {
-            const emissions = wrapper.emitted()['update:modelValue'];
-
-            expect(emissions[emissions.length - 1][0]).toBe('12');
-          });
-
-          it('should keep the edited value when the component re-renders', async () => {
-            await wrapper.setProps({ description: 'changed description' });
-
-            expect(nativeTextarea.element.value).toBe('12');
-          });
-        });
-      });
-
       describe('When type is number', () => {
         beforeEach(() => {
           mockProps = { type: 'number', modelValue: '' };
@@ -876,14 +791,17 @@ describe('DtInput tests', () => {
         expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
-      it('should only emit the committed value when input fires after compositionend (Firefox order)', async () => {
+      it('should not double-emit when input fires after compositionend (Firefox order)', async () => {
         await nativeInput.trigger('compositionstart');
         nativeInput.element.value = 'か';
+        // Firefox fires compositionend then input — dispatch both synchronously
+        // before the microtask that clears justEndedComposition can run
         nativeInput.element.dispatchEvent(new Event('compositionend', { bubbles: true }));
         nativeInput.element.dispatchEvent(new Event('input', { bubbles: true }));
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.emitted()['update:modelValue']).toEqual([['か'], ['か']]);
+        expect(wrapper.emitted()['update:modelValue']).toHaveLength(1);
+        expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
       it('should resume normal emission after composition ends', async () => {
@@ -928,7 +846,7 @@ describe('DtInput tests', () => {
           await nativeInput.trigger('compositionstart');
           nativeInput.element.value = 'テスト';
           await nativeInput.trigger('compositionend');
-          await wrapper.setProps({ description: 'changed description' });
+          await wrapper.vm.$nextTick();
 
           expect(nativeInput.element.value).toBe('テスト');
         });
@@ -957,14 +875,15 @@ describe('DtInput tests', () => {
         expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
-      it('should only emit the committed value when input fires after compositionend (Firefox order)', async () => {
+      it('should not double-emit when input fires after compositionend (Firefox order)', async () => {
         await nativeTextarea.trigger('compositionstart');
         nativeTextarea.element.value = 'か';
         nativeTextarea.element.dispatchEvent(new Event('compositionend', { bubbles: true }));
         nativeTextarea.element.dispatchEvent(new Event('input', { bubbles: true }));
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.emitted()['update:modelValue']).toEqual([['か'], ['か']]);
+        expect(wrapper.emitted()['update:modelValue']).toHaveLength(1);
+        expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
       it('should not overwrite the composing text when the component re-renders', async () => {

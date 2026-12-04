@@ -80,30 +80,34 @@
         <textarea
           v-if="isTextarea"
           ref="input"
-          v-model="nativeValue"
-          v-bind="nativeAttrs()"
+          :name="name"
+          :disabled="disabled"
+          :autocomplete="$attrs.autocomplete ?? 'off'"
+          :class="inputClasses()"
+          :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
+          :aria-label="!showLabel && label ? label : undefined"
+          :aria-invalid="ariaInvalid"
+          :aria-describedby="ariaDescribedBy"
+          data-qa="dt-input-input"
+          v-bind="removeClassStyleAttrs($attrs)"
           v-on="inputListeners"
-          @input="onNativeInput"
         />
-        <input
-          v-else-if="usesNativeModel"
-          ref="input"
-          v-model="nativeValue"
-          :type="type"
-          v-bind="nativeAttrs()"
-          v-on="inputListeners"
-          @input="onNativeInput"
-        >
         <input
           v-else
           ref="input"
-          :value="unmodeledValue()"
+          :value="inputValue()"
+          :name="name"
           :type="type"
-          v-bind="nativeAttrs()"
+          :disabled="disabled"
+          :autocomplete="$attrs.autocomplete ?? 'off'"
+          :class="inputClasses()"
+          :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
+          :aria-label="!showLabel && label ? label : undefined"
+          :aria-invalid="ariaInvalid"
+          :aria-describedby="ariaDescribedBy"
+          data-qa="dt-input-input"
+          v-bind="inputAttrs()"
           v-on="inputListeners"
-          @input="onUnmodeledInput"
-          @compositionstart="onUnmodeledCompositionStart"
-          @compositionend="onUnmodeledCompositionEnd"
         >
         <span
           :class="['d-input-icon', 'd-input-icon--right', endIconClass]"
@@ -433,10 +437,8 @@ export default {
       isInvalid: false,
       defaultLength: 0,
       hasSlotContent,
+      justEndedComposition: false,
       messagesId: getUniqueString(),
-      // The value shown in the native element. Set by user input and synced from
-      // resolvedValue when the parent changes it.
-      localValue: undefined,
     };
   },
 
@@ -470,46 +472,36 @@ export default {
       return 'input';
     },
 
-    /**
-     * Native `v-model` (`vModelText`) handles IME composition: it ignores `input` while
-     * composing, emits once the text is committed, and doesn't overwrite the DOM value
-     * on re-renders during a composition.
-     *
-     * A parent that listens for `update:modelValue` controls the value, so an edit it rejects
-     * or transforms (a mask, `parseInt`) is replaced on the next render. Without a listener,
-     * localValue keeps the typed text across re-renders.
-     */
-    nativeValue: {
-      get () {
-        return this.isModelBound() ? this.resolvedValue : this.localValue;
-      },
-
-      set (val) {
-        this.localValue = val;
-        this.$emit('update:modelValue', val);
-      },
-    },
-
-    /**
-     * A `value` attribute (deprecated in favour of `modelValue`) still takes precedence, as it
-     * did when `$attrs` were bound after `:value`. It's routed through here rather than bound
-     * as an attribute so it can't overwrite the DOM value during a composition.
-     */
-    resolvedValue () {
-      return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
-    },
-
-    /**
-     * File inputs can't take a `v-model`, and `v-model` on a number input emits numbers
-     * and rewrites the displayed value on change, so both keep a plain `:value` binding
-     * and guard composition themselves.
-     */
-    usesNativeModel () {
-      return this.type !== INPUT_TYPES.FILE && this.type !== INPUT_TYPES.NUMBER;
-    },
-
     inputListeners () {
       return {
+        // A non-reactive flag on the element, as Vue's v-model uses: making it reactive would
+        // re-render on compositionend and overwrite the committed text with a stale modelValue.
+        compositionstart: event => {
+          event.target.composing = true;
+        },
+
+        compositionend: event => {
+          event.target.composing = false;
+          this.justEndedComposition = true;
+          const val = this.$refs.input.value;
+          this.$emit('update:modelValue', val);
+          // Clear the flag after the current synchronous event processing so
+          // Firefox's post-compositionend input event is skipped, but the
+          // next real user input (a separate browser task) is not.
+          Promise.resolve().then(() => { this.justEndedComposition = false; });
+        },
+
+        input: async event => {
+          if (event.target.composing) return;
+          if (this.justEndedComposition) return;
+          let val = event.target.value;
+          if (this.type === INPUT_TYPES.FILE) {
+            const files = Array.from(event.target.files);
+            val = files.map(file => file.name);
+          }
+          this.$emit('update:modelValue', val);
+        },
+
         blur: event => {
           this.isInputFocused = false;
           this.onBlur(event);
@@ -643,13 +635,6 @@ export default {
       this.$emit('update:invalid', val);
     },
 
-    resolvedValue: {
-      immediate: true,
-      handler (newValue) {
-        this.localValue = newValue;
-      },
-    },
-
     modelValue: {
       immediate: true,
       handler (newValue) {
@@ -660,81 +645,40 @@ export default {
         if (this.currentLength == null) {
           this.$emit('update:length', this.calculateLength(newValue));
         }
+
+        // Set textarea value programmatically to avoid attribute binding
+        // Skip during IME composition to avoid interrupting in-progress input
+        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing && this.$refs.input.value !== newValue) {
+          this.$refs.input.value = newValue;
+        }
       },
     },
   },
 
   mounted () {
+    // Set initial textarea value programmatically
+    if (this.isTextarea && this.$refs.input) {
+      this.$refs.input.value = this.modelValue;
+    }
     this.runValidations();
   },
 
   methods: {
-    // A method rather than a computed because inputClasses() reads `$slots`, which computed
-    // properties don't track. `value` is left out: it's applied through resolvedValue.
-    nativeAttrs () {
+    removeClassStyleAttrs,
+
+    // Vue writes `value` to the element on every render. While composing, render the element's
+    // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still
+    // takes precedence over modelValue, so it's applied here rather than through $attrs.
+    inputValue () {
+      const el = this.$refs.input;
+      if (el?.composing) return el.value;
+      return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
+    },
+
+    inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
-      return {
-        name: this.name,
-        disabled: this.disabled,
-        autocomplete: this.$attrs.autocomplete ?? 'off',
-        class: this.inputClasses(),
-        maxlength: this.shouldLimitMaxLength ? this.validationProps.length.max : null,
-        'aria-label': !this.showLabel && this.label ? this.label : undefined,
-        'aria-invalid': this.ariaInvalid,
-        'aria-describedby': this.ariaDescribedBy,
-        'data-qa': 'dt-input-input',
-        ...attrs,
-      };
-    },
-
-    // Number and file inputs mirror what `vModelText` does for the other types: a
-    // non-reactive `composing` flag on the element skips input events and DOM writes during a
-    // composition, and the committed text is emitted when it ends.
-    unmodeledValue () {
-      // File inputs throw on any value other than ''.
-      if (this.type === INPUT_TYPES.FILE) return '';
-      const el = this.$refs.input;
-      // The type check skips an element from another branch that the ref still holds while
-      // `type` switches.
-      if (el?.composing && el.type === this.type) return el.value;
-      return this.nativeValue;
-    },
-
-    // vnode props aren't reactive, so this is read on each access rather than cached.
-    isModelBound () {
-      const props = this.$.vnode.props ?? {};
-      return 'onUpdate:modelValue' in props || 'onUpdate:model-value' in props;
-    },
-
-    // Runs after the consumer's fallthrough `@input`. vModelText stores and emits the value
-    // before that handler runs, so if the handler edited the element (e.g. stripped
-    // characters), adopt and emit the edited value.
-    onNativeInput (event) {
-      const el = event.target;
-      if (el.composing || el.value === this.localValue) return;
-      this.localValue = el.value;
-      this.$emit('update:modelValue', el.value);
-    },
-
-    onUnmodeledCompositionStart (event) {
-      event.target.composing = true;
-    },
-
-    onUnmodeledCompositionEnd (event) {
-      event.target.composing = false;
-      this.onUnmodeledInput(event);
-    },
-
-    onUnmodeledInput (event) {
-      if (event.target.composing) return;
-      if (this.type === INPUT_TYPES.FILE) {
-        // File inputs can't be given a non-empty value, so localValue isn't set for them.
-        this.$emit('update:modelValue', Array.from(event.target.files).map(file => file.name));
-        return;
-      }
-      this.localValue = event.target.value;
-      this.$emit('update:modelValue', event.target.value);
+      return attrs;
     },
 
     inputClasses () {
@@ -810,7 +754,6 @@ export default {
     },
 
     clearInput () {
-      this.localValue = '';
       this.$refs.input.value = '';
       this.$refs.input.focus();
       this.emitClearEvents();
