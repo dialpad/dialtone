@@ -8,8 +8,8 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-wit
 ---
 
 ```vue demo
+<!-- @class d-d-block -->
 <dt-combobox-with-popover
-  class="d-w-500 d-wmx100p"
   label="Label Text"
   :show-list="showList"
   content-width="anchor"
@@ -69,8 +69,8 @@ methods: {
 You can add header and footer content to the popover using the `header` and `footer` slots.
 
 ```vue demo
+<!-- @class d-d-block -->
 <dt-combobox-with-popover
-  class="d-w-500 d-wmx100p"
   label="Label Text"
   :show-list="showListHeaderFooter"
   content-width="anchor"
@@ -116,6 +116,7 @@ You can add header and footer content to the popover using the `header` and `foo
 Combobox popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
+<!-- @class d-d-block -->
 <dt-combobox-with-popover
   content-mode="invert"
   label="Inverted Combobox"
