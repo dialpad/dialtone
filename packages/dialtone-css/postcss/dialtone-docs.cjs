@@ -2,6 +2,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const { readdirSync } = require('node:fs');
 const { utilityMetadata, tokenMetadata } = require('./migration-metadata.cjs');
+const { lessDeprecations } = require('./less-deprecations.cjs');
 
 /**
  * Had to duplicate this function to avoid asynchronous issues with postcss plugins
@@ -115,6 +116,8 @@ const metadataRules = [
   },
 ];
 
+const lessDeprecated = lessDeprecations().marked;
+
 /**
  * Get metadata for a utility class based on pattern matching
  * @param {string} className - The utility class name to check
@@ -123,6 +126,9 @@ const metadataRules = [
 function getMetadataForClass (className, values = []) {
   const migration = utilityMetadata(className, name => knownClasses.has(name));
   if (migration) return migration;
+  const lessNote = lessDeprecated.get(className);
+  // Like migration metadata, name only replacements the stylesheet has, so a typo in a note is dropped.
+  if (lessNote) return { ...lessNote, alternatives: lessNote.alternatives.filter(name => knownClasses.has(name)) };
   for (const rule of metadataRules) {
     if (rule.pattern.test(className)) {
       return typeof rule.metadata === 'function' ? rule.metadata(values) : rule.metadata;
