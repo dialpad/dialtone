@@ -125,6 +125,7 @@ const HANDLED_COMPONENTS = new Set([
 export const PASSTHROUGH_COMPONENTS = new Set([
   'blogpost',
   'blogpostpreview',
+  'clientonly',
 ]);
 
 export function isStandaloneVueComponentLine (line) {

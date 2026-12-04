@@ -57,3 +57,10 @@ posted: 2026-08-27
 
   assert.match(output, /- \*\*Posted\*\*: 2026-08-27/);
 });
+
+test('preserves demo snippets inside ClientOnly in the Markdown export', () => {
+  const demo = '```vue demo\n<dt-button>Continue</dt-button>\n```';
+  const source = `<ClientOnly>\n\n${demo}\n\n</ClientOnly>\n`;
+
+  assert.equal(parseSourceMarkdown(source, {}), parseSourceMarkdown(demo, {}));
+});
