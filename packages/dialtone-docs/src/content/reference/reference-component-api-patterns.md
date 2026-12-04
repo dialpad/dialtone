@@ -143,6 +143,7 @@ update:selected     — named selection model changed (controlled DtFilterPill)
 update:open         — visibility changed
 update:length       — input length changed (DtInput)
 update:invalid      — validation state changed (DtInput)
+update:activePage   — active page changed (DtPagination)
 ```
 
 ## Slot Conventions
