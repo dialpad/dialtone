@@ -7,6 +7,7 @@ import { keywordMatcher, normalizeKeywordText, matchesDiscoveryPhrase, discovery
 import { applySmartFilter } from '../utils/filters.js';
 import { directiveIdentifiers } from '../directive-identifiers.js';
 import { formatDeprecatedValue, normalizeDeprecatedValues, normalizePropValues, object } from '../deprecation-entry.js';
+import { deprecationNote } from '../deprecation-note.js';
 import { normalizeComponents, normalizeComponentName, compactName, componentNames, componentImportStatement, componentImportNote } from '../component-identity.js';
 import type {
   Component,
@@ -326,16 +327,9 @@ function deprecatedWarning(reason?: string): string {
   return reason ? `   ⚠️  **DEPRECATED:** ${reason}\n` : `   ⚠️  **DEPRECATED**\n`;
 }
 
-/** Deprecation note from the `@deprecated` tag, or from the description prefix that older slot data carries. */
 function deprecationSuffix(item: { description?: string; tags?: Record<string, unknown> }): string {
-  const tagged = Array.isArray(item.tags?.deprecated) ? item.tags.deprecated as Array<{ description?: unknown }> : [];
-  const legacy = /^@deprecated\b\s*(.*)/s.exec(item.description ?? '');
-  if (tagged.length === 0 && !legacy) return '';
-  // vue-docgen gives a bare `@deprecated` tag a boolean description, so only a non-empty string counts.
-  const text = tagged.map(entry => entry?.description)
-    .find((description): description is string => typeof description === 'string' && description.trim().length > 0)
-    ?? legacy?.[1] ?? '';
-  const note = text.trim().split('\n')[0].trim();
+  const note = deprecationNote(item);
+  if (note === null) return '';
   return note ? ` (deprecated: ${note})` : ' (deprecated)';
 }
 
