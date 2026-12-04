@@ -90,6 +90,16 @@ const baseProps = {
 
 let mockProps = {};
 
+const EMOJI_SELECTOR = '[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji"]';
+
+/**
+ * The emoji data is imported dynamically when the picker is set up, so emoji buttons render after a mount.
+ * vi.waitFor rather than flushPromises: in Vitest the import can take longer than one flush.
+ */
+const waitForEmojis = (pickerWrapper) => vi.waitFor(() => {
+  expect(pickerWrapper.findAll(EMOJI_SELECTOR).length).toBeGreaterThan(0);
+});
+
 describe('DtEmojiPicker Tests', () => {
   let wrapper;
   let skinToneSelectorButton, skinToneSelectorImg, skinToneMediumLightButton;
@@ -105,8 +115,9 @@ describe('DtEmojiPicker Tests', () => {
     skinToneMediumLightButton = wrapper.find('[data-qa="dt-emoji-picker-skin-list"]').findAll('[data-qa="dt-emoji-picker-skin-option"]').at(1);
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     updateWrapper();
+    await waitForEmojis(wrapper);
   });
 
   afterEach(() => {
@@ -188,6 +199,60 @@ describe('DtEmojiPicker Tests', () => {
 
       expect(addEmojiButton.exists()).toBe(true);
       expect(addEmojiButton.attributes('aria-label')).toBe('Add emoji');
+    });
+
+    describe('When the emoji data has not loaded yet', () => {
+      beforeEach(() => {
+        // Mounts again without waiting, so the dynamic import of the emoji data hasn't resolved
+        updateWrapper();
+      });
+
+      it('Should render the emoji groups without emoji buttons, then the buttons once it loads', async () => {
+        expect(wrapper.findAll('[data-qa="dt-emoji-picker-group"]').length).toBe(MOCK_TAB_SET_LABELS.length);
+        expect(wrapper.findAll(EMOJI_SELECTOR).length).toBe(0);
+
+        await waitForEmojis(wrapper);
+
+        expect(wrapper.findAll(EMOJI_SELECTOR).length).toBeGreaterThan(0);
+      });
+    });
+
+    describe('When two pickers have different recently used emojis', () => {
+      it('Should render each picker\'s own recently used emojis', async () => {
+        const firstRecentlyUsed = [MOCK_RECENTLY_USED_EMOJIS[0]];
+        const secondRecentlyUsed = [MOCK_RECENTLY_USED_EMOJIS[3], MOCK_RECENTLY_USED_EMOJIS[4]];
+        const recentlyUsedLabels = (picker) => picker.findAll('[data-qa="dt-emoji-picker-group"]').at(0)
+          .findAll('[data-qa="dt-emoji-picker-emoji"]').map(emoji => emoji.attributes('aria-label'));
+
+        const firstPicker = mount(DtEmojiPicker, {
+          props: { ...baseProps, recentlyUsedEmojis: firstRecentlyUsed },
+          attachTo: document.body,
+        });
+        const secondPicker = mount(DtEmojiPicker, {
+          props: { ...baseProps, recentlyUsedEmojis: secondRecentlyUsed },
+          attachTo: document.body,
+        });
+
+        try {
+          await waitForEmojis(firstPicker);
+          await waitForEmojis(secondPicker);
+
+          expect(recentlyUsedLabels(firstPicker)).toEqual(firstRecentlyUsed.map(emoji => emoji.name));
+          expect(recentlyUsedLabels(secondPicker)).toEqual(secondRecentlyUsed.map(emoji => emoji.name));
+        } finally {
+          firstPicker.unmount();
+          secondPicker.unmount();
+        }
+      });
+    });
+
+    describe('When a picker has loaded the emoji data', () => {
+      it('Should not add recently used or custom emojis to the emoji package export', async () => {
+        const { emojisGrouped } = await import('@dialpad/dialtone-emojis');
+
+        expect(emojisGrouped).not.toHaveProperty(['Recently used']);
+        expect(emojisGrouped).not.toHaveProperty('Custom');
+      });
     });
 
     describe('Skin tone selector tests', () => {
@@ -382,6 +447,18 @@ describe('DtEmojiPicker Tests', () => {
       expect(searchInput.element).toBe(document.activeElement);
     });
 
+    it('Should keep focus on the search input when down keyarrow is pressed before the emoji data loads', async () => {
+      updateWrapper();
+
+      const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
+
+      expect(wrapper.findAll(EMOJI_SELECTOR).length).toBe(0);
+
+      await searchInput.trigger('keydown.down');
+
+      expect(document.activeElement).toBe(searchInput.element);
+    });
+
     it('Should focus the first available emoji when down keyarrow is pressed', async () => {
       const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
       const emoji = wrapper.find('[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji"]');
@@ -473,6 +550,7 @@ describe('DtEmojiPicker Tests', () => {
       mockProps = { showSearch: false };
 
       updateWrapper();
+      await waitForEmojis(wrapper);
 
       const firstTab = wrapper.find('[data-qa="dt-emoji-picker-tabset"] [data-qa="dt-tab"]');
       const firstEmoji = wrapper.findAll('[data-qa="dt-emoji-picker-group"]').at(0).find('[data-qa="dt-emoji-picker-emoji"]');
@@ -482,5 +560,43 @@ describe('DtEmojiPicker Tests', () => {
 
       expect(document.activeElement).toBe(firstEmoji.element);
     });
+  });
+});
+
+describe('DtEmojiPicker when the emoji data fails to load', () => {
+  afterEach(() => {
+    vi.doUnmock('@dialpad/dialtone-emojis');
+    vi.resetModules();
+    vi.restoreAllMocks();
+  });
+
+  it('Should log an error and render without emoji buttons, without throwing', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    vi.resetModules();
+    vi.doMock('@dialpad/dialtone-emojis', () => {
+      throw new Error('load failed');
+    });
+
+    const { default: FreshEmojiPicker } = await import('./EmojiPicker.vue');
+    let failedWrapper;
+
+    try {
+      expect(() => {
+        failedWrapper = mount(FreshEmojiPicker, { props: baseProps, attachTo: document.body });
+      }).not.toThrow();
+
+      await vi.waitFor(() => {
+        expect(consoleError).toHaveBeenCalledWith(
+          expect.stringContaining('DtEmojiPicker'),
+          expect.any(Error),
+        );
+      });
+
+      expect(failedWrapper.find('[data-qa="dt-emoji-picker"]').exists()).toBe(true);
+      expect(failedWrapper.findAll(EMOJI_SELECTOR).length).toBe(0);
+    } finally {
+      failedWrapper?.unmount();
+    }
   });
 });
