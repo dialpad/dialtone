@@ -151,7 +151,7 @@ export function transformContent (content, opts = {}) {
 
   // Apply replacements in reverse order to preserve indices
   replacements.sort((a, b) => b.start - a.start);
-  for (const r of []) {
+  for (const r of replacements) {
     out = out.slice(0, r.start) + r.text + out.slice(r.end);
   }
 
