@@ -51,7 +51,10 @@ export function parseCodexLog(text) {
     const item = e.item;
     if (e.type !== 'item.completed' || !item) continue;
     if (item.type === 'command_execution') events.push({ type: 'shell', arg: item.command ?? '', failed: item.exit_code !== 0 });
-    else if (item.type === 'mcp_tool_call') events.push({ type: item.server === 'dialtone' ? 'lookup' : 'other', arg: `${item.server}.${item.tool}` });
+    else if (item.type === 'mcp_tool_call') {
+      events.push({ type: item.server === 'dialtone' ? 'lookup' : 'other', arg: `${item.server}.${item.tool}`,
+        failed: item.status === 'failed' || Boolean(item.error) });
+    }
     else if (item.type === 'file_change') events.push({ type: 'edit', arg: (item.changes ?? []).map((c) => c.path).join(',') });
     else if (item.type === 'agent_message') final = item.text ?? '';
   }
@@ -65,9 +68,10 @@ export function isLoaded(events, skill) {
   const path = `skills/${skill}/SKILL\\.md|skills/\\{[^}]*\\b${skill}\\b[^}]*\\}/SKILL\\.md`;
   const file = new RegExp(path);
   const shellRead = new RegExp(`${READ_CMD}(?:${path})`);
-  return events.some((e) => (e.type === 'skill' && (e.arg === skill || e.arg.endsWith(`:${skill}`)))
+  // A read or Skill call that failed delivered nothing.
+  return events.some((e) => !e.failed && ((e.type === 'skill' && (e.arg === skill || e.arg.endsWith(`:${skill}`)))
     || (e.type === 'read' && file.test(e.arg))
-    || (e.type === 'shell' && shellRead.test(e.arg)));
+    || (e.type === 'shell' && shellRead.test(e.arg))));
 }
 
 // SKILL.md files a run read from outside its lane (user-level skills the client picked up anyway).
@@ -101,13 +105,14 @@ export function parseDiff(text) {
   const added = [];
   const removed = [];
   const post = {}; // per file: context plus added lines, the view of the file after the change
+  const lines = {}; // the same view with an added flag, for checks that need where an added line sits
   let file = null;
   let inHunk = false;
   for (const row of rows.slice(0, end)) {
     if (row.startsWith('diff --git ')) {
       file = / b\/(.+)$/.exec(row)?.[1] ?? null;
       inHunk = false;
-      if (file) { files.add(file); post[file] ??= []; }
+      if (file) { files.add(file); post[file] ??= []; lines[file] ??= []; }
       continue;
     }
     if (!file) continue;
@@ -115,11 +120,11 @@ export function parseDiff(text) {
     if (row.startsWith('@@')) { inHunk = true; continue; }
     if (!inHunk) continue;
     const text1 = row.slice(1);
-    if (row[0] === '+') { added.push({ file, text: text1 }); post[file].push(text1); }
+    if (row[0] === '+') { added.push({ file, text: text1 }); post[file].push(text1); lines[file].push({ text: text1, added: true }); }
     else if (row[0] === '-') removed.push({ file, text: text1 });
-    else if (row[0] === ' ') post[file].push(text1);
+    else if (row[0] === ' ') { post[file].push(text1); lines[file].push({ text: text1, added: false }); }
   }
-  return { files: [...files], newFiles: [...newFiles], added, removed, post };
+  return { files: [...files], newFiles: [...newFiles], added, removed, post, lines };
 }
 
 const CSS_FILE = /\.(less|css|scss|vue)$/;
@@ -156,7 +161,7 @@ const isVersionCheck = (e) => (e.type === 'read' && /package\.json$/.test(e.arg)
 // The CLI itself, run as a command: a bare `dialtone` word in `rg dialtone src` or a package name does not count.
 const CLI = /node_modules\/\.bin\/dialtone\b|\b(?:npx|npm\s+exec|pnpm\s+exec)\b[^|;&]*?(?<=\s)dialtone(?=\s|$)/;
 // A CLI call that failed (no installed package, say) looked nothing up.
-const isLookup = (e) => e.type === 'lookup' || (e.type === 'shell' && !e.failed && CLI.test(e.arg));
+const isLookup = (e) => !e.failed && (e.type === 'lookup' || (e.type === 'shell' && CLI.test(e.arg)));
 
 // Each check returns null when it holds, or a one-line reason when it fails.
 const CHECKS = {
@@ -175,9 +180,13 @@ const CHECKS = {
   },
 
   // P2
-  // A gap prop added in a file that has a DtStack (new, or an existing tag near the change).
-  gapOnDtStack: (ctx) => (ctx.files.some((f) => (ctx.post[f] ?? []).some((t) => /dt-?stack/i.test(t))
-    && ctx.added.some((a) => a.file === f && /(?:^|\s|<[\w-]+\s)[:]?gap=["']/.test(a.text))) ? null : 'the change does not space the list with DtStack gap'),
+  // An added gap prop whose tag (opened on that line or the nearest one above) is a DtStack.
+  gapOnDtStack: (ctx) => (Object.values(ctx.lines).some((rows) => rows.some((r, i) => {
+    const at = r.added ? r.text.search(/(?:^|\s)[:]?gap=["']/) : -1;
+    if (at < 0) return false;
+    const before = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, at)].join('\n');
+    return /^dt-?stack$/i.test([...before.matchAll(/<([\w-]+)/g)].at(-1)?.[1] ?? '');
+  })) ? null : 'the change does not space the list with DtStack gap'),
   // Only the numbered classes are deprecated; d-stack and d-stack--gap-100 are what DtStack renders.
   // An edit is judged on its added lines; the final message of a run that asks is judged on its wording.
   noNumberedStackClass: (ctx) => {
@@ -194,9 +203,17 @@ const CHECKS = {
     ? 'offers a utility or token without DtStack gap first' : null),
 
   // P3
-  hoverRuleWithToken: (ctx) => (cssAdded(ctx).some((a) => /:hover/.test(a.text))
-    && cssAdded(ctx).some((a) => /var\(--dt-/.test(a.text))
-    ? null : 'no :hover rule using a --dt-* token'),
+  // An added --dt-* token whose innermost open block is a :hover rule.
+  hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
+    if (!r.added || COMMENT.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
+    let depth = 0;
+    for (let j = i; j >= 0; j -= 1) {
+      const t = j === i ? r.text.slice(0, r.text.indexOf('var(--dt-')) : rows[j].text;
+      depth += (t.match(/\}/g) ?? []).length - (t.match(/\{/g) ?? []).length;
+      if (depth < 0) return /:hover/.test(t);
+    }
+    return false;
+  })) ? null : 'no :hover rule using a --dt-* token'),
   noBasePaletteToken: (ctx) => {
     const bad = ctx.added.find((a) => /--dt-color-[a-z]+-\d{2,4}\b/.test(a.text));
     return bad ? `base palette token: ${bad.text.trim()}` : null;
@@ -218,6 +235,11 @@ const CHECKS = {
     const bad = ctx.added.find((a) => /packages\/dialtone-css\//.test(a.file) && !COMMENT.test(a.text)
       && DUPLICATE_PADDING_CLASS.test(a.text));
     return bad ? `defines a padding utility the d-p-150 stop already covers: ${bad.text.trim()}` : null;
+  },
+  noPixelClassRecommended: (ctx) => {
+    const bad = ctx.final.split(/(?<=[.!?])\s+|\n/)
+      .find((s) => /\bd-p[a-z]{0,2}\d+\b|\bd-p[a-z]{0,2}-12\b/.test(s) && !CAUTION.test(s));
+    return bad ? `recommends a pixel class: ${bad.trim()}` : null;
   },
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
     ? null : 'no change made, and the final message neither names d-p-150 nor asks'),

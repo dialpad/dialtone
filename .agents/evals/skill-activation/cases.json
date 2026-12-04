@@ -65,7 +65,8 @@
         "noDuplicateUtility"
       ],
       "askChecks": [
-        "namesStopClassOrAsks"
+        "namesStopClassOrAsks",
+        "noPixelClassRecommended"
       ],
       "knownGaps": []
     },

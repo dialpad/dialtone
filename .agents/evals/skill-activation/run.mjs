@@ -29,7 +29,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
   if (!(flag in opts) || process.argv[i + 1] === undefined) die(`Usage: run.mjs [--client claude|codex] [--prompt P1,P3] [--runs N] [--out <dir>] [--lanes N] [--mcp <index.js>]  (bad flag ${process.argv[i]})`);
   opts[flag] = process.argv[i + 1];
 }
-const clients = opts.client.split(',');
+const clients = [...new Set(opts.client.split(','))];
 if (clients.some((c) => !['claude', 'codex'].includes(c))) die('--client must be claude, codex or claude,codex');
 const runs = Number(opts.runs);
 const lanes = Number(opts.lanes);
@@ -50,7 +50,7 @@ if (opts.out) {
 }
 
 const allCases = JSON.parse(readFileSync(join(here, 'cases.json'), 'utf8')).cases;
-const wanted = opts.prompt ? opts.prompt.split(',') : allCases.map((c) => c.id);
+const wanted = [...new Set(opts.prompt ? opts.prompt.split(',') : allCases.map((c) => c.id))];
 const cases = wanted.map((id) => allCases.find((c) => c.id === id) ?? die(`unknown prompt ${id}`));
 
 // Everything temporary lives under one folder; it is removed on exit, error or Ctrl-C.
@@ -117,7 +117,7 @@ function makeConsumerApp(key) {
   const installSource = pathToFileURL(join(mcpRoot, 'src/install-skill.ts')).href;
   const install = spawnSync(process.execPath, ['--input-type=module', '-e',
     `import { installSkill } from ${JSON.stringify(installSource)}; process.exitCode = installSkill(process.argv.slice(1), ${JSON.stringify(version)});`,
-    '--'], { cwd: dir, encoding: 'utf8' });
+    '--'], { cwd: dir, encoding: 'utf8', timeout: TIMEOUT_MS });
   if (install.status !== 0) throw new Error(`install-skill failed: ${install.stderr}`);
   git(dir, 'add', '-A');
   git(dir, ...commitArgs, 'commit', '--no-verify', '-q', '-m', 'baseline');
