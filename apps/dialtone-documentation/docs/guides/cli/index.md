@@ -318,6 +318,8 @@ Use JSON when the receiving tool needs structured data:
 dialtone prompt tooltip --format json
 ```
 
+In JSON, `slots` is a list of slot names, and `deprecatedSlots` maps each deprecated slot to its notice, for example `{ "icon": "Use startIcon, endIcon, blockStartIcon or blockEndIcon" }` for DtButton. It is `{}` when no slot is deprecated, and a slot deprecated with no notice maps to `""`.
+
 ## Output formats
 
 Every command accepts `--format`:
