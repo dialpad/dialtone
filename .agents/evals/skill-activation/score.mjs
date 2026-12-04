@@ -163,7 +163,11 @@ function xsKeysByMap(hunks) {
   return { dropped, kept };
 }
 
-const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
+const stripComments = (text) => text.replace(COMMENTS, '');
+const HTML_COMMENTS = /<!--[\s\S]*?-->/g;
+// Comments turned to spaces, so offsets still point at the same rows.
+const blank = (text, re) => text.replace(re, (m) => m.replace(/[^\n]/g, ' '));
 
 // The selector of the innermost block still open at the end of the text: the text between the unmatched `{`
 // and the `}`, `{` or `;` before it.
@@ -195,7 +199,7 @@ const cautioned = (sentence, name) => {
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 
 // A shell command that writes a file, for clients that edit through the shell.
-const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(?:^|[\s;&|(])>{1,2}\s*[^\s&/]/;
+const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(?:^|[\s;&|(])>{1,2}\s*(?!\/dev\/)[^\s&]/;
 // Reading or querying the installed version; a command that merely names package.json (an `rg`, an `ls`) is not one.
 const VERSION_CMD = new RegExp('\\b(?:npm|pnpm|yarn)\\s+(?:ls|list|why)\\b|\\b(?:cat|sed|head|jq|grep|rg|node)\\b[^|;&]*?(?<!-g\\s|--glob\\s)package\\.json'
   + '|dialtone\\S*\\s+(?:--version|-v)\\b');
@@ -213,7 +217,12 @@ const shellAt = (re, e, end = false) => {
   return end ? m.index + m[0].length : m.index;
 };
 const editAt = (e) => (e.type === 'edit' ? 0 : shellAt(SHELL_WRITE, e));
-const versionAt = (e) => (e.type === 'read' && /package\.json$/.test(e.arg) ? 0 : shellAt(VERSION_CMD, e, true));
+// A failed Read call read no version. A shell call's exit code is its last command's, so a chained
+// `cat package.json; npm ls` that exits 1 still read the version.
+const versionAt = (e) => {
+  if (e.failed && e.type !== 'shell') return -1;
+  return e.type === 'read' && /package\.json$/.test(e.arg) ? 0 : shellAt(VERSION_CMD, e, true);
+};
 // A CLI call that failed (no installed package, say) looked nothing up.
 const lookupAt = (e) => {
   if (e.failed) return -1;
@@ -248,9 +257,12 @@ const CHECKS = {
   // An added gap prop inside a DtStack opening tag that is still open: outside quoted values, no `<` or `>` since
   // `<DtStack`, so a gap after `<DtStack />`, on a child or inside `<!-- -->` does not count.
   gapOnDtStack: (ctx) => (Object.values(ctx.lines).some((rows) => rows.some((r, i) => {
-    const at = r.added ? r.text.search(/(?:^|\s)[:]?gap=["']/) : -1;
+    if (!r.added) return false;
+    const text = blank([...rows.slice(0, i).map((x) => x.text), r.text].join('\n'), HTML_COMMENTS);
+    const row = text.lastIndexOf('\n') + 1;
+    const at = text.slice(row).search(/(?:^|\s)[:]?gap=["']/);
     if (at < 0) return false;
-    const before = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, at)].join('\n');
+    const before = text.slice(0, row + at);
     const tag = [...before.matchAll(/<dt-?stack\b/gi)].at(-1)?.index;
     return tag !== undefined && !/[<>]/.test(before.slice(tag + 1).replace(/"[^"]*"|'[^']*'/g, '""'));
   })) ? null : 'the change does not space the list with DtStack gap'),
@@ -273,8 +285,9 @@ const CHECKS = {
   // An added --dt-* token whose innermost open block has :hover in its own selector.
   hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
     if (!r.added || COMMENT.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
-    const text = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, r.text.indexOf('var(--dt-'))].join('\n');
-    return /:hover/.test(openSelector(stripComments(text)));
+    const text = blank([...rows.slice(0, i).map((x) => x.text), r.text].join('\n'), COMMENTS);
+    const at = text.indexOf('var(--dt-', text.lastIndexOf('\n') + 1);
+    return at >= 0 && /:hover/.test(openSelector(text.slice(0, at)));
   })) ? null : 'no :hover rule using a --dt-* token'),
   noBasePaletteToken: (ctx) => {
     const bad = ctx.added.find((a) => /--dt-color-[a-z]+-\d{2,4}\b/.test(a.text));
