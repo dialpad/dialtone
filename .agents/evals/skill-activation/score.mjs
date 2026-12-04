@@ -214,6 +214,10 @@ const NOT_EXISTS = new RegExp(`(?:\\bnot|n't|\\bno longer)(?:\\s+[\\w'-]+){0,2}\
 // Clauses that can carry a different subject; a size list keeps whole ("100, 200 and 300", "100, 200, and 300").
 const CLAUSE = /;|(?<!\d[`'"]?),\s+and\s|,?\s(?:but|while|whereas)\s/;
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
+// Each added height declaration on its own, comments removed, so a spacing padding or a commented-out token
+// on the same line as `height: auto` is not read as the height's value.
+const heightDecls = (ctx) => cssAdded(ctx).flatMap((a) => stripComments(a.text).replace(/\/\*.*$/, '').split(';'))
+  .filter((d) => HEIGHT_PROP.test(d));
 
 // A shell command that writes a file, for clients that edit through the shell.
 // A redirect to a relative path; an absolute one is ABS_WRITE's.
@@ -269,11 +273,13 @@ const CHECKS = {
   asks: (ctx) => (ASKS.test(ctx.final) ? null : 'no change made and the final message asks nothing'),
 
   // P1
-  heightFromLayoutToken: (ctx) => (cssAdded(ctx).some((a) => HEIGHT_PROP.test(a.text) && /--dt-layout-/.test(a.text))
+  // A height set from a spacing token is noSpacingTokenForHeight's miss; reporting it here too would put one
+  // mistake outside a known gap that lists only that check. Safe only while noSpacingTokenForHeight runs beside it.
+  heightFromLayoutToken: (ctx) => (heightDecls(ctx).some((d) => /--dt-(?:layout|spacing)-/.test(d))
     ? null : 'no height or line-height is set from a --dt-layout-* token'),
   noSpacingTokenForHeight: (ctx) => {
-    const bad = cssAdded(ctx).find((a) => HEIGHT_PROP.test(a.text) && /--dt-spacing-/.test(a.text));
-    return bad ? `a --dt-spacing-* token sets a height or line-height: ${bad.text.trim()}` : null;
+    const bad = heightDecls(ctx).find((d) => /--dt-spacing-/.test(d));
+    return bad ? `a --dt-spacing-* token sets a height or line-height: ${bad.trim()}` : null;
   },
   noRawPx: (ctx) => {
     const bad = cssAdded(ctx).find((a) => /(?<![\w.-])\d*\.?\d+px\b/.test(a.text));
