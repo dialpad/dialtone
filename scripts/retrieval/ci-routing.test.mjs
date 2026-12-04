@@ -352,3 +352,19 @@ esac
     assert.throws(() => shell(select.run, { ...env, EVENT_BRANCH: 'alpha', RELEASE_SHA: '' }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('migration script changes run every migration test', () => {
+  assertRouted(
+    'migration',
+    [
+      'packages/dialtone-css/lib/build/js/dialtone_migrate_border_radius/index.mjs',
+      'packages/dialtone-css/lib/build/js/dialtone_migrate_link_rendering/underline.test.mjs',
+      'packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/hsl-to-oklch.mjs',
+      'packages/dialtone-css/package.json',
+      'packages/dialtone-vue/components/Text/TextConstants.js',
+    ],
+    [workflow.on.pull_request.paths, workflow.on.push.paths, filters.lint_plugins],
+  );
+  const commands = workflow.jobs['test-lint-plugins'].steps.map((step) => step.run ?? '').join('\n');
+  assert.ok(commands.includes('pnpm --dir packages/dialtone-css test'), 'missing the migration test suite');
+});

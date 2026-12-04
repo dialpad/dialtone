@@ -107,7 +107,7 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 - The master tool runs the script as a child process with `--cwd`, `--dry-run`, `--yes` and `--no-import` when set, and `--package` with `supportsPackageArg`. Exit non-zero on failure.
 - Behavior rules: Constraints 4.
 
-**Test it** with `node:test` and run it with `node --test <folder>/test.mjs`; cases and the second-run check follow Constraints 4.
+**Test it** with `node:test` and run it with `node --test <folder>/test.mjs`; cases and the second-run check follow Constraints 4. CI runs every `test.mjs` and `*.test.mjs` under `lib/build/js` through `pnpm --dir packages/dialtone-css test`, so name the file one of those and use `node:test`, not Vitest.
 
 - Standalone: `test.mjs` beside `index.mjs`; `text-variant/test.mjs` is the model, including the rerun check (`rerun.transformed`, `rerun.count`).
 - Config: `dialtone_migration_helper/tests/<config-name>.test.mjs` using `applyConfig` from `tests/helpers.mjs`. Add a test that applies the config to its own output and gets no change. `applyConfig` mirrors the helper (one pass, replacing inside the matched text), not the master tool, so a regex with lookarounds also needs an applied run through `dialtone-migrate` on a scratch copy, diffed against the `applyConfig` output (`--dry-run` only lists files and replaces nothing).
