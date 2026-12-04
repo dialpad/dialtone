@@ -432,6 +432,9 @@ export default {
       defaultLength: 0,
       hasSlotContent,
       messagesId: getUniqueString(),
+      // The value shown in the native element. Set by user input and synced from
+      // resolvedValue when the parent changes it.
+      localValue: undefined,
     };
   },
 
@@ -469,13 +472,17 @@ export default {
      * Native `v-model` (`vModelText`) handles IME composition: it ignores `input` while
      * composing, emits once the text is committed, and doesn't overwrite the DOM value
      * on re-renders during a composition.
+     *
+     * It reads localValue rather than modelValue so text typed into an input whose parent
+     * doesn't bind `v-model` survives re-renders.
      */
     nativeValue: {
       get () {
-        return this.resolvedValue;
+        return this.localValue;
       },
 
       set (val) {
+        this.localValue = val;
         this.$emit('update:modelValue', val);
       },
     },
@@ -633,6 +640,13 @@ export default {
       this.$emit('update:invalid', val);
     },
 
+    resolvedValue: {
+      immediate: true,
+      handler (newValue) {
+        this.localValue = newValue;
+      },
+    },
+
     modelValue: {
       immediate: true,
       handler (newValue) {
@@ -679,7 +693,7 @@ export default {
       // The type check skips an element from another branch that the ref still holds while
       // `type` switches.
       if (el?.composing && el.type === this.type) return el.value;
-      return this.resolvedValue;
+      return this.localValue;
     },
 
     onUnmodeledCompositionStart (event) {
@@ -693,11 +707,13 @@ export default {
 
     onUnmodeledInput (event) {
       if (event.target.composing) return;
-      let val = event.target.value;
       if (this.type === INPUT_TYPES.FILE) {
-        val = Array.from(event.target.files).map(file => file.name);
+        // File inputs can't be given a non-empty value, so localValue isn't set for them.
+        this.$emit('update:modelValue', Array.from(event.target.files).map(file => file.name));
+        return;
       }
-      this.$emit('update:modelValue', val);
+      this.localValue = event.target.value;
+      this.$emit('update:modelValue', event.target.value);
     },
 
     inputClasses () {

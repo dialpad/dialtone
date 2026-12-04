@@ -740,6 +740,30 @@ describe('DtInput tests', () => {
         });
       });
 
+      describe('When the parent does not write update:modelValue back', () => {
+        describe.each(['text', 'textarea', 'number'])('When type is %s', (type) => {
+          beforeEach(() => {
+            mockProps = { type };
+            updateWrapper();
+
+            nativeTextarea.element.value = '42';
+            nativeTextarea.trigger('input');
+          });
+
+          it('should keep the typed text when the component re-renders', async () => {
+            await wrapper.setProps({ description: 'changed description' });
+
+            expect(nativeTextarea.element.value).toBe('42');
+          });
+
+          it('should render a new modelValue from the parent', async () => {
+            await wrapper.setProps({ modelValue: '7' });
+
+            expect(nativeTextarea.element.value).toBe('7');
+          });
+        });
+      });
+
       describe('When type is number', () => {
         beforeEach(() => {
           mockProps = { type: 'number', modelValue: '' };
