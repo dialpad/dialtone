@@ -10,6 +10,8 @@ const options = Object.freeze([
   Object.freeze({ value: 'engineering', label: 'Engineering' }),
 ]);
 
+const optionsWithHidden = Object.freeze([...options, Object.freeze({ value: 'archived', label: 'Archived', hidden: true })]);
+
 const reconcile = async () => { await nextTick(); await nextTick(); };
 
 describe('DtFilterPill controlled selection', () => {
@@ -328,6 +330,8 @@ describe('DtFilterPill controlled selection', () => {
     [[{ value: 'sales', label: 'Sales' }], ['sales'], 'Sales', ''],
     [options, ['engineering', 'support', 'sales'], 'All', ''],
     [options, ['private-id', 'engineering', 'support', 'sales'], 'Engineering', '+3'],
+    [optionsWithHidden, ['engineering', 'support', 'sales'], 'All', ''],
+    [optionsWithHidden, ['archived', 'engineering', 'support', 'sales'], 'Archived', '+3'],
   ])('separates the dimension and resolved multiple summary for %j', (available, selected, summary, overflow) => {
     updateWrapper({ options: available, selected });
     expect(wrapper.get('[data-qa="dt-filter-pill__accessible-label"]').text()).toContain(summary);
@@ -338,6 +342,12 @@ describe('DtFilterPill controlled selection', () => {
     expect(wrapper.get('[data-qa="dt-filter-pill__accessible-label"]').text()).toContain('Teams');
     expect(wrapper.find('[data-qa="dt-filter-pill__overflow"]').exists()).toBe(Boolean(overflow));
     if (overflow) expect(wrapper.get('[data-qa="dt-filter-pill__overflow"]').text()).toBe(overflow);
+  });
+
+  it('gives a hidden option no checkbox', async () => {
+    updateWrapper({ options: optionsWithHidden, selected: ['archived'] });
+    await open();
+    expect(checks().map(input => input.value)).toEqual(['sales', 'support', 'engineering']);
   });
 
   it.each([undefined, ''])('keeps an active summary without an empty dimension when label is %j', async label => {

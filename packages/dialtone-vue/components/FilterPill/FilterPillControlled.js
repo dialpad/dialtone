@@ -68,8 +68,9 @@ export default {
       return JSON.stringify(Array.isArray(state.value) ? [...state.value].sort() : state.value);
     },
 
+    /** Values with a menu row or checkbox; hidden options have no element to focus or identify. */
     controlledOptionValues () {
-      return this.controlledState.options.map(option => option.value);
+      return this.controlledState.listedOptions.map(option => option.value);
     },
 
     controlledDisplayLabel () {
@@ -85,9 +86,12 @@ export default {
       return first ? (first.shortLabel ?? first.label) : this.unavailableLabel;
     },
 
+    /** Every listed option and nothing else: a selected hidden or unknown value blocks "All". */
     controlledAllSelected () {
       const state = this.controlledState;
-      return !state.unknownValues.length && state.options.length > 1 && state.values.length === state.options.length;
+      const listed = this.controlledOptionValues;
+      return listed.length > 1 && state.values.length === listed.length &&
+        state.values.every(value => listed.includes(value));
     },
 
     controlledDraftOpen () {
@@ -420,13 +424,14 @@ export default {
       if (!active) return;
       const index = previous.findIndex(value => this.optionIds.get(value) === active?.id);
       if (index < 0) return;
-      const retained = this.controlledState.options.find(option => this.optionIds.get(option.value) === active.id);
+      const listed = this.controlledState.listedOptions;
+      const retained = listed.find(option => this.optionIds.get(option.value) === active.id);
       const session = this.draftSession;
       await this.$nextTick();
       const current = root.activeElement ?? active.ownerDocument.activeElement;
       if (this.controlledDisposed || !this.isOpen || session !== this.draftSession ||
         ![active, active.ownerDocument.body, root.host].includes(current)) return;
-      const options = this.controlledState.options;
+      const options = this.controlledState.listedOptions;
       const nearest = retained ?? options[Math.min(index, options.length - 1)];
       const popupId = this.$refs.primaryButton?.$el?.getAttribute('aria-controls');
       const target = nearest ? root.getElementById(this.controlledOptionId(nearest.value))
