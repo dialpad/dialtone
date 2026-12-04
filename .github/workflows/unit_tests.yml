@@ -186,6 +186,7 @@ jobs:
               - 'scripts/generate-migration-guidance.mjs'
               - '.agents/resources/rules/css-utilities.md'
               - '.claude/rules/css-utilities.md'
+              - '.agents/evals/deprecated-names.mjs'
               - '.github/workflows/dialtone-documentation-tests.yml'
               - 'packages/dialtone-tokens/**'
               - 'packages/dialtone-vue/**'

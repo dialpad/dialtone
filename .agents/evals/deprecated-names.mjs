@@ -145,6 +145,13 @@ function withWrappedLines(lines, lineIndex) {
   return { text: `${before}${line}${after}`, offset: before.length };
 }
 
+// True when the sentence holding column `column` of line `lineIndex` marks its name as one to avoid.
+// Exported so other checks (the use-dialtone lookup test) apply the same sentence rule.
+export function warnsAboutName(lines, lineIndex, column) {
+  const context = withWrappedLines(lines, lineIndex);
+  return WARNING_WORDS.test(sentenceAt(context.text, context.offset + column));
+}
+
 function grepGuidance(root) {
   // -z separates file, line number and text with NUL, so colons in a line or path stay intact.
   const args = ['-C', root, 'grep', '--untracked', '--no-color', '--no-column', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...GUIDANCE_PATHS];
@@ -162,11 +169,10 @@ const PREFILTER_PATTERN = new RegExp(PREFILTER);
 function namesOnLine(lines, lineIndex) {
   const text = lines[lineIndex];
   if (!PREFILTER_PATTERN.test(text)) return [];
-  const context = withWrappedLines(lines, lineIndex);
   const hits = [];
   for (const rule of DEPRECATED_NAME_RULES) {
     for (const match of text.matchAll(new RegExp(rule.pattern, `${rule.pattern.flags}g`))) {
-      if (WARNING_WORDS.test(sentenceAt(context.text, context.offset + match.index))) continue;
+      if (warnsAboutName(lines, lineIndex, match.index)) continue;
       hits.push({ rule: rule.id, why: rule.why });
     }
   }
