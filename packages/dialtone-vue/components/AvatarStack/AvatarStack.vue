@@ -320,8 +320,8 @@ const counts = computed(() => resolveAvatarStackCounts({
   total: props.total,
 }));
 
-// An item itemKey gives no key to falls back to a key for its index, which no
-// item key can equal, so every item stays keyed and keys stay unique.
+// When itemKey gives an item no key, the item is keyed by its index, with a
+// key no item key can equal, so every item stays keyed and keys stay unique.
 const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? indexKey(index)));
 
 const firstInFront = computed(() => props.stacking === 'first-in-front');

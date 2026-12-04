@@ -74,7 +74,7 @@ When `items` has only some of the people, pass the real number as `total`. The t
 </dt-stack>
 ```
 
-From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off.
+From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off. With `first-in-front`, the avatar in front covers the start of the tile and the count stays clear of it, so the tile widens sooner. Even "+9" makes it slightly wider than an avatar at sizes 300 and 400.
 
 With `max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K".
 
@@ -265,7 +265,7 @@ A wrapper component forwards `avatarProps` by binding its attributes to the `DtA
 ```vue code-only
 <!-- ContactAvatar.vue -->
 <script setup>
-import { DtAvatar } from '@dialpad/dialtone-vue';
+import { DtAvatar } from '@dialpad/dialtone/vue';
 
 defineOptions({ inheritAttrs: false });
 defineProps({ contact: { type: Object, required: true } });
