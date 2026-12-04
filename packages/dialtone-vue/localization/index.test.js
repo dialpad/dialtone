@@ -130,10 +130,85 @@ describe('DialtoneLocalization Tests', () => {
     });
 
     it('switches the locale when another tab changes it in storage', () => {
-      window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
+      window.localStorage.setItem(localeManagerStorageKey, 'fr-FR');
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: localeManagerStorageKey,
+        newValue: 'fr-FR',
+        storageArea: window.localStorage,
+      }));
 
       expect(localization.currentLocale).toBe('fr-FR');
       expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
+    });
+
+    describe('when another tab changes the locale', () => {
+      const dispatchStorageEvent = newValue => window.dispatchEvent(new StorageEvent('storage', {
+        key: localeManagerStorageKey,
+        newValue,
+        storageArea: window.localStorage,
+      }));
+
+      it('ends on the newest stored locale after two events in quick succession', () => {
+        // Both tabs have already saved by the time this tab handles the first event.
+        window.localStorage.setItem(localeManagerStorageKey, 'de-DE');
+
+        dispatchStorageEvent('fr-FR');
+
+        expect(localization.currentLocale).toBe('de-DE');
+        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('de-DE');
+
+        dispatchStorageEvent('de-DE');
+
+        expect(localization.currentLocale).toBe('de-DE');
+        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('de-DE');
+        expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Zum Schließen klicken');
+      });
+
+      it('does not save the locale back to storage', () => {
+        window.localStorage.setItem(localeManagerStorageKey, 'fr-FR');
+        const setItem = vi.spyOn(Storage.prototype, 'setItem');
+
+        dispatchStorageEvent('fr-FR');
+
+        expect(localization.currentLocale).toBe('fr-FR');
+        expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
+        expect(setItem).not.toHaveBeenCalled();
+      });
+
+      it('ignores events from other storage areas', () => {
+        try {
+          window.sessionStorage.setItem(localeManagerStorageKey, 'fr-FR');
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: localeManagerStorageKey,
+            newValue: 'fr-FR',
+            storageArea: window.sessionStorage,
+          }));
+
+          expect(localization.currentLocale).toBe('en-US');
+
+          localization.currentLocale = 'fr-FR';
+
+          expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
+        } finally {
+          window.sessionStorage.removeItem(localeManagerStorageKey);
+        }
+      });
+
+      it('ignores events without a storage area', () => {
+        window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
+
+        expect(localization.currentLocale).toBe('en-US');
+
+        localization.currentLocale = 'fr-FR';
+
+        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
+      });
+    });
+
+    it('saves a switch made in this tab to storage', () => {
+      localization.currentLocale = 'fr-FR';
+
+      expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
     });
   });
 
@@ -158,6 +233,23 @@ describe('DialtoneLocalization Tests', () => {
       await nextTick();
 
       expect(nextButton().attributes('aria-label')).toBe('Page suivante');
+    });
+
+    it('reads and switches the locale through an instance kept in a component\'s data()', async () => {
+      wrapper = mount({
+        data: () => ({ localization: new DialtoneLocalization() }),
+        template: '<span data-qa="locale">{{ localization.currentLocale }}</span>',
+      });
+      const locale = () => wrapper.find('[data-qa="locale"]').text();
+
+      expect(locale()).toBe('en-US');
+
+      wrapper.vm.localization.currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(wrapper.vm.localization.currentLocale).toBe('fr-FR');
+      expect(new DialtoneLocalization().currentLocale).toBe('fr-FR');
+      expect(locale()).toBe('fr-FR');
     });
   });
 });

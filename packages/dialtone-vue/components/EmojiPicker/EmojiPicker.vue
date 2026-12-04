@@ -220,7 +220,8 @@ const showCustomEmojisTab = computed(() => props.customEmojis?.length > 0);
 
 const i18n = new DialtoneLocalization();
 
-const tabSetLabels = [
+// Computeds, so the labels follow a locale switch without a remount.
+const tabSetLabels = computed(() => [
   i18n.$t('DIALTONE_EMOJI_PICKER_TABSET_RECENTLY_USED_LABEL'),
   i18n.$t('DIALTONE_EMOJI_PICKER_TABSET_SMILEYS_AND_PEOPLE_LABEL'),
   i18n.$t('DIALTONE_EMOJI_PICKER_TABSET_NATURE_LABEL'),
@@ -231,13 +232,13 @@ const tabSetLabels = [
   i18n.$t('DIALTONE_EMOJI_PICKER_TABSET_SYMBOLS_LABEL'),
   i18n.$t('DIALTONE_EMOJI_PICKER_TABSET_FLAGS_LABEL'),
   i18n.$t('DIALTONE_EMOJI_PICKER_TABSET_CUSTOM_LABEL'),
-];
+]);
 
-const searchPlaceholderLabel = i18n.$t('DIALTONE_EMOJI_PICKER_SEARCH_PLACEHOLDER_LABEL');
-const searchResultsLabel = i18n.$t('DIALTONE_EMOJI_PICKER_SEARCH_RESULTS_LABEL');
-const searchNoResultsLabel = i18n.$t('DIALTONE_EMOJI_PICKER_SEARCH_NO_RESULTS_LABEL');
-const skinSelectorButtonTooltipLabel = i18n.$t('DIALTONE_EMOJI_PICKER_SKIN_SELECTOR_BUTTON_TOOLTIP_LABEL');
-const addEmojiLabel = i18n.$t('DIALTONE_EMOJI_PICKER_ADD_EMOJI_LABEL');
+const searchPlaceholderLabel = computed(() => i18n.$t('DIALTONE_EMOJI_PICKER_SEARCH_PLACEHOLDER_LABEL'));
+const searchResultsLabel = computed(() => i18n.$t('DIALTONE_EMOJI_PICKER_SEARCH_RESULTS_LABEL'));
+const searchNoResultsLabel = computed(() => i18n.$t('DIALTONE_EMOJI_PICKER_SEARCH_NO_RESULTS_LABEL'));
+const skinSelectorButtonTooltipLabel = computed(() => i18n.$t('DIALTONE_EMOJI_PICKER_SKIN_SELECTOR_BUTTON_TOOLTIP_LABEL'));
+const addEmojiLabel = computed(() => i18n.$t('DIALTONE_EMOJI_PICKER_ADD_EMOJI_LABEL'));
 
 watch(
   () => props.searchQuery,
