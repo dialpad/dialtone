@@ -117,8 +117,8 @@
         {
           "client": "claude",
           "metric": "loaded",
-          "reason": "Claude never loaded the skill in 6 recorded runs",
-          "maxMisses": 1
+          "reason": "Claude never loaded the skill in 6 recorded runs. The cap is that baseline at the default 2 runs, not a target: lower this when P6 loading improves.",
+          "maxMisses": 2
         }
       ]
     },

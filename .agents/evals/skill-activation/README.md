@@ -70,8 +70,11 @@ Exit code 1 means a cell missed that is not a known gap. Known gaps live in `cas
 reason: a cell that missed in at least two recorded runs. Remove it once it has passed every run
 since. An outcome gap lists the checks it excuses (`checks`): a missed run is excused only when every
 check it failed is on that list, so a skill edit that breaks another check still fails the run. A
-loaded gap caps its misses (`maxMisses`). Any other cell fails on a single miss; each cell shows k/n so
-a reader can tell one flaky miss from a regression. When a listed cell passes every run
+loaded gap caps its misses (`maxMisses`) at today's recorded baseline for the default 2 runs, so the eval
+passes on today's skills and can still show a regression; it is not a target, so lower it when loading
+improves. With `--runs` above 2 the cap scales with the run count, up to every run. The cell prints its
+misses against the cap ("0/2 (2 of 2 known gap)") in every report. Any other cell fails on a single
+miss; each cell shows k/n so a reader can tell one flaky miss from a regression. When a listed cell passes every run
 the report says "known gap now passes: remove it".
 
 ## Not checked

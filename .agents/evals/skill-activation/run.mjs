@@ -7,7 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isLoaded, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses } from './score.mjs';
+import { isLoaded, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses, gapCap } from './score.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -249,9 +249,11 @@ for (const testCase of cases) {
       const miss = misses.length > 0;
       cell[metric] = passes;
       let note = '';
+      // A capped gap prints its misses against the cap every time, so a standing gap stays visible.
+      const allowed = gap?.maxMisses === undefined ? '' : ` of ${gapCap(gap, mine.length)}`;
       if (errors && metric === 'outcome') { note = ` MISS (${errors} error/timeout)`; failed = true; }
-      else if (miss && gapExcuses(gap, metric, misses)) note = ' (known gap)';
-      else if (miss && gap) { note = ' MISS (beyond the known gap)'; failed = true; }
+      else if (miss && gapExcuses(gap, metric, misses, mine.length)) note = ` (${misses.length}${allowed} known gap)`;
+      else if (miss && gap) { note = ` MISS (${misses.length}${allowed}: beyond the known gap)`; failed = true; }
       else if (miss) { note = ' MISS'; failed = true; } else if (gap) note = ' (known gap now passes: remove it)';
       parts.push(`${passes}/${mine.length}${note}`);
     }

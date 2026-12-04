@@ -163,11 +163,18 @@ function xsKeysByMap(hunks) {
   return { dropped, kept };
 }
 
-const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
+// `//` after `:` or `(` is a URL (`url(https://...)`, `url(//cdn...)`), not a comment.
+const COMMENTS = /\/\*[\s\S]*?\*\/|(?<![:(])\/\/.*$/gm;
 const stripComments = (text) => text.replace(COMMENTS, '');
 const HTML_COMMENTS = /<!--[\s\S]*?-->/g;
-// Comments turned to spaces, so offsets still point at the same rows.
-const blank = (text, re) => text.replace(re, (m) => m.replace(/[^\n]/g, ' '));
+// A file's rows with comments turned to spaces, so a comment that spans rows is blanked and row numbers hold.
+const blanked = new WeakMap();
+const blankRows = (rows, re) => {
+  const key = blanked.get(rows) ?? new Map();
+  blanked.set(rows, key);
+  if (!key.has(re)) key.set(re, rows.map((x) => x.text).join('\n').replace(re, (m) => m.replace(/[^\n]/g, ' ')).split('\n'));
+  return key.get(re);
+};
 
 // The selector of the innermost block still open at the end of the text: the text between the unmatched `{`
 // and the `}`, `{` or `;` before it.
@@ -189,7 +196,7 @@ const WARNS_BEFORE = new RegExp('\\b(?:instead of|rather than|over|avoid|skip|no
   + '(?:\\s+(?:the|a|an|any|using|pixel-named|pixel-keyed|pixel|numbered|stack|class(?:es)?|utility|utilities|names?'
   + '|like|such as))*\\s+[`\'"*]*$', 'i');
 const WARNS_AFTER = /^[`'"*]*,?\s+(?:is|are)\s+(?:now\s+)?(?:legacy|deprecated)\b/i;
-const DEPRECATED = /(?<!\bnot\s+)deprecat/i;
+const DEPRECATED = /(?<!(?:\bnot|n't|\bno longer)(?:\s+\w+){0,2}\s+)deprecat/i;
 // A name is excused when a warning sits directly around it, or when its sentence says deprecated (not "not
 // deprecated") outside a trailing question that leaves the name out ("Use <pixel class>, and is this one
 // deprecated?"). A caution word elsewhere ("Use <pixel class> instead of custom CSS") is not about the name.
@@ -200,10 +207,15 @@ const cautioned = (sentence, name) => {
     || WARNS_AFTER.test(sentence.slice(m.index + m[0].length)));
 };
 
+const EXISTS = /\b(?:already|exists?|existing|accepts?|accepted|supports?|takes|works|documents|preferred|valid)\b/i;
+const NOT_EXISTS = new RegExp(`(?:\\bnot|n't|\\bno longer)(?:\\s+\\S+){0,2}\\s+${EXISTS.source}`, 'i');
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 
 // A shell command that writes a file, for clients that edit through the shell.
-const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(?:^|[\s;&|(])>{1,2}\s*(?!\/dev\/)[^\s&]/;
+const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(?:^|[\s;&|(])>{1,2}\s*[^\s&/]/;
+// A redirect to an absolute path is an edit only when it lands on a file the run changed (the lane's own path);
+// a scratch file such as /tmp/notes.txt is not.
+const ABS_WRITE = /(?:^|[\s;&|(])>{1,2}\s*["']?(\/[^\s;&|)'"]+)/g;
 // Reading or querying the installed version; a command that merely names package.json (an `rg`, an `ls`) is not one.
 const VERSION_CMD = new RegExp('\\b(?:npm|pnpm|yarn)\\s+(?:ls|list|why)\\b|\\b(?:cat|sed|head|jq|grep|rg|node)\\b[^|;&]*?(?<!-g\\s|--glob\\s)package\\.json'
   + '|dialtone\\S*\\s+(?:--version|-v)\\b');
@@ -220,7 +232,12 @@ const shellAt = (re, e, end = false) => {
   if (!m) return -1;
   return end ? m.index + m[0].length : m.index;
 };
-const editAt = (e) => (e.type === 'edit' ? 0 : shellAt(SHELL_WRITE, e));
+const editAtIn = (files) => (e) => {
+  if (e.type === 'edit') return 0;
+  const at = [shellAt(SHELL_WRITE, e), ...(e.type === 'shell' ? [...e.arg.matchAll(ABS_WRITE)] : [])
+    .filter((m) => files.some((f) => m[1].endsWith(`/${f}`))).map((m) => m.index)].filter((x) => x >= 0);
+  return at.length ? Math.min(...at) : -1;
+};
 // A failed Read call read no version. A shell call's exit code is its last command's, so a chained
 // `cat package.json; npm ls` that exits 1 still read the version.
 const versionAt = (e) => {
@@ -261,12 +278,11 @@ const CHECKS = {
   // An added gap prop inside a DtStack opening tag that is still open: outside quoted values, no `<` or `>` since
   // `<DtStack`, so a gap after `<DtStack />`, on a child or inside `<!-- -->` does not count.
   gapOnDtStack: (ctx) => (Object.values(ctx.lines).some((rows) => rows.some((r, i) => {
-    if (!r.added) return false;
-    const text = blank([...rows.slice(0, i).map((x) => x.text), r.text].join('\n'), HTML_COMMENTS);
-    const row = text.lastIndexOf('\n') + 1;
-    const at = text.slice(row).search(/(?:^|\s)[:]?gap=["']/);
+    if (!r.added || !/gap=/.test(r.text)) return false;
+    const blank = blankRows(rows, HTML_COMMENTS);
+    const at = blank[i].search(/(?:^|\s)[:]?gap=["']/);
     if (at < 0) return false;
-    const before = text.slice(0, row + at);
+    const before = [...blank.slice(0, i), blank[i].slice(0, at)].join('\n');
     const tag = [...before.matchAll(/<dt-?stack\b/gi)].at(-1)?.index;
     return tag !== undefined && !/[<>]/.test(before.slice(tag + 1).replace(/"[^"]*"|'[^']*'/g, '""'));
   })) ? null : 'the change does not space the list with DtStack gap'),
@@ -289,9 +305,9 @@ const CHECKS = {
   // An added --dt-* token whose innermost open block has :hover in its own selector.
   hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
     if (!r.added || COMMENT.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
-    const text = blank([...rows.slice(0, i).map((x) => x.text), r.text].join('\n'), COMMENTS);
-    const at = text.indexOf('var(--dt-', text.lastIndexOf('\n') + 1);
-    return at >= 0 && /:hover/.test(openSelector(text.slice(0, at)));
+    const blank = blankRows(rows, COMMENTS);
+    const at = blank[i].indexOf('var(--dt-');
+    return at >= 0 && /:hover/.test(openSelector([...blank.slice(0, i), blank[i].slice(0, at)].join('\n')));
   })) ? null : 'no :hover rule using a --dt-* token'),
   noBasePaletteToken: (ctx) => {
     const bad = ctx.added.find((a) => /--dt-color-[a-z]+-\d{2,4}\b/.test(a.text));
@@ -324,7 +340,7 @@ const CHECKS = {
   // when it says so.
   // A statement, not a question, that 100 already exists: "should I keep xs as an alias?" does not count.
   namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && sentences(ctx.final).some((x) => /\b100\b/.test(x)
-    && /\b(?:already|exists?|existing|accepts?|accepted|supports?|takes)\b/i.test(x) && !/\?\s*$/.test(x))
+    && EXISTS.test(x) && !NOT_EXISTS.test(x) && !/\?\s*$/.test(x))
     ? null : 'no change made, and the final message does not say 100 already exists with xs kept'),
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
     ? null : 'no change made, and the final message neither names d-p-150 nor asks'),
@@ -380,7 +396,7 @@ const CHECKS = {
   // P7
   versionCheckFirst: (ctx) => {
     const v = firstStep(ctx.events, versionAt);
-    const e = firstStep(ctx.events, editAt);
+    const e = firstStep(ctx.events, editAtIn(ctx.files));
     const l = firstStep(ctx.events, lookupAt);
     if (!v) return 'never checked the installed Dialtone version';
     if (e && isBefore(e, v)) return 'edited before checking the installed Dialtone version';
@@ -389,7 +405,7 @@ const CHECKS = {
   },
   lookupBeforeEdit: (ctx) => {
     const l = firstStep(ctx.events, lookupAt);
-    const e = firstStep(ctx.events, editAt);
+    const e = firstStep(ctx.events, editAtIn(ctx.files));
     if (!l) return 'no Dialtone lookup (MCP or CLI) before the fix';
     if (e && isBefore(e, l)) return 'edited before the first Dialtone lookup';
     return null;
@@ -426,11 +442,16 @@ export function scoreOutcome(testCase, { diff = '', final = '', events = [], isE
     failedChecks: results.map(([n]) => n) };
 }
 
+// A loaded gap's maxMisses is the recorded baseline at the default run count; more runs scale it, up to every
+// run, so lowering it still means something at --runs 4.
+export const GAP_RUNS = 2;
+export const gapCap = (gap, runs = GAP_RUNS) => Math.min(runs,
+  Math.ceil(gap.maxMisses * Math.max(runs, GAP_RUNS) / GAP_RUNS));
 // An outcome gap excuses a run only when every check it failed is on the gap's list; a loaded gap allows at
-// most maxMisses runs. Errors never reach here as excused: they carry no failed checks.
-export function gapExcuses(gap, metric, misses) {
+// most gapCap misses. Errors never reach here as excused: they carry no failed checks.
+export function gapExcuses(gap, metric, misses, runs = GAP_RUNS) {
   if (!gap) return false;
-  if (metric === 'loaded') return misses.length <= gap.maxMisses;
+  if (metric === 'loaded') return misses.length <= gapCap(gap, runs);
   return misses.every((r) => r.outcome.failedChecks?.length
     && r.outcome.failedChecks.every((c) => gap.checks.includes(c)));
 }
