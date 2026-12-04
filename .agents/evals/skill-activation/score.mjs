@@ -189,12 +189,14 @@ const cautioned = (sentence, name) => {
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 
 // A shell command that writes a file, for clients that edit through the shell.
-const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(^|[^0-9&>=])>{1,2}\s*[^\s&/]/;
+const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(?:^|[\s;&|(])>{1,2}\s*[^\s&/]/;
 // Reading or querying the installed version; a command that merely names package.json (an `rg`, an `ls`) is not one.
-const VERSION_CMD = new RegExp('\\b(?:npm|pnpm|yarn)\\s+(?:ls|list|why)\\b|\\b(?:cat|sed|head|jq|grep|rg|node)\\b[^|;&]*(?<!-g\\s|--glob\\s)package\\.json'
+const VERSION_CMD = new RegExp('\\b(?:npm|pnpm|yarn)\\s+(?:ls|list|why)\\b|\\b(?:cat|sed|head|jq|grep|rg|node)\\b[^|;&]*?(?<!-g\\s|--glob\\s)package\\.json'
   + '|dialtone\\S*\\s+(?:--version|-v)\\b');
 // The CLI itself, run as a command: a bare `dialtone` word in `rg dialtone src` or a package name does not count.
-const CLI = /node_modules\/\.bin\/dialtone\b|\b(?:npx|npm\s+exec|pnpm\s+exec)\b[^|;&]*?(?<=\s)dialtone(?=\s|$)/;
+// A `--version` call is the version check, not a lookup.
+const CLI = new RegExp('(?:node_modules/\\.bin/dialtone\\b|\\b(?:npx|npm\\s+exec|pnpm\\s+exec)\\b[^|;&]*?(?<=\\s)dialtone(?=\\s|$))'
+  + '(?!\\s+(?:--version|-v)\\b)');
 
 // Where a step happens: 0 for a tool call, an offset inside a shell command, -1 for no match. Steps are ordered
 // by [event, offset], so a lookup chained after an edit in one shell call comes after it. A version read is
@@ -331,7 +333,9 @@ const CHECKS = {
     const css = stripComments(postOf(/chip\.less$/).join('\n'));
     const lostCss = [...new Set(ctx.removed.filter((r) => /chip\.less$/.test(r.file))
       .flatMap((r) => stripComments(r.text).match(/[\w&.-]*--xs\b/g) ?? []))]
-      .filter((name) => !new RegExp(`(?<![\\w&.-])${name.replaceAll('.', '\\.')}(?![\\w-])`).test(css));
+      // A nested `&__close--xs` may survive as a top-level `.d-chip__close--xs`, so match its tail.
+      .filter((name) => !new RegExp(`${name.startsWith('&') ? '' : '(?<![\\w&.-])'}${name.replace(/^&/, '')
+        .replaceAll('.', '\\.')}(?![\\w-])`).test(css));
     if (lostCss.length) return `old --xs CSS classes were renamed with no alias: ${lostCss.join(', ')}`;
     // Each map validates sizes on its own, so an xs key left in one map does not cover another.
     const { dropped, kept } = xsKeysByMap(Object.entries(ctx.hunks)

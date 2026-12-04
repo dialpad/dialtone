@@ -76,4 +76,6 @@ the report says "known gap now passes: remove it".
 - P6 Chip aliases: each removed `--xs` selector must still appear by name, but not as often as before, so
   renaming one of several rules that share a name passes. An `xs` key moved out of every map into one new
   shared alias map fails.
+- Ask mode for P2 and P4: a caution word that appears only in a trailing question ("..., so should I use
+  d-p-150 instead?") does not excuse a deprecated name earlier in the sentence, so a few correct answers fail.
 - Anything beyond the listed checks; a run can pass them and still be a poor change.
