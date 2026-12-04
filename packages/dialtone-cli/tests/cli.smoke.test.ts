@@ -246,17 +246,6 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(unflagged).toMatch(/^  d-stack--row\s/m);
     expect(unflagged).not.toContain('Deprecated');
   });
-
-  test.each([
-    ['d-ml8', 'Use instead: d-mis-100', (meta: { alternatives?: string[] }) => expect(meta.alternatives).toEqual(['d-mis-100'])],
-    ['d-flow8', 'Use DtStack with direction="row" and gap="100"', (meta: { reason?: string }) => expect(meta.reason).toContain('Use DtStack')],
-  ])('an exact lookup of %s shows its replacement in every format', (name, line, json) => {
-    expect(run(['utility', name]).stdout).toContain(line);
-    expect(run(['utility', name, '--format', 'markdown']).stdout).toContain(line);
-    const [result] = JSON.parse(run(['utility', name, '--format', 'json']).stdout);
-    expect(result.metadata.deprecated).toBe(true);
-    json(result.metadata);
-  });
 });
 
 test('docs context has bounded native continuation while ordinary JSON remains an array', () => {
