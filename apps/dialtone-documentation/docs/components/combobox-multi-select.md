@@ -8,6 +8,13 @@ thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-multi-select--default
 ---
 
+<!--
+Render these demos in the browser so the generated popover anchor and validation message IDs match their elements.
+Remove ClientOnly once DtComboboxWithPopover and DtComboboxMultiSelect generate SSR-stable IDs.
+Until then, the code samples appear after JavaScript loads.
+-->
+<ClientOnly>
+
 ```vue demo
 <!-- @class d-d-block -->
 <dt-combobox-multi-select
@@ -62,6 +69,8 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-mul
 </dt-combobox-multi-select>
 ```
 
+</ClientOnly>
+
 ## Usage
 
 The Combobox Multi-Select component combines an input element with a dropdown list, allowing users to select multiple items. Selected items appear as chips within the input field. It is commonly used for multi-select user pickers where selected items display avatars alongside names — for example, selecting team members, recipients, or participants with avatar chips.
@@ -84,6 +93,8 @@ Adds validation for max selection. Make sure to provide the following props:
 
 - `maxSelected` the maximum number of selections you can make. 0 is unlimited
 - `maxSelectedMessage` should be the message that shown if max selection has been reached
+
+<ClientOnly>
 
 ```vue demo
 <!-- @class d-d-block -->
@@ -146,6 +157,8 @@ Adds validation for max selection. Make sure to provide the following props:
   </template>
 </dt-combobox-multi-select>
 ```
+
+</ClientOnly>
 
 ## Accessibility
 

@@ -7,7 +7,11 @@ thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-with-popover--default
 ---
 
-<!-- Render these demos in the browser so the generated popover anchor ID matches its element. -->
+<!--
+Render these demos in the browser so the generated popover anchor ID matches its element.
+Remove ClientOnly once DtComboboxWithPopover generates SSR-stable IDs.
+Until then, the code samples appear after JavaScript loads.
+-->
 <ClientOnly>
 
 ```vue demo
