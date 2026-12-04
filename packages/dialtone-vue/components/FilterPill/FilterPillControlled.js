@@ -88,10 +88,8 @@ export default {
 
     /** Every listed option and nothing else: a selected hidden or unknown value blocks "All". */
     controlledAllSelected () {
-      const state = this.controlledState;
-      const listed = this.controlledOptionValues;
-      return listed.length > 1 && state.values.length === listed.length &&
-        state.values.every(value => listed.includes(value));
+      return this.controlledOptionValues.length > 1 &&
+        sameSelection(this.controlledState.values, this.controlledOptionValues);
     },
 
     controlledDraftOpen () {

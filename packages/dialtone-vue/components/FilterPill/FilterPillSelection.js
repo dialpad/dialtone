@@ -82,7 +82,6 @@ export function getSelectionState (options, selected, { useDropdown, neutralValu
   const sections = getOptionSections(rows, issues);
   const values = useDropdown ? (value === null ? [] : [value]) : value;
   const selectedOptions = records.filter(option => values.includes(option.value));
-  const unknownValues = values.filter(value => !records.some(option => option.value === value));
   const isActive = useDropdown ? value !== null && value !== neutralValue : value.length > 0;
   return {
     valid: validOptions && validSelected && validNeutral,
@@ -93,7 +92,6 @@ export function getSelectionState (options, selected, { useDropdown, neutralValu
     value,
     values,
     selectedOptions,
-    unknownValues,
     isActive,
     issues,
   };
