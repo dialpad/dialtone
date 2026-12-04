@@ -359,7 +359,7 @@ The `align` prop is optional. Unless specified, it will default vertical stacks 
   </dt-box>
   <dt-box>Short</dt-box>
 </dt-stack>
-<dt-stack direction="row">
+<dt-stack direction="row" gap="100">
   <dt-box>Short</dt-box>
   <dt-box>
     Taller item<br>

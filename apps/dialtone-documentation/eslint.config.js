@@ -3,9 +3,17 @@ import vue from 'eslint-plugin-vue';
 import vueAccessibility from 'eslint-plugin-vuejs-accessibility';
 import jest from 'eslint-plugin-jest';
 import globals from 'globals';
+import dialtone from '@dialpad/eslint-plugin-dialtone';
 
 export default [
   js.configs.recommended,
+  {
+    // Inline styles, :style bindings and script strings that Stylelint can't see.
+    plugins: { dialtone },
+    rules: {
+      'dialtone/deprecated-tokens': 'error',
+    },
+  },
   ...vue.configs['flat/base'],
   ...vue.configs['flat/recommended'],
   ...vueAccessibility.configs['flat/recommended'],

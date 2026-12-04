@@ -82,7 +82,7 @@ export default {
      * and sets the first and last of those elements.
      *
      * @param {object} el - the root dom element to find focusable elements in.
-     * @param {bool} includeNegativeTabIndex - will include tabindex="-1" in the list of focusable elements.
+     * @param {boolean} includeNegativeTabIndex - will include tabindex="-1" in the list of focusable elements.
      */
     _getFocusableElements (el = this.$el, includeNegativeTabIndex = false) {
       el = returnFirstEl(el);

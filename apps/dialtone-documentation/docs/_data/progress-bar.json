@@ -1,0 +1,64 @@
+{
+  "classes": [
+    {
+      "class": "d-progress-bar",
+      "applies": "N/A",
+      "description": "Base horizontal progress indicator style. Fills the inline size of its container."
+    },
+    {
+      "class": "d-progress-bar--size-{100|200|300|400}",
+      "applies": ".d-progress-bar",
+      "description": "Sets the thickness: 2px, 4px (default), 8px or 12px."
+    },
+    {
+      "class": "d-progress-bar--brand",
+      "applies": ".d-progress-bar",
+      "description": "Applies brand color to the fill."
+    },
+    {
+      "class": "d-progress-bar--critical",
+      "applies": ".d-progress-bar",
+      "description": "Applies critical color to the fill."
+    },
+    {
+      "class": "d-progress-bar--positive",
+      "applies": ".d-progress-bar",
+      "description": "Applies positive color to the fill."
+    },
+    {
+      "class": "d-progress-bar--warning",
+      "applies": ".d-progress-bar",
+      "description": "Applies warning color to the fill."
+    },
+    {
+      "class": "d-progress-bar--info",
+      "applies": ".d-progress-bar",
+      "description": "Applies info color to the fill."
+    },
+    {
+      "class": "d-progress-bar--ai",
+      "applies": ".d-progress-bar",
+      "description": "Applies the AI gradient to the fill, spanning the whole track."
+    },
+    {
+      "class": "d-progress-bar--indeterminate",
+      "applies": ".d-progress-bar",
+      "description": "Runs a segment between the ends of the track, widest through the middle, instead of showing a value."
+    },
+    {
+      "class": "d-progress-bar--not-rounded",
+      "applies": ".d-progress-bar",
+      "description": "Squares the ends of the track, the fill and the indeterminate segment."
+    },
+    {
+      "class": "d-progress-bar__track",
+      "applies": ".d-progress-bar",
+      "description": "Background track."
+    },
+    {
+      "class": "d-progress-bar__fill",
+      "applies": ".d-progress-bar__track",
+      "description": "Foreground fill showing current progress."
+    }
+  ]
+}

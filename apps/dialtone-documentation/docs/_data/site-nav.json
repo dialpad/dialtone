@@ -511,6 +511,10 @@
           "link": "/components/presence.html"
         },
         {
+          "text": "Progress Bar",
+          "link": "/components/progress-bar.html"
+        },
+        {
           "text": "Progress Circle",
           "link": "/components/progress-circle.html"
         },

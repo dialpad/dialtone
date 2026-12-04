@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/dialtone",
-  "version": "10.15.0",
+  "version": "10.18.0",
   "packageManager": "pnpm@11.9.0",
   "description": "Dialpad's Dialtone design system monorepo",
   "scripts": {
@@ -43,7 +43,7 @@
       "require": "./dist/vue3/dialtone-vue.cjs"
     },
     "./vue/lib/*": {
-      "types": "./dist/vue3/index.d.ts",
+      "types": "./dist/vue3/lib/*/index.d.ts",
       "import": "./dist/vue3/lib/*/index.js",
       "require": "./dist/vue3/lib/*/index.cjs"
     },
@@ -58,7 +58,7 @@
       "require": "./dist/vue3/dialtone-vue.cjs"
     },
     "./vue3/lib/*": {
-      "types": "./dist/vue3/index.d.ts",
+      "types": "./dist/vue3/lib/*/index.d.ts",
       "import": "./dist/vue3/lib/*/index.js",
       "require": "./dist/vue3/lib/*/index.cjs"
     },

@@ -1,12 +1,13 @@
 {
   "name": "@dialpad/dialtone-vue",
-  "version": "4.10.0",
+  "version": "4.12.0",
   "description": "Vue component library for Dialpad's design system Dialtone",
   "scripts": {
     "lint": "run-s lint:code lint:docs",
     "lint:code": "eslint .",
     "lint:docs": "markdownlint '**/*.mdx'",
     "test": "pnpm exec vitest run --test-timeout=10000",
+    "test:types": "tsc --project tests/types/tsconfig.json",
     "test:one": "pnpm exec vitest related --run",
     "test:watch": "pnpm exec vitest"
   },
@@ -71,7 +72,8 @@
     "@vueless/storybook-dark-mode": "^10.0.7",
     "react": "19.2.4",
     "storybook": "10.3.0",
-    "vue": "^3.3.4"
+    "vue": "^3.3.4",
+    "vue-router": "4.6.4"
   },
   "peerDependencies": {
     "@dialpad/dialtone-css": "workspace:^",
@@ -107,17 +109,17 @@
     "node": ">= 14.17"
   },
   "type": "module",
-  "types": "./dist/types/index.d.ts",
+  "types": "./dist/index.d.ts",
   "main": "./dist/dialtone-vue.cjs",
   "module": "./dist/dialtone-vue.js",
   "exports": {
     ".": {
-      "types": "./dist/types/index.d.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/dialtone-vue.js",
       "require": "./dist/dialtone-vue.cjs"
     },
     "./lib/*": {
-      "types": "./dist/types/index.d.ts",
+      "types": "./dist/lib/*/index.d.ts",
       "import": "./dist/lib/*/index.js",
       "require": "./dist/lib/*/index.cjs"
     },

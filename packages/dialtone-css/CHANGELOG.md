@@ -1,3 +1,29 @@
+# [9.10.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.9.0...dialtone-css/v9.10.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **Migration:** DLT-3932 stop size-to-layout changing negative, large and shorthand values ([#1740](https://github.com/dialpad/dialtone/issues/1740)) ([6114ba2](https://github.com/dialpad/dialtone/commit/6114ba2cffce0a3f44726c5b88e9ae72268b8c20))
+
+
+### Features
+
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+* **Tokens,dialtone Css:** DLT-3936 DLT-3937 DLT-3938 mark deprecated tokens once, at the source ([#1745](https://github.com/dialpad/dialtone/issues/1745)) ([4ee1604](https://github.com/dialpad/dialtone/commit/4ee1604a424f47116fc65060705e1d0f621d771c))
+
+# [9.9.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.8.0...dialtone-css/v9.9.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Cli,mcp:** DLT-3873 keep deprecated utilities and wrong import routes out of lookup answers ([#1707](https://github.com/dialpad/dialtone/issues/1707)) ([66bd2b9](https://github.com/dialpad/dialtone/commit/66bd2b952c7656fe2b20f729271cd798eb367cf7))
+
+
+### Features
+
+* **Progress Bar, Progress Circle:** DLT-3889 DLT-3890 DLT-3891 add DtProgressBar and bring DtProgressCircle to parity ([#1720](https://github.com/dialpad/dialtone/issues/1720)) ([f7f57df](https://github.com/dialpad/dialtone/commit/f7f57df0ea11e1e49602e9779c3413a0fdab21cf))
+* **Tabs:** DLT-3878 forward vertical icon slots ([#1716](https://github.com/dialpad/dialtone/issues/1716)) ([af6fe0e](https://github.com/dialpad/dialtone/commit/af6fe0ee143538ebbf4daaea811047140de75b0b))
+
 # [9.8.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.7.0...dialtone-css/v9.8.0) (2026-11-24)
 
 

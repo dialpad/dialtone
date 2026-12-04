@@ -16,7 +16,22 @@
   "space": {
     "base": {
       "value": "{size.base}",
-      "type": "dimension"
+      "type": "dimension",
+      "$deprecated": "Deprecated in Dialtone 10. No token replacement; review manually.",
+      "$extensions": {
+        "dt": {
+          "deprecation": {
+            "migration": null,
+            "replacements": [
+              {
+                "context": "any",
+                "token": null,
+                "note": "internal; use a spacing.* stop"
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "spacing": {

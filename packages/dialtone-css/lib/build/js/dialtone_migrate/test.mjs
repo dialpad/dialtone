@@ -222,6 +222,20 @@ describe('--health-check', () => {
     assert.match(output, /\[PENDING\].*Component Props & Events \(component-props\)/);
   });
 
+  for (const token of ['--dt-size-300-negative', '--dt-size-50-percent']) {
+    it(`flags var(${token}) for size-to-layout`, () => {
+      const output = runHealthCheck({ 'app.css': `.a { margin: var(${token}); }` });
+      assert.match(output, /\[PENDING\].*Size to Layout Tokens \(size-to-layout\)/);
+    });
+  }
+
+  for (const token of ['--dt-badge-color-foreground-success', '--dt-inputs-color-border-success']) {
+    it(`flags var(${token}) for success-to-positive`, () => {
+      const output = runHealthCheck({ 'app.css': `.a { color: var(${token}); }` });
+      assert.match(output, /\[PENDING\].*Success to Positive \(success-to-positive\)/);
+    });
+  }
+
   it('does not flag an already-migrated file for stack-gap-to-spacing', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack gap="100"></dt-stack><dt-stack gap="25"></dt-stack></template>',

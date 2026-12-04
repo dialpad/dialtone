@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-11-09
+last_updated: 2026-11-29
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -118,7 +118,7 @@ Applied on: buttons (`.d-btn:focus-visible`), links (`.d-link:focus-visible`), c
 
 `@media (prefers-reduced-motion)` is applied to disable animations for users with motion sensitivity. This affects transitions on tooltips, modals, and other animated components.
 
-Indeterminate indicators keep a cue that work is in progress. Under `prefers-reduced-motion: reduce`, `DtLoader` stops the dots' orbit and scale (default `kind`) or the spinner's rotation (`kind="spinner"`) and pulses opacity instead (`d-loader-pulse` in `packages/dialtone-css/lib/build/less/components/loader.less`).
+Indeterminate indicators keep a cue that work is in progress. Under `prefers-reduced-motion: reduce`, `DtLoader` stops the dots' orbit and scale (default `kind`) or the spinner's rotation (`kind="spinner"`) and pulses opacity instead (`d-loader-pulse` in `packages/dialtone-css/lib/build/less/components/loader.less`). `DtProgressBar` and `DtProgressCircle` pulse with the same `d-loader-pulse`: the bar's indeterminate segment stops sweeping and pulses in the middle of the track, the circle's arc stops spinning and pulses centered on 12 o'clock, and neither animates between values (`progress_bar.less` and `progress_circle.less`, in the same folder).
 
 ## Component Accessibility Checklist
 

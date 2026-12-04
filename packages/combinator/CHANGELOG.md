@@ -1,3 +1,19 @@
+# [1.11.0](https://github.com/dialpad/dialtone/compare/combinator/v1.10.0...combinator/v1.11.0) (2026-12-02)
+
+
+### Features
+
+* **Dialtone Vue, Lookup:** DLT-3928 DLT-3931 flag deprecated prop values; check tags, controls and frontmatter ([#1748](https://github.com/dialpad/dialtone/issues/1748)) ([d1d1dac](https://github.com/dialpad/dialtone/commit/d1d1dac883537300eada926081d28be4e3b4a0f8))
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+
+# [1.10.0](https://github.com/dialpad/dialtone/compare/combinator/v1.9.0...combinator/v1.10.0) (2026-12-01)
+
+
+### Features
+
+* **Progress Bar, Progress Circle:** DLT-3889 DLT-3890 DLT-3891 add DtProgressBar and bring DtProgressCircle to parity ([#1720](https://github.com/dialpad/dialtone/issues/1720)) ([f7f57df](https://github.com/dialpad/dialtone/commit/f7f57df0ea11e1e49602e9779c3413a0fdab21cf))
+* **Tabs:** DLT-3878 forward vertical icon slots ([#1716](https://github.com/dialpad/dialtone/issues/1716)) ([af6fe0e](https://github.com/dialpad/dialtone/commit/af6fe0ee143538ebbf4daaea811047140de75b0b))
+
 # [1.9.0](https://github.com/dialpad/dialtone/compare/combinator/v1.8.0...combinator/v1.9.0) (2026-11-24)
 
 

@@ -79,7 +79,8 @@ export default {
   external: {
     props: {
       href: { initialValue: 'https://github.com/dialpad/dialtone' },
-      target: { initialValue: '_blank' },
+    },
+    attributes: {
       rel: { initialValue: 'noopener noreferrer' },
     },
     slots: {

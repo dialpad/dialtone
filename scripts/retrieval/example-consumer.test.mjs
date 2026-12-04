@@ -58,6 +58,17 @@ test('documented native attributes cannot bypass declared prop restrictions', ()
   }
 });
 
+test('consumer API checks reject a deprecated prop value, plain or bound', () => {
+  const kind = { name: 'kind', values: ['default', 'muted', 'inverted'] };
+  const button = { displayName: 'DtButton', events: [], slots: [{ name: 'default' }] };
+  const seeded = [{ ...button, props: [{ ...kind, deprecatedValues: [{ value: 'inverted', replacement: null, note: 'Use v-dt-mode.' }] }] }];
+  for (const attribute of ['kind="inverted"', ':kind="\'inverted\'"']) {
+    assert.throws(() => checkTemplateApi(baseParse(`<dt-button ${attribute}>Save</dt-button>`), seeded, []), { code: 'deprecated-value' });
+  }
+  assert.doesNotThrow(() => checkTemplateApi(baseParse('<dt-button kind="muted">Save</dt-button>'), seeded, []));
+  assert.doesNotThrow(() => checkTemplateApi(baseParse('<dt-button kind="inverted">Save</dt-button>'), [{ ...button, props: [kind] }], []));
+});
+
 test('consumer fixture paths accept nested authored and encoded preset IDs only', async () => {
   const { assertExampleId } = await import('./example-consumer.mjs');
   for (const id of ['examples/button-default', 'examples/docs/components/filter-pill/controlled-single-selection', 'examples/presets/DtAvatar/with%20presence%2C%20no%20icon'])

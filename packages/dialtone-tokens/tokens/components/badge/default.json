@@ -29,7 +29,21 @@
         "success": {
           "value": "{badge.color.background.positive}",
           "type": "color",
-          "$deprecated": "Use positive instead."
+          "$deprecated": "Use positive instead.",
+          "$extensions": {
+            "dt": {
+              "deprecation": {
+                "migration": "success-to-positive",
+                "replacements": [
+                  {
+                    "context": "any",
+                    "token": "badge.color.background.positive",
+                    "automated": true
+                  }
+                ]
+              }
+            }
+          }
         },
         "warning": {
           "value": "{color.gold.200}",
@@ -88,7 +102,21 @@
         "success": {
           "value": "{badge.color.foreground.positive}",
           "type": "color",
-          "$deprecated": "Use positive instead."
+          "$deprecated": "Use positive instead.",
+          "$extensions": {
+            "dt": {
+              "deprecation": {
+                "migration": "success-to-positive",
+                "replacements": [
+                  {
+                    "context": "any",
+                    "token": "badge.color.foreground.positive",
+                    "automated": true
+                  }
+                ]
+              }
+            }
+          }
         },
         "bulletin": {
           "value": "{color.black.50}",

@@ -13,7 +13,7 @@
         background: var(--dt-color-surface-secondary);
         display: flex;
         align-items: center;
-        padding: 0 var(--dt-size-500);
+        padding: 0 var(--dt-spacing-200);
         border-bottom: 1px solid var(--dt-color-border-default);
         font-size: var(--dt-font-size-100);
       "
@@ -26,7 +26,7 @@
         initial-size="50p"
       >
         <div class="d-d-flex d-ai-center d-jc-center d-w100p d-h100p d-bgc-purple-100">
-          <span class="d-fs-200 d-fw-bold d-fc-purple-600">Left Panel</span>
+          <span class="d-fs-200 d-fw-bold d-fc-purple-950">Left Panel</span>
         </div>
       </dt-resizable-panel>
       <dt-resizable-handle />
@@ -35,7 +35,7 @@
         initial-size="50p"
       >
         <div class="d-d-flex d-ai-center d-jc-center d-w100p d-h100p d-bgc-gold-100">
-          <span class="d-fs-200 d-fw-bold d-fc-gold-500">Right Panel</span>
+          <span class="d-fs-200 d-fw-bold d-fc-gold-700">Right Panel</span>
         </div>
       </dt-resizable-panel>
     </dt-resizable>

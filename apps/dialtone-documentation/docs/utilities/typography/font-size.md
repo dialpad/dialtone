@@ -58,7 +58,7 @@ keywords: ['text size', 'type size', 'type scale']
           <th scope="row">{{ size }}px</th>
           <td class="d-code--sm d-docsite-code">.d-fs-{{ stop }}</td>
           <td>
-            <dt-stack direction="row" justify="between" align="center">
+            <dt-stack direction="row" justify="space-between" align="center">
               <div class="d-fl1 d-code--sm">
                 font-size: {{ output }}rem !important;
               </div>
@@ -90,7 +90,7 @@ keywords: ['text size', 'type size', 'type scale']
           <th scope="row">{{ size }}px</th>
           <td class="d-code--sm d-docsite-code">.d-fs-{{ stop }}-mobile</td>
           <td>
-            <dt-stack direction="row" justify="between" align="center">
+            <dt-stack direction="row" justify="space-between" align="center">
               <div class="d-fl1 d-code--sm">
                 font-size: {{ output }}rem !important;
               </div>
@@ -122,7 +122,7 @@ keywords: ['text size', 'type size', 'type scale']
           <th scope="row">{{ size }}px</th>
           <td class="d-code--sm d-docsite-code">.d-fs-{{ stop }}-tc8</td>
           <td>
-            <dt-stack direction="row" justify="between" align="center">
+            <dt-stack direction="row" justify="space-between" align="center">
               <div class="d-fl1 d-code--sm">
                 font-size: {{ output }}rem !important;
               </div>
@@ -154,7 +154,7 @@ keywords: ['text size', 'type size', 'type scale']
           <th scope="row">{{ size }}px</th>
           <td class="d-code--sm d-docsite-code">.d-fs-{{ stop }}-tv</td>
           <td>
-            <dt-stack direction="row" justify="between" align="center">
+            <dt-stack direction="row" justify="space-between" align="center">
               <div class="d-fl1 d-code--sm">
                 font-size: {{ output }}rem !important;
               </div>

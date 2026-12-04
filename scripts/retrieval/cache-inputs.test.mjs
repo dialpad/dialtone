@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 assert.equal(
   require('nx/package.json').version,
@@ -201,6 +202,61 @@ test('core and adapters hash the generated data they consume through dependency 
     if (name !== 'dialtone-query-core')
       assert.deepEqual(covered(coreOutputs, outputs), coreOutputs, name);
   }
+});
+test('dialtone-css build hashes the token outputs it reads through dependency outputs', () => {
+  // Token reads come from the build sources, not from built files (dist may not exist).
+  const cssRoot = new URL('../../packages/dialtone-css/', import.meta.url);
+  const sources = [
+    'gulpfile.cjs',
+    ...readdirSync(new URL('postcss/', cssRoot))
+      .filter((file) => file.endsWith('.cjs') && !file.endsWith('.test.cjs'))
+      .map((file) => `postcss/${file}`),
+    ...readdirSync(new URL('lib/build/less/', cssRoot), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(fileURLToPath(cssRoot), join(entry.parentPath, entry.name))),
+  ];
+  const scanned = new Map();
+  for (const source of sources) {
+    const text = readFileSync(new URL(source, cssRoot), 'utf8');
+    // Match any subpath: a read through an export (themes/*, postcss/*) hides its dist/ file and fails below. Require the dist/ path instead.
+    for (const [, rest] of text.matchAll(/['"`][^'"`\n]*dialtone-tokens\/([^'"`\n]+)['"`]/g)) {
+      // A glob (gulp's css/*.css) can't be matched as a literal path: probe it with a made-up file name.
+      scanned.set(`packages/dialtone-tokens/${rest.replaceAll('*', '__probe__')}`, source);
+      // The glob also reads every top-level CSS file the tokens build writes: one per theme ($themes.json) plus the two debug files (build.js).
+      if (rest === 'dist/css/*.css') {
+        const themes = JSON.parse(readFileSync(new URL('../../packages/dialtone-tokens/tokens/$themes.json', import.meta.url), 'utf8'));
+        for (const name of [...themes.map((theme) => `${theme.group}-${theme.name}`), 'debug-base', 'debug-dp'])
+          scanned.set(`packages/dialtone-tokens/dist/css/tokens-${name}.css`, source);
+      }
+    }
+  }
+  const read = [...scanned.keys()];
+  // Sanity: the scan must at least find today's reads (new reads are checked against the inputs below).
+  const known = [
+    'packages/dialtone-tokens/dist/css/__probe__.css',
+    'packages/dialtone-tokens/dist/css/tokens-base-light.css',
+    'packages/dialtone-tokens/dist/css/tokens-dp-light.css',
+    'packages/dialtone-tokens/dist/css/tokens-dp-dark.css',
+    'packages/dialtone-tokens/dist/doc.json',
+    'packages/dialtone-tokens/dist/tokens-base-light.json',
+    'packages/dialtone-tokens/dist/tokens-dp-light.json',
+  ];
+  assert.deepEqual(known.filter((path) => !read.includes(path)), [], 'the scan missed known token reads');
+  const unread = [
+    'packages/dialtone-tokens/dist/tokens-dp-dark.json',
+    'packages/dialtone-tokens/dist/css/layered/tokens-core.css',
+    'packages/dialtone-tokens/dist/less/tokens-dp-light.less',
+    'packages/dialtone-tokens/dist/android/res/values/colors-dp-light.xml',
+  ];
+  const css = JSON.parse(readFileSync(new URL('../../packages/dialtone-css/project.json', import.meta.url)));
+  assert.ok(css.targets.build.dependsOn?.includes('dialtone-tokens:build'));
+  const deps = inputs('dialtone-css').depsOutputs;
+  assert.ok(deps.every((input) => !input.transitive), 'direct dependency outputs are enough');
+  const outputs = deps.map((input) => input.dependentTasksOutputFiles);
+  const hashed = covered(read, outputs);
+  const uncovered = read.filter((path) => !hashed.includes(path)).map((path) => `${path} (read in ${scanned.get(path)})`);
+  assert.deepEqual(uncovered, [], 'token reads not covered by the dependency outputs');
+  assert.deepEqual(covered(unread, outputs), []);
 });
 
 test('preset generation hashes authored presets, serializers and component defaults', () => {

@@ -33,6 +33,10 @@ module.exports = {
       'Components/Popover: Default',
       'Components/Popover: Iframe Test',
       'Components/Presence: Default',
+      // DLT-3889: JS timers drive these values, so a snapshot depends on when
+      // it's taken. Excluded by design rather than pending a fix.
+      'Components/Progress Bar: Indeterminate To Determinate',
+      'Components/Progress Bar: Jumpy Upload',
       'Components/Radio: Default',
       'Components/Radio Group: Default',
       'Components/Rich Text Editor',
@@ -70,6 +74,13 @@ module.exports = {
   },
   snapshot: {
     enableJavaScript: true,
+    // Freezes looping progress animations so their stories snapshot the same
+    // every run. Unlayered, so it wins over the component layer. With nothing
+    // animating, the indeterminate segment and arc rest centred.
+    percyCSS: [
+      '.d-progress-bar, .d-progress-bar * { animation: none; transition: none; }',
+      '.d-progress-circle, .d-progress-circle * { animation: none; transition: none; }',
+    ].join('\n'),
     widths: [1280],
   },
   discovery: {

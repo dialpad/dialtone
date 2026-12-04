@@ -101,7 +101,7 @@ The packaged server uses stdio. Configure your MCP client to launch the server p
 
 ### Assistant instructions
 
-Add the [shared lookup instruction](/guides/getting-started/#ai-assisted-development) to a project instruction file your client loads. The connected server supplies its own routing instructions during MCP initialization; keep that workflow with the server rather than copying it into project rules. Installation, loaded project guidance, server connection, exposed tools and actual tool calls are separate checks. Confirm a lookup call and its selected source/version in the consuming session.
+Add the [use-dialtone skill](/guides/getting-started/#ai-assisted-development) to your project. The connected server supplies its own routing instructions during MCP initialization; keep that workflow with the server rather than copying it into project rules. Installation, loaded project guidance, server connection, exposed tools and actual tool calls are separate checks. Confirm a lookup call and its selected source/version in the consuming session.
 
 > [!INFO] Version Checking
 > Startup does not wait for the update check. A successful check writes a version or update notice to stderr; failed or malformed responses are ignored. The check is cancelled after two seconds or during shutdown.
@@ -180,7 +180,7 @@ Find design tokens (CSS variables) from Dialtone's design system. Use when your 
 - `limit` (optional): Maximum returned tokens or theme records (default 15)
 - `offset` (optional): Record offset (default 0)
 
-Readable Markdown results preserve three named theme samples and token usage, label the sample as incomplete, and supply an exact `projection: "themes"` call. The theme projection returns complete available named source records and migration metadata as text, with limit/offset continuations. Samples and detail values do not identify your active installed theme.
+Readable Markdown results preserve three named theme samples and token usage, label the sample as incomplete, and supply an exact `projection: "themes"` call. The theme projection returns complete available named source records and migration metadata as text, with limit/offset continuations. In both projections, a deprecated token lists its replacement for each context it applies to (spacing, layout, border, radius, or any use), marking value changes with `≈`, swaps the migration won't make as manual, and contexts with no token. When the migration makes at least one of those swaps, it also names the migration command, pinned to an exact `@dialpad/dialtone-css` version. Samples and detail values do not identify your active installed theme.
 
 ### Components
 
@@ -214,6 +214,7 @@ Directive identifiers such as `v-dt-tooltip` or `DtTooltipDirective` are not com
 
 - Component names, descriptions, the first five props and sampled event/slot names
 - Deprecation metadata and verified export hints where available
+- One line of deprecated prop values from any prop, including those past the first five, such as `kind=inverted: no replacement value (gap)` or `justify=around → space-around`. It shows up to four, then `(+N more)`. Notes are left off; `get_component` returns them. Data installed from an older Dialtone shows no line
 - Exact detail and pagination continuation calls
 - Selected data package versions and hashes; installed runtime compatibility is not checked
 
@@ -233,7 +234,7 @@ Retrieve the selected component's complete available generated records. For Butt
 { "component": "DtButton", "projection": "props", "field": "kind" }
 ```
 
-`projection` accepts `all` (default), `props`, `events`, `slots`, `methods` and `expose`. `field` is optional and stays within that component. Records preserve available types, values, defaults, required inputs, tags, event payloads and scoped-slot bindings. Missing metadata is unknown. Import hints state export verification only; documentation links are latest production references with readiness and API-content qualification.
+`projection` accepts `all` (default), `props`, `events`, `slots`, `methods` and `expose`. `field` is optional and stays within that component. Records preserve available types, values, defaults, required inputs, tags, event payloads and scoped-slot bindings. A prop's `deprecatedValues` field lists each deprecated value with its replacement, or `null` and a note when there is no direct swap. Missing metadata is unknown. Import hints state export verification only; documentation links are latest production references with readiness and API-content qualification.
 
 `limit` accepts integers 1–50 (default 20); `offset` defaults to zero. Follow the returned continuation for remaining records. Selected detail has a rough budget of 12000 estimated tokens, counted as compact envelope JSON UTF-8 bytes divided by four and rounded up. Readable searches are not cut by this budget. Oversized atomic contracts report their omission instead of silently truncating values or payloads.
 

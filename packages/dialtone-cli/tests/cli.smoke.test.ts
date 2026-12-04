@@ -91,6 +91,17 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(JSON.parse(r.stdout).identity.imports[0]).toMatchObject({ verification: 'installed-export', version: '4.0.2' });
   });
 
+  test('every command still runs on installed component data with unreadable parts', () => {
+    const cwd = appWithDialtoneVue();
+    const data = join(cwd, 'node_modules/@dialpad/dialtone-vue/dist/component-documentation.json');
+    for (const content of [[null, { displayName: 'DtButton', props: [null, { name: 'kind' }], events: {} }], {}]) {
+      write(data, content);
+      for (const args of [['component', 'DtButton', '--prop', 'kind'], ['search', 'button'], ['prompt', 'DtButton'], ['token', '--name=--dt-spacing-100']]) {
+        expect(run(args, { cwd, bundled: false }).status, `${JSON.stringify(content)} ${args.join(' ')}`).toBe(0);
+      }
+    }
+  });
+
   test('prompt JSON withholds imports when the installed export entry cannot be verified', () => {
     const r = run(['prompt', 'DtButton', '--format', 'json'], { cwd: appWithDialtoneVue(false), bundled: false });
     expect(r.status).toBe(0);
@@ -122,6 +133,22 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(r.status).toBe(0);
     expect(JSON.parse(r.stdout)).toMatchObject({ name: '--dt-space-400', metadata: { deprecated: true, alternatives: ['--dt-spacing-100'] } });
     expect(r.stderr).toContain('--dt-spacing-100');
+  });
+
+  test('a deprecated size token keeps the JSON name list and gives per-context advice on stderr', () => {
+    const r = run(['token', '--name=--dt-size-300', '--format', 'json']);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)[0]).toBe('--dt-size-300');
+    expect(r.stderr).toContain('spacing → --dt-spacing-50');
+    expect(r.stderr).toContain('layout → no token: no layout token at 4px');
+  });
+
+  test('--values carries the per-context entries in JSON and prints them in minimal output', () => {
+    const json = run(['token', '--name=--dt-size-300', '--values', '--format', 'json']);
+    expect(JSON.parse(json.stdout).metadata).toMatchObject({ migration: 'size-to-layout', replacementsByContext: expect.arrayContaining([{ context: 'spacing', token: '--dt-spacing-50', automated: true }]) });
+    const minimal = run(['token', '--name=--dt-size-300', '--values']);
+    expect(minimal.stdout).toContain('  Deprecated: Deprecated in Dialtone 10.');
+    expect(minimal.stdout).toContain('    spacing → --dt-spacing-50');
   });
 
   test('docs JSON retains known directives and reports missing identifiers on stderr', () => {

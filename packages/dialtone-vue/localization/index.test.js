@@ -1,4 +1,7 @@
+import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { DialtoneLocalization } from './index';
+import DtPagination from '../components/Pagination/Pagination.vue';
 
 describe('DialtoneLocalization Tests', () => {
   const localeManagerStorageKey = 'user-locale';
@@ -60,5 +63,101 @@ describe('DialtoneLocalization Tests', () => {
       storage.mockRestore();
       window.onstorage = previousHandler;
     }
+  });
+
+  describe('currentLocale', () => {
+    let localization;
+
+    let storageListeners;
+
+    beforeEach(() => {
+      delete DialtoneLocalization.instance;
+      // Every instance registers a window listener that is never removed, so track them to avoid
+      // listeners from earlier instances reacting to storage events in later tests.
+      storageListeners = [];
+      const addEventListener = window.addEventListener.bind(window);
+      vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
+        if (type === 'storage') storageListeners.push(listener);
+        addEventListener(type, listener, options);
+      });
+      localization = new DialtoneLocalization('en-US');
+    });
+
+    afterEach(() => {
+      storageListeners.forEach(listener => window.removeEventListener('storage', listener));
+      vi.restoreAllMocks();
+      delete DialtoneLocalization.instance;
+    });
+
+    it('translates with the new locale after switching', () => {
+      expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Click to close');
+
+      localization.currentLocale = 'fr-FR';
+
+      expect(localization.currentLocale).toBe('fr-FR');
+      expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
+    });
+
+    it('can switch back to the previous locale', () => {
+      localization.currentLocale = 'fr-FR';
+      localization.currentLocale = 'en-US';
+
+      expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Click to close');
+    });
+
+    it('does nothing when setting the current locale again', () => {
+      window.localStorage.setItem(localeManagerStorageKey, 'stored-value');
+
+      localization.currentLocale = 'en-US';
+
+      expect(localization.currentLocale).toBe('en-US');
+      expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('stored-value');
+    });
+
+    it('throws for a locale that is not allowed and keeps the current one', () => {
+      expect(() => { localization.currentLocale = 'tr-TR'; }).toThrow('Locale tr-TR is not allowed');
+      expect(localization.currentLocale).toBe('en-US');
+    });
+
+    it('keeps the old locale and rethrows when the switch fails', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Storage is full', 'QuotaExceededError');
+      });
+
+      expect(() => { localization.currentLocale = 'fr-FR'; }).toThrow('Storage is full');
+      expect(localization.currentLocale).toBe('en-US');
+      expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Click to close');
+    });
+
+    it('switches the locale when another tab changes it in storage', () => {
+      window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
+
+      expect(localization.currentLocale).toBe('fr-FR');
+      expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
+    });
+  });
+
+  describe('mounted components', () => {
+    let wrapper;
+
+    afterEach(() => {
+      wrapper?.unmount();
+      new DialtoneLocalization().currentLocale = 'en-US';
+      window.localStorage.removeItem(localeManagerStorageKey);
+    });
+
+    it('re-renders with the new locale after a switch, without remounting', async () => {
+      wrapper = mount(DtPagination, {
+        props: { totalPages: 5, activePage: 1, ariaLabel: 'Pagination' },
+      });
+      const nextButton = () => wrapper.find('[data-qa="dt-pagination-next"]');
+
+      expect(nextButton().attributes('aria-label')).toBe('Next page');
+
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(nextButton().attributes('aria-label')).toBe('Page suivante');
+    });
   });
 });

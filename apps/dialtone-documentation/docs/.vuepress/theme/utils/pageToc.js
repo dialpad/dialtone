@@ -5,6 +5,22 @@ export const PAGE_SCROLL_CONTAINER_NO_SMOOTH_CLASS = 'dialtone-doc-page-scroll-c
 export const PAGE_STICKY_HEADER_SELECTOR = '#page-sticky-header';
 export const TOC_SCROLL_OFFSET_GAP = 16;
 
+// Navigation objects are unique per router transition, including Back/Forward.
+// Query-only UI writes can synchronize a stale route hash without scrolling any TOC instance.
+const routesWithoutHashScroll = new WeakSet();
+
+export function suppressRouteHashScroll (route) {
+  routesWithoutHashScroll.add(route);
+}
+
+export function isRouteHashScrollSuppressed (route) {
+  return routesWithoutHashScroll.has(route);
+}
+
+export function getPageScrollPosition (to) {
+  return to.hash || isRouteHashScrollSuppressed(to) ? false : { top: 0 };
+}
+
 export function getRightRailTocViewportValues (hasCombinator = false) {
   return {
     default: false,

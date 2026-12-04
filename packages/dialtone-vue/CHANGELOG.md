@@ -1,3 +1,42 @@
+# [4.12.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.1...dialtone-vue/v4.12.0) (2026-12-02)
+
+
+### Features
+
+* **Breadcrumbs:** DLT-3713 support to and href navigation ([#1743](https://github.com/dialpad/dialtone/issues/1743)) ([372b200](https://github.com/dialpad/dialtone/commit/372b200513528b63649fc7e1698e274fd97b659a))
+* **Dialtone Vue, Lookup:** DLT-3928 DLT-3931 flag deprecated prop values; check tags, controls and frontmatter ([#1748](https://github.com/dialpad/dialtone/issues/1748)) ([d1d1dac](https://github.com/dialpad/dialtone/commit/d1d1dac883537300eada926081d28be4e3b4a0f8))
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+
+## [4.11.1](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.0...dialtone-vue/v4.11.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Vue:** DP-207028 repair published type declarations ([#1737](https://github.com/dialpad/dialtone/issues/1737)) ([92900ca](https://github.com/dialpad/dialtone/commit/92900ca5e7526c659cc444af0d1b452422607fa4))
+
+# [4.11.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.10.0...dialtone-vue/v4.11.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Cli,mcp:** DLT-3873 keep deprecated utilities and wrong import routes out of lookup answers ([#1707](https://github.com/dialpad/dialtone/issues/1707)) ([66bd2b9](https://github.com/dialpad/dialtone/commit/66bd2b952c7656fe2b20f729271cd798eb367cf7))
+* **Popover, Modal:** DLT-3859 release scroll locks on every exit path ([#1718](https://github.com/dialpad/dialtone/issues/1718)) ([f8896c5](https://github.com/dialpad/dialtone/commit/f8896c51f8cee05abef2c4e05115f57f704e5e43))
+* **Popover:** DLT-3884 keep the lock when appended outside the dialog ([#1719](https://github.com/dialpad/dialtone/issues/1719)) ([1438e97](https://github.com/dialpad/dialtone/commit/1438e97c0a60501dd5dd60c8c5e9ed12ef8b1a67))
+* **Storybook:** DLT-3867 limit the browser baseline to the CSS target ([#1708](https://github.com/dialpad/dialtone/issues/1708)) ([69fbf7d](https://github.com/dialpad/dialtone/commit/69fbf7d4619d7b1300aa71880464a792e3b991db))
+* **Text:** DLT-3871 slide no longer throws without ResizeObserver ([#1705](https://github.com/dialpad/dialtone/issues/1705)) ([130da4e](https://github.com/dialpad/dialtone/commit/130da4e929b7cb84b11c1bd788d8aa222ac4dfbb))
+* **Tooltip:** DP-218976 fall back to document.body when anchor root has no body ([#1710](https://github.com/dialpad/dialtone/issues/1710)) ([77fc1ab](https://github.com/dialpad/dialtone/commit/77fc1aba8cda94130fba0e16d1b9a6f0ed084999))
+
+
+### Documentation
+
+* **Examples:** DLT-3881 migrate legacy component sizes ([#1715](https://github.com/dialpad/dialtone/issues/1715)) ([4d33b2a](https://github.com/dialpad/dialtone/commit/4d33b2a6c39a3242ab2b062b7abab9d09c6e7b27))
+
+
+### Features
+
+* **Progress Bar, Progress Circle:** DLT-3889 DLT-3890 DLT-3891 add DtProgressBar and bring DtProgressCircle to parity ([#1720](https://github.com/dialpad/dialtone/issues/1720)) ([f7f57df](https://github.com/dialpad/dialtone/commit/f7f57df0ea11e1e49602e9779c3413a0fdab21cf))
+* **Tabs:** DLT-3878 forward vertical icon slots ([#1716](https://github.com/dialpad/dialtone/issues/1716)) ([af6fe0e](https://github.com/dialpad/dialtone/commit/af6fe0ee143538ebbf4daaea811047140de75b0b))
+
 # [4.10.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.9.0...dialtone-vue/v4.10.0) (2026-11-24)
 
 
