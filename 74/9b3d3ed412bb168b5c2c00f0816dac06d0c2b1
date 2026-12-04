@@ -1,0 +1,32 @@
+packages/dialtone-css/lib/build/less/components/progress_bar.less
+  s_ae33630cf205de::t_fe70c70abcd69c 29-30,57-58,83
+packages/dialtone-vue/components/ProgressBar/ProgressBar.stories.js
+  s_ae33630cf205de::t_60365a38df82f4 44-47
+  s_ae33630cf205de::t_06d14dd0dc27d8 20,88
+  s_ae33630cf205de::t_fe70c70abcd69c 26
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_fe70c70abcd69c 69-76,108
+  s_ae33630cf205de::t_2c62d151aa2732 68
+packages/dialtone-vue/components/ProgressBar/ProgressBar.test.js
+  s_ae33630cf205de::t_b927a5d45c7610 119-135
+packages/dialtone-vue/components/ProgressBar/ProgressBarSquareEnds.story.vue
+  s_ae33630cf205de::t_bc637ada51bf62 1-78
+packages/dialtone-vue/components/ProgressBar/ProgressBarDefault.story.vue
+  s_ae33630cf205de::t_fe70c70abcd69c 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "749b3d3ed412bb168b5c2c00f0816dac06d0c2b1",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
