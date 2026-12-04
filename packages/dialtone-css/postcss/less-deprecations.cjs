@@ -32,7 +32,8 @@ function classesBelow (lines, index) {
 
 /**
  * Classes whose Less rule carries a `// @deprecated` comment on the line above, with their metadata.
- * Only an unindented note above a top-level rule whose selectors are all plain classes is read. A note
+ * Only an unindented note above an unindented rule whose selectors are all plain classes is read; rules
+ * inside the unindented `@layer` wrappers the Less source uses count. A note
  * inside another rule (indented), above a nested `&--x`, a compound or pseudo selector, or anything but
  * the rule's first line lands in `unmatched`, so a test can fail instead of the class staying silently
  * current. Classes named in the note (`Use .d-input--critical`) become the alternatives.
