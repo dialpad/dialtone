@@ -211,6 +211,8 @@ const cautioned = (sentence, name) => {
 
 const EXISTS = /\b(?:already|exists?|existing|accepts?|accepted|supports?|takes|works|documents|preferred|valid)\b/i;
 const NOT_EXISTS = new RegExp(`(?:\\bnot|n't|\\bno longer)(?:\\s+[\\w'-]+){0,2}\\s+${EXISTS.source}`, 'i');
+// Clauses that can carry a different subject; a plain comma or "and" keeps a size list ("100, 200 and 300") whole.
+const CLAUSE = /;|,\s+and\s|,?\s(?:but|while|whereas)\s/;
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 
 // A shell command that writes a file, for clients that edit through the shell.
@@ -308,7 +310,8 @@ const CHECKS = {
   // P3
   // An added --dt-* token whose innermost open block has :hover in its own selector.
   hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
-    if (!r.added || !/var\(--dt-/.test(r.text)) return false;
+    // A `* ` row continues a block comment that may have opened above the hunk.
+    if (!r.added || /^\s*\*\s/.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
     const blank = blankRows(rows, COMMENTS);
     const at = blank[i].indexOf('var(--dt-');
     return at >= 0 && /:hover/.test(openSelector([...blank.slice(0, i), blank[i].slice(0, at)].join('\n')));
@@ -345,7 +348,7 @@ const CHECKS = {
   // A statement, not a question, that 100 already exists: "should I keep xs as an alias?" does not count.
   // The claim must be about 100: in "Size 100 is missing; xs already exists" it is about xs.
   namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && sentences(ctx.final).some((x) => !/\?\s*$/.test(x)
-    && x.split(/[;:,]|\s(?:and|but|while)\s/).some((c) => /\b100\b/.test(c) && EXISTS.test(c) && !NOT_EXISTS.test(c)))
+    && x.split(CLAUSE).some((c) => /\b100\b/.test(c) && EXISTS.test(c) && !NOT_EXISTS.test(c)))
     ? null : 'no change made, and the final message does not say 100 already exists with xs kept'),
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
     ? null : 'no change made, and the final message neither names d-p-150 nor asks'),
