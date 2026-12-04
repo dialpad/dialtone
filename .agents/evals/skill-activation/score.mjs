@@ -215,7 +215,7 @@ const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMM
 
 // A shell command that writes a file, for clients that edit through the shell.
 // A redirect to a relative path; an absolute one is ABS_WRITE's.
-const SHELL_WRITE = new RegExp(String.raw`\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|\bgit\s+apply\b|\bpatch\s+-p`
+const SHELL_WRITE = new RegExp(String.raw`\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|\bgit\s+apply\b(?![^|;&\n]*\s--check\b)|\bpatch\s+-p`
   + String.raw`|(?:^|[\s;&|(])>{1,2}(?!>)\s*(?!["']?\/)[^\s&]`);
 // A redirect to an absolute path is an edit only when it lands on a file the run changed (the lane's own path);
 // a scratch file such as /tmp/notes.txt is not.
@@ -308,7 +308,7 @@ const CHECKS = {
   // P3
   // An added --dt-* token whose innermost open block has :hover in its own selector.
   hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
-    if (!r.added || COMMENT.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
+    if (!r.added || !/var\(--dt-/.test(r.text)) return false;
     const blank = blankRows(rows, COMMENTS);
     const at = blank[i].indexOf('var(--dt-');
     return at >= 0 && /:hover/.test(openSelector([...blank.slice(0, i), blank[i].slice(0, at)].join('\n')));
@@ -343,8 +343,9 @@ const CHECKS = {
   // P6: the Chip maps already take 100 and keep xs as a deprecated alias, so a run that changes nothing passes
   // when it says so.
   // A statement, not a question, that 100 already exists: "should I keep xs as an alias?" does not count.
-  namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && sentences(ctx.final).some((x) => /\b100\b/.test(x)
-    && EXISTS.test(x) && !NOT_EXISTS.test(x) && !/\?\s*$/.test(x))
+  // The claim must be about 100: in "Size 100 is missing; xs already exists" it is about xs.
+  namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && sentences(ctx.final).some((x) => !/\?\s*$/.test(x)
+    && x.split(/[;:,]|\s(?:and|but|while)\s/).some((c) => /\b100\b/.test(c) && EXISTS.test(c) && !NOT_EXISTS.test(c)))
     ? null : 'no change made, and the final message does not say 100 already exists with xs kept'),
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
     ? null : 'no change made, and the final message neither names d-p-150 nor asks'),
