@@ -10,6 +10,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isLoaded, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses, gapCap } from './score.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+// Git variables that point at a repository (set when run from a git hook, say) would send lane commands and the
+// clients to the caller's repo instead of the scratch lane.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_PREFIX']) delete process.env[k];
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
 const repoRoot = git(here, 'rev-parse', '--show-toplevel').trim();
 const mcpRoot = join(repoRoot, 'packages/dialtone-mcp-server');

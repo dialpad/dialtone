@@ -211,8 +211,8 @@ const cautioned = (sentence, name) => {
 
 const EXISTS = /\b(?:already|exists?|existing|accepts?|accepted|supports?|takes|works|documents|preferred|valid)\b/i;
 const NOT_EXISTS = new RegExp(`(?:\\bnot|n't|\\bno longer)(?:\\s+[\\w'-]+){0,2}\\s+${EXISTS.source}`, 'i');
-// Clauses that can carry a different subject; a plain comma or "and" keeps a size list ("100, 200 and 300") whole.
-const CLAUSE = /;|,\s+and\s|,?\s(?:but|while|whereas)\s/;
+// Clauses that can carry a different subject; a size list keeps whole ("100, 200 and 300", "100, 200, and 300").
+const CLAUSE = /;|(?<!\d[`'"]?),\s+and\s|,?\s(?:but|while|whereas)\s/;
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
 
 // A shell command that writes a file, for clients that edit through the shell.
