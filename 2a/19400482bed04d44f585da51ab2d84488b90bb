@@ -1,0 +1,23 @@
+.github/workflows/clean-preview.yml
+  s_4448eaa8e0300a::t_69bc8d89065bfb 3-8,12-19,24,54-95,97,100-113
+  s_4448eaa8e0300a::t_da0a3ea91a5266 96,98-99
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_4448eaa8e0300a::t_d2b41a82a2113b 269,278
+  s_4448eaa8e0300a::t_d517dfbaa6db6b 279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2a19400482bed04d44f585da51ab2d84488b90bb",
+  "prompts": {},
+  "sessions": {
+    "s_4448eaa8e0300a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0921bb2-cf5d-47c3-b440-3a607fa69e42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}
