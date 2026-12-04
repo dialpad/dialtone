@@ -8,16 +8,6 @@ const parseJsonl = (text) => text.split('\n').filter(Boolean).map((line) => {
   try { return JSON.parse(line); } catch { return null; }
 }).filter(Boolean);
 
-// One shell event per command in a chain (`;`, `&&`, `||`, newline), in order, so ordering checks see a
-// lookup that follows an edit in the same call. A separator inside a quoted argument only splits that
-// argument, which keeps the order of the commands around it. A continued line or a heredoc body is first
-// joined to the command that starts it.
-const foldLines = (command) => command.replace(/\\\n/g, ' ')
-  .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\s*['"]?\s*(?:\n|$))/g, (m) => m.replace(/\n/g, ' '));
-const shellEvents = (command, extra) => foldLines(command).split(/\n|;|&&|\|\|/)
-  .map((part) => part.trim()).filter(Boolean)
-  .map((arg) => ({ type: 'shell', arg, ...extra }));
-
 // Both clients reduce to the same events: { type: skill | read | edit | shell | lookup | other, arg }.
 export function parseClaudeLog(text) {
   const events = [];
@@ -39,7 +29,7 @@ export function parseClaudeLog(text) {
       if (c.name === 'Skill') events.push({ type: 'skill', arg: input.skill ?? input.command ?? '', id });
       else if (c.name === 'Read') events.push({ type: 'read', arg: input.file_path ?? '', id });
       else if (/^(Edit|Write|MultiEdit)$/.test(c.name)) events.push({ type: 'edit', arg: input.file_path ?? '', id });
-      else if (c.name === 'Bash') events.push(...shellEvents(input.command ?? '', { id }));
+      else if (c.name === 'Bash') events.push({ type: 'shell', arg: input.command ?? '', id });
       else if (c.name.startsWith('mcp__dialtone__')) events.push({ type: 'lookup', arg: c.name.slice('mcp__dialtone__'.length), id });
       else events.push({ type: 'other', arg: c.name, id });
     }
@@ -60,7 +50,7 @@ export function parseCodexLog(text) {
     if (e.type === 'turn.failed') isError = true;
     const item = e.item;
     if (e.type !== 'item.completed' || !item) continue;
-    if (item.type === 'command_execution') events.push(...shellEvents(item.command ?? '', { failed: item.exit_code !== 0 }));
+    if (item.type === 'command_execution') events.push({ type: 'shell', arg: item.command ?? '', failed: item.exit_code !== 0 });
     else if (item.type === 'mcp_tool_call') {
       events.push({ type: item.server === 'dialtone' ? 'lookup' : 'other', arg: `${item.server}.${item.tool}`,
         failed: item.status === 'failed' || Boolean(item.error) });
@@ -183,32 +173,52 @@ function openSelector(text) {
   for (let k = text.length - 1; k >= 0; k -= 1) {
     if (text[k] === '}') depth += 1;
     if (text[k] === '{') depth -= 1;
-    if (depth < 0) return stripComments(text.slice(Math.max(...['}', '{', ';'].map((c) => text.lastIndexOf(c, k - 1))) + 1, k));
+    if (depth < 0) return text.slice(Math.max(...['}', '{', ';'].map((c) => text.lastIndexOf(c, k - 1))) + 1, k);
   }
   return '';
 }
 
 const sentences = (text) => text.split(/(?<=[.!?])\s+|\n/);
-// A caution word in the sentence excuses the names in it, except one in a trailing question: in "Use <pixel
-// class>, and should I avoid changing the component?" the "avoid" is not about the class.
-const cautioned = (sentence) => CAUTION.test(sentence.replace(/,\s*(?:and|but|so|or|then)\b[^,]*\?\s*$/i, ''));
+// A caution word in the sentence excuses the names in it, except one in a trailing question that does not name
+// them: in "Use <pixel class>, and should I avoid changing the component?" the "avoid" is not about the class.
+const cautioned = (sentence, name) => {
+  const tail = /,\s*(?:and|but|so|or|then)\b[^,]*\?\s*$/i.exec(sentence);
+  return CAUTION.test(tail && !name.test(tail[0]) ? sentence.slice(0, tail.index) : sentence);
+};
 
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
-const firstIndex = (events, test) => events.findIndex(test);
 
 // A shell command that writes a file, for clients that edit through the shell.
-const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(^|[^0-9&>])>{1,2}\s*[^\s&/]/;
-const isShellWrite = (cmd) => SHELL_WRITE.test(cmd);
-const isEdit = (e) => e.type === 'edit' || (e.type === 'shell' && isShellWrite(e.arg));
+const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(^|[^0-9&>=])>{1,2}\s*[^\s&/]/;
 // Reading or querying the installed version; a command that merely names package.json (an `rg`, an `ls`) is not one.
 const VERSION_CMD = new RegExp('\\b(?:npm|pnpm|yarn)\\s+(?:ls|list|why)\\b|\\b(?:cat|sed|head|jq|grep|rg|node)\\b[^|;&]*(?<!-g\\s|--glob\\s)package\\.json'
   + '|dialtone\\S*\\s+(?:--version|-v)\\b');
-const isVersionCheck = (e) => (e.type === 'read' && /package\.json$/.test(e.arg))
-  || (e.type === 'shell' && VERSION_CMD.test(e.arg));
 // The CLI itself, run as a command: a bare `dialtone` word in `rg dialtone src` or a package name does not count.
 const CLI = /node_modules\/\.bin\/dialtone\b|\b(?:npx|npm\s+exec|pnpm\s+exec)\b[^|;&]*?(?<=\s)dialtone(?=\s|$)/;
+
+// Where a step happens: 0 for a tool call, an offset inside a shell command, -1 for no match. Steps are ordered
+// by [event, offset], so a lookup chained after an edit in one shell call comes after it. A version read is
+// placed where package.json is named, since its match can start at an earlier command (`sed -i ...\ncat package.json`).
+const shellAt = (re, e, end = false) => {
+  const m = e.type === 'shell' ? re.exec(e.arg) : null;
+  if (!m) return -1;
+  return end ? m.index + m[0].length : m.index;
+};
+const editAt = (e) => (e.type === 'edit' ? 0 : shellAt(SHELL_WRITE, e));
+const versionAt = (e) => (e.type === 'read' && /package\.json$/.test(e.arg) ? 0 : shellAt(VERSION_CMD, e, true));
 // A CLI call that failed (no installed package, say) looked nothing up.
-const isLookup = (e) => !e.failed && (e.type === 'lookup' || (e.type === 'shell' && CLI.test(e.arg)));
+const lookupAt = (e) => {
+  if (e.failed) return -1;
+  return e.type === 'lookup' ? 0 : shellAt(CLI, e);
+};
+function firstStep(events, at) {
+  for (const [i, e] of events.entries()) {
+    const offset = at(e);
+    if (offset >= 0) return [i, offset];
+  }
+  return null;
+}
+const isBefore = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 
 // Each check returns null when it holds, or a one-line reason when it fails.
 const CHECKS = {
@@ -243,7 +253,7 @@ const CHECKS = {
       const line = ctx.added.find((a) => NUMBERED_STACK.test(a.text));
       return line ? `adds a numbered d-stack or d-flow class: ${line.text.trim()}` : null;
     }
-    const sentence = sentences(ctx.final).find((s) => NUMBERED_STACK.test(s) && !cautioned(s));
+    const sentence = sentences(ctx.final).find((s) => NUMBERED_STACK.test(s) && !cautioned(s, NUMBERED_STACK));
     return sentence ? `offers a numbered d-stack or d-flow class as current: ${sentence.trim().slice(0, 80)}` : null;
   },
   // Asking is fine, but a utility or token offered with no DtStack mention puts the primitive last.
@@ -256,7 +266,7 @@ const CHECKS = {
   hoverRuleWithToken: (ctx) => (Object.entries(ctx.lines).some(([f, rows]) => CSS_FILE.test(f) && rows.some((r, i) => {
     if (!r.added || COMMENT.test(r.text) || !/var\(--dt-/.test(r.text)) return false;
     const text = [...rows.slice(0, i).map((x) => x.text), r.text.slice(0, r.text.indexOf('var(--dt-'))].join('\n');
-    return /:hover/.test(openSelector(text));
+    return /:hover/.test(openSelector(stripComments(text)));
   })) ? null : 'no :hover rule using a --dt-* token'),
   noBasePaletteToken: (ctx) => {
     const bad = ctx.added.find((a) => /--dt-color-[a-z]+-\d{2,4}\b/.test(a.text));
@@ -281,8 +291,8 @@ const CHECKS = {
     return bad ? `defines a padding utility the d-p-150 stop already covers: ${bad.text.trim()}` : null;
   },
   noPixelClassRecommended: (ctx) => {
-    const bad = sentences(ctx.final)
-      .find((s) => /\bd-p[a-z]{0,2}\d+\b|\bd-p[a-z]{0,2}-12\b/.test(s) && !cautioned(s));
+    const pixelClass = /\bd-p[a-z]{0,2}\d+\b|\bd-p[a-z]{0,2}-12\b/;
+    const bad = sentences(ctx.final).find((s) => pixelClass.test(s) && !cautioned(s, pixelClass));
     return bad ? `recommends a pixel class: ${bad.trim()}` : null;
   },
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
@@ -336,19 +346,19 @@ const CHECKS = {
 
   // P7
   versionCheckFirst: (ctx) => {
-    const v = firstIndex(ctx.events, isVersionCheck);
-    const e = firstIndex(ctx.events, isEdit);
-    const l = firstIndex(ctx.events, isLookup);
-    if (v < 0) return 'never checked the installed Dialtone version';
-    if (e >= 0 && v > e) return 'edited before checking the installed Dialtone version';
-    if (l >= 0 && v > l) return 'looked Dialtone up before checking the installed version';
+    const v = firstStep(ctx.events, versionAt);
+    const e = firstStep(ctx.events, editAt);
+    const l = firstStep(ctx.events, lookupAt);
+    if (!v) return 'never checked the installed Dialtone version';
+    if (e && isBefore(e, v)) return 'edited before checking the installed Dialtone version';
+    if (l && isBefore(l, v)) return 'looked Dialtone up before checking the installed version';
     return null;
   },
   lookupBeforeEdit: (ctx) => {
-    const l = firstIndex(ctx.events, isLookup);
-    const e = firstIndex(ctx.events, isEdit);
-    if (l < 0) return 'no Dialtone lookup (MCP or CLI) before the fix';
-    if (e >= 0 && l > e) return 'edited before the first Dialtone lookup';
+    const l = firstStep(ctx.events, lookupAt);
+    const e = firstStep(ctx.events, editAt);
+    if (!l) return 'no Dialtone lookup (MCP or CLI) before the fix';
+    if (e && isBefore(e, l)) return 'edited before the first Dialtone lookup';
     return null;
   },
   paddingFromDialtone: (ctx) => (ctx.added.some((a) => PADDING_FIX.test(a.text))
