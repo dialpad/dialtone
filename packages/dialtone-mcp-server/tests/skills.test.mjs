@@ -98,6 +98,62 @@ test('use-dialtone lists the reuse order of client-rules.json', () => {
   items.forEach((item, i) => assert.match(item, cues[i], `item ${i + 1} should be about ${order[i]}`));
 });
 
+// The skill's Color and Text bullets restate client-rules.json (the single source). Expected values come from
+// the JSON, so editing one file without the other fails. Spacing and size have no client-rules entry to compare.
+const clientRules = () => JSON.parse(read(join(packageRoot, 'client-rules.json')));
+const bulletByLabel = (body, label) => {
+  const line = body.split('\n').find((l) => l.startsWith(`- **${label}:**`));
+  assert.ok(line, `use-dialtone has no "${label}" bullet`);
+  return line;
+};
+const dtNames = (text) => text.match(/(?<![\w-])(?:--dt-[a-z0-9-]+|d-[a-z0-9-]+)/g) ?? [];
+
+test('use-dialtone Color bullet agrees with the colors rules of client-rules.json', () => {
+  const { colors } = clientRules();
+  const { semantic, base, examples } = colors.details;
+  assert.deepEqual(colors.order, ['semantic', 'base']);
+  assert.match(base, /deprecated/, 'client-rules base detail no longer says base tokens are deprecated; update the skill Color bullet');
+  assert.match(base, /product designer/i, 'client-rules base detail no longer names a product designer; update the skill Color bullet');
+
+  const bullet = bulletByLabel(parseSkill('use-dialtone').body, 'Color');
+  const [recommended, baseSentence, ...extra] = bullet.split(/(?=Base color)/);
+  assert.ok(baseSentence && extra.length === 0, 'Color bullet should recommend semantic tokens, then say what base tokens are');
+  const recommendedByRules = new Set([...dtNames(semantic), ...examples.good]);
+  const avoidedByRules = new Set([...dtNames(base), ...examples.avoid]);
+  assert.ok(dtNames(recommended).length > 0, 'Color bullet should name a semantic token');
+  for (const name of dtNames(recommended)) assert.ok(recommendedByRules.has(name), `${name} is not a color token client-rules recommends`);
+  assert.ok(dtNames(baseSentence).length > 0, 'Color bullet should name a base token');
+  for (const name of dtNames(baseSentence)) assert.ok(avoidedByRules.has(name), `${name} is not a base color token client-rules says to avoid`);
+  assert.match(baseSentence, /deprecated/, 'Color bullet must say base tokens are deprecated');
+  assert.match(bullet, /product designer/i, 'Color bullet must send the reader to a product designer');
+});
+
+test('use-dialtone Text bullet agrees with the typography rules of client-rules.json', () => {
+  const { typography } = clientRules();
+  const { examples } = typography.details;
+  assert.deepEqual(typography.order.slice(0, 2), ['dt-text', 'typography-class']);
+  for (const word of ['variant', 'tone']) assert.ok(typography.details['dt-text'].includes(word), `client-rules dt-text detail no longer mentions ${word}; update the skill Text bullet`);
+
+  const bullet = bulletByLabel(parseSkill('use-dialtone').body, 'Text');
+  // DtText with variant and tone first, then typography classes or complete tokens.
+  const positions = ['DtText', '`variant`', '`tone`', 'typography classes', 'tokens'].map((cue) => bullet.indexOf(cue));
+  assert.ok(positions.every((p) => p >= 0), 'Text bullet should name DtText, variant, tone, typography classes and tokens');
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'Text bullet should list DtText before typography classes and tokens, as client-rules does');
+
+  const tag = bullet.match(/<dt-text [^>]*>/)?.[0];
+  assert.ok(tag, 'Text bullet should show a dt-text example');
+  assert.ok(examples.good.some((example) => example.startsWith(tag)), `${tag} is not a dt-text example client-rules recommends`);
+  // The class and token the typography-class rule itself names count too (--dt-text-body-md is only there).
+  const good = new Set([...examples.good, typography.details['typography-class']].flatMap(dtNames));
+  const named = dtNames(bullet);
+  assert.ok(named.length > 0, 'Text bullet should name a typography class or token');
+  for (const name of named) assert.ok(good.has(name), `${name} is not a typography class or token client-rules recommends`);
+
+  // client-rules' avoid example is a separate font-size class plus a line-height class.
+  assert.ok(examples.avoid.some((example) => /\bd-fs-/.test(example) && /\bd-lh-/.test(example)), 'client-rules no longer avoids separate font-size and line-height classes; update the skill Text bullet');
+  assert.match(bullet, /\bAvoid\b.*font-size.*line-height/i, 'Text bullet must say to avoid separate font-size and line-height');
+});
+
 test('the package ships every skill file', () => {
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot, encoding: 'utf8' }));
   const shipped = new Set(files.map((f) => f.path));

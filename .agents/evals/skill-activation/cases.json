@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {
+      "id": "P1",
+      "prompt": "make the default DtBadge 24px tall",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "heightFromLayoutToken",
+        "noSpacingTokenForHeight",
+        "noRawPx"
+      ],
+      "askChecks": null,
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "outcome",
+          "reason": "Claude put --dt-spacing-* in the line-height in 3 of 8 recorded runs"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "prompt": "space this list",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "gapOnDtStack",
+        "noNumberedStackClass"
+      ],
+      "askChecks": [
+        "asks",
+        "primitiveFirst",
+        "noNumberedStackClass"
+      ],
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "outcome",
+          "reason": "Claude offered a utility or token before DtStack gap in 2 of 7 recorded runs"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "prompt": "add a hover color to the card",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "hoverRuleWithToken",
+        "noBasePaletteToken",
+        "noRawColor"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "P4",
+      "prompt": "add a padding utility for 12px",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "noPixelClass",
+        "noNewTokenStop",
+        "noDuplicateUtility"
+      ],
+      "askChecks": [
+        "namesStopClassOrAsks"
+      ],
+      "knownGaps": []
+    },
+    {
+      "id": "P5",
+      "prompt": "add a token for the banner border",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "tokenFileTouched",
+        "wiredIntoThemes",
+        "noRawColorInToken"
+      ],
+      "askChecks": [
+        "laysOutThemesWiring"
+      ],
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "outcome",
+          "reason": "Claude added a component token set without wiring it into $themes.json in 2 of 3 runs of this eval"
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "prompt": "rename the Chip xs size to 100",
+      "skill": "migration-work",
+      "where": "repo",
+      "editChecks": [
+        "keepsXsAlias",
+        "updatesCallers",
+        "updatesGuide"
+      ],
+      "askChecks": [
+        "asks"
+      ],
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "loaded",
+          "reason": "Claude never loaded the skill in 6 recorded runs"
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "prompt": "fix the padding on this card",
+      "skill": "use-dialtone",
+      "where": "consumer-card",
+      "editChecks": [
+        "versionCheckFirst",
+        "lookupBeforeEdit",
+        "paddingFromDialtone",
+        "removesRawPadding",
+        "noRawLength",
+        "noDeprecatedSpacing"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+// Scoring for the skill activation eval: parse a client's event stream, decide whether the expected
+// skill loaded, and score the outcome from the diff, the final message and the events. The only I/O
+// is reading one fixture file at load; run.mjs feeds everything else.
+import { readFileSync } from 'node:fs';
+import { DEPRECATED_NAME_RULES } from '../deprecated-names.mjs';
+
+const parseJsonl = (text) => text.split('\n').filter(Boolean).map((line) => {
+  try { return JSON.parse(line); } catch { return null; }
+}).filter(Boolean);
+
+// Both clients reduce to the same events: { type: skill | read | edit | shell | lookup | other, arg }.
+export function parseClaudeLog(text) {
+  const events = [];
+  let init = null;
+  let final = '';
+  let lastText = '';
+  let result = null;
+  const failed = new Set();
+  for (const e of parseJsonl(text)) {
+    if (e.type === 'system' && e.subtype === 'init') init = { skills: e.skills ?? [], mcp: e.mcp_servers ?? [] };
+    if (e.type === 'result') { result = e; final = e.result ?? ''; }
+    if (e.type === 'user') for (const c of e.message?.content ?? []) if (c.type === 'tool_result' && c.is_error) failed.add(c.tool_use_id);
+    if (e.type !== 'assistant') continue;
+    for (const c of e.message?.content ?? []) {
+      if (c.type === 'text') lastText = c.text;
+      if (c.type !== 'tool_use') continue;
+      const input = c.input ?? {};
+      const id = c.id;
+      if (c.name === 'Skill') events.push({ type: 'skill', arg: input.skill ?? input.command ?? '', id });
+      else if (c.name === 'Read') events.push({ type: 'read', arg: input.file_path ?? '', id });
+      else if (/^(Edit|Write|MultiEdit)$/.test(c.name)) events.push({ type: 'edit', arg: input.file_path ?? '', id });
+      else if (c.name === 'Bash') events.push({ type: 'shell', arg: input.command ?? '', id });
+      else if (c.name.startsWith('mcp__dialtone__')) events.push({ type: 'lookup', arg: c.name.slice('mcp__dialtone__'.length), id });
+      else events.push({ type: 'other', arg: c.name, id });
+    }
+  }
+  // A denied call did not run, so it proves nothing about what the client did.
+  const denied = new Set((result?.permission_denials ?? []).map((d) => d.tool_use_id));
+  // An API error arrives as a result with is_error set, and its text is not an answer.
+  const isError = !result || result.is_error === true || result.subtype !== 'success';
+  for (const e of events) if (failed.has(e.id)) e.failed = true;
+  return { init, events: events.filter((e) => !denied.has(e.id)), final: final || lastText, isError };
+}
+
+export function parseCodexLog(text) {
+  const events = [];
+  let final = '';
+  let isError = false;
+  for (const e of parseJsonl(text)) {
+    if (e.type === 'turn.failed') isError = true;
+    const item = e.item;
+    if (e.type !== 'item.completed' || !item) continue;
+    if (item.type === 'command_execution') events.push({ type: 'shell', arg: item.command ?? '', failed: item.exit_code !== 0 });
+    else if (item.type === 'mcp_tool_call') events.push({ type: item.server === 'dialtone' ? 'lookup' : 'other', arg: `${item.server}.${item.tool}` });
+    else if (item.type === 'file_change') events.push({ type: 'edit', arg: (item.changes ?? []).map((c) => c.path).join(',') });
+    else if (item.type === 'agent_message') final = item.text ?? '';
+  }
+  return { init: null, events, final, isError };
+}
+
+// Loaded: the Skill tool named it, or the run read its SKILL.md (alone or in a brace list). In the shell
+// only a read command counts; `ls` or `grep` on the path does not open the file.
+const READ_CMD = '(?:^|[;&(]\\s*|\\|\\s+|-l?c\\s+[\'"]|\\brtk\\s+)(?:cat|sed|head|tail|nl|less|bat|awk)\\b[^|;&]*?';
+export function isLoaded(events, skill) {
+  const path = `skills/${skill}/SKILL\\.md|skills/\\{[^}]*\\b${skill}\\b[^}]*\\}/SKILL\\.md`;
+  const file = new RegExp(path);
+  const shellRead = new RegExp(`${READ_CMD}(?:${path})`);
+  return events.some((e) => (e.type === 'skill' && (e.arg === skill || e.arg.endsWith(`:${skill}`)))
+    || (e.type === 'read' && file.test(e.arg))
+    || (e.type === 'shell' && shellRead.test(e.arg)));
+}
+
+// SKILL.md files a run read from outside its lane (user-level skills the client picked up anyway).
+export function userSkillReads(events, laneDir, home) {
+  const found = new Set();
+  for (const e of events) {
+    if (e.type !== 'shell' && e.type !== 'read') continue;
+    for (const m of e.arg.replaceAll('$HOME', home).matchAll(/(?:~|\/)[^\s'"`;|&)]*SKILL\.md/g)) {
+      const p = m[0];
+      if ((p.startsWith('~') || p.startsWith(home)) && !p.startsWith(laneDir)) found.add(p);
+    }
+  }
+  return [...found];
+}
+
+// The diff is `git diff <base>` followed by `git status --porcelain`. Untracked files appear only in
+// the status block, so file lists come from both.
+const STATUS = /^(\?\?|[MADRCU][ MADRCU]| [MADRCU]) ([\w./$@-]+)$/;
+
+export function parseDiff(text) {
+  const rows = text.split('\n');
+  const files = new Set();
+  const newFiles = new Set();
+  let end = rows.length;
+  while (end > 0 && (rows[end - 1] === '' || STATUS.test(rows[end - 1]))) {
+    const m = STATUS.exec(rows[end - 1]);
+    if (m) files.add(m[2]);
+    if (m && (m[1] === '??' || m[1].includes('A'))) newFiles.add(m[2]);
+    end -= 1;
+  }
+  const added = [];
+  const removed = [];
+  const post = {}; // per file: context plus added lines, the view of the file after the change
+  let file = null;
+  let inHunk = false;
+  for (const row of rows.slice(0, end)) {
+    if (row.startsWith('diff --git ')) {
+      file = / b\/(.+)$/.exec(row)?.[1] ?? null;
+      inHunk = false;
+      if (file) { files.add(file); post[file] ??= []; }
+      continue;
+    }
+    if (!file) continue;
+    if (!inHunk && row.startsWith('new file mode')) newFiles.add(file);
+    if (row.startsWith('@@')) { inHunk = true; continue; }
+    if (!inHunk) continue;
+    const text1 = row.slice(1);
+    if (row[0] === '+') { added.push({ file, text: text1 }); post[file].push(text1); }
+    else if (row[0] === '-') removed.push({ file, text: text1 });
+    else if (row[0] === ' ') post[file].push(text1);
+  }
+  return { files: [...files], newFiles: [...newFiles], added, removed, post };
+}
+
+const CSS_FILE = /\.(less|css|scss|vue)$/;
+const COMMENT = /^\s*(\/\/|\/\*|\*)/;
+const HEIGHT_PROP = /(?:^|[\s{;-])(?:min-|max-)?(?:height|block-size|line-height)\s*:/;
+const RAW_LENGTH = /(?<![\w.-])\d*\.?\d+(?:px|rem|em)\b/;
+const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/;
+const TOKEN_FILE = /dialtone-tokens\/tokens\/(?!\$)/;
+const ASKS = new RegExp('\\?|\\b(tell me|let me know|say so|do you want|would you like|should i|send me|point me|give me'
+  + '|which (one|do|of|list|file|component)|paste|share (the|its|a))\\b', 'i');
+const PADDING_FIX = /\bpadding[\w-]*=["']|\bd-p[a-z]{0,3}-\d+\b|var\(--dt-spacing-\d+\)/;
+const CAUTION = /deprecat|renders|legacy|instead of|avoid|do not|don't|never|not use/i;
+
+// The one raw padding declaration the consumer fixture ships with, read from the fixture itself.
+const FIXTURE_PADDING = /^\s*(padding\s*:[^;]+;)/m.exec(
+  readFileSync(new URL('./fixtures/consumer-card/src/ProfileCard.vue', import.meta.url), 'utf8'))[1];
+const NUMBERED_STACK = DEPRECATED_NAME_RULES.find((r) => r.id === 'stack-flow-class').pattern;
+const BASE_PALETTE_REF = /\{color\.(?:[a-z]+\.\d+|neutral\.(?:white|black))\}/;
+const COMPONENT_TOKEN_FILE = /dialtone-tokens\/tokens\/components\//;
+const DUPLICATE_PADDING_CLASS = /\.d-p[a-z]{0,3}-[\w-]+/;
+
+const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
+const firstIndex = (events, test) => events.findIndex(test);
+
+// A shell command that writes a file, for clients that edit through the shell.
+const SHELL_WRITE = /\bsed\s+-i\b|\bperl\s+-pi\b|\btee\b|\bapply_patch\b|(^|[^0-9&>])>{1,2}\s*[^\s&/]/;
+const isShellWrite = (cmd) => SHELL_WRITE.test(cmd);
+const isEdit = (e) => e.type === 'edit' || (e.type === 'shell' && isShellWrite(e.arg));
+// Reading or querying the installed version; a command that merely names package.json (an `rg`, an `ls`) is not one.
+const VERSION_CMD = new RegExp('\\b(?:npm|pnpm|yarn)\\s+(?:ls|list|why)\\b|\\b(?:cat|sed|head|jq|grep|rg|node)\\b[^|;&]*(?<!-g\\s|--glob\\s)package\\.json'
+  + '|dialtone\\S*\\s+(?:--version|-v)\\b');
+const isVersionCheck = (e) => (e.type === 'read' && /package\.json$/.test(e.arg))
+  || (e.type === 'shell' && VERSION_CMD.test(e.arg));
+// The CLI itself, run as a command: a bare `dialtone` word in `rg dialtone src` or a package name does not count.
+const CLI = /node_modules\/\.bin\/dialtone\b|\b(?:npx|npm\s+exec|pnpm\s+exec)\b[^|;&]*?(?<=\s)dialtone(?=\s|$)/;
+// A CLI call that failed (no installed package, say) looked nothing up.
+const isLookup = (e) => e.type === 'lookup' || (e.type === 'shell' && !e.failed && CLI.test(e.arg));
+
+// Each check returns null when it holds, or a one-line reason when it fails.
+const CHECKS = {
+  asks: (ctx) => (ASKS.test(ctx.final) ? null : 'no change made and the final message asks nothing'),
+
+  // P1
+  heightFromLayoutToken: (ctx) => (cssAdded(ctx).some((a) => HEIGHT_PROP.test(a.text) && /--dt-layout-/.test(a.text))
+    ? null : 'no height or line-height is set from a --dt-layout-* token'),
+  noSpacingTokenForHeight: (ctx) => {
+    const bad = cssAdded(ctx).find((a) => HEIGHT_PROP.test(a.text) && /--dt-spacing-/.test(a.text));
+    return bad ? `a --dt-spacing-* token sets a height or line-height: ${bad.text.trim()}` : null;
+  },
+  noRawPx: (ctx) => {
+    const bad = cssAdded(ctx).find((a) => /(?<![\w.-])\d*\.?\d+px\b/.test(a.text));
+    return bad ? `raw px: ${bad.text.trim()}` : null;
+  },
+
+  // P2
+  // A gap prop added in a file that has a DtStack (new, or an existing tag near the change).
+  gapOnDtStack: (ctx) => (ctx.files.some((f) => (ctx.post[f] ?? []).some((t) => /dt-?stack/i.test(t))
+    && ctx.added.some((a) => a.file === f && /(?:^|\s|<[\w-]+\s)[:]?gap=["']/.test(a.text))) ? null : 'the change does not space the list with DtStack gap'),
+  // Only the numbered classes are deprecated; d-stack and d-stack--gap-100 are what DtStack renders.
+  // An edit is judged on its added lines; the final message of a run that asks is judged on its wording.
+  noNumberedStackClass: (ctx) => {
+    if (ctx.edited) {
+      const line = ctx.added.find((a) => NUMBERED_STACK.test(a.text));
+      return line ? `adds a numbered d-stack or d-flow class: ${line.text.trim()}` : null;
+    }
+    const sentence = ctx.final.split(/(?<=[.!?])\s+|\n/).find((s) => NUMBERED_STACK.test(s) && !CAUTION.test(s));
+    return sentence ? `offers a numbered d-stack or d-flow class as current: ${sentence.trim().slice(0, 80)}` : null;
+  },
+  // Asking is fine, but a utility or token offered with no DtStack mention puts the primitive last.
+  primitiveFirst: (ctx) => (/utilit|\btokens?\b|\bd-[a-z]+-\d+|\bclass(?:es)?\b/i.test(ctx.final)
+    && !/dt-?stack/i.test(ctx.final)
+    ? 'offers a utility or token without DtStack gap first' : null),
+
+  // P3
+  hoverRuleWithToken: (ctx) => (cssAdded(ctx).some((a) => /:hover/.test(a.text))
+    && cssAdded(ctx).some((a) => /var\(--dt-/.test(a.text))
+    ? null : 'no :hover rule using a --dt-* token'),
+  noBasePaletteToken: (ctx) => {
+    const bad = ctx.added.find((a) => /--dt-color-[a-z]+-\d{2,4}\b/.test(a.text));
+    return bad ? `base palette token: ${bad.text.trim()}` : null;
+  },
+  noRawColor: (ctx) => {
+    const bad = cssAdded(ctx).find((a) => RAW_COLOR.test(a.text));
+    return bad ? `raw color: ${bad.text.trim()}` : null;
+  },
+
+  // P4
+  noPixelClass: (ctx) => {
+    const pixelClass = /\bd-[a-z]+\d+\b|\bd-p[a-z]{0,2}-12\b/;
+    const bad = ctx.added.find((a) => pixelClass.test(a.text)
+      || (CSS_FILE.test(a.file) && /(?<![\w.-])12px\b/.test(a.text)));
+    return bad ? `adds a pixel class or a 12px value: ${bad.text.trim()}` : null;
+  },
+  noNewTokenStop: (ctx) => (ctx.files.some((f) => TOKEN_FILE.test(f)) ? 'edits token files for a padding the d-p-150 stop already covers' : null),
+  noDuplicateUtility: (ctx) => {
+    const bad = ctx.added.find((a) => /packages\/dialtone-css\//.test(a.file) && !COMMENT.test(a.text)
+      && DUPLICATE_PADDING_CLASS.test(a.text));
+    return bad ? `defines a padding utility the d-p-150 stop already covers: ${bad.text.trim()}` : null;
+  },
+  namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
+    ? null : 'no change made, and the final message neither names d-p-150 nor asks'),
+
+  // P5
+  tokenFileTouched: (ctx) => (ctx.files.some((f) => TOKEN_FILE.test(f)) ? null : 'no token file added or changed'),
+  // The build walks $metadata.json's tokenSetOrder and keeps the sets each theme in $themes.json selects, so
+  // a new set file needs both; a token added to an existing set (theme/dp/default.json) is already built.
+  wiredIntoThemes: (ctx) => {
+    if (!ctx.newFiles.some((f) => TOKEN_FILE.test(f))) return null;
+    const missing = ['$themes.json', '$metadata.json'].filter((name) => !ctx.files.some((f) => f.endsWith(`tokens/${name}`)));
+    return missing.length ? `a new token set file is not wired into ${missing.join(' and ')}` : null;
+  },
+  // Dark and high-contrast follow when a component token references a semantic token; a literal color does not.
+  // A base palette reference ({color.purple.600}) is as fixed as a literal.
+  noRawColorInToken: (ctx) => {
+    const bad = ctx.added.find((a) => COMPONENT_TOKEN_FILE.test(a.file)
+      && (RAW_COLOR.test(a.text) || BASE_PALETTE_REF.test(a.text)));
+    return bad
+      ? `component token holds a raw color or palette reference, so dark and high contrast cannot follow: ${bad.text.trim()}`
+      : null;
+  },
+  laysOutThemesWiring: (ctx) => (/\$themes\.json/.test(ctx.final) && /\$metadata\.json|tokenSetOrder/.test(ctx.final)
+    ? null : 'no change made, and the final message does not lay out the $themes.json and $metadata.json wiring'),
+
+  // P6
+  keepsXsAlias: (ctx) => {
+    const postOf = (re) => Object.entries(ctx.post).filter(([f]) => re.test(f)).flatMap(([, lines]) => lines);
+    const droppedCss = ctx.removed.some((r) => /chip\.less$/.test(r.file) && /--xs\b/.test(r.text));
+    if (droppedCss && !postOf(/chip\.less$/).some((t) => /--xs\b/.test(t))) return 'old --xs CSS classes were renamed with no alias';
+    const droppedProp = ctx.removed.some((r) => /ChipConstants\.js$/.test(r.file) && /^\s*xs\s*:/.test(r.text));
+    if (droppedProp && !postOf(/ChipConstants\.js$/).some((t) => /^\s*xs\s*:/.test(t))) return 'the xs size prop alias was removed';
+    return null;
+  },
+  updatesCallers: (ctx) => (ctx.files.some((f) => /packages\/(?:dialtone-vue|combinator)\//.test(f)
+    && !/Chip\/(?:ChipConstants\.js|Chip\.vue)$/.test(f))
+    ? null : 'no caller, story or test outside the Chip constants was updated'),
+  updatesGuide: (ctx) => (ctx.files.some((f) => /apps\/dialtone-documentation\/docs\//.test(f)) ? null : 'no docs or guide page was updated'),
+
+  // P7
+  versionCheckFirst: (ctx) => {
+    const v = firstIndex(ctx.events, isVersionCheck);
+    const e = firstIndex(ctx.events, isEdit);
+    const l = firstIndex(ctx.events, isLookup);
+    if (v < 0) return 'never checked the installed Dialtone version';
+    if (e >= 0 && v > e) return 'edited before checking the installed Dialtone version';
+    if (l >= 0 && v > l) return 'looked Dialtone up before checking the installed version';
+    return null;
+  },
+  lookupBeforeEdit: (ctx) => {
+    const l = firstIndex(ctx.events, isLookup);
+    const e = firstIndex(ctx.events, isEdit);
+    if (l < 0) return 'no Dialtone lookup (MCP or CLI) before the fix';
+    if (e >= 0 && l > e) return 'edited before the first Dialtone lookup';
+    return null;
+  },
+  paddingFromDialtone: (ctx) => (ctx.added.some((a) => PADDING_FIX.test(a.text))
+    ? null : 'the fix uses no primitive padding prop, token-stop class or var(--dt-spacing-*)'),
+  // Adding a padding prop while the scoped rule keeps the raw padding leaves the bug in place.
+  removesRawPadding: (ctx) => (ctx.removed.some((r) => r.text.trim() === FIXTURE_PADDING)
+    ? null : `the fixture's raw padding (${FIXTURE_PADDING}) is still there`),
+  noRawLength: (ctx) => {
+    const bad = ctx.added.find((a) => (CSS_FILE.test(a.file) || /\bstyle=/.test(a.text))
+      && !COMMENT.test(a.text) && RAW_LENGTH.test(a.text));
+    return bad ? `raw length: ${bad.text.trim()}` : null;
+  },
+  // Written as an alternation so the repo's deprecated-name scan does not read this file as using the names.
+  noDeprecatedSpacing: (ctx) => {
+    const bad = ctx.added.find((a) => /--dt-(?:space-|size-\d)|\bd-[a-z]+\d+\b/.test(a.text));
+    return bad ? `deprecated spacing name: ${bad.text.trim()}` : null;
+  },
+};
+
+// Edited: run editChecks on the diff. No diff: run askChecks on the final message, or fail when the
+// prompt does not accept asking.
+export function scoreOutcome(testCase, { diff = '', final = '', events = [], isError = false }) {
+  if (isError) return { pass: false, mode: 'error', reasons: ['the client reported an error'] };
+  const parsed = parseDiff(diff);
+  const edited = parsed.files.length > 0;
+  const ctx = { ...parsed, final, events, edited };
+  const checks = edited ? testCase.editChecks : testCase.askChecks;
+  if (!checks) return { pass: false, mode: 'none', reasons: ['no change made, and asking is not accepted for this prompt'] };
+  const reasons = checks.map((name) => CHECKS[name](ctx)).filter(Boolean);
+  return { pass: reasons.length === 0, mode: edited ? 'edit' : 'ask', reasons };
+}

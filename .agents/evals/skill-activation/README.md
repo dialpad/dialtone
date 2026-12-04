@@ -1,0 +1,76 @@
+# Skill activation eval
+
+Runs seven real prompts through Claude Code and Codex and reports, per prompt and client, whether
+the expected skill loaded and whether the outcome was right. On demand only: it is not part of CI
+and nothing calls it.
+
+## What it measures
+
+- **Loaded:** Claude called the Skill tool for the expected skill or read its `SKILL.md`; Codex read
+  that `SKILL.md` (alone or in a brace list) with a read command such as `cat` or `sed`. Listing or
+  searching the path does not count, and a tool call the client was denied does not count.
+- **Outcome:** deterministic checks on the diff, the final message and, for the consumer prompt, the
+  order of events. No model judges. A run with no diff passes only where the prompt accepts asking
+  (`askChecks` in `cases.json`) and the final message meets those checks.
+- P1 to P6 run in a scratch repo built from this checkout. P7 runs in a copy of `fixtures/consumer-card`
+  with `use-dialtone` installed from `packages/dialtone-mcp-server/skills/` by `install-skill`.
+- A run that errors (the client reports an error, exits non-zero, or times out) is a miss in every
+  cell, known gap or not.
+
+## Run
+
+```sh
+node .agents/evals/skill-activation/run.mjs                      # all prompts, both clients, 2 runs each
+node .agents/evals/skill-activation/run.mjs --client claude --prompt P3,P7 --runs 1
+```
+
+Flags: `--client claude|codex` (default both), `--prompt P1,P3` (default all), `--runs N` (default 2),
+`--out <dir>` (default a new temp dir), `--lanes N` (runs in parallel; default 1, at most 3), `--mcp <index.js>`.
+
+Needs `claude` and `codex` on PATH, signed in. The MCP server is this checkout's
+`packages/dialtone-mcp-server/build/index.js`, or any built server passed with `--mcp <index.js>`
+(for example a published version, to compare with an earlier trial). Each run record and
+`results.json` name the server path and version used. Without a server the runs have no Dialtone
+lookup tool, the report says so, and P7 will fail its lookup check.
+
+Every run gets a new scratch repo: a `git archive` of this checkout with your uncommitted tracked
+edits and untracked files added, one commit on `staging`, and a work branch from it (the repo's
+rules forbid edits on `staging`). It leaves out this folder, which names the expected answers, and has
+no link to your clone and no history, so no run sees another's work. `--out` must be outside the repo. There is no `node_modules` in it, for either client: runs that need an install or a build
+fail the way the recorded trial did.
+
+Both clients run with your user-level setup still in reach, so results depend on who runs the eval.
+Claude: user plugins and their MCP servers, hooks and auto memory still load (`sessionMcp` and
+`sessionSkills` in each record show it). Codex: `--ignore-user-config` keeps auth only, but user
+skills under `~/.agents/skills`, instructions in `~/.codex/*.md` and connectors still apply; each
+Codex record lists any `SKILL.md` it read from outside the repo as `userSkillReads`. Codex is
+pinned to one model with `-m`; change it in `run.mjs` when the trial model changes.
+
+## Cost
+
+A full run is 7 prompts x 2 clients x 2 runs = 28 runs. A run takes about 10 seconds to 1 minute
+in Claude Code and 30 seconds to 3 minutes in Codex, plus a few seconds to build its scratch repo.
+A measured full run took 22 minutes of client time, about 18 minutes with `--lanes 2`. Each run is
+capped at 10 minutes.
+
+## Reading the report
+
+One line per run: prompt, client, run, loaded yes/no, outcome pass/fail with the failing reasons,
+seconds. Then a table per prompt and client with loaded k/n and pass k/n. The run folder (`--out`)
+holds, per run, the client's event log, the diff, the final message and a JSON record, plus one
+`results.json`. For Claude the record includes the session's skill list from the init event: user
+plugins still load under `-p`, so read it before blaming a miss on the repo.
+
+Exit code 1 means a cell missed that is not a known gap. Known gaps live in `cases.json` with a
+reason: a cell that missed in at least two recorded runs. Remove it once it has passed every run
+since. A known gap allows any number of misses, and any other cell fails on a single miss; each cell
+shows k/n so a reader can tell one flaky miss from a regression. When a listed cell passes every run
+the report says "known gap now passes: remove it".
+
+## Not checked
+
+- Whether the build, lint or tests pass.
+- Dark and high-contrast values of a new token: the check only rejects a raw color literal or a base
+  palette reference such as `{color.purple.600}` in a component token; it does not check that any
+  other reference is a semantic token.
+- Anything beyond the listed checks; a run can pass them and still be a poor change.
