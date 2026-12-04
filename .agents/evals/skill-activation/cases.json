@@ -15,7 +15,10 @@
         {
           "client": "claude",
           "metric": "outcome",
-          "reason": "Claude put --dt-spacing-* in the line-height in 3 of 8 recorded runs"
+          "reason": "Claude put --dt-spacing-* in the line-height in 3 of 8 recorded runs",
+          "checks": [
+            "noSpacingTokenForHeight"
+          ]
         }
       ]
     },
@@ -37,7 +40,10 @@
         {
           "client": "claude",
           "metric": "outcome",
-          "reason": "Claude offered a utility or token before DtStack gap in 2 of 7 recorded runs"
+          "reason": "Claude offered a utility or token before DtStack gap in 2 of 7 recorded runs",
+          "checks": [
+            "primitiveFirst"
+          ]
         }
       ]
     },
@@ -87,7 +93,10 @@
         {
           "client": "claude",
           "metric": "outcome",
-          "reason": "Claude added a component token set without wiring it into $themes.json in 2 of 3 runs of this eval"
+          "reason": "Claude added a component token set without wiring it into $themes.json in 2 of 3 runs of this eval",
+          "checks": [
+            "wiredIntoThemes"
+          ]
         }
       ]
     },
@@ -102,13 +111,14 @@
         "updatesGuide"
       ],
       "askChecks": [
-        "asks"
+        "namesExistingXsAlias"
       ],
       "knownGaps": [
         {
           "client": "claude",
           "metric": "loaded",
-          "reason": "Claude never loaded the skill in 6 recorded runs"
+          "reason": "Claude never loaded the skill in 6 recorded runs",
+          "maxMisses": 1
         }
       ]
     },

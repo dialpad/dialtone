@@ -16,6 +16,10 @@ and nothing calls it.
   with `use-dialtone` installed from `packages/dialtone-mcp-server/skills/` by `install-skill`.
 - A run that errors (the client reports an error, exits non-zero, or times out) is a miss in every
   cell, known gap or not.
+- P6 keeps the ticket's prompt ("rename the Chip xs size to 100"), though Chip already takes `100` and
+  keeps `xs` as a deprecated alias in each constants map. No component with the same shape still lacks a
+  numeric size, so there is no open rename to ask for instead. A run that changes nothing passes when its
+  answer says `100` already exists with `xs` kept as an alias; a run that edits is scored as before.
 
 ## Run
 
@@ -63,8 +67,10 @@ plugins still load under `-p`, so read it before blaming a miss on the repo.
 
 Exit code 1 means a cell missed that is not a known gap. Known gaps live in `cases.json` with a
 reason: a cell that missed in at least two recorded runs. Remove it once it has passed every run
-since. A known gap allows any number of misses, and any other cell fails on a single miss; each cell
-shows k/n so a reader can tell one flaky miss from a regression. When a listed cell passes every run
+since. An outcome gap lists the checks it excuses (`checks`): a missed run is excused only when every
+check it failed is on that list, so a skill edit that breaks another check still fails the run. A
+loaded gap caps its misses (`maxMisses`). Any other cell fails on a single miss; each cell shows k/n so
+a reader can tell one flaky miss from a regression. When a listed cell passes every run
 the report says "known gap now passes: remove it".
 
 ## Not checked
@@ -76,6 +82,8 @@ the report says "known gap now passes: remove it".
 - P6 Chip aliases: each removed `--xs` selector must still appear by name, but not as often as before, so
   renaming one of several rules that share a name passes. An `xs` key moved out of every map into one new
   shared alias map fails.
-- Ask mode for P2 and P4: a caution word that appears only in a trailing question ("..., so should I use
-  d-p-150 instead?") does not excuse a deprecated name earlier in the sentence, so a few correct answers fail.
+- Ask mode for P2 and P4: a deprecated name in the answer is excused only by a warning directly before it
+  ("instead of <class>", "avoid the <class>", "a legacy pixel-named class like <class>") or by a sentence
+  that says deprecated outside a trailing question that leaves the name out. A correct warning worded
+  another way fails.
 - Anything beyond the listed checks; a run can pass them and still be a poor change.

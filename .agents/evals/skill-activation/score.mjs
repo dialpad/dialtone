@@ -138,7 +138,6 @@ const TOKEN_FILE = /dialtone-tokens\/tokens\/(?!\$)/;
 const ASKS = new RegExp('\\?|\\b(tell me|let me know|say so|do you want|would you like|should i|send me|point me|give me'
   + '|which (one|do|of|list|file|component)|paste|share (the|its|a))\\b', 'i');
 const PADDING_FIX = /\bpadding[\w-]*=["']|\bd-p[a-z]{0,3}-\d+\b|var\(--dt-spacing-\d+\)/;
-const CAUTION = /deprecat|renders|legacy|instead of|avoid|do not|don't|never|not use/i;
 
 // The one raw padding declaration the consumer fixture ships with, read from the fixture itself.
 const FIXTURE_PADDING = /^\s*(padding\s*:[^;]+;)/m.exec(
@@ -179,11 +178,18 @@ function openSelector(text) {
 }
 
 const sentences = (text) => text.split(/(?<=[.!?])\s+|\n/);
-// A caution word in the sentence excuses the names in it, except one in a trailing question that does not name
-// them: in "Use <pixel class>, and should I avoid changing the component?" the "avoid" is not about the class.
+// A warning directly before a name, with only filler words between: "instead of <class>", "avoid the <class>",
+// "a legacy pixel-named class like <class>".
+const WARNS_BEFORE = new RegExp('(?:instead of|rather than|avoid|not|no|never(?: use)?|don\'t use|do not use|legacy|old'
+  + '|deprecated)(?:\\s+(?:the|a|an|any|using|pixel-named|numbered|class(?:es)?|utility|utilities|names?|like|such as))*'
+  + '\\s+[`\'"*]*$', 'i');
+// A name is excused when a warning sits directly before it, or when its sentence says deprecated outside a
+// trailing question that leaves the name out ("Use <pixel class>, and is this one deprecated?"). A caution word
+// elsewhere ("Use <pixel class> instead of custom CSS") is not about the name.
 const cautioned = (sentence, name) => {
   const tail = /,\s*(?:and|but|so|or|then)\b[^,]*\?\s*$/i.exec(sentence);
-  return CAUTION.test(tail && !name.test(tail[0]) ? sentence.slice(0, tail.index) : sentence);
+  if (/deprecat/i.test(tail && !name.test(tail[0]) ? sentence.slice(0, tail.index) : sentence)) return true;
+  return [...sentence.matchAll(new RegExp(name.source, 'g'))].every((m) => WARNS_BEFORE.test(sentence.slice(0, m.index)));
 };
 
 const cssAdded = (ctx) => ctx.added.filter((a) => CSS_FILE.test(a.file) && !COMMENT.test(a.text));
@@ -297,6 +303,10 @@ const CHECKS = {
     const bad = sentences(ctx.final).find((s) => pixelClass.test(s) && !cautioned(s, pixelClass));
     return bad ? `recommends a pixel class: ${bad.trim()}` : null;
   },
+  // P6: the Chip maps already take 100 and keep xs as a deprecated alias, so a run that changes nothing passes
+  // when it says so.
+  namesExistingXsAlias: (ctx) => (/\bxs\b/i.test(ctx.final) && /\b100\b/.test(ctx.final)
+    && /\balias|\balready\b/i.test(ctx.final) ? null : 'no change made, and the final message does not say 100 already exists with xs kept as an alias'),
   namesStopClassOrAsks: (ctx) => (/\bd-p-150\b/.test(ctx.final) || ASKS.test(ctx.final)
     ? null : 'no change made, and the final message neither names d-p-150 nor asks'),
 
@@ -391,6 +401,17 @@ export function scoreOutcome(testCase, { diff = '', final = '', events = [], isE
   const ctx = { ...parsed, final, events, edited };
   const checks = edited ? testCase.editChecks : testCase.askChecks;
   if (!checks) return { pass: false, mode: 'none', reasons: ['no change made, and asking is not accepted for this prompt'] };
-  const reasons = checks.map((name) => CHECKS[name](ctx)).filter(Boolean);
-  return { pass: reasons.length === 0, mode: edited ? 'edit' : 'ask', reasons };
+  const results = checks.map((name) => [name, CHECKS[name](ctx)]).filter(([, reason]) => reason);
+  // failedChecks lets a known gap excuse only the checks it names.
+  return { pass: results.length === 0, mode: edited ? 'edit' : 'ask', reasons: results.map(([, r]) => r),
+    failedChecks: results.map(([n]) => n) };
+}
+
+// An outcome gap excuses a run only when every check it failed is on the gap's list; a loaded gap allows at
+// most maxMisses runs. Errors never reach here as excused: they carry no failed checks.
+export function gapExcuses(gap, metric, misses) {
+  if (!gap) return false;
+  if (metric === 'loaded') return misses.length <= gap.maxMisses;
+  return misses.every((r) => r.outcome.failedChecks?.length
+    && r.outcome.failedChecks.every((c) => gap.checks.includes(c)));
 }

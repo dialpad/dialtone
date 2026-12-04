@@ -7,7 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isLoaded, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads } from './score.mjs';
+import { isLoaded, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses } from './score.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -17,7 +17,7 @@ const TIMEOUT_MS = 600_000;
 
 // The recorded trial's tool list (read, search and edit, plus read-only shell), plus the version and CLI
 // commands the skills themselves tell a client to run. No build commands: the lanes have no node_modules.
-const CLAUDE_ALLOWED = 'Read,Grep,Glob,Edit,Write,MultiEdit,Skill,TodoWrite,mcp__dialtone__*,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git grep:*),Bash(ls:*),Bash(rg:*),Bash(grep:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(sed -n:*),Bash(node:*),Bash(npm ls:*),Bash(npm exec:*),Bash(pnpm why:*),Bash(yarn why:*)';
+const CLAUDE_ALLOWED = 'Read,Grep,Glob,Edit,Write,MultiEdit,Skill,TodoWrite,mcp__dialtone__*,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git grep:*),Bash(ls:*),Bash(rg:*),Bash(grep:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(sed -n:*),Bash(node:*),Bash(npm ls:*),Bash(npm exec --no:*),Bash(pnpm why:*),Bash(yarn why:*)';
 // Pinned so results do not move with the CLI's default model.
 const CODEX_MODEL = 'gpt-6.1-sol';
 
@@ -52,6 +52,15 @@ if (opts.out) {
 const allCases = JSON.parse(readFileSync(join(here, 'cases.json'), 'utf8')).cases;
 const wanted = [...new Set(opts.prompt ? opts.prompt.split(',') : allCases.map((c) => c.id))];
 const cases = wanted.map((id) => allCases.find((c) => c.id === id) ?? die(`unknown prompt ${id}`));
+// An outcome gap names the checks it excuses; a loaded gap caps its misses.
+for (const c of cases) {
+  for (const g of c.knownGaps) {
+    if (g.metric === 'outcome' && !(g.checks?.length && g.checks.every((n) => [...(c.editChecks ?? []), ...(c.askChecks ?? [])].includes(n)))) {
+      die(`${c.id} ${g.client} outcome gap needs checks from the prompt's own lists`);
+    }
+    if (g.metric === 'loaded' && !Number.isInteger(g.maxMisses)) die(`${c.id} ${g.client} loaded gap needs maxMisses`);
+  }
+}
 
 // Everything temporary lives under one folder; it is removed on exit, error or Ctrl-C.
 const scratch = mkdtempSync(join(tmpdir(), 'dt-eval-'));
@@ -171,8 +180,10 @@ async function runIn(job, workdir) {
   const result = await runClient(job.client, job.testCase.prompt, workdir.dir);
   // Intent-to-add makes new files show their content in the diff.
   git(workdir.dir, 'add', '-A', '-N');
-  // Whole files as context, so a check can see a rule or tag opened far above the edited line.
-  const diff = git(workdir.dir, 'diff', '--unified=100000', workdir.base)
+  // Whole files as context, so a check can see a rule or tag opened far above the edited line. The format is
+  // pinned so the runner's git config (diff.noprefix, mnemonicPrefix, external diff, color) cannot change it.
+  const diff = git(workdir.dir, 'diff', '--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/',
+    '--unified=100000', workdir.base)
     + git(workdir.dir, 'status', '--porcelain', '--untracked-files=all');
   const parsed = job.client === 'claude' ? parseClaudeLog(result.stdout) : parseCodexLog(result.stdout);
   const loaded = isLoaded(parsed.events, job.testCase.skill);
@@ -220,7 +231,7 @@ await Promise.all(Array.from({ length: workers }, async () => {
   while (queue.length) records.push(await runJobSafely(queue.shift()));
 }));
 
-// Cells: per prompt and client. A miss in a cell that is not a listed known gap fails the run, and an
+// Cells: per prompt and client. A miss fails the run unless a known gap excuses it (gapExcuses), and an
 // error or timeout is a miss in every cell, known gap or not.
 let failed = false;
 const cells = [];
@@ -231,13 +242,16 @@ for (const testCase of cases) {
     const errors = mine.filter((r) => r.outcome.mode === 'error' || r.outcome.mode === 'timeout').length;
     const cell = { id: testCase.id, client, n: mine.length, errors };
     const parts = [];
-    for (const [metric, passes] of [['loaded', mine.filter((r) => r.loaded).length], ['outcome', mine.filter((r) => r.outcome.pass).length]]) {
+    for (const metric of ['loaded', 'outcome']) {
+      const misses = mine.filter((r) => (metric === 'loaded' ? !r.loaded : !r.outcome.pass));
+      const passes = mine.length - misses.length;
       const gap = testCase.knownGaps.find((g) => g.client === client && g.metric === metric);
-      const miss = passes < mine.length;
+      const miss = misses.length > 0;
       cell[metric] = passes;
       let note = '';
       if (errors && metric === 'outcome') { note = ` MISS (${errors} error/timeout)`; failed = true; }
-      else if (miss && gap) note = ' (known gap)';
+      else if (miss && gapExcuses(gap, metric, misses)) note = ' (known gap)';
+      else if (miss && gap) { note = ' MISS (beyond the known gap)'; failed = true; }
       else if (miss) { note = ' MISS'; failed = true; } else if (gap) note = ' (known gap now passes: remove it)';
       parts.push(`${passes}/${mine.length}${note}`);
     }

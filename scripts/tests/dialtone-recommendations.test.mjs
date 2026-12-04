@@ -43,11 +43,12 @@ test('use-dialtone names only current classes and tokens', () => {
     for (const match of line.matchAll(/(?<![\w-])(?:d-|--dt-)[a-z0-9-]*/g)) {
       const name = match[0];
       const next = line[match.index + name.length];
-      if (name.endsWith('-') || next === '*' || next === '<') continue;
+      if (name.endsWith('-') || next === '*') continue;
       if (warnsAboutName(lines, lineIndex, match.index)) continue;
       const entry = name.startsWith('--dt-') ? tokens[name] : utilityClasses[name];
       assert.ok(entry, `${name} (SKILL.md line ${lineIndex + 1}) is not in the lookup data`);
       assert.notEqual(entry.metadata?.deprecated, true, `${name} (SKILL.md line ${lineIndex + 1}) is deprecated; say so in its sentence or replace it`);
+      assert.doesNotMatch(name, /^--dt-color-(?:[a-z]+-\d{2,4}|neutral-(?:white|black|transparent)|brand-[a-z]+)$/, `${name} (SKILL.md line ${lineIndex + 1}) is a base color token, which client-rules.json deprecates; say so in its sentence or use a semantic token`);
       checked.add(name);
     }
   });
