@@ -54,7 +54,8 @@
   "scripts": {
     "lint": "run-s lint:code lint:library",
     "lint:code": "eslint '**/*.{js,cjs,vue}'",
-    "lint:library": "pnpm exec stylelint 'lib/build/less/**/*.less'"
+    "lint:library": "pnpm exec stylelint 'lib/build/less/**/*.less'",
+    "test": "node --test 'lib/build/js/**/test.mjs' 'lib/build/js/**/*.test.mjs'"
   },
   "unpkg": "./lib/dist/dialtone.min.css",
   "exports": {
@@ -118,7 +119,8 @@
   },
   "nx": {
     "includedScripts": [
-      "lint"
+      "lint",
+      "test"
     ]
   }
 }

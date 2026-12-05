@@ -228,9 +228,11 @@ jobs:
             lint_plugins:
               - 'packages/eslint-plugin-dialtone/**'
               - 'packages/stylelint-plugin-dialtone/**'
-              - 'packages/dialtone-css/lib/build/js/dialtone_migration_helper/**'
-              - 'packages/dialtone-css/lib/build/js/dialtone_migrate/**'
-              - 'packages/dialtone-css/lib/build/js/dialtone_migrate_text_variant/**'
+              # Every migration script and its tests, plus the source files those tests read.
+              - 'packages/dialtone-css/lib/build/js/**'
+              - 'packages/dialtone-css/package.json'
+              - 'packages/dialtone-vue/components/Text/TextConstants.js'
+              - 'pnpm-lock.yaml'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
               - 'packages/dialtone-query-core/src/migration-commands.json'
@@ -488,18 +490,9 @@ jobs:
       - name: Test token deprecation records
         run: node --test scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs scripts/tests/token-occurrences.test.mjs
 
-      # hsl-to-oklch.test.mjs in the same folder is a Vitest file, so it is not listed.
-      - name: Test migration helpers
-        run: >-
-          node --test
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/base-to-semantic.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/color-stops.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/success-to-positive.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/theme-to-mode.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/utility-class-to-token-stops.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migrate/test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.test.mjs
+      # Runs every test.mjs and *.test.mjs under lib/build/js, so a new migration's tests are picked up.
+      - name: Test migration scripts
+        run: pnpm --dir packages/dialtone-css test
 
       - name: Test Dialtone Stylelint rules
         run: pnpm --dir packages/stylelint-plugin-dialtone test

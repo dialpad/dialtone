@@ -107,10 +107,11 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 - The master tool runs the script as a child process with `--cwd`, `--dry-run`, `--yes` and `--no-import` when set, and `--package` with `supportsPackageArg`. Exit non-zero on failure.
 - Behavior rules: Constraints 4.
 
-**Test it** with `node:test` and run it with `node --test <folder>/test.mjs`; cases and the second-run check follow Constraints 4.
+**Test it** with `node:test`; cases and the second-run check follow Constraints 4. From `packages/dialtone-css/lib/build/js`, run a standalone script's tests with `node --test <folder>/test.mjs` (link-rendering instead has `link-nav`, `button-nav` and `underline` files: `node --test dialtone_migrate_link_rendering/*.test.mjs`) and a config's with `node --test dialtone_migration_helper/tests/<config-name>.test.mjs`. CI runs every `test.mjs` and `*.test.mjs` under `lib/build/js` through `pnpm --dir packages/dialtone-css test`, so name the file one of those and use `node:test`, not Vitest.
 
 - Standalone: `test.mjs` beside `index.mjs`; `text-variant/test.mjs` is the model, including the rerun check (`rerun.transformed`, `rerun.count`).
 - Config: `dialtone_migration_helper/tests/<config-name>.test.mjs` using `applyConfig` from `tests/helpers.mjs`. Add a test that applies the config to its own output and gets no change. `applyConfig` mirrors the helper (one pass, replacing inside the matched text), not the master tool, so a regex with lookarounds also needs an applied run through `dialtone-migrate` on a scratch copy, diffed against the `applyConfig` output (`--dry-run` only lists files and replaces nothing).
+- A test that reads a file outside `lib/build/js` (the typography test reads DtText's `TextConstants.js`) needs that path covered by the workflow's `paths` lists and its `lint_plugins` filter in `.github/workflows/unit_tests.yml`, and listed in the `migration script changes run every migration test` case in `scripts/retrieval/ci-routing.test.mjs`. Without it, CI skips the test when that file changes.
 - Registering changes the counts pinned in `dialtone_migrate/test.mjs`: a `required` entry changes the required count and the total, an `opt-in` entry only the total.
 
 **Wire it up.**
@@ -149,7 +150,7 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 ## Verification
 
 - Focused component tests, and the commands from `.agents/resources/validation.md`.
-- Migration scripts: the tests in the `validation.md` row for `packages/dialtone-css/**`. No workflow under `.github/workflows/` runs these files, so run them locally and report the result in the PR.
+- Migration scripts: the tests in the `validation.md` row for `packages/dialtone-css/**`. The `test-lint-plugins` job in `.github/workflows/unit_tests.yml` runs them through `pnpm --dir packages/dialtone-css test`; run that locally as well and report the result in the PR.
 - `pnpm nx run dialtone-documentation:lint` and `pnpm nx run dialtone-documentation:test` for the guide page and `site-nav.json`, per `validation.md`.
 
 ## References
