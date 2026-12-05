@@ -1,0 +1,125 @@
+.agents/skills/merge-next/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,12,16,20,33,51,58-72,92-93,99-100,128,136
+.claude/rules/icons.md
+  s_52be0803ad51f0::t_bb040126d61fee 10,18,42,44,79-92,98
+.agents/README.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,11-12,14-16,18-20,37
+.agents/skills/review/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,14,22,33,37-57
+.claude/rules/design-tokens.md
+  s_52be0803ad51f0::t_bb040126d61fee 8
+packages/dialtone-docs/src/content/development/development-icons.md
+  s_52be0803ad51f0::t_bb040126d61fee 6,59,69,75,102
+.agents/resources/rules/icons.md
+  s_52be0803ad51f0::t_bb040126d61fee 11,15,17
+.agents/resources/rules/css-utilities.md
+  s_52be0803ad51f0::t_bb040126d61fee 7-10,13-19,26,28-39,43,47-48
+.agents/skills/pr-create/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,14
+CLAUDE.md
+  s_52be0803ad51f0::t_bb040126d61fee 53
+.claude/rules/claude-config.md
+  s_52be0803ad51f0::t_bb040126d61fee 73
+.agents/resources/validation.md
+  s_52be0803ad51f0::t_bb040126d61fee 11,45
+.agents/resources/agent-tooling-parity.md
+  s_52be0803ad51f0::t_bb040126d61fee 15-16,39,47-52,82-86,89,91,100-102
+  s_52be0803ad51f0::t_4d73d3007c5637 103
+packages/dialtone-icons/icon-checks.cjs
+  s_52be0803ad51f0::t_bb040126d61fee 1-360
+.claude/skills/pr-comments.local.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-23
+packages/dialtone-icons/src/keywords-icons.json
+  s_52be0803ad51f0::t_bb040126d61fee 270,362,380,390,394,447,512,549,563,611,955,1167,1406-1408,1411-1413,1416-1418,1421-1423,1580,1862,1866,1909,1918,1934,2126,2191,2300,2414,2495,2520,2754
+.claude/skills/pr-comments/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-6
+.agents/skills/commit/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,14,39,41-58,61-72
+.claude/skills/pr-complete.local.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-21
+packages/dialtone-icons/.github/CONTRIBUTING.md
+  s_52be0803ad51f0::t_bb040126d61fee 25,44,58,68-78
+  s_52be0803ad51f0::t_89ce8fce9d68d3 79
+.agents/skills/pr-comments/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,14-15,23,30,39
+.github/workflows/visual_tests.yml
+  s_52be0803ad51f0::t_bb040126d61fee 13,32
+packages/dialtone-tokens/CLAUDE.md
+  s_52be0803ad51f0::t_bb040126d61fee 1
+.claude/skills/commit/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-6
+.claude/rules/css-utilities.md
+  s_52be0803ad51f0::t_bb040126d61fee 8
+.agents/skills/project-start/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,14,24-25
+.coderabbit.yaml
+  s_52be0803ad51f0::t_bb040126d61fee 135,160
+.github/workflows/unit_tests.yml
+  s_52be0803ad51f0::t_bb040126d61fee 10-11,62-63,125,149-158,337-357
+  s_52be0803ad51f0::t_3d596b278fd4ff 358
+packages/dialtone-icons/transformSVGtoVue.cjs
+  s_52be0803ad51f0::t_bb040126d61fee 2,20
+scripts/tests/dialtone-recommendations.test.mjs
+  s_52be0803ad51f0::t_bb040126d61fee 17-22
+.agents/skills/pr-complete/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,10,14,32,41-43,49
+.claude/skills/validate/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-6
+.github/workflows/deploy.yml
+  s_52be0803ad51f0::t_bb040126d61fee 21,41,87,102
+.claude/skills/pr-create.local.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-46
+packages/dialtone-icons/project.json
+  s_52be0803ad51f0::t_bb040126d61fee 15-16,34-35,41-46
+  s_52be0803ad51f0::t_0149016ef62625 47
+.agents/skills/validate/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 3,14
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_52be0803ad51f0::t_47d62f9ce735bf 44,53
+.agents/skills/icon-work/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 31,33-36,40,50-51,53,60,65
+.claude/skills/pr-complete/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-6
+.agents/resources/rules/design-tokens.md
+  s_52be0803ad51f0::t_bb040126d61fee 10,14,16,18,22-34,38-41
+.claude/skills/project-start/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-6
+apps/dialtone-documentation/docs/design/icons/index.md
+  s_52be0803ad51f0::t_bb040126d61fee 170-171
+.claude/skills/review/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 2-3,6
+.claude/skills/merge-next/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 2-3,6
+.claude/skills/pr-create/SKILL.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-6
+apps/dialtone-documentation/docs/guides/contributing/index.md
+  s_52be0803ad51f0::t_bb040126d61fee 37-39,43-47
+.claude/skills/pr-watch.local.md
+  s_52be0803ad51f0::t_bb040126d61fee 1-13
+packages/dialtone-css/CLAUDE.md
+  s_52be0803ad51f0::t_bb040126d61fee 1
+packages/dialtone-icons/gulpfile.cjs
+  s_52be0803ad51f0::t_bb040126d61fee 20,25-32,35,60,93-96,98-137,141-159,163-164,175-176,192-211,245-247,250,253,256,266,268-269,271-272,275-282,284,324,326,351-352,356
+packages/dialtone-icons/icon-checks.test.cjs
+  s_52be0803ad51f0::t_bb040126d61fee 1-236
+.agents/evals/run-skill-contract-evals.mjs
+  s_52be0803ad51f0::t_bb040126d61fee 157,587-635
+apps/dialtone-documentation/docs/foundations/icons/crafting-an-icon/index.md
+  s_52be0803ad51f0::t_bb040126d61fee 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dba92984b62126d8a9e15e1d57f1538f2b801867",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
