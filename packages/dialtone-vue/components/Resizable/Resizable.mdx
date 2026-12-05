@@ -38,6 +38,18 @@ Panels can collapse to zero width and be restored via button or programmatic con
 
 <Canvas of={ResizableStories.Collapsible} />
 
+## Space allocation
+
+Panels get space in this order, whenever a panel opens, closes or the container resizes:
+
+- Fixed panels (`resizable="false"`) keep their size.
+- Panels the user has resized (drag, keyboard, `resizePanel()`) keep their share of the group.
+- Panels nobody has sized split the rest, in proportion to their current sizes (initial sizes on first layout).
+- When a panel collapses, the hand-resized shares are cleared so the remaining panels fill the room.
+- When it expands again, the sizes from before the collapse come back.
+
+The `spaceAllocationStrategy` prop is deprecated: it has no effect and will be removed in the next major version.
+
 ## Slots, Props & Events
 
 <Controls />
