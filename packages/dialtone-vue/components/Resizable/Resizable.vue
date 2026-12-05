@@ -112,10 +112,10 @@ const props = defineProps({
 
 const emit = defineEmits(
   /**
-   * @event panel-resize - Emitted when a panel is resized. Payload: (panelId, size).
+   * @event panel-resize - Emitted for every committed size change. Payload: (panelId, size, source), source is 'drag', 'keyboard', 'api' or 'reset'.
    * @event panel-collapse - Emitted when a panel collapses or expands. Payload: (panelId, collapsed).
    * @event resize-start - Emitted when a resize drag begins. Payload: (handleId).
-   * @event resize-end - Emitted when a resize drag ends. Payload: (handleId).
+   * @event resize-end - Emitted after every user gesture on a handle (drag end, key step, handle reset). Payload: (handleId, sizes), sizes maps every panel id to its size in px after the change.
    */
   ['panel-resize', 'panel-collapse', 'resize-start', 'resize-end'],
 );
@@ -153,12 +153,16 @@ const {
   panels: group.syncedPanels,
   containerSize: group.containerSize,
   containerRef,
-  onPanelResize: (panelId, size) => emit('panel-resize', panelId, size),
+  onPanelResize: (panelId, size, source) => emit('panel-resize', panelId, size, source),
   onPanelCollapse: (panelId, collapsed) => emit('panel-collapse', panelId, collapsed),
   updateSavedPanel: (panelId, updates) => group.updateSavedPanel(panelId, updates),
 });
 
+// Returns true when the reset changed any panel size, so callers can skip
+// resize-end for a reset that moved nothing.
 function resetPanels (beforePanelId, afterPanelId, behavior = 'all') {
+  const sizeOf = () => group.syncedPanels.value.map(p => `${Math.round(p.pixelSize)}${p.collapsed ? 'c' : ''}`).join(',');
+  const sizesBefore = sizeOf();
   originalResetPanels(beforePanelId, afterPanelId, behavior);
 
   if (behavior === 'all') {
@@ -168,6 +172,8 @@ function resetPanels (beforePanelId, afterPanelId, behavior = 'all') {
     if (beforePanelId) group.updateSavedPanel(beforePanelId, { manualTargetRatio: undefined });
     if (afterPanelId) group.updateSavedPanel(afterPanelId, { manualTargetRatio: undefined });
   }
+
+  return sizeOf() !== sizesBefore;
 }
 
 function processAutoCollapse () {
@@ -210,11 +216,10 @@ const drag = useResizableDrag({
     activeHandleId.value = undefined;
 
     if (sizesChanged) {
-      commitPanelSize(beforePanelId, beforeSize);
-      commitPanelSize(afterPanelId, afterSize);
+      commitPanelSize(beforePanelId, beforeSize, 'drag');
+      commitPanelSize(afterPanelId, afterSize, 'drag');
 
-      emit('resize-end', handleId);
-      processAutoCollapse();
+      emitResizeEnd(handleId);
     }
   },
 });
@@ -222,7 +227,16 @@ const drag = useResizableDrag({
 function startResize (handleId) { drag.startDrag(handleId); }
 function stopResize () { drag.cancelDrag(); }
 function savePanelsToStorage () { saveToStorage(group.syncedPanels.value); }
-function emitPanelResize (panelId, size) { emit('panel-resize', panelId, size); }
+function emitPanelResize (panelId, size, source = 'api') { emit('panel-resize', panelId, size, source); }
+
+// Runs after every gesture. Auto-collapse goes first so sizes show the final
+// layout. It is safe to repeat (the panels watcher also runs it): it only
+// collapses panels that are still open and expands ones that are still collapsed.
+function emitResizeEnd (handleId) {
+  processAutoCollapse();
+  const sizes = Object.fromEntries(group.syncedPanels.value.map(p => [p.id, Math.round(p.pixelSize)]));
+  emit('resize-end', handleId, sizes);
+}
 
 watch(group.syncedPanels, (panels) => {
   if (panels.length > 0 && !isInitializing.value) {
@@ -259,6 +273,7 @@ provide(RESIZABLE_CONTEXT_KEY, {
   offsetContentStyles: offset.contentStyles,
   collapsePanel,
   emitPanelResize,
+  emitResizeEnd,
   commitPanelSize,
   updateSavedPanel: (panelId, updates) => group.updateSavedPanel(panelId, updates),
 });

@@ -75,6 +75,7 @@ const unregisterHandle = ctx?.unregisterHandle ?? (() => {});
 const saveToStorage = ctx?.saveToStorage ?? null;
 const collapsePanel = ctx?.collapsePanel ?? null;
 const commitPanelSize = ctx?.commitPanelSize ?? null;
+const emitResizeEnd = ctx?.emitResizeEnd ?? null;
 const announce = ctx?.announce ?? null;
 const panelMap = ctx?.panelMap ?? computed(() => new Map());
 const injectedMessages = ctx?.messages ?? {};
@@ -194,14 +195,17 @@ const keyboard = useResizableKeyboard({
   handleElement,
   onResize (beforeId, beforeSize, afterId, afterSize) {
     if (commitPanelSize) {
-      commitPanelSize(beforeId, beforeSize);
-      commitPanelSize(afterId, afterSize);
+      commitPanelSize(beforeId, beforeSize, 'keyboard');
+      commitPanelSize(afterId, afterSize, 'keyboard');
     } else {
       saveToStorage?.();
     }
+    emitResizeEnd?.(handleId.value);
   },
   onCollapse (panelId, collapsed) { collapsePanel?.(panelId, collapsed); },
-  onReset (beforeId, afterId) { resetPanels?.(beforeId, afterId, 'both'); },
+  onReset (beforeId, afterId) {
+    if (resetPanels?.(beforeId, afterId, 'both')) emitResizeEnd?.(handleId.value);
+  },
   onSizeAnnouncement (msg) { announce?.(msg); },
   messages: injectedMessages,
 });
@@ -243,7 +247,7 @@ function handleDoubleClick () {
 
   if (!beforeId || !afterId) return;
 
-  resetPanels(beforeId, afterId, props.resetBehavior);
+  if (resetPanels(beforeId, afterId, props.resetBehavior)) emitResizeEnd?.(handleId.value);
 }
 
 function handleKeyDown (event) {

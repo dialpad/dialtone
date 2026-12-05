@@ -250,6 +250,16 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
 
     if (!resizeResult.isValidResize) return false;
 
+    // A step at a limit is valid but changes nothing: commit and emit nothing,
+    // but still tell screen reader users the sizes so the key press is not silent.
+    if (
+      Math.round(resizeResult.beforePanelSize) === Math.round(beforePanel.pixelSize) &&
+      Math.round(resizeResult.afterPanelSize) === Math.round(afterPanel.pixelSize)
+    ) {
+      onSizeAnnouncement?.(generateSizeAnnouncement(beforePanel, afterPanel));
+      return false;
+    }
+
     applyResize(
       beforePanel,
       afterPanel,
