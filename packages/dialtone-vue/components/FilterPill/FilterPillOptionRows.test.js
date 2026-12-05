@@ -29,9 +29,10 @@ describe('DtFilterPill built-in dropdown option rows', () => {
   let wrapper;
   let hadScrollLock;
 
-  const updateWrapper = (props = {}) => {
+  const updateWrapper = (props = {}, slots = {}) => {
     wrapper = mount(DtFilterPill, {
       props: { label: 'Type', useDropdown: true, options: typeOptions, selected: 'all', ...props },
+      slots,
       global: mountGlobal,
       attachTo: document.body,
     });
@@ -41,9 +42,11 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       setup: () => () => h(DtFilterPill, { label: 'Type', useDropdown: true, options: liveOptions.value, selected }),
     }, { global: mountGlobal, attachTo: document.body });
   };
+  // Hovering a disabled row highlights it but leaves focus on the menu.
+  const hoverRow = row => row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
   // Dropdown takes its keyboard position from the pointer highlight, so set both before pressing keys.
   const focusRow = row => {
-    row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    hoverRow(row);
     row.focus();
   };
   const focusedLabelAfter = async (key, code) => {
@@ -169,6 +172,11 @@ describe('DtFilterPill built-in dropdown option rows', () => {
   describe('Hidden options', () => {
     const blocked = Object.freeze({ value: 'blocked', label: 'Blocked contacts', shortLabel: 'Blocked', hidden: true });
     const hiddenOptions = Object.freeze([typeOptions[0], typeOptions[1], blocked]);
+    // Archived (disabled) sits third, with an enabled row after it.
+    const optionsWithSpam = Object.freeze([...typeOptions, Object.freeze({ value: 'spam', label: 'Spam' })]);
+    const without = value => options => options.filter(option => option.value !== value);
+    const hiding = value => options =>
+      options.map(option => option.value === value ? { ...option, hidden: true } : option);
 
     it('labels, names and clears a selected hidden option like a listed one', async () => {
       updateWrapper({ options: hiddenOptions, selected: 'blocked', neutralValue: 'all' });
@@ -200,33 +208,30 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     });
 
     it.each([
-      ['removed', options => options.filter(option => option.value !== 'calls')],
-      ['hidden', options => options.map(option => option.value === 'calls' ? { ...option, hidden: true } : option)],
+      ['removed', without('calls')],
+      ['hidden', hiding('calls')],
     ])('keeps the keyboard position on a hovered disabled row when an earlier option is %s', async (_, change) => {
-      const options = [...typeOptions, { value: 'spam', label: 'Spam' }];
-      const live = ref(options);
+      const live = ref(optionsWithSpam);
       mountWithLiveOptions(live);
       await open();
-      // Hovering a disabled row highlights it but leaves focus on the menu.
-      rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-      live.value = change(options);
+      hoverRow(rows()[2]);
+      live.value = change(optionsWithSpam);
       await reconcile();
       expect(document.activeElement.getAttribute('role')).toBe('menu');
       expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
     });
 
     it.each([
-      ['removed', options => options.filter(option => option.value !== 'archived'), 'spam'],
-      ['hidden', options => options.map(option => option.value === 'archived' ? { ...option, hidden: true } : option), 'spam'],
+      ['removed', without('archived'), 'spam'],
+      ['hidden', hiding('archived'), 'spam'],
       ['enabled', options => options.map(option => option.value === 'archived' ? { ...option, disabled: null } : option), 'archived'],
     ])('focuses the enabled row under the pointer when the hovered disabled row is %s', async (_, change, value) => {
-      const options = [...typeOptions, { value: 'spam', label: 'Spam' }];
-      const live = ref(options);
+      const live = ref(optionsWithSpam);
       mountWithLiveOptions(live);
       await open();
-      rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      hoverRow(rows()[2]);
       expect(document.activeElement.getAttribute('role')).toBe('menu');
-      live.value = change(options);
+      live.value = change(optionsWithSpam);
       await reconcile();
       expect(document.activeElement).toBe(rows()[2]);
       document.activeElement.dispatchEvent(keydown('Enter'));
@@ -235,16 +240,15 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     });
 
     it.each([
-      ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, { value: 'spam', label: 'Spam' }],
-        'all'],
-      ['disabled by an unusable selection', [...typeOptions, { value: 'spam', label: 'Spam' }], ['calls']],
+      ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, optionsWithSpam[3]], 'all'],
+      ['disabled by an unusable selection', optionsWithSpam, ['calls']],
     ])('leaves focus on the menu when the row that replaces a hovered disabled row is %s', async (_, options, selected) => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       const live = ref(options);
       mountWithLiveOptions(live, selected);
       await open();
-      rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-      live.value = options.filter(option => option.value !== 'archived');
+      hoverRow(rows()[2]);
+      live.value = without('archived')(options);
       await reconcile();
       expect(document.activeElement.getAttribute('role')).toBe('menu');
       // The highlight moved to the replacement row, so ArrowUp steps from it rather than wrapping.
@@ -252,16 +256,10 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     });
 
     it('selects a hidden option through setSelected from a custom content slot and closes', async () => {
-      wrapper = mount(DtFilterPill, {
-        props: { label: 'Type', useDropdown: true, options: hiddenOptions, selected: 'all' },
-        slots: {
-          content: ({ setSelected }) => h('button', { 'data-qa': 'select-blocked', onClick: () => setSelected('blocked') }),
-        },
-        global: mountGlobal,
-        attachTo: document.body,
-      });
+      let controls;
+      updateWrapper({ options: hiddenOptions }, { content: bindings => { controls = bindings; return 'Custom'; } });
       await open();
-      document.querySelector('[data-qa="select-blocked"]').click();
+      controls.setSelected('blocked');
       await flushPromises();
       expect(actions()['update:selected']).toEqual([['blocked']]);
       expect(wrapper.get('[data-qa="dt-filter-pill__button"]').attributes('aria-expanded')).toBe('false');

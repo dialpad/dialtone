@@ -440,13 +440,14 @@ export default {
       const target = nearest ? root.getElementById(this.controlledOptionId(nearest.value))
         : root.getElementById(popupId);
       if (this.controlledDropdown) {
-        if (nearest && target) this.$refs.overlay?.setHighlightId(target.id);
-        else this.$refs.overlay?.clearHighlightIndex();
+        if (nearest && target) {
+          this.$refs.overlay?.setHighlightId(target.id);
+          // The row under a hovered row's position stays the keyboard position; Dropdown decides from the
+          // rendered row whether it or the menu takes focus, as it does on hover.
+          if (menuFocused) this.$refs.overlay?.focusHoveredRow(target);
+        } else this.$refs.overlay?.clearHighlightIndex();
       }
-      // The row under a hovered row's position stays the keyboard position; Dropdown decides from the
-      // rendered row whether it or the menu takes focus, as it does on hover.
       if (!menuFocused) target?.focus();
-      else if (nearest && target) this.$refs.overlay?.focusHoveredRow(target);
     },
   },
 };
