@@ -232,6 +232,22 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       expect(actions()['update:selected']).toEqual([['spam']]);
     });
 
+    it('selects a hidden option through setSelected from a custom content slot and closes', async () => {
+      wrapper = mount(DtFilterPill, {
+        props: { label: 'Type', useDropdown: true, options: hiddenOptions, selected: 'all' },
+        slots: {
+          content: ({ setSelected }) => h('button', { 'data-qa': 'select-blocked', onClick: () => setSelected('blocked') }),
+        },
+        global: mountGlobal,
+        attachTo: document.body,
+      });
+      await open();
+      document.querySelector('[data-qa="select-blocked"]').click();
+      await flushPromises();
+      expect(actions()['update:selected']).toEqual([['blocked']]);
+      expect(wrapper.get('[data-qa="dt-filter-pill__button"]').attributes('aria-expanded')).toBe('false');
+    });
+
     it('still reads Unavailable for a selected value that matches no option', () => {
       updateWrapper({ selected: 'deleted-type' });
       expect(wrapper.get('[data-qa="dt-filter-pill__label-start"]').text()).toBe('Unavailable');

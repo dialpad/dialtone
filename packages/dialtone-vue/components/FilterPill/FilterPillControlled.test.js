@@ -351,6 +351,17 @@ describe('DtFilterPill controlled selection', () => {
     expect(checks().map(input => input.value)).toEqual(['sales', 'support', 'engineering']);
   });
 
+  it.each([false, true])('keeps a selected hidden value when a listed checkbox is unchecked (deferSelection=%s)',
+    async deferSelection => {
+      updateWrapper({ options: optionsWithHidden, selected: ['archived', 'sales'], deferSelection });
+      await open();
+      checks()[0].click();
+      await reconcile();
+      if (deferSelection) document.querySelector('[data-qa="dt-filter-pill__apply-button"]').click();
+      await flushPromises();
+      expect(wrapper.emitted('update:selected')).toEqual([[['archived']]]);
+    });
+
   it.each([undefined, ''])('keeps an active summary without an empty dimension when label is %j', async label => {
     updateWrapper({ label });
     expect(wrapper.find('[data-qa="dt-filter-pill__label-start"]').exists()).toBe(false);
