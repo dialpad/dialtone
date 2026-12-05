@@ -428,24 +428,20 @@ export default {
       if (!anchorId) return;
       const index = previous.findIndex(value => this.optionIds.get(value) === anchorId);
       if (index < 0) return;
+      const retained = this.controlledState.listedOptions
+        .find(option => this.optionIds.get(option.value) === anchorId);
       const session = this.draftSession;
       await this.$nextTick();
       const current = root.activeElement ?? active.ownerDocument.activeElement;
       if (this.controlledDisposed || !this.isOpen || session !== this.draftSession ||
         ![active, active.ownerDocument.body, root.host].includes(current)) return;
-      // Look the option up after the render: a change in the same flush can bring it back, under a new id.
       const options = this.controlledState.listedOptions;
-      const retained = options.find(option => option.value === previous[index]);
       const nearest = retained ?? options[Math.min(index, options.length - 1)];
       const target = nearest ? root.getElementById(this.controlledOptionId(nearest.value))
         : root.getElementById(popupId);
       if (this.controlledDropdown) {
-        if (nearest && target) {
-          this.$refs.overlay?.setHighlightId(target.id);
-          // The row under a hovered row's position stays the keyboard position; Dropdown decides from the
-          // rendered row whether it or the menu takes focus, as it does on hover.
-          if (menuFocused) this.$refs.overlay?.focusHoveredRow(target);
-        } else this.$refs.overlay?.clearHighlightIndex();
+        if (nearest && target) this.$refs.overlay?.setHighlightId(target.id);
+        else this.$refs.overlay?.clearHighlightIndex();
       }
       if (!menuFocused) target?.focus();
     },

@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { h, nextTick, ref, watch } from 'vue';
+import { h, nextTick, ref } from 'vue';
 import DtFilterPill from './FilterPill.vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtTooltipDirective } from '@/directives/tooltip_directive';
@@ -37,16 +37,14 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       attachTo: document.body,
     });
   };
-  const mountWithLiveOptions = (liveOptions, selected = 'all') => {
+  const mountWithLiveOptions = liveOptions => {
     wrapper = mount({
-      setup: () => () => h(DtFilterPill, { label: 'Type', useDropdown: true, options: liveOptions.value, selected }),
+      setup: () => () => h(DtFilterPill, { label: 'Type', useDropdown: true, options: liveOptions.value, selected: 'all' }),
     }, { global: mountGlobal, attachTo: document.body });
   };
-  // Hovering a disabled row highlights it but leaves focus on the menu.
-  const hoverRow = row => row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
   // Dropdown takes its keyboard position from the pointer highlight, so set both before pressing keys.
   const focusRow = row => {
-    hoverRow(row);
+    row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
     row.focus();
   };
   const focusedLabelAfter = async (key, code) => {
@@ -172,12 +170,6 @@ describe('DtFilterPill built-in dropdown option rows', () => {
   describe('Hidden options', () => {
     const blocked = Object.freeze({ value: 'blocked', label: 'Blocked contacts', shortLabel: 'Blocked', hidden: true });
     const hiddenOptions = Object.freeze([typeOptions[0], typeOptions[1], blocked]);
-    const spam = Object.freeze({ value: 'spam', label: 'Spam' });
-    // Archived (disabled) sits third, with an enabled row after it.
-    const optionsWithSpam = Object.freeze([...typeOptions, spam]);
-    const without = value => options => options.filter(option => option.value !== value);
-    const hiding = value => options =>
-      options.map(option => option.value === value ? { ...option, hidden: true } : option);
 
     it('labels, names and clears a selected hidden option like a listed one', async () => {
       updateWrapper({ options: hiddenOptions, selected: 'blocked', neutralValue: 'all' });
@@ -209,71 +201,18 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     });
 
     it.each([
-      ['removed', without('calls')],
-      ['hidden', hiding('calls')],
+      ['removed', options => options.filter(option => option.value !== 'calls')],
+      ['hidden', options => options.map(option => option.value === 'calls' ? { ...option, hidden: true } : option)],
     ])('keeps the keyboard position on a hovered disabled row when an earlier option is %s', async (_, change) => {
-      const live = ref(optionsWithSpam);
-      mountWithLiveOptions(live);
-      await open();
-      hoverRow(rows()[2]);
-      live.value = change(optionsWithSpam);
-      await reconcile();
-      expect(document.activeElement.getAttribute('role')).toBe('menu');
-      expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
-    });
-
-    it.each([
-      ['removed', without('archived'), 'spam'],
-      ['hidden', hiding('archived'), 'spam'],
-      ['enabled', options => options.map(option => option.value === 'archived' ? { ...option, disabled: null } : option), 'archived'],
-    ])('focuses the enabled row under the pointer when the hovered disabled row is %s', async (_, change, value) => {
-      const live = ref(optionsWithSpam);
-      mountWithLiveOptions(live);
-      await open();
-      hoverRow(rows()[2]);
-      expect(document.activeElement.getAttribute('role')).toBe('menu');
-      live.value = change(optionsWithSpam);
-      await reconcile();
-      expect(document.activeElement).toBe(rows()[2]);
-      document.activeElement.dispatchEvent(keydown('Enter'));
-      await reconcile();
-      expect(actions()['update:selected']).toEqual([[value]]);
-    });
-
-    it.each([
-      ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, spam], 'all'],
-      ['disabled by an unusable selection', optionsWithSpam, ['calls']],
-    ])('leaves focus on the menu when the row that replaces a hovered disabled row is %s', async (_, options, selected) => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const options = [...typeOptions, { value: 'spam', label: 'Spam' }];
       const live = ref(options);
-      mountWithLiveOptions(live, selected);
-      await open();
-      hoverRow(rows()[2]);
-      live.value = without('archived')(options);
-      await reconcile();
-      expect(document.activeElement.getAttribute('role')).toBe('menu');
-      // Dropdown only keeps Space from scrolling when the highlight resolves to a disabled row.
-      const space = keydown(' ', 'Space');
-      document.activeElement.dispatchEvent(space);
-      expect(space.defaultPrevented).toBe(true);
-      // The highlight moved to the replacement row, so ArrowUp steps from it rather than wrapping.
-      expect(await focusedLabelAfter('ArrowUp')).toBe('Calls');
-    });
-
-    it('follows the hovered option when it comes back reordered in the same flush', async () => {
-      const [all, calls, archived] = typeOptions;
-      const live = ref([all, calls, archived, spam]);
       mountWithLiveOptions(live);
       await open();
-      hoverRow(rows()[2]);
-      // An app watcher republishes the option, in a new order, before focus is restored.
-      const stop = watch(live, () => { stop(); live.value = [archived, spam, calls, all]; }, { flush: 'post' });
-      live.value = [all, calls, spam];
-      await flushPromises();
-      expect(document.activeElement.getAttribute('role')).toBe('menu');
-      document.activeElement.dispatchEvent(keydown('Enter'));
+      // Hovering a disabled row highlights it but leaves focus on the menu.
+      rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      live.value = change(options);
       await reconcile();
-      expect(actions()['update:selected']).toBeUndefined();
+      expect(document.activeElement.getAttribute('role')).toBe('menu');
       expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
     });
 
