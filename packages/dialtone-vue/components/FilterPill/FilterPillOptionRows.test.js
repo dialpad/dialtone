@@ -236,9 +236,9 @@ describe('DtFilterPill built-in dropdown option rows', () => {
 
     it.each([
       ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, { value: 'spam', label: 'Spam' }],
-        'all', 'Spam'],
-      ['disabled by an unusable selection', [...typeOptions, { value: 'spam', label: 'Spam' }], ['calls'], 'All types'],
-    ])('leaves focus on the menu when the row that replaces a hovered disabled row is %s', async (_, options, selected, next) => {
+        'all'],
+      ['disabled by an unusable selection', [...typeOptions, { value: 'spam', label: 'Spam' }], ['calls']],
+    ])('leaves focus on the menu when the row that replaces a hovered disabled row is %s', async (_, options, selected) => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       const live = ref(options);
       mountWithLiveOptions(live, selected);
@@ -247,7 +247,8 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       live.value = options.filter(option => option.value !== 'archived');
       await reconcile();
       expect(document.activeElement.getAttribute('role')).toBe('menu');
-      expect(await focusedLabelAfter('ArrowDown')).toBe(next);
+      // The highlight moved to the replacement row, so ArrowUp steps from it rather than wrapping.
+      expect(await focusedLabelAfter('ArrowUp')).toBe('Calls');
     });
 
     it('selects a hidden option through setSelected from a custom content slot and closes', async () => {

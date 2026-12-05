@@ -359,6 +359,7 @@ describe('DtFilterPill controlled selection', () => {
       await reconcile();
       if (deferSelection) {
         expect(wrapper.emitted('update:selected')).toBeUndefined();
+        expect(wrapper.emitted('selection-change')).toBeUndefined();
         document.querySelector('[data-qa="dt-filter-pill__apply-button"]').click();
       }
       await flushPromises();
@@ -371,7 +372,9 @@ describe('DtFilterPill controlled selection', () => {
       { content: bindings => { controls = bindings; return 'Custom'; } });
     await open();
     controls.setSelected(['archived', 'support']);
-    // Without deferSelection, setSelected commits and apply() does nothing.
+    await reconcile();
+    expect(wrapper.emitted('update:selected')).toEqual(deferSelection ? undefined : [[['archived', 'support']]]);
+    // Without deferSelection, setSelected has already committed and apply() does nothing.
     await controls.apply();
     expect(wrapper.emitted('update:selected')).toEqual([[['archived', 'support']]]);
   });
