@@ -1,0 +1,23 @@
+packages/combinator/src/variants/variants_progress_bar.js
+  s_15321ba27370d4::t_fa1d1ea93147f4 1-95
+packages/combinator/src/variants/variants.js
+  s_15321ba27370d4::t_33053428ca7ebf 44,110
+packages/combinator/src/variants/variants_progress_circle.js
+  s_15321ba27370d4::t_7d5155d2fc3205 10-18,74-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6e14ee9218f6ab793d652d07e147507527510a6",
+  "prompts": {},
+  "sessions": {
+    "s_15321ba27370d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d855a6be-85ea-4835-a035-dd61bce77b65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

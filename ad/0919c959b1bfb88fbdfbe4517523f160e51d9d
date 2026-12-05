@@ -1,0 +1,54 @@
+.agents/resources/validation.md
+  s_8aa625087e12e6::t_e1163598cb1199 36
+packages/dialtone-docs/src/content/architecture/architecture-build-system.md
+  s_8aa625087e12e6::t_e04b4028c39a22 31,36
+  s_8aa625087e12e6::t_b5755579b7cb3e 90,92-108
+  s_8aa625087e12e6::t_a925f698ac58f5 79,114,345
+  s_8aa625087e12e6::t_e1163598cb1199 91
+pnpm-workspace.yaml
+  s_8aa625087e12e6::t_e57edc43013ff8 24-25
+packages/dialtone-vue/tests/types/consumer.ts
+  s_8aa625087e12e6::t_e1163598cb1199 37-39
+  s_8aa625087e12e6::t_c69d7f82879eaf 10-11,51-52
+  s_8aa625087e12e6::t_6aed02c593f107 1-9,12-36,40-50
+.github/workflows/unit_tests.yml
+  s_8aa625087e12e6::t_6e888c8d3abd22 9,58,131-134,245-247
+packages/dialtone-vue/common/dates/index.js
+  s_8aa625087e12e6::t_9b5604c5a5265d 52
+packages/dialtone-vue/common/mixins/modal.js
+  s_8aa625087e12e6::t_9194bc9aa9561c 85
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_8aa625087e12e6::t_1d43304ee0942b 45-47
+packages/dialtone-vue/entries/tiptap-vue.js
+  s_8aa625087e12e6::t_714bf82c6c4ba7 1
+packages/dialtone-vue/localization/index.js
+  s_8aa625087e12e6::t_1541476a0c5b29 44,86
+packages/dialtone-vue/package.json
+  s_8aa625087e12e6::t_63583cc9cfb367 10,111,116,121
+packages/dialtone-vue/project.json
+  s_8aa625087e12e6::t_57dddb8810558a 11,18-20,30
+packages/dialtone-vue/tests/types/tsconfig.json
+  s_8aa625087e12e6::t_f1705740373a67 1-12
+packages/dialtone-vue/tsconfig.json
+  s_8aa625087e12e6::t_2c906a5d909b2c 10,22
+packages/dialtone-vue/vite.config.js
+  s_8aa625087e12e6::t_fa3bb4ae5423e9 79
+pnpm-lock.yaml
+  s_8aa625087e12e6::t_50541dae5d09b7 8,30702
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ad0919c959b1bfb88fbdfbe4517523f160e51d9d",
+  "prompts": {},
+  "sessions": {
+    "s_8aa625087e12e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231de-6910-7a33-b853-5d4afa5c24eb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "iropolo <ignacio.ropolo@dialpad.com>"
+    }
+  }
+}

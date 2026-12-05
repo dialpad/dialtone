@@ -1,0 +1,50 @@
+.github/workflows/clean-preview.yml
+  s_4448eaa8e0300a::t_7a63bc376da69a 23
+  s_4448eaa8e0300a::t_24c839840b307a 10
+  s_4448eaa8e0300a::t_69bc8d89065bfb 3-8,12-19,24,52-82,103,108-112,115-118,120,127-128,132-133,136,138-140
+  s_4448eaa8e0300a::t_da0a3ea91a5266 119
+  s_4448eaa8e0300a::t_11d99f80aacae7 113,137
+  s_4448eaa8e0300a::t_aad37785c80e1d 83-102,114
+  s_4448eaa8e0300a::t_51a9ca9c217f34 104-107,121-126,129-131,134-135,141-143
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_4448eaa8e0300a::t_d2b41a82a2113b 269,278
+  s_4448eaa8e0300a::t_d517dfbaa6db6b 279
+apps/dialtone-documentation/docs/components/combobox-with-popover.md
+  s_aeb05131ed80f2::t_628700a0d87b77 18,83,134
+  s_aeb05131ed80f2::t_e8fb0fee7499eb 15-16,54-55,80-81,125-126,131-132,158
+  s_aeb05131ed80f2::t_857272f537e36e 159
+  s_aeb05131ed80f2::t_f54edb7e3113be 10-14
+apps/dialtone-documentation/scripts/lib/utils.mjs
+  s_aeb05131ed80f2::t_621166919f01f0 128
+apps/dialtone-documentation/scripts/lib/parse-source-markdown.test.mjs
+  s_aeb05131ed80f2::t_595d234c8da391 60-66
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_aeb05131ed80f2::t_f54edb7e3113be 11-17,72-73,97-98,161
+  s_aeb05131ed80f2::t_03e64b061ea62e 162
+apps/dialtone-documentation/docs/components/combobox.md
+  s_aeb05131ed80f2::t_f54edb7e3113be 27,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fac5e4e7a0fd430eba0d99b2feb3e34c20f254ca",
+  "prompts": {},
+  "sessions": {
+    "s_4448eaa8e0300a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0921bb2-cf5d-47c3-b440-3a607fa69e42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}
