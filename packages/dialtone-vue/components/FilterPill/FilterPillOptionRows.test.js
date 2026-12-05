@@ -29,9 +29,10 @@ describe('DtFilterPill built-in dropdown option rows', () => {
   let wrapper;
   let hadScrollLock;
 
-  const updateWrapper = (props = {}) => {
+  const updateWrapper = (props = {}, slots = {}) => {
     wrapper = mount(DtFilterPill, {
       props: { label: 'Type', useDropdown: true, options: typeOptions, selected: 'all', ...props },
+      slots,
       global: mountGlobal,
       attachTo: document.body,
     });
@@ -213,6 +214,16 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       await reconcile();
       expect(document.activeElement.getAttribute('role')).toBe('menu');
       expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
+    });
+
+    it('selects a hidden option through setSelected from a custom content slot and closes', async () => {
+      let controls;
+      updateWrapper({ options: hiddenOptions }, { content: bindings => { controls = bindings; return 'Custom'; } });
+      await open();
+      controls.setSelected('blocked');
+      await flushPromises();
+      expect(actions()['update:selected']).toEqual([['blocked']]);
+      expect(wrapper.get('[data-qa="dt-filter-pill__button"]').attributes('aria-expanded')).toBe('false');
     });
 
     it('still reads Unavailable for a selected value that matches no option', () => {
