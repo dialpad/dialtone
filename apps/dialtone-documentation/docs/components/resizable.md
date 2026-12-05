@@ -131,6 +131,10 @@ Resizable groups can be nested. For example, a horizontal sidebar + content layo
 
 All size props accept two formats: percentage tokens (e.g., `"25p"` for 25% of the container) and Dialtone layout tokens (e.g., `"500"` which resolves to 320px). Raw pixel values are not accepted — the component resolves token values from Dialtone's `--dt-layout-*` CSS custom properties at runtime, matching DtBox and the `d-w-*` / `d-h-*` utility classes.
 
+On Dialtone 10 the size props are typed to also accept any string, so existing TypeScript code keeps compiling and editors still suggest the valid values. To check a value at build time, type it as `ResizableSize`: `"500"` and `"25p"` compile, `"320px"` does not. The next major version makes the props strict.
+
+An invalid value never becomes a 0px size. In development the component logs an error naming the panel, the prop and the value, then ignores it: `initial-size` falls back to `"50p"`, a min, max or collapse size means no limit, and an invalid `system-min-size` or `system-max-size` falls back to the user limit. `"0"` is a valid size.
+
 `initial-size` defines where a panel starts. For panels whose size should flex with the available space (like a main content area), omit `initial-size` and the panel will fill whatever space remains.
 
 ### User constraints

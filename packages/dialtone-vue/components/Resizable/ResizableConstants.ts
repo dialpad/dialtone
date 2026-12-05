@@ -7,21 +7,34 @@
  */
 import type { InjectionKey, ComputedRef, ComponentInternalInstance } from 'vue';
 import type { LayoutResult } from './Composables/ComputeLayout';
+import type { LAYOUT_SIZE_STOPS } from '../../common/constants/layout.js';
 
 // ─── Sizing Types ──────────────────────────────────────────────────────────
 
 /**
- * Resizable panels accept Dialtone layout tokens (numeric strings mapped to
- * `--dt-layout-*` pixel values, e.g. '500' → 320px) or percentage values with
- * a 'p' suffix (e.g. '50p' → 50% of the container).
+ * A size DtResizable accepts: a Dialtone layout token (numeric strings mapped
+ * to `--dt-layout-*` pixel values, e.g. '500' → 320px) or a percentage with a
+ * 'p' suffix (e.g. '25p' → 25% of the container).
  *
- * The accepted set matches DtBox's layout value surface so the same numeric
+ * The token set matches DtBox's layout value surface so the same numeric
  * label resolves to the same pixel size across DtResizable, DtBox, and the
- * `d-w-*` / `d-h-*` utility classes.
+ * `d-w-*` / `d-h-*` utility classes. Raw CSS lengths such as '320px' are not
+ * accepted (the few '*px' stops, e.g. '8px', are listed tokens).
  *
- * parseSizeToPixels() warns for unrecognized values.
+ * The type is for authoring help only. Values are still checked at runtime,
+ * so a plain `string` from JavaScript or a dynamic source still works.
  */
-export type ResizableSizeValue = string;
+export type ResizableSize = typeof LAYOUT_SIZE_STOPS[number] | `${number}p`;
+
+/**
+ * Type of every size prop and size config field. On Dialtone 10 it also
+ * accepts any string, so existing code that passes a plain `string` keeps
+ * compiling while editors still suggest the stops. Annotate values as
+ * `ResizableSize` to have them checked at build time. The next major version
+ * makes these props strict.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export type ResizableSizeValue = ResizableSize | (string & {});
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 

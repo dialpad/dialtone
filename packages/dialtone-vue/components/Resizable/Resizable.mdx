@@ -120,14 +120,22 @@ Double-clicking a handle resets adjacent panels to their initial sizes.
   </thead>
   <tbody>
     <tr><td><code>id</code></td><td><code>string</code></td><td>required</td><td>Unique panel identifier</td></tr>
-    <tr><td><code>initialSize</code></td><td><code>string</code></td><td>—</td><td>Initial size (token or percentage, e.g. <code>"30p"</code>)</td></tr>
-    <tr><td><code>userMinSize</code></td><td><code>string</code></td><td>—</td><td>Minimum size for user dragging</td></tr>
-    <tr><td><code>userMaxSize</code></td><td><code>string</code></td><td>—</td><td>Maximum size for user dragging</td></tr>
+    <tr><td><code>initialSize</code></td><td><code>ResizableSize</code></td><td>—</td><td>Initial size (token or percentage, e.g. <code>"30p"</code>). Falls back to <code>"50p"</code> when invalid</td></tr>
+    <tr><td><code>userMinSize</code></td><td><code>ResizableSize</code></td><td>—</td><td>Minimum size for user dragging. An invalid value means no minimum</td></tr>
+    <tr><td><code>userMaxSize</code></td><td><code>ResizableSize</code></td><td>—</td><td>Maximum size for user dragging. An invalid value means no maximum</td></tr>
     <tr><td><code>resizable</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Whether the panel can be resized</td></tr>
     <tr><td><code>collapsible</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Whether the panel can be collapsed</td></tr>
     <tr><td><code>collapsed</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Initial collapsed state</td></tr>
   </tbody>
 </table>
+
+#### Size values
+
+The size props (`initialSize`, `userMinSize`, `userMaxSize`, `systemMinSize`, `systemMaxSize`, `collapseSize`) take a Dialtone layout token such as `"500"` or a percentage such as `"25p"`. Raw CSS lengths such as `"320px"` are not accepted.
+
+On Dialtone 10 the props are typed to also accept any string, so existing code keeps compiling and editors still suggest the valid values. To check a value at build time, type it as `ResizableSize` (exported): `"500"` and `"25p"` compile, `"320px"` does not. The next major version makes the props strict.
+
+An invalid value never becomes a 0px size. In development the component logs an error naming the panel, the prop and the value, then ignores the value: `initialSize` falls back to `"50p"`, a min, max or collapse size means no limit, and an invalid `systemMinSize` or `systemMaxSize` falls back to the user limit. `"0"` is a valid size.
 
 ### DtResizableHandle
 

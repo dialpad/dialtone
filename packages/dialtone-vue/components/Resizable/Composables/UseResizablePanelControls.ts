@@ -6,13 +6,12 @@
  */
 
 import type { Ref } from 'vue';
-import { DEFAULT_PANEL_SIZE } from '../ResizableConstants';
 import type {
   ResizablePanelState,
-  ResizableSizeValue,
   CollapseRule,
 } from '../ResizableConstants';
 import { parseSizeToPixels } from '../ResizableUtils';
+import { parseInitialPanelSize } from '../ResizableSizeParse';
 import { applyPanelPixelConstraints, canResetPanelPair } from './UseResizablePanelState';
 
 // ============================================================================
@@ -75,12 +74,6 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   } = options;
 
   const preCollapseStates = new Map<string, PreCollapseState>();
-
-  // ---- Size Conversion ----
-
-  function convertToPixelSize(initialSize: ResizableSizeValue): number {
-    return parseSizeToPixels(initialSize, containerSize.value);
-  }
 
   // ============================================================================
   // CENTRALIZED COLLAPSE LOGIC
@@ -190,7 +183,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
       preCollapseStates.delete(panel.id);
     } else {
-      const initialSize = parseSizeToPixels(panel.initialSize ?? DEFAULT_PANEL_SIZE, containerSize.value);
+      const initialSize = parseInitialPanelSize(panel, containerSize.value);
       const constrainedSize = applyPanelPixelConstraints(panel, initialSize, containerSize.value, 'system');
       updateSavedPanel(panel.id, { pixelSize: constrainedSize, collapsed: false, autoCollapsed: undefined });
     }
@@ -231,8 +224,8 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
   function resetAdjacentPanels(beforePanel: ResizablePanelState, afterPanel: ResizablePanelState) {
     const combinedSpace = beforePanel.pixelSize + afterPanel.pixelSize;
-    const beforeInitial = convertToPixelSize(beforePanel.initialSize || DEFAULT_PANEL_SIZE);
-    const afterInitial = convertToPixelSize(afterPanel.initialSize || DEFAULT_PANEL_SIZE);
+    const beforeInitial = parseInitialPanelSize(beforePanel, containerSize.value);
+    const afterInitial = parseInitialPanelSize(afterPanel, containerSize.value);
     const totalInitial = beforeInitial + afterInitial;
 
     const beforeSize = totalInitial > 0
@@ -276,7 +269,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     const panel = panels.value.find(p => p.id === panelId);
     if (!panel || panel.collapsed || panel.resizable === false) return;
 
-    const initialSize = convertToPixelSize(panel.initialSize || DEFAULT_PANEL_SIZE);
+    const initialSize = parseInitialPanelSize(panel, containerSize.value);
     const delta = initialSize - panel.pixelSize;
 
     const panelIndex = panels.value.indexOf(panel);
