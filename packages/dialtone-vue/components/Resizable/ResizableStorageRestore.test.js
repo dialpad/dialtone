@@ -1,0 +1,194 @@
+/**
+ * Restoring a saved layout with the same storage key.
+ *
+ * Product rule: if the saved pixel sizes fit the current container and
+ * limits, the panels come back exactly as they were (within 1 px). If the
+ * container changed, panels scale the way the layout already scales when a
+ * container resizes.
+ */
+
+import { mount } from '@vue/test-utils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { defineComponent, nextTick } from 'vue';
+import DtResizable from './Resizable.vue';
+import DtResizablePanel from './ResizablePanel.vue';
+import DtResizableHandle from './ResizableHandle.vue';
+
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
+}));
+
+const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+let containerWidth = 1000;
+
+const KEY = 'restore-test';
+
+const Layout = defineComponent({
+  name: 'RestoreLayout',
+  components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  props: { lateC: { type: Boolean, default: false } },
+  data: () => ({ showC: true }),
+  created () { this.showC = !this.lateC; },
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable" storage-key="${KEY}">
+        <dt-resizable-panel id="a" initial-size="25p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="b" initial-size="50p" />
+        <dt-resizable-handle v-if="showC" />
+        <dt-resizable-panel v-if="showC" id="c" initial-size="25p" />
+      </dt-resizable>
+    </div>
+  `,
+});
+
+const CollapsibleLayout = defineComponent({
+  name: 'RestoreCollapsibleLayout',
+  components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable" storage-key="${KEY}-collapsible">
+        <dt-resizable-panel id="a" initial-size="75p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="c" initial-size="25p" collapsible />
+      </dt-resizable>
+    </div>
+  `,
+});
+
+let wrapper;
+
+async function mountLayout (props = {}) {
+  wrapper = mount(Layout, { props, attachTo: document.body });
+  await nextTick();
+  return wrapper;
+}
+
+function sizes () {
+  const state = wrapper.findComponent(DtResizable).vm.state;
+  return Object.fromEntries(state.panels.map(p => [p.id, Math.round(p.pixelSize)]));
+}
+
+function api () {
+  return wrapper.findComponent(DtResizable).vm;
+}
+
+function expectWithin (actual, expected, tolerance = 1) {
+  for (const id of Object.keys(expected)) {
+    expect(Math.abs(actual[id] - expected[id]), `${id}: got ${actual[id]}, expected ${expected[id]}`)
+      .toBeLessThanOrEqual(tolerance);
+  }
+}
+
+describe('Restoring a saved layout', () => {
+  beforeEach(() => {
+    containerWidth = 1000;
+    localStorage.clear();
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get () { return containerWidth; } });
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    localStorage.clear();
+    if (originalClientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+    document.getElementById('d-resizable-announcements')?.remove();
+  });
+
+  it('brings back a size the app set with resizePanel (a = 300), and the other panels as they were', async () => {
+    await mountLayout();
+    api().resizePanel('a', 300);
+    await nextTick();
+    const live = sizes();
+    expect(live.a).toBe(300);
+    wrapper.unmount();
+
+    await mountLayout();
+    expectWithin(sizes(), live);
+  });
+
+  it('brings back sizes after the app set two panels with resizePanel', async () => {
+    await mountLayout();
+    api().resizePanel('a', 200);
+    await nextTick();
+    api().resizePanel('b', 600);
+    await nextTick();
+    const live = sizes();
+    expect(live).toEqual({ a: 200, b: 600, c: 200 });
+    wrapper.unmount();
+
+    await mountLayout();
+    expectWithin(sizes(), live);
+  });
+
+  it('brings back sizes after the app sets one panel and the user steps a handle with the keyboard', async () => {
+    await mountLayout();
+    api().resizePanel('c', 400);
+    await nextTick();
+    const handle = wrapper.findAll('.d-resizable-handle')[0];
+    handle.element.focus();
+    await handle.trigger('focus');
+    await handle.trigger('keydown', { key: 'ArrowRight' });
+    await nextTick();
+    const live = sizes();
+    wrapper.unmount();
+
+    await mountLayout();
+    expectWithin(sizes(), live);
+  });
+
+  it('scales a restored layout when the container is narrower than at save time (a 30% share stays 30%)', async () => {
+    await mountLayout();
+    api().resizePanel('a', 300);
+    await nextTick();
+    expect(sizes()).toEqual({ a: 300, b: 467, c: 233 });
+    wrapper.unmount();
+
+    // Same storage key, remounted at 800. A live resize of this layout to 800
+    // gives a = 30% of 800 = 240, and b and c split the other 560 as 467 : 233.
+    containerWidth = 800;
+    await mountLayout();
+    expectWithin(sizes(), { a: 240, b: 373, c: 187 }, 2);
+  });
+
+  it('keeps the size the app set (a = 300) when panel c mounts after the layout was restored', async () => {
+    await mountLayout();
+    api().resizePanel('a', 300);
+    await nextTick();
+    wrapper.unmount();
+
+    await mountLayout({ lateC: true });
+    expect(sizes()).toEqual({ a: 300, b: 700 });
+    await wrapper.setData({ showC: true });
+    await nextTick();
+    await nextTick();
+    // a keeps its 300; b and c, the panels nobody sized, split the other 700 by their initial sizes.
+    expectWithin(sizes(), { a: 300, b: 467, c: 233 });
+  });
+
+  it('reopens a collapsed panel at its last share after a reload, the same as without a reload', async () => {
+    wrapper = mount(CollapsibleLayout, { attachTo: document.body });
+    await nextTick();
+    api().resizePanel('c', 400);
+    await nextTick();
+    api().collapsePanel('c', true);
+    await nextTick();
+    api().collapsePanel('c', false);
+    await nextTick();
+    const withoutReload = sizes().c;
+    expect(withoutReload).toBe(400);
+
+    api().collapsePanel('c', true);
+    await nextTick();
+    wrapper.unmount();
+
+    wrapper = mount(CollapsibleLayout, { attachTo: document.body });
+    await nextTick();
+    expect(sizes().c).toBe(0);
+    api().collapsePanel('c', false);
+    await nextTick();
+
+    expect(sizes().c).toBe(withoutReload);
+  });
+});
