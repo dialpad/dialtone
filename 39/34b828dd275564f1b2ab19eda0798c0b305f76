@@ -1,0 +1,87 @@
+packages/dialtone-query-core/tests/node-data-resolver.test.ts
+  s_c29d6de068f071::t_38c1296b7bd57f 8,204-222
+  s_c29d6de068f071::t_6f38a835782b91 223-224
+  s_c29d6de068f071::t_5724eb45d17b49 225,241
+  s_c29d6de068f071::t_3f73c4b327cc72 227
+  s_c29d6de068f071::t_2db87999bfeb08 226,229-232,234-240
+  s_c29d6de068f071::t_79b17d76e6e2f5 228,233
+packages/dialtone-query-core/src/index.ts
+  s_c29d6de068f071::t_6b3f845a979d6f 81
+  s_c29d6de068f071::t_6f17fdca5203e7 82
+packages/dialtone-query-core/tests/tools/components.test.ts
+  s_c29d6de068f071::t_6b811f9e010a50 330-349,366-371
+  s_c29d6de068f071::t_b843be0a6d88ad 351-352,355
+  s_c29d6de068f071::t_30ee8a91d0f541 350,353-354,356-359,364-365
+  s_c29d6de068f071::t_7041d9b3bd5957 360-363
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_c29d6de068f071::t_1c776bd2f353e1 3-6,10,27-41,114,117-118,122-123,126-128,130-141,146-151,166-171,175-176,179-180,185-186,204,209-211,213-214,218
+  s_c29d6de068f071::t_0a5a2f2d87d491 125
+  s_c29d6de068f071::t_3f73c4b327cc72 129
+  s_c29d6de068f071::t_d62caac0793c6c 124
+  s_c29d6de068f071::t_dd49c3aea80d9b 216
+  s_c29d6de068f071::t_67f33f71bd3fd0 52-54,58-66,73-74,115-116,119-121,212,215,217
+  s_c29d6de068f071::t_6336266d37fea5 142
+  s_c29d6de068f071::t_f4efd28aa32149 143-145
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_c29d6de068f071::t_6b3f845a979d6f 38,249,254
+  s_c29d6de068f071::t_f67af5ce50701f 229,233-235,238
+  s_c29d6de068f071::t_2d810c68da10a3 136,216,224,228,236,239-240
+  s_c29d6de068f071::t_67f33f71bd3fd0 247-248
+  s_c29d6de068f071::t_f4efd28aa32149 222-223
+  s_c29d6de068f071::t_ec441b65878afd 34,140-142,225,230,249
+  s_c29d6de068f071::t_67105a2e326c07 217-221,226-227,231-232,237,365
+packages/dialtone-query-core/src/tools/components.ts
+  s_c29d6de068f071::t_09c11607c293f4 210
+  s_c29d6de068f071::t_6b3f845a979d6f 200-203,206-207,237,407,564
+  s_c29d6de068f071::t_d62caac0793c6c 9,204-205
+  s_c29d6de068f071::t_67f33f71bd3fd0 209
+  s_c29d6de068f071::t_05aed33bd9b9d8 208
+packages/dialtone-query-core/tests/deprecation-entry.test.ts
+  s_c29d6de068f071::t_4de195d3392809 1,3,5-8,45-56,58-61
+  s_c29d6de068f071::t_5724eb45d17b49 2,62-67
+  s_c29d6de068f071::t_84b1e68602d08e 68
+  s_c29d6de068f071::t_9e755e80187a5f 4
+  s_c29d6de068f071::t_31b6196d20867c 57
+packages/dialtone-query-core/src/types.ts
+  s_c29d6de068f071::t_6f17fdca5203e7 5,57-58
+packages/dialtone-cli/src/formatters.ts
+  s_c29d6de068f071::t_a3119b8433e72c 6,50-54,59,187-188
+packages/dialtone-cli/tests/formatters.test.ts
+  s_c29d6de068f071::t_115cb369265390 2,5,119-125,129-136
+  s_c29d6de068f071::t_a3119b8433e72c 126-128
+  s_c29d6de068f071::t_064962157ba0fd 137-138
+packages/dialtone-cli/src/commands/component.ts
+  s_c29d6de068f071::t_a3119b8433e72c 6,8,14
+packages/dialtone-cli/README.md
+  s_c29d6de068f071::t_80cf4e976b2c89 44
+  s_c29d6de068f071::t_a768a5cffa638b 43
+packages/dialtone-query-core/README.md
+  s_c29d6de068f071::t_1917b5f45b8d03 55,138,142
+  s_c29d6de068f071::t_f02fb20ad8b72b 143
+  s_c29d6de068f071::t_1acc64c34df3a2 97
+  s_c29d6de068f071::t_a768a5cffa638b 54
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_c29d6de068f071::t_80cf4e976b2c89 168-174,176
+  s_c29d6de068f071::t_a768a5cffa638b 175
+apps/dialtone-documentation/docs/guides/mcp-server/index.md
+  s_c29d6de068f071::t_80cf4e976b2c89 237
+  s_c29d6de068f071::t_a768a5cffa638b 217
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_c29d6de068f071::t_2db87999bfeb08 94-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3934b828dd275564f1b2ab19eda0798c0b305f76",
+  "prompts": {},
+  "sessions": {
+    "s_c29d6de068f071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c6714c5-abdc-40c3-acdd-8cda0ac1f709",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+scripts/build-dialtone-vue-docs.mjs
+  s_ae33630cf205de::t_1cbaf9e8b49d8a 96
+  s_ae33630cf205de::t_dec8da06750b19 6
+.github/workflows/unit_tests.yml
+  s_ae33630cf205de::t_8ec5aefd2d0a5f 267
+scripts/tests/vue-default-tags.test.mjs
+  s_ae33630cf205de::t_efa14b90967e79 1-34
+scripts/lib/vue-default-tags.mjs
+  s_ae33630cf205de::t_60750878566675 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b527e8c70953bd5627cf0f5f52038e816538721a",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

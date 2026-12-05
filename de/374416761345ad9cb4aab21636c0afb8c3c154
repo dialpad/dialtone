@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/guides/migration/layout-and-spacing-tokens/index.md
+  s_88f9055b02bb81::t_1e634adbbdec4e 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de374416761345ad9cb4aab21636c0afb8c3c154",
+  "prompts": {},
+  "sessions": {
+    "s_88f9055b02bb81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85235a4c-ff35-4a77-92a2-a3405fd23acb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
