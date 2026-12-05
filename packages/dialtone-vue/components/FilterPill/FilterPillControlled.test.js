@@ -351,6 +351,35 @@ describe('DtFilterPill controlled selection', () => {
     expect(checks().map(input => input.value)).toEqual(['sales', 'support', 'engineering']);
   });
 
+  it.each([false, true])('keeps a selected hidden value when a listed checkbox is unchecked (deferSelection=%s)',
+    async deferSelection => {
+      updateWrapper({ options: optionsWithHidden, selected: ['archived', 'sales'], deferSelection });
+      await open();
+      checks()[0].click();
+      await reconcile();
+      if (deferSelection) {
+        expect(wrapper.emitted('update:selected')).toBeUndefined();
+        expect(wrapper.emitted('selection-change')).toBeUndefined();
+        document.querySelector('[data-qa="dt-filter-pill__apply-button"]').click();
+      }
+      await flushPromises();
+      expect(wrapper.emitted('update:selected')).toEqual([[['archived']]]);
+    });
+
+  it.each([false, true])('keeps a hidden value that setSelected selects (deferSelection=%s)', async deferSelection => {
+    let controls;
+    updateWrapper({ options: optionsWithHidden, selected: [], deferSelection },
+      { content: bindings => { controls = bindings; return 'Custom'; } });
+    await open();
+    controls.setSelected(['archived', 'support']);
+    await reconcile();
+    expect(wrapper.emitted('update:selected')).toEqual(deferSelection ? undefined : [[['archived', 'support']]]);
+    if (deferSelection) expect(wrapper.emitted('selection-change')).toBeUndefined();
+    // Without deferSelection, setSelected has already committed and apply() does nothing.
+    await controls.apply();
+    expect(wrapper.emitted('update:selected')).toEqual([[['archived', 'support']]]);
+  });
+
   it.each([undefined, ''])('keeps an active summary without an empty dimension when label is %j', async label => {
     updateWrapper({ label });
     expect(wrapper.find('[data-qa="dt-filter-pill__label-start"]').exists()).toBe(false);
