@@ -98,12 +98,12 @@ describe('prop deprecation notices', () => {
     expect(text).not.toMatch(/href[^\n]*Deprecated/);
   });
 
-  test('full Markdown view escapes notices and preserves nondeprecated descriptions', () => {
+  test('full Markdown view escapes the note\'s first line and preserves nondeprecated descriptions', () => {
     const text = formatComponentOutput({ ...result, details: { props: [
       { name: 'kind', tags: { deprecated: [{ description: 'Use tone | variant\nfrom now on', title: 'deprecated' }] } },
       result.details.props[1],
     ] } }, 'markdown', undefined, options);
-    expect(text).toContain('| kind | unknown | Deprecated: Use tone \\| variant from now on |  |');
+    expect(text).toContain('| kind | unknown | Deprecated: Use tone \\| variant |  |');
     expect(text).toContain('| href | string | URL for navigation. |  |');
     expect(text).not.toMatch(/href[^\n]*Deprecated/);
   });
@@ -113,6 +113,13 @@ describe('prop deprecation notices', () => {
       { name: 'headerHeight', tags: { deprecated: [{ description: true, title: 'deprecated' }] } },
     ] } }, 'markdown', undefined, options);
     expect(text).toContain('| headerHeight | unknown | Deprecated |  |');
+  });
+
+  test('a prop with two tags shows the first note only, as search_components does', () => {
+    const shortcut = searchComponents('DtKeyboardShortcut', components).results[0];
+    const text = formatComponentOutput(shortcut, 'minimal', undefined, options);
+    expect(text).toMatch(/^inverted: Deprecated: Use v-dt-mode instead\.$/m);
+    expect(text).not.toContain('If true, applies inverted styles.');
   });
 });
 

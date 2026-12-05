@@ -156,7 +156,7 @@ Find CSS utility classes to style HTML elements. Use when your query mentions CS
 - `limit` (optional): Maximum returned classes (default 15)
 - `offset` (optional): Integer record offset (0–100000, default 0)
 
-Readable Markdown results retain every available property and usage example for each returned class, together with search notes and source provenance. Follow the text continuation call for more classes.
+Readable Markdown results retain every available property and a usage example for each returned class, together with search notes and source provenance. A deprecated class's usage example shows its replacement, for example `Usage (replacement): <div class="d-mis-100">` for `d-ml8`, and is left out when the class has no single replacement class. Follow the text continuation call for more classes.
 
 ### Design Tokens
 
