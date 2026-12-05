@@ -443,7 +443,10 @@ export default {
         if (nearest && target) this.$refs.overlay?.setHighlightId(target.id);
         else this.$refs.overlay?.clearHighlightIndex();
       }
-      if (!menuFocused) target?.focus();
+      // When the hovered row itself left, focus its replacement the way Dropdown focuses a hovered
+      // row: an enabled row takes focus, and a disabled one leaves it on the menu.
+      const replacementDisabled = this.controlledState.rows.find(row => row.option.value === nearest?.value)?.disabled;
+      if (!menuFocused || (!retained && nearest && !replacementDisabled)) target?.focus();
     },
   },
 };
