@@ -111,7 +111,7 @@ For `disabled`, `null` or an omitted field means the choice is available. For `d
 
 In either selection pattern, `hidden: true` leaves an option out of the menu, but the pill and its accessible name still summarize a selected hidden option by its `shortLabel` or `label`, the same as a listed one. It has no row or checkbox and ignores `disabled`, `description` and `group`. `null` or an omitted field means the option is listed, and a malformed value is ignored with a development warning. Hiding the focused choice while the menu is open moves focus to the nearest remaining choice, the same as removing it.
 
-Use `hidden` for a value your application knows but doesn’t offer right now; leave out a value only when it’s stale or deleted, which the pill shows as “Unavailable”. People can’t pick a hidden option or uncheck it in the menu. In single selection, choosing another option replaces it, and Clear restores `neutral-value`. In multiple selection, a selected hidden option keeps the pill from reading “All”, and only Clear removes it, along with every other selection, so don’t turn Clear off with `:show-clear="false"`. To show a choice people can’t pick and say why, use `disabled` with a `description` instead (single selection only).
+Use `hidden` for a value your application knows but doesn’t offer right now; leave out a value only when it’s stale or deleted, which the pill shows as “Unavailable”. People can’t pick a hidden option or uncheck it in the menu. In single selection, choosing another option replaces it, and Clear restores `neutral-value`. In multiple selection, a selected hidden option keeps the pill from reading “All”, and of the built-in controls only Clear removes it, along with every other selection, so don’t turn Clear off with `:show-clear="false"` unless a custom `content` slot calls `setSelected` to remove it. To show a choice people can’t pick and say why, use `disabled` with a `description` instead (single selection only).
 
 ```vue demo
 <dt-filter-pill
@@ -157,7 +157,7 @@ const selectedType = ref('all');
 
 ### Controlled multiple selection
 
-Use an array of strings for `selected`. Changes apply immediately unless you set `defer-selection`. Apply saves deferred edits; Cancel, Escape and dismissal discard them. Clear resets `selected` to `[]`. A selected hidden option has no checkbox, and only Clear removes it, so keep Clear on when options can be hidden.
+Use an array of strings for `selected`. Changes apply immediately unless you set `defer-selection`. Apply saves deferred edits; Cancel, Escape and dismissal discard them. Clear resets `selected` to `[]`. A selected hidden option has no checkbox, and of the built-in controls only Clear removes it, so keep Clear on when options can be hidden.
 
 A different `selected` value replaces pending edits. Replacing it with the same selections, or changing the options, preserves them, including selections temporarily missing from the options.
 

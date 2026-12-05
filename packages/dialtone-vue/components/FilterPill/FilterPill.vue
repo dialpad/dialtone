@@ -519,7 +519,8 @@ export default {
      * Records require string value and label. Optional shortLabel accepts string or null; null is absent and empty string is meaningful.
      * Optional hidden (boolean or null) keeps a record's label for the pill and its accessible name without a menu row
      * or checkbox, so people can't pick or uncheck it in the menu. In single selection, another choice or Clear replaces it. In
-     * multiple selection, only Clear removes it, so keep showClear on, and a selected hidden value blocks "All".
+     * multiple selection, of the built-in controls only Clear removes it, so keep showClear on unless a custom content
+     * slot calls setSelected, and a selected hidden value blocks "All".
      * Single-selection dropdowns also read optional disabled (boolean or null) and description and group (string or
      * null; an empty string is absent) on listed records. A malformed value is ignored with a development warning and
      * never invalidates the options. Multiple selection ignores these three fields and warns once.
