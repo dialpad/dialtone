@@ -1,0 +1,19 @@
+.github/workflows/send-blog-communications.yml
+  s_35e8a93e13a32b::t_ba4679e1175455 70-74,77,79,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4bae18aeacbec94feca056494ac855eca095326f",
+  "prompts": {},
+  "sessions": {
+    "s_35e8a93e13a32b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f1a4485-62e9-4e18-800e-3a77bbb7f5eb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+packages/language-server/server/src/generated/token-occurrences.js
+  s_52be0803ad51f0::t_315a183d245c7e 12-14,16,59-61,160-163
+packages/stylelint-plugin-dialtone/lib/generated/token-occurrences.js
+  s_52be0803ad51f0::t_315a183d245c7e 12-14,16,59-61,160-163
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-tokens.js
+  s_52be0803ad51f0::t_315a183d245c7e 102,106-108
+packages/eslint-plugin-dialtone/lib/generated/token-occurrences.js
+  s_52be0803ad51f0::t_315a183d245c7e 12-14,16,59-61,160-163
+scripts/tests/token-occurrences.test.mjs
+  s_52be0803ad51f0::t_c3acc62ce68668 32-33,39
+scripts/lib/token-occurrences.cjs
+  s_52be0803ad51f0::t_8d31ac5b4c1a25 11-13,15,58-60
+  s_52be0803ad51f0::t_315a183d245c7e 159-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e66ce8d662d72440ddc5732d8ba0b61ac4b9ecae",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
