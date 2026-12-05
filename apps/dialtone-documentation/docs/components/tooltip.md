@@ -80,7 +80,7 @@ screen element or component, a text box displays information about that element 
 function, or what an abbreviation stands for). The tooltip is displayed continuously as long as the user hovers over the
 element.
 
-When placing DtTooltip on a disabled DtButton, wrap the button in a `<span>` element — disabled elements do not fire mouse events, so the tooltip anchor must be on the wrapper, not on the disabled button itself.
+When placing `DtTooltip` on a disabled `DtButton`, use a focusable wrapper such as a `<span>` with `tabindex="0"` so keyboard users can reach the tooltip anchor. See the [disabled Button example](./button.md#disabled).
 
 A tooltip has two slots:
 

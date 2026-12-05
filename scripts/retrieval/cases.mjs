@@ -201,17 +201,16 @@ export const cases = [
   baseline(
     'popover-migration',
     'documentation',
-    'migrate DtOldPopover',
+    'hideOnClick closeOnClick',
     [
-      order(['Popover > Usage']),
-      contains('deprecated-name', 'DtOldPopover is deprecated'),
-      contains('replacement', 'DtPopover'),
+      order(['Migrating Component Props, Events, and Slots > hideOnClick → closeOnClick on DtPopover']),
+      contains('prop-rename', 'hideOnClick on dt-popover is now closeOnClick'),
     ],
     {
       limit: 1,
       mcp: {
         tool: 'get_documentation',
-        arguments: { id: 'components/popover#usage' },
+        arguments: { id: 'guides/migration/component-props/index#hideonclick-closeonclick-on-dtpopover' },
       },
     },
   ),
