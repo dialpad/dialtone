@@ -519,7 +519,7 @@ export default {
      * An array at creation (including []) opts into authoritative selection. Remount to change contract or controlled pattern.
      * Records require string value and label. Optional shortLabel accepts string or null; null is absent and empty string is meaningful.
      * Optional hidden (boolean or null) keeps a record's label for the pill and its accessible name without a menu row
-     * or checkbox; "All" counts listed options only.
+     * or checkbox. In multiple selection, "All" needs exactly the listed options, so a selected hidden value shows by name.
      * Single-selection dropdowns also read optional disabled (boolean or null) and description and group (string or
      * null; an empty string is absent) on listed records. A malformed value is ignored with a development warning and
      * never invalidates the options. Multiple selection ignores these three fields and warns once.
