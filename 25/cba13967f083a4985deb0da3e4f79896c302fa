@@ -1,0 +1,27 @@
+.github/workflows/unit_tests.yml
+  s_52be0803ad51f0::t_2d70b61d74e565 220,229,232
+packages/language-server/server/src/deprecated-tokens.ts
+  s_52be0803ad51f0::t_62f3c4322ed98a 28-31,33-34,38
+packages/language-server/server/tests/dialtone-tokens.test.ts
+  s_52be0803ad51f0::t_18ab852efc1aa0 93-115
+packages/language-server/server/src/services/dialtone-tokens.ts
+  s_52be0803ad51f0::t_62f3c4322ed98a 61
+packages/language-server/server/src/embedded-codes.ts
+  s_52be0803ad51f0::t_62f3c4322ed98a 53,65-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "25cba13967f083a4985deb0da3e4f79896c302fa",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
