@@ -38,6 +38,8 @@ Panels can collapse to zero width and be restored via button or programmatic con
 
 <Canvas of={ResizableStories.Collapsible} />
 
+Expand a collapsed panel at a specific size with `collapsePanel(id, false, { size })`. The size is in pixels and is clamped to the panel's limits, like `resizePanel()`; the other panels share the rest. Without `size`, the panel returns to the size it had before it collapsed (or its initial size if it started collapsed). `size` is ignored when collapsing. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`. `resizePanel()` does nothing on a collapsed panel and logs a warning in development.
+
 ## Slots, Props & Events
 
 <Controls />

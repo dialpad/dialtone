@@ -14,6 +14,7 @@ import type {
 } from '../ResizableConstants';
 import { parseSizeToPixels } from '../ResizableUtils';
 import { applyPanelPixelConstraints, canResetPanelPair } from './UseResizablePanelState';
+import { isProduction } from '../ResizableEnv';
 
 // ============================================================================
 // TYPES
@@ -38,6 +39,8 @@ export interface CollapseRequest {
   panelId: string;
   action: 'collapse' | 'expand';
   source: CollapseRequestSource;
+  /** Pixel size to expand at. Only used by an expand request. */
+  size?: number;
 }
 
 export interface CollapseRequestResult {
@@ -49,6 +52,12 @@ export interface CollapseRequestResult {
 
 export interface CollapseOptions {
   isAutoCollapse?: boolean;
+  /**
+   * Expand the panel at this pixel size, clamped to its limits like
+   * resizePanel, instead of its pre-collapse or initial size. Ignored when
+   * collapsing.
+   */
+  size?: number;
 }
 
 export interface ResizablePanelControlsOptions {
@@ -87,7 +96,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   // ============================================================================
 
   function processCollapseRequest(request: CollapseRequest): CollapseRequestResult {
-    const { panelId, action, source } = request;
+    const { panelId, action, source, size } = request;
     const panel = panels.value.find(p => p.id === panelId);
     const isCollapse = action === 'collapse';
 
@@ -97,7 +106,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     if (isCollapse) {
       executeCollapse(panel!, source);
     } else {
-      executeExpand(panel!);
+      executeExpand(panel!, size);
     }
 
     onPanelCollapse(panelId, isCollapse);
@@ -155,7 +164,25 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     });
   }
 
-  function executeExpand(panel: ResizablePanelState): void {
+  function executeExpandAtSize(panel: ResizablePanelState, size: number): void {
+    const constrainedSize = Math.round(applyPanelPixelConstraints(panel, size, containerSize.value));
+    const cSize = containerSize.value;
+    updateSavedPanel(panel.id, {
+      pixelSize: constrainedSize,
+      manualTargetRatio: cSize > 0 ? constrainedSize / cSize : undefined,
+      collapsed: false,
+      autoCollapsed: undefined,
+    });
+    // An explicit size replaces the snapshot taken at collapse.
+    preCollapseStates.delete(panel.id);
+  }
+
+  function executeExpand(panel: ResizablePanelState, size?: number): void {
+    if (size !== undefined && Number.isFinite(size) && size >= 0) {
+      executeExpandAtSize(panel, size);
+      return;
+    }
+
     const wasAutoCollapsed = panel.autoCollapsed ?? false;
 
     const preCollapse = preCollapseStates.get(panel.id);
@@ -205,9 +232,22 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio });
   }
 
+  const warnedCollapsedResize = new Set<string>();
+
   function resizePanel(panelId: string, newPixelSize: number) {
     const panel = panels.value.find(p => p.id === panelId);
-    if (!panel || panel.collapsed) return;
+    if (!panel) return;
+    if (panel.collapsed) {
+      // Sizing a collapsed panel to 0 is a valid no-op that apps do when they close a panel.
+      if (newPixelSize > 0 && !isProduction() && !warnedCollapsedResize.has(panelId)) {
+        warnedCollapsedResize.add(panelId);
+        console.warn(
+          `[resizable] resizePanel('${panelId}') is ignored while the panel is collapsed. `
+          + `Use collapsePanel('${panelId}', false, { size }) to expand it at a size.`,
+        );
+      }
+      return;
+    }
 
     const constrainedSize = applyPanelPixelConstraints(panel, newPixelSize, containerSize.value);
     commitPanelSize(panelId, constrainedSize);
@@ -216,6 +256,8 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   }
 
   /**
+   * Collapse or expand a panel. Expanding with `options.size` opens the panel
+   * at that pixel size (clamped to its limits); `size` is ignored on collapse.
    */
   function collapsePanel(panelId: string, collapsed: boolean, options?: CollapseOptions) {
     const source: CollapseRequestSource = options?.isAutoCollapse ? 'system' : 'prop';
@@ -224,6 +266,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       panelId,
       action: collapsed ? 'collapse' : 'expand',
       source,
+      size: collapsed ? undefined : options?.size,
     });
   }
 

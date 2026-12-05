@@ -223,6 +223,18 @@ function onPanelCollapse (panelId, collapsed) {
 
 Listen to `@panel-collapse` to keep your local state in sync — the panel can also be collapsed by the system (auto-collapse rules, viewport resize). Always provide a visible control in a sibling panel to restore a collapsed panel.
 
+### Expanding at a size
+
+Pass `size` (in pixels) to `collapsePanel()` to open a panel at a specific width instead of the size it had before it collapsed:
+
+```js
+resizableRef.value.collapsePanel('sidebar', false, { size: 320 });
+```
+
+The size is clamped to the panel's min and max limits, the same way `resizePanel()` clamps, and the other panels share the rest of the room. Without `size`, the panel returns to the size it had before it collapsed (or to its `initial-size` if it started collapsed). `size` is ignored when you collapse a panel. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`.
+
+`resizePanel()` does nothing on a collapsed panel. In development it logs a warning (once per panel, and not for a size of 0) pointing you to `collapsePanel(id, false, { size })`.
+
 ### Dynamic constraints on collapse
 
 For layouts where a panel starts hidden (e.g., a detail pane that opens when an item is selected), bind `initial-size` to a computed value that changes based on collapsed state:
