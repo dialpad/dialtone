@@ -36,9 +36,9 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       attachTo: document.body,
     });
   };
-  const mountWithLiveOptions = liveOptions => {
+  const mountWithLiveOptions = (liveOptions, selected = 'all') => {
     wrapper = mount({
-      setup: () => () => h(DtFilterPill, { label: 'Type', useDropdown: true, options: liveOptions.value, selected: 'all' }),
+      setup: () => () => h(DtFilterPill, { label: 'Type', useDropdown: true, options: liveOptions.value, selected }),
     }, { global: mountGlobal, attachTo: document.body });
   };
   // Dropdown takes its keyboard position from the pointer highlight, so set both before pressing keys.
@@ -216,20 +216,38 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     });
 
     it.each([
-      ['removed', options => options.filter(option => option.value !== 'archived')],
-      ['hidden', options => options.map(option => option.value === 'archived' ? { ...option, hidden: true } : option)],
-    ])('focuses the next enabled row when the hovered disabled row is %s', async (_, change) => {
+      ['removed', options => options.filter(option => option.value !== 'archived'), 'spam'],
+      ['hidden', options => options.map(option => option.value === 'archived' ? { ...option, hidden: true } : option), 'spam'],
+      ['enabled', options => options.map(option => option.value === 'archived' ? { ...option, disabled: null } : option), 'archived'],
+    ])('focuses the enabled row under the pointer when the hovered disabled row is %s', async (_, change, value) => {
       const options = [...typeOptions, { value: 'spam', label: 'Spam' }];
       const live = ref(options);
       mountWithLiveOptions(live);
       await open();
       rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      expect(document.activeElement.getAttribute('role')).toBe('menu');
       live.value = change(options);
       await reconcile();
       expect(document.activeElement).toBe(rows()[2]);
       document.activeElement.dispatchEvent(keydown('Enter'));
       await reconcile();
-      expect(actions()['update:selected']).toEqual([['spam']]);
+      expect(actions()['update:selected']).toEqual([[value]]);
+    });
+
+    it.each([
+      ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, { value: 'spam', label: 'Spam' }],
+        'all', 'Spam'],
+      ['disabled by an unusable selection', [...typeOptions, { value: 'spam', label: 'Spam' }], ['calls'], 'All types'],
+    ])('leaves focus on the menu when the row that replaces a hovered disabled row is %s', async (_, options, selected, next) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const live = ref(options);
+      mountWithLiveOptions(live, selected);
+      await open();
+      rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      live.value = options.filter(option => option.value !== 'archived');
+      await reconcile();
+      expect(document.activeElement.getAttribute('role')).toBe('menu');
+      expect(await focusedLabelAfter('ArrowDown')).toBe(next);
     });
 
     it('selects a hidden option through setSelected from a custom content slot and closes', async () => {
