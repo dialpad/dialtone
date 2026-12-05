@@ -8,7 +8,7 @@ keywords: ["filter tag", "filter chip", "search filter", "d-filter-pill", "DtFil
 combinator: DtFilterPill
 ---
 
-Controlled selection, trailing slots and `opened` require `@dialpad/dialtone` 10.12.0 or later. The option fields `disabled`, `description` and `group` require 10.14.0 or later, and `hidden` requires 10.19.0 or later; earlier releases list a hidden option.
+Controlled selection, trailing slots and `opened` require `@dialpad/dialtone` 10.12.0 or later. The option fields `disabled`, `description` and `group` require 10.14.0 or later, and `hidden` requires 10.19.0 or later; earlier controlled releases list a hidden option.
 
 ```vue demo-only
 <dt-filter-pill
