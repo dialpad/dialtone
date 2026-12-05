@@ -9,6 +9,7 @@ import ResizableCollapsibleStory from './ResizableCollapsible.story.vue';
 import ResizablePersistenceStory from './ResizablePersistence.story.vue';
 import ResizableKeyboardStory from './ResizableKeyboard.story.vue';
 import ResizableOffsetStory from './ResizableOffset.story.vue';
+import ResizableRtlStory from './ResizableRtl.story.vue';
 
 export const argsData = {
   direction: 'row',
@@ -134,6 +135,9 @@ const KeyboardTemplate = (args, { argTypes }) =>
 
 const OffsetTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, ResizableOffsetStory);
+
+const RtlTemplate = (args, { argTypes }) =>
+  createTemplateFromVueFile(args, argTypes, ResizableRtlStory);
 
 export const Default = {
   render: DefaultTemplate,
@@ -328,6 +332,18 @@ export const Offset = {
     </d-resizable-panel>
   </d-resizable>
 </div>`,
+      },
+    },
+  },
+};
+
+export const RightToLeft = {
+  render: RtlTemplate,
+  args: {},
+  parameters: {
+    docs: {
+      description: {
+        story: 'Under dir="rtl" a row lays out from the right and a column stays top to bottom.',
       },
     },
   },
