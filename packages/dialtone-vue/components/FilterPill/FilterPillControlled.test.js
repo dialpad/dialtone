@@ -357,10 +357,24 @@ describe('DtFilterPill controlled selection', () => {
       await open();
       checks()[0].click();
       await reconcile();
-      if (deferSelection) document.querySelector('[data-qa="dt-filter-pill__apply-button"]').click();
+      if (deferSelection) {
+        expect(wrapper.emitted('update:selected')).toBeUndefined();
+        document.querySelector('[data-qa="dt-filter-pill__apply-button"]').click();
+      }
       await flushPromises();
       expect(wrapper.emitted('update:selected')).toEqual([[['archived']]]);
     });
+
+  it.each([false, true])('keeps a hidden value that setSelected selects (deferSelection=%s)', async deferSelection => {
+    let controls;
+    updateWrapper({ options: optionsWithHidden, selected: [], deferSelection },
+      { content: bindings => { controls = bindings; return 'Custom'; } });
+    await open();
+    controls.setSelected(['archived', 'support']);
+    // Without deferSelection, setSelected commits and apply() does nothing.
+    await controls.apply();
+    expect(wrapper.emitted('update:selected')).toEqual([[['archived', 'support']]]);
+  });
 
   it.each([undefined, ''])('keeps an active summary without an empty dimension when label is %j', async label => {
     updateWrapper({ label });
