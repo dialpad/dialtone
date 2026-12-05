@@ -3,7 +3,7 @@
 // ============================================================================
 
 import Table from 'cli-table3';
-import { componentImportStatement, componentImportNote, formatDeprecatedValue, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
+import { componentImportStatement, componentImportNote, deprecationNote, formatDeprecatedValue, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
 import type {
   SearchResult,
   ComponentProp,
@@ -47,19 +47,10 @@ export function propDeprecation(prop: ComponentProp): string {
   return description ? `Deprecated: ${description}` : 'Deprecated';
 }
 
-/**
- * A slot's deprecation notice, by search_components' rule (query-core `deprecationSuffix`): the first line of the first
- * tag with text, else of the `@deprecated` description prefix that older slot data carries alone.
- */
+/** A slot's deprecation notice, from the note search_components also uses. */
 export function slotDeprecation(slot: ComponentSlot): string {
-  const tags = slot.tags?.deprecated;
-  const tagged: Array<{ description?: unknown }> = Array.isArray(tags) ? tags : [];
-  const legacy = /^@deprecated\b\s*(.*)/s.exec(slot.description ?? '');
-  if (tagged.length === 0 && !legacy) return '';
-  const text = tagged.map(tag => tag?.description)
-    .find((description): description is string => typeof description === 'string' && description.trim().length > 0)
-    ?? legacy?.[1] ?? '';
-  const note = text.trim().split('\n')[0].trim();
+  const note = deprecationNote(slot);
+  if (note === null) return '';
   return note ? `Deprecated: ${note}` : 'Deprecated';
 }
 
