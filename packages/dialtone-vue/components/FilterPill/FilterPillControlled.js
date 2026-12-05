@@ -420,10 +420,16 @@ export default {
       const root = popover?.$refs.popover__content?.getRootNode();
       const active = root?.activeElement;
       if (!active) return;
-      const index = previous.findIndex(value => this.optionIds.get(value) === active?.id);
+      const popupId = this.$refs.primaryButton?.$el?.getAttribute('aria-controls');
+      // A hovered disabled row keeps the highlight while the menu itself holds focus, so the
+      // highlight, not focus, is the keyboard position to carry across the change.
+      const menuFocused = this.controlledDropdown && Boolean(popupId) && active.id === popupId;
+      const anchorId = menuFocused ? overlay.highlightId : active.id;
+      if (!anchorId) return;
+      const index = previous.findIndex(value => this.optionIds.get(value) === anchorId);
       if (index < 0) return;
       const retained = this.controlledState.listedOptions
-        .find(option => this.optionIds.get(option.value) === active.id);
+        .find(option => this.optionIds.get(option.value) === anchorId);
       const session = this.draftSession;
       await this.$nextTick();
       const current = root.activeElement ?? active.ownerDocument.activeElement;
@@ -431,14 +437,13 @@ export default {
         ![active, active.ownerDocument.body, root.host].includes(current)) return;
       const options = this.controlledState.listedOptions;
       const nearest = retained ?? options[Math.min(index, options.length - 1)];
-      const popupId = this.$refs.primaryButton?.$el?.getAttribute('aria-controls');
       const target = nearest ? root.getElementById(this.controlledOptionId(nearest.value))
         : root.getElementById(popupId);
       if (this.controlledDropdown) {
         if (nearest && target) this.$refs.overlay?.setHighlightId(target.id);
         else this.$refs.overlay?.clearHighlightIndex();
       }
-      target?.focus();
+      if (!menuFocused) target?.focus();
     },
   },
 };

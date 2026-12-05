@@ -199,6 +199,22 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       expect(await focusedLabelAfter('ArrowUp')).toBe('All types');
     });
 
+    it.each([
+      ['removed', options => options.filter(option => option.value !== 'calls')],
+      ['hidden', options => options.map(option => option.value === 'calls' ? { ...option, hidden: true } : option)],
+    ])('keeps the keyboard position on a hovered disabled row when an earlier option is %s', async (_, change) => {
+      const options = [...typeOptions, { value: 'spam', label: 'Spam' }];
+      const live = ref(options);
+      mountWithLiveOptions(live);
+      await open();
+      // Hovering a disabled row highlights it but leaves focus on the menu.
+      rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      live.value = change(options);
+      await reconcile();
+      expect(document.activeElement.getAttribute('role')).toBe('menu');
+      expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
+    });
+
     it('still reads Unavailable for a selected value that matches no option', () => {
       updateWrapper({ selected: 'deleted-type' });
       expect(wrapper.get('[data-qa="dt-filter-pill__label-start"]').text()).toBe('Unavailable');
