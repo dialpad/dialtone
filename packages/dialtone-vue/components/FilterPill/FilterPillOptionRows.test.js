@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { h, nextTick, ref } from 'vue';
+import { h, nextTick, ref, watch } from 'vue';
 import DtFilterPill from './FilterPill.vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtTooltipDirective } from '@/directives/tooltip_directive';
@@ -258,6 +258,23 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       expect(space.defaultPrevented).toBe(true);
       // The highlight moved to the replacement row, so ArrowUp steps from it rather than wrapping.
       expect(await focusedLabelAfter('ArrowUp')).toBe('Calls');
+    });
+
+    it('follows the hovered option when it comes back reordered in the same flush', async () => {
+      const [all, calls, archived] = typeOptions;
+      const live = ref([all, calls, archived, spam]);
+      mountWithLiveOptions(live);
+      await open();
+      hoverRow(rows()[2]);
+      // An app watcher republishes the option, in a new order, before focus is restored.
+      const stop = watch(live, () => { stop(); live.value = [archived, spam, calls, all]; }, { flush: 'post' });
+      live.value = [all, calls, spam];
+      await flushPromises();
+      expect(document.activeElement.getAttribute('role')).toBe('menu');
+      document.activeElement.dispatchEvent(keydown('Enter'));
+      await reconcile();
+      expect(actions()['update:selected']).toBeUndefined();
+      expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
     });
 
     it('selects a hidden option through setSelected from a custom content slot and closes', async () => {
