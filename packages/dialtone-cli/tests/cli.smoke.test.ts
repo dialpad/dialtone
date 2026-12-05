@@ -84,6 +84,13 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(JSON.parse(r.stdout).import).toBe("import { DtButton } from '@dialpad/dialtone-vue'");
   });
 
+  test('prompt --format json keeps slots as names and marks the deprecated ones beside them', () => {
+    const json = JSON.parse(run(['prompt', 'DtButton', '--format', 'json']).stdout);
+    expect(json.slots).toContain('icon');
+    expect(json.slots.every((slot: unknown) => typeof slot === 'string')).toBe(true);
+    expect(json.deprecatedSlots).toEqual({ icon: 'Use startIcon, endIcon, blockStartIcon or blockEndIcon' });
+  });
+
   test('prompt --format json imports from the project\'s own @dialpad/dialtone-vue', () => {
     const r = run(['prompt', 'DtButton', '--format', 'json'], { cwd: appWithDialtoneVue(), bundled: false });
     expect(r.status).toBe(0);

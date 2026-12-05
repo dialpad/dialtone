@@ -101,6 +101,8 @@ dialtone prompt modal | pbcopy
 dialtone prompt tooltip --format json
 ```
 
+With `--format json`, `slots` stays a list of slot names, and `deprecatedSlots` maps each deprecated slot to its notice, for example DtButton's `{ "icon": "Use startIcon, endIcon, blockStartIcon or blockEndIcon" }`. It is `{}` when no slot is deprecated, and a slot deprecated with no notice maps to `""`.
+
 ## Output Formats
 
 All commands support `--format`:
