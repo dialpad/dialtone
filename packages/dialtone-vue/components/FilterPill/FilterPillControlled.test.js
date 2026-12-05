@@ -374,6 +374,7 @@ describe('DtFilterPill controlled selection', () => {
     controls.setSelected(['archived', 'support']);
     await reconcile();
     expect(wrapper.emitted('update:selected')).toEqual(deferSelection ? undefined : [[['archived', 'support']]]);
+    if (deferSelection) expect(wrapper.emitted('selection-change')).toBeUndefined();
     // Without deferSelection, setSelected has already committed and apply() does nothing.
     await controls.apply();
     expect(wrapper.emitted('update:selected')).toEqual([[['archived', 'support']]]);

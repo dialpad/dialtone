@@ -252,6 +252,10 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       live.value = without('archived')(options);
       await reconcile();
       expect(document.activeElement.getAttribute('role')).toBe('menu');
+      // Dropdown only keeps Space from scrolling when the highlight resolves to a disabled row.
+      const space = keydown(' ', 'Space');
+      document.activeElement.dispatchEvent(space);
+      expect(space.defaultPrevented).toBe(true);
       // The highlight moved to the replacement row, so ArrowUp steps from it rather than wrapping.
       expect(await focusedLabelAfter('ArrowUp')).toBe('Calls');
     });
