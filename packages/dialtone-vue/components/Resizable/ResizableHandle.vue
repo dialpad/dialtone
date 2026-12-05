@@ -10,6 +10,7 @@
       {
         'd-resizable-handle--active': isActive,
         'd-resizable-handle--disabled': isDisabled,
+        'd-resizable-handle--pointer-focus': focusedByPointer,
       },
     ]"
     :style="handleStyles"
@@ -183,6 +184,11 @@ const ariaValueMax = computed(() => {
 
 const handleElement = ref(null);
 
+// Chromium matches :focus-visible on a script focus when nothing else had focus,
+// so a click would leave the keyboard focus ring behind. This flag hides it until
+// a key is pressed or focus leaves.
+const focusedByPointer = ref(false);
+
 // ── Keyboard resize composable ─────────────────────────────────────────────
 
 const keyboard = useResizableKeyboard({
@@ -192,6 +198,7 @@ const keyboard = useResizableKeyboard({
   beforePanelId: resolvedBeforePanelId,
   afterPanelId: resolvedAfterPanelId,
   handleElement,
+  beforePanelLeft: () => layoutRef.value.panels.get(resolvedBeforePanelId.value)?.left ?? 0,
   onResize (beforeId, beforeSize, afterId, afterSize) {
     if (commitPanelSize) {
       commitPanelSize(beforeId, beforeSize);
@@ -223,14 +230,46 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  stopWatchingPointerUp?.();
   unregisterHandle(currentInstance);
 });
 
 // ── Event handlers ───────────────────────────────────────────────────────────
 
+// Pointer travel (px) up to which a press-release still counts as a click.
+// The drag composable has no threshold of its own.
+const CLICK_MOVE_TOLERANCE_PX = 3;
+
+let stopWatchingPointerUp = null;
+
 function handlePointerDown (event) {
-  if (isDisabled.value) return;
+  // Only the primary button; a missing value (synthetic test events) counts as primary.
+  if (isDisabled.value || event.button > 0) return;
+  // preventDefault stops text selection during a drag, but it also stops the
+  // browser from focusing the handle.
   event.preventDefault();
+
+  // Focus the handle only on a click without a drag, so dragging does not pull
+  // focus out of a composer or editor inside a panel. preventScroll keeps the
+  // page from jumping to the handle.
+  stopWatchingPointerUp?.();
+  const { clientX, clientY } = event;
+  const onPointerEnd = (endEvent) => {
+    stopWatchingPointerUp?.();
+    if (endEvent.type === 'pointercancel') return;
+    const moved = Math.hypot(endEvent.clientX - clientX, endEvent.clientY - clientY);
+    if (moved > CLICK_MOVE_TOLERANCE_PX) return;
+    focusedByPointer.value = true;
+    handleElement.value?.focus({ preventScroll: true });
+  };
+  document.addEventListener('pointerup', onPointerEnd);
+  document.addEventListener('pointercancel', onPointerEnd);
+  stopWatchingPointerUp = () => {
+    document.removeEventListener('pointerup', onPointerEnd);
+    document.removeEventListener('pointercancel', onPointerEnd);
+    stopWatchingPointerUp = null;
+  };
+
   startResize(handleId.value);
 }
 
@@ -247,6 +286,9 @@ function handleDoubleClick () {
 }
 
 function handleKeyDown (event) {
+  // commitDrag overwrites any size a key step sets mid-drag.
+  if (isActive.value) return;
+  focusedByPointer.value = false;
   keyboard.handleKeyDown(event);
 }
 
@@ -255,6 +297,7 @@ function handleFocusEvent () {
 }
 
 function handleBlurEvent () {
+  focusedByPointer.value = false;
   keyboard.handleBlur();
 }
 </script>

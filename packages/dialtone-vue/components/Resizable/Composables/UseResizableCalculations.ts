@@ -42,43 +42,11 @@ export function useResizeHandling(containerSize?: () => number) {
     return null;
   }
 
-  function applyPanelConstraints(proposedSize: number, panel: ResizablePanelState): number {
-    return clampSize(proposedSize, panel.userMinSizePixels, panel.userMaxSizePixels);
-  }
-
-  function calculateMaxCursorForAfterPanel(
-    afterPanel: ResizablePanelState,
-    containerSizeValue: number,
-    allPanels?: ResizablePanelState[]
-  ): number {
-    const minPixels = afterPanel.userMinSizePixels;
-
-    if (minPixels === undefined || !allPanels) {
-      return containerSizeValue;
-    }
-
+  /** Space taken by the panels after the after panel; they do not move. */
+  function spaceAfter(afterPanel: ResizablePanelState, allPanels?: ResizablePanelState[]): number {
+    if (!allPanels) return 0;
     const afterPanelIndex = allPanels.findIndex(p => p.id === afterPanel.id);
-    const panelsAfterThis = allPanels.slice(afterPanelIndex + 1);
-    const totalFixedSpaceAfter = panelsAfterThis.reduce((sum, panel) => sum + (panel.pixelSize || 0), 0);
-
-    return containerSizeValue - minPixels - totalFixedSpaceAfter;
-  }
-
-  function calculateAfterPanelSize(
-    cursorPosition: number,
-    containerSizeValue: number,
-    afterPanel: ResizablePanelState,
-    allPanels?: ResizablePanelState[]
-  ): number {
-    if (!allPanels) {
-      return containerSizeValue - cursorPosition;
-    }
-
-    const afterPanelIndex = allPanels.findIndex(p => p.id === afterPanel.id);
-    const panelsAfterThis = allPanels.slice(afterPanelIndex + 1);
-    const totalFixedSpaceAfter = panelsAfterThis.reduce((sum, panel) => sum + (panel.pixelSize || 0), 0);
-
-    return containerSizeValue - cursorPosition - totalFixedSpaceAfter;
+    return allPanels.slice(afterPanelIndex + 1).reduce((sum, panel) => sum + (panel.pixelSize || 0), 0);
   }
 
   function processResizeMove(
@@ -94,42 +62,40 @@ export function useResizeHandling(containerSize?: () => number) {
     if (nonResizableResult) return nonResizableResult;
 
     const beforeLeft = beforePanelLeft || 0;
-    const proposedBeforeSize = rawCursorPosition - beforeLeft;
-    const proposedAfterSize = containerSizeValue - rawCursorPosition;
+    const afterEnd = containerSizeValue - spaceAfter(afterPanel, allPanels);
 
-    let constrainedBeforeSize = applyPanelConstraints(proposedBeforeSize, beforePanel);
-    let constrainedAfterSize = applyPanelConstraints(proposedAfterSize, afterPanel);
+    // The handle may only move within the range that keeps both panels inside
+    // their limits. Clamping only the before panel let the after panel pass its
+    // max, and the layout then handed the overflow to an earlier panel.
+    const lowest = Math.max(
+      beforeLeft + (beforePanel.userMinSizePixels ?? 0),
+      afterPanel.userMaxSizePixels !== undefined ? afterEnd - afterPanel.userMaxSizePixels : -Infinity,
+    );
+    const highest = Math.min(
+      beforePanel.userMaxSizePixels !== undefined ? beforeLeft + beforePanel.userMaxSizePixels : Infinity,
+      afterEnd - (afterPanel.userMinSizePixels ?? 0),
+    );
 
-    const maxCursorForAfterPanel = calculateMaxCursorForAfterPanel(afterPanel, containerSizeValue, allPanels);
-    const beforePanelCursor = beforeLeft + constrainedBeforeSize;
-    const effectiveCursor = Math.min(beforePanelCursor, maxCursorForAfterPanel);
-
-    let constrainedCursorPosition;
-
-    if (effectiveCursor < beforePanelCursor) {
-      constrainedCursorPosition = effectiveCursor;
-      constrainedBeforeSize = constrainedCursorPosition - beforeLeft;
-      constrainedAfterSize = calculateAfterPanelSize(
-        constrainedCursorPosition,
-        containerSizeValue,
-        afterPanel,
-        allPanels
-      );
-    } else {
-      constrainedCursorPosition = beforePanelCursor;
-      constrainedAfterSize = calculateAfterPanelSize(
-        constrainedCursorPosition,
-        containerSizeValue,
-        afterPanel,
-        allPanels
-      );
+    // Limits that cannot both hold (the group already overflows): no move,
+    // so nothing is committed, saved or announced.
+    if (lowest > highest) {
+      return {
+        constrainedCursorPosition: beforeLeft + (beforePanel.pixelSize || 0),
+        beforePanelSize: beforePanel.pixelSize || 0,
+        afterPanelSize: afterPanel.pixelSize || 0,
+        isValidResize: false,
+      };
     }
+
+    const constrainedCursorPosition = clampSize(rawCursorPosition, lowest, highest);
+    const beforePanelSize = constrainedCursorPosition - beforeLeft;
+    const afterPanelSize = afterEnd - constrainedCursorPosition;
 
     return {
       constrainedCursorPosition,
-      beforePanelSize: constrainedBeforeSize,
-      afterPanelSize: constrainedAfterSize,
-      isValidResize: constrainedBeforeSize >= MIN_PANEL_SIZE_PX && constrainedAfterSize >= MIN_PANEL_SIZE_PX,
+      beforePanelSize,
+      afterPanelSize,
+      isValidResize: beforePanelSize >= MIN_PANEL_SIZE_PX && afterPanelSize >= MIN_PANEL_SIZE_PX,
     };
   }
 

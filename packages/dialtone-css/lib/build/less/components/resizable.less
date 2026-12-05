@@ -104,7 +104,7 @@
     outline: none;
   }
 
-  &:focus-visible {
+  &:focus-visible:not(&--pointer-focus) {
     background-color: var(--d-resizable-handle-color-surface);
     box-shadow: none;
   }

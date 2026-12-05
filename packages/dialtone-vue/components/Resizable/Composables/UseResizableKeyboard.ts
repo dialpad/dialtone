@@ -41,6 +41,12 @@ export interface ResizableKeyboardOptions {
   beforePanelId: ComputedRef<string>;
   afterPanelId: ComputedRef<string>;
   handleElement: Ref<HTMLElement | null>;
+  /**
+   * Offset of the before panel from the group's inline-start edge, from layout
+   * state. Resize math runs in group coordinates, so a handle that is not the
+   * first one needs it.
+   */
+  beforePanelLeft?: () => number;
   onResize: (
     beforePanelId: string,
     beforeSize: number,
@@ -83,6 +89,7 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
     beforePanelId,
     afterPanelId,
     handleElement,
+    beforePanelLeft,
     onResize,
     onCollapse,
     onReset,
@@ -187,7 +194,7 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
     const roundedAfter = Math.round(newAfterPixels);
 
     // DOM updates for immediate visual feedback
-    const cursorPos = newBeforePixels;
+    const cursorPos = (beforePanelLeft?.() ?? 0) + newBeforePixels;
     const container = handleElement.value?.closest('.d-resizable');
 
     let beforeEl: HTMLElement | null = null;
@@ -236,7 +243,8 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
   ): boolean {
     const delta =
       resizeDirection === 'increase' ? incrementPixels : -incrementPixels;
-    const newCursorPosition = beforePanel.pixelSize + delta;
+    const beforeLeft = beforePanelLeft?.() ?? 0;
+    const newCursorPosition = beforeLeft + beforePanel.pixelSize + delta;
 
     const resizeResult = resizeHandler.processResizeMove(
       newCursorPosition,
@@ -245,7 +253,7 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
       containerSize.value,
       buildHandleId(beforePanelId.value, afterPanelId.value),
       panels.value,
-      0,
+      beforeLeft,
     );
 
     if (!resizeResult.isValidResize) return false;
