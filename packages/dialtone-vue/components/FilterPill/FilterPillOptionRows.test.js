@@ -172,8 +172,9 @@ describe('DtFilterPill built-in dropdown option rows', () => {
   describe('Hidden options', () => {
     const blocked = Object.freeze({ value: 'blocked', label: 'Blocked contacts', shortLabel: 'Blocked', hidden: true });
     const hiddenOptions = Object.freeze([typeOptions[0], typeOptions[1], blocked]);
+    const spam = Object.freeze({ value: 'spam', label: 'Spam' });
     // Archived (disabled) sits third, with an enabled row after it.
-    const optionsWithSpam = Object.freeze([...typeOptions, Object.freeze({ value: 'spam', label: 'Spam' })]);
+    const optionsWithSpam = Object.freeze([...typeOptions, spam]);
     const without = value => options => options.filter(option => option.value !== value);
     const hiding = value => options =>
       options.map(option => option.value === value ? { ...option, hidden: true } : option);
@@ -240,7 +241,7 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     });
 
     it.each([
-      ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, optionsWithSpam[3]], 'all'],
+      ['also disabled', [...typeOptions, { value: 'junk', label: 'Junk', disabled: true }, spam], 'all'],
       ['disabled by an unusable selection', optionsWithSpam, ['calls']],
     ])('leaves focus on the menu when the row that replaces a hovered disabled row is %s', async (_, options, selected) => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
