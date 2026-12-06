@@ -64,9 +64,11 @@ The table is rendered by `ComponentHealthStatusTable.vue` using color-coded icon
 | Icon | Color | Meaning |
 |------|-------|---------|
 | Check circle | Green (`d-fc-positive`) | Ready |
-| Tools | Orange (`d-fc-warning`) | In progress / beta |
+| Tools | Orange (`d-fc-warning`) | In progress (a `wip` value) |
 | Box select | Red (`d-fc-critical`) | Planned |
 | Box | Gray (`d-fc-muted`) | N/A |
+
+The CSS column comes from `status`: `planned` shows Planned, `wip` shows In progress, and any other value, including `new`, `beta` and `deprecated`, shows Ready. The Vue and Figma columns come from `storybook` and `figma_url`/`figma`.
 
 The status page is populated automatically from the frontmatter of all component markdown files during the VuePress build. No manual data entry is needed — updating the frontmatter is enough.
 
@@ -110,7 +112,7 @@ The transition to `ready` signals to consuming teams that the component API is s
 
 ## Current Counts
 
-This page doesn't keep counts, because they go stale with every promotion. For the current status of each component, see the component status page at `dialtone.dialpad.com/components/status/`, or count the `status:` values in `apps/dialtone-documentation/docs/components/*.md`.
+This page doesn't keep counts, because they go stale with every promotion. To count them, tally the `status:` values in `apps/dialtone-documentation/docs/components/*.md`. The component status page at `dialtone.dialpad.com/components/status/` can't give them: its CSS column shows Ready for every status except `planned`.
 
 ## The "New" Badge
 

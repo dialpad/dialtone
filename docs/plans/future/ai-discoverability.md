@@ -256,8 +256,8 @@ Shipped in DLT-3416 (`search_documentation`, May 2026) and DLT-3650 (`get_docume
 - `search_documentation` and `get_documentation` tools in `packages/dialtone-mcp-server/src/query-tools.ts`, with routing guidance in the server's `ROUTING_INSTRUCTIONS`
 - The whole corpus as the `dialtone://documentation` resource
 - The same corpus behind the CLI's `dialtone docs` command
-- Protocol tests in `packages/dialtone-mcp-server/scripts/query-tools.test.mjs` and corpus tests in `packages/dialtone-docs/tests/tests/build-public-docs.test.js`, both on the Node test runner
-- The MCP server guide at `docs/guides/mcp-server/index.md`, no longer a placeholder
+- Protocol tests in `packages/dialtone-mcp-server/scripts/query-tools.test.mjs` (Node test runner) and corpus tests in `packages/dialtone-docs/tests/tests/build-public-docs.test.js` (Vitest)
+- The MCP server guide at `apps/dialtone-documentation/docs/guides/mcp-server/index.md`, no longer a placeholder
 
 **Deviations from Plan:**
 
@@ -265,6 +265,9 @@ Shipped in DLT-3416 (`search_documentation`, May 2026) and DLT-3650 (`get_docume
 - Corpus source: `packages/dialtone-docs/src/generators/build-public-docs.mjs` builds `public-docs.json` from the source pages in `apps/dialtone-documentation/docs`, split into sections. It doesn't read Phase 1's `md/` output or `llms.txt`.
 - Bundling: `@dialpad/dialtone-query-core` imports `public-docs.json` with `with { type: 'json' }` and serves it to both the MCP server and the CLI. Documentation always comes from this bundled copy, never from a consumer's installed packages.
 - `get_documentation` pages long content with `textOffset`/`textLimit` instead of refusing oversized pages.
+- Search: word-boundary matching, ranked by match count, with a default limit of 15, instead of substring matching with a default of 10.
+- Retrieval: by section ID, not by whole page.
+- The `dialtone://documentation` resource shipped, although the Non-Goals ruled out serving docs as MCP resources.
 - `packages/dialtone-mcp-server/README.md` still lists only the four original search domains.
 
 ## Peer Review (2026-02-07)
@@ -284,6 +287,8 @@ Feedback received post-Phase 1. Decisions and actions taken:
 
 ## Open Questions
 
+These record the plan's decisions; where what shipped differs, see [Phase 2 Complete](#phase-2-complete).
+
 **Resolved:**
 
 - [x] Should `search_docs` use simple substring matching or a lightweight scoring algorithm (e.g., TF-IDF)? → **Substring matching.** Consistent with existing tools (`search_components`, `search_utility_classes` all use `.toLowerCase()` substring matching). TF-IDF is overkill for 208 files.
@@ -291,11 +296,13 @@ Feedback received post-Phase 1. Decisions and actions taken:
 - [x] What is the right default result limit for `search_docs`? (10? 5?) → **10.** Matches `search_components` default. Doc snippets are longer than structured API data, so fewer results per query is appropriate.
 - [x] Should `get_doc_page` support section-level retrieval (e.g., `components/button.md#variants`) or always return full pages? → **Full pages only, initially.** Heading-based splitting breaks context (examples reference earlier sections, code blocks span headings). If oversized pages prove problematic, revisit.
 - [x] Version the corpus bundle separately from the MCP server, or release together? → **Release together.** `package.json` publishes `build/` as a single artifact; a separate package adds installation complexity for no practical gain.
-- [x] Which bundling approach for Step 1? → **Closer to Option B.** `dialtone-docs` generates `public-docs.json` and `dialtone-query-core` imports it with `with { type: 'json' }`. See [Phase 2 Complete](#phase-2-complete).
+- [x] Which bundling approach for Step 1? → **A hybrid.** Option A's mechanism in Option B's shape: `dialtone-docs` generates `public-docs.json`, and `dialtone-query-core` imports it across packages with `with { type: 'json' }`. See [Phase 2 Complete](#phase-2-complete).
 - [x] Should Step 7 tests extend the existing `test-search.js` validation script or introduce a proper test runner (Vitest/Jest)? → **Neither.** The tool tests use the Node test runner (`scripts/query-tools.test.mjs`).
 - [x] What is the acceptable npm package size increase? → **Moot.** The corpus shipped with the lookup packages, so this is no longer a decision to make before building.
 
 ## Rollback Strategy
+
+These record the plan's decisions; where what shipped differs, see [Phase 2 Complete](#phase-2-complete).
 
 If Phase 2 introduces regressions for existing MCP server consumers:
 

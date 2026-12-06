@@ -42,7 +42,7 @@ pnpm sync:variables -- --dry-run
 pnpm sync:variables
 ```
 
-Run it yourself, or let `.github/workflows/sync-variables-to-figma.yml` run it: a push to `staging` touching `packages/dialtone-tokens/tokens/**` syncs the main file and a `/sync-tokens` comment on a pull request syncs a separate preview file. `issue_comment` triggers only evaluate the definition on the default branch (`staging`), so a change to the workflow has no effect until it merges there. See [workflow-figma-sync](../workflows/workflow-figma-sync.md) for the detail, including the limitations.
+Run it yourself, or let `.github/workflows/sync-variables-to-figma.yml` run it: a push to `staging` touching `packages/dialtone-tokens/tokens/**` or `packages/dialtone-tokens/sync-scripts/**` syncs the main file and a `/sync-tokens` comment on a pull request syncs a separate preview file. `issue_comment` triggers only evaluate the definition on the default branch (`staging`), so a change to the workflow has no effect until it merges there. See [workflow-figma-sync](../workflows/workflow-figma-sync.md) for the detail, including the limitations.
 
 `sync_figma_to_tokens.ts` still exists and pulls the other way, but it is **not** authoritative. Running both directions risks whichever ran last winning.
 
