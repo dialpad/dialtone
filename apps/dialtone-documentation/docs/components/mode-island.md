@@ -3,6 +3,7 @@ title: Mode
 description: Directive for scoping light, dark, or inverted color mode.
 status: new
 thumb: true
+storybook: https://dialtone.dialpad.com/vue/?path=/story/directives-mode--default
 keywords: ["theme island","mode island","mode override","v-dt-mode","directive","light","dark","invert","v-dt"]
 ---
 

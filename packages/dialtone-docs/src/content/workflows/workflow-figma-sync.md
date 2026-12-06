@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [figma, figma-sync, sync-scripts, design-tokens, figma-variables, style-dictionary, figma-api, personal-access-token, tokens-studio]
 ai_summary: How Dialtone tokens reach Figma variables — the resolver, the scope policy, the CSS check, how to run it locally, and how CI triggers it.
-last_updated: 2026-12-02
+last_updated: 2026-12-05
 related_packages: [dialtone-tokens]
 ---
 
@@ -110,7 +110,7 @@ In CI they come from a GitHub environment rather than a plain repo secret, which
 
 ## CI, in detail
 
-`.github/workflows/sync-variables-to-figma.yml` is built, but inactive until it merges to `staging` — `issue_comment` triggers (the `/sync-tokens` comment below) only evaluate the workflow definition on the default branch, so the file existing on a feature branch has no effect:
+`.github/workflows/sync-variables-to-figma.yml` runs from `staging`, the default branch. `issue_comment` triggers (the `/sync-tokens` comment below) only evaluate the workflow definition on the default branch, so a change to the file on a feature branch has no effect until it merges:
 
 | Trigger | Writes to | Environment |
 |---------|-----------|-------------|

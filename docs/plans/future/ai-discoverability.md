@@ -2,11 +2,11 @@
 
 ## Overview
 
-**Status:** In Progress (Phase 1 complete, Phase 2 planned)
+**Status:** In Progress (Phases 1 and 2 complete, Phase 3 open)
 **Created:** 2025-01-15
-**Last Updated:** 2026-02-07
+**Last Updated:** 2026-12-05
 
-Extend the Dialtone MCP server to serve documentation content — usage guidance, writing rules, variant explanations, code examples, and design foundations — that the current JSON-only tools cannot provide. The raw markdown pipeline (Phase 1) produces the content; Phase 2 wires it into the existing MCP server as searchable, fetchable tools.
+Extend the Dialtone MCP server to serve documentation content — usage guidance, writing rules, variant explanations, code examples, and design foundations — that the current JSON-only tools cannot provide. The raw markdown pipeline (Phase 1) produces the content; Phase 2 wires documentation into the existing MCP server as searchable, fetchable tools. Phase 2 shipped with its own corpus rather than Phase 1's output; see [Phase 2 Complete](#phase-2-complete).
 
 ## Goals
 
@@ -103,7 +103,9 @@ The `llms.txt` file already serves as the index. Each raw markdown file is a sel
 
 ## Implementation Steps
 
-### Phase 2: Documentation Tools in MCP Server
+### Phase 2: Documentation Tools in MCP Server (Complete)
+
+The steps below are the original plan. What shipped differs in tool names and corpus source; see [Phase 2 Complete](#phase-2-complete).
 
 1. **Bundle raw markdown into the MCP server package**
    - What: Add a build step that generates a JSON map (`docs-corpus.json`) from the `md/` directory and `llms.txt`, keyed by relative path, with pre-extracted title and description per page
@@ -245,6 +247,26 @@ The `llms.txt` file already serves as the index. Each raw markdown file is a sel
 
 - None
 
+### Phase 2 Complete
+
+Shipped in DLT-3416 (`search_documentation`, May 2026) and DLT-3650 (`get_documentation`, October 2026).
+
+**Completed:**
+
+- `search_documentation` and `get_documentation` tools in `packages/dialtone-mcp-server/src/query-tools.ts`, with routing guidance in the server's `ROUTING_INSTRUCTIONS`
+- The whole corpus as the `dialtone://documentation` resource
+- The same corpus behind the CLI's `dialtone docs` command
+- Protocol tests in `packages/dialtone-mcp-server/scripts/query-tools.test.mjs` and corpus tests in `packages/dialtone-docs/tests/tests/build-public-docs.test.js`, both on the Node test runner
+- The MCP server guide at `docs/guides/mcp-server/index.md`, no longer a placeholder
+
+**Deviations from Plan:**
+
+- Tool names: `search_documentation` and `get_documentation` instead of `search_docs` and `get_doc_page`. There is no `list_docs` tool; the resource serves the whole corpus.
+- Corpus source: `packages/dialtone-docs/src/generators/build-public-docs.mjs` builds `public-docs.json` from the source pages in `apps/dialtone-documentation/docs`, split into sections. It doesn't read Phase 1's `md/` output or `llms.txt`.
+- Bundling: `@dialpad/dialtone-query-core` imports `public-docs.json` with `with { type: 'json' }` and serves it to both the MCP server and the CLI. Documentation always comes from this bundled copy, never from a consumer's installed packages.
+- `get_documentation` pages long content with `textOffset`/`textLimit` instead of refusing oversized pages.
+- `packages/dialtone-mcp-server/README.md` still lists only the four original search domains.
+
 ## Peer Review (2026-02-07)
 
 Feedback received post-Phase 1. Decisions and actions taken:
@@ -269,12 +291,9 @@ Feedback received post-Phase 1. Decisions and actions taken:
 - [x] What is the right default result limit for `search_docs`? (10? 5?) → **10.** Matches `search_components` default. Doc snippets are longer than structured API data, so fewer results per query is appropriate.
 - [x] Should `get_doc_page` support section-level retrieval (e.g., `components/button.md#variants`) or always return full pages? → **Full pages only, initially.** Heading-based splitting breaks context (examples reference earlier sections, code blocks span headings). If oversized pages prove problematic, revisit.
 - [x] Version the corpus bundle separately from the MCP server, or release together? → **Release together.** `package.json` publishes `build/` as a single artifact; a separate package adds installation complexity for no practical gain.
-
-**Still open:**
-
-- [ ] Which bundling approach for Step 1? (Option A: generated JSON with `import ... with { type: 'json' }`, Option B: cross-package import, Option C: generated `.ts` module)
-- [ ] Should Step 7 tests extend the existing `test-search.js` validation script or introduce a proper test runner (Vitest/Jest)?
-- [ ] What is the acceptable npm package size increase? (Currently small; will grow by ~1.8MB)
+- [x] Which bundling approach for Step 1? → **Closer to Option B.** `dialtone-docs` generates `public-docs.json` and `dialtone-query-core` imports it with `with { type: 'json' }`. See [Phase 2 Complete](#phase-2-complete).
+- [x] Should Step 7 tests extend the existing `test-search.js` validation script or introduce a proper test runner (Vitest/Jest)? → **Neither.** The tool tests use the Node test runner (`scripts/query-tools.test.mjs`).
+- [x] What is the acceptable npm package size increase? → **Moot.** The corpus shipped with the lookup packages, so this is no longer a decision to make before building.
 
 ## Rollback Strategy
 

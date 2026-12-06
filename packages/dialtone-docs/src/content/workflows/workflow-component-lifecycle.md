@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [component-lifecycle, status, ready, beta, planned, deprecated, component-status, frontmatter, vuepress, dialtone-documentation]
 ai_summary: How component status works in Dialtone — the ready, new, beta, planned and deprecated values, where they are set, and how they appear on the doc site.
-last_updated: 2026-12-02
+last_updated: 2026-12-05
 related_packages: [dialtone-vue, dialtone-documentation]
 ---
 
@@ -108,13 +108,9 @@ There is no formally documented promotion ceremony, but the implicit workflow is
 
 The transition to `ready` signals to consuming teams that the component API is stable and the component is safe to use in production.
 
-## Current Counts (as of last updated)
+## Current Counts
 
-- `ready` — 45 components
-- `beta` — 6 components (Datepicker, Emoji Picker, Loader, Scrollbar, Scroller, Split Button)
-- `planned` — 1 component
-
-These counts reflect the state at last documentation update. The authoritative source is always the component status page at `dialtone.dialpad.com/components/status/`.
+This page doesn't keep counts, because they go stale with every promotion. For the current status of each component, see the component status page at `dialtone.dialpad.com/components/status/`, or count the `status:` values in `apps/dialtone-documentation/docs/components/*.md`.
 
 ## The "New" Badge
 
