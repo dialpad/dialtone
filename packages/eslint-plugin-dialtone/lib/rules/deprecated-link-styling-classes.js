@@ -52,19 +52,19 @@ module.exports = {
     messages: {
       anchorWithDBtn:
         '<a class="d-btn"> is deprecated. Use <dt-button href="…"> instead. ' +
-        'Run `npx dialtone-migrate --only link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       routerLinkWithDBtn:
         '<router-link class="d-btn"> is deprecated. Use <dt-button :to="…"> instead. ' +
-        'Run `npx dialtone-migrate --only link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       anchorWithDLink:
         '<a class="d-link"> is deprecated. Use <dt-link href="…"> instead. ' +
-        'Run `npx dialtone-migrate --only link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       routerLinkWithDLink:
         '<router-link class="d-link"> is deprecated. Use <dt-link :to="…"> instead. ' +
-        'Run `npx dialtone-migrate --only link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       dtLinkWithDTd:
         '<dt-link class="d-td-…"> is deprecated. Use the `underline` prop instead. ' +
-        'Run `npx dialtone-migrate --only link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
     },
   },
 
