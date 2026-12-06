@@ -61,6 +61,9 @@ export default defineConfig({
       output: {
         minifyInternalExports: true,
         exports: 'named',
+        // CommonJS output loads external dynamic imports (the emoji data) with a lazy require, so
+        // consumers whose runner can't run native import() (e.g. Jest without ESM) keep working.
+        dynamicImportInCjs: false,
       },
       treeshake: true,
     },

@@ -41,8 +41,7 @@
           class="d-emoji-picker__tab"
         >
           <button
-            v-for="(emoji, indexEmoji) in
-            (emojis[tabs[indexTab] + skinTone] ? emojis[tabs[indexTab] + skinTone] : emojis[tabs[indexTab]])"
+            v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
             :key="emoji.shortname"
             :ref="el => { if (el) setEmojiRef(el, indexTab, indexEmoji) }"
             data-qa="dt-emoji-picker-emoji"
@@ -107,8 +106,7 @@
 
 <script setup>
 /* eslint-disable max-lines */
-import { emojisGrouped as emojis } from '@dialpad/dialtone-emojis';
-import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue';
+import { computed, markRaw, onMounted, onBeforeUnmount, ref, shallowRef, watch, nextTick } from 'vue';
 import { CDN_URL, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { useKeyboardNavigation } from '@/components/EmojiPicker/Composables/UseKeyboardNavigation';
 
@@ -304,19 +302,61 @@ const tabs = computed(() => {
 });
 
 /**
+ * The emoji data from @dialpad/dialtone-emojis, null until it loads.
+ * It is imported dynamically so consumers' bundlers put it in its own chunk, fetched when the picker is shown.
+ * The data is read-only, so it is kept out of Vue's reactivity: a shallowRef holding a markRaw object.
+ * markRaw is applied to a shallow copy so that not even its marker flag is written onto the package's shared export.
+ */
+const loadedEmojis = shallowRef(null);
+
+import('@dialpad/dialtone-emojis').then(({ emojisGrouped }) => {
+  loadedEmojis.value = markRaw({ ...emojisGrouped });
+}).catch((error) => {
+  console.error('DtEmojiPicker: could not load the emoji data.', error);
+});
+
+/**
+ * The emoji lists for this picker, keyed by category name (with the skin tone suffix where there is one).
+ * 'Recently used' and 'Custom' come from this instance's props; everything else from the loaded data.
+ * Empty until the data loads, so the tabs render without emoji buttons.
+ */
+const emojiLists = computed(() => {
+  if (!loadedEmojis.value) return {};
+
+  return {
+    ...loadedEmojis.value,
+    'Recently used': props.recentlyUsedEmojis,
+    Custom: props.customEmojis,
+  };
+});
+
+/**
+ * The emojis of each displayed tab, in tab order, with the skin tone applied where the category has one
+ */
+const tabEmojis = computed(() => {
+  return tabs.value.map((tab) => emojiLists.value[tab + props.skinTone] ?? emojiLists.value[tab] ?? []);
+});
+
+/**
  * The list of current emojis that match the filter
  * This will be updated when the emojiFilter changes
  * This is used to display the search results
  * The difference between this and the current emojis list is that this one will not have the skin tone applied
+ * A shallowRef, so the emoji objects in it are not made reactive
  */
-const filteredEmojis = ref([]);
+const filteredEmojis = shallowRef([]);
 
 /**
  * The current emojis list we are displaying
  * This will be updated when the skin tone changes
  * The difference between this and the emojis list is that this one will have only the skin tone applied
+ * Empty until the data loads
  */
 const currentEmojis = computed(() => {
+  const emojis = loadedEmojis.value;
+
+  if (!emojis) return [];
+
   return [
     ...emojis[`People${props.skinTone}`],
     ...emojis.Nature,
@@ -359,24 +399,6 @@ const handleScroll = () => {
 watch(currentEmojis, () => {
   searchByNameAndKeywords();
 }, { immediate: true });
-
-/**
- * Update the recently used emojis list on recently used emojis prop changes
- * @listens recentlyUsedEmojis
- */
-watch(() => props.recentlyUsedEmojis,
-  () => {
-    emojis['Recently used'] = props.recentlyUsedEmojis;
-  }, { immediate: true });
-
-/**
- * Update the custom emojis list on custom emojis prop changes
- * @listens customEmojis
- */
-watch(() => props.customEmojis,
-  () => {
-    emojis.Custom = props.customEmojis;
-  }, { immediate: true });
 
 /**
  * Search for emojis by name and keywords
@@ -600,8 +622,11 @@ function highlightEmoji (emoji) {
   emits('highlighted-emoji', emoji);
 }
 
+/**
+ * Focuses the first emoji. Returns false, and does nothing, while there is no emoji button (before the data loads).
+ */
 function focusEmojiSelector () {
-  focusEmoji(0, 0);
+  return focusEmoji(0, 0);
 }
 
 function focusLastEmoji () {
