@@ -12,7 +12,7 @@ keywords: ["status color", "semantic color", "token rename", "lint rules", "styl
 - Surface, border, and link `success*` design tokens are renamed to `positive*`. Foreground tokens were renamed in a previous pass; this completes the rename across every color role.
 - Utility classes `d-bgc-success*`, `d-bc-success*`, and `d-fc-success*` are deprecated. Use `d-bgc-positive*`, `d-bc-positive*`, and `d-fc-positive*` instead.
 - Use the [ESLint rule](#eslint-rule) (utility-class detection) or the [Stylelint rule](#stylelint-rule) (CSS-variable detection) to find usages. Then run the [migration helper](#migration-tool) at its exact version to rename them.
-- Component prop-value renames (`kind="success"`, `tone="success"`, `surface="success"`, etc.) live in the [Component Props & Events guide](../component-props/). Run `dialtone-migrate-props` to migrate those.
+- Component prop-value renames (`kind="success"`, `tone="success"`, `surface="success"`, etc.) live in the [Component Props & Events guide](../component-props/). Run `dialtone-migrate --only component-props` to migrate those.
 
 ## What's affected
 
@@ -328,7 +328,7 @@ Each renamed token resolves to the same color value as its `success*` counterpar
 
 ## Component prop values
 
-Component prop-value renames (`kind="success"`, `type="success"`, `tone="success"`, `tone="success-strong"`, `validation-state="success"`, `banner-kind="success"`, `surface="success*"`, `bc="success*"`, `link-kind="success"`) are documented in [Migrating Component Props, Events, and Slots](../component-props/#severity-vocabulary). Run `dialtone-migrate-props` to update those.
+Component prop-value renames (`kind="success"`, `type="success"`, `tone="success"`, `tone="success-strong"`, `validation-state="success"`, `banner-kind="success"`, `surface="success*"`, `bc="success*"`, `link-kind="success"`) are documented in [Migrating Component Props, Events, and Slots](../component-props/#severity-vocabulary). Run `dialtone-migrate --only component-props` to update those.
 
 ## Backwards compatibility
 
