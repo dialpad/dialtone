@@ -205,7 +205,7 @@ DtLink now supports `to`, `href`, and `replace`.
 npx dialtone-migrate --only link-rendering --cwd ./src
 ```
 
-The script walks `.vue` files by default. Add `--include-markdown` to also walk `.md` files (useful for projects with VuePress documentation containing live Vue examples). Use `--dry-run` to preview, `--yes` to skip the confirmation prompt, and `--link-transforms button-nav,link-nav,underline` to run a subset.
+The script walks `.vue` files by default. Add `--include-markdown` to also walk `.md` files (useful for projects with VuePress documentation containing live Vue examples). Use `--dry-run` to preview, `--yes` to skip the confirmation prompt, and `--link-transforms button-nav,link-nav` to run a subset. `--link-transforms` and `--include-markdown` need a `dialtone-migrate` whose `--help` lists them. An older one ignores both without a warning and runs every transform on `.vue` files only, so preview first and check that the confirmation screen shows `Link transforms:` or `Markdown files:`.
 
 What the script preserves:
 

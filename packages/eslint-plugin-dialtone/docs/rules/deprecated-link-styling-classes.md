@@ -46,7 +46,7 @@ Run the codemod to fix all instances at once:
 npx dialtone-migrate --only link-rendering --cwd ./src
 ```
 
-Use `--include-markdown` if your repo also has VuePress markdown files containing live Vue examples to migrate.
+Use `--include-markdown` if your repo also has VuePress markdown files containing live Vue examples to migrate. It needs a `dialtone-migrate` whose `--help` lists it; an older one ignores it and walks `.vue` files only.
 
 ## Related
 
