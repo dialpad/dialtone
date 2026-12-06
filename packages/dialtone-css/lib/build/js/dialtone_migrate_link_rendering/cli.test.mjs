@@ -23,8 +23,9 @@ describe('link-rendering: transform list options', () => {
     try {
       fs.writeFileSync(quiet, source);
       const removed = /--only=<list> was removed; use --link-transforms <list>/;
+      // Ignored, --only=button-nav would run every transform, underline included.
+      assert.throws(() => runDirect('--only=button-nav'), removed);
       assert.throws(() => runDirect('--link-transforms', 'button-nav', '--only=underline'), removed);
-      assert.throws(() => runDirect('--only=button-nav', '--link-transforms=,'), removed);
       assert.equal(fs.readFileSync(quiet, 'utf8'), source);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
