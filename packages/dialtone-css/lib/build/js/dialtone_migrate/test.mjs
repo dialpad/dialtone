@@ -288,6 +288,22 @@ describe('link-rendering options', () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('rejects a --link-transforms list with no transform names instead of running every transform', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    const quiet = path.join(tmp, 'Quiet.vue');
+    const source = '<template><dt-link href="/x" class="d-td-none">Go</dt-link></template>';
+    try {
+      fs.writeFileSync(quiet, source);
+      assert.throws(() => execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'link-rendering', '--link-transforms=,', '--yes'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }),
+      /--link-transforms requires a transform list/);
+      assert.equal(fs.readFileSync(quiet, 'utf8'), source);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('text-variant stage', () => {

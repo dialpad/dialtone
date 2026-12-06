@@ -440,6 +440,11 @@ async function writeMigrationMarker (cwd, id) {
 // CLI parsing
 // ---------------------------------------------------------------------------
 
+function exitMissingValue (name, hint) {
+  console.error(`\n  ${name} requires ${hint}\n`);
+  process.exit(1);
+}
+
 // Returns the value of `name <value>` or `name=<value>`, or null when the option is
 // absent. A missing value, or one that is really the next option (e.g. `--package --all`),
 // exits with `hint` so invalid input never reaches the alias confirmation or child-migration args.
@@ -448,24 +453,25 @@ function optionValue (args, name, hint) {
   const index = args.indexOf(name);
   if (inline === undefined && index === -1) return null;
   const value = inline !== undefined ? inline.slice(name.length + 1) : args[index + 1];
-  if (!value || value.startsWith('-')) {
-    console.error(`\n  ${name} requires ${hint}\n`);
-    process.exit(1);
-  }
+  if (!value || value.startsWith('-')) exitMissingValue(name, hint);
   return value;
 }
 
 // Checked here, before any migration runs, so a typo can't leave earlier migrations
-// applied and link-rendering failed.
+// applied and link-rendering failed. A list with no names (`--link-transforms=,`) is
+// rejected too: link-rendering would read it as "no subset" and run every transform.
 function linkTransformsValue (args) {
-  const value = optionValue(args, '--link-transforms', 'a transform list (e.g. --link-transforms button-nav,link-nav)');
+  const hint = 'a transform list (e.g. --link-transforms button-nav,link-nav)';
+  const value = optionValue(args, '--link-transforms', hint);
   if (value === null) return null;
-  const unknown = value.split(',').map(s => s.trim()).filter(t => t && !LINK_TRANSFORMS.includes(t));
+  const names = value.split(',').map(s => s.trim()).filter(Boolean);
+  if (names.length === 0) exitMissingValue('--link-transforms', hint);
+  const unknown = names.filter(name => !LINK_TRANSFORMS.includes(name));
   if (unknown.length) {
     console.error(`\n  Unknown --link-transforms value(s): ${unknown.join(', ')}. Valid: ${LINK_TRANSFORMS.join(', ')}\n`);
     process.exit(1);
   }
-  return value;
+  return names.join(',');
 }
 
 function parseArgs (args) {
@@ -513,7 +519,7 @@ Options:
                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
   --link-transforms <list>
                      link-rendering only: comma-separated transforms to run
-                     (button-nav, link-nav, underline; default: all)
+                     (${LINK_TRANSFORMS.join(', ')}; default: all)
   --include-markdown link-rendering only: also walk .md files
   --help             Show help
 

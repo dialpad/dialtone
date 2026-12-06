@@ -869,7 +869,7 @@ Options:
   --yes                     Apply all changes without prompting
   --help                    Show help
   --link-transforms <list>  Run only the named transforms; CSV of:
-                            button-nav, link-nav, underline
+                            ${ALL_TRANSFORMS.join(', ')}
   --include-markdown        Also walk .md files
 
 Examples:
@@ -882,10 +882,13 @@ Examples:
 
 function parseArgs (args) {
   const cwdIndex = args.indexOf('--cwd');
+  // Same spellings dialtone-migrate accepts; --only=<list> is the older one, kept for
+  // direct runs of this script.
+  const inlineArg = args.find(a => a.startsWith('--link-transforms=') || a.startsWith('--only='));
   const transformsIndex = args.indexOf('--link-transforms');
-  // --only=<list> is the older spelling, kept for direct runs of this script.
-  const onlyArg = args.find(a => a.startsWith('--only='));
-  const transforms = transformsIndex !== -1 ? args[transformsIndex + 1] : onlyArg?.slice('--only='.length);
+  let transforms = null;
+  if (inlineArg) transforms = inlineArg.slice(inlineArg.indexOf('=') + 1);
+  else if (transformsIndex !== -1) transforms = args[transformsIndex + 1] ?? '';
   return {
     help: args.includes('--help'),
     dryRun: args.includes('--dry-run'),
@@ -894,6 +897,7 @@ function parseArgs (args) {
     cwd: cwdIndex !== -1 && args[cwdIndex + 1]
       ? path.resolve(args[cwdIndex + 1])
       : process.cwd(),
+    transformsGiven: transforms !== null,
     only: transforms ? transforms.split(',').map(s => s.trim()).filter(Boolean) : [],
   };
 }
@@ -991,7 +995,11 @@ async function main () {
     process.exit(0);
   }
 
-  // Validate --only list
+  // A given but empty list would otherwise mean "every transform".
+  if (opts.transformsGiven && !opts.only.length) {
+    console.error('--link-transforms requires a transform list (e.g. --link-transforms button-nav,link-nav)');
+    process.exit(2);
+  }
   if (opts.only.length) {
     const invalid = opts.only.filter(t => !ALL_TRANSFORMS.includes(t));
     if (invalid.length) {
