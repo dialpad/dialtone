@@ -25,19 +25,16 @@ export function buildDocs (platformName, theme, currentObj) {
   if (tokenValue !== undefined && tokenValue !== null && tokenPath) {
     const tokenKey = tokenPath.join('/');
 
-    docTokens[theme][tokenKey] = {
-      ...docTokens[theme][tokenKey],
-      [platformName]: {
-        name: formatTokenName(platformName, tokenName),
-        value: tokenValue,
-        description: tokenDescription,
-        keywords: getTokenKeywords(keywordsJson, tokenPath),
-        isCompositionToken,
-        deprecated: tokenDeprecated,
-        // Replacements are CSS names, so only the CSS entry carries them.
-        ...(platformName === 'css/variables' && tokenDeprecation && cssDeprecation(tokenDeprecation)),
-      },
-    };
+    docTokens[theme][tokenKey] = withPlatform(docTokens[theme][tokenKey], platformName, {
+      name: formatTokenName(platformName, tokenName),
+      value: tokenValue,
+      description: tokenDescription,
+      keywords: getTokenKeywords(keywordsJson, tokenPath),
+      isCompositionToken,
+      deprecated: tokenDeprecated,
+      // Replacements are CSS names, so only the CSS entry carries them.
+      ...(platformName === 'css/variables' && tokenDeprecation && cssDeprecation(tokenDeprecation)),
+    });
     return null;
   }
 
@@ -73,6 +70,14 @@ function cssDeprecation ({ migration, replacements }) {
     migration,
     replacements: replacements.map(entry => ({ ...entry, token: entry.token && `--dt-${entry.token.replaceAll('.', '-')}` })),
   };
+}
+
+// Platform builds finish in a nondeterministic order, so the platform keys inside each
+// token are kept alphabetical as they are added. Theme and token keys already follow a
+// stable order and are left as they are.
+function withPlatform (platforms, platformName, entry) {
+  const merged = { ...platforms, [platformName]: entry };
+  return Object.fromEntries(Object.entries(merged).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 function formatTokenName (platformName, tokenName) {
