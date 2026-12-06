@@ -441,16 +441,17 @@ async function writeMigrationMarker (cwd, id) {
 // ---------------------------------------------------------------------------
 
 // Returns the value of `name <value>` or `name=<value>`, or null when the option is
-// absent. A missing value, or a spaced value that is really the next option (e.g.
-// `--package --all`), exits with `hint` so invalid input never reaches the alias
-// confirmation or child-migration args. After `=` the value is unambiguous, so it may
-// start with a dash (`--cwd=-fixtures`).
-function optionValue (args, name, hint) {
+// absent. A missing value, or one that starts with a dash (e.g. `--package --all`),
+// exits with `hint` so invalid input never reaches the alias confirmation or
+// child-migration args. `allowDashAfterEquals` lets a path option take `--cwd=-fixtures`,
+// where the `=` makes the value unambiguous.
+function optionValue (args, name, hint, { allowDashAfterEquals = false } = {}) {
   const inline = args.find(arg => arg.startsWith(`${name}=`));
   const index = args.indexOf(name);
   if (inline === undefined && index === -1) return null;
   const value = inline !== undefined ? inline.slice(name.length + 1) : args[index + 1];
-  if (!value || (inline === undefined && value.startsWith('-'))) {
+  const dashAllowed = inline !== undefined && allowDashAfterEquals;
+  if (!value || (value.startsWith('-') && !dashAllowed)) {
     console.error(`\n  ${name} requires ${hint}\n`);
     process.exit(1);
   }
@@ -470,7 +471,7 @@ function linkTransformsValue (args) {
 }
 
 function parseArgs (args) {
-  const cwd = optionValue(args, '--cwd', 'a directory (e.g. --cwd ./src)');
+  const cwd = optionValue(args, '--cwd', 'a directory (e.g. --cwd ./src)', { allowDashAfterEquals: true });
   const only = optionValue(args, '--only', 'migration ids (e.g. --only color-stops,border-radius)');
 
   return {

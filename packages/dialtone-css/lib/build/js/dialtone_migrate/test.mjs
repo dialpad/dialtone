@@ -88,6 +88,12 @@ describe('--package validation', () => {
     assert.match(stderr, /--package requires a package name/);
   });
 
+  it('rejects --package=-bad before a migration runs, as it does --package -bad', () => {
+    const { status, stderr } = run(['--only', 'border-radius', '--package=-bad']);
+    assert.equal(status, 1);
+    assert.match(stderr, /--package requires a package name/);
+  });
+
   it('accepts a valid package name', () => {
     const { status } = run(['--all', '--package', '@dialpad/dialtone-next']);
     assert.equal(status, 0);
@@ -103,7 +109,7 @@ describe('option values', () => {
       const output = execFileSync(process.execPath,
         [cli, '--cwd=-fixtures', '--only=border-radius', '--package=@dialpad/dialtone-next', '--dry-run'],
         { cwd: tmp, encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
-      assert.match(output, new RegExp(`Target directory: ${path.join(tmp, '-fixtures')}\\n`));
+      assert.ok(output.includes(`Target directory: ${path.join(tmp, '-fixtures')}\n`), output);
       assert.match(output, /Migrations to run \(1\):\n\n {4}\[REQUIRED\] Border-Radius/);
       assert.match(output, /Import package: {4}@dialpad\/dialtone-next\n/);
     } finally {
