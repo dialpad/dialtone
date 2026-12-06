@@ -265,7 +265,7 @@ Shipped in DLT-3416 (`search_documentation`, May 2026) and DLT-3650 (`get_docume
 - Corpus source: `packages/dialtone-docs/src/generators/build-public-docs.mjs` builds `public-docs.json` from the source pages in `apps/dialtone-documentation/docs`, split into sections. It doesn't read Phase 1's `md/` output or `llms.txt`.
 - Bundling: `@dialpad/dialtone-query-core` imports `public-docs.json` with `with { type: 'json' }` and serves it to both the MCP server and the CLI. Documentation always comes from this bundled copy, never from a consumer's installed packages.
 - `get_documentation` pages long content with `textOffset`/`textLimit` instead of refusing oversized pages.
-- Search: word-boundary matching, ranked by match count, with a default limit of 15, instead of substring matching with a default of 10.
+- Search: word-boundary matching with a default limit of 15, instead of substring matching with a default of 10. Title and keyword matches rank first, then match count; What's New posts rank last.
 - Retrieval: by section ID, not by whole page.
 - The `dialtone://documentation` resource shipped, although the Non-Goals ruled out serving docs as MCP resources.
 - `packages/dialtone-mcp-server/README.md` still lists only the four original search domains.
