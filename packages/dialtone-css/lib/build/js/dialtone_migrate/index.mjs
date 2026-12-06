@@ -42,6 +42,7 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
+import { ALL_TRANSFORMS as LINK_TRANSFORMS } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
 
@@ -62,8 +63,8 @@ const __dirname = path.dirname(__filename);
  * @property {string} [configName] - Config filename for migration-helper type
  * @property {string} [scriptDir]  - Directory name for standalone scripts
  * @property {boolean} [supportsPackageArg] - Forward --package to this standalone script
- * @property {boolean} [supportsLinkRenderingArgs] - Forward --include-markdown, and
- *   --link-transforms as the script's own --only=<list>, to this standalone script
+ * @property {boolean} [supportsLinkRenderingArgs] - Forward --include-markdown and
+ *   --link-transforms to this standalone script
  * @property {string[]} [extraArgs] - Extra CLI args to forward
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
  *   still needed. Always evaluated, regardless of skipIfPatterns.
@@ -439,15 +440,29 @@ async function writeMigrationMarker (cwd, id) {
 // CLI parsing
 // ---------------------------------------------------------------------------
 
-// Returns the value after `name`, or null when the option is absent. A missing value,
-// or one that is really the next option (e.g. `--package --all`), exits with `hint`
-// so invalid input never reaches the alias confirmation or child-migration args.
+// Returns the value of `name <value>` or `name=<value>`, or null when the option is
+// absent. A missing value, or one that is really the next option (e.g. `--package --all`),
+// exits with `hint` so invalid input never reaches the alias confirmation or child-migration args.
 function optionValue (args, name, hint) {
+  const inline = args.find(arg => arg.startsWith(`${name}=`));
   const index = args.indexOf(name);
-  if (index === -1) return null;
-  const value = args[index + 1];
+  if (inline === undefined && index === -1) return null;
+  const value = inline !== undefined ? inline.slice(name.length + 1) : args[index + 1];
   if (!value || value.startsWith('-')) {
     console.error(`\n  ${name} requires ${hint}\n`);
+    process.exit(1);
+  }
+  return value;
+}
+
+// Checked here, before any migration runs, so a typo can't leave earlier migrations
+// applied and link-rendering failed.
+function linkTransformsValue (args) {
+  const value = optionValue(args, '--link-transforms', 'a transform list (e.g. --link-transforms button-nav,link-nav)');
+  if (value === null) return null;
+  const unknown = value.split(',').map(s => s.trim()).filter(t => t && !LINK_TRANSFORMS.includes(t));
+  if (unknown.length) {
+    console.error(`\n  Unknown --link-transforms value(s): ${unknown.join(', ')}. Valid: ${LINK_TRANSFORMS.join(', ')}\n`);
     process.exit(1);
   }
   return value;
@@ -473,7 +488,7 @@ function parseArgs (args) {
       : null,
     packageName: optionValue(args, '--package', 'a package name (e.g. --package @dialpad/dialtone-next)'),
     // Named apart from --only, which already selects migration ids here.
-    linkTransforms: optionValue(args, '--link-transforms', 'a transform list (e.g. --link-transforms button-nav,link-nav)'),
+    linkTransforms: linkTransformsValue(args),
     includeMarkdown: args.includes('--include-markdown'),
   };
 }
@@ -902,7 +917,7 @@ async function runStandaloneMigration (migration, opts) {
   }
   if (migration.supportsLinkRenderingArgs) {
     if (opts.includeMarkdown) args.push('--include-markdown');
-    if (opts.linkTransforms) args.push(`--only=${opts.linkTransforms}`);
+    if (opts.linkTransforms) args.push('--link-transforms', opts.linkTransforms);
   }
 
   return new Promise((resolve, reject) => {
@@ -1003,6 +1018,14 @@ async function main () {
   console.log(`\n  Target directory: ${opts.cwd}`);
   if (opts.packageName) {
     console.log(`  Import package:    ${opts.packageName}`);
+  }
+  if (opts.linkTransforms || opts.includeMarkdown) {
+    if (selected.some(m => m.supportsLinkRenderingArgs)) {
+      if (opts.linkTransforms) console.log(`  Link transforms:   ${opts.linkTransforms}`);
+      if (opts.includeMarkdown) console.log('  Markdown files:    included (link-rendering)');
+    } else {
+      console.log('  ⚠ --link-transforms and --include-markdown apply only to link-rendering, which is not selected.');
+    }
   }
   console.log(`  Migrations to run (${selected.length}):\n`);
   for (const m of selected) {

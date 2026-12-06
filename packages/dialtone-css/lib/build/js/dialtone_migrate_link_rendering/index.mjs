@@ -32,9 +32,6 @@
  *   --link-transforms <list>  Run only the named transforms; CSV of:
  *                             button-nav, link-nav, underline (default: all)
  *   --include-markdown        Also walk .md files (off by default)
- *
- * dialtone-migrate passes --link-transforms to this script as --only=<list>,
- * because its own --only selects migration ids.
  */
 
 import fs from 'fs/promises';
@@ -53,7 +50,7 @@ const TRANSFORM = Object.freeze({
   UNDERLINE: 'underline',
 });
 
-const ALL_TRANSFORMS = Object.values(TRANSFORM);
+export const ALL_TRANSFORMS = Object.values(TRANSFORM);
 
 // Cheap precheck pattern. Skip the masking + transform sweeps only when the file
 // contains none of the tokens any of the three transforms or the warn-only paths
@@ -875,8 +872,6 @@ Options:
                             button-nav, link-nav, underline
   --include-markdown        Also walk .md files
 
-Run directly, this script takes --only=<list> in place of --link-transforms.
-
 Examples:
   npx dialtone-migrate --only link-rendering
   npx dialtone-migrate --only link-rendering --dry-run
@@ -887,7 +882,10 @@ Examples:
 
 function parseArgs (args) {
   const cwdIndex = args.indexOf('--cwd');
+  const transformsIndex = args.indexOf('--link-transforms');
+  // --only=<list> is the older spelling, kept for direct runs of this script.
   const onlyArg = args.find(a => a.startsWith('--only='));
+  const transforms = transformsIndex !== -1 ? args[transformsIndex + 1] : onlyArg?.slice('--only='.length);
   return {
     help: args.includes('--help'),
     dryRun: args.includes('--dry-run'),
@@ -896,7 +894,7 @@ function parseArgs (args) {
     cwd: cwdIndex !== -1 && args[cwdIndex + 1]
       ? path.resolve(args[cwdIndex + 1])
       : process.cwd(),
-    only: onlyArg ? onlyArg.slice('--only='.length).split(',').map(s => s.trim()).filter(Boolean) : [],
+    only: transforms ? transforms.split(',').map(s => s.trim()).filter(Boolean) : [],
   };
 }
 

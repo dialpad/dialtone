@@ -264,7 +264,7 @@ describe('link-rendering options', () => {
       fs.writeFileSync(path.join(tmp, 'Quiet.vue'), '<template><dt-link href="/x" class="d-td-none">Go</dt-link></template>');
       fs.writeFileSync(path.join(tmp, 'Page.md'), '<a class="d-btn" href="/x">Go</a>');
       const output = execFileSync(process.execPath,
-        [cli, '--cwd', tmp, '--only', 'link-rendering', '--link-transforms', 'button-nav', '--include-markdown', '--dry-run'],
+        [cli, '--cwd', tmp, '--only', 'link-rendering', '--link-transforms=button-nav', '--include-markdown', '--dry-run'],
         { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
       assert.match(output, /Page\.md/);
       assert.doesNotMatch(output, /Quiet\.vue/);
@@ -273,18 +273,23 @@ describe('link-rendering options', () => {
     }
   });
 
-  it('rejects --link-transforms with no value', () => {
+  it('rejects a missing or unknown --link-transforms value before any migration runs', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    const radius = path.join(tmp, 'Radius.vue');
+    const source = '<template><div class="d-btr8"></div></template>';
     try {
-      assert.throws(() => execFileSync(process.execPath,
-        [cli, '--cwd', tmp, '--only', 'link-rendering', '--dry-run', '--link-transforms'],
-        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }), /--link-transforms requires/);
+      fs.writeFileSync(radius, source);
+      for (const [value, message] of [[[], /--link-transforms requires/], [['bogus'], /Unknown --link-transforms value\(s\): bogus/]]) {
+        assert.throws(() => execFileSync(process.execPath,
+          [cli, '--cwd', tmp, '--only', 'border-radius,link-rendering', '--yes', '--link-transforms', ...value],
+          { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }), message);
+        assert.equal(fs.readFileSync(radius, 'utf8'), source);
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });
-
 
 describe('text-variant stage', () => {
   it('typography emits variants alone, text-variant converts authored pairs, dry-run writes nothing', () => {
