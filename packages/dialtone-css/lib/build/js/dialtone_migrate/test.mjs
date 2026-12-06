@@ -96,12 +96,14 @@ describe('--package validation', () => {
 
 describe('option values', () => {
   it('reads --cwd=, --only= and --package= like the spaced forms', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-master-'));
+    const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-master-')));
     try {
+      // After `=` the value is unambiguous, so a directory may start with a dash.
+      fs.mkdirSync(path.join(tmp, '-fixtures'));
       const output = execFileSync(process.execPath,
-        [cli, `--cwd=${tmp}`, '--only=border-radius', '--package=@dialpad/dialtone-next', '--dry-run'],
-        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
-      assert.match(output, new RegExp(`Target directory: ${tmp}\\n`));
+        [cli, '--cwd=-fixtures', '--only=border-radius', '--package=@dialpad/dialtone-next', '--dry-run'],
+        { cwd: tmp, encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(output, new RegExp(`Target directory: ${path.join(tmp, '-fixtures')}\\n`));
       assert.match(output, /Migrations to run \(1\):\n\n {4}\[REQUIRED\] Border-Radius/);
       assert.match(output, /Import package: {4}@dialpad\/dialtone-next\n/);
     } finally {
