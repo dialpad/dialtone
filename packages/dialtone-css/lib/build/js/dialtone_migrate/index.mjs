@@ -42,7 +42,7 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
-import { ALL_TRANSFORMS as LINK_TRANSFORMS } from '../dialtone_migrate_link_rendering/index.mjs';
+import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
 
@@ -440,11 +440,6 @@ async function writeMigrationMarker (cwd, id) {
 // CLI parsing
 // ---------------------------------------------------------------------------
 
-function exitMissingValue (name, hint) {
-  console.error(`\n  ${name} requires ${hint}\n`);
-  process.exit(1);
-}
-
 // Returns the value of `name <value>` or `name=<value>`, or null when the option is
 // absent. A missing value, or one that is really the next option (e.g. `--package --all`),
 // exits with `hint` so invalid input never reaches the alias confirmation or child-migration args.
@@ -453,25 +448,23 @@ function optionValue (args, name, hint) {
   const index = args.indexOf(name);
   if (inline === undefined && index === -1) return null;
   const value = inline !== undefined ? inline.slice(name.length + 1) : args[index + 1];
-  if (!value || value.startsWith('-')) exitMissingValue(name, hint);
+  if (!value || value.startsWith('-')) {
+    console.error(`\n  ${name} requires ${hint}\n`);
+    process.exit(1);
+  }
   return value;
 }
 
 // Checked here, before any migration runs, so a typo can't leave earlier migrations
-// applied and link-rendering failed. A list with no names (`--link-transforms=,`) is
-// rejected too: link-rendering would read it as "no subset" and run every transform.
+// applied and link-rendering failed. link-rendering's own reader, so both accept the
+// same lists.
 function linkTransformsValue (args) {
-  const hint = 'a transform list (e.g. --link-transforms button-nav,link-nav)';
-  const value = optionValue(args, '--link-transforms', hint);
-  if (value === null) return null;
-  const names = value.split(',').map(s => s.trim()).filter(Boolean);
-  if (names.length === 0) exitMissingValue('--link-transforms', hint);
-  const unknown = names.filter(name => !LINK_TRANSFORMS.includes(name));
-  if (unknown.length) {
-    console.error(`\n  Unknown --link-transforms value(s): ${unknown.join(', ')}. Valid: ${LINK_TRANSFORMS.join(', ')}\n`);
+  const { names, error } = readLinkTransforms(args);
+  if (error) {
+    console.error(`\n  ${error}\n`);
     process.exit(1);
   }
-  return names.join(',');
+  return names ? names.join(',') : null;
 }
 
 function parseArgs (args) {

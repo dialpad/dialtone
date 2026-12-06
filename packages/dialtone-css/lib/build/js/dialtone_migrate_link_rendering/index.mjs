@@ -52,6 +52,33 @@ const TRANSFORM = Object.freeze({
 
 export const ALL_TRANSFORMS = Object.values(TRANSFORM);
 
+/**
+ * Reads `--link-transforms <list>` or `--link-transforms=<list>`. dialtone-migrate checks
+ * its args with this before any migration runs, and this script checks the args it's
+ * given, so both accept exactly the same lists.
+ *
+ * Returns `{ names: null }` when the option is absent, `{ names }` for a valid list, or
+ * `{ error }` for a missing value, a list with no names (which would otherwise mean every
+ * transform) or an unknown name.
+ */
+export function readLinkTransforms (args) {
+  const inline = args.find(arg => arg.startsWith('--link-transforms='));
+  const index = args.indexOf('--link-transforms');
+  if (inline === undefined && index === -1) return { names: null };
+  const value = inline !== undefined ? inline.slice('--link-transforms='.length) : args[index + 1];
+  const names = value && !value.startsWith('-')
+    ? value.split(',').map(s => s.trim()).filter(Boolean)
+    : [];
+  if (names.length === 0) {
+    return { error: '--link-transforms requires a transform list (e.g. --link-transforms button-nav,link-nav)' };
+  }
+  const unknown = names.filter(name => !ALL_TRANSFORMS.includes(name));
+  if (unknown.length) {
+    return { error: `Unknown --link-transforms value(s): ${unknown.join(', ')}. Valid: ${ALL_TRANSFORMS.join(', ')}` };
+  }
+  return { names };
+}
+
 // Cheap precheck pattern. Skip the masking + transform sweeps only when the file
 // contains none of the tokens any of the three transforms or the warn-only paths
 // could possibly hit. `<router-link` / `<RouterLink` is included because the
@@ -882,13 +909,10 @@ Examples:
 
 function parseArgs (args) {
   const cwdIndex = args.indexOf('--cwd');
-  // Same spellings dialtone-migrate accepts; --only=<list> is the older one, kept for
-  // direct runs of this script.
-  const inlineArg = args.find(a => a.startsWith('--link-transforms=') || a.startsWith('--only='));
-  const transformsIndex = args.indexOf('--link-transforms');
-  let transforms = null;
-  if (inlineArg) transforms = inlineArg.slice(inlineArg.indexOf('=') + 1);
-  else if (transformsIndex !== -1) transforms = args[transformsIndex + 1] ?? '';
+  const transforms = readLinkTransforms(args);
+  // --only=<list> was this script's old spelling. Refuse it rather than ignore it: an
+  // ignored list would run every transform.
+  const removedOnly = args.some(arg => arg.startsWith('--only='));
   return {
     help: args.includes('--help'),
     dryRun: args.includes('--dry-run'),
@@ -897,8 +921,8 @@ function parseArgs (args) {
     cwd: cwdIndex !== -1 && args[cwdIndex + 1]
       ? path.resolve(args[cwdIndex + 1])
       : process.cwd(),
-    transformsGiven: transforms !== null,
-    only: transforms ? transforms.split(',').map(s => s.trim()).filter(Boolean) : [],
+    error: removedOnly ? '--only=<list> was removed; use --link-transforms <list>.' : transforms.error,
+    only: transforms.names ?? [],
   };
 }
 
@@ -995,18 +1019,9 @@ async function main () {
     process.exit(0);
   }
 
-  // A given but empty list would otherwise mean "every transform".
-  if (opts.transformsGiven && !opts.only.length) {
-    console.error('--link-transforms requires a transform list (e.g. --link-transforms button-nav,link-nav)');
+  if (opts.error) {
+    console.error(opts.error);
     process.exit(2);
-  }
-  if (opts.only.length) {
-    const invalid = opts.only.filter(t => !ALL_TRANSFORMS.includes(t));
-    if (invalid.length) {
-      console.error(`Unknown link-rendering transform(s): ${invalid.join(', ')}`);
-      console.error(`Valid transforms: ${ALL_TRANSFORMS.join(', ')}`);
-      process.exit(2);
-    }
   }
 
   console.log(`\nScanning ${opts.cwd} for legacy link/button patterns...`);
