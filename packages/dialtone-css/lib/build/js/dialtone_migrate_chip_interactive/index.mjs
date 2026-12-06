@@ -17,7 +17,7 @@
  *     need `:interactive="true"` added manually.
  *
  * Usage:
- *   npx dialtone-migrate-chip-interactive [options]
+ *   npx dialtone-migrate --only chip-interactive [options]
  *
  * Options:
  *   --cwd <path>   Working directory (default: cwd)
@@ -225,7 +225,7 @@ async function findFiles (dir, extensions, ignore = []) {
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-chip-interactive [options]
+Usage: npx dialtone-migrate --only chip-interactive [options]
 
 Migrates DtChip usage after the \`interactive\` prop default changed from
 \`true\` to \`false\` (DLT-3195).
@@ -241,10 +241,10 @@ Options:
   --help         Show help
 
 Examples:
-  npx dialtone-migrate-chip-interactive
-  npx dialtone-migrate-chip-interactive --dry-run
-  npx dialtone-migrate-chip-interactive --cwd ./src
-  npx dialtone-migrate-chip-interactive --yes
+  npx dialtone-migrate --only chip-interactive
+  npx dialtone-migrate --only chip-interactive --dry-run
+  npx dialtone-migrate --only chip-interactive --cwd ./src
+  npx dialtone-migrate --only chip-interactive --yes
 `);
 }
 

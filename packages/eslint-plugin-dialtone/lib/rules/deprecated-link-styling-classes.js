@@ -1,7 +1,7 @@
 /**
  * @fileoverview Detect raw anchor / router-link with d-btn or d-link classes,
  * and DtLink with d-td-* classes — all should migrate to DtButton/DtLink props
- * via `npx dialtone-migrate-link-rendering`.
+ * via `npx dialtone-migrate --only link-rendering`.
  */
 'use strict';
 
@@ -52,19 +52,19 @@ module.exports = {
     messages: {
       anchorWithDBtn:
         '<a class="d-btn"> is deprecated. Use <dt-button href="…"> instead. ' +
-        'Run `npx dialtone-migrate-link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       routerLinkWithDBtn:
         '<router-link class="d-btn"> is deprecated. Use <dt-button :to="…"> instead. ' +
-        'Run `npx dialtone-migrate-link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       anchorWithDLink:
         '<a class="d-link"> is deprecated. Use <dt-link href="…"> instead. ' +
-        'Run `npx dialtone-migrate-link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       routerLinkWithDLink:
         '<router-link class="d-link"> is deprecated. Use <dt-link :to="…"> instead. ' +
-        'Run `npx dialtone-migrate-link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
       dtLinkWithDTd:
         '<dt-link class="d-td-…"> is deprecated. Use the `underline` prop instead. ' +
-        'Run `npx dialtone-migrate-link-rendering` to migrate.',
+        'Run `npx dialtone-migrate --only link-rendering --dry-run` to preview the migration.',
     },
   },
 

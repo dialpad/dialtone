@@ -26,7 +26,7 @@ The close button on chips is **unaffected** — it always renders as a `<button>
 Run the migration script from your project root:
 
 ```bash
-npx dialtone-migrate-chip-interactive --cwd ./src
+npx dialtone-migrate --only chip-interactive --cwd ./src
 ```
 
 The script:

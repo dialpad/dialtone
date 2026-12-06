@@ -96,7 +96,7 @@ The `clickable` prop has been renamed to `interactive` to more accurately descri
 <dt-avatar full-name="Jane Doe" interactive @click="openProfile" />
 ```
 
-The [migration script](/guides/migration/component-props/#migration-script) (`dialtone-migrate-props`) handles this rename automatically.
+The [migration script](/guides/migration/component-props/#migration-script) (`dialtone-migrate --only component-props`) handles this rename automatically.
 
 ## `iconSize` Removed
 

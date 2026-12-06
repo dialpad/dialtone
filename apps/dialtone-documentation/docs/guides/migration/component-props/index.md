@@ -586,24 +586,24 @@ Three slots are renamed to drop the `Override` and `Slot` suffixes from an older
 
 ## Migration Script
 
-`dialtone-migrate-props` automates most of these changes across `.vue`, `.js`, `.ts`, `.html`, `.md`, `.jsx`, and `.tsx` files.
+`dialtone-migrate --only component-props` automates most of these changes across `.vue`, `.js`, `.ts`, `.html`, `.md`, `.jsx`, and `.tsx` files.
 
 ### Dry run (preview changes)
 
 ```bash
-npx dialtone-migrate-props --dry-run --cwd ./src
+npx dialtone-migrate --only component-props --dry-run --cwd ./src
 ```
 
 ### Apply changes
 
 ```bash
-npx dialtone-migrate-props --cwd ./src
+npx dialtone-migrate --only component-props --cwd ./src
 ```
 
 ### Apply without prompting
 
 ```bash
-npx dialtone-migrate-props --cwd ./src --yes
+npx dialtone-migrate --only component-props --cwd ./src --yes
 ```
 
 ### What the script handles automatically

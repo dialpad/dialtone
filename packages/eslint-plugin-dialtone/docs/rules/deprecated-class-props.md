@@ -124,5 +124,5 @@ The rule requires `vue-eslint-parser` as the template parser. If you already use
 
 ## References
 
-- [Component props migration guide](https://dialtone.dialpad.com/guides/migration/component-props/) — full list of changes and the `dialtone-migrate-props` codemod
+- [Component props migration guide](https://dialtone.dialpad.com/guides/migration/component-props/) — full list of changes and the `dialtone-migrate --only component-props` codemod
 - [Dialtone Vue components](https://dialtone.dialpad.com/components/)
