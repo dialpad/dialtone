@@ -1,0 +1,25 @@
+.agents/resources/validation.md
+  s_48c43663cb462a::t_f09e7436c497a4 32
+packages/dialtone-docs/src/content/architecture/architecture-design-token-pipeline.md
+  s_48c43663cb462a::t_6f59c4bbdb731f 181,258,262
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_48c43663cb462a::t_a40f773d88943c 67,70,89,115-117,134,136,144,148,152,182,195,199,204,209,214
+packages/dialtone-docs/src/content/development/development-design-tokens.md
+  s_48c43663cb462a::t_7efe50ceb6aede 153,157-161,166,176,206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d22960e05dcf16e453e2bba11ca202ee1a9bcaf",
+  "prompts": {},
+  "sessions": {
+    "s_48c43663cb462a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd864cf4-b6ca-422d-8733-1afd66cc216e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+packages/dialtone-vue/components/FilterPill/FilterPillOptionRows.test.js
+  s_8a486b6aa81ec5::t_ed364f02997487 222,227-228
+  s_8a486b6aa81ec5::t_12e505cd12217e 222,227-228
+  s_8a486b6aa81ec5::t_3acaf9a6c41700 226
+  s_8a486b6aa81ec5::t_4451847a6431d8 219,222,224-225,227-228
+  s_8a486b6aa81ec5::t_cf4f28e100e914 32,35
+  s_8a486b6aa81ec5::t_9008695e9b56a7 220-221,223
+  s_8a486b6aa81ec5::t_9abecfb3ddbe76 209-210,214,216-218
+  s_8a486b6aa81ec5::t_1cf0ff89f74686 2,40,42,47,204-205,207,211-213,215
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.test.js
+  s_8a486b6aa81ec5::t_a264e7e744e212 354-359,365-368
+  s_8a486b6aa81ec5::t_8e79591d0413cb 360-361,363-364,369-374,379-381
+  s_8a486b6aa81ec5::t_328aea7c483b5d 382
+  s_8a486b6aa81ec5::t_387d6778527aa8 362
+  s_8a486b6aa81ec5::t_4d2c1bff839cd4 375-376,378
+  s_8a486b6aa81ec5::t_838999579f1a0c 377
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_8a486b6aa81ec5::t_31cb0f2b02d013 23
+  s_8a486b6aa81ec5::t_50707d59736d27 106
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.js
+  s_8a486b6aa81ec5::t_988adf1428c074 446
+  s_8a486b6aa81ec5::t_1cf0ff89f74686 431-432,443-444
+packages/dialtone-vue/components/FilterPill/FilterPill.vue
+  s_8a486b6aa81ec5::t_4d74c7ffe55f11 521
+  s_8a486b6aa81ec5::t_437571b903788a 490
+  s_8a486b6aa81ec5::t_1ca423580656f0 522-523
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_8a486b6aa81ec5::t_f698290b049a8e 112-113
+  s_8a486b6aa81ec5::t_c42df649585fbd 114
+  s_8a486b6aa81ec5::t_1e0b7bcd3b5632 160
+  s_8a486b6aa81ec5::t_50707d59736d27 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1bd92aeff5ea5599c160d11b6ac5296ac3548d0f",
+  "prompts": {},
+  "sessions": {
+    "s_8a486b6aa81ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d973ab-d2bf-4355-8d13-1986ba259bb4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

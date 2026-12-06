@@ -1,0 +1,19 @@
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
+  s_341f5c0614245a::t_5e286c120ac9cf 56-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c4382393a57c74063236017417ec59c38d059f6",
+  "prompts": {},
+  "sessions": {
+    "s_341f5c0614245a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ade64d5a-b1d6-4959-933e-f5267247275a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

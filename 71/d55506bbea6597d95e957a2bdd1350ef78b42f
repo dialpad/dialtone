@@ -1,0 +1,64 @@
+packages/dialtone-docs/src/content/development/development-icons.md
+  s_c048fe4f76f090::t_5e3c13f1921e32 6
+  s_c048fe4f76f090::t_fd9dd2dda0cac1 59,69,75,102
+packages/dialtone-icons/icon-checks.test.cjs
+  s_c048fe4f76f090::t_02db5014b29b37 70-71,182
+  s_c048fe4f76f090::t_ac101b9ca3a89e 1-69,72-181,183-225
+packages/dialtone-icons/gulpfile.cjs
+  s_c048fe4f76f090::t_9d9f16c699c487 147
+  s_c048fe4f76f090::t_42a30c7a437a11 20,25-32,92-95,97-134,138-146,148-156,160-161,172-173,189-208,242-244,247,250,253,315,317,342-343,347
+apps/dialtone-documentation/docs/guides/contributing/index.md
+  s_c048fe4f76f090::t_c504ec4a67e389 37-39,43-48
+.github/workflows/deploy.yml
+  s_c048fe4f76f090::t_2b771876a2edc0 21,41,87,102
+packages/dialtone-icons/icon-checks.cjs
+  s_c048fe4f76f090::t_bee13ad73e65b6 59-71,76-77,100-115,121-122
+  s_c048fe4f76f090::t_ac192c3aa7c877 1-41,43,48-58,72-75,78-99,116-120,123-347
+  s_c048fe4f76f090::t_209121248b1df1 42,44-47
+.agents/skills/icon-work/SKILL.md
+  s_c048fe4f76f090::t_5535275844332c 40
+  s_c048fe4f76f090::t_0e88978e1daad0 31,33-36,50-51,53,60,65
+.claude/rules/icons.md
+  s_c048fe4f76f090::t_0fb06f90fa1d7b 10,18,42,79-92,98
+  s_c048fe4f76f090::t_13b829b96b1ae3 44
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_c048fe4f76f090::t_787e26f7bbb0af 44,53
+.github/workflows/unit_tests.yml
+  s_c048fe4f76f090::t_1c266a89c75723 10-11,61-62,123,146-155,317-337
+  s_c048fe4f76f090::t_4037bcb57981bd 338
+.github/workflows/visual_tests.yml
+  s_c048fe4f76f090::t_2b771876a2edc0 13,32
+.agents/resources/rules/icons.md
+  s_c048fe4f76f090::t_0fb06f90fa1d7b 11,15,17
+apps/dialtone-documentation/docs/design/icons/index.md
+  s_c048fe4f76f090::t_c504ec4a67e389 170-171
+apps/dialtone-documentation/docs/foundations/icons/crafting-an-icon/index.md
+  s_c048fe4f76f090::t_c504ec4a67e389 26-27
+packages/dialtone-icons/.github/CONTRIBUTING.md
+  s_c048fe4f76f090::t_f616d15fe7a2b0 25,44,58,68-78
+  s_c048fe4f76f090::t_d184b3dc536469 79
+packages/dialtone-icons/project.json
+  s_c048fe4f76f090::t_766376522d0f8f 15-16,34-35,41-46
+  s_c048fe4f76f090::t_6c571b9ba928cd 47
+.agents/resources/validation.md
+  s_c048fe4f76f090::t_99f4a7e6cc1937 45
+  s_c048fe4f76f090::t_0fb06f90fa1d7b 11
+.agents/evals/run-skill-contract-evals.mjs
+  s_c048fe4f76f090::t_0e88978e1daad0 157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "71d55506bbea6597d95e957a2bdd1350ef78b42f",
+  "prompts": {},
+  "sessions": {
+    "s_c048fe4f76f090": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97b7dc93-547f-4550-9091-53423a1a4abe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

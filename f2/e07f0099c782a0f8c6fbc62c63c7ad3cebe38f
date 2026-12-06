@@ -1,0 +1,21 @@
+apps/dialtone-documentation/docs/components/breadcrumbs.md
+  s_71396335b789ae::t_8661e4c2be0f02 135,138-157
+packages/dialtone-docs/src/content/development/development-testing.md
+  s_71396335b789ae::t_8661e4c2be0f02 285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2e07f0099c782a0f8c6fbc62c63c7ad3cebe38f",
+  "prompts": {},
+  "sessions": {
+    "s_71396335b789ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ec28142-df3c-4744-8997-31ae62b7e063",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
