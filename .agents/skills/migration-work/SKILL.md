@@ -97,14 +97,14 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 - `category`: `'required'` (breaking; `--all` runs these) or `'opt-in'` (needs `--include-opt-in`, `--only` or a pick in the interactive list).
 - `type`: `'config'` (with `configName`), `'standalone'` (with `scriptDir`) or `'manual'` (only prints that manual work is needed).
 - `detectPatterns` (what the health check counts as pending; `text-variant` has `[]` and the check calls its `transformContent`) and `fileExtensions`.
-- Optional: `ambiguousDetectPatterns` and `skipIfPatterns` (`stack-gap-to-spacing`), `supportsPackageArg` (only if it injects imports and accepts `--package`). `extraArgs` is typed but unused.
+- Optional: `ambiguousDetectPatterns` and `skipIfPatterns` (`stack-gap-to-spacing`), `supportsPackageArg` (only if it injects imports and accepts `--package`), `supportsLinkRenderingArgs` (link-rendering only). `extraArgs` is typed but unused.
 
 **Write the transform** (standalone).
 
 - Export `transformContent(content, options)`. `text-variant` takes `{ vue }` and returns `{ transformed, count, protectedCount, diagnostics }`; a diagnostic is `{ line, column, reason, action }`, printed as `<file>:<line>:<column>: <reason>. <action>`. Older scripts return `warnings` strings.
 - Skip comments, `<script>` and `<style>`. Nothing is shared: `maskInertContent` is copied, and differs, in the chip-interactive (shortest), link-rendering and typography scripts. `text-variant` uses its `openingTags` tokenizer, which also skips `{{ }}`, `v-pre` and raw-text elements.
 - Guard `main()` with the `realpathSync(process.argv[1])` check newer scripts use, so tests and the master tool can import `transformContent`.
-- The master tool runs the script as a child process with `--cwd`, `--dry-run`, `--yes` and `--no-import` when set, and `--package` with `supportsPackageArg`. Exit non-zero on failure.
+- The master tool runs the script as a child process with `--cwd`, `--dry-run`, `--yes` and `--no-import` when set, and `--package` with `supportsPackageArg`. With `supportsLinkRenderingArgs` it also passes `--include-markdown`, and `--link-transforms <list>` as the script's own `--only=<list>`, since the master tool's `--only` selects migration ids. Exit non-zero on failure.
 - Behavior rules: Constraints 4.
 
 **Test it** with `node:test`; cases and the second-run check follow Constraints 4. From `packages/dialtone-css/lib/build/js`, run a standalone script's tests with `node --test <folder>/test.mjs` (link-rendering instead has `link-nav`, `button-nav` and `underline` files: `node --test dialtone_migrate_link_rendering/*.test.mjs`) and a config's with `node --test dialtone_migration_helper/tests/<config-name>.test.mjs`. CI runs every `test.mjs` and `*.test.mjs` under `lib/build/js` through `pnpm --dir packages/dialtone-css test`, so name the file one of those and use `node:test`, not Vitest.

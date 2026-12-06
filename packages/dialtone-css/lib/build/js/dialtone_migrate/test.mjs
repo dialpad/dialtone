@@ -256,6 +256,35 @@ describe('--health-check', () => {
   });
 });
 
+describe('link-rendering options', () => {
+  it('forwards --include-markdown and --link-transforms to the link-rendering script', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    try {
+      // Only the underline transform would change Quiet.vue; only a markdown walk finds Page.md.
+      fs.writeFileSync(path.join(tmp, 'Quiet.vue'), '<template><dt-link href="/x" class="d-td-none">Go</dt-link></template>');
+      fs.writeFileSync(path.join(tmp, 'Page.md'), '<a class="d-btn" href="/x">Go</a>');
+      const output = execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'link-rendering', '--link-transforms', 'button-nav', '--include-markdown', '--dry-run'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(output, /Page\.md/);
+      assert.doesNotMatch(output, /Quiet\.vue/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects --link-transforms with no value', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    try {
+      assert.throws(() => execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'link-rendering', '--dry-run', '--link-transforms'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }), /--link-transforms requires/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
 
 describe('text-variant stage', () => {
   it('typography emits variants alone, text-variant converts authored pairs, dry-run writes nothing', () => {

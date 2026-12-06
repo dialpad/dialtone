@@ -23,6 +23,9 @@
  *   --package <name>   Package name to use for injected component imports
  *                      (default: @dialpad/dialtone-vue). Useful when running
  *                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+ *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
+ *                      (button-nav, link-nav, underline; default: all)
+ *   --include-markdown link-rendering only: also walk .md files
  *   --help             Show help
  *
  * Examples:
@@ -59,6 +62,8 @@ const __dirname = path.dirname(__filename);
  * @property {string} [configName] - Config filename for migration-helper type
  * @property {string} [scriptDir]  - Directory name for standalone scripts
  * @property {boolean} [supportsPackageArg] - Forward --package to this standalone script
+ * @property {boolean} [supportsLinkRenderingArgs] - Forward --include-markdown, and
+ *   --link-transforms as the script's own --only=<list>, to this standalone script
  * @property {string[]} [extraArgs] - Extra CLI args to forward
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
  *   still needed. Always evaluated, regardless of skipIfPatterns.
@@ -314,6 +319,7 @@ const MIGRATIONS = [
     category: 'opt-in',
     type: 'standalone',
     scriptDir: 'dialtone_migrate_link_rendering',
+    supportsLinkRenderingArgs: true,
     detectPatterns: [
       /<a\b[^>]*class="[^"]*d-btn/,
       /<router-link\b[^>]*class="[^"]*d-link/,
@@ -433,19 +439,23 @@ async function writeMigrationMarker (cwd, id) {
 // CLI parsing
 // ---------------------------------------------------------------------------
 
+// Returns the value after `name`, or null when the option is absent. A missing value,
+// or one that is really the next option (e.g. `--package --all`), exits with `hint`
+// so invalid input never reaches the alias confirmation or child-migration args.
+function optionValue (args, name, hint) {
+  const index = args.indexOf(name);
+  if (index === -1) return null;
+  const value = args[index + 1];
+  if (!value || value.startsWith('-')) {
+    console.error(`\n  ${name} requires ${hint}\n`);
+    process.exit(1);
+  }
+  return value;
+}
+
 function parseArgs (args) {
   const cwdIndex = args.indexOf('--cwd');
   const onlyIndex = args.indexOf('--only');
-  const packageIndex = args.indexOf('--package');
-
-  // --package must be followed by an actual package name. Reject a missing value
-  // or a value that is really the next option (e.g. `--package --all`) so invalid
-  // input never reaches the alias confirmation or child-migration args.
-  const packageValue = packageIndex !== -1 ? args[packageIndex + 1] : undefined;
-  if (packageIndex !== -1 && (!packageValue || packageValue.startsWith('-'))) {
-    console.error('\n  --package requires a package name (e.g. --package @dialpad/dialtone-next)\n');
-    process.exit(1);
-  }
 
   return {
     help: args.includes('--help'),
@@ -461,7 +471,10 @@ function parseArgs (args) {
     only: onlyIndex !== -1 && args[onlyIndex + 1]
       ? args[onlyIndex + 1].split(',').map(s => s.trim())
       : null,
-    packageName: packageIndex !== -1 ? packageValue : null,
+    packageName: optionValue(args, '--package', 'a package name (e.g. --package @dialpad/dialtone-next)'),
+    // Named apart from --only, which already selects migration ids here.
+    linkTransforms: optionValue(args, '--link-transforms', 'a transform list (e.g. --link-transforms button-nav,link-nav)'),
+    includeMarkdown: args.includes('--include-markdown'),
   };
 }
 
@@ -483,6 +496,10 @@ Options:
   --package <name>   Package name to use for injected component imports
                      (default: @dialpad/dialtone-vue). Useful when running
                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+  --link-transforms <list>
+                     link-rendering only: comma-separated transforms to run
+                     (button-nav, link-nav, underline; default: all)
+  --include-markdown link-rendering only: also walk .md files
   --help             Show help
 
 Available migration IDs (required):
@@ -499,6 +516,7 @@ Examples:
   npx dialtone-migrate --only color-stops,hsl-to-oklch --yes
   npx dialtone-migrate --only text-variant --dry-run --cwd ./src
   npx dialtone-migrate --only typography,text-variant --dry-run --cwd ./src
+  npx dialtone-migrate --only link-rendering --link-transforms button-nav --include-markdown
 
 Combined dry-run stages inspect current files; they do not simulate earlier writes.
 Typography emits variant directly; text-variant converts existing DtText kind + size pairs.
@@ -881,6 +899,10 @@ async function runStandaloneMigration (migration, opts) {
   if (opts.noImport) args.push('--no-import');
   if (opts.packageName && migration.supportsPackageArg) {
     args.push('--package', opts.packageName);
+  }
+  if (migration.supportsLinkRenderingArgs) {
+    if (opts.includeMarkdown) args.push('--include-markdown');
+    if (opts.linkTransforms) args.push(`--only=${opts.linkTransforms}`);
   }
 
   return new Promise((resolve, reject) => {

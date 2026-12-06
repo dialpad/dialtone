@@ -22,16 +22,19 @@
  * Vue files only by default. `--include-markdown` opts into `.md` files.
  *
  * Usage:
- *   npx dialtone-migrate-link-rendering [options]
+ *   npx dialtone-migrate --only link-rendering [options]
  *
  * Options:
- *   --cwd <path>          Working directory (default: cwd)
- *   --dry-run             Show changes without applying them
- *   --yes                 Apply all changes without prompting
- *   --help                Show help
- *   --only=<list>         Run only the named transforms; CSV of:
- *                         button-nav, link-nav, underline (default: all)
- *   --include-markdown    Also walk .md files (off by default)
+ *   --cwd <path>              Working directory (default: cwd)
+ *   --dry-run                 Show changes without applying them
+ *   --yes                     Apply all changes without prompting
+ *   --help                    Show help
+ *   --link-transforms <list>  Run only the named transforms; CSV of:
+ *                             button-nav, link-nav, underline (default: all)
+ *   --include-markdown        Also walk .md files (off by default)
+ *
+ * dialtone-migrate passes --link-transforms to this script as --only=<list>,
+ * because its own --only selects migration ids.
  */
 
 import fs from 'fs/promises';
@@ -835,7 +838,7 @@ async function findFiles (dir, extensions, ignore = []) {
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-link-rendering [options]
+Usage: npx dialtone-migrate --only link-rendering [options]
 
 Migrates legacy anchor / router-link patterns to <dt-button> and <dt-link>, plus
 DtLink \`d-td-*\` utility classes to the \`underline\` prop.
@@ -864,19 +867,21 @@ preserved on the resulting tag's class attribute, not warned.
 Vue files only by default. Use --include-markdown to also walk .md files.
 
 Options:
-  --cwd <path>          Working directory (default: cwd)
-  --dry-run             Show changes without applying them
-  --yes                 Apply all changes without prompting
-  --help                Show help
-  --only=<list>         Run only the named transforms; CSV of:
-                        button-nav, link-nav, underline
-  --include-markdown    Also walk .md files
+  --cwd <path>              Working directory (default: cwd)
+  --dry-run                 Show changes without applying them
+  --yes                     Apply all changes without prompting
+  --help                    Show help
+  --link-transforms <list>  Run only the named transforms; CSV of:
+                            button-nav, link-nav, underline
+  --include-markdown        Also walk .md files
+
+Run directly, this script takes --only=<list> in place of --link-transforms.
 
 Examples:
-  npx dialtone-migrate-link-rendering
-  npx dialtone-migrate-link-rendering --dry-run
-  npx dialtone-migrate-link-rendering --cwd ./src
-  npx dialtone-migrate-link-rendering --only=button-nav,link-nav
+  npx dialtone-migrate --only link-rendering
+  npx dialtone-migrate --only link-rendering --dry-run
+  npx dialtone-migrate --only link-rendering --cwd ./src
+  npx dialtone-migrate --only link-rendering --link-transforms button-nav,link-nav
 `);
 }
 
@@ -992,7 +997,7 @@ async function main () {
   if (opts.only.length) {
     const invalid = opts.only.filter(t => !ALL_TRANSFORMS.includes(t));
     if (invalid.length) {
-      console.error(`Unknown transform(s) in --only: ${invalid.join(', ')}`);
+      console.error(`Unknown link-rendering transform(s): ${invalid.join(', ')}`);
       console.error(`Valid transforms: ${ALL_TRANSFORMS.join(', ')}`);
       process.exit(2);
     }
