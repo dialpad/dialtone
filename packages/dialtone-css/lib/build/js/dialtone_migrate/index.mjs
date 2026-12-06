@@ -468,8 +468,8 @@ function linkTransformsValue (args) {
 }
 
 function parseArgs (args) {
-  const cwdIndex = args.indexOf('--cwd');
-  const onlyIndex = args.indexOf('--only');
+  const cwd = optionValue(args, '--cwd', 'a directory (e.g. --cwd ./src)');
+  const only = optionValue(args, '--only', 'migration ids (e.g. --only color-stops,border-radius)');
 
   return {
     help: args.includes('--help'),
@@ -479,12 +479,8 @@ function parseArgs (args) {
     healthCheck: args.includes('--health-check'),
     all: args.includes('--all'),
     includeOptIn: args.includes('--include-opt-in'),
-    cwd: cwdIndex !== -1 && args[cwdIndex + 1]
-      ? path.resolve(args[cwdIndex + 1])
-      : process.cwd(),
-    only: onlyIndex !== -1 && args[onlyIndex + 1]
-      ? args[onlyIndex + 1].split(',').map(s => s.trim())
-      : null,
+    cwd: cwd ? path.resolve(cwd) : process.cwd(),
+    only: only ? only.split(',').map(s => s.trim()) : null,
     packageName: optionValue(args, '--package', 'a package name (e.g. --package @dialpad/dialtone-next)'),
     // Named apart from --only, which already selects migration ids here.
     linkTransforms: linkTransformsValue(args),
@@ -993,6 +989,9 @@ async function main () {
       const m = MIGRATIONS.find(m => m.id === id);
       if (!m) {
         console.error(`\n  Unknown migration ID: "${id}"`);
+        if (LINK_TRANSFORMS.includes(id)) {
+          console.error(`  "${id}" is a link-rendering transform: use --only link-rendering --link-transforms ${id}`);
+        }
         console.error(`  Available IDs: ${MIGRATIONS.map(m => m.id).join(', ')}\n`);
         process.exit(1);
       }

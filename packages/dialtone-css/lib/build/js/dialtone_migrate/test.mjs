@@ -94,6 +94,22 @@ describe('--package validation', () => {
   });
 });
 
+describe('option values', () => {
+  it('reads --cwd=, --only= and --package= like the spaced forms', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-master-'));
+    try {
+      const output = execFileSync(process.execPath,
+        [cli, `--cwd=${tmp}`, '--only=border-radius', '--package=@dialpad/dialtone-next', '--dry-run'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(output, new RegExp(`Target directory: ${tmp}\\n`));
+      assert.match(output, /Migrations to run \(1\):\n\n {4}\[REQUIRED\] Border-Radius/);
+      assert.match(output, /Import package: {4}@dialpad\/dialtone-next\n/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('--health-check', () => {
   function runHealthCheck (files) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-health-'));
@@ -303,6 +319,24 @@ describe('link-rendering options', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('shows the transform list and markdown mode on the confirmation screen', () => {
+    const output = runDryRun(['--only', 'link-rendering', '--link-transforms', 'button-nav', '--include-markdown']);
+    assert.match(output, /Link transforms: {3}button-nav\n/);
+    assert.match(output, /Markdown files: {4}included \(link-rendering\)\n/);
+  });
+
+  it('warns when the link-rendering options are given without link-rendering', () => {
+    const output = runDryRun(['--only', 'border-radius', '--link-transforms', 'button-nav']);
+    assert.match(output,
+      /⚠ --link-transforms and --include-markdown apply only to link-rendering, which is not selected\./);
+  });
+
+  it('points a transform name passed to --only at --link-transforms', () => {
+    assert.throws(() => execFileSync(process.execPath, [cli, '--only', 'button-nav', '--dry-run'],
+      { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }),
+    /"button-nav" is a link-rendering transform: use --only link-rendering --link-transforms button-nav/);
   });
 });
 
