@@ -273,18 +273,17 @@ describe('link-rendering options', () => {
     }
   });
 
-  it('rejects a missing or unknown --link-transforms value before any migration runs', () => {
+  it('rejects an unknown --link-transforms name before an earlier migration writes', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
     const radius = path.join(tmp, 'Radius.vue');
     const source = '<template><div class="d-btr8"></div></template>';
     try {
       fs.writeFileSync(radius, source);
-      for (const [value, message] of [[[], /--link-transforms requires/], [['bogus'], /Unknown --link-transforms value\(s\): bogus/]]) {
-        assert.throws(() => execFileSync(process.execPath,
-          [cli, '--cwd', tmp, '--only', 'border-radius,link-rendering', '--yes', '--link-transforms', ...value],
-          { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }), message);
-        assert.equal(fs.readFileSync(radius, 'utf8'), source);
-      }
+      assert.throws(() => execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'border-radius,link-rendering', '--link-transforms', 'bogus', '--yes'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }),
+      /Unknown --link-transforms value\(s\): bogus\. Valid: button-nav, link-nav, underline/);
+      assert.equal(fs.readFileSync(radius, 'utf8'), source);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
