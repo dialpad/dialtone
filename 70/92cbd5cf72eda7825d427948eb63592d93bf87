@@ -1,0 +1,19 @@
+.github/workflows/clean-preview.yml
+  s_4448eaa8e0300a::t_11d99f80aacae7 92-93,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7092cbd5cf72eda7825d427948eb63592d93bf87",
+  "prompts": {},
+  "sessions": {
+    "s_4448eaa8e0300a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0921bb2-cf5d-47c3-b440-3a607fa69e42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}
