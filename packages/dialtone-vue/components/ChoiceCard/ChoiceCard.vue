@@ -35,12 +35,14 @@
         <!-- @slot A decorative stand-in for the radio or checkbox, such as an icon. The native input stays in place as the real control, visually hidden but focusable. This content is hidden from screen readers, so it must not be focusable. It must show checked and unchecked differently, not by colour alone.
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
+          @binding {boolean} blocked whether the card can't be selected because the group is at maxSelected
           @binding {boolean} multiple whether the group is in multiple mode
         -->
         <slot
           name="controlIndicator"
           :checked="isChecked"
           :disabled="isDisabled"
+          :blocked="isBlocked"
           :multiple="multiple"
         />
       </span>
@@ -75,7 +77,7 @@
             <dt-text
               as="span"
               variant="label-md"
-              :tone="isDisabled ? 'disabled' : 'primary'"
+              :tone="isInactive ? 'disabled' : 'primary'"
             >
               <!-- @slot The card's title and the input's accessible name. Overrides the label prop. Text only. -->
               <slot>{{ label }}</slot>
@@ -97,7 +99,7 @@
           :id="descriptionId"
           as="div"
           variant="body-sm"
-          :tone="isDisabled ? 'disabled' : 'tertiary'"
+          :tone="isInactive ? 'disabled' : 'tertiary'"
           :class="['d-choice-card__description', descriptionClass]"
           data-qa="dt-choice-card-description"
         >
@@ -111,7 +113,7 @@
           :id="blockEndId"
           as="div"
           variant="body-xs"
-          :tone="isDisabled ? 'disabled' : 'tertiary'"
+          :tone="isInactive ? 'disabled' : 'tertiary'"
           :class="['d-choice-card__block-end', blockEndClass]"
           data-qa="dt-choice-card-block-end"
         >
@@ -319,6 +321,8 @@ const groupName = computed(() => group?.name);
 const isChecked = computed(() => !!group?.isSelected(props.value));
 const isDisabled = computed(() => props.disabled || !!group?.disabled);
 const isBlocked = computed(() => !isDisabled.value && !isChecked.value && !!group?.maxReached);
+// A card that can't be chosen right now, disabled or at the cap, looks the same.
+const isInactive = computed(() => isDisabled.value || isBlocked.value);
 const isInvalid = computed(() => !!group?.invalid);
 const inputRequired = computed(() => !multiple.value && !!group?.required);
 
@@ -342,7 +346,7 @@ const inputClasses = computed(() => [
   'd-choice-card__input',
   multiple.value ? 'd-checkbox' : 'd-radio',
   {
-    'd-checkbox--disabled': multiple.value && (isDisabled.value || isBlocked.value),
+    'd-checkbox--disabled': multiple.value && isInactive.value,
     'd-radio--disabled': !multiple.value && isDisabled.value,
     'd-choice-card__input--hidden': hasControlIndicator.value,
   },
@@ -351,7 +355,7 @@ const inputClasses = computed(() => [
 const cardClasses = computed(() => [
   'd-choice-card',
   {
-    'd-choice-card--interactive': !isDisabled.value && !isBlocked.value,
+    'd-choice-card--interactive': !isInactive.value,
     'd-choice-card--selected': isChecked.value,
     'd-choice-card--multiple': multiple.value,
     'd-choice-card--disabled': isDisabled.value,

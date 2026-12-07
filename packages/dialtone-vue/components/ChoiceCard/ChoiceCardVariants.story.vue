@@ -53,6 +53,24 @@
                 </dt-link>
               </template>
               <template
+                v-else-if="state.linkTones"
+                #details
+              >
+                <dt-stack
+                  direction="row"
+                  gap="400"
+                >
+                  <dt-link
+                    v-for="tone in linkTones"
+                    :key="tone"
+                    :tone="tone"
+                    :href="`#${tone}`"
+                  >
+                    {{ tone }}
+                  </dt-link>
+                </dt-stack>
+              </template>
+              <template
                 v-if="state.link"
                 #end="{ labelId }"
               >
@@ -85,6 +103,7 @@
 
 <script>
 import { DtLink } from '@/components/Link';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 
@@ -92,7 +111,7 @@ const CRITICAL = [{ message: 'Choose where new messages go.', type: 'critical' }
 
 export default {
   name: 'DtChoiceCardVariants',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtLink, DtText },
+  components: { DtChoiceCardGroup, DtChoiceCard, DtLink, DtStack, DtText },
   inheritAttrs: false,
 
   data () {
@@ -105,6 +124,7 @@ export default {
       { id: 'default', title: 'Default' },
       { id: 'selected', title: 'Selected', selected: true },
       { id: 'selected-link', title: 'Selected, with links in end and details', selected: true, link: true },
+      { id: 'selected-link-tones', title: 'Selected, with a link in each tone', selected: true, linkTones: true },
       { id: 'disabled', title: 'Disabled', disabled: true },
       { id: 'selected-disabled', title: 'Selected and disabled', selected: true, disabled: true },
       { id: 'invalid', title: 'Invalid', messages: CRITICAL },
@@ -118,7 +138,7 @@ export default {
         values[`${mode.id}-${state.id}`] = mode.multiple ? (selected ? [selected] : []) : selected;
       }
     }
-    return { modes, states, values };
+    return { modes, states, values, linkTones: ['critical', 'warning', 'positive', 'info', 'muted'] };
   },
 
   methods: {

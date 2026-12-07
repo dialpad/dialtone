@@ -120,7 +120,7 @@ The radio or checkbox sits on the title's first line, at the inline start by def
 
 ### Custom control indicator
 
-The `controlIndicator` slot replaces the look of the radio or checkbox with your own, typically an icon. The native input stays in place as the real control, visually hidden but focusable and named by the title. The slot gets `checked`, `disabled` and `multiple`. Show checked and unchecked differently, not by colour alone, and don't put anything focusable in it.
+The `controlIndicator` slot replaces the look of the radio or checkbox with your own, typically an icon. The native input stays in place as the real control, visually hidden but focusable and named by the title. The slot gets `checked`, `disabled`, `blocked` (at `max-selected`) and `multiple`. Show checked and unchecked differently, not by colour alone, and don't put anything focusable in it.
 
 ```vue demo
 <dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
@@ -236,7 +236,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 
 ### Maximum selections
 
-In multiple mode, `max-selected` caps how many cards can be chosen. At the cap, the other cards can't be selected but stay focusable, deselecting always works, and the group description states the cap.
+In multiple mode, `max-selected` caps how many cards can be chosen. At the cap, the other cards look disabled and can't be selected but stay focusable, deselecting always works, and the group description states the cap.
 
 ```vue demo
 <dt-choice-card-group v-model="topics" multiple :max-selected="2" legend="Pick topics for your digest">

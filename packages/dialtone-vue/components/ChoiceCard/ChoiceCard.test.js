@@ -65,7 +65,7 @@ describe('DtChoiceCard Tests', () => {
       expect(JSON.parse(card(1).find('[data-qa="details-props"]').text())).toEqual(expected);
     });
 
-    it('hides the native input behind a controlIndicator, which gets checked, disabled and multiple', () => {
+    it('hides the native input behind a controlIndicator, which gets checked, disabled, blocked and multiple', () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plan" legend="Choose a plan">
           <dt-choice-card value="starter" label="Starter">
@@ -76,8 +76,33 @@ describe('DtChoiceCard Tests', () => {
 
       const indicator = card(0).find('[data-qa="dt-choice-card-control-indicator"]');
       expect(indicator.attributes('aria-hidden')).toBe('true');
-      expect(JSON.parse(indicator.text())).toEqual({ checked: true, disabled: false, multiple: false });
+      expect(JSON.parse(indicator.text())).toEqual({ checked: true, disabled: false, blocked: false, multiple: false });
       expect(input(0).classes()).toContain('d-choice-card__input--hidden');
+    });
+
+    describe('When maxSelected is reached', () => {
+      beforeEach(() => {
+        updateWrapper(`
+          <dt-choice-card-group v-model="plans" multiple :max-selected="1" legend="Choose plans">
+            <dt-choice-card value="starter" label="Starter" />
+            <dt-choice-card value="team" label="Team" description="Shared inboxes.">
+              <template #blockEnd>Up to 20 seats</template>
+              <template #controlIndicator="props"><span>{{ JSON.stringify(props) }}</span></template>
+            </dt-choice-card>
+          </dt-choice-card-group>`, { plans: ['starter'] });
+      });
+
+      it('shows a blocked card\'s text in the disabled tone, as on a disabled card', () => {
+        const tones = ['label', 'description', 'block-end']
+          .map(part => card(1).find(`[data-qa="dt-choice-card-${part}"]`))
+          .map(part => (part.classes().includes('d-text') ? part : part.find('.d-text')).classes().includes('d-text--tone-disabled'));
+        expect(tones).toEqual([true, true, true]);
+      });
+
+      it('tells the controlIndicator the card is blocked', () => {
+        expect(JSON.parse(card(1).find('[data-qa="dt-choice-card-control-indicator"]').text()))
+          .toEqual({ checked: false, disabled: false, blocked: true, multiple: true });
+      });
     });
   });
 
