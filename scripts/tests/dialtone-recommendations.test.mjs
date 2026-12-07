@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { warnsAboutName } from '../../.agents/evals/deprecated-names.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
@@ -31,4 +32,25 @@ test('MCP guide and client recommendations name current generated contracts', ()
     assert.ok(tokens[name], name);
     assert.notEqual(tokens[name]?.metadata?.deprecated, true, name);
   }
+});
+
+// The shipped skill names classes and tokens an agent will copy. A name passes when it is in the lookup data
+// and not deprecated (discouraged is allowed). Wildcards and names the skill warns against are skipped.
+test('use-dialtone names only current classes and tokens', () => {
+  const lines = read('packages/dialtone-mcp-server/skills/use-dialtone/SKILL.md').split('\n');
+  const checked = new Set();
+  lines.forEach((line, lineIndex) => {
+    for (const match of line.matchAll(/(?<![\w-])(?:d-|--dt-)[a-z0-9-]*/g)) {
+      const name = match[0];
+      const next = line[match.index + name.length];
+      if (name.endsWith('-') || next === '*') continue;
+      if (warnsAboutName(lines, lineIndex, match.index)) continue;
+      const entry = name.startsWith('--dt-') ? tokens[name] : utilityClasses[name];
+      assert.ok(entry, `${name} (SKILL.md line ${lineIndex + 1}) is not in the lookup data`);
+      assert.notEqual(entry.metadata?.deprecated, true, `${name} (SKILL.md line ${lineIndex + 1}) is deprecated; say so in its sentence or replace it`);
+      assert.doesNotMatch(name, /^--dt-color-(?:[a-z]+-\d{2,4}|neutral-(?:white|black|transparent)|brand-[a-z]+)$/, `${name} (SKILL.md line ${lineIndex + 1}) is a base color token, which client-rules.json deprecates; say so in its sentence or use a semantic token`);
+      checked.add(name);
+    }
+  });
+  assert.ok(checked.size > 0, 'expected the skill to name classes or tokens');
 });

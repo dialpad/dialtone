@@ -38,4 +38,4 @@ Use the `underline` boolean prop (default `true`) instead of `d-td-*` utility cl
 
 ## Migration
 
-Existing patterns in a Vue codebase: `npx dialtone-migrate-link-rendering --cwd ./src`. The ESLint rule `dialtone/deprecated-link-styling-classes` flags any reintroduction.
+Existing patterns in a Vue codebase: `npx dialtone-migrate --only link-rendering --cwd ./src`. The ESLint rule `dialtone/deprecated-link-styling-classes` flags any reintroduction.

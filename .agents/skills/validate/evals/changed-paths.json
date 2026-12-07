@@ -47,6 +47,15 @@
     ]
   },
   {
+    "id": "css-migration",
+    "changedFiles": [
+      "packages/dialtone-css/lib/build/js/dialtone_migrate_props/index.mjs"
+    ],
+    "expectedCommands": [
+      "pnpm nx run dialtone-css:test"
+    ]
+  },
+  {
     "id": "combinator",
     "changedFiles": ["packages/combinator/src/variants/variants_button.js"],
     "expectedCommands": [

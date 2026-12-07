@@ -174,6 +174,14 @@ justify: deprecated value around → space-around
 
 With `--format json`, the same entries are in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, so no lines print, though the prop description may still mention the deprecated value.
 
+When a slot is deprecated, the full component view and `--slots` print one line for it with its replacement, in minimal and Markdown formats, and `dialtone prompt` puts the same notice after the slot name:
+
+```text
+icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon
+```
+
+Data installed from a Dialtone that does not mark the slot deprecated prints nothing for it.
+
 `--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 
 ### Find a design token
@@ -238,7 +246,7 @@ dialtone utility "display flex"
 dialtone utility "margin auto"
 ```
 
-Search results include the class name and its CSS declaration. General searches filter deprecated utilities; exact legacy names retain their contract and migration metadata in JSON output.
+Search results include the class name and its CSS declaration. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; JSON output has the same metadata.
 
 ### Search documentation
 
@@ -309,6 +317,8 @@ Use JSON when the receiving tool needs structured data:
 ```bash
 dialtone prompt tooltip --format json
 ```
+
+In JSON, `slots` is a list of slot names, and `deprecatedSlots` maps each deprecated slot to its notice, for example `{ "icon": "Use startIcon, endIcon, blockStartIcon or blockEndIcon" }` for DtButton. It is `{}` when no slot is deprecated, and a slot deprecated with no notice maps to `""`.
 
 ## Output formats
 

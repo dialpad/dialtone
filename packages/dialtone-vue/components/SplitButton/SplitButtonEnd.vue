@@ -11,7 +11,7 @@
     :kind="kind"
     :size="size"
   >
-    <template #icon>
+    <template #startIcon>
       <slot
         name="icon"
         :size="SPLIT_BUTTON_ICON_SIZES[String(size)]"

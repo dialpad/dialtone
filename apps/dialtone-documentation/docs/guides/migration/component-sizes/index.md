@@ -136,24 +136,24 @@ For Text with `kind` or `variant`, template-literal text such as ``:size="`sm`"`
 
 ## Migration Script
 
-`dialtone-migrate-tshirt-to-numeric` batch-transforms t-shirt sizes to numeric across your codebase.
+`dialtone-migrate --only tshirt-to-numeric` batch-transforms t-shirt sizes to numeric across your codebase.
 
 ### Preview Changes
 
 ```bash
-npx dialtone-migrate-tshirt-to-numeric --dry-run --cwd ./src
+npx dialtone-migrate --only tshirt-to-numeric --dry-run --cwd ./src
 ```
 
 ### Apply Changes
 
 ```bash
-npx dialtone-migrate-tshirt-to-numeric --cwd ./src
+npx dialtone-migrate --only tshirt-to-numeric --cwd ./src
 ```
 
 ### Apply All Without Prompting
 
 ```bash
-npx dialtone-migrate-tshirt-to-numeric --yes --cwd ./src
+npx dialtone-migrate --only tshirt-to-numeric --yes --cwd ./src
 ```
 
 **The script handles:**

@@ -10,6 +10,8 @@ const options = Object.freeze([
   Object.freeze({ value: 'engineering', label: 'Engineering' }),
 ]);
 
+const optionsWithHidden = Object.freeze([...options, Object.freeze({ value: 'archived', label: 'Archived', hidden: true })]);
+
 const reconcile = async () => { await nextTick(); await nextTick(); };
 
 describe('DtFilterPill controlled selection', () => {
@@ -328,6 +330,9 @@ describe('DtFilterPill controlled selection', () => {
     [[{ value: 'sales', label: 'Sales' }], ['sales'], 'Sales', ''],
     [options, ['engineering', 'support', 'sales'], 'All', ''],
     [options, ['private-id', 'engineering', 'support', 'sales'], 'Engineering', '+3'],
+    [optionsWithHidden, ['engineering', 'support', 'sales'], 'All', ''],
+    [optionsWithHidden, ['archived', 'engineering', 'support', 'sales'], 'Archived', '+3'],
+    [optionsWithHidden, ['archived', 'support', 'sales'], 'Archived', '+2'],
   ])('separates the dimension and resolved multiple summary for %j', (available, selected, summary, overflow) => {
     updateWrapper({ options: available, selected });
     expect(wrapper.get('[data-qa="dt-filter-pill__accessible-label"]').text()).toContain(summary);
@@ -338,6 +343,41 @@ describe('DtFilterPill controlled selection', () => {
     expect(wrapper.get('[data-qa="dt-filter-pill__accessible-label"]').text()).toContain('Teams');
     expect(wrapper.find('[data-qa="dt-filter-pill__overflow"]').exists()).toBe(Boolean(overflow));
     if (overflow) expect(wrapper.get('[data-qa="dt-filter-pill__overflow"]').text()).toBe(overflow);
+  });
+
+  it('gives a hidden option no checkbox', async () => {
+    updateWrapper({ options: optionsWithHidden, selected: ['archived'] });
+    await open();
+    expect(checks().map(input => input.value)).toEqual(['sales', 'support', 'engineering']);
+  });
+
+  it.each([false, true])('keeps a selected hidden value when a listed checkbox is unchecked (deferSelection=%s)',
+    async deferSelection => {
+      updateWrapper({ options: optionsWithHidden, selected: ['archived', 'sales'], deferSelection });
+      await open();
+      checks()[0].click();
+      await reconcile();
+      if (deferSelection) {
+        expect(wrapper.emitted('update:selected')).toBeUndefined();
+        expect(wrapper.emitted('selection-change')).toBeUndefined();
+        document.querySelector('[data-qa="dt-filter-pill__apply-button"]').click();
+      }
+      await flushPromises();
+      expect(wrapper.emitted('update:selected')).toEqual([[['archived']]]);
+    });
+
+  it.each([false, true])('keeps a hidden value that setSelected selects (deferSelection=%s)', async deferSelection => {
+    let controls;
+    updateWrapper({ options: optionsWithHidden, selected: [], deferSelection },
+      { content: bindings => { controls = bindings; return 'Custom'; } });
+    await open();
+    controls.setSelected(['archived', 'support']);
+    await reconcile();
+    expect(wrapper.emitted('update:selected')).toEqual(deferSelection ? undefined : [[['archived', 'support']]]);
+    if (deferSelection) expect(wrapper.emitted('selection-change')).toBeUndefined();
+    // Without deferSelection, setSelected has already committed and apply() does nothing.
+    await controls.apply();
+    expect(wrapper.emitted('update:selected')).toEqual([[['archived', 'support']]]);
   });
 
   it.each([undefined, ''])('keeps an active summary without an empty dimension when label is %j', async label => {

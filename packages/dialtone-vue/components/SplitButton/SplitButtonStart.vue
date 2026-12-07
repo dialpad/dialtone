@@ -40,11 +40,20 @@
       />
     </template>
     <template
-      v-if="$slots.icon && !$slots.startIcon && !$slots.endIcon"
-      #icon
+      v-if="$slots.blockStartIcon"
+      #blockStartIcon
     >
       <slot
-        name="icon"
+        name="blockStartIcon"
+        :size="BUTTON_ICON_SIZES[size]"
+      />
+    </template>
+    <template
+      v-if="$slots.blockEndIcon"
+      #blockEndIcon
+    >
+      <slot
+        name="blockEndIcon"
         :size="BUTTON_ICON_SIZES[size]"
       />
     </template>

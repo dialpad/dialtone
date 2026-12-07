@@ -84,6 +84,13 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(JSON.parse(r.stdout).import).toBe("import { DtButton } from '@dialpad/dialtone-vue'");
   });
 
+  test('prompt --format json keeps slots as names and marks the deprecated ones beside them', () => {
+    const json = JSON.parse(run(['prompt', 'DtButton', '--format', 'json']).stdout);
+    expect(json.slots).toContain('icon');
+    expect(json.slots.every((slot: unknown) => typeof slot === 'string')).toBe(true);
+    expect(json.deprecatedSlots).toEqual({ icon: 'Use startIcon, endIcon, blockStartIcon or blockEndIcon' });
+  });
+
   test('prompt --format json imports from the project\'s own @dialpad/dialtone-vue', () => {
     const r = run(['prompt', 'DtButton', '--format', 'json'], { cwd: appWithDialtoneVue(), bundled: false });
     expect(r.status).toBe(0);
@@ -235,6 +242,16 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
   test('utility discovery provides its selected source example command', () => {
     expect(run(['utility', 'd-ww-normal']).stdout)
       .toContain('examples/utility-word-wrap-normal: dialtone docs --id examples/utility-word-wrap-normal');
+  });
+
+  test('utility output marks a deprecated class in minimal and markdown', () => {
+    expect(run(['utility', 'd-stack8']).stdout).toMatch(/^d-stack8: Deprecated: .+\n  Docs: https:\/\//m);
+    expect(run(['utility', 'd-stack8', '--format', 'markdown']).stdout).toMatch(/^- \*\*d-stack8\*\* — .+\n  - Deprecated: .+\n  - Docs: https:\/\//m);
+    expect(run(['utility', 'd-fw-bold']).stdout).toContain('\n  Use instead: d-headline-*, d-body-*');
+    expect(run(['utility', 'd-fw-bold', '--format', 'markdown']).stdout).toContain('Use instead: d-headline-\\*, d-body-\\*');
+    const unflagged = run(['utility', 'd-stack--row']).stdout;
+    expect(unflagged).toMatch(/^  d-stack--row\s/m);
+    expect(unflagged).not.toContain('Deprecated');
   });
 });
 

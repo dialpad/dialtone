@@ -287,6 +287,9 @@ function commandsForChangedFiles(files) {
     if (file.startsWith('packages/dialtone-css/')) {
       commands.add('pnpm nx run dialtone-css:lint');
       commands.add('pnpm nx run dialtone-css:build');
+      if (file.startsWith('packages/dialtone-css/lib/build/js/')) {
+        commands.add('pnpm nx run dialtone-css:test');
+      }
     }
     if (file.startsWith('packages/dialtone-tokens/')) {
       commands.add('pnpm nx run dialtone-tokens:build');

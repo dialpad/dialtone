@@ -14,7 +14,7 @@
  *   - Replaces `:scrollbar="'never'"` and `scrollbar='never'` variants in .vue files.
  *
  * Usage:
- *   npx dialtone-migrate-scrollbar-always [options]
+ *   npx dialtone-migrate --only scrollbar-always [options]
  *
  * Options:
  *   --cwd <path>   Working directory (default: cwd)
@@ -102,7 +102,7 @@ async function findFiles (dir, extensions, ignore = []) {
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-scrollbar-always [options]
+Usage: npx dialtone-migrate --only scrollbar-always [options]
 
 Renames the v-dt-scrollbar ":never" directive argument to ":always" (DLT-3158).
 Also renames the DtBox scrollbar="never" prop value to scrollbar="always".
@@ -114,10 +114,10 @@ Options:
   --help         Show help
 
 Examples:
-  npx dialtone-migrate-scrollbar-always
-  npx dialtone-migrate-scrollbar-always --dry-run
-  npx dialtone-migrate-scrollbar-always --cwd ./src
-  npx dialtone-migrate-scrollbar-always --yes
+  npx dialtone-migrate --only scrollbar-always
+  npx dialtone-migrate --only scrollbar-always --dry-run
+  npx dialtone-migrate --only scrollbar-always --cwd ./src
+  npx dialtone-migrate --only scrollbar-always --yes
 `);
 }
 

@@ -4,7 +4,7 @@ Detects raw anchor / `router-link` elements that carry `d-btn` or `d-link` class
 
 ## Rule Details
 
-This rule flags Vue template patterns that should migrate to the new DtButton / DtLink component APIs. The codemod `npx dialtone-migrate-link-rendering` migrates most static patterns automatically and reports unsupported cases (dynamic `:href` / `:to` / `:class` bindings, `<router-link custom>` wrappers, responsive `d-td-*` variants on DtLink) for manual review — this rule prevents new code from re-introducing the legacy patterns.
+This rule flags Vue template patterns that should migrate to the new DtButton / DtLink component APIs. The codemod `npx dialtone-migrate --only link-rendering` migrates most static patterns automatically and reports unsupported cases (dynamic `:href` / `:to` / `:class` bindings, `<router-link custom>` wrappers, responsive `d-td-*` variants on DtLink) for manual review — this rule prevents new code from re-introducing the legacy patterns.
 
 ### What it flags
 
@@ -43,11 +43,11 @@ If a project is intentionally using `d-btn` or `d-link` classes on raw HTML in n
 Run the codemod to fix all instances at once:
 
 ```sh
-npx dialtone-migrate-link-rendering --cwd ./src
+npx dialtone-migrate --only link-rendering --cwd ./src
 ```
 
-Use `--include-markdown` if your repo also has VuePress markdown files containing live Vue examples to migrate.
+Use `--include-markdown` if your repo also has VuePress markdown files containing live Vue examples to migrate. It needs a `dialtone-migrate` whose `--help` lists it; an older one ignores it and walks `.vue` files only.
 
 ## Related
 
-- [`dialtone-migrate-link-rendering`](https://www.npmjs.com/package/@dialpad/dialtone-css) — the migration codemod.
+- [`dialtone-migrate --only link-rendering`](https://www.npmjs.com/package/@dialpad/dialtone-css) — the migration codemod.
