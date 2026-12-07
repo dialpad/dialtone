@@ -33,7 +33,7 @@ export const argTypesData = {
       type: {
         detail: `{
           shape?: string<circle | square> | 'circle',
-          shapeSize?: string<sm | md | lg> | string <'{n}px|%|rem'>,
+          shapeSize?: 100 | 200 | 300 | 400 | 500 | string <'{n}px|%|rem'>,
           shapeClass?: string | '',
           animate?: boolean | false,
           paragraphs?: paragraphOption | { rows: 3, randomWidth: true }
@@ -50,7 +50,7 @@ export const argTypesData = {
       type: {
         detail: `null | {
           type?: string <body | heading> | 'body',
-          headingHeight?: string<sm | md | lg> | 'md',
+          headingHeight?: '200' | '300' | '400', // defaults to 'md', an alias for '300'
           width?: string | '100%',
           contentClass?: string | '',
           offset?: number | 1,
@@ -66,7 +66,7 @@ export const argTypesData = {
       type: {
         detail: `{
           shape?: string<circle | square> | 'circle',
-          size?: string<sm | md | lg> | string <'{n}px|%|rem'>,
+          size?: 100 | 200 | 300 | 400 | 500 | string <'{n}px|%|rem'>,
           animate?: boolean | false,
           offset?: number | 1,
           animationDuration?: number| -1,
@@ -122,7 +122,7 @@ function SkeletonVariants (args: DtSkeletonProps) {
             <p>S (24x24px)</p>
             <DtSkeleton
               shapeOption={{
-                size: 'sm',
+                size: 200,
                 shape: 'circle',
               }}
               animate={args.animate}
@@ -141,7 +141,7 @@ function SkeletonVariants (args: DtSkeletonProps) {
             <p>L (48x48px)</p>
             <DtSkeleton
               shapeOption={{
-                size: 'lg',
+                size: 400,
                 shape: 'circle',
               }}
               animate={args.animate}
@@ -184,7 +184,7 @@ function SkeletonVariants (args: DtSkeletonProps) {
               textOption={{
                 type: 'heading',
                 width: '160px',
-                headingHeight: 'sm',
+                headingHeight: '200',
               }}
               animate={args.animate}
               className="d-mbe-300"
@@ -194,7 +194,7 @@ function SkeletonVariants (args: DtSkeletonProps) {
             <DtSkeleton
               textOption={{
                 type: 'heading',
-                headingHeight: 'md',
+                headingHeight: '300',
                 width: '240px',
               }}
               animate={args.animate}
@@ -205,7 +205,7 @@ function SkeletonVariants (args: DtSkeletonProps) {
             <DtSkeleton
               textOption={{
                 type: 'heading',
-                headingHeight: 'lg',
+                headingHeight: '400',
                 width: '320px',
               }}
               animate={args.animate}
@@ -241,7 +241,7 @@ function SkeletonVariants (args: DtSkeletonProps) {
             <DtSkeleton
               offset={0.6}
               listItemOption={{
-                shapeSize: 'sm',
+                shapeSize: 200,
                 paragraphs: {
                   rows: 1,
                 },
