@@ -136,6 +136,9 @@
   color: var(--dt-color-foreground-primary);
   background-color: var(--choice-card-color-background);
   border: var(--choice-card-border-width) solid var(--choice-card-color-border);
+  // Joined groups clear these on inner sides (see JOINED).
+  border-block-start-color: var(--choice-card-color-border-block-start, var(--choice-card-color-border));
+  border-inline-start-color: var(--choice-card-color-border-inline-start, var(--choice-card-color-border));
   border-radius: var(--choice-card-border-radius-inner, var(--choice-card-border-radius));
   box-shadow: var(--choice-card-box-shadow);
   cursor: pointer;
@@ -281,8 +284,10 @@
 //  $   JOINED (gap="0")
 //      Cards touch and neighbouring borders collapse to one line: each card
 //      overlaps the previous one by a border width, and __items pads the first
-//      row and column to cancel that. Which corners are outer depends on how
-//      the group wraps, so the group sets data-corner on each card.
+//      row and column to cancel that. Which corners and edges are outer depends
+//      on how the group wraps, so the group sets data-corner and data-edge on
+//      each card. Borders are translucent, so each line between two cards is
+//      drawn once, by the card before it, to match the outer border.
 //  ----------------------------------------------------------------------------
 .d-choice-card-group--joined {
   --choice-card-border-radius-inner: 0;
@@ -297,6 +302,26 @@
 .d-choice-card-group--joined .d-choice-card {
   margin-block-start: var(--choice-card-group-overlap);
   margin-inline-start: var(--choice-card-group-overlap);
+  // The fill stays inside the border, so it doesn't tint the neighbour's line under a cleared side.
+  background-clip: padding-box;
+}
+
+// An inner block-start or inline-start side is cleared: the neighbour's line shows through it.
+// A selected or focused card keeps all four sides, drawn over its neighbours (see below).
+.d-choice-card-group--joined .d-choice-card:not(
+  [data-edge~='block-start'],
+  .d-choice-card--selected,
+  :has(> .d-choice-card__control > .d-choice-card__input:focus-visible)
+) {
+  --choice-card-color-border-block-start: transparent;
+}
+
+.d-choice-card-group--joined .d-choice-card:not(
+  [data-edge~='inline-start'],
+  .d-choice-card--selected,
+  :has(> .d-choice-card__control > .d-choice-card__input:focus-visible)
+) {
+  --choice-card-color-border-inline-start: transparent;
 }
 
 .d-choice-card[data-corner~='start-start'] {

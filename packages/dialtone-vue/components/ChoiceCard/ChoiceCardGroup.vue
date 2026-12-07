@@ -720,14 +720,23 @@ watch(selectedValues, (next, prev) => {
   nextTick(() => holdRow(heldEl, openingCard, height));
 });
 
-// Joined groups (gap="0") round only the group's outer corners. Once the grid wraps, CSS can't tell
-// which cards sit on the outside, so measure: bucket the cards into rows by top edge, order each row
-// inline-start first, and write each card's outer corners to data-corner.
+// Joined groups (gap="0") round only the group's outer corners, and draw each line between two cards once.
+// Once the grid wraps, CSS can't tell which cards sit on the outside, so measure: bucket the cards into rows
+// by top edge, order each row inline-start first, and write each card's outer corners to data-corner and its
+// outer block-start and inline-start edges to data-edge.
 const CORNER_ROW_TOLERANCE = 1;
 let itemsObserver = null;
 
+function setTokens (element, attribute, tokens) {
+  if (tokens.length) element.setAttribute(attribute, tokens.join(' '));
+  else element.removeAttribute(attribute);
+}
+
 function clearCorners () {
-  items.value.forEach(item => item.getElement()?.removeAttribute('data-corner'));
+  items.value.forEach(item => {
+    item.getElement()?.removeAttribute('data-corner');
+    item.getElement()?.removeAttribute('data-edge');
+  });
 }
 
 function computeCorners () {
@@ -755,8 +764,8 @@ function computeCorners () {
       if (r === 0 && isLastInRow) corners.push('start-end');
       if (c === 0 && r === rows.length - 1) corners.push('end-start');
       if (isLastInRow && !rows[r + 1]?.cards[c]) corners.push('end-end');
-      if (corners.length) card.element.setAttribute('data-corner', corners.join(' '));
-      else card.element.removeAttribute('data-corner');
+      setTokens(card.element, 'data-corner', corners);
+      setTokens(card.element, 'data-edge', [r === 0 && 'block-start', c === 0 && 'inline-start'].filter(Boolean));
     });
   });
 }
