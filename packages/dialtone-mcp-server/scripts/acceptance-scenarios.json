@@ -19,7 +19,7 @@
   },
   {
     "id": "TS-005",
-    "query": "How do I migrate DtPopover from hide-on-click to close-on-click?",
+    "query": "How do I migrate DtPopover hideOnClick to closeOnClick?",
     "allowlist": ["guides/migration/component-props/index"],
     "rationale": "Migration lookup — should find the documented DtPopover prop rename"
   },

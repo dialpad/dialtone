@@ -318,7 +318,7 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
     },
     {
       id: 'TS-005',
-      query: 'How do I migrate DtPopover from hide-on-click to close-on-click?',
+      query: 'How do I migrate DtPopover hideOnClick to closeOnClick?',
       allowlist: ['Migrating Component Props, Events, and Slots'],
     },
     {
