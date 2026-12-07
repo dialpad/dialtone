@@ -92,6 +92,11 @@ import {
   DT_CHOICE_CARD_GROUP_CONTEXT,
 } from './ChoiceCardConstants';
 
+/**
+ * A form field that asks one question with options that each need explaining, shown as cards.
+ * Single mode renders native radios; `multiple` renders checkboxes. Not a selectable DtCard.
+ * @see https://dialtone.dialpad.com/components/choice-card.html
+ */
 defineOptions({
   name: 'DtChoiceCardGroup',
 });

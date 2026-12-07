@@ -190,6 +190,10 @@ import { DtText } from '@/components/Text';
 import { getUniqueString, hasSlotContent, removeClassStyleAttrs } from '@/common/utils';
 import { DT_CHOICE_CARD_GROUP_CONTEXT } from './ChoiceCardConstants';
 
+/**
+ * One option in a DtChoiceCardGroup. The title is the accessible name; the whole card selects it.
+ * @see https://dialtone.dialpad.com/components/choice-card.html
+ */
 defineOptions({
   name: 'DtChoiceCard',
   // As on DtRadio: attributes and listeners go to the input; class and style stay on the card.
