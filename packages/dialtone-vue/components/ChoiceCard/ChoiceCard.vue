@@ -1,0 +1,444 @@
+<template>
+  <div
+    ref="rootRef"
+    data-qa="dt-choice-card"
+    :class="cardClasses"
+  >
+    <!-- One title line tall; centres the control on the title's first line. -->
+    <span class="d-choice-card__control">
+      <input
+        :id="inputId"
+        ref="inputRef"
+        :type="inputType"
+        :name="groupName"
+        :value="value"
+        :checked="isChecked"
+        :disabled="isDisabled"
+        :required="inputRequired"
+        :aria-disabled="isBlocked ? 'true' : undefined"
+        :aria-invalid="isInvalid ? 'true' : undefined"
+        :aria-describedby="describedBy"
+        :class="inputClasses"
+        data-qa="dt-choice-card-input"
+        @click="onClick"
+        @change="onChange"
+      >
+      <span
+        v-if="hasControlIndicator"
+        :class="['d-choice-card__control-indicator', controlIndicatorClass]"
+        aria-hidden="true"
+        data-qa="dt-choice-card-control-indicator"
+      >
+        <!--
+          @slot A decorative stand-in for the radio or checkbox, such as an icon. The native input stays in
+          place as the real control, visually hidden but focusable. This content is hidden from screen readers,
+          so it must not be focusable. It must show checked and unchecked differently, not by colour alone.
+          @binding {boolean} checked whether the card is selected
+          @binding {boolean} disabled whether the card is disabled
+          @binding {boolean} multiple whether the group is in multiple mode
+        -->
+        <slot
+          name="controlIndicator"
+          :checked="isChecked"
+          :disabled="isDisabled"
+          :multiple="multiple"
+        />
+      </span>
+    </span>
+    <div
+      v-if="hasBlockStart"
+      :class="['d-choice-card__block-start', blockStartClass]"
+      data-qa="dt-choice-card-block-start"
+    >
+      <!--
+        @slot Full-width content above the title row, on the block-start side (aka top): an image,
+        illustration or logo. Hidden from screen readers unless it has its own alt text.
+      -->
+      <slot name="blockStart" />
+    </div>
+    <div class="d-choice-card__main">
+      <div
+        v-if="hasStart"
+        :class="['d-choice-card__start', startClass]"
+        data-qa="dt-choice-card-start"
+      >
+        <!--
+          @slot Leading content on the inline-start side (aka left): an icon, avatar or logo, centred on the
+          title's first line. Hidden from screen readers unless it has its own alt text.
+        -->
+        <slot name="start" />
+      </div>
+      <div class="d-choice-card__content">
+        <span class="d-choice-card__title">
+          <label
+            :id="labelId"
+            :for="inputId"
+            :class="['d-choice-card__label', labelClass]"
+            data-qa="dt-choice-card-label"
+          >
+            <dt-text
+              as="span"
+              kind="label"
+              size="300"
+              :tone="isDisabled ? 'disabled' : 'primary'"
+            >
+              <!-- @slot The card's title and the input's accessible name. Overrides the label prop. Text only. -->
+              <slot>{{ label }}</slot>
+            </dt-text>
+          </label>
+          <span
+            v-if="hasLabelEnd"
+            :id="labelEndId"
+            :class="['d-choice-card__label-end', labelEndClass]"
+            data-qa="dt-choice-card-label-end"
+          >
+            <!--
+              @slot Short status after the title, on the title line, such as a badge. Announced as part of
+              the description, not the name.
+            -->
+            <slot name="labelEnd" />
+          </span>
+        </span>
+        <dt-text
+          v-if="hasDescription"
+          :id="descriptionId"
+          as="div"
+          kind="body"
+          size="200"
+          :tone="isDisabled ? 'disabled' : 'tertiary'"
+          :class="['d-choice-card__description', descriptionClass]"
+          data-qa="dt-choice-card-description"
+        >
+          <!-- @slot Why you'd pick this option. Overrides the description prop. Not interactive. -->
+          <slot name="description">
+            {{ description }}
+          </slot>
+        </dt-text>
+        <dt-text
+          v-if="hasBlockEnd"
+          :id="blockEndId"
+          as="div"
+          kind="body"
+          size="100"
+          :tone="isDisabled ? 'disabled' : 'tertiary'"
+          :class="['d-choice-card__block-end', blockEndClass]"
+          data-qa="dt-choice-card-block-end"
+        >
+          <!--
+            @slot Content under the description, on the block-end side (aka bottom): a short line such as a
+            price, or a few richer lines. Announced as part of the description, so keep it short. Not interactive.
+          -->
+          <slot name="blockEnd" />
+        </dt-text>
+      </div>
+      <div
+        v-if="hasEnd"
+        :class="['d-choice-card__end', endClass]"
+        data-qa="dt-choice-card-end"
+      >
+        <!--
+          @slot Trailing content on the inline-end side (aka right): a value, link or button. May be
+          interactive. Name the option an action belongs to, for example with aria-describedby="labelId".
+          @binding {string} labelId the id of the card's label
+          @binding {boolean} checked whether the card is selected
+          @binding {boolean} disabled whether the card is disabled
+        -->
+        <slot
+          name="end"
+          v-bind="slotProps"
+        />
+      </div>
+    </div>
+    <!-- Grows and shrinks like DtCollapsible, without measuring: the region
+         transitions grid rows between 0fr and 1fr, so any content height works. -->
+    <transition
+      enter-from-class="d-choice-card__details--collapsed"
+      leave-to-class="d-choice-card__details--collapsed"
+      enter-active-class="d-choice-card__details--animating"
+      leave-active-class="d-choice-card__details--animating"
+    >
+      <div
+        v-if="showDetails"
+        class="d-choice-card__details"
+        data-qa="dt-choice-card-details"
+      >
+        <div class="d-choice-card__details-clip">
+          <div :class="['d-choice-card__details-content', detailsClass]">
+            <!--
+              @slot Follow-up content shown only while the card is selected. May hold fields, links and buttons.
+              @binding {string} labelId the id of the card's label
+              @binding {boolean} checked whether the card is selected
+              @binding {boolean} disabled whether the card is disabled
+            -->
+            <slot
+              name="details"
+              v-bind="slotProps"
+            />
+          </div>
+        </div>
+      </div>
+    </transition>
+  </div>
+</template>
+
+<script setup lang="ts">
+// @ts-nocheck
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useSlots,
+} from 'vue';
+import { DtText } from '@/components/Text';
+import { getUniqueString, hasSlotContent } from '@/common/utils';
+import { DT_CHOICE_CARD_GROUP_CONTEXT } from './ChoiceCardConstants';
+
+defineOptions({
+  name: 'DtChoiceCard',
+});
+
+const props = defineProps({
+  /**
+   * The input's value. Must be unique in the group (values are compared as strings).
+   */
+  value: {
+    type: [String, Number],
+    required: true,
+  },
+
+  /**
+   * The card's title and the input's accessible name. The default slot overrides it.
+   */
+  label: {
+    type: String,
+    default: '',
+  },
+
+  /**
+   * Why you'd pick this option. The description slot overrides it.
+   */
+  description: {
+    type: String,
+    default: '',
+  },
+
+  /**
+   * Disables the card. Say why in `description` or `blockEnd`, never only in a tooltip.
+   * An `end` action stays usable.
+   * @values true, false
+   */
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+
+  /**
+   * Additional class names for the label (the default slot).
+   */
+  labelClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the description.
+   */
+  descriptionClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the start slot's wrapper.
+   */
+  startClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the labelEnd slot's wrapper.
+   */
+  labelEndClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the blockEnd slot's wrapper.
+   */
+  blockEndClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the blockStart slot's wrapper.
+   */
+  blockStartClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the end slot's wrapper.
+   */
+  endClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the details slot's wrapper.
+   */
+  detailsClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+
+  /**
+   * Additional class names for the controlIndicator slot's wrapper. It doesn't style the native input.
+   */
+  controlIndicatorClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+});
+
+const slots = useSlots();
+const group = inject(DT_CHOICE_CARD_GROUP_CONTEXT, null);
+const rootRef = ref(null);
+const inputRef = ref(null);
+
+const uid = getUniqueString();
+const inputId = `${uid}-input`;
+const descriptionId = `${uid}-description`;
+const labelEndId = `${uid}-label-end`;
+const blockEndId = `${uid}-block-end`;
+const labelId = `${uid}-label`;
+
+const multiple = computed(() => !!group?.multiple);
+const inputType = computed(() => multiple.value ? 'checkbox' : 'radio');
+const groupName = computed(() => group?.name);
+
+const isChecked = computed(() => !!group?.isSelected(props.value));
+const isDisabled = computed(() => props.disabled || !!group?.disabled);
+const isBlocked = computed(() => !isDisabled.value && !isChecked.value && !!group?.maxReached);
+const isInvalid = computed(() => !!group?.invalid);
+const inputRequired = computed(() => !multiple.value && !!group?.required);
+
+const hasStart = computed(() => hasSlotContent(slots.start));
+const hasBlockStart = computed(() => hasSlotContent(slots.blockStart));
+const hasLabelEnd = computed(() => hasSlotContent(slots.labelEnd));
+const hasBlockEnd = computed(() => hasSlotContent(slots.blockEnd));
+const hasControlIndicator = computed(() => hasSlotContent(slots.controlIndicator));
+const hasEnd = computed(() => hasSlotContent(slots.end));
+const hasDescription = computed(() => hasSlotContent(slots.description) || !!props.description);
+const showDetails = computed(() => isChecked.value && hasSlotContent(slots.details));
+
+const describedBy = computed(() => [
+  hasLabelEnd.value ? labelEndId : null,
+  hasDescription.value ? descriptionId : null,
+  hasBlockEnd.value ? blockEndId : null,
+  group?.messagesId,
+].filter(Boolean).join(' ') || undefined);
+
+const inputClasses = computed(() => [
+  'd-choice-card__input',
+  multiple.value ? 'd-checkbox' : 'd-radio',
+  {
+    'd-checkbox--disabled': multiple.value && (isDisabled.value || isBlocked.value),
+    'd-radio--disabled': !multiple.value && isDisabled.value,
+    'd-choice-card__input--hidden': hasControlIndicator.value,
+  },
+]);
+
+const cardClasses = computed(() => [
+  'd-choice-card',
+  {
+    'd-choice-card--interactive': !isDisabled.value && !isBlocked.value,
+    'd-choice-card--selected': isChecked.value,
+    'd-choice-card--disabled': isDisabled.value,
+    'd-choice-card--blocked': isBlocked.value,
+    'd-choice-card--invalid': isInvalid.value,
+  },
+]);
+
+// Slot props for end and details, so actions can name the option they act on.
+const slotProps = computed(() => ({
+  labelId,
+  checked: isChecked.value,
+  disabled: isDisabled.value,
+}));
+
+function onClick (event) {
+  // Cancels the native toggle at the cap; covers pointer, label clicks and Space.
+  if (isBlocked.value) event.preventDefault();
+}
+
+function onChange (event) {
+  const accepted = group?.select(props.value, event.target.checked);
+  if (!accepted) group?.syncInputs();
+}
+
+const registration = {
+  getElement: () => rootRef.value,
+  getInput: () => inputRef.value,
+  getValue: () => props.value,
+};
+
+// eslint-disable-next-line no-console
+const warn = message => console.warn(`[Dialtone] DtChoiceCard: ${message}`);
+
+const INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+function validateUsage () {
+  if (!group) {
+    warn('use DtChoiceCard inside DtChoiceCardGroup; it needs the group\'s name, mode and value.');
+    return;
+  }
+  const root = rootRef.value;
+  if (!root) return;
+  const regions = ['.d-choice-card__label', '.d-choice-card__description', '.d-choice-card__label-end',
+    '.d-choice-card__block-end', '.d-choice-card__start', '.d-choice-card__block-start'];
+  const offending = regions.find(selector => root.querySelector(selector)?.querySelector(INTERACTIVE_SELECTOR));
+  if (offending) {
+    warn(`links, buttons and fields inside ${offending} sit under the card's click target. Move them to the end or details slot.`);
+  }
+  validateControlIndicator(root);
+  validateEndActionNames(root);
+}
+
+// controlIndicator content is hidden decoration; the hidden native input is the control.
+// A focusable element inside it would be a Tab stop with no name.
+function validateControlIndicator (root) {
+  const indicator = root.querySelector('.d-choice-card__control-indicator');
+  if (indicator?.querySelector(`${INTERACTIVE_SELECTOR}, [contenteditable]:not([contenteditable="false"])`)) {
+    warn('the controlIndicator slot has focusable content. It is hidden decoration; the native input is the control. Remove links, buttons, inputs and tabindex from it.');
+  }
+}
+
+// Best effort: an action in `end` should name the option it acts on ("Play Aurora"),
+// through aria-labelledby/aria-describedby pointing at the label, or its own text.
+function validateEndActionNames (root) {
+  const label = root.querySelector('.d-choice-card__label')?.textContent.trim();
+  const actions = root.querySelectorAll('.d-choice-card__end :is(a[href], button)');
+  for (const action of actions) {
+    const refs = `${action.getAttribute('aria-labelledby') ?? ''} ${action.getAttribute('aria-describedby') ?? ''}`;
+    const ownName = `${action.getAttribute('aria-label') ?? ''} ${action.textContent}`;
+    if (refs.includes(labelId) || (label && ownName.includes(label))) continue;
+    warn(`an action in the end slot of "${label}" doesn't name the option. Use the labelId slot prop (aria-describedby) or include the label text.`);
+  }
+}
+
+onMounted(() => {
+  group?.register(registration);
+  if (process.env.NODE_ENV !== 'production') validateUsage();
+});
+
+onBeforeUnmount(() => {
+  group?.unregister(registration);
+});
+</script>

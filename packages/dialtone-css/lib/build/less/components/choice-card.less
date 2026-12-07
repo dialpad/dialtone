@@ -1,0 +1,462 @@
+//
+//  DIALTONE
+//  COMPONENTS: CHOICE CARD
+//
+//  A group of card-shaped radio or checkbox options. For further documentation
+//  of these and other classes, visit https://dialtone.dialpad.com/components/choice-card
+//
+//  The <label> holds only the title; its ::after stretches over the card, so the
+//  whole card is the click target. The end and details regions sit above it.
+//
+//  TABLE OF CONTENTS
+//  • GROUP
+//  • LAYOUT
+//  • CARD
+//  • DETAILS
+//  • JOINED (gap="0")
+//  • STATES
+//  • CONTROL
+//  • FORCED COLORS
+//  • MOTION
+//
+//  ============================================================================
+
+@layer dialtone.components {
+
+//  ============================================================================
+//  $   GROUP
+//  ----------------------------------------------------------------------------
+.d-choice-card-group {
+  // Private: customize with the group's props (gap, itemMinInlineSize) and
+  // Dialtone utility classes on the cards.
+  --_cc-padding-block: var(--dt-spacing-150);
+  --_cc-padding-inline: var(--dt-spacing-200);
+  --_cc-radius: var(--dt-inputs-size-radius-md);
+  --_cc-inner-gap: var(--dt-spacing-150);
+  --_cc-title-font: var(--dt-text-label-md);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-spacing-50);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+//  ============================================================================
+//  $   LAYOUT
+//      One grid. The group sets --_cc-count, --_cc-columns, --_cc-gap and
+//      --_cc-min-width on __items. Horizontal uses an all-or-nothing track
+//      size: every card in one row while each would be at least the min
+//      width, otherwise one column. (A container query can't read the count
+//      or the min width, so the threshold is computed in the track size.)
+//  ----------------------------------------------------------------------------
+.d-choice-card-group__items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--_cc-gap);
+  // While the group holds its height during a details switch, keep the extra
+  // space empty at the end instead of stretching the rows into it.
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.d-choice-card-group--layout-horizontal .d-choice-card-group__items {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(
+          calc((100% - (var(--_cc-count) - 1) * var(--_cc-gap)) / var(--_cc-count)),
+          calc((var(--_cc-count) * var(--_cc-min-width) + (var(--_cc-count) - 1) * var(--_cc-gap) - 100%) * 999)
+        )
+      ),
+      1fr
+    )
+  );
+}
+
+.d-choice-card-group--layout-grid .d-choice-card-group__items {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--_cc-min-width),
+          calc((100% - (var(--_cc-columns) - 1) * var(--_cc-gap)) / var(--_cc-columns))
+        )
+      ),
+      1fr
+    )
+  );
+}
+
+//  ============================================================================
+//  $   CARD
+//  ----------------------------------------------------------------------------
+.d-choice-card {
+  // State colours; the STATES section changes these, never the properties below.
+  --_cc-border: var(--dt-color-border-default);
+  --_cc-bg: var(--dt-color-surface-primary);
+  --_cc-border-hover: var(--dt-inputs-color-border-hover);
+  --_cc-bg-hover: var(--dt-action-color-background-muted-hover);
+  --_cc-bg-active: var(--dt-action-color-background-muted-active);
+  --_cc-ring: 0 0 0 0 transparent;
+
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  // No row gap: a collapsing details row would keep it (a flex line can't
+  // shrink below zero), so rows carry their own space. The column gap is
+  // DtRadio/DtCheckbox's control-to-label gap; __main keeps the inner gap.
+  gap: 0 var(--dt-spacing-100);
+  align-items: flex-start;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding:
+    calc(var(--_cc-padding-block) - var(--dt-size-border-100))
+    calc(var(--_cc-padding-inline) - var(--dt-size-border-100));
+  color: var(--dt-color-foreground-primary);
+  background-color: var(--_cc-bg);
+  border: var(--dt-size-border-100) solid var(--_cc-border);
+  border-radius: var(--_cc-card-radius, var(--_cc-radius));
+  box-shadow: var(--_cc-ring);
+  cursor: pointer;
+}
+
+.d-choice-card__main {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--_cc-inner-gap);
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+
+.d-choice-card__content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--dt-spacing-25);
+  min-inline-size: 0;
+}
+
+.d-choice-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dt-spacing-50);
+  align-items: center;
+}
+
+.d-choice-card__label {
+  overflow-wrap: anywhere;
+  cursor: inherit;
+
+  // Whole-card click target.
+  &::after {
+    position: absolute;
+    inset: calc(var(--dt-size-border-100) * -1);
+    border-radius: inherit;
+    content: '';
+  }
+}
+
+// At least one title line tall, in the title's font. Content up to one line
+// (icons, small logos) centres on the title's first line; taller content
+// (avatars, illustrations) grows the cell and top-aligns with the title.
+.d-choice-card__start {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-block-size: 1lh;
+  color: var(--dt-color-foreground-secondary);
+  font: var(--_cc-title-font);
+}
+
+.d-choice-card__end {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  gap: var(--dt-spacing-50);
+  align-items: center;
+  cursor: auto;
+}
+
+// Full-width content above the title row. Centred both ways by default;
+// content set to the full width (an image at 100%) still fills the row.
+.d-choice-card__block-start {
+  display: flex;
+  flex: none;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  order: -1;
+  block-size: var(--dt-layout-125);
+  // The card has no row gap (see CARD), so the row carries its own space.
+  padding-block-end: var(--_cc-inner-gap);
+  color: var(--dt-color-foreground-secondary);
+
+  :where(svg, img) {
+    inline-size: auto;
+    block-size: 100%;
+  }
+}
+
+//  ============================================================================
+//  $   DETAILS
+//      Grows and shrinks like DtCollapsible, without measuring: the region is
+//      a one-row grid whose row goes 0fr ↔ 1fr, so any content height
+//      animates. All of its spacing sits on __details-content, inside the
+//      clip, so a collapsed region is 0px tall and nothing jumps when it
+//      mounts or unmounts.
+//  ----------------------------------------------------------------------------
+.d-choice-card__details {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex-basis: 100%;
+  grid-template-rows: 1fr;
+  order: 20;
+  min-inline-size: 0;
+  // Cancels the focus-ring room at the bottom of __details-content.
+  margin-block-end: calc(var(--dt-spacing-50) * -1);
+  // Aligns details with the text column; the group zeroes it with the control at the end.
+  padding-inline-start: var(--_cc-details-indent, calc(var(--dt-layout-25) + var(--dt-spacing-100)));
+  cursor: auto;
+}
+
+.d-choice-card__details--collapsed {
+  grid-template-rows: 0fr;
+}
+
+.d-choice-card__details-clip {
+  // No padding here: padding would hold a 0fr row open.
+  min-block-size: 0;
+  // clip, not hidden: focus can scroll an overflow:hidden box mid-animation
+  // and leave the fields offset; a clip box can't be scrolled.
+  overflow: clip;
+  margin-inline: calc(var(--dt-spacing-50) * -1);
+}
+
+// The space above the details, plus room for focus rings on fields at the
+// clip's edges (the clip's negative inline margins and the region's negative
+// block-end margin cancel that room out).
+.d-choice-card__details-content {
+  padding: var(--_cc-inner-gap) var(--dt-spacing-50) var(--dt-spacing-50);
+}
+
+.d-choice-card-group--control-end {
+  --_cc-details-indent: 0;
+}
+
+//  ============================================================================
+//  $   JOINED (gap="0")
+//      Cards touch and neighbouring borders collapse to one line: each card
+//      overlaps the previous one by a border width, and __items pads the first
+//      row and column to cancel that. Which corners are outer depends on how
+//      the group wraps, so the group sets data-corner on each card.
+//  ----------------------------------------------------------------------------
+.d-choice-card-group--joined {
+  --_cc-card-radius: 0;
+  --_cc-overlap: calc(var(--dt-size-border-100) * -1);
+}
+
+.d-choice-card-group--joined .d-choice-card-group__items {
+  padding-block-start: var(--dt-size-border-100);
+  padding-inline-start: var(--dt-size-border-100);
+}
+
+.d-choice-card-group--joined .d-choice-card {
+  margin-block-start: var(--_cc-overlap);
+  margin-inline-start: var(--_cc-overlap);
+}
+
+.d-choice-card[data-corner~='start-start'] {
+  border-start-start-radius: var(--_cc-radius);
+}
+
+.d-choice-card[data-corner~='start-end'] {
+  border-start-end-radius: var(--_cc-radius);
+}
+
+.d-choice-card[data-corner~='end-start'] {
+  border-end-start-radius: var(--_cc-radius);
+}
+
+.d-choice-card[data-corner~='end-end'] {
+  border-end-end-radius: var(--_cc-radius);
+}
+
+// A hovered, pressed or selected card draws its full border over its
+// neighbours; a focused card also draws its outline above them.
+.d-choice-card-group--joined .d-choice-card:is(:hover, :active, .d-choice-card--selected) {
+  z-index: 1;
+}
+
+.d-choice-card-group--joined .d-choice-card:has(.d-choice-card__input:focus-visible) {
+  z-index: 2;
+}
+
+//  ============================================================================
+//  $   STATES
+//      Hover is neutral (it must not look selected); selected + hover keeps
+//      the selected border. Focus differs from selected by shape: an outer,
+//      offset outline, never the selected ring.
+//  ----------------------------------------------------------------------------
+.d-choice-card--interactive:hover {
+  --_cc-border: var(--_cc-border-hover);
+  --_cc-bg: var(--_cc-bg-hover);
+}
+
+.d-choice-card--interactive:active {
+  --_cc-border: var(--_cc-border-hover);
+  --_cc-bg: var(--_cc-bg-active);
+}
+
+.d-choice-card--selected {
+  --_cc-border: var(--dt-color-border-brand);
+  --_cc-bg: var(--dt-color-surface-brand-subtle);
+  --_cc-border-hover: var(--dt-color-border-brand);
+  --_cc-bg-hover: var(--dt-action-color-background-base-hover);
+  --_cc-bg-active: var(--dt-action-color-background-base-hover);
+  // Reads as a 2px border without changing the card's size.
+  --_cc-ring: inset 0 0 0 var(--dt-size-border-100) var(--_cc-border);
+}
+
+.d-choice-card:has(.d-choice-card__input:focus-visible) {
+  outline: var(--dt-size-border-200) solid var(--dt-color-border-focus);
+  outline-offset: var(--dt-spacing-25);
+}
+
+.d-choice-card--invalid {
+  --_cc-border: var(--dt-color-border-critical);
+  --_cc-border-hover: var(--dt-color-border-critical);
+}
+
+// Unchecked controls on an invalid card take the critical border. :where keeps
+// this at one class; it follows radio-checkbox, so it wins the tie.
+.d-choice-card--invalid :where(.d-choice-card__input:not(:checked)) {
+  --check-radio-color-border: var(--dt-color-border-critical);
+}
+
+.d-choice-card--disabled,
+.d-choice-card--blocked {
+  --_cc-border: var(--dt-color-border-subtle);
+  --_cc-bg: var(--dt-inputs-color-background-disabled);
+  --_cc-ring: 0 0 0 0 transparent;
+
+  color: var(--dt-color-foreground-disabled);
+  cursor: not-allowed;
+}
+
+.d-choice-card--disabled.d-choice-card--selected {
+  --_cc-border: var(--dt-color-border-brand-subtle);
+}
+
+//  ============================================================================
+//  $   CONTROL
+//  ----------------------------------------------------------------------------
+// Exactly one title line tall, in the title's font, so 1lh is the title's
+// line-height and the 16px control centres on the title's first line.
+.d-choice-card__control {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  block-size: 1lh;
+  font: var(--_cc-title-font);
+}
+
+.d-choice-card-group--control-end .d-choice-card__control {
+  order: 10;
+}
+
+.d-choice-card__input {
+  // .d-radio and .d-checkbox set align-self: flex-start for DtRadio's offset; centre it here.
+  align-self: center;
+  cursor: inherit;
+}
+
+// controlIndicator slot: the native input stays in place as the control, visually hidden but focusable.
+.d-choice-card__input--hidden {
+  position: absolute;
+  inset: 0;
+  inline-size: var(--dt-spacing-1);
+  block-size: var(--dt-spacing-1);
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.d-choice-card__control-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--dt-layout-25);
+  color: var(--dt-color-foreground-secondary);
+}
+
+.d-choice-card--disabled .d-choice-card__control-indicator {
+  color: var(--dt-color-foreground-disabled);
+}
+
+// The card draws the focus ring; the small control doesn't. Without :has() the
+// card can't show focus, so the control keeps its own ring. The :checked forms
+// match radio-checkbox's :checked:focus rules, which this file follows.
+@supports selector(:has(*)) {
+  .d-choice-card__input:is(:focus, :focus-visible, :checked:focus, :checked:focus-visible) {
+    outline: 0;
+    box-shadow: none;
+  }
+}
+
+//  ============================================================================
+//  $   FORCED COLORS
+//  ----------------------------------------------------------------------------
+@media (forced-colors: active) {
+  .d-choice-card {
+    border-color: CanvasText;
+  }
+
+  // Selected can't rely on background: thicker Highlight border.
+  .d-choice-card--selected {
+    border-color: Highlight;
+    outline: var(--dt-size-border-100) solid Highlight;
+    outline-offset: calc(var(--dt-size-border-200) * -1);
+  }
+
+  .d-choice-card:has(.d-choice-card__input:focus-visible) {
+    outline: var(--dt-size-border-200) solid Highlight;
+    outline-offset: var(--dt-spacing-25);
+  }
+
+  .d-choice-card--disabled,
+  .d-choice-card--blocked {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+//  ============================================================================
+//  $   MOTION
+//  ----------------------------------------------------------------------------
+@media (prefers-reduced-motion: no-preference) {
+  .d-choice-card {
+    transition-timing-function: var(--ttf-out-quint);
+    transition-duration: var(--td100);
+    transition-property: background-color, border-color, box-shadow;
+  }
+
+  // DtCollapsible's duration and easing. Without this rule (reduced motion)
+  // Vue's <transition> finds no duration and swaps the region instantly.
+  .d-choice-card__details--animating {
+    transition: grid-template-rows var(--td300) var(--ttf-out-quint);
+  }
+}
+}

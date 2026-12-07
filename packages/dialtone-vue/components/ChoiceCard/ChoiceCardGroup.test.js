@@ -1,0 +1,293 @@
+import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
+import { DtChoiceCardGroup, DtChoiceCard } from '@/components/ChoiceCard';
+
+const WARNING_PREFIX = '[Dialtone] DtChoiceCardGroup:';
+
+const PLANS = `
+  <dt-choice-card value="starter" label="Starter" />
+  <dt-choice-card value="team" label="Team" />
+  <dt-choice-card value="business" label="Business" />
+`;
+
+const inForm = markup => `<form data-qa="form">${markup}</form>`;
+
+// The form's reset algorithm runs after the reset event; the group restores its value after both.
+const flushReset = () => new Promise(resolve => setTimeout(resolve, 10));
+
+describe('DtChoiceCardGroup Tests', () => {
+  let wrapper;
+  let warnSpy;
+
+  // The group is always used with DtChoiceCard children and a v-model, so tests mount it inside a host
+  // template whose data owns the model, the way an app does. It's attached to the document because a
+  // disconnected input doesn't fire change when clicked.
+  const updateWrapper = (template, data = {}) => {
+    wrapper = mount({
+      components: { DtChoiceCardGroup, DtChoiceCard },
+      data: () => data,
+      template,
+    }, { attachTo: document.body });
+  };
+
+  const inputs = () => wrapper.findAll('[data-qa="dt-choice-card-input"]');
+  const checkedStates = () => inputs().map(input => input.element.checked);
+  const lastEmit = () => wrapper.findComponent(DtChoiceCardGroup).emitted('update:modelValue')?.at(-1)?.[0];
+  const form = () => wrapper.find('[data-qa="form"]').element;
+  const warnings = () => warnSpy.mock.calls.map(([message]) => message);
+
+  beforeEach(() => {
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    // Attached DOM outlives the wrapper, so remove it, as tests of teleporting components do.
+    wrapper.unmount();
+    vi.restoreAllMocks();
+  });
+
+  describe('Presentation Tests', () => {
+    it('renders native radios sharing one name in a fieldset with a legend', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      expect(wrapper.find('[data-qa="dt-choice-card-group"]').element.tagName).toBe('FIELDSET');
+      expect(wrapper.find('[data-qa="dt-choice-card-group-legend"]').text()).toBe('Choose a plan');
+      expect(inputs().map(input => [input.attributes('type'), input.attributes('name')]))
+        .toEqual([['radio', 'plan'], ['radio', 'plan'], ['radio', 'plan']]);
+    });
+
+    it('renders native checkboxes in multiple mode', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plans" multiple legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans: [] });
+
+      expect(inputs().map(input => input.attributes('type'))).toEqual(['checkbox', 'checkbox', 'checkbox']);
+    });
+
+    it('generates one name for every input when none is given', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      const names = new Set(inputs().map(input => input.attributes('name')));
+      expect(names.size).toBe(1);
+      expect([...names][0]).toMatch(/^dt-choice-card-/);
+    });
+
+    it('states the cap in the group description', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plans" multiple :max-selected="2" legend="Choose plans" description="Pick the ones you need.">${PLANS}</dt-choice-card-group>`, { plans: [] });
+
+      // Fluent isolates the count with bidi marks (U+2068, U+2069).
+      expect(wrapper.find('[data-qa="dt-choice-card-group-description"]').text()).toBe('Pick the ones you need. Choose up to ⁨2⁩.');
+    });
+  });
+
+  describe('Accessibility Tests', () => {
+    it('keeps a hidden legend as the group\'s name when showLabel is false', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" :show-label="false">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      expect(wrapper.find('[data-qa="dt-choice-card-group-legend"]').classes()).toContain('d-vi-visible-sr');
+    });
+
+    it('describes the group with its description and its messages', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" description="Billed monthly." :messages="[{ message: 'Choose a plan', type: 'critical' }]">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      const describedBy = wrapper.find('[data-qa="dt-choice-card-group"]').attributes('aria-describedby').split(' ');
+      expect(describedBy).toEqual([
+        wrapper.find('[data-qa="dt-choice-card-group-description"]').attributes('id'),
+        wrapper.find('[data-qa="dt-choice-card-group-messages"]').attributes('id'),
+      ]);
+    });
+
+    describe('When maxSelected is reached', () => {
+      beforeEach(() => {
+        updateWrapper(`<dt-choice-card-group v-model="plans" multiple :max-selected="1" legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans: ['starter'] });
+      });
+
+      it('marks the unselected cards aria-disabled, keeping them focusable', () => {
+        expect(inputs().map(input => [input.attributes('aria-disabled'), input.element.disabled]))
+          .toEqual([[undefined, false], ['true', false], ['true', false]]);
+      });
+    });
+  });
+
+  describe('Interactivity Tests', () => {
+    it('emits the selected card\'s declared value, keeping a number a number', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="seats" legend="Seats">
+          <dt-choice-card :value="5" label="Five" />
+          <dt-choice-card :value="10" label="Ten" />
+        </dt-choice-card-group>`, { seats: null });
+
+      inputs()[1].element.click();
+      await nextTick();
+
+      expect(lastEmit()).toBe(10);
+    });
+
+    it('emits a new array in card order in multiple mode, whatever the click order', async () => {
+      const plans = ['business'];
+      updateWrapper(`<dt-choice-card-group v-model="plans" multiple legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans });
+
+      inputs()[0].element.click();
+      await nextTick();
+
+      expect(lastEmit()).toEqual(['starter', 'business']);
+      expect(lastEmit()).not.toBe(plans);
+    });
+
+    it('keeps a selected value whose card isn\'t rendered, after the rendered ones', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plans" multiple legend="Choose plans">
+          <dt-choice-card value="starter" label="Starter" />
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plans: ['enterprise', 'team'] });
+
+      inputs()[0].element.click();
+      await nextTick();
+
+      expect(lastEmit()).toEqual(['starter', 'team', 'enterprise']);
+    });
+
+    describe('When maxSelected is reached', () => {
+      beforeEach(() => {
+        updateWrapper(`<dt-choice-card-group v-model="plans" multiple :max-selected="1" legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans: ['starter'] });
+      });
+
+      it('cancels selecting another card', async () => {
+        inputs()[1].element.click();
+        await nextTick();
+
+        expect(wrapper.findComponent(DtChoiceCardGroup).emitted('update:modelValue')).toBeUndefined();
+        expect(checkedStates()).toEqual([true, false, false]);
+      });
+
+      it('still deselects the selected card', async () => {
+        inputs()[0].element.click();
+        await nextTick();
+
+        expect(lastEmit()).toEqual([]);
+      });
+    });
+
+    describe('Form', () => {
+      it('submits one entry per selected card in multiple mode', () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple name="plans" legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: ['starter', 'business'] });
+
+        expect(new FormData(form()).getAll('plans')).toEqual(['starter', 'business']);
+      });
+
+      it('marks every radio required in single mode', () => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" required legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+        expect(inputs().map(input => input.element.required)).toEqual([true, true, true]);
+      });
+
+      it('requires at least one card in multiple mode, through the first checkbox only', async () => {
+        updateWrapper(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans: [] });
+        await nextTick();
+
+        expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
+      });
+
+      it('clears the requirement once a card is selected in multiple mode', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
+
+        inputs()[2].element.click();
+        await nextTick();
+        await nextTick();
+
+        expect(form().checkValidity()).toBe(true);
+      });
+
+      it('disables the fieldset and submits nothing when the group is disabled', () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" disabled legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" />
+            <dt-choice-card value="team" label="Team">
+              <template #details><input name="seats" value="5"></template>
+            </dt-choice-card>
+          </dt-choice-card-group>`), { plan: 'team' });
+
+        expect(wrapper.find('[data-qa="dt-choice-card-group"]').element.disabled).toBe(true);
+        expect([...new FormData(form()).keys()]).toEqual([]);
+      });
+
+      it('restores the mount-time value on form reset', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`), { plan: 'team' });
+        inputs()[0].element.click();
+        await nextTick();
+
+        form().reset();
+        await flushReset();
+
+        expect(wrapper.vm.plan).toBe('team');
+        expect(checkedStates()).toEqual([false, true, false]);
+      });
+
+      it('changes nothing when the reset is cancelled', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`), { plan: 'team' });
+        inputs()[0].element.click();
+        await nextTick();
+        form().addEventListener('reset', event => event.preventDefault());
+
+        form().reset();
+        await flushReset();
+
+        expect(wrapper.vm.plan).toBe('starter');
+      });
+    });
+  });
+
+  describe('Validation Tests', () => {
+    it('warns nothing for ordinary use', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      expect(warnings()).toEqual([]);
+    });
+
+    it.each([
+      ['a single-choice group with one card',
+        '<dt-choice-card-group v-model="plan" legend="Plan"><dt-choice-card value="a" label="A" /></dt-choice-card-group>',
+        'a single-choice group with one card has nothing to choose. Use DtCheckbox or DtToggle.'],
+      ['an empty group',
+        '<dt-choice-card-group v-model="plan" legend="Plan" />',
+        'the group has no cards. Render an empty state instead of an empty group.'],
+      ['duplicate values',
+        '<dt-choice-card-group v-model="plan" legend="Plan"><dt-choice-card value="1" label="A" /><dt-choice-card :value="1" label="B" /></dt-choice-card-group>',
+        'duplicate value "1" (values are compared as strings). Give every DtChoiceCard a unique value.'],
+      ['an array v-model in single mode',
+        `<dt-choice-card-group :model-value="['starter']" legend="Plan">${PLANS}</dt-choice-card-group>`,
+        'multiple is false but v-model is an array. Use a single value or null.'],
+      ['a single v-model in multiple mode',
+        `<dt-choice-card-group model-value="starter" multiple legend="Plan">${PLANS}</dt-choice-card-group>`,
+        'multiple is true but v-model is not an array. Use an array (empty for nothing selected).'],
+      ['maxSelected without multiple',
+        `<dt-choice-card-group v-model="plan" :max-selected="2" legend="Plan">${PLANS}</dt-choice-card-group>`,
+        'maxSelected only applies when multiple is true; it is ignored.'],
+      ['a child that isn\'t a DtChoiceCard',
+        '<dt-choice-card-group v-model="plan" legend="Plan"><dt-choice-card value="a" label="A" /><dt-choice-card value="b" label="B" /><div /></dt-choice-card-group>',
+        'use DtChoiceCard as the only direct child of the group; DtRadio, DtCheckbox and other elements are not supported.'],
+      ['no legend or accessible name',
+        `<dt-choice-card-group v-model="plan">${PLANS}</dt-choice-card-group>`,
+        'provide a legend, or aria-label or aria-labelledby, so the group has a name.'],
+    ])('warns about %s', (_, template, message) => {
+      updateWrapper(template, { plan: null });
+
+      expect(warnings()).toEqual([`${WARNING_PREFIX} ${message}`]);
+    });
+
+    it('warns when two groups share a name in one form', () => {
+      updateWrapper(inForm(`
+        <dt-choice-card-group v-model="a" name="shared" legend="First">${PLANS}</dt-choice-card-group>
+        <dt-choice-card-group v-model="b" name="shared" legend="Second">${PLANS}</dt-choice-card-group>`), { a: null, b: null });
+
+      expect(warnings()).toContain(`${WARNING_PREFIX} the name "shared" is shared with inputs outside this group in the same form. Give each question its own name.`);
+    });
+
+    it('warns when multiple changes after mount', async () => {
+      updateWrapper(`<dt-choice-card-group :model-value="null" :multiple="multiple" legend="Plan">${PLANS}</dt-choice-card-group>`, { multiple: false });
+
+      wrapper.vm.multiple = true;
+      await nextTick();
+
+      expect(warnings()).toContain(`${WARNING_PREFIX} changing multiple after mount is not supported; the v-model type changes under the consumer.`);
+    });
+  });
+});
