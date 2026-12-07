@@ -302,20 +302,19 @@
 }
 
 // A hovered, pressed or selected card draws its full border over its
-// neighbours; a focused card also draws its outline above them.
+// neighbours; a focused card draws its focus border above them all.
 .d-choice-card-group--joined .d-choice-card:is(:hover, :active, .d-choice-card--selected) {
   z-index: 1;
 }
 
-.d-choice-card-group--joined .d-choice-card:has(.d-choice-card__input:focus-visible) {
+.d-choice-card-group--joined .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
   z-index: 2;
 }
 
 //  ============================================================================
 //  $   STATES
 //      Hover is neutral (it must not look selected); selected + hover keeps
-//      the selected border. Focus differs from selected by shape: an outer,
-//      offset outline, never the selected ring.
+//      the selected border. Focus recolours the border, as on DtInput.
 //  ----------------------------------------------------------------------------
 .d-choice-card--interactive:hover {
   --_cc-border: var(--_cc-border-hover);
@@ -340,9 +339,13 @@
   --dt-color-link-primary: var(--dt-color-link-primary-hover);
 }
 
-.d-choice-card:has(.d-choice-card__input:focus-visible) {
-  outline: var(--dt-size-border-200) solid var(--dt-color-border-focus);
-  outline-offset: var(--dt-spacing-25);
+// Keyboard focus recolours the card's own border with DtInput's focus border and inset
+// ring, so nothing paints outside the card (a parent's overflow can't clip it). The
+// card keeps its fill, so a focused selected card still shows it's selected.
+.d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
+  --_cc-border: var(--dt-inputs-color-border-focus);
+  --_cc-border-hover: var(--dt-inputs-color-border-focus);
+  --_cc-ring: inset 0 0 0 var(--dt-size-border-50) var(--dt-inputs-color-border-focus);
 }
 
 .d-choice-card--invalid {
@@ -459,9 +462,12 @@
     border-color: Highlight;
   }
 
-  .d-choice-card:has(.d-choice-card__input:focus-visible) {
+  // Forced colours drop the inset ring, so focus is an outline drawn inside the
+  // card's border, still within its box, with a gap that keeps it apart from a
+  // selected card's thicker border.
+  .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
     outline: var(--dt-size-border-200) solid Highlight;
-    outline-offset: var(--dt-spacing-25);
+    outline-offset: calc((var(--dt-size-border-200) * 2 + var(--dt-spacing-25)) * -1);
   }
 
   .d-choice-card--disabled,
