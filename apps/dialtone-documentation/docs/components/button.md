@@ -55,7 +55,7 @@ Button labels should be clear and predictable so users have confidence in their 
 
 ## Variants
 
-Dialtone provides five recommended options for `kind` (`default`, `muted`, `critical`, `positive`, and `unstyled`), with three levels of `importance`. Use `importance="primary"` for the main call to action, `kind="critical"` for destructive actions, `kind="muted"` for secondary actions, `importance="clear"` for low-emphasis actions, and the `link` prop for link-style buttons. The DtButton `importance` prop controls the visual hierarchy of the action. For an unstyled button, use [`kind="unstyled"`](#unstyled).
+Dialtone provides three levels of `importance` for visual emphasis and five options for `kind` to communicate the action's meaning or styling context. For an unstyled button, use [`kind="unstyled"`](#unstyled).
 
 <ButtonVariantsTable></ButtonVariantsTable>
 
@@ -683,7 +683,7 @@ The following styles are available as a circle shape.
 
 ## Loading
 
-Loading buttons are useful for communicating a delay between the button interaction and its action taking place. When `loading` is true on a standard button, DtButton replaces the visible label with a spinner animation, indicating an async operation (such as form submit) is in progress. The spinner is centered within the button and pointer clicks are blocked until `loading` is false. Set `disabled` to prevent keyboard activation while loading.
+Loading buttons are useful for communicating a delay between the button interaction and its action taking place. Every button style can accept the loading button class, though we only provide a few possible examples. When `loading` is true, DtButton replaces the label with a spinner animation, indicating an async operation (such as form submit) is in progress. The spinner is centered within the button and the button remains disabled until loading is false.
 
 ### Replace button label
 

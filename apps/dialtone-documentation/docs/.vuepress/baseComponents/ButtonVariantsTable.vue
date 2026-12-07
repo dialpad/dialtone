@@ -17,7 +17,7 @@ const kindDescriptions = {
   default: 'Default button colors.',
   critical: 'Potentially destructive or otherwise critical actions.',
   positive: 'Used to communicate positive, confirmatory, or success-related actions.',
-  inverted: 'Use for placement on non-white, dark backgrounds.',
+  inverted: 'Deprecated. Use the v-dt-mode directive instead.',
   muted: 'For non-primary actions and contexts where base style may not work.',
   unstyled: 'Raw button devoid of any style.',
 };
