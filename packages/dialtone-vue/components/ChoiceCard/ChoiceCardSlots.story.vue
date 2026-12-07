@@ -1,0 +1,254 @@
+<template>
+  <div
+    :dir="$attrs.dir"
+    class="d-d-flex d-fd-column d-g-600"
+  >
+    <section class="d-d-flex d-fd-column d-g-300">
+      <dt-text
+        as="h2"
+        kind="headline"
+        size="300"
+      >
+        Every slot
+      </dt-text>
+      <dt-choice-card-group
+        v-model="plan"
+        legend="Choose a plan"
+        :control-position="$attrs.controlPosition"
+      >
+        <dt-choice-card
+          v-for="option in plans"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
+          :description="option.description"
+        >
+          <template #start>
+            <dt-icon-users size="300" />
+          </template>
+          <template
+            v-if="option.recommended"
+            #labelEnd
+          >
+            <dt-badge text="Recommended" />
+          </template>
+          <template #blockEnd>
+            {{ option.seats }}
+          </template>
+          <template #end>
+            <dt-text
+              kind="label"
+              size="300"
+              strength="bold"
+            >
+              {{ option.price }}
+            </dt-text>
+          </template>
+          <template #details>
+            <dt-input
+              :label="`Seats on ${option.label}`"
+              type="number"
+              :name="`seats-${option.value}`"
+            />
+          </template>
+        </dt-choice-card>
+      </dt-choice-card-group>
+    </section>
+
+    <section class="d-d-flex d-fd-column d-g-300">
+      <dt-text
+        as="h2"
+        kind="headline"
+        size="300"
+      >
+        Control position and a custom control indicator
+      </dt-text>
+      <div class="d-d-grid d-g-400 choice-card-story-columns">
+        <dt-choice-card-group
+          v-for="position in positions"
+          :key="position"
+          v-model="positionValues[position]"
+          multiple
+          :legend="`controlPosition ${position}`"
+          :control-position="position"
+        >
+          <dt-choice-card
+            value="email"
+            label="Email"
+            description="A summary in your inbox."
+          />
+          <dt-choice-card
+            value="push"
+            label="Push notification"
+            description="On the desktop and mobile apps."
+          >
+            <template #end="{ labelId }">
+              <dt-button
+                kind="muted"
+                importance="clear"
+                size="sm"
+                :aria-describedby="labelId"
+              >
+                Preview
+              </dt-button>
+            </template>
+          </dt-choice-card>
+        </dt-choice-card-group>
+        <dt-choice-card-group
+          v-model="indicatorValue"
+          legend="A custom control indicator"
+          control-position="end"
+        >
+          <dt-choice-card
+            v-for="option in themes"
+            :key="option.value"
+            :value="option.value"
+            :label="option.label"
+            :description="option.description"
+          >
+            <template #controlIndicator="{ checked }">
+              <dt-icon-check-circle
+                v-if="checked"
+                size="300"
+              />
+              <dt-icon-circle
+                v-else
+                size="300"
+              />
+            </template>
+          </dt-choice-card>
+        </dt-choice-card-group>
+      </div>
+    </section>
+
+    <section class="d-d-flex d-fd-column d-g-300">
+      <dt-text
+        as="h2"
+        kind="headline"
+        size="300"
+      >
+        Block start and block end
+      </dt-text>
+      <dt-choice-card-group
+        v-model="template"
+        legend="Start from a template"
+        layout="grid"
+        :columns="3"
+      >
+        <dt-choice-card
+          v-for="option in templates"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
+          :description="option.description"
+        >
+          <template #blockStart>
+            <component
+              :is="option.icon"
+              size="600"
+            />
+          </template>
+        </dt-choice-card>
+      </dt-choice-card-group>
+      <dt-choice-card-group
+        v-model="tier"
+        legend="Choose a support tier"
+        layout="horizontal"
+      >
+        <dt-choice-card
+          v-for="option in tiers"
+          :key="option.value"
+          :value="option.value"
+          :label="option.label"
+          :description="option.description"
+        >
+          <template #blockEnd>
+            <ul class="d-pis-200">
+              <li
+                v-for="feature in option.features"
+                :key="feature"
+              >
+                {{ feature }}
+              </li>
+            </ul>
+          </template>
+        </dt-choice-card>
+      </dt-choice-card-group>
+    </section>
+  </div>
+</template>
+
+<script>
+import {
+  DtIconCheckCircle,
+  DtIconCircle,
+  DtIconLayout,
+  DtIconLayoutGrid,
+  DtIconFile,
+  DtIconUsers,
+} from '@dialpad/dialtone-icons/vue';
+import { DtBadge } from '@/components/Badge';
+import { DtButton } from '@/components/Button';
+import { DtInput } from '@/components/Input';
+import { DtText } from '@/components/Text';
+import { DtChoiceCardGroup, DtChoiceCard } from './';
+
+export default {
+  name: 'DtChoiceCardSlots',
+  components: {
+    DtChoiceCardGroup,
+    DtChoiceCard,
+    DtBadge,
+    DtButton,
+    DtInput,
+    DtText,
+    DtIconCheckCircle,
+    DtIconCircle,
+    DtIconLayout,
+    DtIconLayoutGrid,
+    DtIconFile,
+    DtIconUsers,
+  },
+
+  inheritAttrs: false,
+
+  data () {
+    return {
+      plan: 'team',
+      plans: [
+        { value: 'starter', label: 'Starter', description: 'For one person getting started.', seats: '1 seat', price: '$8' },
+        { value: 'team', label: 'Team', description: 'Shared inboxes and reporting.', seats: 'Up to 20 seats', price: '$12', recommended: true },
+        { value: 'business', label: 'Business', description: 'Single sign-on and audit logs.', seats: 'Unlimited seats', price: '$20' },
+      ],
+
+      positions: ['start', 'end'],
+      positionValues: { start: ['email'], end: ['email'] },
+      indicatorValue: 'light',
+      themes: [
+        { value: 'light', label: 'Light', description: 'Dark text on a light background.' },
+        { value: 'dark', label: 'Dark', description: 'Light text on a dark background.' },
+        { value: 'system', label: 'System', description: 'Follows your device setting.' },
+      ],
+
+      template: 'blank',
+      templates: [
+        { value: 'blank', label: 'Blank', description: 'Start with an empty page.', icon: 'dt-icon-file' },
+        { value: 'columns', label: 'Two columns', description: 'A sidebar and a main area.', icon: 'dt-icon-layout' },
+        { value: 'dashboard', label: 'Dashboard', description: 'A grid of summary cards.', icon: 'dt-icon-layout-grid' },
+      ],
+
+      tier: 'standard',
+      tiers: [
+        { value: 'standard', label: 'Standard', description: 'Help during business hours.', features: ['Email support', 'Two business days'] },
+        { value: 'priority', label: 'Priority', description: 'Faster help, any day.', features: ['Email and chat', 'Four hours', 'A named contact'] },
+      ],
+    };
+  },
+};
+</script>
+
+<style>
+.choice-card-story-columns {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+}
+</style>
