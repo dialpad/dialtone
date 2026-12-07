@@ -383,6 +383,10 @@
           "link": "/components/checkbox-group.html"
         },
         {
+          "text": "Choice Card",
+          "link": "/components/choice-card.html"
+        },
+        {
           "text": "Chip",
           "link": "/components/chip.html"
         },
