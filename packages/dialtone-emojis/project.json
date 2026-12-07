@@ -1,8 +1,19 @@
 {
   "name": "dialtone-emojis",
   "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "node packages/dialtone-emojis/scripts/build-tone-diffs.mjs --check",
+          "node --test packages/dialtone-emojis/index.test.cjs"
+        ],
+        "parallel": false
+      }
+    },
     "publish": {
       "executor": "nx:run-commands",
+      "dependsOn": ["test"],
       "options": {
         "command": "pnpm publish --filter ./packages/dialtone-emojis"
       }
