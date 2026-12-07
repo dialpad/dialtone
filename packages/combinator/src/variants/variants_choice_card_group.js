@@ -75,6 +75,19 @@ export default {
     },
   },
 
+  'joined grid': {
+    props: {
+      legend: { initialValue: 'Choose a plan' },
+      layout: { initialValue: 'grid' },
+      columns: { initialValue: 3 },
+      gap: { initialValue: '0' },
+      modelValue: { initialValue: 'team' },
+    },
+    slots: {
+      default: { initialValue: PLANS },
+    },
+  },
+
   'with validation': {
     props: {
       legend: { initialValue: 'Choose a plan' },

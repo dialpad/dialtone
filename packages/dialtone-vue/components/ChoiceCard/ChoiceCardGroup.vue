@@ -366,15 +366,19 @@ const groupClasses = computed(() => [
   },
 ]);
 
+// Zero values are lengths, not a bare 0: the grid's track sizes use them in calc(), where a unitless 0
+// is invalid and the grid falls back to one column.
+const ZERO_LENGTH = '0px';
+
 // Layout token names, as DtBox maps them: percent stops are --dt-layout-<n>-percent, everything else --dt-layout-<value>.
 function layoutToken (value) {
-  if (value === '0') return '0';
+  if (value === '0') return ZERO_LENGTH;
   return `var(--dt-layout-${value.endsWith('p') ? `${value.slice(0, -1)}-percent` : value})`;
 }
 
 const itemsStyle = computed(() => ({
   '--choice-card-group-columns': props.columns,
-  '--choice-card-group-gap': isJoined.value ? '0' : `var(--dt-spacing-${props.gap})`,
+  '--choice-card-group-gap': isJoined.value ? ZERO_LENGTH : `var(--dt-spacing-${props.gap})`,
   '--choice-card-group-item-min-inline-size': layoutToken(props.itemMinInlineSize),
 }));
 

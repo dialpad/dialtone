@@ -77,6 +77,16 @@ describe('DtChoiceCardGroup Tests', () => {
       expect(wrapper.find('[data-qa="dt-choice-card-group-items"]').element.style.getPropertyValue('--choice-card-group-gap')).toBe('var(--dt-spacing-100)');
     });
 
+    // The grid's track sizes do arithmetic with these values; a unitless 0 makes that calc() invalid,
+    // and the grid falls back to one column.
+    it('passes a zero gap and a zero minimum width as lengths', () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" layout="grid" gap="0" item-min-inline-size="0">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      const style = wrapper.find('[data-qa="dt-choice-card-group-items"]').element.style;
+      expect(style.getPropertyValue('--choice-card-group-gap')).toBe('0px');
+      expect(style.getPropertyValue('--choice-card-group-item-min-inline-size')).toBe('0px');
+    });
+
     it('states the cap in the group description', () => {
       updateWrapper(`<dt-choice-card-group v-model="plans" multiple :max-selected="2" legend="Choose plans" description="Pick the ones you need.">${PLANS}</dt-choice-card-group>`, { plans: [] });
 
