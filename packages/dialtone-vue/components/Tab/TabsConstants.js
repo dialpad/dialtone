@@ -41,3 +41,5 @@ export const TAB_SPREAD_MODIFIERS = {
   grow: 'd-tablist--spread-grow',
   equal: 'd-tablist--spread-equal',
 };
+
+export const TAB_OVERFLOWS = ['wrap', 'scroll', 'menu'];

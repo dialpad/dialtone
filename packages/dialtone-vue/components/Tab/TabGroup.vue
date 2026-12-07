@@ -5,6 +5,7 @@
   >
     <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
     <div
+      v-if="!isScroll"
       ref="tabs"
       :class="[
         'd-tablist',
@@ -35,6 +36,46 @@
       <!-- @slot Slot for Tabs -->
       <slot name="tabs" />
     </div>
+    <dt-tab-group-scroll
+      v-else
+      ref="scroller"
+      :orientation="orientation"
+      :selected-tab="getSelectedTabElement"
+      :host-class="scrollHostClass"
+    >
+      <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
+      <div
+        ref="tabs"
+        :class="[
+          'd-tablist',
+          'd-tablist--scroll',
+          TAB_LIST_SIZE_MODIFIERS[String(size)],
+          TAB_ORIENTATION_MODIFIERS[orientation],
+          orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
+          {
+            'd-tablist--horizontal-underline': hasHorizontalUnderline,
+            [TAB_LIST_KIND_MODIFIERS.inverted]: inverted,
+            [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless,
+          },
+          resolvedTabsClass,
+        ]"
+        v-bind="tabListChildProps"
+        role="tablist"
+        :aria-label="label"
+        :aria-orientation="orientation"
+        @keydown.left="tabLeft"
+        @keydown.right="tabRight"
+        @keydown.up="tabUp"
+        @keydown.down="tabDown"
+        @keydown.enter="selectTab"
+        @keydown.space="selectTab"
+        @click="selectTab"
+        @keydown.home.prevent="onHomeButton"
+        @keydown.end.prevent="onEndButton"
+      >
+        <slot name="tabs" />
+      </div>
+    </dt-tab-group-scroll>
     <!-- @slot Default slot for Panel -->
     <slot />
   </div>
@@ -52,8 +93,10 @@ import {
   TAB_GROUP_KINDS,
   TAB_SPREADS,
   TAB_SPREAD_MODIFIERS,
+  TAB_OVERFLOWS,
 } from './TabsConstants';
-import { ref } from 'vue';
+import { ref, warn } from 'vue';
+import DtTabGroupScroll from './modules/TabGroupScroll.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { ordinalSizeValidator } from '@/common/validators';
 
@@ -63,6 +106,8 @@ import { ordinalSizeValidator } from '@/common/validators';
  */
 export default {
   name: 'DtTabGroup',
+
+  components: { DtTabGroupScroll },
 
   provide () {
     return {
@@ -218,6 +263,20 @@ export default {
       type: Boolean,
       default: true,
     },
+
+    /**
+     * What happens when the tabs don't fit. Unset, tabs wrap onto more rows (horizontal) or the column grows
+     * (vertical), as `wrap` does. `scroll` keeps one row or column that scrolls, with edge fades. `menu` moves
+     * the tabs that don't fit into a More menu.
+     * @values wrap, scroll, menu
+     */
+    overflow: {
+      type: String,
+      default: undefined,
+      validator (value) {
+        return TAB_OVERFLOWS.includes(value);
+      },
+    },
   },
 
   emits: [
@@ -277,6 +336,22 @@ export default {
     resolvedTabsClass () {
       return this.tabListClass ?? this.tabsClass;
     },
+
+    isScroll () {
+      return this.overflow === 'scroll';
+    },
+
+    scrollHostClass () {
+      return {
+        'd-tablist-scroll--inverted': this.inverted,
+        'd-tablist-scroll--no-border': this.borderless,
+      };
+    },
+
+    // spread keeps one row, so an explicit overflow="wrap" can't wrap it.
+    hasSpreadWrapConflict () {
+      return this.overflow === 'wrap' && this.spread !== 'none' && this.orientation !== 'vertical';
+    },
   },
 
   watch: {
@@ -329,6 +404,21 @@ export default {
       immediate: true,
       handler () {
         this.provideObj.spread = this.spread;
+      },
+    },
+
+    hasSpreadWrapConflict: {
+      immediate: true,
+      handler (conflict) {
+        if (conflict) warn('DtTabGroup: spread keeps one row, so overflow="wrap" has no effect with it.');
+      },
+    },
+
+    // In scroll mode, a new selection, from a pick or from outside, scrolls into view before the next paint.
+    'provideObj.selected': {
+      flush: 'post',
+      handler () {
+        if (this.isScroll) this.$refs.scroller?.reveal(this.getSelectedTabElement());
       },
     },
   },
@@ -413,14 +503,21 @@ export default {
       this.$emit('change', { ...this.provideObj });
     },
 
-    tabLeft () {
+    tabLeft (event) {
       if (this.orientation !== 'horizontal') return;
+      this.preventScrollKey(event);
       this.navigatePrevious();
     },
 
-    tabRight () {
+    tabRight (event) {
       if (this.orientation !== 'horizontal') return;
+      this.preventScrollKey(event);
       this.navigateNext();
+    },
+
+    // In scroll mode the arrow keys would also scroll the viewport natively, fighting the group's own scrolling.
+    preventScrollKey (event) {
+      if (this.isScroll) event.preventDefault();
     },
 
     tabUp (event) {
@@ -464,7 +561,7 @@ export default {
         return;
       }
 
-      const old = this.indicator.snapshot(this.getTabChildren().find(tab => tab.isSelected)?.context);
+      const old = this.indicator.snapshot(this.getSelectedTabElement());
 
       this.provideObj.selected = panelId;
       if (!old) return;
@@ -497,9 +594,23 @@ export default {
       });
     },
 
+    // In scroll mode, focus without the browser's own scrolling, which can move the page, then scroll the viewport.
+    focusTab (el) {
+      if (!this.isScroll) {
+        el.focus();
+        return;
+      }
+      el.focus({ preventScroll: true });
+      this.$refs.scroller?.reveal(el);
+    },
+
+    getSelectedTabElement () {
+      return this.getTabChildren().find(tab => tab.isSelected)?.context;
+    },
+
     selectFocusOnTab (index) {
       const { context, panelId, isDisabled } = this.tabItems[index];
-      context.focus();
+      this.focusTab(context);
       if (this.activationMode === 'auto' && !isDisabled) {
         this.indicator.cancel();
         this.provideObj.selected = panelId;
@@ -533,7 +644,7 @@ export default {
     selectTabByIndex (index) {
       const { context, panelId } = this.tabItems[index];
       this.transitionIndicator(panelId, context);
-      context.focus();
+      this.focusTab(context);
     },
 
     getFocusedTabIndex () {

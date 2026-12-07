@@ -316,4 +316,137 @@
     }
 }
 
+//  OVERFLOW: SCROLL
+//  DtTabGroup with overflow="scroll": the scroll element holds the state classes; inside it the scrollbar's host
+//  wraps a viewport, which wraps the tablist. Modifiers come after the elements they override.
+.d-tablist-scroll {
+    //  --  CSS VARS: edge fades. Each fade is 0% until the row can scroll toward that edge.
+    --tablist-scroll-fade: var(--dt-layout-50);
+    --tablist-fade-start: 0%;
+    --tablist-fade-end: 0%;
+    --tablist-fade-direction: to right;
+
+    position: relative;
+    isolation: isolate;
+    min-block-size: 0;
+    min-inline-size: 0;
+
+    //  The divider runs the whole row and doesn't fade: this element draws it under the viewport, not the tablist.
+    &::after {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: -1;
+        block-size: var(--dt-size-border-100);
+        background-color: var(--dt-color-border-default);
+        content: '';
+    }
+
+    &__host {
+        min-inline-size: 0;
+    }
+
+    &__viewport {
+        overflow: auto hidden;
+        overscroll-behavior-inline: contain;
+        scroll-padding-inline: calc(var(--tablist-scroll-fade) + var(--dt-spacing-200));
+        //  Without the scrollbar plugin, a thin native scrollbar in the overlay scrollbar's colors.
+        scrollbar-color: oklch(from var(--dt-color-surface-contrast) l c h / var(--dt-opacity-700)) transparent;
+        scrollbar-width: thin;
+        mask-image: linear-gradient(
+            var(--tablist-fade-direction),
+            transparent 0,
+            black var(--tablist-fade-start),
+            black calc(100% - var(--tablist-fade-end)),
+            transparent 100%
+        );
+
+        &:where(:dir(rtl)) {
+            --tablist-fade-direction: to left;
+        }
+    }
+
+    &--fade-start {
+        --tablist-fade-start: var(--tablist-scroll-fade);
+    }
+
+    &--fade-end {
+        --tablist-fade-end: var(--tablist-scroll-fade);
+    }
+
+    &--inverted::after {
+        background-color: var(--dt-color-foreground-primary-inverted);
+    }
+
+    &--no-border::after {
+        content: none;
+    }
+
+    //  With the scrollbar plugin, the overlay scrollbar starts on the first pointer over the row. Until then
+    //  there's no native scrollbar either: the edge fades show that the row continues.
+    &--overlay :where(.d-tablist-scroll__viewport) {
+        scrollbar-width: none;
+    }
+
+    &--vertical {
+        --tablist-fade-direction: to bottom;
+
+        &::after {
+            inset-block: var(--dt-size-border-100);
+            inset-inline: auto var(--dt-size-border-100);
+            block-size: auto;
+            inline-size: var(--dt-size-border-100);
+        }
+
+        //  The column scrolls within the height the group's parent gives it.
+        :where(.d-tablist-scroll__host) {
+            block-size: 100%;
+        }
+
+        :where(.d-tablist-scroll__viewport) {
+            max-block-size: 100%;
+            overflow: hidden auto;
+            overscroll-behavior-inline: auto;
+            scroll-padding-block: calc(var(--tablist-scroll-fade) + var(--dt-spacing-200));
+            scroll-padding-inline: 0;
+        }
+    }
+}
+
+//  The tablist inside the scroll viewport: one row (or column) at its natural size, so the viewport scrolls it.
+.d-tablist--scroll {
+    --tablist-border-opacity: 0;
+
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    inline-size: max-content;
+    min-inline-size: 100%;
+
+    > :where(.d-tablist__item) {
+        flex-shrink: 0;
+        min-inline-size: auto;
+        white-space: nowrap;
+    }
+
+    &:where(.d-tablist--xs) {
+        --tablist-padding-bottom: var(--dt-spacing-75);
+    }
+
+    //  Spread equal shares only spare room: every tab is at least as wide as the widest one.
+    &:where(.d-tablist--spread-equal) {
+        display: grid;
+        grid-auto-columns: 1fr;
+        grid-auto-flow: column;
+    }
+
+    &:where(.d-tablist--vertical) {
+        --tablist-padding-bottom: 0;
+
+        inline-size: auto;
+        min-inline-size: 0;
+        padding-block-end: 0;
+        padding-inline-end: var(--dt-spacing-100);
+    }
+}
+
 } // end @layer

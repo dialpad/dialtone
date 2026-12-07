@@ -1,0 +1,170 @@
+<template>
+  <div
+    :class="[
+      'd-tablist-scroll',
+      hostClass,
+      {
+        'd-tablist-scroll--overlay': hasScrollbar,
+        'd-tablist-scroll--vertical': isVertical,
+        'd-tablist-scroll--fade-start': fade.start,
+        'd-tablist-scroll--fade-end': fade.end,
+      },
+    ]"
+    data-qa="dt-tab-group-scroll"
+    @pointerenter="startScrollbar"
+  >
+    <!-- The scrollbar's host keeps a static class: v-dt-scrollbar adds its own class to it, which a class
+         binding here would remove on every update. -->
+    <div
+      ref="hostEl"
+      class="d-tablist-scroll__host"
+      data-qa="dt-tab-group-scroll-host"
+    >
+      <div
+        ref="viewportEl"
+        class="d-tablist-scroll__viewport"
+        data-qa="dt-tab-group-scroll-viewport"
+        @scroll.passive="updateState"
+      >
+        <slot />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// @ts-nocheck
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+
+// Internal to DtTabGroup: rendered only when `overflow` is `scroll`. The scrollbar's host wraps a viewport, which wraps
+// the tablist, so nothing of the scrollbar sits inside role="tablist", and the selection indicator scrolls with the tabs.
+defineOptions({ name: 'DtTabGroupScroll' });
+
+const props = defineProps({
+  // 'horizontal' or 'vertical'
+  orientation: {
+    type: String,
+    default: 'horizontal',
+  },
+
+  // Returns the selected tab's element, or nothing when no tab is selected.
+  selectedTab: {
+    type: Function,
+    required: true,
+  },
+
+  // Modifier classes for the host, from the group (inverted, borderless).
+  hostClass: {
+    type: [String, Array, Object],
+    default: '',
+  },
+});
+
+const hostEl = ref(null);
+const viewportEl = ref(null);
+const fade = reactive({ start: false, end: false });
+const isVertical = computed(() => props.orientation === 'vertical');
+
+// The app's v-dt-scrollbar, if it installed the plugin. Read from the app instead of resolving the directive, which
+// would warn in an app without it; without it the viewport keeps a thin native scrollbar.
+const scrollbarDirective = getCurrentInstance()?.appContext.directives['dt-scrollbar'];
+const hasScrollbar = Boolean(scrollbarDirective);
+const scrollbarBinding = { value: { showScrollbar: 'move' }, oldValue: null, arg: undefined, modifiers: {} };
+
+let resizeObserver = null;
+let selectedWasInView = true;
+let scrollbarStarted = false;
+
+/** Scroll the viewport, never the page, so the tab sits clear of the edge fades; see `reveal`. */
+function scrollViewportBy (delta) {
+  if (Math.abs(delta) < 0.5) return;
+  viewportEl.value?.scrollBy?.(isVertical.value ? { top: delta, behavior: 'instant' } : { left: delta, behavior: 'instant' });
+}
+
+/**
+ * Bring a tab into view with the smallest scroll that clears the scroll padding (the fade plus a peek).
+ * A tab too wide for the padded box is centered, and one wider than the viewport aligns to its start.
+ */
+function reveal (tabEl) {
+  const viewport = viewportEl.value;
+  if (viewport && tabEl) {
+    const view = viewport.getBoundingClientRect();
+    const tab = tabEl.getBoundingClientRect();
+    const style = getComputedStyle(viewport);
+    const vertical = isVertical.value;
+    const [viewStart, viewEnd, tabStart, tabEnd] = vertical
+      ? [view.top, view.bottom, tab.top, tab.bottom]
+      : [view.left, view.right, tab.left, tab.right];
+    const inset = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart) || 0;
+    const viewSize = viewEnd - viewStart;
+    const tabSize = tabEnd - tabStart;
+    const rtl = !vertical && style.direction === 'rtl';
+
+    if (tabSize >= viewSize) {
+      scrollViewportBy(rtl ? tabEnd - viewEnd : tabStart - viewStart);
+    } else if (tabSize > viewSize - 2 * inset) {
+      scrollViewportBy((tabStart + tabEnd) / 2 - (viewStart + viewEnd) / 2);
+    } else if (tabStart < viewStart + inset) {
+      scrollViewportBy(tabStart - (viewStart + inset));
+    } else if (tabEnd > viewEnd - inset) {
+      scrollViewportBy(tabEnd - (viewEnd - inset));
+    }
+  }
+  updateState();
+}
+
+/** The fades follow the scroll position; also remembers whether the selected tab is fully in view. */
+function updateState () {
+  const viewport = viewportEl.value;
+  if (!viewport) return;
+  const vertical = isVertical.value;
+  const position = vertical ? viewport.scrollTop : Math.abs(viewport.scrollLeft);
+  const max = vertical
+    ? viewport.scrollHeight - viewport.clientHeight
+    : viewport.scrollWidth - viewport.clientWidth;
+  fade.start = position >= 1;
+  fade.end = max - position >= 1;
+
+  const selected = props.selectedTab();
+  if (selected) {
+    const view = viewport.getBoundingClientRect();
+    const tab = selected.getBoundingClientRect();
+    selectedWasInView = vertical
+      ? tab.top >= view.top - 1 && tab.bottom <= view.bottom + 1
+      : tab.left >= view.left - 1 && tab.right <= view.right + 1;
+  }
+}
+
+// A resize keeps a visible selected tab visible, and leaves one the reader scrolled away alone.
+function onResize () {
+  if (selectedWasInView) reveal(props.selectedTab());
+  else updateState();
+}
+
+// The overlay scrollbar starts on the first pointer over the row: it shows itself when it starts on a row that's
+// already scrolled, and starting it at mount would show it for every arrival on a tab far down the row. Until then the
+// native scrollbar is hidden (d-tablist-scroll--overlay) and the edge fades say the row continues.
+function startScrollbar () {
+  if (scrollbarStarted || !hostEl.value || !scrollbarDirective) return;
+  scrollbarStarted = true;
+  scrollbarDirective.mounted?.(hostEl.value, scrollbarBinding);
+}
+
+onMounted(() => {
+  reveal(props.selectedTab());
+
+  resizeObserver = new ResizeObserver(onResize);
+  if (viewportEl.value) resizeObserver.observe(viewportEl.value);
+  const tablist = viewportEl.value?.firstElementChild;
+  if (tablist) resizeObserver.observe(tablist);
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  if (scrollbarStarted && hostEl.value) {
+    scrollbarDirective?.unmounted?.(hostEl.value, scrollbarBinding);
+  }
+});
+
+defineExpose({ reveal });
+</script>

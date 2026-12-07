@@ -7,6 +7,7 @@
     <dt-tab-group
       :size="$attrs.size"
       :spread="$attrs.spread"
+      :overflow="$attrs.overflow"
       :inverted="$attrs.inverted"
       :borderless="$attrs.borderless"
       :disabled="$attrs.disabled"
