@@ -1080,6 +1080,13 @@ describe('DtButton Tests', () => {
           expect(warn).not.toHaveBeenCalled();
         });
 
+        // Without href an anchor's implicit role is generic, which can't carry an aria-label.
+        it('Should keep the link role', () => {
+          mountWithRouter({ disabled: true });
+
+          expect(button.attributes('role')).toBe('link');
+        });
+
         it.each([false, true])('Should not navigate on click (replace: %s)', async (replace) => {
           mountWithRouter({ disabled: true, replace });
 
@@ -1106,6 +1113,20 @@ describe('DtButton Tests', () => {
           expect(document.activeElement).toBe(element);
 
           wrapper.unmount();
+        });
+
+        // Chromium moves focus off an anchor that has neither href nor tabindex, even for a moment.
+        it('Should restore href before removing tabindex when re-enabled', async () => {
+          mountWithRouter({ disabled: true });
+          const changed = [];
+          const observer = new MutationObserver(records => changed.push(...records.map(r => r.attributeName)));
+          observer.observe(button.element, { attributes: true });
+
+          await wrapper.setProps({ disabled: false });
+          observer.disconnect();
+
+          expect(changed.indexOf('href')).toBeGreaterThan(-1);
+          expect(changed.indexOf('href')).toBeLessThan(changed.indexOf('tabindex'));
         });
       });
 

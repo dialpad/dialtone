@@ -257,7 +257,8 @@ export default {
     /**
      * HTML button disabled attribute
      * <a class="d-link" href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#disabled" target="_blank"> (Reference) </a>
-     * A disabled `href` or `to` button renders without its destination and ignores clicks.
+     * A disabled `href` or `to` button renders without its destination, so no click navigates,
+     * and its click listeners don't run.
      * @values true, false
      */
     disabled: {
@@ -506,8 +507,14 @@ export default {
           to: this.to,
           replace: this.replace,
           // A disabled link has no destination. href isn't a RouterLink prop, so it falls
-          // through to RouterLink's anchor and replaces the href RouterLink renders.
-          ...(this.disabled && { href: null, 'aria-disabled': 'true', tabindex: '-1' }),
+          // through to RouterLink's anchor and replaces the href RouterLink renders. Without href
+          // the anchor's implicit role is generic, so it states the link role itself.
+          // When enabled, the disabled attributes stay as null rather than going away: Vue removes
+          // dropped attributes before setting the rest, and Chromium moves focus off an anchor left
+          // with neither href nor tabindex. As null they're patched after RouterLink's href.
+          ...(this.disabled
+            ? { href: null, role: 'link', 'aria-disabled': 'true', tabindex: '-1' }
+            : { 'aria-disabled': null, tabindex: null }),
         };
       }
       if (this.href) {
