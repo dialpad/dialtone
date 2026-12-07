@@ -1,7 +1,7 @@
 ---
 title: Choice Card
 description: Form field for choosing one or more options that each need explaining.
-keywords: ["choice card", "radio card", "checkbox card", "option card", "selectable card", "selection card", "tile", "selectable tile", "radio tile", "checkbox tile", "visual picker", "rich radio", "plan picker", "card select", "multiple choice", "radio group with description", "d-choice-card", "DtChoiceCard", "dt-choice-card", "DtChoiceCardGroup"]
+keywords: ["choice card", "radio card", "checkbox card", "option card", "selectable card", "selection card", "tile", "selectable tile", "radio tile", "checkbox tile", "visual picker", "rich radio", "plan picker", "card select", "multiple choice", "d-choice-card", "DtChoiceCard", "dt-choice-card", "DtChoiceCardGroup"]
 status: new
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-choice-card--default
