@@ -100,7 +100,9 @@ const props = defineProps({
   /**
    * The selected value (single) or values (multiple). `null` means nothing is selected in single mode;
    * use an array, empty for nothing selected, in multiple mode. Emits each card's declared value, so a
-   * number stays a number.
+   * number stays a number. `v-model` is optional: without it the group keeps its own selection, starting
+   * from `modelValue`, and submits it with its form. With it, the parent's value wins whenever it changes.
+   * To refuse a user's change, use `before-change`.
    */
   modelValue: {
     type: [String, Number, Array],
@@ -297,6 +299,16 @@ const emit = defineEmits([
    * @type {String | Number | Array}
    */
   'update:modelValue',
+
+  /**
+   * Emitted before a user's change, with the new value in `event.detail.value`. Call `event.preventDefault()`
+   * to refuse it: the selection stays and `update:modelValue` isn't emitted. Not emitted for a form reset or a
+   * change to `modelValue`.
+   *
+   * @event before-change
+   * @type {CustomEvent}
+   */
+  'before-change',
 ]);
 
 const slots = useSlots();
@@ -319,11 +331,16 @@ const hasVisibleMessages = computed(() => props.showMessages && formattedMessage
 // maxSelected only applies to multiple.
 const effectiveMax = computed(() => props.multiple ? props.maxSelected : undefined);
 
+// The group's own selection, so it works with or without v-model (as DtRadioGroup does). It starts from
+// modelValue and takes the parent's value every time modelValue changes, also when an array is edited in place.
+const internalValue = ref(cloneValue(props.modelValue));
+
 const selectedValues = computed(() => {
+  const value = internalValue.value;
   if (props.multiple) {
-    return Array.isArray(props.modelValue) ? props.modelValue : [];
+    return Array.isArray(value) ? value : [];
   }
-  return props.modelValue === null || props.modelValue === undefined ? [] : [props.modelValue];
+  return value === null || value === undefined ? [] : [value];
 });
 // Compare as strings: values read back from the DOM are strings.
 const selectedKeys = computed(() => new Set(selectedValues.value.map(String)));
@@ -418,14 +435,23 @@ function cloneValue (value) {
 }
 
 watch(() => props.modelValue, value => {
+  internalValue.value = cloneValue(value);
   if (isPristine) resetBaseline = cloneValue(value);
-});
+}, { deep: true });
 
-function emitChange (value) {
-  emit('update:modelValue', value);
-  // The parent may keep its value (a cancelled confirmation, say). The browser has already changed the
-  // inputs, and Vue only patches what the model changed, so put them back in line after the update.
-  nextTick(syncInputs);
+// A user change: the parent can refuse it from before-change (a cancelable event, as on DtSegmentedControl,
+// with the new value in event.detail.value). Refused, the selection stays and nothing is emitted; the browser
+// has already changed the inputs, so put them back.
+function commit (value) {
+  const beforeChange = new CustomEvent('before-change', { cancelable: true, detail: { value: cloneValue(value) } });
+  emit('before-change', beforeChange);
+  if (beforeChange.defaultPrevented) {
+    syncInputs();
+    return;
+  }
+  isPristine = false;
+  internalValue.value = value;
+  emit('update:modelValue', cloneValue(value));
 }
 
 /**
@@ -433,10 +459,9 @@ function emitChange (value) {
  */
 function select (value, checked) {
   if (props.disabled) return;
-  isPristine = false;
 
   if (!props.multiple) {
-    if (checked) emitChange(value);
+    if (checked) commit(value);
     else syncInputs();
     return;
   }
@@ -454,7 +479,7 @@ function select (value, checked) {
   // no mounted card (one behind v-if, say), kept in its existing order so it isn't silently deselected.
   const mounted = orderedItems().map(item => item.getValue());
   const mountedKeys = new Set(mounted.map(String));
-  emitChange([
+  commit([
     ...mounted.filter(itemValue => nextKeys.has(String(itemValue))),
     ...selectedValues.value.filter(modelValue => !mountedKeys.has(String(modelValue))),
   ]);
@@ -522,6 +547,8 @@ function onFormReset (event) {
   setTimeout(() => {
     if (event.defaultPrevented) return;
     isPristine = true;
+    // Not a user change: the form's own reset event is where a reset can be cancelled.
+    internalValue.value = cloneValue(resetBaseline);
     emit('update:modelValue', cloneValue(resetBaseline));
     setTimeout(() => {
       syncInputs();

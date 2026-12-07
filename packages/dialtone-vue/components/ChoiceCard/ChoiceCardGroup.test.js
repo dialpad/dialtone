@@ -163,10 +163,9 @@ describe('DtChoiceCardGroup Tests', () => {
     });
 
     it.each([
-      ['single', '', 'starter', [true, false, false]],
-      ['multiple', 'multiple', ['starter'], [true, false, false]],
-    ])('puts the inputs back when the parent keeps its value (%s)', async (_, mode, value, expected) => {
-      // A parent that ignores the update, as a cancelled confirmation would.
+      ['single', '', 'starter', [false, true, false]],
+      ['multiple', 'multiple', ['starter'], [true, true, false]],
+    ])('keeps the user\'s selection when the parent doesn\'t write it back (%s)', async (_, mode, value, expected) => {
       updateWrapper(`<dt-choice-card-group :model-value="plan" ${mode} legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: value });
 
       inputs()[1].element.click();
@@ -174,6 +173,150 @@ describe('DtChoiceCardGroup Tests', () => {
       await nextTick();
 
       expect(checkedStates()).toEqual(expected);
+    });
+
+    it.each([
+      ['single', '', 'business', [false, false, true]],
+      ['multiple', 'multiple', ['business'], [false, false, true]],
+    ])('shows the parent\'s value whenever it changes, over the user\'s selection (%s)', async (_, mode, value, expected) => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" ${mode} legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: mode ? [] : null });
+      inputs()[0].element.click();
+      await nextTick();
+
+      wrapper.vm.plan = value;
+      await nextTick();
+
+      expect(checkedStates()).toEqual(expected);
+    });
+
+    describe('Without v-model', () => {
+      it.each([
+        ['single', '', [false, true, false], ['team']],
+        ['multiple', 'multiple', [true, true, false], ['starter', 'team']],
+      ])('keeps its own selection and submits it (%s)', async (_, mode, expectedChecked, expectedSubmitted) => {
+        updateWrapper(inForm(`<dt-choice-card-group ${mode} name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`));
+
+        if (mode) inputs()[0].element.click();
+        inputs()[1].element.click();
+        await nextTick();
+        await nextTick();
+
+        expect(checkedStates()).toEqual(expectedChecked);
+        expect(new FormData(form()).getAll('plan')).toEqual(expectedSubmitted);
+      });
+
+      it('starts from a model-value given without v-model', () => {
+        updateWrapper(`<dt-choice-card-group model-value="team" legend="Choose a plan">${PLANS}</dt-choice-card-group>`);
+
+        expect(checkedStates()).toEqual([false, true, false]);
+      });
+
+      it('clears the multiple-mode requirement once a card is selected', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group multiple required name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`));
+        await settle();
+
+        inputs()[2].element.click();
+        await settle();
+
+        expect(form().checkValidity()).toBe(true);
+      });
+
+      it('restores its starting value on form reset', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group model-value="team" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`));
+        inputs()[0].element.click();
+        await nextTick();
+
+        form().reset();
+        await settle();
+
+        expect(checkedStates()).toEqual([false, true, false]);
+      });
+    });
+
+    describe('before-change', () => {
+      const refuse = vi.fn(event => event.preventDefault());
+      const groupEvents = () => wrapper.findComponent(DtChoiceCardGroup).emitted();
+
+      afterEach(() => refuse.mockClear());
+
+      it('is cancelable, carries the new value, and comes before the update', async () => {
+        const seen = [];
+        updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" @before-change="onBeforeChange">${PLANS}</dt-choice-card-group>`, {
+          plan: 'starter',
+          onBeforeChange: event => seen.push([event.cancelable, event.detail.value, lastEmit()]),
+        });
+
+        inputs()[1].element.click();
+        await nextTick();
+
+        expect(seen).toEqual([[true, 'team', undefined]]);
+        expect(lastEmit()).toBe('team');
+      });
+
+      it.each([
+        ['single', '', 'starter', [true, false, false]],
+        ['multiple', 'multiple', ['starter'], [true, false, false]],
+      ])('keeps the selection and emits nothing when prevented, on a click (%s)', async (_, mode, value, expected) => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" ${mode} legend="Choose a plan" @before-change="refuse">${PLANS}</dt-choice-card-group>`, { plan: value, refuse });
+
+        inputs()[1].element.click();
+        await nextTick();
+        await nextTick();
+
+        expect(refuse).toHaveBeenCalledTimes(1);
+        expect(groupEvents()['update:modelValue']).toBeUndefined();
+        expect(checkedStates()).toEqual(expected);
+      });
+
+      it.each([
+        ['single', '', 'starter', [true, false, false]],
+        ['multiple', 'multiple', ['starter'], [true, false, false]],
+      ])('keeps the selection when prevented, on a keyboard change (%s)', async (_, mode, value, expected) => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" ${mode} legend="Choose a plan" @before-change="refuse">${PLANS}</dt-choice-card-group>`, { plan: value, refuse });
+
+        // An arrow key (radio) or Space (checkbox): the browser changes the input, then fires change.
+        inputs()[1].element.checked = true;
+        await inputs()[1].trigger('change');
+        await nextTick();
+
+        expect(groupEvents()['update:modelValue']).toBeUndefined();
+        expect(checkedStates()).toEqual(expected);
+      });
+
+      it('keeps the selection without v-model when prevented', async () => {
+        updateWrapper(`<dt-choice-card-group model-value="starter" legend="Choose a plan" @before-change="refuse">${PLANS}</dt-choice-card-group>`, { refuse });
+
+        inputs()[1].element.click();
+        await nextTick();
+        await nextTick();
+
+        expect(checkedStates()).toEqual([true, false, false]);
+      });
+
+      describe('When maxSelected is reached', () => {
+        const atCap = `<dt-choice-card-group v-model="plans" multiple :max-selected="1" legend="Choose plans" @before-change="refuse">${PLANS}</dt-choice-card-group>`;
+
+        it('keeps a card selected when its deselection is prevented', async () => {
+          updateWrapper(atCap, { plans: ['starter'], refuse });
+
+          inputs()[0].element.click();
+          await nextTick();
+          await nextTick();
+
+          expect(refuse).toHaveBeenCalledTimes(1);
+          expect(groupEvents()['update:modelValue']).toBeUndefined();
+          expect(checkedStates()).toEqual([true, false, false]);
+        });
+
+        it('isn\'t emitted for a blocked card', async () => {
+          updateWrapper(atCap, { plans: ['starter'], refuse });
+
+          inputs()[1].element.click();
+          await nextTick();
+
+          expect(refuse).not.toHaveBeenCalled();
+        });
+      });
     });
 
     describe('When maxSelected is reached', () => {

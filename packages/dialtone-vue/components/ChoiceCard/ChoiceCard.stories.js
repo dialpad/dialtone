@@ -75,6 +75,7 @@ export const argTypesData = {
 
   // Events
   'onUpdate:modelValue': { table: { disable: true } },
+  onBeforeChange: { table: { disable: true } },
 
   // Example only
   disabledIndex: {
