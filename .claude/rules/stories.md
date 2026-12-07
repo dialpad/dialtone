@@ -152,6 +152,16 @@ parameters: {
 },
 ```
 
+## Layout
+
+Stories, docs examples and Combinator presets lay out with Dialtone's primitives:
+
+- DtBox for sizing and surfaces: `inline-size`, `max-inline-size` and its other size props.
+- DtStack for direction and gap.
+- DtText for text.
+
+Don't use layout, spacing or width utilities (`d-d-flex`, `d-g-*`, `d-w*`, `d-wmx*`), or story CSS, where a primitive prop expresses it. A utility class that is the subject of the example stays.
+
 ## Deprecation
 
 Deprecated props or stories must be visually marked in the story so consumers see the warning in Storybook. Use a badge addon entry or surface the deprecation in the `description` field of the prop.
