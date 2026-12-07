@@ -1,0 +1,14 @@
+apps/dialtone-documentation/docs/components/progress-bar.md
+  h_c15b5755534093 23,63-64,68,75,108,138,189,192-198,201-202,205-206,208-211,215-219,227,230,237,246-247,251-258,260,264,268,284,286,295-297,309-311,318,320,322,325-330,340,365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f27830f51121de1a0ba1ac80b984064d382e928",
+  "prompts": {},
+  "humans": {
+    "h_c15b5755534093": {
+      "author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

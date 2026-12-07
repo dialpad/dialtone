@@ -1,0 +1,67 @@
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_52be0803ad51f0::t_f84057481ca4d6 125
+  s_52be0803ad51f0::t_4b3fe88b8682a1 1-124,126-130
+packages/dialtone-cli/src/formatters.ts
+  s_52be0803ad51f0::t_8db0858b3af923 6,135-140,142,219-220
+packages/dialtone-query-core/src/tools/tokens.ts
+  s_52be0803ad51f0::t_9067ac7986ec3c 6,139-140
+scripts/generate-migration-guidance.mjs
+  s_52be0803ad51f0::t_dd229d9bc93e5a 12,32,68-74
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_52be0803ad51f0::t_9067ac7986ec3c 37,228-229
+packages/dialtone-query-core/tests/deprecation-entry.test.ts
+  s_52be0803ad51f0::t_f84057481ca4d6 16
+  s_52be0803ad51f0::t_81bebf1f4808c8 1-15,17-33
+packages/dialtone-mcp-server/scripts/query-tools.test.mjs
+  s_52be0803ad51f0::t_f84057481ca4d6 37
+  s_52be0803ad51f0::t_8fadc083dd0275 33-36,38-42
+packages/dialtone-css/postcss/migration-metadata.cjs
+  s_52be0803ad51f0::t_6f6789c08b8b00 2,56-67,69-75
+scripts/tests/token-deprecations.test.mjs
+  s_52be0803ad51f0::t_0b769a52e8d4c0 347
+.agents/resources/dialtone-lookup.md
+  s_52be0803ad51f0::t_99dc1e9d3b1a26 12
+packages/dialtone-css/postcss/dialtone-docs.test.cjs
+  s_52be0803ad51f0::t_2cbf7f7f4c4221 60-65,67,70-71,74-98,104-106,108-124
+  s_52be0803ad51f0::t_ab82abc0cce85c 99-103,107
+packages/dialtone-css/postcss/dialtone-docs.cjs
+  s_52be0803ad51f0::t_fed15b153091b5 187-188,259-273,275-277,287-288,364-367,374-375
+  s_52be0803ad51f0::t_ab82abc0cce85c 247-249,274,278-286,371-372
+  s_52be0803ad51f0::t_0e0bc23a5fa50d 258
+packages/dialtone-query-core/src/value-retrieval.ts
+  s_52be0803ad51f0::t_9067ac7986ec3c 2,38-41
+packages/dialtone-css/postcss/migration-guidance.json
+  s_52be0803ad51f0::t_dd229d9bc93e5a 123-139
+packages/dialtone-query-core/src/types.ts
+  s_52be0803ad51f0::t_9067ac7986ec3c 5-6,21-24
+packages/dialtone-cli/src/commands/token.ts
+  s_52be0803ad51f0::t_bb73333f1b6db4 2,33,36-39,41
+  s_52be0803ad51f0::t_8db0858b3af923 40
+packages/dialtone-query-core/src/migration-commands.json
+  s_52be0803ad51f0::t_dd229d9bc93e5a 1-9
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_52be0803ad51f0::t_695332012ab328 127-142
+packages/dialtone-query-core/tests/node-data-resolver.test.ts
+  s_52be0803ad51f0::t_4c289e57742db8 6,171-194
+  s_52be0803ad51f0::t_09ccb9da495288 195
+packages/dialtone-query-core/src/index.ts
+  s_52be0803ad51f0::t_9067ac7986ec3c 81-83
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_52be0803ad51f0::t_99dc1e9d3b1a26 185,188-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78b965bf85b933c3659f065c66d9d063f3a088a8",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
