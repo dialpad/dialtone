@@ -111,7 +111,6 @@
   // State colours; the STATES section changes these, never the properties below.
   --_cc-border: var(--dt-color-border-default);
   --_cc-bg: var(--dt-color-surface-primary);
-  --_cc-border-hover: var(--dt-inputs-color-border-hover);
   --_cc-bg-hover: var(--dt-action-color-background-muted-hover);
   --_cc-bg-active: var(--dt-action-color-background-muted-active);
   --_cc-ring: 0 0 0 0 transparent;
@@ -324,30 +323,34 @@
 
 //  ============================================================================
 //  $   STATES
-//      Hover is neutral (it must not look selected); selected + hover keeps
-//      the selected border. Focus recolours the border, as on DtInput.
+//      Hover and press change the background only, never the border (hover
+//      must not look selected). A selected radio card doesn't react to hover,
+//      since clicking it can't unselect it; a selected checkbox card does.
+//      Focus recolours the border, as on DtInput.
 //  ----------------------------------------------------------------------------
 .d-choice-card--interactive:hover {
-  --_cc-border: var(--_cc-border-hover);
   --_cc-bg: var(--_cc-bg-hover);
 }
 
 .d-choice-card--interactive:active {
-  --_cc-border: var(--_cc-border-hover);
   --_cc-bg: var(--_cc-bg-active);
 }
 
 .d-choice-card--selected {
   --_cc-border: var(--dt-color-border-brand);
   --_cc-bg: var(--dt-color-surface-brand-subtle);
-  --_cc-border-hover: var(--dt-color-border-brand);
-  --_cc-bg-hover: var(--dt-action-color-background-base-hover);
-  --_cc-bg-active: var(--dt-action-color-background-base-hover);
+  --_cc-bg-hover: var(--dt-color-surface-brand-subtle);
+  --_cc-bg-active: var(--dt-color-surface-brand-subtle);
   // Reads as a 2px border without changing the card's size.
   --_cc-ring: inset 0 0 0 var(--dt-size-border-100) var(--_cc-border);
   // A link on the brand-subtle fill reaches only 4.06:1 in light; the darker brand link
   // colour reaches 8.38:1 (12.46:1 dark). Other link tones keep their own tokens.
   --dt-color-link-primary: var(--dt-color-link-primary-hover);
+}
+
+.d-choice-card--selected.d-choice-card--multiple {
+  --_cc-bg-hover: var(--dt-action-color-background-base-hover);
+  --_cc-bg-active: var(--dt-action-color-background-base-hover);
 }
 
 // Keyboard focus recolours the card's own border with DtInput's focus colour, so nothing
@@ -356,13 +359,11 @@
 // selected border by thickness as well as hue. The card keeps its fill.
 .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
   --_cc-border: var(--dt-inputs-color-border-focus);
-  --_cc-border-hover: var(--dt-inputs-color-border-focus);
   --_cc-ring: inset 0 0 0 var(--dt-size-border-200) var(--dt-inputs-color-border-focus);
 }
 
 .d-choice-card--invalid {
   --_cc-border: var(--dt-color-border-critical);
-  --_cc-border-hover: var(--dt-color-border-critical);
 }
 
 // Unchecked controls on an invalid card take the critical border. :where keeps

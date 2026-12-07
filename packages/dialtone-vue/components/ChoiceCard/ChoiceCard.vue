@@ -360,6 +360,7 @@ const cardClasses = computed(() => [
   {
     'd-choice-card--interactive': !isDisabled.value && !isBlocked.value,
     'd-choice-card--selected': isChecked.value,
+    'd-choice-card--multiple': multiple.value,
     'd-choice-card--disabled': isDisabled.value,
     'd-choice-card--blocked': isBlocked.value,
     'd-choice-card--invalid': isInvalid.value,
