@@ -516,6 +516,16 @@ describe('ListItem links', () => {
       expect(row.classes()).not.toContain('router-link-active');
     });
 
+    it('renders a to row under RouterLinkStub without a warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      item = mount(DtListItem, {
+        props: { to: '/settings', role: 'menuitem' },
+        global: { stubs: { RouterLink: RouterLinkStub } },
+      });
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it('renders an empty href', () => {
       mountItem({ elementType: 'a', href: '' });
 
@@ -636,6 +646,15 @@ describe('ListItem links', () => {
 
       dispatchKey(item.element, 'Enter');
 
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('emits click once for Enter its own keydown listener cancels on a link row', () => {
+      mountItem({ href: '#settings', role: 'menuitem' }, { attrs: { onKeydown: event => event.preventDefault() } });
+
+      const keydown = dispatchKey(item.element, 'Enter');
+
+      expect(keydown.defaultPrevented).toBe(true);
       expect(item.emitted('click')).toHaveLength(1);
     });
 

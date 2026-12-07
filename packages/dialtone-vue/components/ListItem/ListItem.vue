@@ -70,7 +70,7 @@ import {
   LIST_ITEM_TYPES,
   LIST_ITEM_NAVIGATION_TYPES,
 } from './ListItemConstants';
-import { resolveDynamicComponent, unref, warn } from 'vue';
+import { getCurrentInstance, resolveDynamicComponent, unref, warn } from 'vue';
 import utils from '@/common/utils';
 import { DtIconCheck } from '@dialpad/dialtone-icons/vue';
 import { DtItemLayout } from '@/components/ItemLayout';
@@ -374,6 +374,8 @@ export default {
     // Resolved once, without Vue's missing-component warning: the name comes back as a string when
     // vue-router isn't installed, and the development-only watcher below reports that.
     this.routerLinkComponent = resolveDynamicComponent('RouterLink');
+    // From the app's globals: reading this.$router with no router installed would warn in development.
+    this.routerOptions = getCurrentInstance()?.appContext.config.globalProperties.$router?.options ?? {};
     if (process.env.NODE_ENV !== 'production') {
       let warned = false;
       this.$watch('to', to => {
@@ -401,6 +403,8 @@ export default {
         this.onClick(event);
       }
       this.$emit('keydown', event);
+      // The row's own keydown listener canceled Enter, so the browser won't click: emit it here.
+      if (isNativeLinkEnter && event.defaultPrevented) this.onClick(event);
     },
 
     // Only the anchor itself, with a destination, activates natively.
@@ -411,7 +415,7 @@ export default {
     },
 
     // RouterLink's slot values are plain; a test stub such as Vue Test Utils' RouterLinkStub passes refs
-    // and may run without a router, so each read goes through unref and $router is optional.
+    // and may run without a router, so each read goes through unref.
     linkAttrs (routerLink) {
       if (!this.isLink || this.disabled) return {};
       if (this.to) return { href: unref(routerLink.href) };
@@ -424,7 +428,7 @@ export default {
 
     routerLinkClasses (routerLink) {
       if (!this.isRouterLinkRow) return {};
-      const options = this.$router?.options ?? {};
+      const options = this.routerOptions;
       return {
         // RouterLink's own fallback: an empty class option turns that class off.
         [options.linkActiveClass ?? 'router-link-active']: unref(routerLink.isActive),

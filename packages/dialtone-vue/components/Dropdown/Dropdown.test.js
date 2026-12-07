@@ -540,7 +540,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
 
     it('leaves the highlight on the focused row for a hovered link row the menu does not navigate', async () => {
       const menu = await mountWithRow(
-        { id: 'calendar', 'data-qa': 'calendar-row', role: 'link', navigationType: 'tab', href: '#calendar' },
+        { id: 'calendar', 'data-qa': 'calendar-row', role: 'listitem', navigationType: 'tab', href: '#calendar' },
         () => 'Calendar',
       );
       await menu.get('[data-qa="calendar-row"]').trigger('mousemove');
@@ -577,6 +577,19 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
         () => h('a', { href: '#help', 'data-qa': 'help-link' }, 'Help'),
       );
       await menu.get('[data-qa="help-link"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('help');
+    });
+
+    it('highlights a list item row through an anchor without an id styled as a list item', async () => {
+      // A fresh pointer-opened menu: nothing is highlighted yet, so the highlight id is empty too.
+      const popover = mountMenu({}, undefined, () => [
+        h(DtListItem, { id: 'help', role: 'menuitem', navigationType: 'arrow-keys', type: 'custom' },
+          () => h('a', { class: 'd-list-item', 'data-qa': 'help-anchor' }, 'Help')),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="help-anchor"]').trigger('mousemove');
 
       expect(document.activeElement.id).toBe('help');
     });

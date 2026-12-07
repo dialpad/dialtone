@@ -505,7 +505,7 @@ export default {
     getHoveredRow (target) {
       const linkRow = target.closest('a.d-list-item');
       // The highlighted row already passed the check; skip the menu scan while the pointer stays on it.
-      if (linkRow && (linkRow.id === this.highlightId || this._getListItemNodes()?.includes(linkRow))) {
+      if (linkRow?.id && (linkRow.id === this.highlightId || this._getListItemNodes()?.includes(linkRow))) {
         return linkRow;
       }
       return target.closest('li');
