@@ -220,9 +220,10 @@
   padding-block-end: var(--_cc-inner-gap);
   color: var(--dt-color-foreground-secondary);
 
+  // Content keeps its own size and only shrinks to fit the row; an icon's size prop holds.
   :where(svg, img) {
-    inline-size: auto;
-    block-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: 100%;
   }
 }
 
