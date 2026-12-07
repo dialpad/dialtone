@@ -231,6 +231,7 @@ describe('buildRecords — edge cases', () => {
   test('Tooltip prose keeps the literal wrapper independently of examples and source identity', () => {
     const tooltip = resolve(__dirname, '../../../../apps/dialtone-documentation/docs/components/tooltip.md');
     const record = buildRecords(tooltip).find(r => r.headingPath.includes('Tooltip as a Component'));
+    expect(record.content).toContain('disabled DtButton');
     expect(record.content).toContain('`<span>` with tabindex="0"');
     expect(record.content).toContain('browsers may suppress mouse events');
     expect(record.content).toContain('respond to hover and keyboard focus');
