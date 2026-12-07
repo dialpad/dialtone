@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import DtListItem from './ListItem.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from './ListItemConstants';
 import {
@@ -489,6 +489,7 @@ describe('ListItem links', () => {
     it.each([
       ['a standalone link row', {}, undefined, undefined],
       ['a disabled standalone link row', { disabled: true }, 'link', '-1'],
+      ['a disabled standalone router link row', { to: '/settings', disabled: true }, 'link', '-1'],
       ['a menu link row', { role: 'menuitem' }, 'menuitem', '-1'],
       ['a disabled menu link row', { role: 'menuitem', disabled: true }, 'menuitem', '-1'],
       ['a tab-navigated menu link row', { role: 'menuitem', navigationType: 'tab' }, 'menuitem', '0'],
@@ -498,6 +499,21 @@ describe('ListItem links', () => {
 
       expect(item.attributes('role')).toBe(role);
       expect(item.attributes('tabindex')).toBe(tabindex);
+    });
+
+    // Vue Test Utils' RouterLinkStub passes its slot values as refs, with no current route.
+    it.each([false, true])('renders a to row under RouterLinkStub (router installed: %s)', withRouter => {
+      item = mount(DtListItem, {
+        props: { to: '/settings', role: 'menuitem' },
+        attrs: { 'data-qa': 'row' },
+        global: { stubs: { RouterLink: RouterLinkStub }, plugins: withRouter ? [router] : [] },
+      });
+      const row = item.get('[data-qa="row"]');
+
+      expect(row.element.tagName).toBe('A');
+      expect(row.attributes('href')).not.toBe('[object Object]');
+      expect(row.attributes('aria-current')).toBeUndefined();
+      expect(row.classes()).not.toContain('router-link-active');
     });
 
     it('renders an empty href', () => {
@@ -603,6 +619,24 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
       expect(router.push).toHaveBeenCalledTimes(1);
       expect(item.attributes('aria-checked')).toBe('true');
+    });
+
+    it('keeps emitting click for Enter on an element-type="a" row without href', () => {
+      mountItem({ elementType: 'a', role: 'menuitem' });
+
+      dispatchKey(item.element, 'Enter');
+
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('keeps emitting click for Enter a parent already canceled on a link row', () => {
+      // The browser won't activate a link for a canceled Enter, so the row has to emit.
+      document.addEventListener('keydown', event => event.preventDefault(), { capture: true, once: true });
+      mountItem({ href: '#settings', role: 'menuitem' });
+
+      dispatchKey(item.element, 'Enter');
+
+      expect(item.emitted('click')).toHaveLength(1);
     });
 
     it('keeps emitting click for Enter pressed on content inside a link row', () => {

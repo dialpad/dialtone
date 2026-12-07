@@ -23,7 +23,7 @@
         :aria-selected="ariaSelected"
         :aria-checked="isMenuItemRadio ? selected : undefined"
         :aria-disabled="disabled ? 'true' : undefined"
-        :aria-current="routerLink.isExactActive ? 'page' : undefined"
+        :aria-current="ariaCurrent(routerLink)"
         v-bind="{ ...linkAttrs(routerLink), ...$attrs }"
         @click="onClick($event, routerLink.navigate)"
         @auxclick.capture="onAuxclickCapture"
@@ -70,7 +70,7 @@ import {
   LIST_ITEM_TYPES,
   LIST_ITEM_NAVIGATION_TYPES,
 } from './ListItemConstants';
-import { resolveDynamicComponent, warn } from 'vue';
+import { resolveDynamicComponent, unref, warn } from 'vue';
 import utils from '@/common/utils';
 import { DtIconCheck } from '@dialpad/dialtone-icons/vue';
 import { DtItemLayout } from '@/components/ItemLayout';
@@ -137,7 +137,8 @@ export default {
     /**
      * Renders the row as an `<a>` with this URL, for standard browser navigation.
      * A link row with the default `listitem` role renders no role, keeping the link role;
-     * in an ordinary list, put it inside an `li`.
+     * in an ordinary list, put it inside an `li`. Don't put interactive content inside a link row.
+     * Not supported in DtCombobox, whose `option` rows are chosen from the input.
      */
     href: {
       type: String,
@@ -409,19 +410,25 @@ export default {
         row.tagName === 'A' && row.hasAttribute('href');
     },
 
+    // RouterLink's slot values are plain; a test stub such as Vue Test Utils' RouterLinkStub passes refs
+    // and may run without a router, so each read goes through unref and $router is optional.
     linkAttrs (routerLink) {
       if (!this.isLink || this.disabled) return {};
-      if (this.to) return { href: routerLink.href };
+      if (this.to) return { href: unref(routerLink.href) };
       return { href: this.href, target: this.target, rel: this.rel };
+    },
+
+    ariaCurrent (routerLink) {
+      return unref(routerLink.isExactActive) ? 'page' : undefined;
     },
 
     routerLinkClasses (routerLink) {
       if (!this.isRouterLinkRow) return {};
-      const { options } = this.$router;
+      const options = this.$router?.options ?? {};
       return {
         // RouterLink's own fallback: an empty class option turns that class off.
-        [options.linkActiveClass ?? 'router-link-active']: routerLink.isActive,
-        [options.linkExactActiveClass ?? 'router-link-exact-active']: routerLink.isExactActive,
+        [options.linkActiveClass ?? 'router-link-active']: unref(routerLink.isActive),
+        [options.linkExactActiveClass ?? 'router-link-exact-active']: unref(routerLink.isExactActive),
       };
     },
 
