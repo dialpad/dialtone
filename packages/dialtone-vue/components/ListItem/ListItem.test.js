@@ -1,6 +1,13 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import DtListItem from './ListItem.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from './ListItemConstants';
+import {
+  createStartedRouter,
+  createTestRouter,
+  dispatchClick,
+  dispatchMouseEvent,
+  goBack,
+} from '@/tests/helpers/router';
 
 const MOCK_CLICK_STUB = vi.fn();
 
@@ -386,13 +393,381 @@ describe('ListItem contextual roles', () => {
     item.unmount();
   });
 
-  it.each(['menuitem', 'option'])('preserves %s highlight markup without inferring a radio', async role => {
-    const item = mount(DtListItem, { props: { role, selected: true, navigationType: 'arrow-keys' } });
-    expect(item.attributes('role')).toBe(role);
+  it('preserves option highlight markup without inferring a radio', async () => {
+    const item = mount(DtListItem, { props: { role: 'option', selected: true, navigationType: 'arrow-keys' } });
+    expect(item.attributes('role')).toBe('option');
     expect(item.attributes('aria-selected')).toBe('false');
     expect(item.attributes('aria-checked')).toBeUndefined();
     await item.trigger('mousemove');
     expect(item.attributes('aria-selected')).toBe('true');
     item.unmount();
+  });
+
+  it('highlights a menuitem without aria-selected, which menuitem does not support', async () => {
+    const item = mount(DtListItem, { props: { role: 'menuitem', selected: true, navigationType: 'arrow-keys' } });
+    await item.trigger('mousemove');
+    expect(item.classes()).toContain('d-list-item--highlighted');
+    expect(item.attributes('aria-selected')).toBeUndefined();
+    expect(item.attributes('aria-checked')).toBeUndefined();
+    item.unmount();
+  });
+});
+
+describe('ListItem links', () => {
+  let router;
+  let item;
+
+  const mountItem = (props, { attrs = {}, withRouter = true, slots = { default: 'Settings' } } = {}) => {
+    item = mount(DtListItem, {
+      props,
+      attrs,
+      slots,
+      global: withRouter ? { plugins: [router] } : {},
+      attachTo: document.body,
+    });
+    return item;
+  };
+
+  // A dispatched event exposes defaultPrevented; trigger() doesn't return the event.
+  const dispatchKey = (el, code) => {
+    const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event;
+  };
+
+  // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
+  const isLeftToBrowser = async (el, init) => {
+    let leftToBrowser;
+    document.addEventListener('click', event => {
+      leftToBrowser = !event.defaultPrevented;
+      event.preventDefault();
+    }, { once: true });
+    await dispatchClick(el, init);
+    return leftToBrowser;
+  };
+
+  beforeEach(async () => {
+    router = await createStartedRouter('/c');
+    // Counting calls catches a second navigation to the same place, which the final route can't show.
+    vi.spyOn(router, 'push');
+    vi.spyOn(router, 'replace');
+  });
+
+  afterEach(() => {
+    item?.unmount();
+    item = undefined;
+    vi.restoreAllMocks();
+  });
+
+  describe('Presentation', () => {
+    it('renders an anchor with href, target and rel, ignoring elementType', () => {
+      mountItem({ href: '#settings', target: '_blank', rel: 'noopener', elementType: 'div', role: 'menuitem' });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes()).toMatchObject({ href: '#settings', target: '_blank', rel: 'noopener', role: 'menuitem' });
+      expect(item.classes()).toContain('d-list-item--link');
+    });
+
+    it('renders a router link for to, with the router href and without target or rel', () => {
+      mountItem({ to: '/settings', href: '#ignored', target: '_blank', rel: 'noopener', role: 'menuitem' });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes('href')).toBe('/settings');
+      expect(item.attributes('target')).toBeUndefined();
+      expect(item.attributes('rel')).toBeUndefined();
+    });
+
+    it('marks an exact-active router link row as the current page', () => {
+      mountItem({ to: '/c', role: 'menuitem' });
+
+      expect(item.attributes('aria-current')).toBe('page');
+      expect(item.classes()).toEqual(expect.arrayContaining(['router-link-active', 'router-link-exact-active']));
+    });
+
+    // A standalone link keeps the link role and the browser's tab stop; every other link row is focusable
+    // by script whether or not it's disabled, and is a tab stop only with navigation-type tab.
+    it.each([
+      ['a standalone link row', {}, undefined, undefined],
+      ['a disabled standalone link row', { disabled: true }, 'link', '-1'],
+      ['a disabled standalone router link row', { to: '/settings', disabled: true }, 'link', '-1'],
+      ['a menu link row', { role: 'menuitem' }, 'menuitem', '-1'],
+      ['a disabled menu link row', { role: 'menuitem', disabled: true }, 'menuitem', '-1'],
+      ['a tab-navigated menu link row', { role: 'menuitem', navigationType: 'tab' }, 'menuitem', '0'],
+      ['an arrow-key menu link row', { role: 'menuitem', navigationType: 'arrow-keys' }, 'menuitem', '-1'],
+    ])('gives %s its role and tabindex', (_, props, role, tabindex) => {
+      mountItem({ href: '#settings', ...props });
+
+      expect(item.attributes('role')).toBe(role);
+      expect(item.attributes('tabindex')).toBe(tabindex);
+    });
+
+    // Vue Test Utils' RouterLinkStub passes its slot values as refs, with no current route.
+    it.each([false, true])('renders a to row under RouterLinkStub (router installed: %s)', withRouter => {
+      item = mount(DtListItem, {
+        props: { to: '/settings', role: 'menuitem' },
+        attrs: { 'data-qa': 'row' },
+        global: { stubs: { RouterLink: RouterLinkStub }, plugins: withRouter ? [router] : [] },
+      });
+      const row = item.get('[data-qa="row"]');
+
+      expect(row.element.tagName).toBe('A');
+      expect(row.attributes('href')).not.toBe('[object Object]');
+      expect(row.attributes('aria-current')).toBeUndefined();
+      expect(row.classes()).not.toContain('router-link-active');
+    });
+
+    it('renders a to row under RouterLinkStub without a warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      item = mount(DtListItem, {
+        props: { to: '/settings', role: 'menuitem' },
+        global: { stubs: { RouterLink: RouterLinkStub } },
+      });
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('renders an empty href', () => {
+      mountItem({ elementType: 'a', href: '' });
+
+      expect(item.attributes('href')).toBe('');
+    });
+
+    it('uses the router\'s active class names, including empty ones', async () => {
+      router = createTestRouter({ linkActiveClass: '', linkExactActiveClass: 'is-current' });
+      router.push('/');
+      await router.isReady();
+      mountItem({ to: '/', role: 'menuitem' });
+
+      expect(item.classes()).toContain('is-current');
+      expect(item.classes()).not.toContain('router-link-active');
+    });
+
+    it('renders an inert anchor and warns once when to is set without a router', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mountItem({ to: '/settings', role: 'menuitem' }, { withRouter: false });
+      await item.setProps({ to: '/a' });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes('href')).toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('requires vue-router');
+    });
+  });
+
+  describe('Interactivity', () => {
+    it.each([
+      ['href', { href: '#settings' }],
+      ['to', { to: '/settings' }],
+    ])('leaves Enter on a %s row to the browser, then emits once for its click', async (_, linkProps) => {
+      mountItem({ ...linkProps, role: 'menuitem', navigationType: 'arrow-keys' });
+
+      const keydown = dispatchKey(item.element, 'Enter');
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(item.emitted('click')).toBeUndefined();
+
+      // Stands in for the browser's native activation, which jsdom doesn't perform on Enter.
+      await dispatchClick(item.element);
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('navigates once on a router link row click', async () => {
+      mountItem({ to: '/settings', role: 'menuitem' });
+
+      const click = await dispatchClick(item.element);
+
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(router.currentRoute.value.fullPath).toBe('/settings');
+      expect(click.defaultPrevented).toBe(true);
+    });
+
+    it('replaces the history entry when replace is set', async () => {
+      mountItem({ to: '/a', replace: true, role: 'menuitem' });
+
+      await dispatchClick(item.element);
+      expect(router.currentRoute.value.fullPath).toBe('/a');
+
+      await goBack(router);
+      // A push would land back on /c.
+      expect(router.currentRoute.value.fullPath).toBe('/');
+    });
+
+    it('emits click before navigating, so a click handler can cancel the navigation', async () => {
+      mountItem({ to: '/settings', role: 'menuitem' }, { attrs: { onClick: event => event.preventDefault() } });
+
+      await dispatchClick(item.element);
+
+      expect(router.push).not.toHaveBeenCalled();
+      expect(router.currentRoute.value.fullPath).toBe('/c');
+    });
+
+    it('emits click without navigating for Space, as a non-link row does', async () => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+
+      dispatchKey(item.element, 'Space');
+      await flushPromises();
+
+      expect(item.emitted('click')).toHaveLength(1);
+      expect(item.emitted('click')[0][0]).toBeInstanceOf(KeyboardEvent);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', async modifier => {
+      mountItem({ to: '/settings', role: 'menuitem' });
+
+      expect(await isLeftToBrowser(item.element, { [modifier]: true })).toBe(true);
+      expect(router.push).not.toHaveBeenCalled();
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('activates a menu radio link row through the browser and keeps its checked state', async () => {
+      mountItem({ to: '/settings', role: 'menuitemradio', selected: true, navigationType: 'arrow-keys' });
+
+      const keydown = dispatchKey(item.element, 'Enter');
+      await dispatchClick(item.element);
+
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(item.emitted('click')).toHaveLength(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(item.attributes('aria-checked')).toBe('true');
+    });
+
+    it('keeps emitting click for Enter on an element-type="a" row without href', () => {
+      mountItem({ elementType: 'a', role: 'menuitem' });
+
+      dispatchKey(item.element, 'Enter');
+
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('keeps emitting click for Enter a parent already canceled on a link row', () => {
+      // The browser won't activate a link for a canceled Enter, so the row has to emit.
+      document.addEventListener('keydown', event => event.preventDefault(), { capture: true, once: true });
+      mountItem({ href: '#settings', role: 'menuitem' });
+
+      dispatchKey(item.element, 'Enter');
+
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('emits click once for Enter its own keydown listener cancels on a link row', () => {
+      mountItem({ href: '#settings', role: 'menuitem' }, { attrs: { onKeydown: event => event.preventDefault() } });
+
+      const keydown = dispatchKey(item.element, 'Enter');
+
+      expect(keydown.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('keeps emitting click for Enter pressed on content inside a link row', () => {
+      mountItem({ href: '#settings', role: 'menuitem' }, { slots: { default: '<span data-qa="inner">Settings</span>' } });
+
+      dispatchKey(item.find('[data-qa="inner"]').element, 'Enter');
+
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('activates a consumer element-type="a" row once per Enter and once per Space', async () => {
+      const onSelect = vi.fn();
+      mountItem({
+        elementType: 'a',
+        role: 'link',
+        navigationType: 'tab',
+        href: '#calendar',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      }, { attrs: { onClick: onSelect } });
+
+      expect(item.attributes()).toMatchObject({ href: '#calendar', target: '_blank', rel: 'noopener noreferrer' });
+
+      dispatchKey(item.element, 'Enter');
+      await dispatchClick(item.element);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+
+      dispatchKey(item.element, 'Space');
+      expect(onSelect).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Disabled', () => {
+    it.each([
+      ['href', { href: '#settings', target: '_blank', rel: 'noopener' }],
+      ['to', { to: '/settings' }],
+    ])('renders a disabled %s row without a destination', (_, linkProps) => {
+      mountItem({ ...linkProps, role: 'menuitem', disabled: true });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes('href')).toBeUndefined();
+      expect(item.attributes('target')).toBeUndefined();
+      expect(item.attributes('rel')).toBeUndefined();
+      expect(item.attributes('aria-disabled')).toBe('true');
+    });
+
+    it('ignores a click on a disabled router link row', async () => {
+      mountItem({ to: '/settings', role: 'menuitem', disabled: true });
+
+      const click = await dispatchClick(item.element);
+
+      expect(click.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toBeUndefined();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it.each(['Enter', 'Space'])('ignores %s on a disabled router link row', async code => {
+      mountItem({ to: '/settings', role: 'menuitem', disabled: true });
+
+      const keydown = dispatchKey(item.element, code);
+      await flushPromises();
+
+      expect(keydown.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toBeUndefined();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('ignores a middle click on a disabled link row', async () => {
+      const onAuxclick = vi.fn();
+      mountItem({ href: '#settings', role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
+
+      const auxclick = await dispatchMouseEvent(item.element, 'auxclick', { button: 1 });
+
+      expect(auxclick.defaultPrevented).toBe(true);
+      expect(onAuxclick).not.toHaveBeenCalled();
+    });
+
+    // Vue skips a listener attached in the millisecond of an event another of the row's listeners saw
+    // first, so only a disabled link row, which ignores middle click anyway, carries the guard.
+    it.each([
+      ['an enabled link row', { href: '#settings' }],
+      ['a row that isn\'t a link', {}],
+    ])('passes a middle click to %s in the millisecond it mounts', (_, props) => {
+      vi.spyOn(Date, 'now').mockReturnValue(1000);
+      const onAuxclick = vi.fn();
+      mountItem({ ...props, role: 'menuitem' }, { attrs: { onAuxclick } });
+
+      item.element.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }));
+
+      expect(onAuxclick).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves middle click alone on a disabled row that isn\'t a link', async () => {
+      const onAuxclick = vi.fn();
+      mountItem({ role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
+
+      const auxclick = await dispatchMouseEvent(item.element, 'auxclick', { button: 1 });
+
+      expect(auxclick.defaultPrevented).toBe(false);
+      expect(onAuxclick).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the same focused element when a router link row becomes disabled', async () => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+      const element = item.element;
+      element.focus();
+
+      await item.setProps({ disabled: true });
+
+      expect(item.element).toBe(element);
+      expect(document.activeElement).toBe(element);
+      expect(item.attributes('href')).toBeUndefined();
+    });
   });
 });
