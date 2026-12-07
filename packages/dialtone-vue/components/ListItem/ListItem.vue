@@ -26,7 +26,6 @@
         :aria-current="ariaCurrent(routerLink)"
         v-bind="{ ...linkAttrs(routerLink), ...$attrs }"
         @click="onClick($event, routerLink.navigate)"
-        @auxclick.capture="onAuxclickCapture"
         @keydown="onKeydown"
         v-on="pointerListeners"
       >
@@ -315,7 +314,13 @@ export default {
 
     // Pointer-only: keyboard highlight comes from the injected highlightId, not from these events.
     pointerListeners () {
-      return { mousemove: this.onMouseHover, mouseleave: this.onMouseLeave };
+      return {
+        mousemove: this.onMouseHover,
+        mouseleave: this.onMouseLeave,
+        // Only a disabled link row carries the guard: Vue skips a consumer listener attached in the
+        // millisecond of an event that another listener on the row saw first.
+        ...(this.disabled && this.isLink && { auxclickCapture: this.onAuxclickCapture }),
+      };
     },
 
     // A `to` row renders inside RouterLink's custom slot, so the row element stays the same node
@@ -389,22 +394,29 @@ export default {
   methods: {
     // A disabled row has no destination. Capture runs before a consumer's auxclick listener on the row.
     onAuxclickCapture (event) {
-      if (!this.disabled || !this.isLink) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     },
 
     onKeydown (event) {
       const code = event.code.toLowerCase();
-      // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
-      const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
-      if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {
+      const isActivationKey = ['enter', 'space'].includes(code);
+      // A link row opens through its click, which emits; emitting here too would double it.
+      const isLinkActivation = isActivationKey && this.isNativeLinkActivation(event);
+      if (isActivationKey && !isLinkActivation) {
         if (this.isMenuItemRadio) event.preventDefault();
         this.onClick(event);
       }
       this.$emit('keydown', event);
-      // The row's own keydown listener canceled Enter, so the browser won't click: emit it here.
-      if (isNativeLinkEnter && event.defaultPrevented) this.onClick(event);
+      if (!isLinkActivation) return;
+      if (event.defaultPrevented) {
+        // The row's own keydown listener canceled the key, so the link stays closed: emit click here.
+        this.onClick(event);
+      } else if (code === 'space') {
+        // The browser follows a link on Enter but not on Space, which would scroll the page instead.
+        event.preventDefault();
+        event.currentTarget.click();
+      }
     },
 
     // Only the anchor itself, with a destination, activates natively.

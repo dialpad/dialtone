@@ -436,13 +436,18 @@ describe('ListItem links', () => {
   };
 
   // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
-  const isLeftToBrowser = async (el, init) => {
+  const isLeftToBrowser = async act => {
     let leftToBrowser;
-    document.addEventListener('click', event => {
+    const record = event => {
       leftToBrowser = !event.defaultPrevented;
       event.preventDefault();
-    }, { once: true });
-    await dispatchClick(el, init);
+    };
+    document.addEventListener('click', record);
+    try {
+      await act();
+    } finally {
+      document.removeEventListener('click', record);
+    }
     return leftToBrowser;
   };
 
@@ -600,21 +605,32 @@ describe('ListItem links', () => {
       expect(router.currentRoute.value.fullPath).toBe('/c');
     });
 
-    it('emits click without navigating for Space, as a non-link row does', async () => {
-      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+    it('opens an href row\'s link once for Space, without scrolling the page', async () => {
+      mountItem({ href: '#settings', role: 'menuitem', navigationType: 'arrow-keys' });
+      let keydown;
+
+      const leftToBrowser = await isLeftToBrowser(() => { keydown = dispatchKey(item.element, 'Space'); });
+
+      expect(leftToBrowser).toBe(true);
+      expect(keydown.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it.each(['menuitem', 'menuitemradio'])('navigates a %s router link row once for Space, emitting one click', async role => {
+      mountItem({ to: '/settings', role, navigationType: 'arrow-keys' });
 
       dispatchKey(item.element, 'Space');
       await flushPromises();
 
       expect(item.emitted('click')).toHaveLength(1);
-      expect(item.emitted('click')[0][0]).toBeInstanceOf(KeyboardEvent);
-      expect(router.push).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(router.currentRoute.value.fullPath).toBe('/settings');
     });
 
     it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', async modifier => {
       mountItem({ to: '/settings', role: 'menuitem' });
 
-      expect(await isLeftToBrowser(item.element, { [modifier]: true })).toBe(true);
+      expect(await isLeftToBrowser(() => dispatchClick(item.element, { [modifier]: true }))).toBe(true);
       expect(router.push).not.toHaveBeenCalled();
       expect(item.emitted('click')).toHaveLength(1);
     });
@@ -639,23 +655,27 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it('keeps emitting click for Enter a parent already canceled on a link row', () => {
+    it.each(['Enter', 'Space'])('emits click without navigating for %s a parent already canceled on a link row', async code => {
       // The browser won't activate a link for a canceled Enter, so the row has to emit.
       document.addEventListener('keydown', event => event.preventDefault(), { capture: true, once: true });
-      mountItem({ href: '#settings', role: 'menuitem' });
+      mountItem({ to: '/settings', role: 'menuitem' });
 
-      dispatchKey(item.element, 'Enter');
+      dispatchKey(item.element, code);
+      await flushPromises();
 
       expect(item.emitted('click')).toHaveLength(1);
+      expect(router.push).not.toHaveBeenCalled();
     });
 
-    it('emits click once for Enter its own keydown listener cancels on a link row', () => {
-      mountItem({ href: '#settings', role: 'menuitem' }, { attrs: { onKeydown: event => event.preventDefault() } });
+    it.each(['Enter', 'Space'])('emits click once without navigating for %s its own keydown listener cancels on a link row', async code => {
+      mountItem({ to: '/settings', role: 'menuitem' }, { attrs: { onKeydown: event => event.preventDefault() } });
 
-      const keydown = dispatchKey(item.element, 'Enter');
+      const keydown = dispatchKey(item.element, code);
+      await flushPromises();
 
       expect(keydown.defaultPrevented).toBe(true);
       expect(item.emitted('click')).toHaveLength(1);
+      expect(router.push).not.toHaveBeenCalled();
     });
 
     it('keeps emitting click for Enter pressed on content inside a link row', () => {
@@ -666,7 +686,7 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it('activates a consumer element-type="a" row once per Enter and once per Space', async () => {
+    it('opens a consumer element-type="a" row once per Enter and once per Space', async () => {
       const onSelect = vi.fn();
       mountItem({
         elementType: 'a',
@@ -683,7 +703,7 @@ describe('ListItem links', () => {
       await dispatchClick(item.element);
       expect(onSelect).toHaveBeenCalledTimes(1);
 
-      dispatchKey(item.element, 'Space');
+      expect(await isLeftToBrowser(() => dispatchKey(item.element, 'Space'))).toBe(true);
       expect(onSelect).toHaveBeenCalledTimes(2);
     });
   });
@@ -712,6 +732,17 @@ describe('ListItem links', () => {
       expect(router.push).not.toHaveBeenCalled();
     });
 
+    it.each(['Enter', 'Space'])('ignores %s on a disabled router link row', async code => {
+      mountItem({ to: '/settings', role: 'menuitem', disabled: true });
+
+      const keydown = dispatchKey(item.element, code);
+      await flushPromises();
+
+      expect(keydown.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toBeUndefined();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
     it('ignores a middle click on a disabled link row', async () => {
       const onAuxclick = vi.fn();
       mountItem({ href: '#settings', role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
@@ -720,6 +751,21 @@ describe('ListItem links', () => {
 
       expect(auxclick.defaultPrevented).toBe(true);
       expect(onAuxclick).not.toHaveBeenCalled();
+    });
+
+    // Vue skips a listener attached in the millisecond of an event another of the row's listeners saw
+    // first, so only a disabled link row, which ignores middle click anyway, carries the guard.
+    it.each([
+      ['an enabled link row', { href: '#settings' }],
+      ['a row that isn\'t a link', {}],
+    ])('passes a middle click to %s in the millisecond it mounts', (_, props) => {
+      vi.spyOn(Date, 'now').mockReturnValue(1000);
+      const onAuxclick = vi.fn();
+      mountItem({ ...props, role: 'menuitem' }, { attrs: { onAuxclick } });
+
+      item.element.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }));
+
+      expect(onAuxclick).toHaveBeenCalledTimes(1);
     });
 
     it('leaves middle click alone on a disabled row that isn\'t a link', async () => {
