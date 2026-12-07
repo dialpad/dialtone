@@ -1,0 +1,25 @@
+packages/dialtone-docs/src/content/development/development-design-tokens.md
+  s_ac2ee22e1814c8::t_36a4eb6ae61bfd 6,153,166,196,208
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_ac2ee22e1814c8::t_63090ecbe392a3 278
+  s_ac2ee22e1814c8::t_36a4eb6ae61bfd 18,70,73,75-76,81-82,87,92-93,97,123,142,145-146,178,206,210,215,220,225,272-274
+  s_ac2ee22e1814c8::t_e9fcdb811157f7 143-144
+packages/dialtone-docs/src/content/architecture/architecture-design-token-pipeline.md
+  s_ac2ee22e1814c8::t_36a4eb6ae61bfd 6,179-180,197,262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5dfbfaf6e56e0f2554af613f1b7c81d384dba3dc",
+  "prompts": {},
+  "sessions": {
+    "s_ac2ee22e1814c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac74cf34-6b79-47f7-a58c-152513dd6cf7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

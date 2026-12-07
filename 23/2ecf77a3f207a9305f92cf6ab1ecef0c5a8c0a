@@ -1,0 +1,35 @@
+apps/dialtone-documentation/docs/.vuepress/theme/assets/less/dialtone-docs.less
+  s_d324a5ad39e6ca::t_7700582e81f5bf 306,643-644
+packages/dialtone-vue/components/Resizable/ResizableOffset.story.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 16
+packages/dialtone-vue/components/Resizable/ResizableKeyboard.story.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 25-26,34
+packages/dialtone-vue/components/Prose/ProseDefault.story.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 163,170,177
+packages/combinator/src/components/combinator.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 698,729,735
+apps/dialtone-documentation/docs/components/scrollbar.md
+  s_d324a5ad39e6ca::t_7700582e81f5bf 358
+packages/dialtone-vue/components/Hovercard/HovercardExternalAnchor.story.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 87,94
+packages/combinator/src/components/renderer/renderer_spec_sheet.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 99-100
+packages/combinator/src/components/renderer/renderer_spec_sheet_cell.vue
+  s_d324a5ad39e6ca::t_7700582e81f5bf 192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "232ecf77a3f207a9305f92cf6ab1ecef0c5a8c0a",
+  "prompts": {},
+  "sessions": {
+    "s_d324a5ad39e6ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e9b7c0d-364c-4027-9df1-ee8fcd7fe074",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
