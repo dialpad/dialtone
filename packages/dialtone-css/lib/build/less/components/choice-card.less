@@ -51,8 +51,18 @@
 //      size: every card in one row while each would be at least the min
 //      width, otherwise one column. (A container query can't read the count
 //      or the min width, so the threshold is computed in the track size.)
+//      When any card has start content, cards get room for it on top of the
+//      min width, so the title column never gets narrower than it would
+//      without an icon; otherwise a long word split mid-word.
 //  ----------------------------------------------------------------------------
+.d-choice-card-group--has-start {
+  // Start content up to one title line (24px), plus its gap to the title.
+  --_cc-start-room: calc(var(--dt-layout-24px) + var(--_cc-inner-gap));
+}
+
 .d-choice-card-group__items {
+  --_cc-card-min: calc(var(--_cc-min-width) + var(--_cc-start-room, 0px));
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--_cc-gap);
@@ -70,7 +80,7 @@
         100%,
         max(
           calc((100% - (var(--_cc-count) - 1) * var(--_cc-gap)) / var(--_cc-count)),
-          calc((var(--_cc-count) * var(--_cc-min-width) + (var(--_cc-count) - 1) * var(--_cc-gap) - 100%) * 999)
+          calc((var(--_cc-count) * var(--_cc-card-min) + (var(--_cc-count) - 1) * var(--_cc-gap) - 100%) * 999)
         )
       ),
       1fr
@@ -85,7 +95,7 @@
       min(
         100%,
         max(
-          var(--_cc-min-width),
+          var(--_cc-card-min),
           calc((100% - (var(--_cc-columns) - 1) * var(--_cc-gap)) / var(--_cc-columns))
         )
       ),
@@ -116,12 +126,13 @@
   align-items: flex-start;
   box-sizing: border-box;
   min-inline-size: 0;
+  // The border sits inside the padding, so content keeps its place at any border width.
   padding:
-    calc(var(--_cc-padding-block) - var(--dt-size-border-100))
-    calc(var(--_cc-padding-inline) - var(--dt-size-border-100));
+    calc(var(--_cc-padding-block) - var(--_cc-border-width, var(--dt-size-border-100)))
+    calc(var(--_cc-padding-inline) - var(--_cc-border-width, var(--dt-size-border-100)));
   color: var(--dt-color-foreground-primary);
   background-color: var(--_cc-bg);
-  border: var(--dt-size-border-100) solid var(--_cc-border);
+  border: var(--_cc-border-width, var(--dt-size-border-100)) solid var(--_cc-border);
   border-radius: var(--_cc-card-radius, var(--_cc-radius));
   box-shadow: var(--_cc-ring);
   cursor: pointer;
@@ -157,7 +168,7 @@
   // Whole-card click target.
   &::after {
     position: absolute;
-    inset: calc(var(--dt-size-border-100) * -1);
+    inset: calc(var(--_cc-border-width, var(--dt-size-border-100)) * -1);
     border-radius: inherit;
     content: '';
   }
@@ -380,22 +391,11 @@
   cursor: inherit;
 }
 
-// controlIndicator slot: the native input stays in place as the control, visually hidden but focusable.
-.d-choice-card__input--hidden {
-  position: absolute;
-  inset: 0;
-  inline-size: var(--dt-spacing-1);
-  block-size: var(--dt-spacing-1);
-  margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  opacity: 0;
-  clip-path: inset(50%);
-}
-
+// controlIndicator slot: a decorative stand-in for the control. The card shows
+// focus through :has(), so without :has() the indicator stays hidden and the
+// native control stays visible with its own focus ring (see the @supports below).
 .d-choice-card__control-indicator {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   min-inline-size: var(--dt-layout-25);
@@ -406,13 +406,31 @@
   color: var(--dt-color-foreground-disabled);
 }
 
-// The card draws the focus ring; the small control doesn't. Without :has() the
-// card can't show focus, so the control keeps its own ring. The :checked forms
+// The card draws the focus ring; the small control doesn't. The :checked forms
 // match radio-checkbox's :checked:focus rules, which this file follows.
 @supports selector(:has(*)) {
   .d-choice-card__input:is(:focus, :focus-visible, :checked:focus, :checked:focus-visible) {
     outline: 0;
     box-shadow: none;
+  }
+
+  .d-choice-card__control-indicator {
+    display: flex;
+  }
+
+  // With a controlIndicator the native input stays in place as the control,
+  // visually hidden but focusable.
+  .d-choice-card__input--hidden {
+    position: absolute;
+    inset: 0;
+    inline-size: var(--dt-spacing-1);
+    block-size: var(--dt-spacing-1);
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
+    clip-path: inset(50%);
   }
 }
 
@@ -424,11 +442,13 @@
     border-color: CanvasText;
   }
 
-  // Selected can't rely on background: thicker Highlight border.
+  // Selected can't rely on the background or the inset ring (forced colours
+  // drop box-shadow), so it gets a thicker Highlight border. The outline stays
+  // free for focus, so a focused selected card shows both.
   .d-choice-card--selected {
+    --_cc-border-width: var(--dt-size-border-200);
+
     border-color: Highlight;
-    outline: var(--dt-size-border-100) solid Highlight;
-    outline-offset: calc(var(--dt-size-border-200) * -1);
   }
 
   .d-choice-card:has(.d-choice-card__input:focus-visible) {

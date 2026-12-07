@@ -406,6 +406,7 @@ const registration = {
   getValue: () => props.value,
   // The card's own disabled prop, not the group's: the group's disabled state is its own concern.
   isDisabled: () => props.disabled,
+  hasStart: () => hasStart.value,
 };
 
 // eslint-disable-next-line no-console

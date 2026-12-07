@@ -200,6 +200,7 @@ const props = defineProps({
 
   /**
    * The narrowest a card may get before horizontal rows stack and grid columns drop. Raise it for long copy.
+   * When any card has start content, cards also get room for it, so titles keep the same width.
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    * @default '250'
    */
@@ -351,12 +352,15 @@ const legendClasses = computed(() => [
 ]);
 
 const isJoined = computed(() => props.gap === '0');
+// Rows and columns leave room for start content, so titles keep the same width with or without it.
+const hasStart = computed(() => items.value.some(item => item.hasStart()));
 
 const groupClasses = computed(() => [
   'd-choice-card-group',
   `d-choice-card-group--layout-${props.layout}`,
   `d-choice-card-group--control-${props.controlPosition}`,
   {
+    'd-choice-card-group--has-start': hasStart.value,
     'd-choice-card-group--joined': isJoined.value,
     'd-choice-card-group--multiple': props.multiple,
     'd-choice-card-group--disabled': props.disabled,
