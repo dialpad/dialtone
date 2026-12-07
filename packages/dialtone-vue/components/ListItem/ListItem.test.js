@@ -429,8 +429,8 @@ describe('ListItem links', () => {
   };
 
   // A dispatched event exposes defaultPrevented; trigger() doesn't return the event.
-  const dispatchKey = (el, code) => {
-    const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true });
+  const dispatchKey = (el, code, init = {}) => {
+    const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true, ...init });
     el.dispatchEvent(event);
     return event;
   };
@@ -625,6 +625,26 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
       expect(router.push).toHaveBeenCalledTimes(1);
       expect(router.currentRoute.value.fullPath).toBe('/settings');
+    });
+
+    it('opens a router link row once while Space is held', async () => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+
+      dispatchKey(item.element, 'Space');
+      const repeat = dispatchKey(item.element, 'Space', { repeat: true });
+      await flushPromises();
+
+      expect(repeat.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toHaveLength(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves %s+Space on a router link row to the browser', async modifier => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+
+      expect(await isLeftToBrowser(() => dispatchKey(item.element, 'Space', { [modifier]: true }))).toBe(true);
+      expect(router.push).not.toHaveBeenCalled();
+      expect(item.emitted('click')).toHaveLength(1);
     });
 
     it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', async modifier => {

@@ -415,8 +415,17 @@ export default {
       } else if (code === 'space') {
         // The browser follows a link on Enter but not on Space, which would scroll the page instead.
         event.preventDefault();
-        event.currentTarget.click();
+        // A held Space opens the link once.
+        if (!event.repeat) this.clickWithModifiers(event);
       }
+    },
+
+    // The browser's own Enter click carries the key's modifiers, so RouterLink and the browser
+    // treat a modified Space as they do a modified Enter or a modified click.
+    clickWithModifiers ({ currentTarget, view, ctrlKey, shiftKey, altKey, metaKey }) {
+      currentTarget.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, cancelable: true, view, ctrlKey, shiftKey, altKey, metaKey,
+      }));
     },
 
     // Only the anchor itself, with a destination, activates natively.
