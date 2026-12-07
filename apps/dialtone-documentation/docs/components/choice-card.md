@@ -257,6 +257,7 @@ In multiple mode, `max-selected` caps how many cards can be chosen. At the cap, 
 
 - **With or without `v-model`.** Without `v-model` the group keeps its own selection, starting from `model-value` if you pass one, and submits it with its form; `required` and reset work the same. With `v-model`, the parent's value wins whenever it changes.
 - **Refusing a change.** To check a change first, such as confirming before a downgrade, listen for `before-change`: it fires before the selection changes, with the new value in `event.detail.value`. Call `event.preventDefault()` and the selection stays as it was, with no `update:modelValue`. A form reset doesn't fire it.
+- **Attributes.** As on DtRadio, attributes and listeners on a DtChoiceCard, like `data-qa`, `autofocus` or `@focus`, go to its input; `class` and `style` go to the card.
 - **Names.** Give each question its own `name`; one is generated when you don't. Two groups sharing a name in one form become one native radio group, and the browser clears one behind its `v-model`.
 - **Submission.** Multiple mode submits one entry per chosen card, so read it with `FormData.getAll(name)`.
 - **`v-model` and `FormData`.** A disabled card isn't submitted. A chosen card that becomes disabled stays in `v-model` but leaves the form data. For a JavaScript submit, `v-model` is the truth; for a native form post, the form data is.

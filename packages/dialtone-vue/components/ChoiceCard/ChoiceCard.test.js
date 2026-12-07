@@ -204,6 +204,22 @@ describe('DtChoiceCard Tests', () => {
     });
   });
 
+  describe('Extendability Tests', () => {
+    // As on DtRadio: attributes and listeners go to the input, class and style to the card.
+    it('passes attributes to the input, and class and style to the card', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter" data-test="starter" class="extra" style="order: 1" />
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null });
+
+      expect(input(0).attributes('data-test')).toBe('starter');
+      expect(card(0).attributes('data-test')).toBeUndefined();
+      expect(card(0).classes()).toContain('extra');
+      expect(card(0).attributes('style')).toBe('order: 1;');
+    });
+  });
+
   describe('Validation Tests', () => {
     it('warns when a selected card becomes disabled', async () => {
       updateWrapper(`

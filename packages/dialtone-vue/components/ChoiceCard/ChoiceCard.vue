@@ -2,7 +2,8 @@
   <div
     ref="rootRef"
     data-qa="dt-choice-card"
-    :class="cardClasses"
+    :class="[cardClasses, $attrs.class]"
+    :style="$attrs.style"
   >
     <!-- One title line tall; centres the control on the title's first line. -->
     <span class="d-choice-card__control">
@@ -20,6 +21,7 @@
         :aria-describedby="describedBy"
         :class="inputClasses"
         data-qa="dt-choice-card-input"
+        v-bind="removeClassStyleAttrs($attrs)"
         @click="onClick"
         @change="onChange"
       >
@@ -181,11 +183,13 @@ import {
   watch,
 } from 'vue';
 import { DtText } from '@/components/Text';
-import { getUniqueString, hasSlotContent } from '@/common/utils';
+import { getUniqueString, hasSlotContent, removeClassStyleAttrs } from '@/common/utils';
 import { DT_CHOICE_CARD_GROUP_CONTEXT } from './ChoiceCardConstants';
 
 defineOptions({
   name: 'DtChoiceCard',
+  // As on DtRadio: attributes and listeners go to the input; class and style stay on the card.
+  inheritAttrs: false,
 });
 
 const props = defineProps({
