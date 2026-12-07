@@ -31,6 +31,7 @@
             <dt-select-menu
               v-model="person"
               label="Person"
+              size="200"
               :options="people"
             />
           </template>
@@ -45,6 +46,7 @@
               v-model="address"
               label="Email address"
               type="email"
+              size="200"
             />
           </template>
         </dt-choice-card>
@@ -83,9 +85,10 @@
           >
             <template #details>
               <dt-input
+                v-model="dailyTime"
                 label="Time"
                 type="time"
-                model-value="08:00"
+                size="200"
               />
             </template>
           </dt-choice-card>
@@ -95,15 +98,20 @@
             description="Once a week."
           >
             <template #details>
-              <dt-select-menu
-                label="Day"
-                :options="days"
-              />
-              <dt-input
-                label="Time"
-                type="time"
-                model-value="08:00"
-              />
+              <dt-stack gap="200">
+                <dt-select-menu
+                  v-model="weeklyDay"
+                  label="Day"
+                  size="200"
+                  :options="days"
+                />
+                <dt-input
+                  v-model="weeklyTime"
+                  label="Time"
+                  type="time"
+                  size="200"
+                />
+              </dt-stack>
             </template>
           </dt-choice-card>
           <dt-choice-card
@@ -126,12 +134,13 @@
 <script>
 import { DtInput } from '@/components/Input';
 import { DtSelectMenu } from '@/components/SelectMenu';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 
 export default {
   name: 'DtChoiceCardDetails',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtInput, DtSelectMenu, DtText },
+  components: { DtChoiceCardGroup, DtChoiceCard, DtInput, DtSelectMenu, DtStack, DtText },
   inheritAttrs: false,
 
   data () {
@@ -145,6 +154,9 @@ export default {
 
       address: '',
       schedule: 'daily',
+      dailyTime: '08:00',
+      weeklyDay: 'monday',
+      weeklyTime: '08:00',
       days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(day => ({ value: day.toLowerCase(), label: day })),
     };
   },

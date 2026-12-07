@@ -68,6 +68,7 @@
         >
           <dt-input
             :label="`Notes for ${channel.label}`"
+            size="200"
             :name="`notes-${channel.value}`"
           />
         </template>

@@ -70,6 +70,7 @@
               <dt-input
                 label="Seconds before the next person"
                 type="number"
+                size="200"
                 model-value="20"
               />
             </template>
@@ -121,10 +122,10 @@
           description="Bring in an existing project."
         >
           <template #blockEnd>
-            <ul class="d-pis-200">
-              <li>Keeps your history</li>
-              <li>Maps your fields</li>
-            </ul>
+            <dt-text-list>
+              <dt-text-list-item>Keeps your history</dt-text-list-item>
+              <dt-text-list-item>Maps your fields</dt-text-list-item>
+            </dt-text-list>
           </template>
         </dt-choice-card>
       </dt-choice-card-group>
@@ -138,11 +139,23 @@ import { DtInput } from '@/components/Input';
 import { DtRadio } from '@/components/Radio';
 import { DtRadioGroup } from '@/components/RadioGroup';
 import { DtText } from '@/components/Text';
+import { DtTextList, DtTextListItem } from '@/components/TextList';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 
 export default {
   name: 'DtChoiceCardExamples',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtBadge, DtInput, DtRadio, DtRadioGroup, DtText },
+  components: {
+    DtChoiceCardGroup,
+    DtChoiceCard,
+    DtBadge,
+    DtInput,
+    DtRadio,
+    DtRadioGroup,
+    DtText,
+    DtTextList,
+    DtTextListItem,
+  },
+
   inheritAttrs: false,
 
   data () {

@@ -149,6 +149,7 @@
           v-model="iconRowValue"
           legend="Notify me by"
           layout="horizontal"
+          control-position="end"
         >
           <dt-choice-card
             v-for="channel in channels"
@@ -159,7 +160,7 @@
             <template #start>
               <component
                 :is="channel.icon"
-                size="300"
+                size="400"
               />
             </template>
           </dt-choice-card>

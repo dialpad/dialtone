@@ -145,13 +145,13 @@ The `controlIndicator` slot replaces the look of the radio or checkbox with your
 ```vue demo
 <dt-choice-card-group v-model="layoutTemplate" layout="grid" :columns="3" legend="Start from a template">
   <dt-choice-card value="blank" label="Blank" description="Start with an empty page.">
-    <template #blockStart><dt-icon-file size="600" /></template>
+    <template #blockStart><dt-icon-file size="300" /></template>
   </dt-choice-card>
   <dt-choice-card value="columns" label="Two columns" description="A sidebar and a main area.">
-    <template #blockStart><dt-icon-layout size="600" /></template>
+    <template #blockStart><dt-icon-layout size="300" /></template>
   </dt-choice-card>
   <dt-choice-card value="dashboard" label="Dashboard" description="A grid of summary cards.">
-    <template #blockStart><dt-icon-layout-grid size="600" /></template>
+    <template #blockStart><dt-icon-layout-grid size="300" /></template>
   </dt-choice-card>
 </dt-choice-card-group>
 ```
@@ -179,7 +179,7 @@ The `details` slot renders only while its card is selected, for follow-up fields
   <dt-choice-card value="inbox" label="Shared inbox" description="Everyone on the team sees replies." />
   <dt-choice-card value="address" label="Another address" description="Forward replies outside the team.">
     <template #details>
-      <dt-input label="Email address" type="email" />
+      <dt-input label="Email address" type="email" size="200" />
     </template>
   </dt-choice-card>
 </dt-choice-card-group>

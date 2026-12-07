@@ -46,6 +46,7 @@
             <dt-input
               :label="`Seats on ${option.label}`"
               type="number"
+              size="200"
               :name="`seats-${option.value}`"
             />
           </template>
@@ -141,7 +142,7 @@
           <template #blockStart>
             <component
               :is="option.icon"
-              size="600"
+              size="300"
             />
           </template>
         </dt-choice-card>
@@ -159,14 +160,14 @@
           :description="option.description"
         >
           <template #blockEnd>
-            <ul class="d-pis-200">
-              <li
+            <dt-text-list>
+              <dt-text-list-item
                 v-for="feature in option.features"
                 :key="feature"
               >
                 {{ feature }}
-              </li>
-            </ul>
+              </dt-text-list-item>
+            </dt-text-list>
           </template>
         </dt-choice-card>
       </dt-choice-card-group>
@@ -187,6 +188,7 @@ import { DtBadge } from '@/components/Badge';
 import { DtButton } from '@/components/Button';
 import { DtInput } from '@/components/Input';
 import { DtText } from '@/components/Text';
+import { DtTextList, DtTextListItem } from '@/components/TextList';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 
 export default {
@@ -198,6 +200,8 @@ export default {
     DtButton,
     DtInput,
     DtText,
+    DtTextList,
+    DtTextListItem,
     DtIconCheckCircle,
     DtIconCircle,
     DtIconLayout,
