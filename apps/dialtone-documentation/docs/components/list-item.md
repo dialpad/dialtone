@@ -186,9 +186,8 @@ For client-side navigation, use `to` with a route location:
 
 How a link row behaves:
 
-- Enter, Space and a click follow the link once and emit one `click`. Space doesn't scroll the page.
-- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation.
-- A keydown listener that cancels Enter or Space before it reaches the row, or the row's own `@keydown` listener, keeps the link closed, and the row still emits `click`. A parent that cancels Enter as it bubbles up from the row also keeps the link closed, and no `click` emits. Space has already opened the link by then.
+- Enter and a click follow the link once and emit one `click`. Space emits `click` without navigating, as it does on any other row.
+- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation. Navigation also relies on the Enter keydown reaching the browser uncanceled: a parent that cancels Enter as it bubbles up from the row stops the link from opening, and no `click` emits.
 - Clicks with a modifier key (Cmd, Ctrl, Shift or Alt) and middle clicks are left to the browser, such as opening the link in a new tab.
 - A `to` row gets `aria-current="page"` and the router's exact-active class when its route is the current one, and the router's active class when the current route is it or one nested under it.
 - With the default `listitem` role, a link row renders no role, so assistive technology announces a link; disabled, it has no destination, so it renders `role="link"`. In an ordinary list, put each link row inside an `li`.

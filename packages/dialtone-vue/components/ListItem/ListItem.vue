@@ -400,32 +400,15 @@ export default {
 
     onKeydown (event) {
       const code = event.code.toLowerCase();
-      const isActivationKey = ['enter', 'space'].includes(code);
-      // A link row opens through its click, which emits; emitting here too would double it.
-      const isLinkActivation = isActivationKey && this.isNativeLinkActivation(event);
-      if (isActivationKey && !isLinkActivation) {
+      // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
+      const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
+      if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {
         if (this.isMenuItemRadio) event.preventDefault();
         this.onClick(event);
       }
       this.$emit('keydown', event);
-      if (!isLinkActivation) return;
-      if (event.defaultPrevented) {
-        // The row's own keydown listener canceled the key, so the link stays closed: emit click here.
-        this.onClick(event);
-      } else if (code === 'space') {
-        // The browser follows a link on Enter but not on Space, which would scroll the page instead.
-        event.preventDefault();
-        // A held Space opens the link once.
-        if (!event.repeat) this.clickWithModifiers(event);
-      }
-    },
-
-    // The browser's own Enter click carries the key's modifiers, so RouterLink and the browser
-    // treat a modified Space as they do a modified Enter or a modified click.
-    clickWithModifiers ({ currentTarget, view, ctrlKey, shiftKey, altKey, metaKey }) {
-      currentTarget.dispatchEvent(new MouseEvent('click', {
-        bubbles: true, cancelable: true, view, ctrlKey, shiftKey, altKey, metaKey,
-      }));
+      // The row's own keydown listener canceled Enter, so the browser won't click: emit it here.
+      if (isNativeLinkEnter && event.defaultPrevented) this.onClick(event);
     },
 
     // Only the anchor itself, with a destination, activates natively.

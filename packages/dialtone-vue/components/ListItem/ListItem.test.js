@@ -429,25 +429,20 @@ describe('ListItem links', () => {
   };
 
   // A dispatched event exposes defaultPrevented; trigger() doesn't return the event.
-  const dispatchKey = (el, code, init = {}) => {
-    const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true, ...init });
+  const dispatchKey = (el, code) => {
+    const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true });
     el.dispatchEvent(event);
     return event;
   };
 
   // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
-  const isLeftToBrowser = async act => {
+  const isLeftToBrowser = async (el, init) => {
     let leftToBrowser;
-    const record = event => {
+    document.addEventListener('click', event => {
       leftToBrowser = !event.defaultPrevented;
       event.preventDefault();
-    };
-    document.addEventListener('click', record);
-    try {
-      await act();
-    } finally {
-      document.removeEventListener('click', record);
-    }
+    }, { once: true });
+    await dispatchClick(el, init);
     return leftToBrowser;
   };
 
@@ -605,52 +600,21 @@ describe('ListItem links', () => {
       expect(router.currentRoute.value.fullPath).toBe('/c');
     });
 
-    it('opens an href row\'s link once for Space, without scrolling the page', async () => {
-      mountItem({ href: '#settings', role: 'menuitem', navigationType: 'arrow-keys' });
-      let keydown;
-
-      const leftToBrowser = await isLeftToBrowser(() => { keydown = dispatchKey(item.element, 'Space'); });
-
-      expect(leftToBrowser).toBe(true);
-      expect(keydown.defaultPrevented).toBe(true);
-      expect(item.emitted('click')).toHaveLength(1);
-    });
-
-    it.each(['menuitem', 'menuitemradio'])('navigates a %s router link row once for Space, emitting one click', async role => {
-      mountItem({ to: '/settings', role, navigationType: 'arrow-keys' });
+    it('emits click without navigating for Space, as a non-link row does', async () => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
 
       dispatchKey(item.element, 'Space');
       await flushPromises();
 
       expect(item.emitted('click')).toHaveLength(1);
-      expect(router.push).toHaveBeenCalledTimes(1);
-      expect(router.currentRoute.value.fullPath).toBe('/settings');
-    });
-
-    it('opens a router link row once while Space is held', async () => {
-      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
-
-      dispatchKey(item.element, 'Space');
-      const repeat = dispatchKey(item.element, 'Space', { repeat: true });
-      await flushPromises();
-
-      expect(repeat.defaultPrevented).toBe(true);
-      expect(item.emitted('click')).toHaveLength(1);
-      expect(router.push).toHaveBeenCalledTimes(1);
-    });
-
-    it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves %s+Space on a router link row to the browser', async modifier => {
-      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
-
-      expect(await isLeftToBrowser(() => dispatchKey(item.element, 'Space', { [modifier]: true }))).toBe(true);
+      expect(item.emitted('click')[0][0]).toBeInstanceOf(KeyboardEvent);
       expect(router.push).not.toHaveBeenCalled();
-      expect(item.emitted('click')).toHaveLength(1);
     });
 
     it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', async modifier => {
       mountItem({ to: '/settings', role: 'menuitem' });
 
-      expect(await isLeftToBrowser(() => dispatchClick(item.element, { [modifier]: true }))).toBe(true);
+      expect(await isLeftToBrowser(item.element, { [modifier]: true })).toBe(true);
       expect(router.push).not.toHaveBeenCalled();
       expect(item.emitted('click')).toHaveLength(1);
     });
@@ -675,27 +639,23 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it.each(['Enter', 'Space'])('emits click without navigating for %s a parent already canceled on a link row', async code => {
+    it('keeps emitting click for Enter a parent already canceled on a link row', () => {
       // The browser won't activate a link for a canceled Enter, so the row has to emit.
       document.addEventListener('keydown', event => event.preventDefault(), { capture: true, once: true });
-      mountItem({ to: '/settings', role: 'menuitem' });
+      mountItem({ href: '#settings', role: 'menuitem' });
 
-      dispatchKey(item.element, code);
-      await flushPromises();
+      dispatchKey(item.element, 'Enter');
 
       expect(item.emitted('click')).toHaveLength(1);
-      expect(router.push).not.toHaveBeenCalled();
     });
 
-    it.each(['Enter', 'Space'])('emits click once without navigating for %s its own keydown listener cancels on a link row', async code => {
-      mountItem({ to: '/settings', role: 'menuitem' }, { attrs: { onKeydown: event => event.preventDefault() } });
+    it('emits click once for Enter its own keydown listener cancels on a link row', () => {
+      mountItem({ href: '#settings', role: 'menuitem' }, { attrs: { onKeydown: event => event.preventDefault() } });
 
-      const keydown = dispatchKey(item.element, code);
-      await flushPromises();
+      const keydown = dispatchKey(item.element, 'Enter');
 
       expect(keydown.defaultPrevented).toBe(true);
       expect(item.emitted('click')).toHaveLength(1);
-      expect(router.push).not.toHaveBeenCalled();
     });
 
     it('keeps emitting click for Enter pressed on content inside a link row', () => {
@@ -706,7 +666,7 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it('opens a consumer element-type="a" row once per Enter and once per Space', async () => {
+    it('activates a consumer element-type="a" row once per Enter and once per Space', async () => {
       const onSelect = vi.fn();
       mountItem({
         elementType: 'a',
@@ -723,7 +683,7 @@ describe('ListItem links', () => {
       await dispatchClick(item.element);
       expect(onSelect).toHaveBeenCalledTimes(1);
 
-      expect(await isLeftToBrowser(() => dispatchKey(item.element, 'Space'))).toBe(true);
+      dispatchKey(item.element, 'Space');
       expect(onSelect).toHaveBeenCalledTimes(2);
     });
   });
