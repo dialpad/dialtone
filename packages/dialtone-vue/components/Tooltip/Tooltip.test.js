@@ -270,15 +270,15 @@ describe('DtTooltip tests', () => {
         });
 
         it('should stay open while the pointer rests on the tooltip', async () => {
-          wrapper.vm.$refs.content.dispatchEvent(new MouseEvent('mouseenter'));
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
           await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS * 5);
 
           expect(isVisible()).toBe(true);
         });
 
         it('should hide after the pointer leaves the tooltip', async () => {
-          wrapper.vm.$refs.content.dispatchEvent(new MouseEvent('mouseenter'));
-          wrapper.vm.$refs.content.dispatchEvent(new MouseEvent('mouseleave'));
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave'));
           await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS);
 
           expect(isVisible()).toBe(false);
@@ -291,11 +291,28 @@ describe('DtTooltip tests', () => {
           expect(isVisible()).toBe(true);
         });
 
+        it('should keep focus where it is when the tooltip is clicked', () => {
+          const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+          wrapper.vm.tip.popper.querySelector('.d-tooltip').dispatchEvent(press);
+
+          expect(press.defaultPrevented).toBe(true);
+        });
+
         it('should hide at once on Escape during the grace time', async () => {
           await anchor.trigger('keydown', { code: 'Escape', key: 'Escape' });
           await flushPromises();
 
           expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When the tooltip is controlled', () => {
+        it('should let the pointer through to what is under it', async () => {
+          mockProps = { open: true };
+          updateWrapper();
+          await flushPromises();
+
+          expect(wrapper.vm.tip.popper.style.pointerEvents).toBe('none');
         });
       });
 

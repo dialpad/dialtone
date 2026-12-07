@@ -201,8 +201,8 @@ The anchor element that activates the tooltip should be fully accessible by keyb
 using an element like an `DtButton` that is already accessible. When pressing the `ESC` key in a focused tooltip,
 tooltip will be closed.
 
-DtTooltip sets `aria-describedby` on the anchor, so screen readers read the tooltip as the anchor's description.
-You do not need to add ARIA attributes to the anchor yourself.
+While the tooltip shows, DtTooltip sets `aria-describedby` on the anchor, so screen readers read the tooltip as the
+anchor's description. It is a description, not a name: an icon-only anchor still needs its own `aria-label`.
 
 The pointer can move from the anchor onto the tooltip, and the tooltip stays open while the pointer is on it.
 This lets people who zoom in read the whole message.

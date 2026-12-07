@@ -19,10 +19,6 @@
         name="anchor"
       />
     </span>
-    <!-- the bubble is not focusable: these only keep it open while the pointer rests on it;
-         keyboard users keep focus on the anchor, which has its own handlers -->
-    <!-- eslint-disable vuejs-accessibility/mouse-events-have-key-events -->
-    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
     <div
       :id="id"
       ref="content"
@@ -35,10 +31,7 @@
         contentClass,
       ]"
       v-bind="modeAttrs"
-      @mouseenter="onEnterContent"
-      @mouseleave="onLeaveContent"
     >
-      <!-- eslint-enable vuejs-accessibility/mouse-events-have-key-events -->
       <!-- In case when transitionend event doesn't work correct (for ex. tooltip component with custom trigger) -->
       <!-- after-leave event can be used instead of transitionend -->
       <!-- @slot Slot for the content, defaults to message prop -->
@@ -350,6 +343,7 @@ export default {
         sticky: this.sticky,
         theme: this.inverted ? 'inverted' : this.theme,
         animation: this.transition ? 'fade' : false,
+        interactive: this.isHoverable,
         // onShown only triggers when transition is truthy
         onShown: (tooltipInstance) => this.onShow(tooltipInstance, 'onShown'),
         // onShown will always be called, but it will be called before the animation is complete
@@ -362,6 +356,14 @@ export default {
           onChangePlacement: this.onChangePlacement,
         }),
       };
+    },
+
+    // interactive lets the pointer rest on the bubble (tippy turns pointer-events on only while
+    // shown). A controlled tooltip ignores pointer leave, so it gains nothing and keeps letting
+    // clicks through. The aria option keeps what a non-interactive tippy sets: aria-describedby
+    // on the anchor and no aria-expanded.
+    isHoverable () {
+      return this.open === null;
     },
 
     anchor () {
@@ -428,6 +430,7 @@ export default {
     }
 
     this.tip = createTippy(this.anchor, this.initOptions());
+    this.listenOnBubble(true);
     if (this.externalAnchor || this.externalAnchorElement) {
       await flushPromises();
       this.addExternalAnchorEventListeners();
@@ -438,6 +441,7 @@ export default {
   beforeUnmount () {
     clearTimeout(this.inTimer);
     this.clearHideTimer();
+    this.listenOnBubble(false);
     (this.externalAnchor || this.externalAnchorElement) && this.removeExternalAnchorEventListeners();
 
     if (this.anchor?._tippy) {
@@ -510,12 +514,28 @@ export default {
       this.triggerHide();
     },
 
+    // On tippy's popper, not the content, so the arrow counts as part of the bubble.
+    listenOnBubble (on) {
+      const popper = this.tip?.popper;
+      if (!popper) return;
+      const method = on ? 'addEventListener' : 'removeEventListener';
+      popper[method]('mouseenter', this.onEnterContent);
+      popper[method]('mouseleave', this.onLeaveContent);
+      popper[method]('mousedown', this.onPressContent);
+    },
+
     onEnterContent () {
       this.clearHideTimer();
     },
 
     onLeaveContent () {
       if (this.internalShow) this.scheduleHide();
+    },
+
+    // tippy's box has tabindex="-1": without this a click on the bubble would take focus from the
+    // anchor (or an input), hide the tooltip on focusout and drop focus to the body.
+    onPressContent (e) {
+      e.preventDefault();
     },
 
     scheduleHide () {
@@ -608,10 +628,7 @@ export default {
         arrow: this.tippyArrow,
         // transition duration - same as our custom fade delay in dialtone-globals.less
         duration: 180,
-        // interactive lets the pointer rest on the bubble (tippy turns pointer-events back on while
-        // shown). The aria values keep what a non-interactive tippy sets: aria-describedby on the
-        // anchor, no aria-expanded.
-        interactive: true,
+        interactive: this.isHoverable,
         aria: { content: 'describedby', expanded: false },
         trigger: 'manual',
         hideOnClick: false,
