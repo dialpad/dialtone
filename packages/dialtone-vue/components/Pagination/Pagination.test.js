@@ -347,6 +347,87 @@ describe('DtPagination Tests', () => {
         });
       });
 
+      it('should keep the parent page when its change handler restores it and shrinks the total', async () => {
+        const page = ref(2);
+        const total = ref(10);
+        const emitted = [];
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({
+            page,
+            total,
+            onUpdate: (value) => { emitted.push(value); page.value = value; },
+            onChange: () => { page.value = 2; total.value = 3; },
+          }),
+          template: '<dt-pagination :active-page="page" :total-pages="total" aria-label="pagination" @update:active-page="onUpdate" @change="onChange" />',
+        };
+        const parent = mount(Parent);
+        // click the last page, which is past the new total
+        const lastPageBtn = parent.findAll('[data-qa="dt-pagination-page"]').find(b => b.text() === '10');
+        await lastPageBtn.trigger('click');
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(page.value).toBe(2);
+        expect(emitted).not.toContain(3);
+        const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary');
+        expect(active.map(b => b.text())).toEqual(['2']);
+      });
+
+      it('should clamp from the held page when the total shrinks and the parent holds the page', async () => {
+        const page = ref(8);
+        const total = ref(10);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, total, onChange: () => {} }),
+          template: '<dt-pagination v-model:active-page="page" :total-pages="total" aria-label="pagination" @change="onChange" />',
+        };
+        const parent = mount(Parent);
+        total.value = 3;
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        const pagination = parent.findComponent(DtPagination);
+        const active = parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary');
+        expect(page.value).toBe(3);
+        expect(active.map(b => b.text())).toEqual(['3']);
+        expect(pagination.emitted('update:activePage')).toEqual([[3]]);
+        expect(pagination.emitted('change')).toBeUndefined();
+      });
+
+      it('should keep the clicked page after a change when the parent holds a page past the end', async () => {
+        const page = ref(8);
+        const total = ref(10);
+        const Parent = {
+          components: { DtPagination },
+          setup: () => ({ page, total, onUpdate: () => {} }),
+          template: '<dt-pagination :active-page="page" :total-pages="total" aria-label="pagination" @update:active-page="onUpdate" />',
+        };
+        const parent = mount(Parent);
+        const shown = () => parent.findAllComponents('[data-qa="dt-pagination-page"]')
+          .filter(b => b.props('importance') === 'primary').map(b => b.text());
+        total.value = 3;
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(shown()).toEqual(['3']);
+        expect(page.value).toBe(8);
+
+        await parent.findAll('[data-qa="dt-pagination-page"]').find(b => b.text() === '2').trigger('click');
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        expect(shown()).toEqual(['2']);
+
+        await parent.find('[data-qa="dt-pagination-next"]').trigger('click');
+        await parent.vm.$nextTick();
+        await parent.vm.$nextTick();
+        const updates = parent.findComponent(DtPagination).emitted('update:activePage');
+        expect(updates[updates.length - 1]).toEqual([3]);
+        expect(shown()).toEqual(['3']);
+      });
+
       it('should send a page of 0 or less to page 1 when the total changes', async () => {
         const page = ref(0);
         const total = ref(5);
