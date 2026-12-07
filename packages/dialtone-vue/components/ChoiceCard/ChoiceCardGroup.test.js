@@ -74,7 +74,7 @@ describe('DtChoiceCardGroup Tests', () => {
     it('spaces the cards with spacing 100 by default', () => {
       updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
 
-      expect(wrapper.find('[data-qa="dt-choice-card-group-items"]').element.style.getPropertyValue('--_cc-gap')).toBe('var(--dt-spacing-100)');
+      expect(wrapper.find('[data-qa="dt-choice-card-group-items"]').element.style.getPropertyValue('--choice-card-group-gap')).toBe('var(--dt-spacing-100)');
     });
 
     it('states the cap in the group description', () => {

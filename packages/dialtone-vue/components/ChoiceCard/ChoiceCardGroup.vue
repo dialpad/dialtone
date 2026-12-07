@@ -373,9 +373,9 @@ function layoutToken (value) {
 }
 
 const itemsStyle = computed(() => ({
-  '--_cc-columns': props.columns,
-  '--_cc-gap': isJoined.value ? '0' : `var(--dt-spacing-${props.gap})`,
-  '--_cc-min-width': layoutToken(props.itemMinInlineSize),
+  '--choice-card-group-columns': props.columns,
+  '--choice-card-group-gap': isJoined.value ? '0' : `var(--dt-spacing-${props.gap})`,
+  '--choice-card-group-item-min-inline-size': layoutToken(props.itemMinInlineSize),
 }));
 
 function orderedItems () {
@@ -461,7 +461,7 @@ function select (value, checked) {
 // binding would render the group again; where a host rebuilds the slot content on every render, each group
 // render remounts the cards and that never settles.
 function applyCardLayout () {
-  itemsRef.value?.style.setProperty('--_cc-count', String(Math.max(items.value.length, 1)));
+  itemsRef.value?.style.setProperty('--choice-card-group-count', String(Math.max(items.value.length, 1)));
   rootRef.value?.toggleAttribute('data-has-start', hasStart.value);
 }
 

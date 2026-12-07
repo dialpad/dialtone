@@ -29,11 +29,11 @@
 .d-choice-card-group {
   // Private: customize with the group's props (gap, itemMinInlineSize) and
   // Dialtone utility classes on the cards.
-  --_cc-padding-block: var(--dt-spacing-150);
-  --_cc-padding-inline: var(--dt-spacing-200);
-  --_cc-radius: var(--dt-inputs-size-radius-md);
-  --_cc-inner-gap: var(--dt-spacing-150);
-  --_cc-title-font: var(--dt-text-label-md);
+  --choice-card-padding-block: var(--dt-spacing-150);
+  --choice-card-padding-inline: var(--dt-spacing-200);
+  --choice-card-border-radius: var(--dt-inputs-size-radius-md);
+  --choice-card-gap: var(--dt-spacing-150);
+  --choice-card-title-typography: var(--dt-text-label-md);
 
   display: flex;
   flex-direction: column;
@@ -46,9 +46,9 @@
 
 //  ============================================================================
 //  $   LAYOUT
-//      One grid. The group sets --_cc-count, --_cc-columns, --_cc-gap and
-//      --_cc-min-width on __items. Horizontal uses an all-or-nothing track
-//      size: every card in one row while each would be at least the min
+//      One grid. The group sets the --choice-card-group-* count, columns, gap
+//      and item-min-inline-size on __items. Horizontal uses an all-or-nothing
+//      track size: every card in one row while each would be at least the min
 //      width, otherwise one column. (A container query can't read the count
 //      or the min width, so the threshold is computed in the track size.)
 //      When any card has start content, cards get room for it on top of the
@@ -57,15 +57,17 @@
 //  ----------------------------------------------------------------------------
 .d-choice-card-group:where([data-has-start]) {
   // Start content up to one title line (24px), plus its gap to the title.
-  --_cc-start-room: calc(var(--dt-layout-24px) + var(--_cc-inner-gap));
+  --choice-card-start-inline-size: calc(var(--dt-layout-24px) + var(--choice-card-gap));
 }
 
 .d-choice-card-group__items {
-  --_cc-card-min: calc(var(--_cc-min-width) + var(--_cc-start-room, 0px));
+  --choice-card-group-track-min-inline-size: calc(
+    var(--choice-card-group-item-min-inline-size) + var(--choice-card-start-inline-size, 0px)
+  );
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--_cc-gap);
+  gap: var(--choice-card-group-gap);
   // While the group holds its height during a details switch, keep the extra
   // space empty at the end instead of stretching the rows into it.
   align-content: start;
@@ -79,8 +81,8 @@
       min(
         100%,
         max(
-          calc((100% - (var(--_cc-count) - 1) * var(--_cc-gap)) / var(--_cc-count)),
-          calc((var(--_cc-count) * var(--_cc-card-min) + (var(--_cc-count) - 1) * var(--_cc-gap) - 100%) * 999)
+          calc((100% - (var(--choice-card-group-count) - 1) * var(--choice-card-group-gap)) / var(--choice-card-group-count)),
+          calc((var(--choice-card-group-count) * var(--choice-card-group-track-min-inline-size) + (var(--choice-card-group-count) - 1) * var(--choice-card-group-gap) - 100%) * 999)
         )
       ),
       1fr
@@ -95,8 +97,8 @@
       min(
         100%,
         max(
-          var(--_cc-card-min),
-          calc((100% - (var(--_cc-columns) - 1) * var(--_cc-gap)) / var(--_cc-columns))
+          var(--choice-card-group-track-min-inline-size),
+          calc((100% - (var(--choice-card-group-columns) - 1) * var(--choice-card-group-gap)) / var(--choice-card-group-columns))
         )
       ),
       1fr
@@ -109,11 +111,13 @@
 //  ----------------------------------------------------------------------------
 .d-choice-card {
   // State colours; the STATES section changes these, never the properties below.
-  --_cc-border: var(--dt-color-border-default);
-  --_cc-bg: var(--dt-color-surface-primary);
-  --_cc-bg-hover: var(--dt-action-color-background-muted-hover);
-  --_cc-bg-active: var(--dt-action-color-background-muted-active);
-  --_cc-ring: 0 0 0 0 transparent;
+  // They follow DtButton's action tokens: an unselected card is a muted outlined button.
+  --choice-card-color-border: var(--dt-action-color-border-muted-outlined-default);
+  --choice-card-color-background: var(--dt-action-color-background-muted-default);
+  --choice-card-color-background-hover: var(--dt-action-color-background-muted-hover);
+  --choice-card-color-background-active: var(--dt-action-color-background-muted-active);
+  --choice-card-border-width: var(--dt-size-border-100);
+  --choice-card-box-shadow: 0 0 0 0 transparent;
 
   position: relative;
   display: flex;
@@ -127,20 +131,20 @@
   min-inline-size: 0;
   // The border sits inside the padding, so content keeps its place at any border width.
   padding:
-    calc(var(--_cc-padding-block) - var(--_cc-border-width, var(--dt-size-border-100)))
-    calc(var(--_cc-padding-inline) - var(--_cc-border-width, var(--dt-size-border-100)));
+    calc(var(--choice-card-padding-block) - var(--choice-card-border-width))
+    calc(var(--choice-card-padding-inline) - var(--choice-card-border-width));
   color: var(--dt-color-foreground-primary);
-  background-color: var(--_cc-bg);
-  border: var(--_cc-border-width, var(--dt-size-border-100)) solid var(--_cc-border);
-  border-radius: var(--_cc-card-radius, var(--_cc-radius));
-  box-shadow: var(--_cc-ring);
+  background-color: var(--choice-card-color-background);
+  border: var(--choice-card-border-width) solid var(--choice-card-color-border);
+  border-radius: var(--choice-card-border-radius-inner, var(--choice-card-border-radius));
+  box-shadow: var(--choice-card-box-shadow);
   cursor: pointer;
 }
 
 .d-choice-card__main {
   display: flex;
   flex: 1 1 0;
-  gap: var(--_cc-inner-gap);
+  gap: var(--choice-card-gap);
   align-items: flex-start;
   align-self: baseline;
   min-inline-size: 0;
@@ -175,7 +179,7 @@
   // Whole-card click target.
   &::after {
     position: absolute;
-    inset: calc(var(--_cc-border-width, var(--dt-size-border-100)) * -1);
+    inset: calc(var(--choice-card-border-width) * -1);
     border-radius: inherit;
     content: '';
   }
@@ -191,7 +195,7 @@
   align-self: baseline;
   min-block-size: 1lh;
   color: var(--dt-color-foreground-secondary);
-  font: var(--_cc-title-font);
+  font: var(--choice-card-title-typography);
 }
 
 .d-choice-card__end {
@@ -216,7 +220,7 @@
   order: -1;
   block-size: var(--dt-layout-125);
   // The card has no row gap (see CARD), so the row carries its own space.
-  padding-block-end: var(--_cc-inner-gap);
+  padding-block-end: var(--choice-card-gap);
   color: var(--dt-color-foreground-secondary);
 
   // Content keeps its own size and only shrinks to fit the row; an icon's size prop holds.
@@ -245,7 +249,7 @@
   // Cancels the focus-ring room at the bottom of __details-content.
   margin-block-end: calc(var(--dt-spacing-50) * -1);
   // Aligns details with the text column; the group zeroes it with the control at the end.
-  padding-inline-start: var(--_cc-details-indent, calc(var(--dt-layout-25) + var(--dt-spacing-100)));
+  padding-inline-start: var(--choice-card-details-indent, calc(var(--dt-layout-25) + var(--dt-spacing-100)));
   cursor: auto;
 }
 
@@ -266,11 +270,11 @@
 // clip's edges (the clip's negative inline margins and the region's negative
 // block-end margin cancel that room out).
 .d-choice-card__details-content {
-  padding: var(--_cc-inner-gap) var(--dt-spacing-50) var(--dt-spacing-50);
+  padding: var(--choice-card-gap) var(--dt-spacing-50) var(--dt-spacing-50);
 }
 
 .d-choice-card-group--control-end {
-  --_cc-details-indent: 0;
+  --choice-card-details-indent: 0;
 }
 
 //  ============================================================================
@@ -281,8 +285,8 @@
 //      the group wraps, so the group sets data-corner on each card.
 //  ----------------------------------------------------------------------------
 .d-choice-card-group--joined {
-  --_cc-card-radius: 0;
-  --_cc-overlap: calc(var(--dt-size-border-100) * -1);
+  --choice-card-border-radius-inner: 0;
+  --choice-card-group-overlap: calc(var(--dt-size-border-100) * -1);
 }
 
 .d-choice-card-group--joined .d-choice-card-group__items {
@@ -291,24 +295,24 @@
 }
 
 .d-choice-card-group--joined .d-choice-card {
-  margin-block-start: var(--_cc-overlap);
-  margin-inline-start: var(--_cc-overlap);
+  margin-block-start: var(--choice-card-group-overlap);
+  margin-inline-start: var(--choice-card-group-overlap);
 }
 
 .d-choice-card[data-corner~='start-start'] {
-  border-start-start-radius: var(--_cc-radius);
+  border-start-start-radius: var(--choice-card-border-radius);
 }
 
 .d-choice-card[data-corner~='start-end'] {
-  border-start-end-radius: var(--_cc-radius);
+  border-start-end-radius: var(--choice-card-border-radius);
 }
 
 .d-choice-card[data-corner~='end-start'] {
-  border-end-start-radius: var(--_cc-radius);
+  border-end-start-radius: var(--choice-card-border-radius);
 }
 
 .d-choice-card[data-corner~='end-end'] {
-  border-end-end-radius: var(--_cc-radius);
+  border-end-end-radius: var(--choice-card-border-radius);
 }
 
 // A hovered, pressed or selected card draws its full border over its
@@ -327,30 +331,35 @@
 //      must not look selected). A selected radio card doesn't react to hover,
 //      since clicking it can't unselect it; a selected checkbox card does.
 //      Focus recolours the border, as on DtInput.
+//      Colours come from DtButton's action tokens: unselected is the muted
+//      outlined button, selected the base outlined button. Focus, disabled and
+//      the selected disabled border have no action token and keep their own.
 //  ----------------------------------------------------------------------------
 .d-choice-card--interactive:hover {
-  --_cc-bg: var(--_cc-bg-hover);
+  --choice-card-color-background: var(--choice-card-color-background-hover);
 }
 
 .d-choice-card--interactive:active {
-  --_cc-bg: var(--_cc-bg-active);
+  --choice-card-color-background: var(--choice-card-color-background-active);
 }
 
 .d-choice-card--selected {
-  --_cc-border: var(--dt-color-border-brand);
-  --_cc-bg: var(--dt-color-surface-brand-subtle);
-  --_cc-bg-hover: var(--dt-color-surface-brand-subtle);
-  --_cc-bg-active: var(--dt-color-surface-brand-subtle);
+  // The fill is the base button's hover fill: its default fill is transparent, and its
+  // active fill would leave the focus border under 3:1 against the card.
+  --choice-card-color-border: var(--dt-action-color-border-base-outlined-default);
+  --choice-card-color-background: var(--dt-action-color-background-base-hover);
+  --choice-card-color-background-hover: var(--dt-action-color-background-base-hover);
+  --choice-card-color-background-active: var(--dt-action-color-background-base-hover);
   // Reads as a 2px border without changing the card's size.
-  --_cc-ring: inset 0 0 0 var(--dt-size-border-100) var(--_cc-border);
-  // A link on the brand-subtle fill reaches only 4.06:1 in light; the darker brand link
-  // colour reaches 8.38:1 (12.46:1 dark). Other link tones keep their own tokens.
+  --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-100) var(--choice-card-color-border);
+  // A link on the selected fill reaches only 4.02:1 in light; the darker brand link
+  // colour reaches 8.31:1 (9.48:1 dark). Other link tones keep their own tokens.
   --dt-color-link-primary: var(--dt-color-link-primary-hover);
 }
 
 .d-choice-card--selected.d-choice-card--multiple {
-  --_cc-bg-hover: var(--dt-action-color-background-base-hover);
-  --_cc-bg-active: var(--dt-action-color-background-base-hover);
+  --choice-card-color-background-hover: var(--dt-action-color-background-base-active);
+  --choice-card-color-background-active: var(--dt-action-color-background-base-active);
 }
 
 // Keyboard focus recolours the card's own border with DtInput's focus colour, so nothing
@@ -358,12 +367,12 @@
 // than DtInput's (this component only): 3px in all, so focus differs from the 2px
 // selected border by thickness as well as hue. The card keeps its fill.
 .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
-  --_cc-border: var(--dt-inputs-color-border-focus);
-  --_cc-ring: inset 0 0 0 var(--dt-size-border-200) var(--dt-inputs-color-border-focus);
+  --choice-card-color-border: var(--dt-inputs-color-border-focus);
+  --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-200) var(--dt-inputs-color-border-focus);
 }
 
 .d-choice-card--invalid {
-  --_cc-border: var(--dt-color-border-critical);
+  --choice-card-color-border: var(--dt-action-color-border-critical-outlined-default);
 }
 
 // Unchecked controls on an invalid card take the critical border. :where keeps
@@ -374,16 +383,16 @@
 
 .d-choice-card--disabled,
 .d-choice-card--blocked {
-  --_cc-border: var(--dt-color-border-subtle);
-  --_cc-bg: var(--dt-inputs-color-background-disabled);
-  --_cc-ring: 0 0 0 0 transparent;
+  --choice-card-color-border: var(--dt-color-border-subtle);
+  --choice-card-color-background: var(--dt-inputs-color-background-disabled);
+  --choice-card-box-shadow: 0 0 0 0 transparent;
 
   color: var(--dt-color-foreground-disabled);
   cursor: not-allowed;
 }
 
 .d-choice-card--disabled.d-choice-card--selected {
-  --_cc-border: var(--dt-color-border-brand-subtle);
+  --choice-card-color-border: var(--dt-color-border-brand-subtle);
 }
 
 //  ============================================================================
@@ -398,7 +407,7 @@
   align-items: center;
   align-self: baseline;
   block-size: 1lh;
-  font: var(--_cc-title-font);
+  font: var(--choice-card-title-typography);
 }
 
 // A zero-width first line in the title's font, at the top of the cell, gives the
@@ -479,7 +488,7 @@
   // drop box-shadow), so it gets a thicker Highlight border. The outline stays
   // free for focus, so a focused selected card shows both.
   .d-choice-card--selected {
-    --_cc-border-width: var(--dt-size-border-200);
+    --choice-card-border-width: var(--dt-size-border-200);
 
     border-color: Highlight;
   }
