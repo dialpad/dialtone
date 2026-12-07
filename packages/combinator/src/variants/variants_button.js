@@ -244,6 +244,37 @@ export default {
     },
   },
 
+  'disabled anchor element': {
+    props: {
+      href: { initialValue: 'https://dialtone.dialpad.com' },
+      disabled: { initialValue: true },
+    },
+    slots: {
+      default: { initialValue: 'Dialtone Doc Site' },
+    },
+  },
+
+  'disabled router link': {
+    props: {
+      to: { initialValue: '/' },
+      disabled: { initialValue: true },
+    },
+    slots: {
+      default: { initialValue: 'Home' },
+    },
+  },
+
+  'disabled link text': {
+    props: {
+      link: { initialValue: true },
+      href: { initialValue: 'https://dialtone.dialpad.com' },
+      disabled: { initialValue: true },
+    },
+    slots: {
+      default: { initialValue: 'Disabled link text' },
+    },
+  },
+
   'render as warning link text': {
     props: {
       link: { initialValue: true },
