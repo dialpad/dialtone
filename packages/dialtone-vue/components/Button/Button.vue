@@ -258,7 +258,7 @@ export default {
      * HTML button disabled attribute
      * <a class="d-link" href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#disabled" target="_blank"> (Reference) </a>
      * A disabled `href` or `to` button renders without its destination, so no click navigates,
-     * and its click listeners don't run.
+     * and its click listeners don't run. It looks the same as a disabled `<button>`.
      * @values true, false
      */
     disabled: {
@@ -617,12 +617,18 @@ export default {
     },
 
     buttonClasses () {
+      // An anchor can't match :disabled, so a disabled link-rendered button takes the class that
+      // stands in for it in the CSS and looks like a native disabled button.
+      const isDisabledLink = this.disabled && !this.isNativeButton;
       if (this.link) {
         return [
           'd-link',
           getLinkKindModifier(this.linkKind, this.linkInverted),
           BUTTON_SIZE_MODIFIERS[String(this.size)],
-          { 'd-link--no-underline': !this.resolvedUnderline },
+          {
+            'd-link--no-underline': !this.resolvedUnderline,
+            'd-link--disabled': isDisabledLink,
+          },
         ];
       }
       if (this.kind === 'unstyled') {
@@ -639,6 +645,7 @@ export default {
           'd-btn--icon-only': this.isIconOnly(),
           'd-btn--vertical': this.isVerticalIconLayout(),
           'd-btn--active': this.active,
+          'd-btn--disabled': isDisabledLink,
         },
       ];
     },

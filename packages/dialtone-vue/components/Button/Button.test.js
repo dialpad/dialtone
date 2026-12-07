@@ -1130,6 +1130,43 @@ describe('DtButton Tests', () => {
         });
       });
 
+      // An anchor can't match :disabled, so a disabled link-rendered button takes the class that
+      // stands in for it in the CSS.
+      describe('When a link-rendered button is disabled', () => {
+        let router;
+
+        const mountWithRouter = (props) => {
+          wrapper = mount(DtButton, { props, global: { plugins: [router] } });
+          button = wrapper.find('[data-qa="dt-button"]');
+        };
+
+        beforeEach(async () => {
+          router = await createStartedRouter('/c');
+        });
+
+        it.each([
+          ['an href button', { href: '/settings' }, 'd-btn--disabled'],
+          ['a to button', { to: '/settings' }, 'd-btn--disabled'],
+          ['a link-style href button', { href: '/settings', link: true }, 'd-link--disabled'],
+          ['a link-style to button', { to: '/settings', link: true }, 'd-link--disabled'],
+          ['an inverted link-style href button', { href: '/settings', link: true, linkInverted: true }, 'd-link--disabled'],
+        ])('Should style %s as disabled', (_, props, disabledClass) => {
+          mountWithRouter({ ...props, disabled: true });
+
+          expect(button.classes()).toContain(disabledClass);
+        });
+
+        it.each([
+          ['a native disabled button', { disabled: true }],
+          ['an enabled href button', { href: '/settings' }],
+          ['a disabled unstyled href button', { href: '/settings', kind: 'unstyled', disabled: true }],
+        ])('Should not add a disabled class to %s', (_, props) => {
+          mountWithRouter(props);
+
+          expect(button.classes().filter(name => name.endsWith('-disabled'))).toEqual([]);
+        });
+      });
+
       describe('When <button> is disabled', () => {
         it('Should use native disabled attribute', () => {
           mockProps = { disabled: true };
