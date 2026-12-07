@@ -1,0 +1,21 @@
+.agents/resources/rules/design-tokens.md
+  s_48c4e78a8d293c::t_4a00605c86d7d9 9
+.claude/rules/design-tokens.md
+  s_48c4e78a8d293c::t_13a18c6c6a79fb 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aff54137854a65e39b25b6f2e92422f656d857dc",
+  "prompts": {},
+  "sessions": {
+    "s_48c4e78a8d293c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19e1be4e-07b7-4031-adbc-943942897d36",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

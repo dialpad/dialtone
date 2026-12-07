@@ -1,0 +1,25 @@
+.agents/evals/run-skill-contract-evals.mjs
+  s_341f5c0614245a::t_0728f9d8d68821 290-292
+.github/workflows/unit_tests.yml
+  s_341f5c0614245a::t_354622911c3eb1 234
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_341f5c0614245a::t_cecca3d4254b5f 54,66
+scripts/retrieval/ci-routing.test.mjs
+  s_341f5c0614245a::t_1ac601de259117 365,369-372
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "16041020b35fb15378029834d588edc95e9423ce",
+  "prompts": {},
+  "sessions": {
+    "s_341f5c0614245a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ade64d5a-b1d6-4959-933e-f5267247275a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

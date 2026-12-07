@@ -1,0 +1,21 @@
+.agents/skills/component-work/SKILL.md
+  s_48c4e78a8d293c::t_fd1aa4da4a894b 26
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_48c4e78a8d293c::t_ca906e7965ac90 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "daf6d7d18a2811648e892ee73c54852b6798554b",
+  "prompts": {},
+  "sessions": {
+    "s_48c4e78a8d293c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19e1be4e-07b7-4031-adbc-943942897d36",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

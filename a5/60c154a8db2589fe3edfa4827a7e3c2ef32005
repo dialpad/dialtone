@@ -1,0 +1,35 @@
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-tokens.js
+  s_52be0803ad51f0::t_496383f22e7a00 29-30
+  s_52be0803ad51f0::t_52f6b9d1a8f7d7 31-32
+scripts/lib/token-occurrences.cjs
+  s_52be0803ad51f0::t_5f576831861cc4 51-53
+packages/stylelint-plugin-dialtone/lib/deprecated-token-rule.js
+  s_52be0803ad51f0::t_5f576831861cc4 21-24
+scripts/tests/token-occurrences.test.mjs
+  s_52be0803ad51f0::t_496383f22e7a00 40-41
+packages/stylelint-plugin-dialtone/lib/generated/token-occurrences.js
+  s_52be0803ad51f0::t_5f576831861cc4 52-54
+packages/eslint-plugin-dialtone/lib/generated/token-occurrences.js
+  s_52be0803ad51f0::t_5f576831861cc4 52-54
+packages/eslint-plugin-dialtone/lib/rules/deprecated-tokens.js
+  s_52be0803ad51f0::t_5f576831861cc4 90,107-108,137
+  s_52be0803ad51f0::t_52f6b9d1a8f7d7 72-73,76
+packages/language-server/server/src/generated/token-occurrences.js
+  s_52be0803ad51f0::t_5f576831861cc4 52-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a560c154a8db2589fe3edfa4827a7e3c2ef32005",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
