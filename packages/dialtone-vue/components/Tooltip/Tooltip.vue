@@ -510,10 +510,11 @@ export default {
     },
 
     onDocumentKeydown (e) {
-      if (e.key !== 'Escape') return;
+      // during IME composition Escape belongs to the input method
+      if (e.key !== 'Escape' || e.isComposing) return;
+      // empty content cancels the show but leaves internalShow true; let the key through
+      if (!this.tip?.state.isVisible) return;
       if (this.open === null) {
-        // empty content cancels the show but leaves internalShow true; let the key through
-        if (!this.tip?.state.isVisible) return;
         clearTimeout(this.inTimer);
         this.inTimer = null;
         this.internalShow = false;

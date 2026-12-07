@@ -328,6 +328,15 @@ describe('DtTooltip tests', () => {
           expect(outsideKeys).toHaveBeenCalledTimes(1);
         });
 
+        it('should leave Escape to an input method that is composing', async () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true });
+          outside.dispatchEvent(event);
+          await flushPromises();
+
+          expect(event.defaultPrevented).toBe(false);
+          expect(isVisible()).toBe(true);
+        });
+
         it('should ignore other keys', async () => {
           outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
           await flushPromises();
