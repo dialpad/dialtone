@@ -14,23 +14,6 @@ export default {
     },
   },
 
-  // The default listitem role leaves a link row its native link role, which is valid outside a menu.
-  link: {
-    props: {
-      navigationType: {
-        initialValue: 'tab',
-      },
-      href: {
-        initialValue: '#settings',
-      },
-    },
-    slots: {
-      default: {
-        initialValue: 'Settings',
-      },
-    },
-  },
-
   disabled: {
     props: {
       navigationType: {

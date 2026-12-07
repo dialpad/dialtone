@@ -193,16 +193,6 @@ export const Variants = {
     ...Default.parameters,
     options: { showPanel: false },
     controls: { disable: true },
-    a11y: {
-      config: {
-        rules: [
-          {
-            id: 'aria-allowed-attr',
-            enabled: false,
-          },
-        ],
-      },
-    },
   },
 
   decorators: [

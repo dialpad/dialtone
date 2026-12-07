@@ -180,10 +180,10 @@ For client-side navigation, use `to` with a route location:
 How a link row behaves:
 
 - Enter and a click follow the link once and emit one `click`. Space emits `click` without navigating, as it does on any other row.
-- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation. Navigation also relies on the Enter keydown reaching the browser: a parent that cancels Enter stops the link from opening.
+- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation. Navigation also relies on the Enter keydown reaching the browser: a parent that cancels Enter stops the link from opening, and no `click` emits.
 - Clicks with a modifier key (Cmd, Ctrl, Shift or Alt) and middle clicks are left to the browser, such as opening the link in a new tab.
 - A `to` row gets `aria-current="page"` and the router's active classes when its route is the current one.
-- With the default `listitem` role, a link row renders no role, so assistive technology announces a link. In an ordinary list, put each link row inside an `li`.
+- With the default `listitem` role, a link row renders no role, so assistive technology announces a link; disabled, it has no destination, so it renders `role="link"`. In an ordinary list, put each link row inside an `li`.
 - Don't put buttons, links or other interactive content inside a link row: an interactive element can't contain another one.
 - Links aren't supported in [Combobox](combobox.md) lists, where `option` rows are chosen from the input.
 - The row's link styling sits in a cascade layer, so an app's unlayered `a` styles (for example a global `a:visited` color) still apply to it, as they do to DtButton's link.

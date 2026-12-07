@@ -247,6 +247,8 @@ export const Default = {
   },
 };
 Default.parameters = {
+  // Lets the `to` control render a router link.
+  router: true,
   a11y: {
     config: {
       rules: [
