@@ -407,10 +407,15 @@
 }
 
 // The card draws the focus ring; the small control doesn't. The :checked forms
-// match radio-checkbox's :checked:focus rules, which this file follows.
+// match radio-checkbox's :checked:focus rules, which this file follows. A radio's
+// focus ring is its outline (its box-shadow draws the checked dot); a checkbox's
+// is its box-shadow.
 @supports selector(:has(*)) {
   .d-choice-card__input:is(:focus, :focus-visible, :checked:focus, :checked:focus-visible) {
     outline: 0;
+  }
+
+  .d-choice-card__input.d-checkbox:is(:focus, :focus-visible) {
     box-shadow: none;
   }
 
