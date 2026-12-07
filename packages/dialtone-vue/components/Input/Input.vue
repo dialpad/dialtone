@@ -492,6 +492,10 @@ export default {
         },
 
         input: async event => {
+          // Chromium cancels a composition without a compositionend when script rewrites the
+          // value or the type changes mid-composition. An input event outside a composition
+          // means it has ended.
+          if (event.isComposing === false) event.target.composing = false;
           if (event.target.composing) return;
           if (this.justEndedComposition) return;
           let val = event.target.value;
@@ -635,6 +639,13 @@ export default {
       this.$emit('update:invalid', val);
     },
 
+    // Changing the type ends any composition, and Chromium does so without a compositionend.
+    // Runs before the render, so inputValue() renders modelValue rather than the old element's
+    // text: on a textarea to input switch the ref still holds the outgoing textarea.
+    type () {
+      if (this.$refs.input) this.$refs.input.composing = false;
+    },
+
     modelValue: {
       immediate: true,
       handler (newValue) {
@@ -671,9 +682,7 @@ export default {
     // takes precedence over modelValue, so it's applied here rather than through $attrs.
     inputValue () {
       const el = this.$refs.input;
-      // During a textarea → input switch the ref still holds the outgoing textarea, whose
-      // draft doesn't belong to the new input.
-      if (el?.composing && el.tagName === 'INPUT') return el.value;
+      if (el?.composing) return el.value;
       return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
     },
 

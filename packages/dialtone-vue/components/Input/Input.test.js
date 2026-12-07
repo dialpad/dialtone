@@ -826,6 +826,27 @@ describe('DtInput tests', () => {
         }
       });
 
+      describe('When the composition is cancelled without a compositionend', () => {
+        beforeEach(async () => {
+          await nativeInput.trigger('compositionstart');
+          nativeInput.element.value = 'テ';
+        });
+
+        it('should emit and follow modelValue after an input event outside a composition', async () => {
+          nativeInput.element.dispatchEvent(new InputEvent('input', { isComposing: false }));
+          await wrapper.setProps({ modelValue: 'reset' });
+
+          expect(wrapper.emitted()['update:modelValue']).toEqual([['テ']]);
+          expect(nativeInput.element.value).toBe('reset');
+        });
+
+        it('should render an empty file input when type switches to file', async () => {
+          await wrapper.setProps({ type: 'file', modelValue: '' });
+
+          expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('');
+        });
+      });
+
       it('should render modelValue again after composition ends', async () => {
         await nativeInput.trigger('compositionstart');
         nativeInput.element.value = 'テスト';
