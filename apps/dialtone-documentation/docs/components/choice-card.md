@@ -261,7 +261,7 @@ In multiple mode, `max-selected` caps how many cards can be chosen. At the cap, 
 - **Names.** Give each question its own `name`; one is generated when you don't. Two groups sharing a name in one form become one native radio group, and the browser clears one behind its `v-model`.
 - **Submission.** Multiple mode submits one entry per chosen card, so read it with `FormData.getAll(name)`.
 - **`v-model` and `FormData`.** A disabled card isn't submitted. A chosen card that becomes disabled stays in `v-model` but leaves the form data. For a JavaScript submit, `v-model` is the truth; for a native form post, the form data is.
-- **Values with no card.** In multiple mode, a chosen value whose card isn't rendered (behind `v-if`, say) stays in `v-model`, after the rendered cards' values. It isn't submitted, and it still counts toward `max-selected` and `required`.
+- **Values with no card.** In multiple mode, a chosen value whose card isn't rendered (behind `v-if`, say) stays in `v-model`, after the rendered cards' values. It isn't submitted, and it still counts toward `max-selected` and `required`. In single mode, a value with no card also stays in `v-model`, but no card shows as selected, nothing is submitted, and it doesn't meet `required`; in development the console names the value.
 - **Reset.** A form reset restores the value the group had when it mounted. A value the parent passes in before anyone changes the selection, like data that loads after mount, becomes the reset value. Once someone changes the selection, the reset value holds until the next reset.
 - **Disabled group.** The group renders `<fieldset disabled>`, so nothing in it is submitted. Keep the legend to text: a control in the legend stays enabled.
 

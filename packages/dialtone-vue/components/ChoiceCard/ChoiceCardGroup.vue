@@ -600,6 +600,7 @@ function validateCards () {
     warn('required is set but every card is disabled, so nothing can be chosen and the requirement isn\'t enforced.');
   }
   validateDuplicateValues();
+  validateSelectedCard();
   const strayChild = itemsRef.value && [...itemsRef.value.children].find(child => !child.classList.contains('d-choice-card'));
   if (strayChild) {
     warn('use DtChoiceCard as the only direct child of the group; DtRadio, DtCheckbox and other elements are not supported.');
@@ -617,6 +618,15 @@ function validateModelType () {
   if (effectiveMax.value !== undefined && selectedValues.value.length > effectiveMax.value) {
     warn(`v-model has ${selectedValues.value.length} values but maxSelected is ${effectiveMax.value}. Unselected cards stay blocked until it drops below the cap.`);
   }
+}
+
+// Single mode keeps a value with no card, as multiple mode does (a card behind v-if, say), but then nothing
+// shows as selected. Skipped while there are no cards yet: they often arrive after mount.
+function validateSelectedCard () {
+  if (props.multiple || items.value.length === 0) return;
+  const [value] = selectedValues.value;
+  if (value === undefined || items.value.some(item => String(item.getValue()) === String(value))) return;
+  warn(`v-model is "${value}" but no DtChoiceCard has that value, so no card shows as selected. The group keeps the value.`);
 }
 
 function validateDuplicateValues () {
@@ -641,7 +651,10 @@ function validateNameCollision () {
 }
 
 watch(() => props.modelValue, () => {
-  if (process.env.NODE_ENV !== 'production') validateModelType();
+  if (process.env.NODE_ENV !== 'production') {
+    validateModelType();
+    validateSelectedCard();
+  }
 });
 
 // Nothing below the group moves when selection moves from one card with details to another.

@@ -550,6 +550,28 @@ describe('DtChoiceCardGroup Tests', () => {
       expect(warnings()).toEqual([`${WARNING_PREFIX} columns only applies when layout is grid; it is ignored.`]);
     });
 
+    describe('When the single-mode value has no card', () => {
+      const MISSING = `${WARNING_PREFIX} v-model is "enterprise" but no DtChoiceCard has that value, so no card shows as selected. The group keeps the value.`;
+
+      it('keeps the value and warns, naming it', async () => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: 'enterprise' });
+        await nextTick();
+
+        expect(warnings()).toEqual([MISSING]);
+        expect(checkedStates()).toEqual([false, false, false]);
+        expect(wrapper.findComponent(DtChoiceCardGroup).emitted('update:modelValue')).toBeUndefined();
+      });
+
+      it('warns when the value changes to one with no card', async () => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: 'team' });
+
+        wrapper.vm.plan = 'enterprise';
+        await nextTick();
+
+        expect(warnings()).toEqual([MISSING]);
+      });
+    });
+
     it('warns when required can\'t be met because every card is disabled', () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plans" multiple required legend="Plan">
