@@ -297,6 +297,18 @@ Each Text Input size has a default icon size, keeping it proportional. While rar
 </dt-stack>
 ```
 
+## Leading Content
+
+The `leading` slot places content inside the box, before the text, such as a chip. Unlike `startIcon`, it has no icon wrapper and no icon size. Combobox Multi Select uses it for its selected chips.
+
+```vue demo
+<dt-input label="Assignee" type="text" placeholder="Add another">
+  <template #leading>
+    <dt-chip size="100" :interactive="false">Ada Lovelace</dt-chip>
+  </template>
+</dt-input>
+```
+
 ## Label size
 
 The label text size is automatically derived from the component's `size` prop. Use the `label-size` prop to override this when you need a different label size independent of the input size. For example, the default label size for a `:size="300"` input is `300`, but you can override it from `100` to `400`.

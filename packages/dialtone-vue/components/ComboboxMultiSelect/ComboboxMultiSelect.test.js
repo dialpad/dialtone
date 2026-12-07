@@ -635,68 +635,74 @@ describe('DtComboboxMultiSelect Tests', () => {
     });
   });
 
-  describe('Input Visibility Recovery Tests', () => {
-    // jsdom never lays anything out, so getBoundingClientRect() returns 0 for every element by
-    // default — exactly the "input had a zero layout box at mount" condition this recovers from.
-    // The real ResizeObserver is mocked out globally as a no-op (tests/setupTests.js), so a local
-    // stub is installed here to capture the callback the component registers on the input itself,
-    // letting the test invoke it directly to simulate the input actually gaining layout later.
-    let inputEl;
-    let inputObserverCallback;
-    let OriginalResizeObserver;
+  describe('Layout Tests', () => {
+    let field;
 
-    beforeEach(() => {
-      wrapper.unmount();
-      OriginalResizeObserver = global.ResizeObserver;
-      global.ResizeObserver = class {
-        constructor (callback) {
-          this.callback = callback;
-        }
-
-        observe (target) {
-          if (target?.classList?.contains('d-input__input')) {
-            inputObserverCallback = this.callback;
-          }
-        }
-
-        disconnect () {}
-        unobserve () {}
-      };
-
-      // selectedItems is populated *before* mount, matching a real "mounted hidden with
-      // preselected items" case: initSelectedItems() runs at mount too, but only ever reads
-      // whatever height the initial (still-hidden) measurement found.
-      props = { ...baseProps, selectedItems: ['item1'] };
-      _setWrappers();
-      inputEl = wrapper.find('[data-qa="dt-input-input"]').element;
+    beforeEach(async () => {
+      await wrapper.setProps({ selectedItems: ['item1', 'item2'] });
+      _setChildWrappers();
+      field = wrapper.find('.d-input__wrapper');
     });
 
-    afterEach(() => {
-      global.ResizeObserver = OriginalResizeObserver;
+    // Chips and the text box share one row in DOM order, which is what puts the text after the
+    // last chip in both text directions.
+    it('renders the chips inside the input box, before the text box', () => {
+      const leading = field.find('[data-qa="dt-input-leading"]');
+      expect(leading.findAll('[data-qa="dt-chip"]').length).toBe(2);
+      expect(leading.element.nextElementSibling).toBe(input.element);
     });
 
-    it('should have a falsy initialInputHeight before the input has ever had real layout', () => {
-      expect(wrapper.vm.initialInputHeight).toBeFalsy();
+    it('passes reservedRightSpace to the CSS as the text box minimum width', async () => {
+      await wrapper.setProps({ reservedRightSpace: 80 });
+      const root = wrapper.find('[data-qa="dt-input"]').element;
+      expect(root.style.getPropertyValue('--combobox-multi-select-input-min-inline-size')).toBe('80px');
     });
 
-    it('should register a visibility observer on the input itself', () => {
-      expect(inputObserverCallback).toBeInstanceOf(Function);
-    });
-
-    describe('When the input later gains real layout on its own, with no other trigger', () => {
-      beforeEach(() => {
-        vi.spyOn(inputEl, 'getBoundingClientRect').mockReturnValue({
-          top: 0, left: 0, width: 300, height: 40, bottom: 40, right: 300,
-        });
-        inputObserverCallback();
+    describe('When collapseOnFocusOut is true', () => {
+      beforeEach(async () => {
+        await wrapper.setProps({ collapseOnFocusOut: true });
       });
 
-      it('should recover a non-zero initialInputHeight instead of staying stuck at 0', () => {
-        expect(wrapper.vm.initialInputHeight).toBe(40);
+      it('collapses the field while it does not have focus', () => {
+        expect(field.classes()).toContain('d-combobox-multi-select__field--collapsed');
       });
 
-      it('should set a min-height on the input so wrapped rows have room to grow into', () => {
-        expect(inputEl.style.minHeight).toBe('40px');
+      it('expands the field when the text box gets focus', async () => {
+        await input.trigger('focusin');
+        expect(field.classes()).not.toContain('d-combobox-multi-select__field--collapsed');
+      });
+    });
+
+    describe('When the field is clicked outside the chips and the text box', () => {
+      let showListSpy;
+      let mousedown;
+
+      beforeEach(async () => {
+        await wrapper.setProps({ showList: null });
+        showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        field.element.dispatchEvent(mousedown);
+        await field.trigger('click');
+      });
+
+      it('keeps focus in place on mousedown', () => {
+        expect(mousedown.defaultPrevented).toBe(true);
+      });
+
+      it('focuses the text box', () => {
+        expect(document.activeElement).toBe(input.element);
+      });
+
+      it('opens the list', () => {
+        expect(showListSpy).toHaveBeenCalled();
+      });
+    });
+
+    describe('When a chip is clicked', () => {
+      it('leaves focus on the chip', async () => {
+        chips[0].element.focus();
+        await chips[0].trigger('click');
+        expect(document.activeElement).toBe(chips[0].element);
       });
     });
   });
@@ -724,6 +730,21 @@ describe('DtComboboxMultiSelect Tests', () => {
         await flushPromises();
         _setChildWrappers();
         expect(validationMsg.text()).toBe('More than 2 selected');
+      });
+
+      it('gives the field the critical border when the message is critical', async () => {
+        await wrapper.setProps({
+          selectedItems: ['item1', 'item2', 'item3'],
+          maxSelectedMessage: [{ message: 'Too many', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+        });
+        await flushPromises();
+        expect(wrapper.find('.d-input__wrapper').classes()).toContain('d-input--critical');
+      });
+
+      it('keeps the normal border for a warning', async () => {
+        await wrapper.setProps({ selectedItems: ['item1', 'item2', 'item3'] });
+        await flushPromises();
+        expect(wrapper.find('.d-input__wrapper').classes()).not.toContain('d-input--critical');
       });
     });
   });

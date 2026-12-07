@@ -1,36 +1,69 @@
 @layer dialtone.components {
 .d-combobox-multi-select__chip {
   z-index: var(--zi-base1);
-  max-inline-size: var(--dt-layout-100-percent);
+  max-inline-size: calc(var(--dt-layout-100-percent) - var(--dt-spacing-50));
   margin-inline: var(--dt-spacing-25);
 }
 
-.d-combobox-multi-select__chip-wrapper {
-  position: absolute;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  row-gap: var(--dt-spacing-50);
-  max-inline-size: calc(var(--dt-layout-100-percent) - var(--dt-spacing-50));
-  max-block-size: initial;
-  margin-inline: var(--dt-spacing-25);
-  padding-inline-start: var(--dt-spacing-1);
-  overflow-block: visible;
+//  DtInput's box. Chips and the text box share one wrapping row, so the text
+//  always starts after the last chip, in either text direction.
+.d-combobox-multi-select__field {
+  // Space above and below each chip row. The text box cancels it with a
+  // negative margin, so a field with no chips keeps DtInput's own height.
+  --combobox-multi-select-row-inset: var(--dt-spacing-50);
+  --combobox-multi-select-chip-block-size: var(--dt-chip-size-200-block-size);
 
-  &--xs {
+  flex-wrap: wrap;
+  row-gap: var(--dt-spacing-50);
+  align-content: flex-start;
+  align-items: center;
+  padding-block: var(--combobox-multi-select-row-inset);
+  padding-inline-start: var(--dt-spacing-25);
+
+  // The field takes the text box's size so the collapsed height below can be
+  // worked out from the same padding and line height.
+  &:has(.d-input--sm) {
+    --combobox-multi-select-row-inset: var(--dt-spacing-25);
+    --combobox-multi-select-chip-block-size: var(--dt-chip-size-100-block-size);
+    --input-padding-y: calc(var(--dt-spacing-75) - var(--input-border-width));
+    --input-typography: var(--dt-typography-inputs-sm);
+  }
+
+  &:has(.d-input--xs) {
+    --combobox-multi-select-row-inset: var(--dt-spacing-25);
+    --combobox-multi-select-chip-block-size: var(--dt-chip-size-100-block-size);
+    --input-padding-y: calc(calc(var(--dt-spacing-75) - var(--dt-spacing-1)) - var(--input-border-width));
+    --input-typography: var(--dt-typography-inputs-xs);
+
     row-gap: var(--dt-spacing-25);
+  }
+
+  > .d-input__leading,
+  .d-combobox-multi-select__chip-wrapper {
+    display: contents;
+  }
+
+  > .d-input {
+    flex: 1 1 var(--combobox-multi-select-input-min-inline-size, var(--dt-layout-50));
+    min-inline-size: min(var(--combobox-multi-select-input-min-inline-size, var(--dt-layout-50)), var(--dt-layout-100-percent));
+    margin-block: calc(var(--combobox-multi-select-row-inset) * -1);
+  }
+
+  > .d-input__leading + .d-input {
+    padding-inline-start: var(--dt-spacing-25);
   }
 }
 
-.d-combobox-multi-select__chip-wrapper-md--collapsed {
-  max-block-size: 2.8rem;
-  overflow-block: hidden;
-}
+// One row: the taller of the text box and a chip with its inset. The field is a
+// flex item, so its height is pinned with min and max rather than block-size.
+// A row gap of a whole field pushes the second row out of view at every size.
+.d-combobox-multi-select__field--collapsed {
+  --combobox-multi-select-collapsed-block-size: ~"calc(max(1lh + 2 * var(--input-padding-y), var(--combobox-multi-select-chip-block-size) + 2 * var(--combobox-multi-select-row-inset)) + 2 * var(--input-border-width))";
 
-.d-combobox-multi-select__chip-wrapper-sm--collapsed,
-.d-combobox-multi-select__chip-wrapper-xs--collapsed {
-  max-block-size: 2.5rem;
-  overflow-block: hidden;
+  row-gap: var(--combobox-multi-select-collapsed-block-size);
+  min-block-size: var(--combobox-multi-select-collapsed-block-size);
+  max-block-size: var(--combobox-multi-select-collapsed-block-size);
+  overflow: hidden;
 }
 
 .d-combobox-multi-select__chip--truncate {

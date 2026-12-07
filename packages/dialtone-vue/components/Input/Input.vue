@@ -77,6 +77,14 @@
             :icon-size="iconSize"
           />
         </span>
+        <span
+          v-if="hasSlotContent($slots.leading)"
+          class="d-input__leading"
+          data-qa="dt-input-leading"
+        >
+          <!-- @slot Freeform content inside the box, before the text, such as chips -->
+          <slot name="leading" />
+        </span>
         <textarea
           v-if="isTextarea"
           ref="input"

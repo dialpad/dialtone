@@ -270,6 +270,26 @@ describe('DtInput tests', () => {
       });
     });
 
+    describe('When leading content is provided', () => {
+      beforeEach(() => {
+        mockSlots = { leading: '<span data-qa="leading-content">chip</span>' };
+
+        updateWrapper();
+      });
+
+      it('should render it inside the input box, just before the text box', () => {
+        const leading = wrapper.find('.d-input__wrapper > [data-qa="dt-input-leading"]');
+        expect(leading.find('[data-qa="leading-content"]').exists()).toBe(true);
+        expect(leading.element.nextElementSibling).toBe(nativeInput.element);
+      });
+    });
+
+    describe('When no leading content is provided', () => {
+      it('should not render the leading wrapper', () => {
+        expect(wrapper.find('[data-qa="dt-input-leading"]').exists()).toBe(false);
+      });
+    });
+
     describe('When an end icon is provided', () => {
       beforeEach(() => {
         mockSlots = { endIcon: iconPlus };
