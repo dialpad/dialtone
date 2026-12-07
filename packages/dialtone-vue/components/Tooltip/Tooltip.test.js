@@ -3,6 +3,7 @@ import DtTooltip from './Tooltip.vue';
 import {
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_DIRECTIONS,
+  TOOLTIP_HIDE_GRACE_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -243,14 +244,71 @@ describe('DtTooltip tests', () => {
         });
       });
 
-      describe('When mouseleave tooltip', () => {
-        it('should hide tooltip', async () => {
+      describe('When the pointer leaves the anchor', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+
+        beforeEach(async () => {
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
           await anchor.trigger('mouseenter');
           await anchor.trigger('mouseleave');
-          await flushPromises();
-          tippyContent = document.body.querySelector('.tippy-content');
+        });
 
-          expect(tippyContent.getAttribute('data-state')).not.toBe('visible');
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should keep the tooltip open for the grace time', async () => {
+          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS - 1);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide the tooltip after the grace time', async () => {
+          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should stay open while the pointer rests on the tooltip', async () => {
+          wrapper.vm.$refs.content.dispatchEvent(new MouseEvent('mouseenter'));
+          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS * 5);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide after the pointer leaves the tooltip', async () => {
+          wrapper.vm.$refs.content.dispatchEvent(new MouseEvent('mouseenter'));
+          wrapper.vm.$refs.content.dispatchEvent(new MouseEvent('mouseleave'));
+          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should stay open when the pointer returns to the anchor', async () => {
+          await anchor.trigger('mouseenter');
+          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS * 5);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide at once on Escape during the grace time', async () => {
+          await anchor.trigger('keydown', { code: 'Escape', key: 'Escape' });
+          await flushPromises();
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When the tooltip is shown', () => {
+        it('should describe the anchor and not mark it expanded', async () => {
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+          const button = wrapper.find('[data-qa="dt-button"]').element;
+          const describedBy = button.getAttribute('aria-describedby');
+
+          expect(describedBy).toBeTruthy();
+          expect(document.getElementById(describedBy).textContent).toContain('Test message');
+          expect(button.hasAttribute('aria-expanded')).toBe(false);
         });
       });
 

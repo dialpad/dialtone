@@ -19,6 +19,10 @@
         name="anchor"
       />
     </span>
+    <!-- the bubble is not focusable: these only keep it open while the pointer rests on it;
+         keyboard users keep focus on the anchor, which has its own handlers -->
+    <!-- eslint-disable vuejs-accessibility/mouse-events-have-key-events -->
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
     <div
       :id="id"
       ref="content"
@@ -31,7 +35,10 @@
         contentClass,
       ]"
       v-bind="modeAttrs"
+      @mouseenter="onEnterContent"
+      @mouseleave="onLeaveContent"
     >
+      <!-- eslint-enable vuejs-accessibility/mouse-events-have-key-events -->
       <!-- In case when transitionend event doesn't work correct (for ex. tooltip component with custom trigger) -->
       <!-- after-leave event can be used instead of transitionend -->
       <!-- @slot Slot for the content, defaults to message prop -->
@@ -48,6 +55,7 @@ import {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_STICKY_VALUES,
   TOOLTIP_DELAY_MS,
+  TOOLTIP_HIDE_GRACE_MS,
 } from './TooltipConstants.js';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -314,6 +322,7 @@ export default {
       tip: null,
 
       inTimer: null,
+      outTimer: null,
 
       // Internal state for whether the tooltip is shown. Changing the prop
       // will update this.
@@ -427,6 +436,8 @@ export default {
   },
 
   beforeUnmount () {
+    clearTimeout(this.inTimer);
+    this.clearHideTimer();
     (this.externalAnchor || this.externalAnchorElement) && this.removeExternalAnchorEventListeners();
 
     if (this.anchor?._tippy) {
@@ -458,6 +469,8 @@ export default {
 
     onEnterAnchor (e) {
       if (!this.enabled) return;
+      this.clearHideTimer();
+      if (this.internalShow) return;
       if (this.delay && this.inTimer === null) {
         this.inTimer = setTimeout(() => {
           this.triggerShow(e);
@@ -489,10 +502,37 @@ export default {
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
+      // Focus loss and Escape hide at once; only the pointer gets the grace time.
+      if (e.type === 'mouseleave') {
+        this.scheduleHide();
+        return;
+      }
       this.triggerHide();
     },
 
+    onEnterContent () {
+      this.clearHideTimer();
+    },
+
+    onLeaveContent () {
+      if (this.internalShow) this.scheduleHide();
+    },
+
+    scheduleHide () {
+      this.clearHideTimer();
+      this.outTimer = setTimeout(() => {
+        this.outTimer = null;
+        this.triggerHide();
+      }, TOOLTIP_HIDE_GRACE_MS);
+    },
+
+    clearHideTimer () {
+      clearTimeout(this.outTimer);
+      this.outTimer = null;
+    },
+
     triggerHide () {
+      this.clearHideTimer();
       if (this.open === null) this.internalShow = false;
     },
 
@@ -568,7 +608,11 @@ export default {
         arrow: this.tippyArrow,
         // transition duration - same as our custom fade delay in dialtone-globals.less
         duration: 180,
-        interactive: false,
+        // interactive lets the pointer rest on the bubble (tippy turns pointer-events back on while
+        // shown). The aria values keep what a non-interactive tippy sets: aria-describedby on the
+        // anchor, no aria-expanded.
+        interactive: true,
+        aria: { content: 'describedby', expanded: false },
         trigger: 'manual',
         hideOnClick: false,
         // disable tooltip from displaying on touch devices

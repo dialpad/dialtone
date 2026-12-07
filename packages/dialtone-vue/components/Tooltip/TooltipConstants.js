@@ -9,6 +9,10 @@ export const TOOLTIP_DIRECTIONS = [
 
 export const TOOLTIP_DELAY_MS = 300;
 
+// Time the bubble stays open after the pointer leaves the anchor or the bubble, so the pointer
+// can cross the gap between them and rest on the bubble (WCAG 1.4.13, hoverable).
+export const TOOLTIP_HIDE_GRACE_MS = 100;
+
 export const TOOLTIP_KIND_MODIFIERS = {
   hover: `d-tooltip--hover`,
   show: `d-tooltip--show`,
