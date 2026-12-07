@@ -11,8 +11,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         {{ mode.title }}
       </dt-text>
@@ -25,8 +24,7 @@
         >
           <dt-text
             as="h3"
-            kind="code"
-            size="100"
+            variant="code-xs"
             tone="secondary"
           >
             {{ state.title }}

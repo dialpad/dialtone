@@ -11,8 +11,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Layout {{ layout }}
       </dt-text>
@@ -39,8 +38,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Horizontal in a 400px drawer
       </dt-text>
@@ -70,8 +68,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Joined (gap 0)
       </dt-text>
@@ -100,8 +97,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Customizing with utility classes and props
       </dt-text>
@@ -138,8 +134,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         A row of cards with start icons
       </dt-text>

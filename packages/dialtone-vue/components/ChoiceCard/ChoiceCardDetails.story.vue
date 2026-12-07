@@ -9,8 +9,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Details for the selected card
       </dt-text>
@@ -51,8 +50,7 @@
         </dt-choice-card>
       </dt-choice-card-group>
       <dt-text
-        kind="code"
-        size="100"
+        variant="code-xs"
         tone="secondary"
       >
         v-model: {{ JSON.stringify(destination) }}
@@ -65,8 +63,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Details in a horizontal row
       </dt-text>

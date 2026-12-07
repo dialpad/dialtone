@@ -9,8 +9,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Validation, beside a radio group
       </dt-text>
@@ -99,8 +98,7 @@
         </div>
       </form>
       <dt-text
-        kind="code"
-        size="100"
+        variant="code-xs"
         tone="secondary"
         data-qa="choice-card-forms-submitted"
       >
@@ -114,8 +112,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         At most two
       </dt-text>
@@ -142,8 +139,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         A disabled group
       </dt-text>

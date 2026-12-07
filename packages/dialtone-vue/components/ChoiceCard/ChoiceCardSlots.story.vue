@@ -6,8 +6,7 @@
     <section class="d-d-flex d-fd-column d-g-300">
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Every slot
       </dt-text>
@@ -37,8 +36,7 @@
           </template>
           <template #end>
             <dt-text
-              kind="label"
-              size="300"
+              variant="label-md"
               strength="bold"
             >
               {{ option.price }}
@@ -58,8 +56,7 @@
     <section class="d-d-flex d-fd-column d-g-300">
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Control position and a custom control indicator
       </dt-text>
@@ -86,7 +83,7 @@
               <dt-button
                 kind="muted"
                 importance="clear"
-                size="sm"
+                size="200"
                 :aria-describedby="labelId"
               >
                 Preview
@@ -124,8 +121,7 @@
     <section class="d-d-flex d-fd-column d-g-300">
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Block start and block end
       </dt-text>

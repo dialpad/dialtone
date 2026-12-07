@@ -9,8 +9,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         A plan step
       </dt-text>
@@ -47,8 +46,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         A settings drawer: choice cards, then a plain radio group
       </dt-text>
@@ -103,8 +101,7 @@
     >
       <dt-text
         as="h2"
-        kind="headline"
-        size="300"
+        variant="headline-md"
       >
         Unequal content, one row height
       </dt-text>

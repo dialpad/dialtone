@@ -78,8 +78,7 @@
           >
             <dt-text
               as="span"
-              kind="label"
-              size="300"
+              variant="label-md"
               :tone="isDisabled ? 'disabled' : 'primary'"
             >
               <!-- @slot The card's title and the input's accessible name. Overrides the label prop. Text only. -->
@@ -103,8 +102,7 @@
           v-if="hasDescription"
           :id="descriptionId"
           as="div"
-          kind="body"
-          size="200"
+          variant="body-sm"
           :tone="isDisabled ? 'disabled' : 'tertiary'"
           :class="['d-choice-card__description', descriptionClass]"
           data-qa="dt-choice-card-description"
@@ -118,8 +116,7 @@
           v-if="hasBlockEnd"
           :id="blockEndId"
           as="div"
-          kind="body"
-          size="100"
+          variant="body-xs"
           :tone="isDisabled ? 'disabled' : 'tertiary'"
           :class="['d-choice-card__block-end', blockEndClass]"
           data-qa="dt-choice-card-block-end"

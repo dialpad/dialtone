@@ -10,7 +10,7 @@
     <dt-text
       v-if="hasLegend"
       as="legend"
-      kind="label"
+      variant="label-md"
       tone="secondary"
       :class="legendClasses"
       data-qa="dt-choice-card-group-legend"
@@ -24,8 +24,7 @@
       v-if="hasDescription"
       :id="descriptionId"
       as="div"
-      kind="body"
-      size="sm"
+      variant="body-sm"
       tone="tertiary"
       :class="['d-description', 'd-choice-card-group__description', descriptionClass]"
       data-qa="dt-choice-card-group-description"

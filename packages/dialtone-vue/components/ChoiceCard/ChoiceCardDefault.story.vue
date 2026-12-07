@@ -56,8 +56,7 @@
           #end
         >
           <dt-text
-            kind="label"
-            size="300"
+            variant="label-md"
             strength="bold"
           >
             {{ channel.price }}
@@ -75,8 +74,7 @@
       </dt-choice-card>
     </dt-choice-card-group>
     <dt-text
-      kind="code"
-      size="100"
+      variant="code-xs"
       tone="secondary"
     >
       v-model: {{ JSON.stringify(selection) }}
