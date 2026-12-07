@@ -1,0 +1,474 @@
+import { mount, flushPromises } from '@vue/test-utils';
+import { createSSRApp, h, nextTick, ref } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { createRouter, createMemoryHistory } from 'vue-router';
+import { DtFocustrapDirective } from '@/directives/focustrap_directive';
+import DtTabGroup from './TabGroup.vue';
+import DtTab from './Tab.vue';
+import DtTabOverflow from './TabOverflow.vue';
+
+// jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
+class ResizeObserverStub {
+  static instances = [];
+
+  constructor (callback) {
+    this.callback = callback;
+    this.targets = new Set();
+    ResizeObserverStub.instances.push(this);
+  }
+
+  observe (el) { this.targets.add(el); }
+  unobserve (el) { this.targets.delete(el); }
+  disconnect () { this.targets.clear(); }
+}
+
+const LABELS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations',
+  'Members', 'Audit log'];
+
+const baseProps = { label: 'Views', overflow: 'menu', selected: 'p1' };
+let mockProps = {};
+let mockAttrs = {};
+let mockSlots = {};
+let mockTabProps = {};
+
+const tabs = () => LABELS.map((label, i) => h(DtTab, { key: i + 1, id: `${i + 1}`, panelId: `p${i + 1}`, ...mockTabProps[i + 1] }, () => label));
+
+describe('DtTabGroup overflow="menu" Tests', () => {
+  let wrapper;
+  let router;
+
+  const updateWrapper = async () => {
+    router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] });
+    wrapper = mount(DtTabGroup, {
+      attachTo: document.body,
+      props: { ...baseProps, ...mockProps },
+      attrs: { ...mockAttrs },
+      slots: { tabs, ...mockSlots },
+      global: { plugins: [DtFocustrapDirective, router] },
+    });
+    await flushPromises();
+  };
+
+  // Every tab is 80px (or its own size), More 70px, the gap 0.
+  const resize = async (available, sizes = {}) => {
+    const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
+    const entries = [...observer.targets].map(target => {
+      const qa = target.dataset?.qa;
+      if (qa === 'dt-tab-group-menu') return { target, contentBoxSize: [{ inlineSize: available, blockSize: 40 }] };
+      const inlineSize = qa === 'dt-tab-group-more' ? 70 : (sizes[target.id.replace('dt-tab-', '')] ?? 80);
+      return { target, borderBoxSize: [{ inlineSize, blockSize: 36 }] };
+    });
+    observer.callback(entries);
+    await nextTick();
+    await nextTick();
+  };
+
+  const tabEl = id => document.getElementById(`dt-tab-${id}`);
+  const visibleIds = () => wrapper.findAll('[data-qa="dt-tab"]')
+    .filter(tab => !tab.classes('d-tablist__item--overflow-hidden'))
+    .map(tab => tab.attributes('id').replace('dt-tab-', ''));
+  const trigger = () => wrapper.find('[data-qa="dt-tab-overflow"]');
+  const triggerName = () => wrapper.find('[data-qa="dt-tab-overflow-name"]').text();
+  const rows = () => [...document.querySelectorAll('[data-qa="dt-tab-overflow-item"]')];
+  const row = id => rows().find(r => r.dataset.tabId === id);
+  const openMenu = async () => {
+    await trigger().trigger('click');
+    await flushPromises();
+  };
+  const keydown = async (el, key, extra = {}) => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === ' ' ? 'Space' : key, bubbles: true, cancelable: true, ...extra }));
+    await flushPromises();
+  };
+
+  beforeEach(() => {
+    ResizeObserverStub.instances = [];
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+  });
+
+  afterEach(() => {
+    // Mounted with attachTo, and the menu renders into the document.
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mockProps = {};
+    mockAttrs = {};
+    mockSlots = {};
+    mockTabProps = {};
+  });
+
+  describe('Presentation Tests', () => {
+    it('keeps the tabs that fit beside More, in written order', async () => {
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(visibleIds()).toEqual(['1', '2', '3', '4']);
+    });
+
+    it('pins the selected tab last in the row when it doesn\'t fit in order', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(visibleIds()).toEqual(['1', '2', '3', '9']);
+    });
+
+    it('names More with the hidden count, in one run', async () => {
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(triggerName()).toBe('More, 6 hidden tabs');
+    });
+
+    it('gives each visible tab its place in the whole set', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(['1', '9'].map(id => [tabEl(id).getAttribute('aria-posinset'), tabEl(id).getAttribute('aria-setsize')]))
+        .toEqual([['1', '10'], ['9', '10']]);
+    });
+
+    it('shows More alone, named for the selected tab, when even it doesn\'t fit', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+
+      await resize(100);
+
+      expect([visibleIds(), wrapper.find('[role="tablist"]').attributes('hidden'), triggerName()])
+        .toEqual([[], '', 'Members, Views, 10 tabs']);
+    });
+
+    it('gives #overflow the hidden count, the open state and the hidden tabs', async () => {
+      const overflow = vi.fn(() => h(DtTabOverflow, { label: 'More tabs' }));
+      mockSlots = { overflow };
+      await updateWrapper();
+
+      await resize(390);
+
+      const { count, open, hiddenTabs } = overflow.mock.lastCall[0];
+      expect([count, open, hiddenTabs[0]]).toEqual([6, false, { id: '5', panelId: 'p5', label: '', disabled: false }]);
+    });
+
+    it('gives each DtTabOverflow slot the icon size, the hidden count and the open state', async () => {
+      const slot = vi.fn(() => 'x');
+      mockSlots = {
+        overflow: () => h(DtTabOverflow, null, {
+          default: slot,
+          startIcon: slot,
+          endIcon: slot,
+          blockStartIcon: slot,
+          blockEndIcon: slot,
+          leading: slot,
+          trailing: slot,
+        }),
+      };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(new Set(slot.mock.calls.slice(-7).map(([props]) => JSON.stringify(props))))
+        .toEqual(new Set([JSON.stringify({ iconSize: '300', count: 6, open: false })]));
+    });
+  });
+
+  describe('Menu rows', () => {
+    it('renders #overflowItem as a row\'s content, without mounting the tab\'s own slot again', async () => {
+      mockSlots = {
+        tabs: () => [...tabs().slice(0, 5), h(DtTab, { key: 6, id: '6', panelId: 'p6' }, () => h('b', { 'data-qa': 'tab-6-label' }, 'Billing'))],
+        overflowItem: ({ tab }) => `Row ${tab.id}`,
+      };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect([row('6').textContent.trim(), document.querySelectorAll('[data-qa="tab-6-label"]').length]).toEqual(['Row 6', 1]);
+    });
+
+    // DtButton's order: leading, then the start icon; the end icon, then trailing.
+    it('puts a tab\'s slots in a row in DtButton\'s order', async () => {
+      mockSlots = {
+        tabs: () => [...tabs().slice(0, 5), h(DtTab, { key: 6, id: '6', panelId: 'p6', rel: 'noopener', href: '#billing' }, {
+          default: () => 'Billing',
+          leading: () => h('i', 'leading'),
+          icon: () => h('i', 'icon'),
+          endIcon: () => h('i', 'end'),
+          trailing: () => h('i', 'trailing'),
+        })],
+      };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect([[...row('6').querySelectorAll('i')].map(i => i.textContent), row('6').getAttribute('rel')])
+        .toEqual([['leading', 'icon', 'end', 'trailing'], 'noopener']);
+    });
+
+    it('updates the tabs\' places in the set after a keyed reorder', async () => {
+      const order = ref(['1', '2', '3']);
+      mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
+      await updateWrapper();
+      await resize(1000);
+
+      order.value = ['3', '1', '2'];
+      await flushPromises();
+
+      expect(['1', '2', '3'].map(id => tabEl(id).getAttribute('aria-posinset'))).toEqual(['2', '3', '1']);
+    });
+  });
+
+  describe('Interactivity Tests', () => {
+    it('emits before-change with the keydown, then change, for Enter on a row', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), 'Enter');
+
+      const [[event, payload]] = wrapper.emitted('before-change');
+      expect([event.type, payload, wrapper.emitted('change')[0][0].selected]).toEqual(['keydown', { selected: 'p6' }, 'p6']);
+    });
+
+    it('closes the menu and focuses the picked tab, now pinned in the row', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), ' ');
+      await resize(390);
+
+      expect([trigger().attributes('aria-expanded'), document.activeElement.id, visibleIds()])
+        .toEqual(['false', 'dt-tab-6', ['1', '2', '3', '6']]);
+    });
+
+    it('keeps the menu open and the selection when before-change cancels a pick', async () => {
+      mockAttrs = { onBeforeChange: event => event.preventDefault() };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), 'Enter');
+
+      expect([trigger().attributes('aria-expanded'), wrapper.emitted('change')]).toEqual(['true', undefined]);
+    });
+
+    it('runs the tab\'s own click listener once for a pick', async () => {
+      const onClick = vi.fn();
+      mockTabProps = { 6: { onClick } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores Enter, Space and clicks on a disabled row', async () => {
+      mockTabProps = { 6: { disabled: true } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), 'Enter');
+      await keydown(row('6'), ' ');
+      row('6').click();
+      await flushPromises();
+
+      expect(wrapper.emitted('before-change')).toBeUndefined();
+    });
+
+    it('ignores a held key\'s repeats on a row', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), 'Enter', { repeat: true });
+
+      expect(wrapper.emitted('before-change')).toBeUndefined();
+    });
+
+    // Space follows no link in a Dialtone menu (DLT-3997); Enter and a click do.
+    it('does nothing for Space on a link row', async () => {
+      mockTabProps = { 6: { href: '#billing' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), ' ');
+
+      expect([wrapper.emitted('before-change'), trigger().attributes('aria-expanded')]).toEqual([undefined, 'true']);
+    });
+
+    it('stops a link row\'s navigation when before-change cancels its click', async () => {
+      mockTabProps = { 6: { href: '#billing' } };
+      mockAttrs = { onBeforeChange: event => event.preventDefault() };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      let clickEvent;
+      document.addEventListener('click', event => { clickEvent = event; }, { once: true });
+
+      row('6').click();
+      await flushPromises();
+
+      expect([clickEvent.defaultPrevented, wrapper.emitted('change')]).toEqual([true, undefined]);
+    });
+
+    it('leaves a modified click on a link row to the browser: no selection, and the menu closes', async () => {
+      mockTabProps = { 6: { href: '#billing' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+      await flushPromises();
+
+      expect([wrapper.emitted('before-change'), trigger().attributes('aria-expanded')]).toEqual([undefined, 'false']);
+    });
+
+    it('navigates a router link row once for a click', async () => {
+      mockTabProps = { 6: { to: '/billing' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const push = vi.spyOn(router, 'push');
+
+      row('6').click();
+      await flushPromises();
+
+      expect([push.mock.calls.length, wrapper.emitted('change')[0][0].selected]).toEqual([1, 'p6']);
+    });
+
+    it('takes only the allowed overflowMenuProps, and warns about the rest', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockProps = { overflowMenuProps: { maxHeight: '200px', modal: true } };
+      await updateWrapper();
+
+      expect(warn.mock.calls.filter(([message]) => message.includes('overflowMenuProps.modal')).length).toBe(1);
+    });
+  });
+
+  describe('Accessibility Tests', () => {
+    it('marks More as a menu button whose expanded state and controlled menu follow the menu', async () => {
+      await updateWrapper();
+      await resize(390);
+      const closed = [trigger().attributes('aria-haspopup'), trigger().attributes('aria-expanded'), trigger().attributes('aria-controls')];
+
+      await openMenu();
+
+      expect([closed, trigger().attributes('aria-expanded'), document.getElementById(trigger().attributes('aria-controls'))?.getAttribute('role')])
+        .toEqual([['menu', 'false', undefined], 'true', 'menu']);
+    });
+
+    it('disables More when the group is disabled', async () => {
+      mockProps = { disabled: true };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(trigger().attributes('disabled')).toBe('');
+    });
+
+    it('closes the menu and focuses More on Escape', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await keydown(row('6'), 'Escape');
+
+      expect([trigger().attributes('aria-expanded'), document.activeElement]).toEqual(['false', trigger().element]);
+    });
+
+    it('lists the rows as single choices, the selected one checked, when only More shows', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect([new Set(rows().map(r => r.getAttribute('role'))), row('9').getAttribute('aria-checked')])
+        .toEqual([new Set(['menuitemradio']), 'true']);
+    });
+
+    it('hands focus to More when a resize hides the focused tab', async () => {
+      await updateWrapper();
+      await resize(800);
+      tabEl('7').focus();
+
+      await resize(390);
+
+      expect(document.activeElement).toBe(trigger().element);
+    });
+
+    it('closes the menu and focuses the tab when a resize brings the focused row\'s tab back', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      row('5').focus();
+
+      // 400px for five tabs, plus the 16px band a hidden tab needs to come back.
+      await resize(486);
+
+      expect([trigger().attributes('aria-expanded'), document.activeElement.id]).toEqual(['false', 'dt-tab-5']);
+    });
+
+    it('focuses the selected tab when More goes away with focus on it', async () => {
+      mockProps = { selected: 'p2' };
+      await updateWrapper();
+      await resize(390);
+      trigger().element.focus();
+
+      await resize(1000);
+
+      expect(document.activeElement.id).toBe('dt-tab-2');
+    });
+
+    it('keeps one tab stop in the row when a resize hides the tab focus last left', async () => {
+      await updateWrapper();
+      await resize(800);
+      tabEl('7').focus();
+      tabEl('7').blur();
+
+      await resize(390);
+
+      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
+        .toEqual(['dt-tab-1']);
+    });
+
+    it('roves the arrow keys over the tabs in the row only', async () => {
+      await updateWrapper();
+      await resize(390);
+      tabEl('4').focus();
+
+      await wrapper.find('[role="tablist"]').trigger('keydown.right');
+
+      expect(document.activeElement.id).toBe('dt-tab-1');
+    });
+
+    it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const app = () => createSSRApp({ render: () => h(DtTabGroup, { ...baseProps }, { tabs }) })
+        .use(DtFocustrapDirective);
+      const html = await renderToString(app());
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      document.body.appendChild(container);
+
+      app().mount(container);
+      await flushPromises();
+
+      // DtPopover's own generated ids differ between server and client in any DtDropdown; that's not this group's.
+      const mismatches = warn.mock.calls.filter(([message, ...rest]) => /hydration/i.test(message) &&
+        !rest.some(arg => arg?.dataset?.qa?.startsWith('dt-popover') || /DtPopover|dt-popover/.test(String(arg?.outerHTML ?? ''))));
+      expect([html.includes('d-tablist__head--pending'), mismatches]).toEqual([true, []]);
+      container.remove();
+      await updateWrapper(); // for afterEach's unmount
+    });
+  });
+});

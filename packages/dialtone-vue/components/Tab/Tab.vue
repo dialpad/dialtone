@@ -7,7 +7,9 @@
       { 'd-tablist__item--vertical': groupContext.orientation === 'vertical' },
       { 'd-btn--disabled': isDisabled },
       { 'd-tab--is-selected': !groupContext.outlined && groupContext.kind !== 'muted' && isSelected },
+      overflowClasses,
     ]"
+    :style="overflowStyle"
     :importance="buttonImportance"
     :kind="buttonKind"
     :active="buttonActive"
@@ -17,14 +19,16 @@
     :aria-controls="`dt-panel-${panelId}`"
     :aria-label="label"
     :aria-disabled="isDisabled ? 'true' : undefined"
+    :aria-posinset="overflowPosition?.posinset"
+    :aria-setsize="overflowPosition?.setsize"
     :label-class="labelClass"
     :block-start-icon-class="blockStartIconClass"
     :block-end-icon-class="blockEndIconClass"
     :leading-class="leadingClass"
     :trailing-class="trailingClass"
     data-qa="dt-tab"
-    :tabindex="isFocusTarget ? '0' : '-1'"
-    v-bind="$attrs"
+    :tabindex="tabindex"
+    v-bind="forwardedAttrs"
     v-on="tabListeners"
   >
     <template
@@ -117,6 +121,7 @@ export default {
     groupContext: { from: 'groupContext' },
     setFocus: { from: 'setFocus' },
     tabRegistry: { from: 'tabRegistry', default: null },
+    overflowContext: { from: 'tabOverflowContext', default: null },
   },
 
   inheritAttrs: false,
@@ -261,6 +266,50 @@ export default {
     isFocusTarget () {
       const focusedId = this.groupContext.focusedTabId;
       return focusedId ? focusedId === this.id : this.isSelected;
+    },
+
+    // overflow="menu" only: the group decides which tabs are in the row; everything below is unset otherwise.
+    inMenuMode () {
+      return Boolean(this.overflowContext?.menu);
+    },
+
+    isOverflowHidden () {
+      return this.inMenuMode && Boolean(this.overflowContext.hidden[this.id]);
+    },
+
+    truncatedSize () {
+      const truncate = this.inMenuMode && this.overflowContext.truncate;
+      return truncate?.id === this.id ? truncate.size : 0;
+    },
+
+    overflowClasses () {
+      if (!this.inMenuMode) return undefined;
+      return {
+        'd-tablist__item--overflow-hidden': this.isOverflowHidden,
+        'd-tablist__item--overflow-truncated': Boolean(this.truncatedSize),
+      };
+    },
+
+    overflowStyle () {
+      return this.truncatedSize ? { maxInlineSize: `${this.truncatedSize}px` } : undefined;
+    },
+
+    overflowPosition () {
+      return this.inMenuMode ? this.overflowContext.positions[this.id] : undefined;
+    },
+
+    // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it.
+    tabindex () {
+      if (this.inMenuMode) return this.overflowContext.tabStopId === this.id ? '0' : '-1';
+      return this.isFocusTarget ? '0' : '-1';
+    },
+
+    // In menu mode the group's tab stop wins over a tabindex passed to the tab.
+    forwardedAttrs () {
+      if (!this.inMenuMode || !('tabindex' in this.$attrs)) return this.$attrs;
+      const attrs = { ...this.$attrs };
+      delete attrs.tabindex;
+      return attrs;
     },
 
     buttonKind () {

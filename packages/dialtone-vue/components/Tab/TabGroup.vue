@@ -5,7 +5,7 @@
   >
     <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
     <div
-      v-if="!isScroll"
+      v-if="!isScroll && !isMenu"
       ref="tabs"
       :class="[
         'd-tablist',
@@ -37,7 +37,7 @@
       <slot name="tabs" />
     </div>
     <dt-tab-group-scroll
-      v-else
+      v-else-if="isScroll"
       ref="scroller"
       :orientation="orientation"
       :selected-tab="getSelectedTabElement"
@@ -76,6 +76,97 @@
         <slot name="tabs" />
       </div>
     </dt-tab-group-scroll>
+    <dt-tab-group-menu
+      v-else
+      ref="menu"
+      :orientation="orientation"
+      :get-tabs="getMenuTabs"
+      :selected-panel-id="provideObj.selected"
+      :spread="spread"
+      :size="size"
+      :disabled="disabled"
+      :group-label="label"
+      :menu-props="allowedOverflowMenuProps"
+      :item-class="overflowItemClass"
+      :overflow-class="overflowClass"
+      :pick="pickFromMenu"
+      :focus-tab="focusTabInstance"
+      @layout="onMenuLayout"
+    >
+      <template #default="{ collapsed, lockStyle }">
+        <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
+        <div
+          ref="tabs"
+          :class="[
+            'd-tablist',
+            'd-tablist--overflow-menu',
+            TAB_LIST_SIZE_MODIFIERS[String(size)],
+            TAB_ORIENTATION_MODIFIERS[orientation],
+            orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
+            {
+              'd-tablist--horizontal-underline': hasHorizontalUnderline,
+              [TAB_LIST_KIND_MODIFIERS.inverted]: inverted,
+              [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless,
+            },
+            resolvedTabsClass,
+          ]"
+          :style="lockStyle"
+          v-bind="tabListChildProps"
+          role="tablist"
+          :aria-label="label"
+          :aria-orientation="orientation"
+          :hidden="collapsed || undefined"
+          @keydown.left="tabLeft"
+          @keydown.right="tabRight"
+          @keydown.up="tabUp"
+          @keydown.down="tabDown"
+          @keydown.enter="selectTab"
+          @keydown.space="selectTab"
+          @click="selectTab"
+          @keydown.home.prevent="onHomeButton"
+          @keydown.end.prevent="onEndButton"
+        >
+          <slot name="tabs" />
+        </div>
+      </template>
+      <template #overflow="{ count, open, hiddenTabs }">
+        <!--
+          @slot Your own More trigger, for overflow="menu": one DtTabOverflow. Leave it out for "More" with a chevron.
+          @binding {number} count How many tabs are in the menu.
+          @binding {boolean} open Whether the menu is open.
+          @binding {object[]} hiddenTabs The tabs in the menu, in written order: { id, panelId, label, disabled }.
+        -->
+        <slot
+          name="overflow"
+          :count="count"
+          :open="open"
+          :hidden-tabs="hiddenTabs"
+        >
+          <dt-tab-overflow>
+            <template #endIcon="{ iconSize }">
+              <dt-icon-chevron-down
+                class="d-tablist__more-chevron"
+                :size="iconSize"
+              />
+            </template>
+          </dt-tab-overflow>
+        </slot>
+      </template>
+      <template
+        v-if="$slots.overflowItem"
+        #item="{ tab }"
+      >
+        <!--
+          @slot What a More menu row shows, instead of the tab's own slots.
+          The row keeps its role, focus, link and activation.
+          @binding {object} tab The row's tab: { id, panelId, label, disabled }.
+        -->
+        <slot
+          name="overflowItem"
+          :tab="tab"
+        />
+      </template>
+    </dt-tab-group-menu>
     <!-- @slot Default slot for Panel -->
     <slot />
   </div>
@@ -94,9 +185,13 @@ import {
   TAB_SPREADS,
   TAB_SPREAD_MODIFIERS,
   TAB_OVERFLOWS,
+  TAB_OVERFLOW_MENU_PROPS,
 } from './TabsConstants';
-import { ref, warn } from 'vue';
+import { reactive, ref, warn } from 'vue';
+import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 import DtTabGroupScroll from './modules/TabGroupScroll.vue';
+import DtTabGroupMenu from './modules/TabGroupMenu.vue';
+import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { ordinalSizeValidator } from '@/common/validators';
 
@@ -107,13 +202,14 @@ import { ordinalSizeValidator } from '@/common/validators';
 export default {
   name: 'DtTabGroup',
 
-  components: { DtTabGroupScroll },
+  components: { DtTabGroupScroll, DtTabGroupMenu, DtTabOverflow, DtIconChevronDown },
 
   provide () {
     return {
       groupContext: this.provideObj,
       setFocus: this.setFocus,
       tabRegistry: { register: this.registerTab, unregister: this.unregisterTab },
+      tabOverflowContext: this.overflowContext,
     };
   },
 
@@ -277,6 +373,32 @@ export default {
         return TAB_OVERFLOWS.includes(value);
       },
     },
+
+    /**
+     * For overflow="menu": how the More menu looks and where it opens. Takes DtDropdown's maxHeight, maxWidth,
+     * placement, fallbackPlacements (DtDropdown's physical placement names), padding, listClass and transition;
+     * the group owns the rest, and any other key is ignored with a warning.
+     */
+    overflowMenuProps: {
+      type: Object,
+      default: () => ({}),
+    },
+
+    /**
+     * Additional class name for the More trigger's container (the #overflow slot), for overflow="menu".
+     */
+    overflowClass: {
+      type: [String, Array, Object],
+      default: '',
+    },
+
+    /**
+     * Additional class name for a More menu row's content (the #overflowItem slot), for overflow="menu".
+     */
+    overflowItemClass: {
+      type: [String, Array, Object],
+      default: '',
+    },
   },
 
   emits: [
@@ -319,6 +441,10 @@ export default {
         focusedTabId: null, // tracks last-focused tab for roving tabindex
       },
 
+      // Read by DtTab in overflow="menu" only. Kept out of provideObj, which `change` emits.
+      overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: null }),
+      menuVisible: [],
+
       tabItems: [],
       TAB_LIST_SIZE_MODIFIERS,
       TAB_LIST_KIND_MODIFIERS,
@@ -339,6 +465,31 @@ export default {
 
     isScroll () {
       return this.overflow === 'scroll';
+    },
+
+    // Vertical More arrives with the vertical sub-task; until then a vertical group wraps as today.
+    isMenu () {
+      return this.overflow === 'menu' && this.orientation === 'horizontal';
+    },
+
+    allowedOverflowMenuProps () {
+      const allowed = {};
+      for (const [key, value] of Object.entries(this.overflowMenuProps)) {
+        if (TAB_OVERFLOW_MENU_PROPS.includes(key)) allowed[key] = value;
+        else warn(`DtTabGroup: overflowMenuProps.${key} isn't supported and is ignored.`);
+      }
+      return allowed;
+    },
+
+    // In overflow="menu", the one tab Tab reaches: the focused tab if it's still in the row, else the selected one,
+    // else the first.
+    menuTabStopId () {
+      const visible = new Set(this.menuVisible);
+      const tabs = this.menuVisible.length ? this.getMenuTabs() : [];
+      const focused = this.provideObj.focusedTabId;
+      if (focused && visible.has(focused)) return focused;
+      const selected = tabs.find(tab => tab.panelId === this.provideObj.selected && visible.has(tab.id));
+      return selected?.id ?? this.menuVisible[0] ?? null;
     },
 
     scrollHostClass () {
@@ -414,12 +565,28 @@ export default {
       },
     },
 
-    // In scroll mode, a new selection, from a pick or from outside, scrolls into view before the next paint.
+    // A new selection, from a pick or from outside, before the next paint: scroll mode scrolls it into view, and menu
+    // mode re-decides the row from cached sizes.
     'provideObj.selected': {
       flush: 'post',
       handler () {
         if (this.isScroll) this.$refs.scroller?.reveal(this.getSelectedTabElement());
+        if (this.isMenu) this.$refs.menu?.refresh();
       },
+    },
+
+    isMenu: {
+      immediate: true,
+      handler (isMenu) {
+        this.overflowContext.menu = isMenu;
+        if (isMenu) return;
+        Object.assign(this.overflowContext, { hidden: {}, positions: {}, truncate: null });
+        this.menuVisible = [];
+      },
+    },
+
+    menuTabStopId (id) {
+      this.overflowContext.tabStopId = id;
     },
   },
 
@@ -435,6 +602,8 @@ export default {
 
   updated () {
     this.updateSelected();
+    // A keyed reorder or a new tab set: the menu re-decides its row from cached sizes.
+    if (this.isMenu) this.$refs.menu?.refresh();
   },
 
   methods: {
@@ -461,6 +630,7 @@ export default {
 
     registerTab (tab) {
       this.registeredTabs.push(tab);
+      if (this.isMenu) this.$nextTick(() => this.$refs.menu?.refresh());
     },
 
     // An unmounted tab whose element is still in the document is leaving through a transition. Like today's
@@ -471,6 +641,7 @@ export default {
         return;
       }
       this.registeredTabs = this.registeredTabs.filter(registered => registered !== tab);
+      if (this.isMenu) this.$nextTick(() => this.$refs.menu?.refresh());
     },
 
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
@@ -494,9 +665,50 @@ export default {
     },
 
     // A tab can be added, removed or moved without this group re-rendering (by a wrapper inside the tabs slot),
-    // so each key or click reads the tabs again.
+    // so each key or click reads the tabs again. In menu mode, keys rove over the tabs in the row only.
     refreshTabItems () {
-      this.tabItems = this.getTabChildren();
+      const hidden = this.overflowContext.hidden;
+      this.tabItems = this.getTabChildren().filter(item => !hidden[item.tabId]);
+    },
+
+    // The registered DtTab instances inside the tablist, in written (DOM) order.
+    getMenuTabs () {
+      const byElement = new Map(this.registeredTabs.map(tab => [tab.$el, tab]));
+      return this.getTabChildren().map(item => byElement.get(item.context)).filter(Boolean);
+    },
+
+    onMenuLayout ({ visible, menu, truncate, selected }) {
+      const hidden = Object.fromEntries(menu.map(id => [id, true]));
+      const order = this.isMenu ? this.getMenuTabs().map(tab => tab.id) : [];
+      const positions = Object.fromEntries(order.map((id, i) => [id, { posinset: i + 1, setsize: order.length }]));
+      const context = this.overflowContext;
+      const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+      if (changed(context.hidden, hidden)) context.hidden = hidden;
+      if (changed(context.positions, positions)) context.positions = positions;
+      const truncated = truncate && selected ? { id: selected, size: truncate } : null;
+      if (changed(context.truncate, truncated)) context.truncate = truncated;
+      if (changed(this.menuVisible, visible)) this.menuVisible = visible;
+      this.refreshTabItems();
+    },
+
+    // A pick from the More menu: the same before-change and change as a click on the tab. The tab's own click
+    // listener runs too. Returns false when before-change canceled it.
+    pickFromMenu (tab, event) {
+      if (tab.isDisabled) return false;
+      this.$emit('before-change', event, { selected: tab.panelId });
+      if (event.defaultPrevented) return false;
+      tab.$emit('click', event);
+      if (this.provideObj.selected !== tab.panelId) {
+        // No indicator slide: the picked tab joins the row where the layout puts it.
+        this.indicator.cancel();
+        this.provideObj.selected = tab.panelId;
+        this.onChange();
+      }
+      return true;
+    },
+
+    focusTabInstance (tab) {
+      if (tab?.$el) this.focusTab(tab.$el);
     },
 
     onChange () {
@@ -596,7 +808,7 @@ export default {
 
     // In scroll mode, focus without the browser's own scrolling, which can move the page, then scroll the viewport.
     focusTab (el) {
-      if (!this.isScroll) {
+      if (!this.isScroll && !this.isMenu) {
         el.focus();
         return;
       }

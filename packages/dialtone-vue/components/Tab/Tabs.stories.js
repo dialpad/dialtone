@@ -7,6 +7,7 @@ import DtTabsDefaultTemplate from './TabsDefault.story.vue';
 import DtTabsVariantsTemplate from './TabsVariants.story.vue';
 import DtTabsScrollTemplate from './TabsScroll.story.vue';
 import DtTabsOverflowPlaygroundTemplate from './TabsOverflowPlayground.story.vue';
+import DtTabsMenuTemplate from './TabsMenu.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
 import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
 
@@ -104,6 +105,11 @@ const ScrollTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   argTypes,
   DtTabsScrollTemplate,
 );
+const MenuTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuTemplate,
+);
 const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
@@ -189,6 +195,79 @@ export const ScrollRightToLeft = {
   play: scrollPlay,
 };
 
+// overflow="menu": the default More, the trigger recipes, link tabs and the collapsed row.
+const menuExample = (canvasElement, name) => canvasElement.querySelector(`[data-qa="tabs-menu-${name}"]`);
+const visibleTabs = group => [...group.querySelectorAll('[role="tab"]')]
+  .filter(tab => getComputedStyle(tab).visibility !== 'hidden');
+const openMenuWith = async (group, key) => {
+  // More shows once the group has measured its tabs.
+  const more = group.querySelector('[data-qa="dt-tab-group-more"]');
+  await waitFor(() => expect(getComputedStyle(more).visibility).toBe('visible'));
+  group.querySelector('[data-qa="dt-tab-overflow"]').focus();
+  await userEvent.keyboard(key);
+  await waitFor(() => expect(group.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-expanded')).toBe('true'));
+};
+
+export const Menu = {
+  render: MenuTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    const group = menuExample(canvasElement, 'default');
+    const more = group.querySelector('[data-qa="dt-tab-overflow"]');
+
+    // The selected tab, far down the list, is pinned last in the row, with its place in the whole set.
+    await waitFor(() => expect(visibleTabs(group).at(-1).getAttribute('aria-selected')).toBe('true'));
+    expect(visibleTabs(group).at(-1).getAttribute('aria-posinset')).toBe('9');
+
+    // Down opens on the first row, Up on the last; Escape returns to More.
+    await openMenuWith(group, '{ArrowDown}');
+    const rows = () => [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
+    await waitFor(() => expect(doc.activeElement).toBe(rows()[0]));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(doc.activeElement).toBe(more));
+    await openMenuWith(group, '{ArrowUp}');
+    await waitFor(() => expect(doc.activeElement).toBe(rows().at(-1)));
+    await userEvent.keyboard('{Escape}');
+
+    // A resize that hides the focused tab hands focus to More: it never lands on the page.
+    const groupEl = group.querySelector('[data-qa="dt-tab-group"]');
+    visibleTabs(group)[0].focus();
+    groupEl.style.inlineSize = '160px';
+    await waitFor(() => expect(doc.activeElement).toBe(more));
+    groupEl.style.inlineSize = '';
+  },
+};
+
+// The menu left open, so the page's checks see it.
+export const MenuOpen = {
+  render: MenuTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    await openMenuWith(menuExample(canvasElement, 'links'), '{ArrowDown}');
+  },
+};
+
+// Only More shows: its menu lists every tab as a single choice, the selected one checked.
+export const MenuCollapsedOpen = {
+  render: MenuTemplate,
+  args: {},
+  parameters: {
+    controls: { include: ['size'] },
+    // Ten rows scroll inside the menu's height. DtDropdown's rows take focus from the arrow keys (tabindex -1),
+    // which scroll the list to each row; axe counts only Tab stops as keyboard access.
+    a11y: { config: { rules: [{ id: 'scrollable-region-focusable', enabled: false }] } },
+  },
+  play: async ({ canvasElement }) => {
+    const group = menuExample(canvasElement, 'collapsed');
+    await openMenuWith(group, '{ArrowDown}');
+    const checked = canvasElement.ownerDocument.querySelector('[data-qa="dt-tab-overflow-item"][aria-checked="true"]');
+    expect(checked?.getAttribute('role')).toBe('menuitemradio');
+  },
+};
+
 // A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.
 export const OverflowPlayground = {
   render: OverflowPlaygroundTemplate,
@@ -205,6 +284,7 @@ export const OverflowPlayground = {
     linkTabs: false,
     icons: false,
     counts: false,
+    trigger: 'default',
   },
   argTypes: {
     overflow: { options: ['unset', ...TAB_OVERFLOWS], control: { type: 'select' } },
@@ -217,6 +297,11 @@ export const OverflowPlayground = {
     linkTabs: { control: 'boolean', description: 'Tabs are links (href).' },
     icons: { control: 'boolean', description: 'A start icon in each tab.' },
     counts: { control: 'boolean', description: 'A count badge in some tabs.' },
+    trigger: {
+      options: ['default', 'count', 'kebab', 'unread'],
+      control: { type: 'select' },
+      description: 'For overflow="menu": the default More, the hidden count as text, an icon-only More, or the hidden tabs\' unread total.',
+    },
   },
   parameters: { options: { showPanel: true } },
 };

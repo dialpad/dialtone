@@ -1,0 +1,95 @@
+// Internal to DtTabGroup's overflow="menu": decides which tabs the row shows and which go to the More menu.
+// Pure arithmetic over cached sizes, on one axis (inline sizes in a row, block sizes in a column).
+
+// Sub-pixel tolerance, so a size that fits exactly isn't pushed out by rounding.
+const EPSILON = 0.01;
+
+/**
+ * @param {object} input
+ * @param {string[]} input.order The tab ids, in written order.
+ * @param {Map<string, number>} input.sizes Each tab's natural size on the axis.
+ * @param {number} input.available The row's (or column's) size on the axis.
+ * @param {number} input.gap The gap between items.
+ * @param {number} input.reserve The More trigger's reserved size.
+ * @param {number} input.band Room a hidden tab needs to spare before it's shown again, so the row can't flap.
+ * @param {number} input.floor The least room worth giving the selected tab; with less, only More shows.
+ * @param {string|null} [input.selected] The selected tab's id.
+ * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible tab is as wide as the widest.
+ * @param {boolean} [input.canTruncate] Whether the selected tab may be shortened to fit beside More.
+ * @param {{ overflow: boolean, count: number, context: string }|null} [input.previous] The last result's memo.
+ * @param {string} [input.context] Everything but the available size; the band only applies while it's unchanged.
+ * @returns {{ visible: string[], menu: string[], overflow: boolean, pinned: string|null, collapsed: boolean,
+ *   truncate: number, memo: { overflow: boolean, count: number, context: string } }}
+ */
+export function layoutTabs ({
+  order, sizes, available, gap, reserve, band, floor,
+  selected = null, spread = 'none', canTruncate = true, previous = null, context = '',
+}) {
+  const sizeOf = id => sizes.get(id) || 0;
+  const selectedId = selected && order.includes(selected) ? selected : null;
+  const memory = previous?.context === context ? previous : null;
+  const equal = spread === 'equal';
+
+  const total = equal
+    ? Math.max(0, ...order.map(sizeOf)) * order.length + gap * Math.max(0, order.length - 1)
+    : order.reduce((sum, id, i) => sum + sizeOf(id) + (i ? gap : 0), 0);
+  // Coming from overflow, everything has to fit with the band to spare.
+  const overflow = total > available - (memory?.overflow ? band : 0) + EPSILON;
+  if (!overflow) {
+    return {
+      visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+      memo: { overflow: false, count: order.length, context },
+    };
+  }
+
+  const budget = available - reserve - gap;
+  const others = order.filter(id => id !== selectedId);
+  const selectedSize = selectedId ? sizeOf(selectedId) : 0;
+
+  // How many tabs, in written order, fit beside the selected one. Stops at the first that doesn't fit, so a long
+  // tab is never skipped for a later short one.
+  const countFitting = room => {
+    let used = selectedSize;
+    let widest = selectedSize;
+    let count = 0;
+    for (const id of others) {
+      const items = count + 1 + (selectedId ? 1 : 0);
+      const nextWidest = Math.max(widest, sizeOf(id));
+      const need = equal ? nextWidest * items + gap * (items - 1) : used + sizeOf(id) + (selectedId || count ? gap : 0);
+      if (need > room + EPSILON) break;
+      used = need;
+      widest = nextWidest;
+      count++;
+    }
+    return count;
+  };
+
+  // Showing more tabs than last time needs the band to spare; showing fewer happens at once.
+  const fresh = countFitting(budget);
+  const count = memory?.overflow && fresh > memory.count ? Math.max(memory.count, countFitting(budget - band)) : fresh;
+
+  const selectedFits = selectedSize <= budget + EPSILON;
+  const tooLittleRoom = selectedId
+    ? count === 0 && !selectedFits && (!canTruncate || budget < floor)
+    : count === 0;
+  if (tooLittleRoom) {
+    return {
+      visible: [], menu: order.slice(), overflow: true, pinned: null, collapsed: true, truncate: 0,
+      memo: { overflow: true, count: 0, context },
+    };
+  }
+
+  const shown = new Set(others.slice(0, count));
+  if (selectedId) shown.add(selectedId);
+  const visible = order.filter(id => shown.has(id));
+  const lastOther = count ? order.indexOf(others[count - 1]) : -1;
+  return {
+    visible,
+    menu: order.filter(id => !shown.has(id)),
+    overflow: true,
+    pinned: selectedId && order.indexOf(selectedId) > lastOther + 1 ? selectedId : null,
+    collapsed: false,
+    truncate: selectedId && count === 0 && !selectedFits ? budget : 0,
+    memo: { overflow: true, count, context },
+  };
+}

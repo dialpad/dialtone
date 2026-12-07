@@ -69,6 +69,61 @@
             </template>
           </dt-tab>
         </template>
+        <template
+          v-if="$attrs.trigger === 'count'"
+          #overflow="{ count }"
+        >
+          <dt-tab-overflow>
+            More <span
+              class="d-fc-tertiary"
+              aria-hidden="true"
+            >{{ count > 9 ? '9+' : count }}</span>
+            <template #endIcon="{ iconSize }">
+              <dt-icon
+                name="chevron-down"
+                :size="iconSize"
+              />
+            </template>
+          </dt-tab-overflow>
+        </template>
+        <template
+          v-else-if="$attrs.trigger === 'kebab'"
+          #overflow="{ count }"
+        >
+          <dt-tab-overflow :label="`More tabs, ${count} hidden`">
+            <template #startIcon="{ iconSize }">
+              <dt-icon
+                name="more-horizontal"
+                :size="iconSize"
+              />
+            </template>
+          </dt-tab-overflow>
+        </template>
+        <template
+          v-else-if="$attrs.trigger === 'unread'"
+          #overflow="{ count, hiddenTabs }"
+        >
+          <dt-tab-overflow :label="unreadName(count, hiddenTabs)">
+            More
+            <template
+              v-if="unread(hiddenTabs)"
+              #trailing
+            >
+              <dt-badge
+                kind="count"
+                type="bulletin"
+                aria-hidden="true"
+                :text="String(unread(hiddenTabs))"
+              />
+            </template>
+            <template #endIcon="{ iconSize }">
+              <dt-icon
+                name="chevron-down"
+                :size="iconSize"
+              />
+            </template>
+          </dt-tab-overflow>
+        </template>
         <dt-tab-panel
           v-for="tab in tabs"
           :id="tab.panelId"
@@ -101,7 +156,7 @@
 </template>
 
 <script>
-import { DtTabGroup, DtTab, DtTabPanel } from './';
+import { DtTabGroup, DtTab, DtTabPanel, DtTabOverflow } from './';
 import { DtStack } from '../Stack';
 import { DtButton } from '../Button';
 import { DtIcon } from '../Icon';
@@ -118,7 +173,7 @@ const PRESETS = [
 
 export default {
   name: 'DtTabsOverflowPlayground',
-  components: { DtTabGroup, DtTab, DtTabPanel, DtStack, DtButton, DtIcon, DtBadge },
+  components: { DtTabGroup, DtTab, DtTabPanel, DtTabOverflow, DtStack, DtButton, DtIcon, DtBadge },
   inheritAttrs: false,
 
   data () {
@@ -203,6 +258,17 @@ export default {
     applyPreset (preset) {
       this.activePreset = preset.name;
       this.size = { inlineSize: preset.inlineSize, blockSize: preset.blockSize };
+    },
+
+    // The unread total of the hidden tabs, from the story's own tab data.
+    unread (hiddenTabs) {
+      const ids = new Set(hiddenTabs.map(tab => tab.id));
+      return this.tabs.filter(tab => ids.has(tab.id)).reduce((sum, tab) => sum + Number(tab.count || 0), 0);
+    },
+
+    unreadName (count, hiddenTabs) {
+      const unread = this.unread(hiddenTabs);
+      return unread ? `More, ${count} hidden tabs, ${unread} unread` : undefined;
     },
 
     onChange (event) {

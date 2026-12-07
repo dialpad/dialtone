@@ -3,6 +3,7 @@ import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { OverlayScrollbars } from 'overlayscrollbars';
 import { DtScrollbarDirective } from '@/directives/scrollbar_directive/scrollbar.js';
+import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
 
@@ -86,8 +87,10 @@ describe('DtTabGroup overflow Tests', () => {
         .toEqual([true, true, true, false]);
     });
 
+    // The menu's DtDropdown needs the focus trap directive every Dialtone app installs; not the scrollbar's.
     it.each([undefined, 'wrap', 'scroll', 'menu'])('logs no warning without the scrollbar plugin when overflow is %s', overflow => {
       mockProps = { overflow };
+      mockGlobal = { plugins: [DtFocustrapDirective] };
       updateWrapper();
 
       expect(warn).not.toHaveBeenCalled();
