@@ -189,7 +189,7 @@ const props = defineProps({
    * only the group's outer corners stay rounded. Use this prop rather than a gap utility class:
    * the horizontal layout uses it to work out when cards wrap.
    * @values 0, 1, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 525, 550, 600, 650, 700, 750, 800
-   * @default '125'
+   * @default '100'
    */
   gap: {
     type: String,
