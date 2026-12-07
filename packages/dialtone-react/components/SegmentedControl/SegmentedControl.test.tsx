@@ -64,6 +64,22 @@ describe('DtSegmentedControl Tests', () => {
       expect(items().length).toBe(ITEMS.length);
     });
 
+    it('renders block icon slots with the segmented control icon size', () => {
+      _setWrapper({ size: 200 }, (
+        <DtSegmentedControlItem
+          value="all"
+          blockStartIcon={({ iconSize }) => `Start ${String(iconSize)}`}
+          blockEndIcon={({ iconSize }) => `End ${String(iconSize)}`}
+        >
+          All
+        </DtSegmentedControlItem>
+      ));
+
+      const item = screen.getByTestId('dt-segmented-control-item');
+      expect(item.querySelector('[data-qa="dt-button-block-start-icon"]')).toHaveTextContent('Start 200');
+      expect(item.querySelector('[data-qa="dt-button-block-end-icon"]')).toHaveTextContent('End 200');
+    });
+
     it('applies active class to selected item', () => {
       _setWrapper({ value: 'favorites' });
 

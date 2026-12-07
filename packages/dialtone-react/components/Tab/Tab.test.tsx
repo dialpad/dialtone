@@ -64,6 +64,18 @@ describe('DtTab Tests', () => {
       expect(tab).toHaveTextContent(new RegExp(`^${MOCK_DEFAULT_SLOT}$`));
     });
 
+    it('renders block icon slots with the tab icon size', () => {
+      mockGroupContext = { size: 200 };
+      mockProps = {
+        blockStartIcon: ({ iconSize }) => `Start ${String(iconSize)}`,
+        blockEndIcon: ({ iconSize }) => `End ${String(iconSize)}`,
+      };
+      updateWrapper();
+
+      expect(tab.querySelector('[data-qa="dt-button-block-start-icon"]')).toHaveTextContent('Start 200');
+      expect(tab.querySelector('[data-qa="dt-button-block-end-icon"]')).toHaveTextContent('End 200');
+    });
+
     describe('Selected Tab by default', () => {
       it('Group context should have set selected tab', () => {
         mockProps = { selected: true };

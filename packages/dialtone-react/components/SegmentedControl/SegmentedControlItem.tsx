@@ -30,14 +30,26 @@ interface DtSegmentedControlItemOwnProps {
    */
   labelClass?: ClassValue;
 
+  /** Custom class for the icon container above the label. */
+  blockStartIconClass?: ClassValue;
+
+  /** Custom class for the icon container below the label. */
+  blockEndIconClass?: ClassValue;
+
   /** Label text content */
   children?: ReactNode;
+
+  /** Icon displayed above the label. Receives `{ iconSize }`. */
+  blockStartIcon?: SlotProp<DtButtonIconSlotScope>;
 
   /** Icon displayed at the inline-start (aka left) of the label. Receives `{ iconSize }`. */
   startIcon?: SlotProp<DtButtonIconSlotScope>;
 
   /** Icon displayed at the inline-end (aka right) of the label. Receives `{ iconSize }`. */
   endIcon?: SlotProp<DtButtonIconSlotScope>;
+
+  /** Icon displayed below the label. Receives `{ iconSize }`. */
+  blockEndIcon?: SlotProp<DtButtonIconSlotScope>;
 
   /** Content rendered before the label (e.g. badges, indicators). */
   leading?: ReactNode;
@@ -68,9 +80,13 @@ export function DtSegmentedControlItem ({
   label,
   disabled = false,
   labelClass,
+  blockStartIconClass = '',
+  blockEndIconClass = '',
   children,
+  blockStartIcon,
   startIcon,
   endIcon,
+  blockEndIcon,
   leading,
   trailing,
   className,
@@ -107,13 +123,17 @@ export function DtSegmentedControlItem ({
       aria-disabled={isDisabled ? 'true' : undefined}
       aria-label={label}
       labelClass={['d-segmented-control__item-label', labelClass ?? groupContext.labelClass]}
+      blockStartIconClass={blockStartIconClass}
+      blockEndIconClass={blockEndIconClass}
       data-value={value}
       kind="muted"
       importance="clear"
       size={groupContext.size}
       data-qa="dt-segmented-control-item"
+      blockStartIcon={blockStartIcon}
       startIcon={startIcon}
       endIcon={endIcon}
+      blockEndIcon={blockEndIcon}
       leading={leading}
       trailing={trailing}
       {...attrs}
