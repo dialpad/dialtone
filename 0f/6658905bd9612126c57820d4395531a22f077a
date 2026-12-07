@@ -1,0 +1,48 @@
+packages/dialtone-vue/components/FilterPill/FilterPillSelection.js
+  s_8a486b6aa81ec5::t_a96375d0d61f1e 13,15-19,21,24-28
+  s_8a486b6aa81ec5::t_04ed6e8c1195de 90
+  s_8a486b6aa81ec5::t_a46300d6b06a9f 73-77,80-81
+packages/dialtone-vue/components/FilterPill/FilterPillUnavailableChoices.story.vue
+  s_8a486b6aa81ec5::t_2f61161532bae6 62
+  s_8a486b6aa81ec5::t_2193738daa8df2 35-43
+  s_8a486b6aa81ec5::t_90474cf4d2cc06 63-70
+packages/dialtone-vue/components/FilterPill/FilterPillOptionRows.test.js
+  s_8a486b6aa81ec5::t_d1b1019fc50993 49-50
+  s_8a486b6aa81ec5::t_08fa160672a86e 169-175,177-193,195-197
+  s_8a486b6aa81ec5::t_5ea3b1ecb3d719 176,194
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.test.js
+  s_8a486b6aa81ec5::t_de0d77c31ab2e2 347-352
+  s_8a486b6aa81ec5::t_a9254b490b0d2f 333-334
+  s_8a486b6aa81ec5::t_c975a18f1df6a8 13-14
+packages/dialtone-vue/components/FilterPill/FilterPillSelection.test.js
+  s_8a486b6aa81ec5::t_0f7909e8853ff7 153-174
+packages/dialtone-vue/components/FilterPill/FilterPill.vue
+  s_8a486b6aa81ec5::t_4b0ab7ba0fbacc 521-522,524-525
+  s_8a486b6aa81ec5::t_b5af76891ebf83 490-491
+  s_8a486b6aa81ec5::t_65b4889d7f55bb 193
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.js
+  s_8a486b6aa81ec5::t_6fde885242a441 427-428
+  s_8a486b6aa81ec5::t_fbd8c9c346f542 71,73
+  s_8a486b6aa81ec5::t_2cdf36198d48f0 434
+  s_8a486b6aa81ec5::t_f4be51bf5d49a2 89,92-94
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_8a486b6aa81ec5::t_018758d521ae1f 112-113
+  s_8a486b6aa81ec5::t_8e63df818e54fe 459
+  s_8a486b6aa81ec5::t_a4ca0a19799e65 827
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0f6658905bd9612126c57820d4395531a22f077a",
+  "prompts": {},
+  "sessions": {
+    "s_8a486b6aa81ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d973ab-d2bf-4355-8d13-1986ba259bb4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
