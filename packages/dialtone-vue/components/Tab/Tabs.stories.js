@@ -145,8 +145,13 @@ export const Scroll = {
         ? view.getComputedStyle(viewport).scrollPaddingBlockStart
         : view.getComputedStyle(viewport).scrollPaddingInlineStart);
       const selected = viewport.querySelector('[aria-selected="true"]');
-      // Arriving: the selected tab already sits clear of the edge fade, with the next tab peeking.
-      await waitFor(() => expect(edges(selected, viewport, vertical).end).toBeGreaterThanOrEqual(inset - 1));
+      // Arriving: the selected tab already sits clear of the edge fade, with the next tab peeking, unless the row
+      // has scrolled as far as it goes.
+      const atEnd = () => (vertical
+        ? viewport.scrollTop >= viewport.scrollHeight - viewport.clientHeight - 1
+        : viewport.scrollLeft >= viewport.scrollWidth - viewport.clientWidth - 1);
+      await waitFor(() => expect(atEnd() || edges(selected, viewport, vertical).end >= inset - 1).toBe(true));
+      expect(edges(selected, viewport, vertical).end).toBeGreaterThanOrEqual(0);
 
       // The keyboard moves focus and scrolls only the row: the next tab is fully in view, and the page hasn't moved.
       selected.focus();
