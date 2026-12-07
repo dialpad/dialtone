@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import DtListItem from './ListItem.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from './ListItemConstants';
 
@@ -386,13 +387,287 @@ describe('ListItem contextual roles', () => {
     item.unmount();
   });
 
-  it.each(['menuitem', 'option'])('preserves %s highlight markup without inferring a radio', async role => {
-    const item = mount(DtListItem, { props: { role, selected: true, navigationType: 'arrow-keys' } });
-    expect(item.attributes('role')).toBe(role);
+  it('preserves option highlight markup without inferring a radio', async () => {
+    const item = mount(DtListItem, { props: { role: 'option', selected: true, navigationType: 'arrow-keys' } });
+    expect(item.attributes('role')).toBe('option');
     expect(item.attributes('aria-selected')).toBe('false');
     expect(item.attributes('aria-checked')).toBeUndefined();
     await item.trigger('mousemove');
     expect(item.attributes('aria-selected')).toBe('true');
     item.unmount();
+  });
+
+  it('highlights a menuitem without aria-selected, which menuitem does not support', async () => {
+    const item = mount(DtListItem, { props: { role: 'menuitem', selected: true, navigationType: 'arrow-keys' } });
+    await item.trigger('mousemove');
+    expect(item.classes()).toContain('d-list-item--highlighted');
+    expect(item.attributes('aria-selected')).toBeUndefined();
+    expect(item.attributes('aria-checked')).toBeUndefined();
+    item.unmount();
+  });
+});
+
+describe('ListItem links', () => {
+  let router;
+  let item;
+
+  const createTestRouter = async () => {
+    const testRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+    });
+    testRouter.push('/start');
+    await testRouter.isReady();
+    vi.spyOn(testRouter, 'push');
+    vi.spyOn(testRouter, 'replace');
+    return testRouter;
+  };
+
+  const mountItem = (props, { attrs = {}, withRouter = true, slots = { default: 'Settings' } } = {}) => {
+    item = mount(DtListItem, {
+      props,
+      attrs,
+      slots,
+      global: withRouter ? { plugins: [router] } : {},
+      attachTo: document.body,
+    });
+    return item;
+  };
+
+  // A dispatched event exposes defaultPrevented; trigger() doesn't return the event.
+  const dispatchKey = (el, code) => {
+    const event = new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event;
+  };
+
+  // Stands in for the browser's native activation, which jsdom doesn't perform on Enter.
+  const dispatchClick = (el, init = {}) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
+    el.dispatchEvent(event);
+    return event;
+  };
+
+  // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
+  const isLeftToBrowser = (el, init) => {
+    let leftToBrowser;
+    document.addEventListener('click', event => {
+      leftToBrowser = !event.defaultPrevented;
+      event.preventDefault();
+    }, { once: true });
+    dispatchClick(el, init);
+    return leftToBrowser;
+  };
+
+  beforeEach(async () => {
+    router = await createTestRouter();
+  });
+
+  afterEach(() => {
+    item?.unmount();
+    item = undefined;
+    vi.restoreAllMocks();
+  });
+
+  describe('Presentation', () => {
+    it('renders an anchor with href, target and rel, ignoring elementType', () => {
+      mountItem({ href: '#settings', target: '_blank', rel: 'noopener', elementType: 'div', role: 'menuitem' });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes()).toMatchObject({ href: '#settings', target: '_blank', rel: 'noopener', role: 'menuitem' });
+      expect(item.classes()).toContain('d-list-item--link');
+    });
+
+    it('renders a router link for to, with the router href and without target or rel', () => {
+      mountItem({ to: '/settings', href: '#ignored', target: '_blank', rel: 'noopener', role: 'menuitem' });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes('href')).toBe('/settings');
+      expect(item.attributes('target')).toBeUndefined();
+      expect(item.attributes('rel')).toBeUndefined();
+    });
+
+    it('marks an exact-active router link row as the current page', () => {
+      mountItem({ to: '/start', role: 'menuitem' });
+
+      expect(item.attributes('aria-current')).toBe('page');
+      expect(item.classes()).toEqual(expect.arrayContaining(['router-link-active', 'router-link-exact-active']));
+    });
+
+    it('keeps native link semantics and tab stop for a link row with the default role', () => {
+      mountItem({ href: '#settings' });
+
+      expect(item.attributes('role')).toBeUndefined();
+      expect(item.attributes('tabindex')).toBeUndefined();
+    });
+
+    it.each([
+      [LIST_ITEM_NAVIGATION_TYPES.TAB, '0'],
+      [LIST_ITEM_NAVIGATION_TYPES.ARROW_KEYS, '-1'],
+    ])('keeps the %s tabindex on a link row', (navigationType, tabindex) => {
+      mountItem({ href: '#settings', role: 'menuitem', navigationType });
+
+      expect(item.attributes('tabindex')).toBe(tabindex);
+    });
+
+    it('renders an inert anchor and warns once when to is set without a router', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mountItem({ to: '/settings', role: 'menuitem' }, { withRouter: false });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes('href')).toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('requires vue-router');
+    });
+  });
+
+  describe('Interactivity', () => {
+    it.each([
+      ['href', { href: '#settings' }],
+      ['to', { to: '/settings' }],
+    ])('leaves Enter on a %s row to the browser, then emits once for its click', (_, linkProps) => {
+      mountItem({ ...linkProps, role: 'menuitem', navigationType: 'arrow-keys' });
+
+      const keydown = dispatchKey(item.element, 'Enter');
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(item.emitted('click')).toBeUndefined();
+
+      dispatchClick(item.element);
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('navigates once on a router link row click', () => {
+      mountItem({ to: '/settings', role: 'menuitem' });
+
+      const click = dispatchClick(item.element);
+
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledWith('/settings');
+      expect(click.defaultPrevented).toBe(true);
+    });
+
+    it('replaces the history entry when replace is set', () => {
+      mountItem({ to: '/settings', replace: true, role: 'menuitem' });
+
+      dispatchClick(item.element);
+
+      expect(router.replace).toHaveBeenCalledTimes(1);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('emits click before navigating, so a click handler can cancel the navigation', () => {
+      mountItem({ to: '/settings', role: 'menuitem' }, { attrs: { onClick: event => event.preventDefault() } });
+
+      dispatchClick(item.element);
+
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('emits click without navigating for Space, as a non-link row does', () => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+
+      dispatchKey(item.element, 'Space');
+
+      expect(item.emitted('click')).toHaveLength(1);
+      expect(item.emitted('click')[0][0]).toBeInstanceOf(KeyboardEvent);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', modifier => {
+      mountItem({ to: '/settings', role: 'menuitem' });
+
+      expect(isLeftToBrowser(item.element, { [modifier]: true })).toBe(true);
+      expect(router.push).not.toHaveBeenCalled();
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('activates a menu radio link row through the browser and keeps its checked state', () => {
+      mountItem({ to: '/settings', role: 'menuitemradio', selected: true, navigationType: 'arrow-keys' });
+
+      const keydown = dispatchKey(item.element, 'Enter');
+      dispatchClick(item.element);
+
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(item.emitted('click')).toHaveLength(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(item.attributes('aria-checked')).toBe('true');
+    });
+
+    it('keeps emitting click for Enter pressed on content inside a link row', () => {
+      mountItem({ href: '#settings', role: 'menuitem' }, { slots: { default: '<span data-qa="inner">Settings</span>' } });
+
+      dispatchKey(item.find('[data-qa="inner"]').element, 'Enter');
+
+      expect(item.emitted('click')).toHaveLength(1);
+    });
+
+    it('activates a consumer element-type="a" row once per Enter and once per Space', () => {
+      const onSelect = vi.fn();
+      mountItem({
+        elementType: 'a',
+        role: 'link',
+        navigationType: 'tab',
+        href: '#calendar',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      }, { attrs: { onClick: onSelect } });
+
+      expect(item.attributes()).toMatchObject({ href: '#calendar', target: '_blank', rel: 'noopener noreferrer' });
+
+      dispatchKey(item.element, 'Enter');
+      dispatchClick(item.element);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+
+      dispatchKey(item.element, 'Space');
+      expect(onSelect).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Disabled', () => {
+    it.each([
+      ['href', { href: '#settings', target: '_blank', rel: 'noopener' }],
+      ['to', { to: '/settings' }],
+    ])('renders a disabled %s row without a destination', (_, linkProps) => {
+      mountItem({ ...linkProps, role: 'menuitem', disabled: true });
+
+      expect(item.element.tagName).toBe('A');
+      expect(item.attributes('href')).toBeUndefined();
+      expect(item.attributes('target')).toBeUndefined();
+      expect(item.attributes('rel')).toBeUndefined();
+      expect(item.attributes('aria-disabled')).toBe('true');
+    });
+
+    it('ignores a click on a disabled router link row', () => {
+      mountItem({ to: '/settings', role: 'menuitem', disabled: true });
+
+      const click = dispatchClick(item.element);
+
+      expect(click.defaultPrevented).toBe(true);
+      expect(item.emitted('click')).toBeUndefined();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('ignores a middle click on a disabled link row', () => {
+      const onAuxclick = vi.fn();
+      mountItem({ href: '#settings', role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
+
+      const auxclick = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+      item.element.dispatchEvent(auxclick);
+
+      expect(auxclick.defaultPrevented).toBe(true);
+      expect(onAuxclick).not.toHaveBeenCalled();
+    });
+
+    it('keeps the same focused element when a router link row becomes disabled', async () => {
+      mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
+      const element = item.element;
+      element.focus();
+
+      await item.setProps({ disabled: true });
+
+      expect(item.element).toBe(element);
+      expect(document.activeElement).toBe(element);
+      expect(item.attributes('href')).toBeUndefined();
+    });
   });
 });

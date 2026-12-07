@@ -502,6 +502,91 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     expect(document.activeElement.id).toBe('export');
   });
 
+  describe('When the list has link rows', () => {
+    const renameRow = () => h(DtListItem, {
+      id: 'rename', 'data-qa': 'rename-row', role: 'menuitem', navigationType: 'arrow-keys',
+    }, () => 'Rename');
+
+    it('moves the pointer highlight and focus onto a link row from content inside it', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        renameRow(),
+        h(DtListItem, {
+          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys', href: '#settings',
+        }, () => h('span', { 'data-qa': 'settings-label' }, 'Settings')),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      await menu.get('[data-qa="settings-label"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('settings');
+      expect(menu.get('[data-qa="settings-row"]').classes()).toContain('d-list-item--highlighted');
+    });
+
+    it('keeps focus on the menu for a hovered disabled link row', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        renameRow(),
+        h(DtListItem, {
+          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys',
+          href: '#settings', disabled: true,
+        }, () => 'Settings'),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      await menu.get('[data-qa="settings-row"]').trigger('mousemove');
+
+      expect(document.activeElement).toBe(menu.element);
+    });
+
+    it('leaves the highlight on the focused row for a hovered link row the menu does not navigate', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        renameRow(),
+        h(DtListItem, {
+          id: 'calendar', 'data-qa': 'calendar-row', role: 'link', navigationType: 'tab', href: '#calendar',
+        }, () => 'Calendar'),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      await menu.get('[data-qa="calendar-row"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('rename');
+      expect(menu.get('[data-qa="rename-row"]').classes()).toContain('d-list-item--highlighted');
+    });
+
+    it('highlights a list item row through a plain link inside it', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        renameRow(),
+        h(DtListItem, {
+          id: 'help', 'data-qa': 'help-row', role: 'menuitem', navigationType: 'arrow-keys', type: 'custom',
+        }, () => h('a', { href: '#help', 'data-qa': 'help-link' }, 'Help')),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="help-link"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('help');
+    });
+
+    it('leaves Enter on a link row uncanceled for the browser to activate', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        h(DtListItem, {
+          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys',
+          href: '#settings', onClick: () => actions.push('Settings'),
+        }, () => 'Settings'),
+      ]);
+      await flushPromises();
+      const row = popover.findComponent({ ref: 'content' }).get('[data-qa="settings-row"]').element;
+      row.focus();
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true });
+      row.dispatchEvent(enter);
+
+      expect(enter.defaultPrevented).toBe(false);
+      expect(actions).toEqual([]);
+    });
+  });
+
   it('keeps the menu context through a neutral wrapper and an explicitly labelled group', async () => {
     const popover = mountMenu({}, undefined, () => [
       h(DtListItemGroup, { id: 'sort-group', heading: 'Sort order' }, () => [

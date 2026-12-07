@@ -11,6 +11,11 @@
       :selected="$attrs.selected"
       :disabled="$attrs.disabled"
       :wrapper-class="$attrs.wrapperClass"
+      :href="$attrs.href"
+      :to="$attrs.to"
+      :target="$attrs.target"
+      :rel="$attrs.rel"
+      :replace="$attrs.replace"
     >
       <template #start>
         <dt-icon :name="$attrs.start" />
