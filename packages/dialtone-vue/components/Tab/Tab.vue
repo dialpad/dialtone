@@ -291,6 +291,15 @@ export default {
     },
   },
 
+  watch: {
+    // Keyboard navigation starts from the remembered tab, so it follows a renamed tab.
+    id (newId, oldId) {
+      if (this.groupContext.focusedTabId === oldId) {
+        this.setFocus(newId);
+      }
+    },
+  },
+
   mounted () {
     if (this.selected) {
       this.groupContext.selected = this.panelId;
@@ -302,6 +311,10 @@ export default {
     if (this.groupContext.focusedTabId === this.id) {
       this.setFocus(null);
     }
+  },
+
+  // After unmount, not before: a tab leaving through a transition is still in the tablist until it ends.
+  unmounted () {
     this.tabRegistry?.unregister(this);
   },
 

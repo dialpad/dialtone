@@ -54,7 +54,6 @@ import {
   TAB_SPREAD_MODIFIERS,
 } from './TabsConstants';
 import { ref } from 'vue';
-import { returnFirstEl } from '@/common/utils';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { ordinalSizeValidator } from '@/common/validators';
 
@@ -337,6 +336,7 @@ export default {
   created () {
     // The DtTab instances that registered with this group. Not reactive: it's read when the tabs are needed.
     this.registeredTabs = [];
+    this.unmountedTabs = new WeakSet();
   },
 
   mounted () {
@@ -373,18 +373,24 @@ export default {
       this.registeredTabs.push(tab);
     },
 
+    // An unmounted tab whose element is still in the document is leaving through a transition. Like today's
+    // DOM scan, the group keeps it until its element is gone.
     unregisterTab (tab) {
-      const index = this.registeredTabs.indexOf(tab);
-      if (index !== -1) this.registeredTabs.splice(index, 1);
+      if (tab.$el?.isConnected) {
+        this.unmountedTabs.add(tab);
+        return;
+      }
+      this.registeredTabs = this.registeredTabs.filter(registered => registered !== tab);
     },
 
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
     // records match what's on screen, including attributes passed through to the tab.
     getTabChildren () {
       const tabList = this.$refs.tabs;
+      this.registeredTabs = this.registeredTabs.filter(tab => !this.unmountedTabs.has(tab) || tab.$el?.isConnected);
       return this.registeredTabs
-        .map(tab => returnFirstEl(tab.$el))
-        .filter(el => el?.getAttribute('role') === 'tab' && tabList?.contains(el))
+        .map(tab => tab.$el)
+        .filter(el => el?.nodeType === Node.ELEMENT_NODE && el.getAttribute('role') === 'tab' && tabList?.contains(el))
         .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
         .map(el => {
           return ({
@@ -531,6 +537,7 @@ export default {
     },
 
     getFocusedTabIndex () {
+      if (!this.tabItems.length) return -1;
       const focusedId = this.provideObj.focusedTabId;
       const index = this.tabItems.findIndex((context) =>
         focusedId ? context.tabId === focusedId : context.isSelected,
