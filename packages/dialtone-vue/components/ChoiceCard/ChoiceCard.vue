@@ -29,10 +29,8 @@
         aria-hidden="true"
         data-qa="dt-choice-card-control-indicator"
       >
-        <!--
-          @slot A decorative stand-in for the radio or checkbox, such as an icon. The native input stays in
-          place as the real control, visually hidden but focusable. This content is hidden from screen readers,
-          so it must not be focusable. It must show checked and unchecked differently, not by colour alone.
+        <!-- eslint-disable-next-line max-len -->
+        <!-- @slot A decorative stand-in for the radio or checkbox, such as an icon. The native input stays in place as the real control, visually hidden but focusable. This content is hidden from screen readers, so it must not be focusable. It must show checked and unchecked differently, not by colour alone.
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
           @binding {boolean} multiple whether the group is in multiple mode
@@ -50,10 +48,8 @@
       :class="['d-choice-card__block-start', blockStartClass]"
       data-qa="dt-choice-card-block-start"
     >
-      <!--
-        @slot Full-width content above the title row, on the block-start side (aka top): an image,
-        illustration or logo. Hidden from screen readers unless it has its own alt text.
-      -->
+      <!-- eslint-disable-next-line max-len -->
+      <!-- @slot Full-width content above the title row, on the block-start side (aka top): an image, illustration or logo. Hidden from screen readers unless it has its own alt text. -->
       <slot name="blockStart" />
     </div>
     <div class="d-choice-card__main">
@@ -62,10 +58,8 @@
         :class="['d-choice-card__start', startClass]"
         data-qa="dt-choice-card-start"
       >
-        <!--
-          @slot Leading content on the inline-start side (aka left): an icon, avatar or logo, centred on the
-          title's first line. Hidden from screen readers unless it has its own alt text.
-        -->
+        <!-- eslint-disable-next-line max-len -->
+        <!-- @slot Leading content on the inline-start side (aka left): an icon, avatar or logo, centred on the title's first line. Hidden from screen readers unless it has its own alt text. -->
         <slot name="start" />
       </div>
       <div class="d-choice-card__content">
@@ -91,10 +85,8 @@
             :class="['d-choice-card__label-end', labelEndClass]"
             data-qa="dt-choice-card-label-end"
           >
-            <!--
-              @slot Short status after the title, on the title line, such as a badge. Announced as part of
-              the description, not the name.
-            -->
+            <!-- eslint-disable-next-line max-len -->
+            <!-- @slot Short status after the title, on the title line, such as a badge. Announced as part of the description, not the name. -->
             <slot name="labelEnd" />
           </span>
         </span>
@@ -121,10 +113,8 @@
           :class="['d-choice-card__block-end', blockEndClass]"
           data-qa="dt-choice-card-block-end"
         >
-          <!--
-            @slot Content under the description, on the block-end side (aka bottom): a short line such as a
-            price, or a few richer lines. Announced as part of the description, so keep it short. Not interactive.
-          -->
+          <!-- eslint-disable-next-line max-len -->
+          <!-- @slot Content under the description, on the block-end side (aka bottom): a short line such as a price, or a few richer lines. Announced as part of the description, so keep it short. Not interactive. -->
           <slot name="blockEnd" />
         </dt-text>
       </div>
@@ -133,9 +123,8 @@
         :class="['d-choice-card__end', endClass]"
         data-qa="dt-choice-card-end"
       >
-        <!--
-          @slot Trailing content on the inline-end side (aka right): a value, link or button. May be
-          interactive. Name the option an action belongs to, for example with aria-describedby="labelId".
+        <!-- eslint-disable-next-line max-len -->
+        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button. May be interactive. Name the option an action belongs to, for example with aria-describedby="labelId".
           @binding {string} labelId the id of the card's label
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
