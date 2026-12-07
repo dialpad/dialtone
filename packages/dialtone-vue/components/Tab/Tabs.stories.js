@@ -8,6 +8,7 @@ import DtTabsVariantsTemplate from './TabsVariants.story.vue';
 import DtTabsScrollTemplate from './TabsScroll.story.vue';
 import DtTabsOverflowPlaygroundTemplate from './TabsOverflowPlayground.story.vue';
 import DtTabsMenuTemplate from './TabsMenu.story.vue';
+import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
 import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
 
@@ -109,6 +110,11 @@ const MenuTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   DtTabsMenuTemplate,
+);
+const MenuVerticalTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuVerticalTemplate,
 );
 const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
@@ -266,6 +272,37 @@ export const MenuCollapsedOpen = {
     const checked = canvasElement.ownerDocument.querySelector('[data-qa="dt-tab-overflow-item"][aria-checked="true"]');
     expect(checked?.getAttribute('role')).toBe('menuitemradio');
   },
+};
+
+// overflow="menu" in a column: More at the bottom; its menu opens beside the column, on the inline-end side.
+const menuVerticalPlay = async ({ canvasElement }) => {
+  const group = canvasElement.querySelector('[data-qa="tabs-menu-vertical"]');
+  const rtl = getComputedStyle(group).direction === 'rtl';
+  // The selected tab, far down the list, is pinned last in the column.
+  await waitFor(() => expect(visibleTabs(group).at(-1).getAttribute('aria-selected')).toBe('true'));
+
+  // Up opens on the last row, beside the column.
+  await openMenuWith(group, '{ArrowUp}');
+  const doc = canvasElement.ownerDocument;
+  const rows = [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
+  await waitFor(() => expect(doc.activeElement).toBe(rows.at(-1)));
+  const more = group.querySelector('[data-qa="dt-tab-overflow"]').getBoundingClientRect();
+  const menu = group.querySelector('[role="menu"]').getBoundingClientRect();
+  expect(rtl ? menu.right <= more.left + 1 : menu.left >= more.right - 1).toBe(true);
+};
+
+export const MenuVertical = {
+  render: MenuVerticalTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: menuVerticalPlay,
+};
+
+export const MenuVerticalRightToLeft = {
+  render: MenuVerticalTemplate,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size'] } },
+  play: menuVerticalPlay,
 };
 
 // A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.

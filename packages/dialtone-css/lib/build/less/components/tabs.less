@@ -602,10 +602,73 @@
     }
 }
 
+//  A column: More at the bottom, full width like a vertical tab; the divider at the column's inline end. The column
+//  scrolls nothing: its height comes from the group's parent, and the tabs that don't fit go to the menu.
+.d-tablist__head--vertical {
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: stretch;
+    inline-size: auto;
+    block-size: 100%;
+    min-block-size: 0;
+    contain: none;
+
+    &::after {
+        inset-block: var(--dt-size-border-100);
+        inset-inline: auto var(--dt-size-border-100);
+        block-size: auto;
+        inline-size: var(--dt-size-border-100);
+    }
+
+    > :where(.d-tablist--overflow-menu) {
+        --tablist-padding-bottom: 0;
+
+        flex: 0 1 auto;
+        min-block-size: 0;
+        padding-block-end: 0;
+        padding-inline-end: var(--dt-spacing-100);
+        overflow: visible clip;
+    }
+
+    //  Stacked, so the dropdown's wrappers, and More inside them, take the column's width.
+    :where(.d-tablist__head-more) {
+        flex-direction: column;
+        padding-block-end: 0;
+        padding-inline-end: var(--dt-spacing-100);
+    }
+
+    //  Aligned like a vertical tab's label (tabs.less, .d-tablist__item--vertical).
+    :where(.d-tablist__more) {
+        justify-content: flex-start;
+        inline-size: 100%;
+
+        > :where(.d-btn__label) {
+            justify-content: flex-start;
+        }
+    }
+
+    //  Measured at the column's width, so a hidden tab's label wraps as it would in the column.
+    :where(.d-tablist__item--overflow-hidden) {
+        inline-size: 100%;
+    }
+
+    :where(.d-tablist__more-chevron:dir(rtl)) {
+        transform: scaleX(-1);
+    }
+}
+
 //  The More menu mounts in More's wrapper, so its positioned root would shrink to the head's width (narrow when only
 //  More shows). It sizes to its rows instead, up to the menu's max width.
 .d-tablist__head-more > :where([data-tippy-root]) {
     inline-size: max-content;
+}
+
+//  Forced colors: a highlighted or focused row's background and focus ring both vanish, so it gets an outline.
+@media (forced-colors: active) {
+    .d-tablist__menu :where(.d-list-item--highlighted, .d-list-item:focus-visible) {
+        outline: var(--dt-size-border-200) solid Highlight;
+        outline-offset: calc(var(--dt-size-border-200) * -1);
+    }
 }
 
 //  A More menu row's start or end region: several slots in a line, in DtButton's order.
@@ -620,7 +683,8 @@
 .d-tablist__head--pending {
     timeline-scope: --dt-tablist-pending;
 
-    > :where(.d-tablist--overflow-menu) {
+    //  A row only: before JavaScript a column shows its tabs clipped, and More waits for the group.
+    > :where(.d-tablist--overflow-menu:not(.d-tablist--vertical)) {
         --tablist-pending-font: var(--dt-typography-button-md);
         --tablist-pending-padding-y: calc(var(--dt-spacing-100) - var(--dt-size-border-100));
 

@@ -144,7 +144,14 @@
         >
           <dt-tab-overflow>
             <template #endIcon="{ iconSize }">
+              <!-- Down in a row; toward the inline end in a column, where the menu opens. -->
+              <dt-icon-chevron-right
+                v-if="orientation === 'vertical'"
+                class="d-tablist__more-chevron"
+                :size="iconSize"
+              />
               <dt-icon-chevron-down
+                v-else
                 class="d-tablist__more-chevron"
                 :size="iconSize"
               />
@@ -188,7 +195,7 @@ import {
   TAB_OVERFLOW_MENU_PROPS,
 } from './TabsConstants';
 import { reactive, ref, warn } from 'vue';
-import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
+import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
 import DtTabGroupScroll from './modules/TabGroupScroll.vue';
 import DtTabGroupMenu from './modules/TabGroupMenu.vue';
 import DtTabOverflow from './TabOverflow.vue';
@@ -202,7 +209,7 @@ import { ordinalSizeValidator } from '@/common/validators';
 export default {
   name: 'DtTabGroup',
 
-  components: { DtTabGroupScroll, DtTabGroupMenu, DtTabOverflow, DtIconChevronDown },
+  components: { DtTabGroupScroll, DtTabGroupMenu, DtTabOverflow, DtIconChevronDown, DtIconChevronRight },
 
   provide () {
     return {
@@ -467,9 +474,8 @@ export default {
       return this.overflow === 'scroll';
     },
 
-    // Vertical More arrives with the vertical sub-task; until then a vertical group wraps as today.
     isMenu () {
-      return this.overflow === 'menu' && this.orientation === 'horizontal';
+      return this.overflow === 'menu';
     },
 
     allowedOverflowMenuProps () {

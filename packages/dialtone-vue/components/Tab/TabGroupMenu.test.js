@@ -175,6 +175,47 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
   });
 
+  describe('Vertical', () => {
+    // A column: the layout runs on block sizes. Every tab and More are 36px tall.
+    const resizeColumn = async available => {
+      const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
+      observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
+        ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: available }] }
+        : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
+      await nextTick();
+      await nextTick();
+    };
+
+    it('keeps the tabs that fit in the column, in written order, with the selected tab pinned last', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+
+      await resizeColumn(200);
+
+      expect([visibleIds(), triggerName()]).toEqual([['1', '2', '3', '9'], 'More, 6 hidden tabs']);
+    });
+
+    it('shows More alone as soon as the selected tab doesn\'t fit beside it', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+
+      await resizeColumn(60);
+
+      expect([visibleIds(), triggerName()]).toEqual([[], 'Members, Views, 10 tabs']);
+    });
+
+    it('roves Up and Down over the tabs in the column only', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      tabEl('3').focus();
+
+      await wrapper.find('[role="tablist"]').trigger('keydown.down');
+
+      expect(document.activeElement.id).toBe('dt-tab-9');
+    });
+  });
+
   describe('Menu rows', () => {
     it('renders #overflowItem as a row\'s content, without mounting the tab\'s own slot again', async () => {
       mockSlots = {
