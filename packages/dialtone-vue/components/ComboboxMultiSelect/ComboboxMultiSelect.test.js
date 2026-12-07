@@ -1,4 +1,6 @@
+import { h, mergeProps } from 'vue';
 import { mount } from '@vue/test-utils';
+import DtChip from '@/components/Chip/Chip.vue';
 import DtComboboxMultiSelect from './ComboboxMultiSelect.vue';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { flushPromises } from '@/common/utils';
@@ -474,6 +476,90 @@ describe('DtComboboxMultiSelect Tests', () => {
         _setChildWrappers();
         await chips.at(0).trigger('keydown', { key: 'ArrowLeft', code: 'ArrowLeft' });
         expect(wrapper.emitted('chip-keydown')).toBeUndefined();
+      });
+    });
+  });
+
+  describe('Chip Customization Tests', () => {
+    const remount = async () => {
+      wrapper.unmount();
+      _setWrappers();
+      await flushPromises();
+      _setChildWrappers();
+    };
+
+    // Catches chipProps not reaching the chip: the people variant was impossible before.
+    it('should apply chipProps to every chip', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { variant: 'people' } };
+      await remount();
+      expect(chips.length).toBe(2);
+      chips.forEach(chip => expect(chip.classes()).toContain('d-chip__label--people'));
+    });
+
+    // Catches an id in chipProps repeating on every chip: ArrowRight compared ids and jumped to the input.
+    it('should move to the next chip on ArrowRight when chipProps has an id', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo', 'Cy'], chipProps: { id: 'shared' } };
+      await remount();
+      await chips.at(0).trigger('keydown', { code: 'ArrowRight' });
+      expect(document.activeElement).toBe(chips.at(1).element);
+    });
+
+    // Catches chip lookup going stale after a middle chip is removed: focus went to a removed or wrong chip.
+    it('should focus the new last chip after a middle chip is removed', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo', 'Cy'] };
+      await remount();
+      await wrapper.setProps({ selectedItems: ['Ann', 'Cy'] });
+      await flushPromises();
+      _setChildWrappers();
+      await input.trigger('keydown', { key: 'Backspace' });
+      expect(document.activeElement).toBe(chips.at(1).element);
+      await chips.at(1).trigger('keydown', { code: 'ArrowLeft' });
+      expect(document.activeElement).toBe(chips.at(0).element);
+    });
+
+    describe('When the chip slot is used', () => {
+      beforeEach(async () => {
+        props = { ...baseProps, selectedItems: ['Ann', 'Bo'] };
+        slots = {
+          chip: ({ item, chipProps }) => h(
+            DtChip,
+            mergeProps(chipProps, { variant: item === 'Ann' ? 'people' : 'default' }),
+            () => item,
+          ),
+        };
+        await remount();
+      });
+
+      // Catches a slot rendered once for all items, or given the wrong item.
+      it('should render a chip per item, each with its own props', () => {
+        expect(chips.map(chip => chip.text())).toEqual(['Ann', 'Bo']);
+        expect(chips.at(0).classes()).toContain('d-chip__label--people');
+        expect(chips.at(1).classes()).not.toContain('d-chip__label--people');
+      });
+
+      // Catches the chipProps prop leaking into a slotted chip, which the consumer owns.
+      it('should not apply the chipProps prop to slotted chips', async () => {
+        await wrapper.setProps({ chipProps: { emphasis: 'strong' } });
+        await flushPromises();
+        _setChildWrappers();
+        chips.forEach(chip => expect(chip.classes()).not.toContain('d-chip__label--strong'));
+      });
+
+      // Catches a slotted chip that lost the combobox's remove wiring.
+      it('should emit remove when the remove button is clicked', async () => {
+        await wrapper.findAll('[data-qa="dt-chip-close"]').at(1).trigger('click');
+        expect(wrapper.emitted('remove')).toEqual([['Bo']]);
+      });
+
+      it('should emit remove when Backspace is pressed on the chip', async () => {
+        await chips.at(0).trigger('keydown', { key: 'Backspace' });
+        expect(wrapper.emitted('remove')).toEqual([['Ann']]);
+      });
+
+      // Catches chip lookup that only finds the default chip: Backspace in the input then had no chip to focus.
+      it('should focus the last chip when Backspace is pressed in the empty input', async () => {
+        await input.trigger('keydown', { key: 'Backspace' });
+        expect(document.activeElement).toBe(chips.at(1).element);
       });
     });
   });
