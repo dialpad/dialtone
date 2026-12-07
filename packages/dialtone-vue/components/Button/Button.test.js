@@ -1179,6 +1179,23 @@ describe('DtButton Tests', () => {
           expect(button.classes()).toContain(disabledClass);
         });
 
+        // The disabled class sets pointer-events: none, which would let a click through to whatever is
+        // underneath and stop hover tooltips; the anchor stays hit-testable so its guard contains the click.
+        it.each([
+          ['an href button', { href: '/settings' }],
+          ['a to button', { to: '/settings' }],
+        ])('Should keep %s hit-testable', (_, props) => {
+          mountWithRouter({ ...props, disabled: true });
+
+          expect(button.element.style.pointerEvents).toBe('auto');
+        });
+
+        it('Should leave pointer events to the stylesheet on a native disabled button', () => {
+          mountWithRouter({ disabled: true });
+
+          expect(button.element.style.pointerEvents).toBe('');
+        });
+
         it.each([
           ['a native disabled button', { disabled: true }],
           ['an enabled href button', { href: '/settings' }],

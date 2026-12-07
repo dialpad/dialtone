@@ -6,7 +6,7 @@
       buttonClasses(),
     ]"
     data-qa="dt-button"
-    :style="{ width: width }"
+    :style="buttonStyle"
     :aria-live="computedAriaLive"
     :aria-label="loading ? i18n.$t('DIALTONE_LOADING') : $attrs['aria-label']"
     v-bind="computedAttrs"
@@ -507,6 +507,19 @@ export default {
       return !this.to && !this.href;
     },
 
+    // An anchor can't match :disabled, so a disabled link-rendered button takes the class that
+    // stands in for it in the CSS and looks like a native disabled button.
+    isDisabledLink () {
+      return this.disabled && !this.isNativeButton;
+    },
+
+    // The disabled class sets pointer-events: none, which lets a click through to whatever is
+    // underneath and stops hover tooltips. The anchor stays hit-testable, so its own guard
+    // contains the click.
+    buttonStyle () {
+      return { width: this.width, ...(this.isDisabledLink && { pointerEvents: 'auto' }) };
+    },
+
     routerLinkAttrs () {
       return {
         to: this.to,
@@ -628,9 +641,6 @@ export default {
     },
 
     buttonClasses () {
-      // An anchor can't match :disabled, so a disabled link-rendered button takes the class that
-      // stands in for it in the CSS and looks like a native disabled button.
-      const isDisabledLink = this.disabled && !this.isNativeButton;
       if (this.link) {
         return [
           'd-link',
@@ -638,7 +648,7 @@ export default {
           BUTTON_SIZE_MODIFIERS[String(this.size)],
           {
             'd-link--no-underline': !this.resolvedUnderline,
-            'd-link--disabled': isDisabledLink,
+            'd-link--disabled': this.isDisabledLink,
           },
         ];
       }
@@ -656,7 +666,7 @@ export default {
           'd-btn--icon-only': this.isIconOnly(),
           'd-btn--vertical': this.isVerticalIconLayout(),
           'd-btn--active': this.active,
-          'd-btn--disabled': isDisabledLink,
+          'd-btn--disabled': this.isDisabledLink,
         },
       ];
     },
