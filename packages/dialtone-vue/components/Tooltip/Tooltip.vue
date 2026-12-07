@@ -458,7 +458,8 @@ export default {
 
     onEnterAnchor (e) {
       if (!this.enabled) return;
-      if (this.delay && this.inTimer === null) {
+      // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+      if (this.delay && this.inTimer === null && e.type !== 'focusin') {
         this.inTimer = setTimeout(() => {
           this.triggerShow(e);
         }, TOOLTIP_DELAY_MS);

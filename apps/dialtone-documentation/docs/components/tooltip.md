@@ -207,8 +207,8 @@ with the correct values as the `attrs` to the anchor slot. Applying them is as s
 
 ### Focus & Keyboard
 
-Due to the different contexts in which a tooltip can be used, focus management and
-keyboard shortcut `ESC` is provided.
+Keyboard focus on the anchor shows the tooltip at once, without the hover delay.
+On buttons and links, focus that comes from a mouse click does not show it.
 You are encouraged to consult the ARIA documentation for the particular role.
 
 <component-accessible-table component-name="tooltip" />
