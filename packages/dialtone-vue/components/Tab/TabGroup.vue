@@ -54,6 +54,7 @@ import {
   TAB_SPREAD_MODIFIERS,
 } from './TabsConstants';
 import { ref } from 'vue';
+import { returnFirstEl } from '@/common/utils';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { ordinalSizeValidator } from '@/common/validators';
 
@@ -68,6 +69,7 @@ export default {
     return {
       groupContext: this.provideObj,
       setFocus: this.setFocus,
+      tabRegistry: { register: this.registerTab, unregister: this.unregisterTab },
     };
   },
 
@@ -332,6 +334,11 @@ export default {
     },
   },
 
+  created () {
+    // The DtTab instances that registered with this group. Not reactive: it's read when the tabs are needed.
+    this.registeredTabs = [];
+  },
+
   mounted () {
     this.updateSelected();
   },
@@ -362,9 +369,23 @@ export default {
       }
     },
 
+    registerTab (tab) {
+      this.registeredTabs.push(tab);
+    },
+
+    unregisterTab (tab) {
+      const index = this.registeredTabs.indexOf(tab);
+      if (index !== -1) this.registeredTabs.splice(index, 1);
+    },
+
+    // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
+    // records match what's on screen, including attributes passed through to the tab.
     getTabChildren () {
-      const tabs = Array.from(this.$refs.tabs.querySelectorAll('[role="tab"]'));
-      return tabs
+      const tabList = this.$refs.tabs;
+      return this.registeredTabs
+        .map(tab => returnFirstEl(tab.$el))
+        .filter(el => el?.getAttribute('role') === 'tab' && tabList?.contains(el))
+        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
         .map(el => {
           return ({
             context: el,
@@ -374,6 +395,12 @@ export default {
             isDisabled: el.getAttribute('aria-disabled') === 'true',
           });
         });
+    },
+
+    // A tab can be added, removed or moved without this group re-rendering (by a wrapper inside the tabs slot),
+    // so each key or click reads the tabs again.
+    refreshTabItems () {
+      this.tabItems = this.getTabChildren();
     },
 
     onChange () {
@@ -403,6 +430,7 @@ export default {
     },
 
     navigatePrevious () {
+      this.refreshTabItems();
       const index = this.getFocusedTabIndex();
       if (index === -1) return;
 
@@ -411,6 +439,7 @@ export default {
     },
 
     navigateNext () {
+      this.refreshTabItems();
       const index = this.getFocusedTabIndex();
       if (index === -1) return;
 
@@ -429,7 +458,7 @@ export default {
         return;
       }
 
-      const old = this.indicator.snapshot('[aria-selected="true"]');
+      const old = this.indicator.snapshot(this.getTabChildren().find(tab => tab.isSelected)?.context);
 
       this.provideObj.selected = panelId;
       if (!old) return;
@@ -473,6 +502,7 @@ export default {
     },
 
     selectTab (event) {
+      this.refreshTabItems();
       const tabEl = event.target.closest('[role="tab"]');
       const index = tabEl
         ? this.tabItems.findIndex(t => t.context === tabEl)
@@ -510,10 +540,12 @@ export default {
     },
 
     onHomeButton () {
+      this.refreshTabItems();
       if (this.tabItems.length) this.selectFocusOnTab(0);
     },
 
     onEndButton () {
+      this.refreshTabItems();
       if (this.tabItems.length) this.selectFocusOnTab(this.tabItems.length - 1);
     },
 

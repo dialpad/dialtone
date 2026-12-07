@@ -113,7 +113,11 @@ export default {
     DtButton,
   },
 
-  inject: ['groupContext', 'setFocus'],
+  inject: {
+    groupContext: { from: 'groupContext' },
+    setFocus: { from: 'setFocus' },
+    tabRegistry: { from: 'tabRegistry', default: null },
+  },
 
   inheritAttrs: false,
 
@@ -291,12 +295,14 @@ export default {
     if (this.selected) {
       this.groupContext.selected = this.panelId;
     }
+    this.tabRegistry?.register(this);
   },
 
   beforeUnmount () {
     if (this.groupContext.focusedTabId === this.id) {
       this.setFocus(null);
     }
+    this.tabRegistry?.unregister(this);
   },
 
   methods: {
