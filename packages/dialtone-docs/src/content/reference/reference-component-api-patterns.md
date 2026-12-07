@@ -20,7 +20,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-04
+last_updated: 2026-12-07
 related_packages: [dialtone-vue]
 ---
 
@@ -100,6 +100,7 @@ Most form components implement Vue 3 v-model via `modelValue` prop + `update:mod
 | DtSelectMenu | `String \| Number`  |                                              |
 | DtToggle     | `Boolean \| String` | Supports `'mixed'` for indeterminate state   |
 | DtSlider     | `Number \| [Number, Number]` | A number is single-thumb mode, a 2-length array is range mode. Also emits `change` on commit only (pointer up / blur), separate from the continuous `update:modelValue` |
+| DtChoiceCardGroup | `String \| Number \| null` (single), `Array` (multiple) | `multiple` sets the shape and is fixed for the group's life. Emits each card's declared value, so a number stays a number; multiple emits a new array in card order, keeping selected values whose card isn't rendered |
 
 FilterPill's `overlayMinInlineSize` defaults to `anchor`: both overlays have a minimum inline size matching the full pill, including Clear, while longer content may widen them. Custom values follow DtBox layout stops: `"300"` resolves to `var(--dt-layout-300)` and `"0"` restores natural content sizing. The shared fixed layout scale validates these values; this prop does not accept percentages or arbitrary CSS lengths. `popoverMaxWidth` still caps the result. Shared Popover/Dropdown `contentWidth="anchor"` remains an exact trigger-width setting.
 

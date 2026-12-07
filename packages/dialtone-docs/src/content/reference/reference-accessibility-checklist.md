@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-11-29
+last_updated: 2026-12-07
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -114,11 +114,15 @@ Dialtone uses `:focus-visible` (not `:focus`) for keyboard focus indicators. Thi
 
 Applied on: buttons (`.d-btn:focus-visible`), links (`.d-link:focus-visible`), checkboxes, radio buttons, tabs, list items, dropdowns.
 
+A choice card draws the focus ring on the whole card, as an outline offset outside it, through `.d-choice-card:has(.d-choice-card__input:focus-visible)`, and hides the small control's own ring. That ring differs from the selected border by shape as well as colour. Where `:has()` isn't supported, the control keeps its own ring (`choice-card.less`).
+
 ### Reduced Motion
 
 `@media (prefers-reduced-motion)` is applied to disable animations for users with motion sensitivity. This affects transitions on tooltips, modals, and other animated components.
 
 Indeterminate indicators keep a cue that work is in progress. Under `prefers-reduced-motion: reduce`, `DtLoader` stops the dots' orbit and scale (default `kind`) or the spinner's rotation (`kind="spinner"`) and pulses opacity instead (`d-loader-pulse` in `packages/dialtone-css/lib/build/less/components/loader.less`). `DtProgressBar` and `DtProgressCircle` pulse with the same `d-loader-pulse`: the bar's indeterminate segment stops sweeping and pulses in the middle of the track, the circle's arc stops spinning and pulses centered on 12 o'clock, and neither animates between values (`progress_bar.less` and `progress_circle.less`, in the same folder).
+
+A choice card's `details` region grows and shrinks only under `prefers-reduced-motion: no-preference`; with reduced motion it appears and disappears in one frame (`choice-card.less`).
 
 ## Component Accessibility Checklist
 
