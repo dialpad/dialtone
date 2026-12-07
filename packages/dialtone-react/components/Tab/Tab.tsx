@@ -50,14 +50,26 @@ interface DtTabOwnProps {
   /** Used to customize the trailing container */
   trailingClass?: ClassValue;
 
+  /** Used to customize the icon container above the label */
+  blockStartIconClass?: ClassValue;
+
+  /** Used to customize the icon container below the label */
+  blockEndIconClass?: ClassValue;
+
   /** default slot, defaults contains dt-button */
   children?: ReactNode;
+
+  /** Icon displayed above the label. Receives `{ iconSize }`. */
+  blockStartIcon?: SlotProp<DtButtonIconSlotScope>;
 
   /** Icon displayed at the start (aka left) of the tab */
   startIcon?: SlotProp<DtButtonIconSlotScope>;
 
   /** Icon displayed at the end (aka right) of the tab */
   endIcon?: SlotProp<DtButtonIconSlotScope>;
+
+  /** Icon displayed below the label. Receives `{ iconSize }`. */
+  blockEndIcon?: SlotProp<DtButtonIconSlotScope>;
 
   /** Content at the start of the tab, before the label */
   leading?: ReactNode;
@@ -97,9 +109,13 @@ export function DtTab ({
   labelClass = '',
   leadingClass = '',
   trailingClass = '',
+  blockStartIconClass = '',
+  blockEndIconClass = '',
   children,
+  blockStartIcon,
   startIcon,
   endIcon,
+  blockEndIcon,
   leading,
   trailing,
   className,
@@ -167,12 +183,16 @@ export function DtTab ({
       aria-label={label}
       aria-disabled={isDisabled ? 'true' : undefined}
       labelClass={labelClass}
+      blockStartIconClass={blockStartIconClass}
+      blockEndIconClass={blockEndIconClass}
       leadingClass={leadingClass}
       trailingClass={trailingClass}
       data-qa="dt-tab"
       tabIndex={isFocusTarget ? 0 : -1}
+      blockStartIcon={blockStartIcon}
       startIcon={startIcon}
       endIcon={endIcon}
+      blockEndIcon={blockEndIcon}
       leading={leading}
       trailing={trailing}
       {...attrs}

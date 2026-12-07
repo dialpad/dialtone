@@ -18,6 +18,8 @@ export interface IndicatorAnimateOptions {
   /** The newly selected element. */
   newEl: HTMLElement;
   orientation: IndicatorOrientation;
+  /** Require vertical overlap for horizontal tab rows, instead of the cross-axis threshold. */
+  checkRowOverlap?: boolean;
   /** Properties to suppress on `newEl` during the animation. */
   hideProps: Keyframe;
   /** Additional CSS properties for the indicator pseudo-element. */
@@ -118,6 +120,7 @@ export function useIndicatorAnimation (
     oldRect,
     newEl,
     orientation,
+    checkRowOverlap,
     hideProps,
     indicatorExtra = {},
     pseudoElement,
@@ -136,7 +139,10 @@ export function useIndicatorAnimation (
     const crossAxisDelta = isVertical
       ? Math.abs(oldRect.left - newRect.left)
       : Math.abs(oldRect.top - newRect.top);
-    if (crossAxisDelta > crossAxisSize / 2) return;
+    const spansRows = checkRowOverlap
+      ? Math.max(oldRect.top, newRect.top) >= Math.min(oldRect.bottom, newRect.bottom)
+      : crossAxisDelta > crossAxisSize / 2;
+    if (spansRows) return;
 
     // Center-to-center delta so scale from center aligns both edges
     const delta = isVertical
