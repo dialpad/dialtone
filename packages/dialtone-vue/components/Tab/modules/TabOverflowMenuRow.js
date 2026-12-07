@@ -7,6 +7,20 @@ import { hasSlotContent } from '@/common/utils';
 // One icon size in every row, whatever the group's size: rows match DtListItem's own check and its text.
 const ROW_ICON_SIZE = '200';
 
+/**
+ * The text a node shows, without anything marked aria-hidden inside it (a visible count), in one normalized run.
+ * Element boundaries count as spaces, so a label and a badge don't run together.
+ */
+export function readVisibleText (node) {
+  const parts = [];
+  const walk = el => el?.childNodes.forEach(child => {
+    if (child.nodeType === Node.TEXT_NODE) parts.push(child.textContent);
+    else if (child.nodeType === Node.ELEMENT_NODE && child.getAttribute('aria-hidden') !== 'true') walk(child);
+  });
+  walk(node);
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
 export function rowId (tabId) {
   return `dt-tab-overflow-row-${tabId}`;
 }

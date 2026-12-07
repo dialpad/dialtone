@@ -128,6 +128,16 @@ describe('layoutTabs Tests', () => {
       expect(run(RESERVE + GAP + 40, null).collapsed).toBe(true);
     });
 
+    it('needs the band to spare before coming back from More alone', () => {
+      const collapsed = run(RESERVE + GAP + FLOOR - 1, 't9', { context: 'same' });
+      const atFloor = RESERVE + GAP + FLOOR;
+
+      expect([
+        run(atFloor, 't9', { context: 'same', previous: collapsed.memo }).collapsed,
+        run(atFloor + BAND, 't9', { context: 'same', previous: collapsed.memo }).collapsed,
+      ]).toEqual([true, false]);
+    });
+
     // A vertical tab can't be shortened, so the column collapses as soon as the selected tab doesn't fit.
     it('collapses instead of truncating when truncation is off', () => {
       expect(run(RESERVE + GAP + 100, 't9', { canTruncate: false }).collapsed).toBe(true);

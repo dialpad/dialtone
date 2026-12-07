@@ -1,14 +1,14 @@
 <template>
   <dt-button
-    :class="['d-tablist__more', { 'd-tablist__more--open': open && !showsOpenAsActive }]"
+    :class="['d-tablist__more']"
     importance="clear"
     :kind="buttonKind"
     :size="buttonSize"
-    :active="open && showsOpenAsActive"
+    :active="open"
     :disabled="trigger?.disabled"
     :aria-label="label || undefined"
-    aria-haspopup="menu"
-    :aria-expanded="String(open)"
+    :aria-haspopup="trigger ? 'menu' : undefined"
+    :aria-expanded="trigger ? String(open) : undefined"
     :aria-controls="open ? trigger?.controls : undefined"
     :label-class="labelClass"
     :start-icon-class="startIconClass"
@@ -137,6 +137,8 @@
 import { computed, inject, onMounted, onUpdated, ref, useSlots, warn } from 'vue';
 import { DtButton, BUTTON_ICON_SIZES } from '../Button';
 import { DialtoneLocalization } from '@/localization';
+import { hasSlotContent } from '@/common/utils';
+import { readVisibleText } from './modules/TabOverflowMenuRow';
 
 /**
  * The More trigger of a DtTabGroup with overflow="menu": drawn like a tab, announced as a menu button. Put one in the
@@ -227,29 +229,19 @@ const open = computed(() => Boolean(trigger?.open));
 // As an unselected tab of the same group (DtTab's buttonKind and buttonSize).
 const buttonKind = computed(() => (groupContext?.outlined && groupContext.kind !== 'muted' ? 'default' : 'muted'));
 const buttonSize = computed(() => (trigger?.size === 'default' ? undefined : trigger?.size));
-// A muted group draws its selected tab with DtButton's active look, so there an open More holds its hover colors
-// instead (d-tablist__more--open), and only one thing looks current.
-const showsOpenAsActive = computed(() => groupContext?.kind !== 'muted');
 const iconSize = computed(() => BUTTON_ICON_SIZES[String(trigger?.size ?? 300)]);
 const slotProps = computed(() => ({ iconSize: iconSize.value, count: count.value, open: open.value }));
-const defaultText = computed(() => i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT'));
+// "More", or when only More shows, the selected tab's label.
+const defaultText = computed(() => trigger?.collapsedText || i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT'));
 
 // Text shows unless the trigger is icon-only: a label and no default slot.
-const hasVisibleText = computed(() => Boolean(slots.default) || !props.label);
+const hasVisibleText = computed(() => hasSlotContent(slots.default) || !props.label);
 
 // The visible text, read from what rendered, skipping anything marked aria-hidden inside it (a visible count).
 const visibleTextEl = ref(null);
 const visibleText = ref('');
-function readText (node) {
-  let text = '';
-  node?.childNodes.forEach(child => {
-    if (child.nodeType === Node.TEXT_NODE) text += child.textContent;
-    else if (child.nodeType === Node.ELEMENT_NODE && child.getAttribute('aria-hidden') !== 'true') text += readText(child);
-  });
-  return text;
-}
 function syncVisibleText () {
-  const text = readText(visibleTextEl.value).replace(/\s+/g, ' ').trim();
+  const text = readVisibleText(visibleTextEl.value);
   if (text !== visibleText.value) visibleText.value = text;
 }
 onMounted(syncVisibleText);

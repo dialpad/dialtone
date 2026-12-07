@@ -9,13 +9,11 @@
         'd-tablist__head--collapsed': layout.collapsed,
       },
     ]"
+    :style="lockStyle"
     data-qa="dt-tab-group-menu"
   >
-    <!-- The tablist. Its block size is locked to the tallest tab, so hiding a tall tab can't change it. -->
-    <slot
-      :collapsed="layout.collapsed"
-      :lock-style="lockStyle"
-    />
+    <!-- The tablist. The head's block size is locked to the tallest tab, so hiding a tall tab can't change it. -->
+    <slot :collapsed="layout.collapsed" />
     <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
     <div
       ref="moreEl"
@@ -72,11 +70,12 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, useId, warn, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
 import { DtDropdown } from '../../Dropdown';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
-import DtTabOverflowMenuRow, { rowId, tabRecord } from './TabOverflowMenuRow';
+import DtTabOverflowMenuRow, { readVisibleText, rowId, tabRecord } from './TabOverflowMenuRow';
+import { getUniqueString } from '@/common/utils';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More, decides which tabs
 // show (TabOverflowLayout), and owns the More menu. The group keeps selection, focus and events.
@@ -117,13 +116,14 @@ const i18n = new DialtoneLocalization();
 const headEl = ref(null);
 const moreEl = ref(null);
 const dropdownRef = ref(null);
-// The same on the server and the client, so hydration matches.
-const menuId = `dt-tab-overflow-menu${useId()}`;
+const menuId = getUniqueString('dt-tab-overflow-menu-');
 const open = ref(false);
 const pending = ref(true);
 const rowLock = ref(0);
 const isRtl = ref(false);
-const layout = reactive({ visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0 });
+const layout = reactive({
+  order: [], visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+});
 const isVertical = computed(() => props.orientation === 'vertical');
 
 // What DtTabOverflow reads.
@@ -134,6 +134,8 @@ const trigger = reactive({
   disabled: props.disabled,
   controls: menuId,
   collapsedName: '',
+  // When only More shows, the default trigger shows the selected tab's label (Francis).
+  collapsedText: '',
   pending: true,
   toggle: () => { if (!props.disabled) open.value = !open.value; },
 });
@@ -142,7 +144,9 @@ provide('tabOverflowTrigger', trigger);
 // Non-reactive measurement caches.
 const sizes = new Map();
 const blockSizes = new Map();
+// Each observed element: the tab it measures, and that tab's root.
 const observedEls = new Map();
+let mutationObserver = null;
 let resizeObserver = null;
 let available = 0;
 let reserve = 0;
@@ -152,6 +156,8 @@ let floor = FALLBACK_FLOOR;
 let memo = null;
 let openedWithUp = false;
 let heldKey = null;
+// Enter was pressed on a link row: the browser's click that follows is a keyboard pick.
+let enterOnLinkRow = false;
 
 const tabsById = () => new Map(props.getTabs().map(tab => [tab.id, tab]));
 const menuTabs = computed(() => {
@@ -164,6 +170,7 @@ const lockStyle = computed(() => (rowLock.value && !isVertical.value
   : undefined));
 
 const placement = computed(() => {
+  if (props.menuProps.placement) return props.menuProps.placement;
   if (isVertical.value) return isRtl.value ? 'left-end' : 'right-end';
   return isRtl.value ? 'bottom-start' : 'bottom-end';
 });
@@ -183,48 +190,69 @@ function readTokens () {
   floor = parseFloat(style?.getPropertyValue('--tablist-overflow-floor')) || FALLBACK_FLOOR;
 }
 
+// Observes each tab's root, and with spread its content too, whose size can change while a grown tab's box doesn't.
+// A tab renamed under the same element keeps its measurement, under its new id.
 function observeTabs () {
   if (!resizeObserver) return;
-  const tabs = props.getTabs();
-  const current = new Set();
-  for (const tab of tabs) {
+  const current = new Map();
+  for (const tab of props.getTabs()) {
     const el = tab.$el;
     if (el?.nodeType !== Node.ELEMENT_NODE) continue;
-    current.add(el);
-    if (!observedEls.has(el)) {
-      observedEls.set(el, tab.id);
-      resizeObserver.observe(el, { box: 'border-box' });
+    const targets = props.spread !== 'none' && !isVertical.value ? [el, ...el.children] : [el];
+    for (const target of targets) current.set(target, { id: tab.id, tabEl: el });
+  }
+  for (const [target, { id }] of observedEls) {
+    const now = current.get(target);
+    if (!now) {
+      resizeObserver.unobserve(target);
+      observedEls.delete(target);
+    } else if (now.id !== id && target === now.tabEl && sizes.has(id)) {
+      sizes.set(now.id, sizes.get(id));
+      blockSizes.set(now.id, blockSizes.get(id));
     }
   }
-  for (const [el, id] of observedEls) {
-    if (!current.has(el)) {
-      resizeObserver.unobserve(el);
-      observedEls.delete(el);
-      if (![...observedEls.values()].includes(id)) {
-        sizes.delete(id);
-        blockSizes.delete(id);
-      }
+  for (const [target, record] of current) {
+    if (!observedEls.has(target)) resizeObserver.observe(target, { box: 'border-box' });
+    observedEls.set(target, record);
+  }
+  // Forget the sizes of tabs that are gone, and let the row's height lock follow.
+  const ids = new Set([...current.values()].map(record => record.id));
+  for (const id of [...sizes.keys()]) {
+    if (!ids.has(id)) {
+      sizes.delete(id);
+      blockSizes.delete(id);
     }
   }
+  updateRowLock();
 }
 
-// A grown tab's box isn't its natural size: with spread, read the size from the tab's own content.
+// A tab's natural size from its content: a grown (spread) or shortened (pinned) tab's box isn't it. Side by side, the
+// content adds up; stacked (block icons), the widest piece counts.
 function naturalSize (el) {
   const style = getComputedStyle(el);
   const range = document.createRange();
   const kids = [...el.children].filter(kid => getComputedStyle(kid).display !== 'none');
-  const content = kids.reduce((sum, kid) => {
+  const widths = kids.map(kid => {
     range.selectNodeContents(kid);
     const kidStyle = getComputedStyle(kid);
-    return sum + range.getBoundingClientRect().width +
+    return range.getBoundingClientRect().width +
       parseFloat(kidStyle.paddingInlineStart) + parseFloat(kidStyle.paddingInlineEnd);
-  }, 0);
-  return content + (parseFloat(style.columnGap) || 0) * Math.max(0, kids.length - 1) +
-    parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd) +
+  });
+  const stacked = style.flexDirection.startsWith('column');
+  const content = stacked
+    ? Math.max(0, ...widths)
+    : widths.reduce((sum, width) => sum + width, 0) + (parseFloat(style.columnGap) || 0) * Math.max(0, kids.length - 1);
+  return content + parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd) +
     parseFloat(style.borderInlineStartWidth) + parseFloat(style.borderInlineEndWidth);
 }
 
+function updateRowLock () {
+  const tallest = Math.max(0, ...blockSizes.values());
+  if (tallest !== rowLock.value) rowLock.value = tallest;
+}
+
 function onResize (entries) {
+  const truncatedId = layout.truncate ? selectedTabId() : null;
   for (const entry of entries) {
     const box = entry.borderBoxSize?.[0];
     if (entry.target === headEl.value) {
@@ -234,7 +262,9 @@ function onResize (entries) {
     }
     if (!box) continue;
     if (entry.target === moreEl.value) {
-      // The reserve only grows: measured hidden at the total count, then live.
+      // The reserve only grows: measured hidden at the total count, then live. Alone, More shows the selected tab's
+      // label and takes the row, so its size then says nothing about the reserve.
+      if (layout.collapsed) continue;
       const size = axisSize(box);
       if (size > reserve) {
         if (reserve && layout.overflow) {
@@ -244,26 +274,23 @@ function onResize (entries) {
       }
       continue;
     }
-    const id = observedEls.get(entry.target);
-    if (!id || axisSize(box) === 0) continue; // a group mounted while hidden keeps its last real sizes
-    if (layout.truncate && id === selectedTabId()) continue; // a shortened tab isn't its natural size
-    const natural = props.spread !== 'none' && !isVertical.value ? naturalSize(entry.target) : axisSize(box);
-    sizes.set(id, natural);
-    blockSizes.set(id, box.blockSize);
+    const record = observedEls.get(entry.target);
+    if (!record) continue;
+    const tabBox = record.tabEl === entry.target ? box : null;
+    if (tabBox && axisSize(tabBox) === 0) continue; // a group mounted while hidden keeps its last real sizes
+    const grownOrShortened = !isVertical.value && (props.spread !== 'none' || record.id === truncatedId);
+    if (grownOrShortened) sizes.set(record.id, naturalSize(record.tabEl));
+    else if (tabBox) sizes.set(record.id, axisSize(tabBox));
+    if (tabBox) blockSizes.set(record.id, tabBox.blockSize);
   }
-  if (headEl.value && props.getTabs().length) {
-    const tablist = headEl.value.firstElementChild;
-    gap = tablist ? parseFloat(getComputedStyle(tablist)[isVertical.value ? 'rowGap' : 'columnGap']) || 0 : 0;
-  }
-  const tallest = Math.max(0, ...blockSizes.values());
-  if (tallest !== rowLock.value) rowLock.value = tallest;
+  updateRowLock();
   apply();
 }
 
 // ------------------------------------------------------------------ the layout
 
-function selectedTabId () {
-  return props.getTabs().find(tab => tab.panelId === props.selectedPanelId)?.id ?? null;
+function selectedTabId (tabs = props.getTabs()) {
+  return tabs.find(tab => tab.panelId === props.selectedPanelId)?.id ?? null;
 }
 
 /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
@@ -271,8 +298,10 @@ function apply () {
   const tabs = props.getTabs();
   const order = tabs.map(tab => tab.id);
   if (!(available > 0) || order.some(id => !sizes.has(id))) return;
+  const tablist = headEl.value?.firstElementChild;
+  gap = tablist ? parseFloat(getComputedStyle(tablist)[isVertical.value ? 'rowGap' : 'columnGap']) || 0 : 0;
 
-  const selected = selectedTabId();
+  const selected = selectedTabId(tabs);
   const result = layoutTabs({
     order,
     sizes,
@@ -285,12 +314,15 @@ function apply () {
     spread: isVertical.value ? 'none' : props.spread,
     canTruncate: !isVertical.value,
     previous: memo,
-    context: [selected, order.join(), props.spread, props.orientation, reserve].join('|'),
+    // Everything but the available size: the band only holds while none of it changes.
+    context: [selected, order.map(id => `${id}:${sizes.get(id)}`).join(), props.spread, props.orientation, reserve, gap]
+      .join('|'),
   });
   memo = result.memo;
 
   const focus = whereFocusIs(tabs);
   const next = {
+    order,
     visible: result.visible,
     menu: result.menu,
     overflow: result.overflow,
@@ -298,6 +330,7 @@ function apply () {
     collapsed: result.collapsed,
     truncate: result.truncate,
   };
+  // The order is part of it: a reorder that keeps the same arrangement still moves the tabs' places in the set.
   const changed = JSON.stringify(next) !== JSON.stringify({ ...layout });
   if (changed) Object.assign(layout, next);
   pending.value = false;
@@ -321,14 +354,16 @@ function syncTrigger (tabs, selected) {
   if (layout.collapsed) {
     const selectedTab = tabs.find(tab => tab.id === selected);
     const text = selectedTab
-      ? (selectedTab.label || selectedTab.$el?.textContent?.trim() || '')
+      ? (selectedTab.label || readVisibleText(selectedTab.$el?.querySelector?.('.d-btn__label') ?? selectedTab.$el))
       : i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT');
     // Fluent wraps each placeholder in bidi isolation marks; the name is one plain run.
     trigger.collapsedName = i18n.$t('DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME', {
       text, groupLabel: props.groupLabel, count: tabs.length,
     }).replace(/[\u2068\u2069]/g, '');
+    trigger.collapsedText = selectedTab ? text : '';
   } else {
     trigger.collapsedName = '';
+    trigger.collapsedText = '';
   }
 }
 
@@ -340,6 +375,7 @@ const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
 function whereFocusIs (tabs) {
   const active = typeof document !== 'undefined' ? document.activeElement : null;
   if (!active || !headEl.value?.contains(active)) return {};
+  if (isRow(active) && !open.value) return { trigger: true };
   if (isRow(active)) return { row: active.dataset.tabId, rowIndex: layout.menu.indexOf(active.dataset.tabId) };
   if (moreEl.value?.contains(active)) return { trigger: true };
   return { tab: tabs.find(tab => tab.$el === active)?.id };
@@ -350,7 +386,7 @@ function focusTrigger () {
 }
 
 function focusRow (id) {
-  const row = document.getElementById(rowId(id));
+  const row = moreEl.value?.querySelector(`#${CSS.escape(rowId(id))}`);
   row?.focus({ preventScroll: true });
   row?.scrollIntoView?.({ block: 'nearest' });
 }
@@ -370,8 +406,12 @@ function followFocus (focus, result, tabs) {
     } else if (result.menu.length) {
       // The row's tab is gone: the next row, else the previous one.
       focusRow(result.menu[Math.min(focus.rowIndex, result.menu.length - 1)]);
-    } else {
+    } else if (result.overflow) {
       focusTrigger();
+    } else {
+      // No overflow: More is hidden, so focus goes to the selected tab, else the first.
+      const selected = selectedTabId();
+      props.focusTab(byId.get(visible.has(selected) ? selected : result.visible[0]));
     }
     return;
   }
@@ -413,6 +453,7 @@ function onOpened (isOpen) {
 function onMenuKeydown (event) {
   const inMenu = event.target.closest?.('[role="menu"]');
   if (!open.value && !inMenu && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    event.preventDefault();
     openedWithUp = event.key === 'ArrowUp';
     open.value = true;
     return;
@@ -460,15 +501,15 @@ function swallowRepeats (key) {
   };
   const release = event => { if (!event || event.type === 'blur' || event.key === key) releaseHeldKey(); };
   heldKey = { onKeydown, release };
-  document.addEventListener('keydown', onKeydown, true);
-  document.addEventListener('keyup', release, true);
+  window.addEventListener('keydown', onKeydown, true);
+  window.addEventListener('keyup', release, true);
   window.addEventListener('blur', release);
 }
 
 function releaseHeldKey () {
   if (!heldKey) return;
-  document.removeEventListener('keydown', heldKey.onKeydown, true);
-  document.removeEventListener('keyup', heldKey.release, true);
+  window.removeEventListener('keydown', heldKey.onKeydown, true);
+  window.removeEventListener('keyup', heldKey.release, true);
   window.removeEventListener('blur', heldKey.release);
   heldKey = null;
 }
@@ -484,12 +525,16 @@ function afterPick (tab, key) {
 function onRowKeydownCapture (event) {
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const row = event.target;
-  if (!open.value || !isRow(row)) return;
-  const tab = tabsById().get(row.dataset.tabId);
+  if (!isRow(row)) return;
   const consume = () => { event.preventDefault(); event.stopPropagation(); };
+  // A closing menu's rows don't act again.
+  if (!open.value) return consume();
+  const tab = tabsById().get(row.dataset.tabId);
   if (!tab || event.repeat || tab.isDisabled || event.defaultPrevented) return consume();
   if (isLinkRow(row)) {
     if (event.key === ' ') consume();
+    // Enter comes back as the link's click: its repeats are swallowed from there.
+    else enterOnLinkRow = true;
     return;
   }
   event.stopPropagation();
@@ -500,6 +545,13 @@ function onRowKeydownCapture (event) {
 
 function onRowClick (tab, event) {
   const row = event.currentTarget;
+  const fromEnter = enterOnLinkRow;
+  enterOnLinkRow = false;
+  if (!open.value) {
+    // A second click on a closing menu's row.
+    event.preventDefault();
+    return;
+  }
   if (tab.isDisabled) return;
   if (isLinkRow(row) && hasModifier(event)) {
     // The browser opens the link elsewhere; nothing is selected here.
@@ -511,8 +563,7 @@ function onRowClick (tab, event) {
     event.preventDefault(); // stops the link, native or router, too
     return;
   }
-  // A click with no pointer (detail 0) is the browser's Enter on a link row.
-  afterPick(tab, event.detail === 0 ? 'Enter' : null);
+  afterPick(tab, fromEnter ? 'Enter' : null);
 }
 
 // A middle click opens a link row elsewhere; nothing is selected here.
@@ -528,14 +579,23 @@ function onRowAuxclick (event) {
 onMounted(() => {
   readTokens();
   if (typeof ResizeObserver === 'undefined') return;
+  // More is measured hidden at the total count, its widest, before any decision uses it.
+  trigger.count = props.getTabs().length;
   resizeObserver = new ResizeObserver(onResize);
   resizeObserver.observe(headEl.value, { box: 'content-box' });
   resizeObserver.observe(moreEl.value, { box: 'border-box' });
   observeTabs();
+  // A wrapper inside the tabs slot can reorder or add tabs without updating this component or the group.
+  const tablist = headEl.value.firstElementChild;
+  if (tablist && typeof MutationObserver !== 'undefined') {
+    mutationObserver = new MutationObserver(() => refresh());
+    mutationObserver.observe(tablist, { childList: true, subtree: true });
+  }
 });
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
+  mutationObserver?.disconnect();
   releaseHeldKey();
 });
 

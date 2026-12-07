@@ -93,13 +93,14 @@
       :focus-tab="focusTabInstance"
       @layout="onMenuLayout"
     >
-      <template #default="{ collapsed, lockStyle }">
+      <template #default="{ collapsed }">
         <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
         <div
           ref="tabs"
           :class="[
             'd-tablist',
             'd-tablist--overflow-menu',
+            { 'd-tablist--overflow-collapsed': collapsed },
             TAB_LIST_SIZE_MODIFIERS[String(size)],
             TAB_ORIENTATION_MODIFIERS[orientation],
             orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
@@ -110,12 +111,10 @@
             },
             resolvedTabsClass,
           ]"
-          :style="lockStyle"
           v-bind="tabListChildProps"
           role="tablist"
           :aria-label="label"
           :aria-orientation="orientation"
-          :hidden="collapsed || undefined"
           @keydown.left="tabLeft"
           @keydown.right="tabRight"
           @keydown.up="tabUp"
@@ -673,8 +672,9 @@ export default {
     // A tab can be added, removed or moved without this group re-rendering (by a wrapper inside the tabs slot),
     // so each key or click reads the tabs again. In menu mode, keys rove over the tabs in the row only.
     refreshTabItems () {
+      const items = this.getTabChildren();
       const hidden = this.overflowContext.hidden;
-      this.tabItems = this.getTabChildren().filter(item => !hidden[item.tabId]);
+      this.tabItems = this.isMenu ? items.filter(item => !Object.hasOwn(hidden, item.tabId)) : items;
     },
 
     // The registered DtTab instances inside the tablist, in written (DOM) order.
@@ -701,8 +701,11 @@ export default {
     // listener runs too. Returns false when before-change canceled it.
     pickFromMenu (tab, event) {
       if (tab.isDisabled) return false;
-      this.$emit('before-change', event, { selected: tab.panelId });
-      if (event.defaultPrevented) return false;
+      // Like a click on the selected tab in the row: no change, so nothing to ask before.
+      if (this.provideObj.selected !== tab.panelId) {
+        this.$emit('before-change', event, { selected: tab.panelId });
+        if (event.defaultPrevented) return false;
+      }
       tab.$emit('click', event);
       if (this.provideObj.selected !== tab.panelId) {
         // No indicator slide: the picked tab joins the row where the layout puts it.

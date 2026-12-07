@@ -274,7 +274,7 @@ export default {
     },
 
     isOverflowHidden () {
-      return this.inMenuMode && Boolean(this.overflowContext.hidden[this.id]);
+      return this.inMenuMode && Object.hasOwn(this.overflowContext.hidden, this.id);
     },
 
     truncatedSize () {
@@ -295,7 +295,9 @@ export default {
     },
 
     overflowPosition () {
-      return this.inMenuMode ? this.overflowContext.positions[this.id] : undefined;
+      return this.inMenuMode && Object.hasOwn(this.overflowContext.positions, this.id)
+        ? this.overflowContext.positions[this.id]
+        : undefined;
     },
 
     // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it.
@@ -304,12 +306,10 @@ export default {
       return this.isFocusTarget ? '0' : '-1';
     },
 
-    // In menu mode the group's tab stop wins over a tabindex passed to the tab.
+    // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling.
     forwardedAttrs () {
-      if (!this.inMenuMode || !('tabindex' in this.$attrs)) return this.$attrs;
-      const attrs = { ...this.$attrs };
-      delete attrs.tabindex;
-      return attrs;
+      if (!this.inMenuMode) return this.$attrs;
+      return Object.fromEntries(Object.entries(this.$attrs).filter(([key]) => key.toLowerCase() !== 'tabindex'));
     },
 
     buttonKind () {

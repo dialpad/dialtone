@@ -16,7 +16,8 @@ const EPSILON = 0.01;
  * @param {string|null} [input.selected] The selected tab's id.
  * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible tab is as wide as the widest.
  * @param {boolean} [input.canTruncate] Whether the selected tab may be shortened to fit beside More.
- * @param {{ overflow: boolean, count: number, context: string }|null} [input.previous] The last result's memo.
+ * @param {{ overflow: boolean, count: number, collapsed?: boolean, context: string }|null} [input.previous] The last
+ *   result's memo.
  * @param {string} [input.context] Everything but the available size; the band only applies while it's unchanged.
  * @returns {{ visible: string[], menu: string[], overflow: boolean, pinned: string|null, collapsed: boolean,
  *   truncate: number, memo: { overflow: boolean, count: number, context: string } }}
@@ -68,14 +69,16 @@ export function layoutTabs ({
   const fresh = countFitting(budget);
   const count = memory?.overflow && fresh > memory.count ? Math.max(memory.count, countFitting(budget - band)) : fresh;
 
-  const selectedFits = selectedSize <= budget + EPSILON;
+  // Coming back from More alone, the selected tab needs the band to spare too.
+  const room = memory?.collapsed ? budget - band : budget;
+  const selectedFits = selectedSize <= room + EPSILON;
   const tooLittleRoom = selectedId
-    ? count === 0 && !selectedFits && (!canTruncate || budget < floor)
+    ? count === 0 && !selectedFits && (!canTruncate || room < floor)
     : count === 0;
   if (tooLittleRoom) {
     return {
       visible: [], menu: order.slice(), overflow: true, pinned: null, collapsed: true, truncate: 0,
-      memo: { overflow: true, count: 0, context },
+      memo: { overflow: true, count: 0, collapsed: true, context },
     };
   }
 
@@ -89,7 +92,7 @@ export function layoutTabs ({
     overflow: true,
     pinned: selectedId && order.indexOf(selectedId) > lastOther + 1 ? selectedId : null,
     collapsed: false,
-    truncate: selectedId && count === 0 && !selectedFits ? budget : 0,
+    truncate: selectedId && count === 0 && selectedSize > budget + EPSILON ? budget : 0,
     memo: { overflow: true, count, context },
   };
 }

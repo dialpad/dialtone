@@ -524,6 +524,15 @@
 .d-tablist--overflow-menu {
     --tablist-border-opacity: 0;
 
+    //  Only More shows: the tablist leaves the row and the accessibility tree, but its tabs stay measurable.
+    &.d-tablist--overflow-collapsed {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
     flex: 0 1 auto;
     flex-wrap: nowrap;
     min-inline-size: 0;
@@ -568,12 +577,6 @@
     white-space: nowrap;
     //  Instant state changes, like the tabs beside it.
     transition: none;
-
-    //  An open More in a muted group: hover colors, since there DtButton's active look marks the selected tab.
-    &--open {
-        --button-color-background: var(--dt-action-color-background-muted-hover);
-        --button-color-text: var(--dt-action-color-foreground-muted-hover);
-    }
 
     &-name {
         position: absolute;
@@ -671,6 +674,26 @@
     }
 }
 
+//  Only More shows: it takes the row, and a long label (the selected tab's, by default) ends in an ellipsis.
+.d-tablist__head--collapsed {
+    :where(.d-tablist__head-more) {
+        flex: 0 1 auto;
+        min-inline-size: 0;
+    }
+
+    :where(.d-tablist__more) {
+        max-inline-size: 100%;
+
+        > :where(.d-btn__label) {
+            display: block;
+            min-inline-size: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+    }
+}
+
 //  A More menu row's start or end region: several slots in a line, in DtButton's order.
 .d-tablist__menu-region {
     display: inline-flex;
@@ -687,13 +710,17 @@
     > :where(.d-tablist--overflow-menu:not(.d-tablist--vertical)) {
         --tablist-pending-font: var(--dt-typography-button-md);
         --tablist-pending-padding-y: calc(var(--dt-spacing-100) - var(--dt-size-border-100));
+        //  A block-start icon over the label adds DtButton's icon size and its gap, half the button's inline padding.
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-300) + (var(--dt-spacing-150) - var(--dt-size-border-100)) / 2);
+        --tablist-pending-icon: var(--dt-spacing-0);
 
         flex: 1 1 auto;
         flex-wrap: wrap;
         //  The next row starts below the clip, not inside the bottom padding.
         row-gap: var(--tablist-padding-bottom);
         max-block-size: calc(
-            1lh + 2 * var(--tablist-pending-padding-y) + 2 * var(--dt-size-border-100) + var(--tablist-padding-bottom)
+            1lh + var(--tablist-pending-icon) + 2 * var(--tablist-pending-padding-y) + 2 * var(--dt-size-border-100) +
+            var(--tablist-padding-bottom)
         );
         overflow: hidden;
         font: var(--tablist-pending-font);
@@ -704,21 +731,35 @@
     > :where(.d-tablist--xs) {
         --tablist-pending-font: var(--dt-typography-button-xs);
         --tablist-pending-padding-y: calc(var(--dt-spacing-75) - var(--dt-spacing-1) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-200) + (var(--dt-spacing-100) - var(--dt-size-border-100)) / 2);
     }
 
     > :where(.d-tablist--sm) {
         --tablist-pending-font: var(--dt-typography-button-sm);
         --tablist-pending-padding-y: calc(var(--dt-spacing-75) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-200) + (var(--dt-spacing-150) - var(--dt-size-border-100)) / 2);
     }
 
     > :where(.d-tablist--lg) {
         --tablist-pending-font: var(--dt-typography-button-lg);
         --tablist-pending-padding-y: calc(var(--dt-spacing-100) + var(--dt-spacing-25) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-400) + (var(--dt-spacing-200) - var(--dt-size-border-100)) / 2);
     }
 
     > :where(.d-tablist--xl) {
         --tablist-pending-font: var(--dt-typography-button-xl);
         --tablist-pending-padding-y: calc(var(--dt-spacing-150) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-500) + (var(--dt-spacing-200) - var(--dt-size-border-100)) / 2);
+    }
+
+    > :where(.d-tablist--overflow-menu:has(> .d-tablist__item.d-btn--vertical)) {
+        --tablist-pending-icon: var(--tablist-pending-icon-block);
+    }
+
+    //  Natural widths, so whole tabs wrap to the next (clipped) row instead of squeezing onto the first.
+    > :where(.d-tablist--spread-equal) > :where(.d-tablist__item) {
+        flex-basis: auto;
+        min-inline-size: auto;
     }
 
     :where(.d-tablist__head-more) {

@@ -138,8 +138,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await resize(100);
 
-      expect([visibleIds(), wrapper.find('[role="tablist"]').attributes('hidden'), triggerName()])
-        .toEqual([[], '', 'Members, Views, 10 tabs']);
+      expect([visibleIds(), wrapper.find('[role="tablist"]').classes('d-tablist--overflow-collapsed'), triggerName()])
+        .toEqual([[], true, 'Members, Views, 10 tabs']);
     });
 
     it('gives #overflow the hidden count, the open state and the hidden tabs', async () => {
@@ -154,24 +154,30 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('gives each DtTabOverflow slot the icon size, the hidden count and the open state', async () => {
-      const slot = vi.fn(() => 'x');
-      mockSlots = {
-        overflow: () => h(DtTabOverflow, null, {
-          default: slot,
-          startIcon: slot,
-          endIcon: slot,
-          blockStartIcon: slot,
-          blockEndIcon: slot,
-          leading: slot,
-          trailing: slot,
-        }),
-      };
+      const names = ['default', 'startIcon', 'endIcon', 'blockStartIcon', 'blockEndIcon', 'leading', 'trailing'];
+      const slots = Object.fromEntries(names.map(name => [name, vi.fn(() => 'x')]));
+      mockSlots = { overflow: () => h(DtTabOverflow, null, slots) };
       await updateWrapper();
 
       await resize(390);
 
-      expect(new Set(slot.mock.calls.slice(-7).map(([props]) => JSON.stringify(props))))
-        .toEqual(new Set([JSON.stringify({ iconSize: '300', count: 6, open: false })]));
+      expect(names.map(name => slots[name].mock.lastCall?.[0]))
+        .toEqual(names.map(() => ({ iconSize: '300', count: 6, open: false })));
+    });
+
+    it('names More alone for the selected tab\'s label, without its badge', async () => {
+      mockProps = { selected: 'p9' };
+      mockSlots = {
+        tabs: () => LABELS.map((label, i) => h(DtTab, { key: i + 1, id: `${i + 1}`, panelId: `p${i + 1}` }, {
+          default: () => label,
+          trailing: () => h('span', '12'),
+        })),
+      };
+      await updateWrapper();
+
+      await resize(100);
+
+      expect(triggerName()).toBe('Members, Views, 10 tabs');
     });
   });
 
@@ -248,6 +254,27 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect([[...row('6').querySelectorAll('i')].map(i => i.textContent), row('6').getAttribute('rel')])
         .toEqual([['leading', 'icon', 'end', 'trailing'], 'noopener']);
+    });
+
+    it('updates a tab\'s place in the set when a reorder keeps the same row and menu', async () => {
+      const order = ref(['1', '2', '3', '4']);
+      mockProps = { selected: 'p4' };
+      mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
+      await updateWrapper();
+      await resize(240);
+
+      order.value = ['1', '2', '4', '3'];
+      await flushPromises();
+
+      expect([visibleIds(), tabEl('4').getAttribute('aria-posinset')]).toEqual([['1', '4'], '3']);
+    });
+
+    it('gives #overflow the total count before the first measurement, so More is sized at its widest', async () => {
+      const overflow = vi.fn(() => h(DtTabOverflow));
+      mockSlots = { overflow };
+      await updateWrapper();
+
+      expect(overflow.mock.lastCall[0].count).toBe(10);
     });
 
     it('updates the tabs\' places in the set after a keyed reorder', async () => {
@@ -387,6 +414,52 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([push.mock.calls.length, wrapper.emitted('change')[0][0].selected]).toEqual([1, 'p6']);
     });
 
+    it('opens the menu at overflowMenuProps.placement', async () => {
+      mockProps = { overflowMenuProps: { placement: 'bottom-start' } };
+      await updateWrapper();
+
+      expect(wrapper.findComponent({ name: 'DtDropdown' }).props('placement')).toBe('bottom-start');
+    });
+
+    it('picks once for a second click on a closing menu\'s row', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const sixth = row('6');
+
+      sixth.click();
+      sixth.click();
+      await flushPromises();
+
+      expect(wrapper.emitted('before-change').length).toBe(1);
+    });
+
+    it('asks nothing before re-picking the selected tab', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      row('9').click();
+      await flushPromises();
+
+      expect([wrapper.emitted('before-change'), wrapper.emitted('change')]).toEqual([undefined, undefined]);
+    });
+
+    it('lets a later held Enter through after a link row is clicked without a pointer', async () => {
+      mockTabProps = { 6: { href: '#billing' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+      const repeat = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(repeat);
+
+      expect(repeat.defaultPrevented).toBe(false);
+    });
+
     it('takes only the allowed overflowMenuProps, and warns about the rest', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       mockProps = { overflowMenuProps: { maxHeight: '200px', modal: true } };
@@ -415,6 +488,56 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resize(390);
 
       expect(trigger().attributes('disabled')).toBe('');
+    });
+
+    it('opens the menu on Down without scrolling the page', async () => {
+      await updateWrapper();
+      await resize(390);
+      const down = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+
+      trigger().element.dispatchEvent(down);
+      await flushPromises();
+
+      expect([down.defaultPrevented, trigger().attributes('aria-expanded')]).toEqual([true, 'true']);
+    });
+
+    it('sends focus to More, not back to a row, after a pick while only More shows', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+      row('3').focus();
+      const focused = [];
+      document.addEventListener('focusin', event => focused.push(event.target.dataset.qa));
+
+      await keydown(row('3'), 'Enter');
+
+      expect(focused).toEqual(['dt-tab-overflow']);
+    });
+
+    it('focuses the selected tab when the focused row\'s tab is removed and the rest fit', async () => {
+      const order = ref(['1', '2', '3', '4', '5']);
+      mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      row('5').focus();
+      // More is hidden now: a browser won't focus it, so focus must not go there on the way.
+      const focused = [];
+      document.addEventListener('focusin', event => focused.push(event.target.id));
+
+      order.value = ['1', '2', '3', '4'];
+      await flushPromises();
+
+      expect(focused).toEqual(['dt-tab-1']);
+    });
+
+    it('doesn\'t announce a menu for DtTabOverflow outside a menu group', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const alone = mount(DtTabOverflow);
+
+      expect(alone.attributes('aria-haspopup')).toBeUndefined();
+      alone.unmount();
     });
 
     it('closes the menu and focuses More on Escape', async () => {
@@ -477,6 +600,16 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       tabEl('7').blur();
 
       await resize(390);
+
+      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
+        .toEqual(['dt-tab-1']);
+    });
+
+    it('keeps one tab stop when a tab is given a tabIndex', async () => {
+      mockTabProps = { 3: { tabIndex: 0 } };
+      await updateWrapper();
+
+      await resize(800);
 
       expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
         .toEqual(['dt-tab-1']);
