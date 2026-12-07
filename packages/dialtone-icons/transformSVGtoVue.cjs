@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const { toExportName } = require('./icon-checks.cjs');
+const { makeIdsUnique } = require('./unique-ids.cjs');
 
 (function () {
   /**
@@ -27,8 +28,7 @@ const { toExportName } = require('./icon-checks.cjs');
       result = result.replace('aria-hidden="true"', ':aria-hidden="ariaHidden"');
 
       // Create unique IDs
-      result = result.replace(/(clip-path|fill)="url\(#([^)]+)\)"/g, ':$1="`url(#${uniqueID}$2)`"');
-      result = result.replace(/(clipPath|linearGradient|radialGradient) id="([^"]+)"/g, '$1 :id="`${uniqueID}$2`"');
+      result = makeIdsUnique(result);
 
       if (!/\${uniqueID}/g.test(result)) {
         // Remove created function if not needed
@@ -68,8 +68,7 @@ const { toExportName } = require('./icon-checks.cjs');
       result = result.replace('aria-hidden="true"', ':aria-hidden="ariaHidden"');
 
       // Create unique IDs
-      result = result.replace(/(clip-path|fill)="url\(#([^)]+)\)"/g, ':$1="`url(#${uniqueID}$2)`"');
-      result = result.replace(/(clipPath|linearGradient|radialGradient) id="([^"]+)"/g, '$1 :id="`${uniqueID}$2`"');
+      result = makeIdsUnique(result);
 
       if (!/\${uniqueID}/g.test(result)) {
         // Remove created function if not needed

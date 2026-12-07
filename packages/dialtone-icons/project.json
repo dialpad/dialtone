@@ -12,6 +12,7 @@
         "{projectRoot}/src/keywords-icons.json",
         "{projectRoot}/src/keywords-illustrations.json",
         "{projectRoot}/transformSVGtoVue.cjs",
+        "{projectRoot}/unique-ids.cjs",
         "{projectRoot}/gulpfile.cjs",
         "{projectRoot}/icon-checks.cjs"
       ],
@@ -31,6 +32,7 @@
       "inputs": [
         "{projectRoot}/src/**/*",
         "{projectRoot}/transformSVGtoVue.cjs",
+        "{projectRoot}/unique-ids.cjs",
         "{projectRoot}/gulpfile.cjs",
         "{projectRoot}/icon-checks.cjs"
       ],
@@ -42,7 +44,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "{projectRoot}",
-        "command": "node --test icon-checks.test.cjs"
+        "command": "node --test icon-checks.test.cjs unique-ids.test.cjs"
       }
     },
     "build:android": {
