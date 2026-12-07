@@ -236,6 +236,7 @@ export const cases = [
       order(['Tooltip > Tooltip as a Component']),
       contains('disabled-button', 'disabled DtButton'),
       contains('span-literal', '<span>'),
+      contains('conditional-focus', 'only while the button is disabled'),
     ],
     { limit: 1 },
   ),

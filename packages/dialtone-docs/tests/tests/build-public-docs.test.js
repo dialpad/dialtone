@@ -232,10 +232,11 @@ describe('buildRecords — edge cases', () => {
     const tooltip = resolve(__dirname, '../../../../apps/dialtone-documentation/docs/components/tooltip.md');
     const record = buildRecords(tooltip).find(r => r.headingPath.includes('Tooltip as a Component'));
     expect(record.content).toContain('disabled DtButton');
-    expect(record.content).toContain('`<span>` with tabindex="0"');
+    expect(record.content).toContain('Wrap a disabled DtButton in a `<span>`');
     expect(record.content).toContain('browsers may suppress mouse events');
     expect(record.content).toContain('respond to hover and keyboard focus');
     expect(record.content).toContain('on the wrapper only while the button is disabled');
+    expect(record.content).toContain('anchor it to the button so it opens on keyboard focus');
     expect(record.content).not.toContain('<dt-tooltip');
     expect(record.filePath).toBe('apps/dialtone-documentation/docs/components/tooltip.md');
     expect(record.frontmatter.storybook).toContain('components-tooltip');

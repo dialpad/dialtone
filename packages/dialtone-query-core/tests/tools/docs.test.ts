@@ -57,7 +57,7 @@ const fixture: DocumentationRecord[] = [
     docTitle: 'Accessibility and inclusive design',
     category: 'guides',
     headingPath: ['Tooltip and disabled elements'],
-    content: 'When placing DtTooltip on a disabled DtButton, use a focusable wrapper such as a <span> with tabindex="0" as the tooltip anchor so it can respond to hover and keyboard focus. Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. Set tabindex="0" on the wrapper only while the button is disabled. An always-focusable wrapper adds a second tab stop when the button is enabled.',
+    content: 'A disabled DtButton can use a wrapper as the DtTooltip anchor.',
     frontmatter: {
       title: 'Accessibility',
       description: 'Guidance on building products for everyone',

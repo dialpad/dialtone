@@ -149,9 +149,9 @@ This style's use should be rare. When in doubt, use the [default button style](#
 <dt-button disabled {props}>Place Call</dt-button>
 ```
 
-Buttons can be disabled using the `disabled` attribute or the Dialtone class, `d-btn--disabled`. Use the attribute when a button should appear disabled and not receive focus; use the class when a button should appear disabled but still receive focus (i.e. a disabled button with a tooltip).
+Use the `disabled` attribute to prevent activation and remove the button from keyboard navigation. Use `d-btn--disabled` when you need disabled styling and control over where keyboard focus goes. When using the class, set `aria-disabled="true"` and prevent activation in JavaScript.
 
-Using the class also requires `aria-disabled`, and additional javascript implementation is required to prevent events.
+In the tooltip example below, the wrapper receives keyboard focus and `tabindex="-1"` takes the button out of the tab order.
 
 <!-- @example {"id":"examples/button-disabled-tooltip"} -->
 
@@ -183,7 +183,7 @@ Buttons can be set to active state using the `active` prop or `.d-btn--active` D
   <dt-button active>Place Call</dt-button>
   <dt-button kind="critical" importance="clear" active>Place Call</dt-button>
   <dt-button kind="positive" importance="clear" active>Place Call</dt-button>
-  <dt-button kind="muted" active>Place Call</dt-button>
+  <dt-button kind="muted" importance="clear" active>Place Call</dt-button>
 </dt-stack>
 ```
 

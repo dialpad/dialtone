@@ -9,7 +9,7 @@ const kindModifiers = Object.keys(CONSTANTS.BUTTON_KIND_MODIFIERS ?? {});
 const importanceModifiers = Object.keys(CONSTANTS.BUTTON_IMPORTANCE_MODIFIERS ?? {});
 
 const importanceDescriptions = {
-  clear: 'Default level of importance. Typically used for secondary or minimally important actions.',
+  clear: 'Lowest level of importance. Typically used for secondary or minimally important actions.',
   outlined: 'Slightly more important than clear, presenting a contrasting border and transparent background.',
   primary: 'Highest level of importance, presenting a solid background color.',
 };
