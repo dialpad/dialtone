@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import DtListItem from './ListItem.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from './ListItemConstants';
-import { createStartedRouter, dispatchClick, goBack } from '@/tests/helpers/router';
+import { createStartedRouter, dispatchClick, goBack, waitForNextMillisecond } from '@/tests/helpers/router';
 
 const MOCK_CLICK_STUB = vi.fn();
 
@@ -429,6 +430,14 @@ describe('ListItem links', () => {
     return event;
   };
 
+  // A later millisecond than the mount, so Vue doesn't skip the row's second auxclick listener.
+  const dispatchMiddleClick = async el => {
+    await waitForNextMillisecond();
+    const event = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+    el.dispatchEvent(event);
+    return event;
+  };
+
   // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
   const isLeftToBrowser = async (el, init) => {
     let leftToBrowser;
@@ -494,6 +503,40 @@ describe('ListItem links', () => {
       expect(item.attributes('tabindex')).toBe(tabindex);
     });
 
+    it.each([false, true])('keeps a menu link row out of the tab order and focusable (disabled: %s)', disabled => {
+      mountItem({ href: '#settings', role: 'menuitem', disabled });
+
+      expect(item.attributes('tabindex')).toBe('-1');
+    });
+
+    it('keeps a disabled standalone link row a link and focusable', () => {
+      mountItem({ href: '#settings', disabled: true });
+
+      expect(item.attributes('role')).toBe('link');
+      expect(item.attributes('tabindex')).toBe('-1');
+    });
+
+    it('renders an empty href', () => {
+      mountItem({ elementType: 'a', href: '' });
+
+      expect(item.attributes('href')).toBe('');
+    });
+
+    it('uses the router\'s active class names, including empty ones', async () => {
+      router = createRouter({
+        history: createMemoryHistory(),
+        routes: [{ path: '/', component: { render: () => null } }],
+        linkActiveClass: '',
+        linkExactActiveClass: 'is-current',
+      });
+      router.push('/');
+      await router.isReady();
+      mountItem({ to: '/', role: 'menuitem' });
+
+      expect(item.classes()).toContain('is-current');
+      expect(item.classes()).not.toContain('router-link-active');
+    });
+
     it('renders an inert anchor and warns once when to is set without a router', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       mountItem({ to: '/settings', role: 'menuitem' }, { withRouter: false });
@@ -502,6 +545,15 @@ describe('ListItem links', () => {
       expect(item.attributes('href')).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0][0]).toContain('requires vue-router');
+    });
+
+    it('warns once when to changes without a router', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mountItem({ to: '/settings', role: 'menuitem' }, { withRouter: false });
+
+      await item.setProps({ to: '/a' });
+
+      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -636,15 +688,24 @@ describe('ListItem links', () => {
       expect(router.push).not.toHaveBeenCalled();
     });
 
-    it('ignores a middle click on a disabled link row', () => {
+    it('ignores a middle click on a disabled link row', async () => {
       const onAuxclick = vi.fn();
       mountItem({ href: '#settings', role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
 
-      const auxclick = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
-      item.element.dispatchEvent(auxclick);
+      const auxclick = await dispatchMiddleClick(item.element);
 
       expect(auxclick.defaultPrevented).toBe(true);
       expect(onAuxclick).not.toHaveBeenCalled();
+    });
+
+    it('leaves middle click alone on a disabled row that isn\'t a link', async () => {
+      const onAuxclick = vi.fn();
+      mountItem({ role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
+
+      const auxclick = await dispatchMiddleClick(item.element);
+
+      expect(auxclick.defaultPrevented).toBe(false);
+      expect(onAuxclick).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the same focused element when a router link row becomes disabled', async () => {

@@ -295,8 +295,14 @@ export default {
       return this.type === LIST_ITEM_TYPES.DEFAULT;
     },
 
+    // An empty href is a valid URL (the current page).
     isLink () {
-      return Boolean(this.to || this.href);
+      return Boolean(this.to) || this.href !== null;
+    },
+
+    // A link row with the default role, outside a widget: it keeps the link's own semantics.
+    isStandaloneLink () {
+      return this.isLink && this.role === 'listitem';
     },
 
     isRouterLinkRow () {
@@ -317,15 +323,18 @@ export default {
       return this.isLink ? 'a' : this.elementType;
     },
 
-    // The listitem role would replace a link's own role.
+    // The listitem role would replace a link's own role. A disabled link has no href, so it
+    // states the role itself.
     rowRole () {
-      return this.isLink && this.role === 'listitem' ? undefined : this.role;
+      if (!this.isStandaloneLink) return this.role;
+      return this.disabled ? 'link' : undefined;
     },
 
-    // A static link row keeps the browser's own tab stop.
+    // A static standalone link keeps the browser's own tab stop. Every other row stays focusable
+    // by script, so a row keeps focus when it becomes disabled and its href goes away.
     rowTabindex () {
       if (this.isFocusable) return 0;
-      return this.isLink && !this.isHoverable ? undefined : -1;
+      return this.isStandaloneLink && !this.isHoverable && !this.disabled ? undefined : -1;
     },
 
     /**
@@ -355,9 +364,10 @@ export default {
   watch: {
     to: {
       handler (to) {
-        if (process.env.NODE_ENV === 'production') return;
+        if (process.env.NODE_ENV === 'production' || this.warnedNoRouter) return;
         if (to && !this.isRouterLinkRow) {
           warn('DtListItem: "to" requires vue-router. The row renders without a destination.');
+          this.warnedNoRouter = true;
         }
       },
 
@@ -380,7 +390,7 @@ export default {
 
         // A disabled row has no destination. Capture runs before a consumer's auxclick listener on the row.
         auxclickCapture: event => {
-          if (!this.disabled) return;
+          if (!this.disabled || !this.isLink) return;
           event.preventDefault();
           event.stopImmediatePropagation();
         },
@@ -425,8 +435,9 @@ export default {
       if (!this.isRouterLinkRow) return {};
       const { options } = this.$router;
       return {
-        [options.linkActiveClass || 'router-link-active']: routerLink.isActive,
-        [options.linkExactActiveClass || 'router-link-exact-active']: routerLink.isExactActive,
+        // RouterLink's own fallback: an empty class option turns that class off.
+        [options.linkActiveClass ?? 'router-link-active']: routerLink.isActive,
+        [options.linkExactActiveClass ?? 'router-link-exact-active']: routerLink.isExactActive,
       };
     },
 

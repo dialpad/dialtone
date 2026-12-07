@@ -555,6 +555,38 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect(menu.get('[data-qa="rename-row"]').classes()).toContain('d-list-item--highlighted');
     });
 
+    it('moves focus onto a disabled link row by arrow key', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        renameRow(),
+        h(DtListItem, {
+          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', href: '#settings', disabled: true,
+        }, () => 'Settings'),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      await menu.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
+
+      // Focus left on Rename would let Enter activate a row the highlight isn't on.
+      expect(document.activeElement.id).toBe('settings');
+    });
+
+    it('highlights a link row from list content inside it', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        renameRow(),
+        h(DtListItem, {
+          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys', href: '#settings',
+          type: 'custom',
+        }, () => h('ul', [h('li', { 'data-qa': 'settings-detail' }, 'Settings')])),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      await menu.get('[data-qa="settings-detail"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('settings');
+    });
+
     it('highlights a list item row through a plain link inside it', async () => {
       const popover = mountMenu({}, undefined, () => [
         renameRow(),

@@ -37,7 +37,7 @@ export async function goBack (router) {
 
 // Vue ignores an event that isn't newer than the listener handling it, so a click in the
 // same millisecond as the mount can skip the link's bubble listeners. Start on a later one.
-async function waitForNextMillisecond () {
+export async function waitForNextMillisecond () {
   const start = Date.now();
   while (Date.now() === start) {
     await new Promise(resolve => setTimeout(resolve));

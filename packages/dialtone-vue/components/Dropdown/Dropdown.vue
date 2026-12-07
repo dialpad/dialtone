@@ -501,13 +501,11 @@ export default {
 
     // A DtListItem link row is an `a`, not an `li`. It counts only as one of the menu's navigable rows,
     // so a link row the menu doesn't navigate keeps the `li` lookup and can't take the highlight from
-    // the focused row.
+    // the focused row. Checked first, so list content inside a link row can't hide it.
     getHoveredRow (target) {
-      const row = target.closest('li, a.d-list-item');
-      if (row?.tagName === 'A' && !this._getListItemNodes()?.includes(row)) {
-        return row.parentElement?.closest('li');
-      }
-      return row;
+      const linkRow = target.closest('a.d-list-item');
+      if (linkRow && this._getListItemNodes()?.includes(linkRow)) return linkRow;
+      return target.closest('li');
     },
 
     // A DtListItem disabled row takes the highlight but not focus, which would draw the keyboard
