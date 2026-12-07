@@ -503,20 +503,25 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
   });
 
   describe('When the list has link rows', () => {
-    const renameRow = () => h(DtListItem, {
-      id: 'rename', 'data-qa': 'rename-row', role: 'menuitem', navigationType: 'arrow-keys',
-    }, () => 'Rename');
-
-    it('moves the pointer highlight and focus onto a link row from content inside it', async () => {
+    // Mounts Rename and one more row, then rests the pointer on Rename so the next move starts from it.
+    const mountWithRow = async (rowProps, content) => {
       const popover = mountMenu({}, undefined, () => [
-        renameRow(),
         h(DtListItem, {
-          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys', href: '#settings',
-        }, () => h('span', { 'data-qa': 'settings-label' }, 'Settings')),
+          id: 'rename', 'data-qa': 'rename-row', role: 'menuitem', navigationType: 'arrow-keys',
+        }, () => 'Rename'),
+        h(DtListItem, { role: 'menuitem', navigationType: 'arrow-keys', ...rowProps }, content),
       ]);
       await flushPromises();
       const menu = popover.findComponent({ ref: 'content' });
       await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      return menu;
+    };
+
+    it('moves the pointer highlight and focus onto a link row from content inside it', async () => {
+      const menu = await mountWithRow(
+        { id: 'settings', 'data-qa': 'settings-row', href: '#settings' },
+        () => h('span', { 'data-qa': 'settings-label' }, 'Settings'),
+      );
       await menu.get('[data-qa="settings-label"]').trigger('mousemove');
 
       expect(document.activeElement.id).toBe('settings');
@@ -524,31 +529,20 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     });
 
     it('keeps focus on the menu for a hovered disabled link row', async () => {
-      const popover = mountMenu({}, undefined, () => [
-        renameRow(),
-        h(DtListItem, {
-          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys',
-          href: '#settings', disabled: true,
-        }, () => 'Settings'),
-      ]);
-      await flushPromises();
-      const menu = popover.findComponent({ ref: 'content' });
-      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      const menu = await mountWithRow(
+        { id: 'settings', 'data-qa': 'settings-row', href: '#settings', disabled: true },
+        () => 'Settings',
+      );
       await menu.get('[data-qa="settings-row"]').trigger('mousemove');
 
       expect(document.activeElement).toBe(menu.element);
     });
 
     it('leaves the highlight on the focused row for a hovered link row the menu does not navigate', async () => {
-      const popover = mountMenu({}, undefined, () => [
-        renameRow(),
-        h(DtListItem, {
-          id: 'calendar', 'data-qa': 'calendar-row', role: 'link', navigationType: 'tab', href: '#calendar',
-        }, () => 'Calendar'),
-      ]);
-      await flushPromises();
-      const menu = popover.findComponent({ ref: 'content' });
-      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      const menu = await mountWithRow(
+        { id: 'calendar', 'data-qa': 'calendar-row', role: 'link', navigationType: 'tab', href: '#calendar' },
+        () => 'Calendar',
+      );
       await menu.get('[data-qa="calendar-row"]').trigger('mousemove');
 
       expect(document.activeElement.id).toBe('rename');
@@ -556,15 +550,11 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     });
 
     it('moves focus onto a disabled link row by arrow key', async () => {
-      const popover = mountMenu({}, undefined, () => [
-        renameRow(),
-        h(DtListItem, {
-          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', href: '#settings', disabled: true,
-        }, () => 'Settings'),
-      ]);
-      await flushPromises();
-      const menu = popover.findComponent({ ref: 'content' });
-      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      // The row's default navigation type, as a consumer that omits it gets.
+      const menu = await mountWithRow(
+        { id: 'settings', href: '#settings', disabled: true, navigationType: undefined },
+        () => 'Settings',
+      );
       await menu.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
 
       // Focus left on Rename would let Enter activate a row the highlight isn't on.
@@ -572,30 +562,20 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     });
 
     it('highlights a link row from list content inside it', async () => {
-      const popover = mountMenu({}, undefined, () => [
-        renameRow(),
-        h(DtListItem, {
-          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys', href: '#settings',
-          type: 'custom',
-        }, () => h('ul', [h('li', { 'data-qa': 'settings-detail' }, 'Settings')])),
-      ]);
-      await flushPromises();
-      const menu = popover.findComponent({ ref: 'content' });
-      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      const menu = await mountWithRow(
+        { id: 'settings', href: '#settings', type: 'custom' },
+        () => h('ul', [h('li', { 'data-qa': 'settings-detail' }, 'Settings')]),
+      );
       await menu.get('[data-qa="settings-detail"]').trigger('mousemove');
 
       expect(document.activeElement.id).toBe('settings');
     });
 
     it('highlights a list item row through a plain link inside it', async () => {
-      const popover = mountMenu({}, undefined, () => [
-        renameRow(),
-        h(DtListItem, {
-          id: 'help', 'data-qa': 'help-row', role: 'menuitem', navigationType: 'arrow-keys', type: 'custom',
-        }, () => h('a', { href: '#help', 'data-qa': 'help-link' }, 'Help')),
-      ]);
-      await flushPromises();
-      const menu = popover.findComponent({ ref: 'content' });
+      const menu = await mountWithRow(
+        { id: 'help', type: 'custom' },
+        () => h('a', { href: '#help', 'data-qa': 'help-link' }, 'Help'),
+      );
       await menu.get('[data-qa="help-link"]').trigger('mousemove');
 
       expect(document.activeElement.id).toBe('help');

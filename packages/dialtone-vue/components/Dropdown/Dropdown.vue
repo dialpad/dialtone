@@ -504,7 +504,10 @@ export default {
     // the focused row. Checked first, so list content inside a link row can't hide it.
     getHoveredRow (target) {
       const linkRow = target.closest('a.d-list-item');
-      if (linkRow && this._getListItemNodes()?.includes(linkRow)) return linkRow;
+      // The highlighted row already passed the check; skip the menu scan while the pointer stays on it.
+      if (linkRow && (linkRow.id === this.highlightId || this._getListItemNodes()?.includes(linkRow))) {
+        return linkRow;
+      }
       return target.closest('li');
     },
 

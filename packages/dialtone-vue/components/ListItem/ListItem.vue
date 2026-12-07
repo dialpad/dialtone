@@ -25,7 +25,10 @@
         :aria-disabled="disabled ? 'true' : undefined"
         :aria-current="routerLink.isExactActive ? 'page' : undefined"
         v-bind="{ ...linkAttrs(routerLink), ...$attrs }"
-        v-on="listItemListeners(routerLink)"
+        @click="onClick($event, routerLink.navigate)"
+        @auxclick.capture="onAuxclickCapture"
+        @keydown="onKeydown"
+        v-on="pointerListeners"
       >
         <dt-item-layout
           v-if="isDefaultType"
@@ -309,6 +312,11 @@ export default {
       return Boolean(this.to) && typeof this.routerLinkComponent !== 'string';
     },
 
+    // Pointer-only: keyboard highlight comes from the injected highlightId, not from these events.
+    pointerListeners () {
+      return { mousemove: this.onMouseHover, mouseleave: this.onMouseLeave };
+    },
+
     // A `to` row renders inside RouterLink's custom slot, so the row element stays the same node
     // when `disabled` changes; other rows render inside a wrapper that adds no element.
     linkWrapper () {
@@ -361,61 +369,37 @@ export default {
     },
   },
 
-  watch: {
-    to: {
-      handler (to) {
-        if (process.env.NODE_ENV === 'production' || this.warnedNoRouter) return;
-        if (to && !this.isRouterLinkRow) {
-          warn('DtListItem: "to" requires vue-router. The row renders without a destination.');
-          this.warnedNoRouter = true;
-        }
-      },
-
-      immediate: true,
-    },
-  },
-
-  // Before the immediate `to` watcher runs. Resolved once, without Vue's missing-component warning:
-  // the name comes back as a string when vue-router isn't installed, and the watcher reports that.
-  beforeCreate () {
+  created () {
+    // Resolved once, without Vue's missing-component warning: the name comes back as a string when
+    // vue-router isn't installed, and the development-only watcher below reports that.
     this.routerLinkComponent = resolveDynamicComponent('RouterLink');
+    if (process.env.NODE_ENV !== 'production') {
+      let warned = false;
+      this.$watch('to', to => {
+        if (warned || !to || this.isRouterLinkRow) return;
+        warn('DtListItem: "to" requires vue-router. The row renders without a destination.');
+        warned = true;
+      }, { immediate: true });
+    }
   },
 
   methods: {
-    listItemListeners (routerLink) {
-      return {
-        click: event => {
-          this.onClick(event, routerLink.navigate);
-        },
+    // A disabled row has no destination. Capture runs before a consumer's auxclick listener on the row.
+    onAuxclickCapture (event) {
+      if (!this.disabled || !this.isLink) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
 
-        // A disabled row has no destination. Capture runs before a consumer's auxclick listener on the row.
-        auxclickCapture: event => {
-          if (!this.disabled || !this.isLink) return;
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        },
-
-        keydown: event => {
-          const code = event.code.toLowerCase();
-          // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
-          const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
-          if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {
-            if (this.isMenuItemRadio) event.preventDefault();
-            this.onClick(event);
-          }
-          this.$emit('keydown', event);
-        },
-
-        mousemove: event => {
-          this.onMouseHover(event);
-          this.$emit('mousemove', event);
-        },
-
-        mouseleave: event => {
-          this.onMouseLeave(event);
-          this.$emit('mouseleave', event);
-        },
-      };
+    onKeydown (event) {
+      const code = event.code.toLowerCase();
+      // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
+      const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
+      if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {
+        if (this.isMenuItemRadio) event.preventDefault();
+        this.onClick(event);
+      }
+      this.$emit('keydown', event);
     },
 
     // Only the anchor itself, with a destination, activates natively.
@@ -453,12 +437,14 @@ export default {
       navigate?.(e);
     },
 
-    onMouseHover () {
+    onMouseHover (event) {
       this.mouseHighlighted = true;
+      this.$emit('mousemove', event);
     },
 
-    onMouseLeave () {
+    onMouseLeave (event) {
       this.mouseHighlighted = false;
+      this.$emit('mouseleave', event);
     },
   },
 };

@@ -1,8 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { createMemoryHistory, createRouter } from 'vue-router';
 import DtListItem from './ListItem.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from './ListItemConstants';
-import { createStartedRouter, dispatchClick, goBack, waitForNextMillisecond } from '@/tests/helpers/router';
+import {
+  createStartedRouter,
+  createTestRouter,
+  dispatchClick,
+  dispatchMouseEvent,
+  goBack,
+} from '@/tests/helpers/router';
 
 const MOCK_CLICK_STUB = vi.fn();
 
@@ -430,14 +435,6 @@ describe('ListItem links', () => {
     return event;
   };
 
-  // A later millisecond than the mount, so Vue doesn't skip the row's second auxclick listener.
-  const dispatchMiddleClick = async el => {
-    await waitForNextMillisecond();
-    const event = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
-    el.dispatchEvent(event);
-    return event;
-  };
-
   // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
   const isLeftToBrowser = async (el, init) => {
     let leftToBrowser;
@@ -487,33 +484,20 @@ describe('ListItem links', () => {
       expect(item.classes()).toEqual(expect.arrayContaining(['router-link-active', 'router-link-exact-active']));
     });
 
-    it('keeps native link semantics and tab stop for a link row with the default role', () => {
-      mountItem({ href: '#settings' });
-
-      expect(item.attributes('role')).toBeUndefined();
-      expect(item.attributes('tabindex')).toBeUndefined();
-    });
-
+    // A standalone link keeps the link role and the browser's tab stop; every other link row is focusable
+    // by script whether or not it's disabled, and is a tab stop only with navigation-type tab.
     it.each([
-      [LIST_ITEM_NAVIGATION_TYPES.TAB, '0'],
-      [LIST_ITEM_NAVIGATION_TYPES.ARROW_KEYS, '-1'],
-    ])('keeps the %s tabindex on a link row', (navigationType, tabindex) => {
-      mountItem({ href: '#settings', role: 'menuitem', navigationType });
+      ['a standalone link row', {}, undefined, undefined],
+      ['a disabled standalone link row', { disabled: true }, 'link', '-1'],
+      ['a menu link row', { role: 'menuitem' }, 'menuitem', '-1'],
+      ['a disabled menu link row', { role: 'menuitem', disabled: true }, 'menuitem', '-1'],
+      ['a tab-navigated menu link row', { role: 'menuitem', navigationType: 'tab' }, 'menuitem', '0'],
+      ['an arrow-key menu link row', { role: 'menuitem', navigationType: 'arrow-keys' }, 'menuitem', '-1'],
+    ])('gives %s its role and tabindex', (_, props, role, tabindex) => {
+      mountItem({ href: '#settings', ...props });
 
+      expect(item.attributes('role')).toBe(role);
       expect(item.attributes('tabindex')).toBe(tabindex);
-    });
-
-    it.each([false, true])('keeps a menu link row out of the tab order and focusable (disabled: %s)', disabled => {
-      mountItem({ href: '#settings', role: 'menuitem', disabled });
-
-      expect(item.attributes('tabindex')).toBe('-1');
-    });
-
-    it('keeps a disabled standalone link row a link and focusable', () => {
-      mountItem({ href: '#settings', disabled: true });
-
-      expect(item.attributes('role')).toBe('link');
-      expect(item.attributes('tabindex')).toBe('-1');
     });
 
     it('renders an empty href', () => {
@@ -523,12 +507,7 @@ describe('ListItem links', () => {
     });
 
     it('uses the router\'s active class names, including empty ones', async () => {
-      router = createRouter({
-        history: createMemoryHistory(),
-        routes: [{ path: '/', component: { render: () => null } }],
-        linkActiveClass: '',
-        linkExactActiveClass: 'is-current',
-      });
+      router = createTestRouter({ linkActiveClass: '', linkExactActiveClass: 'is-current' });
       router.push('/');
       await router.isReady();
       mountItem({ to: '/', role: 'menuitem' });
@@ -537,23 +516,15 @@ describe('ListItem links', () => {
       expect(item.classes()).not.toContain('router-link-active');
     });
 
-    it('renders an inert anchor and warns once when to is set without a router', () => {
+    it('renders an inert anchor and warns once when to is set without a router', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       mountItem({ to: '/settings', role: 'menuitem' }, { withRouter: false });
+      await item.setProps({ to: '/a' });
 
       expect(item.element.tagName).toBe('A');
       expect(item.attributes('href')).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0][0]).toContain('requires vue-router');
-    });
-
-    it('warns once when to changes without a router', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mountItem({ to: '/settings', role: 'menuitem' }, { withRouter: false });
-
-      await item.setProps({ to: '/a' });
-
-      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -692,7 +663,7 @@ describe('ListItem links', () => {
       const onAuxclick = vi.fn();
       mountItem({ href: '#settings', role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
 
-      const auxclick = await dispatchMiddleClick(item.element);
+      const auxclick = await dispatchMouseEvent(item.element, 'auxclick', { button: 1 });
 
       expect(auxclick.defaultPrevented).toBe(true);
       expect(onAuxclick).not.toHaveBeenCalled();
@@ -702,7 +673,7 @@ describe('ListItem links', () => {
       const onAuxclick = vi.fn();
       mountItem({ role: 'menuitem', disabled: true }, { attrs: { onAuxclick } });
 
-      const auxclick = await dispatchMiddleClick(item.element);
+      const auxclick = await dispatchMouseEvent(item.element, 'auxclick', { button: 1 });
 
       expect(auxclick.defaultPrevented).toBe(false);
       expect(onAuxclick).toHaveBeenCalledTimes(1);

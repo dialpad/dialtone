@@ -6,8 +6,10 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 const RouteView = { render: () => null };
 
-export function createTestRouter () {
+// `options` adds router options, such as `linkActiveClass`.
+export function createTestRouter (options = {}) {
   return createRouter({
+    ...options,
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: RouteView },
@@ -37,17 +39,22 @@ export async function goBack (router) {
 
 // Vue ignores an event that isn't newer than the listener handling it, so a click in the
 // same millisecond as the mount can skip the link's bubble listeners. Start on a later one.
-export async function waitForNextMillisecond () {
+async function waitForNextMillisecond () {
   const start = Date.now();
   while (Date.now() === start) {
     await new Promise(resolve => setTimeout(resolve));
   }
 }
 
-export async function dispatchClick (element, init = {}) {
-  const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+// `type` is a mouse event such as `auxclick`; pass `{ button: 1 }` and so on in `init`.
+export async function dispatchMouseEvent (element, type, init = {}) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
   await waitForNextMillisecond();
   element.dispatchEvent(event);
   await flushPromises();
   return event;
+}
+
+export function dispatchClick (element, init = {}) {
+  return dispatchMouseEvent(element, 'click', init);
 }
