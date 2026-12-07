@@ -156,6 +156,7 @@
       leave-to-class="d-choice-card__details--collapsed"
       enter-active-class="d-choice-card__details--animating"
       leave-active-class="d-choice-card__details--animating"
+      @before-leave="onDetailsBeforeLeave"
     >
       <div
         v-if="showDetails"
@@ -186,10 +187,12 @@
 import {
   computed,
   inject,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
   useSlots,
+  watch,
 } from 'vue';
 import { DtText } from '@/components/Text';
 import { getUniqueString, hasSlotContent } from '@/common/utils';
@@ -339,8 +342,8 @@ const hasDescription = computed(() => hasSlotContent(slots.description) || !!pro
 const showDetails = computed(() => isChecked.value && hasSlotContent(slots.details));
 
 const describedBy = computed(() => [
-  hasLabelEnd.value ? labelEndId : null,
   hasDescription.value ? descriptionId : null,
+  hasLabelEnd.value ? labelEndId : null,
   hasBlockEnd.value ? blockEndId : null,
   group?.messagesId,
 ].filter(Boolean).join(' ') || undefined);
@@ -379,14 +382,30 @@ function onClick (event) {
 }
 
 function onChange (event) {
-  const accepted = group?.select(props.value, event.target.checked);
-  if (!accepted) group?.syncInputs();
+  group?.select(props.value, event.target.checked);
+}
+
+// A closing details region stays in the DOM while it animates. Take it out of the form and the Tab
+// order at once, and if it held focus, put focus back on a control that's still there once it's gone.
+function onDetailsBeforeLeave (el) {
+  const hadFocus = el.contains(document.activeElement);
+  el.inert = true;
+  el.querySelectorAll('input, select, textarea, button').forEach(field => { field.disabled = true; });
+  if (hadFocus) nextTick(recoverFocus);
+}
+
+// Single mode: the radio that's checked now, else this card's. Multiple mode: this card's checkbox.
+function recoverFocus () {
+  const target = (!multiple.value && group?.getCheckedInput()) || inputRef.value;
+  if (target && !target.disabled) target.focus();
 }
 
 const registration = {
   getElement: () => rootRef.value,
   getInput: () => inputRef.value,
   getValue: () => props.value,
+  // The card's own disabled prop, not the group's: the group's disabled state is its own concern.
+  isDisabled: () => props.disabled,
 };
 
 // eslint-disable-next-line no-console
@@ -432,6 +451,14 @@ function validateEndActionNames (root) {
     warn(`an action in the end slot of "${label}" doesn't name the option. Use the labelId slot prop (aria-describedby) or include the label text.`);
   }
 }
+
+// A disabled input isn't submitted, so a selected card that becomes disabled leaves v-model and the form
+// disagreeing. Only the card's own prop counts: disabling the whole group (while saving, say) is expected.
+watch(() => props.disabled, disabled => {
+  if (process.env.NODE_ENV === 'production' || !disabled || !isChecked.value) return;
+  const label = rootRef.value?.querySelector('.d-choice-card__label')?.textContent.trim();
+  warn(`"${label}" is selected and became disabled. It stays in v-model but a disabled input isn't submitted with the form.`);
+});
 
 onMounted(() => {
   group?.register(registration);

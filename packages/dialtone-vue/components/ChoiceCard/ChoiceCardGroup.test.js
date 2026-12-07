@@ -12,8 +12,9 @@ const PLANS = `
 
 const inForm = markup => `<form data-qa="form">${markup}</form>`;
 
-// The form's reset algorithm runs after the reset event; the group restores its value after both.
-const flushReset = () => new Promise(resolve => setTimeout(resolve, 10));
+// Waits past the group's deferred work: its post-mount validity pass, and a form reset (the group
+// restores its value after the reset event and the browser's own reset have both run).
+const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 
 describe('DtChoiceCardGroup Tests', () => {
   let wrapper;
@@ -145,6 +146,20 @@ describe('DtChoiceCardGroup Tests', () => {
       expect(lastEmit()).toEqual(['starter', 'team', 'enterprise']);
     });
 
+    it.each([
+      ['single', '', 'starter', [true, false, false]],
+      ['multiple', 'multiple', ['starter'], [true, false, false]],
+    ])('puts the inputs back when the parent keeps its value (%s)', async (_, mode, value, expected) => {
+      // A parent that ignores the update, as a cancelled confirmation would.
+      updateWrapper(`<dt-choice-card-group :model-value="plan" ${mode} legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: value });
+
+      inputs()[1].element.click();
+      await nextTick();
+      await nextTick();
+
+      expect(checkedStates()).toEqual(expected);
+    });
+
     describe('When maxSelected is reached', () => {
       beforeEach(() => {
         updateWrapper(`<dt-choice-card-group v-model="plans" multiple :max-selected="1" legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans: ['starter'] });
@@ -186,6 +201,38 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
       });
 
+      describe('When the first card\'s disabled state changes in a required multiple group', () => {
+        const requiredGroup = inForm(`
+          <dt-choice-card-group v-model="plans" multiple required legend="Choose plans">
+            <dt-choice-card value="starter" label="Starter" :disabled="firstDisabled" />
+            <dt-choice-card value="team" label="Team" />
+            <dt-choice-card value="business" label="Business" />
+          </dt-choice-card-group>`);
+
+        // Each test lets the group settle after mount first, so only the disabled change can move the requirement.
+        it('moves the requirement to the next enabled card', async () => {
+          updateWrapper(requiredGroup, { plans: [], firstDisabled: false });
+          await settle();
+
+          wrapper.vm.firstDisabled = true;
+          await nextTick();
+          await nextTick();
+
+          expect(form().checkValidity()).toBe(false);
+        });
+
+        it('moves the requirement back when the card is enabled again', async () => {
+          updateWrapper(requiredGroup, { plans: [], firstDisabled: true });
+          await settle();
+
+          wrapper.vm.firstDisabled = false;
+          await nextTick();
+          await nextTick();
+
+          expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
+        });
+      });
+
       it('clears the requirement once a card is selected in multiple mode', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
 
@@ -215,10 +262,44 @@ describe('DtChoiceCardGroup Tests', () => {
         await nextTick();
 
         form().reset();
-        await flushReset();
+        await settle();
 
         expect(wrapper.vm.plan).toBe('team');
         expect(checkedStates()).toEqual([false, true, false]);
+      });
+
+      describe('When the reset baseline comes from the parent', () => {
+        const resettable = inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`);
+
+        it('uses a value that loads after mount, before anyone changes the selection', async () => {
+          updateWrapper(resettable, { plan: null });
+          wrapper.vm.plan = 'business';
+          await nextTick();
+          inputs()[0].element.click();
+          await nextTick();
+
+          form().reset();
+          await settle();
+
+          expect(wrapper.vm.plan).toBe('business');
+        });
+
+        it('follows the parent again after a reset', async () => {
+          updateWrapper(resettable, { plan: 'team' });
+          inputs()[0].element.click();
+          await nextTick();
+          form().reset();
+          await settle();
+          wrapper.vm.plan = 'business';
+          await nextTick();
+          inputs()[0].element.click();
+          await nextTick();
+
+          form().reset();
+          await settle();
+
+          expect(wrapper.vm.plan).toBe('business');
+        });
       });
 
       it('changes nothing when the reset is cancelled', async () => {
@@ -228,7 +309,7 @@ describe('DtChoiceCardGroup Tests', () => {
         form().addEventListener('reset', event => event.preventDefault());
 
         form().reset();
-        await flushReset();
+        await settle();
 
         expect(wrapper.vm.plan).toBe('starter');
       });
@@ -279,6 +360,35 @@ describe('DtChoiceCardGroup Tests', () => {
         <dt-choice-card-group v-model="b" name="shared" legend="Second">${PLANS}</dt-choice-card-group>`), { a: null, b: null });
 
       expect(warnings()).toContain(`${WARNING_PREFIX} the name "shared" is shared with inputs outside this group in the same form. Give each question its own name.`);
+    });
+
+    it('warns about columns outside the grid layout only when columns is passed', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Plan">${PLANS}</dt-choice-card-group>
+        <dt-choice-card-group v-model="plan" :columns="2" legend="Plan">${PLANS}</dt-choice-card-group>`, { plan: null });
+
+      expect(warnings()).toEqual([`${WARNING_PREFIX} columns only applies when layout is grid; it is ignored.`]);
+    });
+
+    it('warns when required can\'t be met because every card is disabled', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plans" multiple required legend="Plan">
+          <dt-choice-card value="starter" label="Starter" disabled />
+          <dt-choice-card value="team" label="Team" disabled />
+        </dt-choice-card-group>`, { plans: [] });
+
+      expect(warnings()).toEqual([`${WARNING_PREFIX} required is set but every card is disabled, so nothing can be chosen and the requirement isn't enforced.`]);
+    });
+
+    it('checks cards that arrive after mount', async () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Plan"><dt-choice-card v-for="card in cards" :key="card" :value="card" :label="card" /></dt-choice-card-group>`, { plan: null, cards: [] });
+      warnSpy.mockClear();
+
+      wrapper.vm.cards = ['starter', 'team', 'starter'];
+      await nextTick();
+      await nextTick();
+
+      expect(warnings()).toEqual([`${WARNING_PREFIX} duplicate value "starter" (values are compared as strings). Give every DtChoiceCard a unique value.`]);
     });
 
     it('warns when multiple changes after mount', async () => {

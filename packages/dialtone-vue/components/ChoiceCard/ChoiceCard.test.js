@@ -94,6 +94,78 @@ describe('DtChoiceCard Tests', () => {
       expect(label.text()).toBe('Starter');
     });
 
+    it('describes the input with the description, then labelEnd, then blockEnd, then the group\'s messages', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan" :messages="[{ message: 'Choose a plan', type: 'critical' }]">
+          <dt-choice-card value="team" label="Team" description="Billed monthly.">
+            <template #labelEnd>Recommended</template>
+            <template #blockEnd>$12 per seat</template>
+          </dt-choice-card>
+          <dt-choice-card value="business" label="Business" />
+        </dt-choice-card-group>`, { plan: null });
+
+      const id = selector => wrapper.find(selector).attributes('id');
+      expect(input(0).attributes('aria-describedby').split(' ')).toEqual([
+        id('[data-qa="dt-choice-card-description"]'),
+        id('[data-qa="dt-choice-card-label-end"]'),
+        id('[data-qa="dt-choice-card-block-end"]'),
+        id('[data-qa="dt-choice-card-group-messages"]'),
+      ]);
+    });
+
+    describe('When details disappear while focus is inside them', () => {
+      const detailsTemplate = multiple => `
+        <dt-choice-card-group v-model="plan" ${multiple ? 'multiple' : ''} legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template #details><input data-qa="starter-field"></template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team">
+            <template #details><input data-qa="team-field"></template>
+          </dt-choice-card>
+        </dt-choice-card-group>`;
+
+      // Vue Test Utils stubs <transition> by default; the leave hooks only run with the real one.
+      const updateWithTransition = (template, data) => {
+        wrapper = mount({
+          components: { DtChoiceCardGroup, DtChoiceCard },
+          data: () => data,
+          template,
+        }, { attachTo: document.body, global: { stubs: { transition: false } } });
+      };
+
+      it('moves focus to the newly checked radio in single mode', async () => {
+        updateWithTransition(detailsTemplate(false), { plan: 'starter' });
+        wrapper.find('[data-qa="starter-field"]').element.focus();
+
+        wrapper.vm.plan = 'team';
+        await nextTick();
+        await nextTick();
+
+        expect(document.activeElement).toBe(input(1).element);
+      });
+
+      it('moves focus to the closing card\'s own checkbox in multiple mode', async () => {
+        updateWithTransition(detailsTemplate(true), { plan: ['starter', 'team'] });
+        wrapper.find('[data-qa="team-field"]').element.focus();
+
+        wrapper.vm.plan = ['starter'];
+        await nextTick();
+        await nextTick();
+
+        expect(document.activeElement).toBe(input(1).element);
+      });
+
+      it('makes the closing region inert and its fields disabled while it animates', async () => {
+        updateWithTransition(detailsTemplate(false), { plan: 'starter' });
+
+        wrapper.vm.plan = 'team';
+        await nextTick();
+        const closing = card(0).find('[data-qa="dt-choice-card-details"]');
+
+        expect([closing.element.inert, wrapper.find('[data-qa="starter-field"]').element.disabled]).toEqual([true, true]);
+      });
+    });
+
     it('keeps the input first in the DOM with the control at the end', () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plan" control-position="end" legend="Choose a plan">
@@ -133,6 +205,32 @@ describe('DtChoiceCard Tests', () => {
   });
 
   describe('Validation Tests', () => {
+    it('warns when a selected card becomes disabled', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter" :disabled="locked" />
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: 'starter', locked: false });
+
+      wrapper.vm.locked = true;
+      await nextTick();
+
+      expect(warnings()).toEqual([`${WARNING_PREFIX} "Starter" is selected and became disabled. It stays in v-model but a disabled input isn't submitted with the form.`]);
+    });
+
+    it('doesn\'t warn when the whole group is disabled with a card selected', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" :disabled="saving" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter" />
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: 'starter', saving: false });
+
+      wrapper.vm.saving = true;
+      await nextTick();
+
+      expect(warnings()).toEqual([]);
+    });
+
     it('warns when used outside a group', () => {
       updateWrapper('<dt-choice-card value="starter" label="Starter" />');
 

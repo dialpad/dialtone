@@ -64,9 +64,11 @@
 // @ts-nocheck
 import {
   computed,
+  getCurrentInstance,
   nextTick,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   provide,
   reactive,
   ref,
@@ -396,19 +398,48 @@ function syncInputs () {
   }
 }
 
+function getCheckedInput () {
+  return items.value.find(item => isSelected(item.getValue()))?.getInput() ?? null;
+}
+
+// The reset baseline follows values the parent passes in until the user changes the selection, so data
+// that loads after mount becomes the baseline. A user change can't be told apart from its own v-model
+// echo, so from then on the baseline holds until a reset, which starts following the parent again.
+let resetBaseline = cloneValue(props.modelValue);
+let isPristine = true;
+
+function cloneValue (value) {
+  return Array.isArray(value) ? [...value] : value;
+}
+
+watch(() => props.modelValue, value => {
+  if (isPristine) resetBaseline = cloneValue(value);
+});
+
+function emitChange (value) {
+  emit('update:modelValue', value);
+  // The parent may keep its value (a cancelled confirmation, say). The browser has already changed the
+  // inputs, and Vue only patches what the model changed, so put them back in line after the update.
+  nextTick(syncInputs);
+}
+
 /**
- * Called by a card when its input changes. Returns false when the change is blocked.
+ * Called by a card when its input changes.
  */
 function select (value, checked) {
-  if (props.disabled) return false;
+  if (props.disabled) return;
+  isPristine = false;
 
   if (!props.multiple) {
-    if (!checked) return false;
-    emit('update:modelValue', value);
-    return true;
+    if (checked) emitChange(value);
+    else syncInputs();
+    return;
   }
 
-  if (checked && !isSelected(value) && maxReached.value) return false;
+  if (checked && !isSelected(value) && maxReached.value) {
+    syncInputs();
+    return;
+  }
 
   const nextKeys = new Set(selectedKeys.value);
   if (checked) nextKeys.add(String(value));
@@ -418,12 +449,10 @@ function select (value, checked) {
   // no mounted card (one behind v-if, say), kept in its existing order so it isn't silently deselected.
   const mounted = orderedItems().map(item => item.getValue());
   const mountedKeys = new Set(mounted.map(String));
-  const next = [
+  emitChange([
     ...mounted.filter(itemValue => nextKeys.has(String(itemValue))),
     ...selectedValues.value.filter(modelValue => !mountedKeys.has(String(modelValue))),
-  ];
-  emit('update:modelValue', next);
-  return true;
+  ]);
 }
 
 function register (item) {
@@ -445,8 +474,8 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
   maxReached,
   messagesId: computed(() => hasVisibleMessages.value ? messagesId : undefined),
   isSelected,
+  getCheckedInput,
   select,
-  syncInputs,
   register,
   unregister,
 }));
@@ -462,17 +491,22 @@ function applyRequiredValidity () {
   inputs.forEach(input => input.setCustomValidity(input === firstEnabled ? message : ''));
 }
 
-watch([selectedValues, () => props.required, items], () => nextTick(applyRequiredValidity));
+// The anchor is the first enabled checkbox, so disabling or enabling a card can move it.
+// Applied after the update, once the inputs' disabled state is patched.
+watch(
+  [selectedValues, () => props.required, () => props.disabled, items, () => items.value.map(item => item.isDisabled())],
+  () => nextTick(applyRequiredValidity),
+);
 
-// Native form reset puts inputs back to their default (unchecked) state; restore the mount-time value instead.
-let initialValue = null;
+// Native form reset puts inputs back to their default (unchecked) state; restore the baseline instead.
 let ownerForm = null;
 function onFormReset (event) {
   // Wait until every reset listener has run: a canceled reset changes nothing.
   // The reset algorithm also unchecks inputs after the event; re-sync once it's done.
   setTimeout(() => {
     if (event.defaultPrevented) return;
-    emit('update:modelValue', Array.isArray(initialValue) ? [...initialValue] : initialValue);
+    isPristine = true;
+    emit('update:modelValue', cloneValue(resetBaseline));
     setTimeout(() => {
       syncInputs();
       applyRequiredValidity();
@@ -480,8 +514,18 @@ function onFormReset (event) {
   });
 }
 
-// eslint-disable-next-line no-console
-const warn = message => console.warn(`[Dialtone] DtChoiceCardGroup: ${message}`);
+// Each message once per group: the checks re-run whenever the cards change.
+const warned = new Set();
+const warn = message => {
+  if (warned.has(message)) return;
+  warned.add(message);
+  // eslint-disable-next-line no-console
+  console.warn(`[Dialtone] DtChoiceCardGroup: ${message}`);
+};
+
+const instance = getCurrentInstance();
+// columns defaults to 2, so only a value the consumer passed can be misplaced.
+const hasColumnsProp = () => 'columns' in (instance?.vnode.props ?? {});
 
 function validateUsage () {
   if (!hasLegend.value && !attrs['aria-label'] && !attrs['aria-labelledby']) {
@@ -490,18 +534,29 @@ function validateUsage () {
   if (!props.showLabel && !hasLegend.value) {
     warn('showLabel is false but there is no legend. A hidden label still needs a legend (prop or slot).');
   }
+  if (!props.multiple && props.maxSelected !== undefined) {
+    warn('maxSelected only applies when multiple is true; it is ignored.');
+  }
+  if (props.layout !== 'grid' && hasColumnsProp()) {
+    warn('columns only applies when layout is grid; it is ignored.');
+  }
+  validateModelType();
+  validateNameCollision();
+  validateCards();
+}
+
+// Re-run whenever the group updates: cards often arrive after mount, from fetched data.
+function validateCards () {
   if (items.value.length === 0) {
     warn('the group has no cards. Render an empty state instead of an empty group.');
   }
   if (!props.multiple && items.value.length === 1) {
     warn('a single-choice group with one card has nothing to choose. Use DtCheckbox or DtToggle.');
   }
-  if (!props.multiple && props.maxSelected !== undefined) {
-    warn('maxSelected only applies when multiple is true; it is ignored.');
+  if (props.required && items.value.length > 0 && items.value.every(item => item.isDisabled())) {
+    warn('required is set but every card is disabled, so nothing can be chosen and the requirement isn\'t enforced.');
   }
-  validateModelType();
   validateDuplicateValues();
-  validateNameCollision();
   const strayChild = itemsRef.value && [...itemsRef.value.children].find(child => !child.classList.contains('d-choice-card'));
   if (strayChild) {
     warn('use DtChoiceCard as the only direct child of the group; DtRadio, DtCheckbox and other elements are not supported.');
@@ -700,8 +755,13 @@ watch(() => props.multiple, () => {
   }
 });
 
+// A keyed reorder changes which cards sit on the outside without changing the registrations or the size.
+onUpdated(() => {
+  computeCorners();
+  if (process.env.NODE_ENV !== 'production') validateCards();
+});
+
 onMounted(() => {
-  initialValue = Array.isArray(props.modelValue) ? [...props.modelValue] : props.modelValue;
   ownerForm = rootRef.value?.form ?? null;
   ownerForm?.addEventListener('reset', onFormReset);
   applyRequiredValidity();
