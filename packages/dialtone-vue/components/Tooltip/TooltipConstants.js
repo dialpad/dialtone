@@ -9,6 +9,9 @@ export const TOOLTIP_DIRECTIONS = [
 
 export const TOOLTIP_DELAY_MS = 300;
 
+// Fade in and out, same as the custom fade delay in dialtone-globals.less.
+export const TOOLTIP_FADE_MS = 180;
+
 export const TOOLTIP_KIND_MODIFIERS = {
   hover: `d-tooltip--hover`,
   show: `d-tooltip--show`,

@@ -211,6 +211,8 @@ Due to the different contexts in which a tooltip can be used, focus management a
 keyboard shortcut `ESC` is provided.
 You are encouraged to consult the ARIA documentation for the particular role.
 
+The tooltip fades in and out. When the operating system asks for reduced motion, it appears and disappears without the fade.
+
 <component-accessible-table component-name="tooltip" />
 
 <script setup>
