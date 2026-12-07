@@ -252,7 +252,7 @@ In development, the console warns about combinations that don't work, like a sin
 
 ## Accessibility
 
-- The group is a `fieldset` named by its `legend`. With `show-label="false"` the legend is hidden visually and stays the group's name; use it only when a heading or tab already asks the question.
+- The group is a `fieldset` named by its `legend`. With `:show-label="false"` the legend is hidden visually and stays the group's name; use it only when a heading or tab already asks the question.
 - Each card's title is the accessible name. The description, `labelEnd` and `blockEnd` are announced as the description, in that order, followed by the group's messages.
 - **Single mode keyboard:** Tab enters at the chosen card (or the first), the arrow keys move and select, following the DOM order (in RTL, Right Arrow moves to the visually right card, as browsers do for native radios), and Tab leaves.
 - **Multiple mode keyboard:** every checkbox is a Tab stop, and Space toggles it.
