@@ -151,6 +151,8 @@
       <div
         v-if="showDetails"
         class="d-choice-card__details"
+        role="group"
+        :aria-labelledby="labelId"
         data-qa="dt-choice-card-details"
       >
         <div class="d-choice-card__details-clip">

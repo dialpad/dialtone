@@ -138,6 +138,20 @@ describe('DtChoiceCard Tests', () => {
       ]);
     });
 
+    it('names its details region after the option, as a group', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template #details><input aria-label="Seats"></template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: 'starter' });
+
+      const details = card(0).find('[data-qa="dt-choice-card-details"]');
+      expect(details.attributes('role')).toBe('group');
+      expect(details.attributes('aria-labelledby')).toBe(card(0).find('[data-qa="dt-choice-card-label"]').attributes('id'));
+    });
+
     // jsdom has no Tab key, but Tab follows the DOM order checked here.
     it('puts any end action, then its details, next in the Tab order after the input', async () => {
       updateWrapper(`
