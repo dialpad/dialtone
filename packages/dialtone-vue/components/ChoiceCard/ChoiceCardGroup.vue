@@ -360,7 +360,6 @@ const groupClasses = computed(() => [
   `d-choice-card-group--layout-${props.layout}`,
   `d-choice-card-group--control-${props.controlPosition}`,
   {
-    'd-choice-card-group--has-start': hasStart.value,
     'd-choice-card-group--joined': isJoined.value,
     'd-choice-card-group--multiple': props.multiple,
     'd-choice-card-group--disabled': props.disabled,
@@ -375,7 +374,6 @@ function layoutToken (value) {
 }
 
 const itemsStyle = computed(() => ({
-  '--_cc-count': Math.max(items.value.length, 1),
   '--_cc-columns': props.columns,
   '--_cc-gap': isJoined.value ? '0' : `var(--dt-spacing-${props.gap})`,
   '--_cc-min-width': layoutToken(props.itemMinInlineSize),
@@ -458,6 +456,17 @@ function select (value, checked) {
     ...selectedValues.value.filter(modelValue => !mountedKeys.has(String(modelValue))),
   ]);
 }
+
+// What the layout needs from the registered cards (how many, and whether any has start content) is written
+// to the DOM after each update, not bound in the template. Cards register as they mount, so a template
+// binding would render the group again; where a host rebuilds the slot content on every render, each group
+// render remounts the cards and that never settles.
+function applyCardLayout () {
+  itemsRef.value?.style.setProperty('--_cc-count', String(Math.max(items.value.length, 1)));
+  rootRef.value?.toggleAttribute('data-has-start', hasStart.value);
+}
+
+watch([() => items.value.length, hasStart], applyCardLayout, { flush: 'post' });
 
 function register (item) {
   items.value = [...items.value, item];
@@ -768,6 +777,7 @@ onUpdated(() => {
 onMounted(() => {
   ownerForm = rootRef.value?.form ?? null;
   ownerForm?.addEventListener('reset', onFormReset);
+  applyCardLayout();
   applyRequiredValidity();
   computeCorners();
   if (typeof ResizeObserver !== 'undefined' && itemsRef.value) {

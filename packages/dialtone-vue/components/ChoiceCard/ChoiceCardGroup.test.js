@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { h, nextTick } from 'vue';
 import { DtChoiceCardGroup, DtChoiceCard } from '@/components/ChoiceCard';
 
 const WARNING_PREFIX = '[Dialtone] DtChoiceCardGroup:';
@@ -313,6 +313,27 @@ describe('DtChoiceCardGroup Tests', () => {
 
         expect(wrapper.vm.plan).toBe('starter');
       });
+    });
+  });
+
+  describe('Extendability Tests', () => {
+    // Some hosts, like Combinator's preview, build the slot content as a new component on every render,
+    // so each group render remounts the cards. Their registrations must not render the group again.
+    it('settles when its slot content is rebuilt on every render', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      wrapper = mount({
+        render: () => h(DtChoiceCardGroup, { modelValue: 'team', legend: 'Choose a plan' }, {
+          default: () => h({
+            components: { DtChoiceCard },
+            template: '<dt-choice-card value="starter" label="Starter" /><dt-choice-card value="team" label="Team" />',
+          }),
+        }),
+      }, { attachTo: document.body });
+      await settle();
+
+      const recursion = [...warnSpy.mock.calls, ...errorSpy.mock.calls].flat().map(String)
+        .filter(message => message.includes('Maximum recursive updates'));
+      expect(recursion).toEqual([]);
     });
   });
 

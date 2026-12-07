@@ -55,7 +55,7 @@
 //      min width, so the title column never gets narrower than it would
 //      without an icon; otherwise a long word split mid-word.
 //  ----------------------------------------------------------------------------
-.d-choice-card-group--has-start {
+.d-choice-card-group:where([data-has-start]) {
   // Start content up to one title line (24px), plus its gap to the title.
   --_cc-start-room: calc(var(--dt-layout-24px) + var(--_cc-inner-gap));
 }
