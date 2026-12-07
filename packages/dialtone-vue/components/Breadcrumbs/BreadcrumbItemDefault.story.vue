@@ -5,6 +5,8 @@
       :selected="$attrs.selected"
       :label="$attrs.label"
       :href="$attrs.href"
+      :to="$attrs.to"
+      :replace="$attrs.replace"
       :class="$attrs.class"
     />
   </ol>

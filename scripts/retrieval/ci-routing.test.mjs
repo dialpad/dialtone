@@ -30,6 +30,7 @@ test('lookup source, data, adapter and harness changes route to the mandatory su
     'nx.json',
     'package.json',
     'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
     'packages/dialtone-vue/components/button/button.vue',
     'packages/dialtone-css/lib/build/less/utilities/padding.less',
     'packages/dialtone-tokens/tokens/global.json',
@@ -83,6 +84,10 @@ test('lookup source, data, adapter and harness changes route to the mandatory su
     'eslint-plugin-dialtone',
     'scripts/retrieval/run.mjs',
     'scripts/tests/vue-component-identity.test.mjs',
+    'scripts/tests/vue-doc-checks.test.mjs',
+    'scripts/tests/vue-doc-data.test.mjs',
+    'scripts/tests/vue-deprecated-values.test.mjs',
+    'dialtone-combinator:check-controls',
     'scripts/retrieval/*.test.mjs',
     'dialtone-mcp-server:test-startup',
     'test:release-paths',
@@ -346,4 +351,25 @@ esac
     assert.throws(() => shell(select.run, { ...env, EVENT_BRANCH: 'alpha', RELEASE_SHA: 'HEAD' }));
     assert.throws(() => shell(select.run, { ...env, EVENT_BRANCH: 'alpha', RELEASE_SHA: '' }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('migration script changes run every migration test', () => {
+  assertRouted(
+    'migration',
+    [
+      'packages/dialtone-css/lib/build/js/dialtone_migrate_border_radius/index.mjs',
+      'packages/dialtone-css/lib/build/js/dialtone_migrate_link_rendering/underline.test.mjs',
+      'packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/hsl-to-oklch.mjs',
+      'packages/dialtone-css/package.json',
+      'packages/dialtone-vue/components/Text/TextConstants.js',
+      'pnpm-lock.yaml',
+    ],
+    [workflow.on.pull_request.paths, workflow.on.push.paths, filters.lint_plugins],
+  );
+  // Both patterns: the standalone scripts' tests are named test.mjs, the config tests *.test.mjs.
+  const { scripts } = JSON.parse(readFileSync(new URL('../../packages/dialtone-css/package.json', import.meta.url), 'utf8'));
+  for (const pattern of ['lib/build/js/**/test.mjs', 'lib/build/js/**/*.test.mjs'])
+    assert.ok(scripts.test.includes(`'${pattern}'`), `dialtone-css test script misses ${pattern}`);
+  const commands = workflow.jobs['test-lint-plugins'].steps.map((step) => step.run ?? '').join('\n');
+  assert.ok(commands.includes('pnpm --dir packages/dialtone-css test'), 'missing the migration test suite');
 });

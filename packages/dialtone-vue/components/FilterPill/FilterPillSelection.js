@@ -10,18 +10,22 @@ export function selectionSnapshot (value) {
 
 const ROW_FIELD_TYPES = { disabled: 'boolean', description: 'string', group: 'string' };
 const ROW_FIELDS = Object.keys(ROW_FIELD_TYPES);
+const FIELD_TYPES = { hidden: 'boolean', ...ROW_FIELD_TYPES };
 
-/**
- * Derive dropdown row presentation apart from the records, which slots receive unchanged.
- * Malformed fields are reported and read as absent; they never invalidate the options.
- */
-function getOptionRows (records, issues) {
-  const read = (option, field) => typeof option[field] === ROW_FIELD_TYPES[field] ? option[field] : null;
-  for (const field of ROW_FIELDS) {
+const read = (option, field) => typeof option[field] === FIELD_TYPES[field] ? option[field] : null;
+
+/** Malformed fields are reported once and read as absent; they never invalidate the options. */
+function reportMalformed (records, fields, issues) {
+  for (const field of fields) {
     if (records.some(option => option[field] != null && read(option, field) === null)) {
-      issues.push(`option ${field} must be a ${ROW_FIELD_TYPES[field]} or null; malformed values are ignored.`);
+      issues.push(`option ${field} must be a ${FIELD_TYPES[field]} or null; malformed values are ignored.`);
     }
   }
+}
+
+/** Derive dropdown row presentation apart from the records, which slots receive unchanged. */
+function getOptionRows (records, issues) {
+  reportMalformed(records, ROW_FIELDS, issues);
   return records.map(option => ({
     option,
     disabled: read(option, 'disabled') === true,
@@ -66,25 +70,28 @@ export function getSelectionState (options, selected, { useDropdown, neutralValu
   if (!useDropdown && validSelected && value.length !== resolved.length) issues.push('selected contains duplicate values.');
   if (!useDropdown && neutralValue != null) issues.push('neutralValue is ignored in multiple selection.');
   const records = validOptions ? options.map(option => Object.freeze({ ...option })) : [];
-  if (!useDropdown && records.some(option => ROW_FIELDS.some(field => option[field] != null))) {
+  reportMalformed(records, ['hidden'], issues);
+  // A hidden record still resolves the selection and its label; only the menu leaves it out,
+  // so its row fields are moot and stay silent.
+  const listedOptions = records.filter(option => read(option, 'hidden') !== true);
+  if (!useDropdown && listedOptions.some(option => ROW_FIELDS.some(field => option[field] != null))) {
     issues.push('option disabled, description and group are ignored in multiple selection.');
   }
-  // Multiple selection renders checkboxes from the records, so only dropdowns have rows.
-  const rows = useDropdown ? getOptionRows(records, issues) : [];
+  // Multiple selection renders checkboxes from the listed records, so only dropdowns have rows.
+  const rows = useDropdown ? getOptionRows(listedOptions, issues) : [];
   const sections = getOptionSections(rows, issues);
   const values = useDropdown ? (value === null ? [] : [value]) : value;
   const selectedOptions = records.filter(option => values.includes(option.value));
-  const unknownValues = values.filter(value => !records.some(option => option.value === value));
   const isActive = useDropdown ? value !== null && value !== neutralValue : value.length > 0;
   return {
     valid: validOptions && validSelected && validNeutral,
     options: records,
+    listedOptions,
     rows,
     sections,
     value,
     values,
     selectedOptions,
-    unknownValues,
     isActive,
     issues,
   };

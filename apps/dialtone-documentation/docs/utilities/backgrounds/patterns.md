@@ -21,7 +21,7 @@ Use `d-bgg-pattern-{pattern}-{dark|light}` to apply a pattern.
       <tr v-for="i in ['blob', 'chevrons', 'crosses', 'crosshatch', 'dot-dash', 'dots-circles', 'horz-stripes', 'slanted-stripes', 'steps', 'stripe']">
         <th scope="row" class="d-code--sm d-docsite-code">.d-bgg-pattern-{{ i }}-{{ c }}</th>
         <td>
-          <dt-stack direction="row" justify="between" align="center">
+          <dt-stack direction="row" justify="space-between" align="center">
             <div class="d-fl-grow1 d-code--sm">
               --bgg-pattern: --bgg-pattern-{{ i }}-{{ c }};
             </div>

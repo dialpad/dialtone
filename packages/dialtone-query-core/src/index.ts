@@ -78,6 +78,10 @@ export { getDocumentationDetail, getDocumentationExampleIds } from './tools/docs
 export { getValueDetail, formatTokenThemes } from './value-retrieval.js';
 export type { TokenThemeRecord } from './value-retrieval.js';
 
+export { formatTokenDeprecation, formatDeprecatedValue } from './deprecation-entry.js';
+export { deprecationNote } from './deprecation-note.js';
+export type { DeprecationEntry, DeprecatedValueEntry } from './deprecation-entry.js';
+
 export { parseComponentExports } from './component-exports.js';
 
 export { getDocumentationContext } from './documentation-context.js';

@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vitest';
-import type { SearchResult } from '@dialpad/dialtone-query-core';
-import { formatComponentOutput, formatPrompt, formatSearchOutput } from '../src/formatters.js';
+import { components, searchComponents } from '@dialpad/dialtone-query-core';
+import type { Component, SearchResult } from '@dialpad/dialtone-query-core';
+import { formatComponentOutput, formatPrompt, formatSearchOutput, slotsTable, utilityNotices } from '../src/formatters.js';
+import { formatSingleProp } from '../src/commands/component.js';
 
 describe('import hints name the given package', () => {
   // Not a real Dialtone path, so a hint hard-coded to any of them fails.
@@ -96,12 +98,12 @@ describe('prop deprecation notices', () => {
     expect(text).not.toMatch(/href[^\n]*Deprecated/);
   });
 
-  test('full Markdown view escapes notices and preserves nondeprecated descriptions', () => {
+  test('full Markdown view escapes the note\'s first line and preserves nondeprecated descriptions', () => {
     const text = formatComponentOutput({ ...result, details: { props: [
       { name: 'kind', tags: { deprecated: [{ description: 'Use tone | variant\nfrom now on', title: 'deprecated' }] } },
       result.details.props[1],
     ] } }, 'markdown', undefined, options);
-    expect(text).toContain('| kind | unknown | Deprecated: Use tone \\| variant from now on |  |');
+    expect(text).toContain('| kind | unknown | Deprecated: Use tone \\| variant |  |');
     expect(text).toContain('| href | string | URL for navigation. |  |');
     expect(text).not.toMatch(/href[^\n]*Deprecated/);
   });
@@ -111,6 +113,65 @@ describe('prop deprecation notices', () => {
       { name: 'headerHeight', tags: { deprecated: [{ description: true, title: 'deprecated' }] } },
     ] } }, 'markdown', undefined, options);
     expect(text).toContain('| headerHeight | unknown | Deprecated |  |');
+  });
+
+  test('a prop with two tags shows the first note only, as search_components does', () => {
+    const shortcut = searchComponents('DtKeyboardShortcut', components).results[0];
+    const text = formatComponentOutput(shortcut, 'minimal', undefined, options);
+    expect(text).toMatch(/^inverted: Deprecated: Use v-dt-mode instead\.$/m);
+    expect(text).not.toContain('If true, applies inverted styles.');
+  });
+});
+
+describe('slot deprecation notices', () => {
+  const options = { importFrom: '@dialpad/dialtone-vue' };
+  const button = () => searchComponents('DtButton', components).results[0];
+  const notice = 'icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon';
+
+  test('the bundled DtButton icon slot shows its replacement in every slot view', () => {
+    expect(slotsTable(button().details.slots)).toContain(notice);
+    expect(formatComponentOutput(button(), 'minimal', undefined, options)).toContain(notice);
+    const markdown = formatComponentOutput(button(), 'markdown', undefined, options);
+    expect(markdown).toContain('- `icon`: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon');
+    expect(markdown).toMatch(/^- `startIcon`$/m);
+    expect(formatPrompt(button().details as Component, options.importFrom)).toMatch(/^Slots: .*\bicon \(Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon\)/m);
+  });
+
+  test.each([
+    ['a bare generated tag', { name: 'legacy', tags: { deprecated: [{ description: true, title: 'deprecated' }] } }, 'legacy: Deprecated'],
+    ['older data with only the description prefix', { name: 'leftIcon', description: '@deprecated Use startIcon' }, 'leftIcon: Deprecated: Use startIcon'],
+    ['a tag over two lines', { name: 'alphaIcon', tags: { deprecated: [{ description: 'Use startIcon\nfrom 10.0', title: 'deprecated' }] } }, 'alphaIcon: Deprecated: Use startIcon'],
+    ['a bare tag with the description prefix', { name: 'omegaIcon', description: '@deprecated Use endIcon\nRenders the end icon.', tags: { deprecated: [{ description: true, title: 'deprecated' }] } }, 'omegaIcon: Deprecated: Use endIcon'],
+    ['a bare tag before one with text', { name: 'betaIcon', tags: { deprecated: [{ description: true, title: 'deprecated' }, { description: 'Use startIcon', title: 'deprecated' }] } }, 'betaIcon: Deprecated: Use startIcon'],
+  ])('%s gives one notice line', (_, slot, line) => {
+    expect(slotsTable([slot]).split('\n').at(-1)).toBe(line);
+  });
+
+  test.each([
+    ['a description that only mentions @deprecated later', { name: 'note', description: 'Replaces the @deprecated icon slot.' }],
+    ['a tag that is not a generated list', { name: 'note', tags: { deprecated: 'Use x' } }],
+  ])('%s is not a deprecation, as in search_components', (_, slot) => {
+    expect(slotsTable([slot])).not.toContain('Deprecated');
+  });
+});
+
+describe('deprecated prop value notices, from the bundled seeds', () => {
+  const options = { importFrom: '@dialpad/dialtone-vue' };
+  const result = (name: string) => searchComponents(name, components).results[0];
+  const prop = (name: string, propName: string) => result(name).details.props.find((p: { name: string }) => p.name === propName);
+  const gap = 'kind: deprecated value inverted: no replacement value (gap). Use the v-dt-mode directive instead.';
+  const justify = ['around', 'between', 'evenly'].map(value => `justify: deprecated value ${value} → space-${value}`);
+
+  test.each(['minimal', 'markdown'] as const)('the %s props view lists every one', format => {
+    expect(formatComponentOutput(result('DtButton'), format, 'props', options)).toContain(gap);
+    const stack = formatComponentOutput(result('DtStack'), format, 'props', options);
+    justify.forEach(line => expect(stack).toContain(line));
+  });
+
+  test('single-prop output lists every one', () => {
+    expect(formatSingleProp(prop('DtButton', 'kind'))).toContain(`  ${gap}`);
+    const stack = formatSingleProp(prop('DtStack', 'justify'));
+    justify.forEach(line => expect(stack).toContain(`  ${line}`));
   });
 });
 
@@ -124,5 +185,32 @@ describe('documentation search results', () => {
     ['markdown', '1. **Modal / Usage** _(docs)_'],
   ] as const)('%s identifies documentation instead of a utility class', (format, expected) => {
     expect(formatSearchOutput([result], format)).toBe(expected);
+  });
+});
+
+describe('utility notices', () => {
+  const notices = (metadata: SearchResult['metadata']) => utilityNotices(
+    { type: 'utility-class', name: 'd-fixture', details: {}, metadata } as SearchResult,
+  );
+
+  test('a deprecated class gets its reason, replacement and docs link', () => {
+    expect(notices({ deprecated: true, reason: 'R', alternatives: ['d-a', 'd-b'], docs: 'https://x' }))
+      .toEqual(['Deprecated: R', 'Use instead: d-a, d-b', 'Docs: https://x']);
+  });
+
+  test('a discouraged class says so', () => {
+    expect(notices({ discouraged: true, reason: 'R', alternatives: [], docs: '' })).toEqual(['Discouraged: R']);
+  });
+
+  test('deprecated wins when both are set', () => {
+    expect(notices({ deprecated: true, discouraged: true, reason: 'R' })).toEqual(['Deprecated: R']);
+  });
+
+  test('a deprecated class without a reason is still marked', () => {
+    expect(notices({ deprecated: true })).toEqual(['Deprecated']);
+  });
+
+  test.each([null, {}, { deprecated: false, discouraged: false, reason: 'R', docs: 'https://x' }])('no notice for %j', metadata => {
+    expect(notices(metadata)).toEqual([]);
   });
 });

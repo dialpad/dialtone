@@ -1,6 +1,6 @@
 ---
 name: pr-create
-description: Prepare, create, or update a Dialtone pull request. Use when the user invokes $pr-create, asks to open a PR, or asks to fill a PR description.
+description: The Dialtone repo's workflow for preparing, creating, or updating a pull request (title, body, ticket state, prep check). Use in the Dialtone repo when the user invokes $pr-create or /pr-create, asks to open a PR, or asks to fill or update a PR description.
 ---
 
 # Dialtone PR Create
@@ -11,7 +11,7 @@ Prepare a public-safe Dialtone PR title and body, then create or update a PR onl
 
 ## Trigger
 
-- `$pr-create`
+- `$pr-create` or `/pr-create`
 - "open a PR"
 - "fill PR body"
 - "update PR description"

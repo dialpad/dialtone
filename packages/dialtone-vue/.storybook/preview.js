@@ -114,7 +114,27 @@ setEmojiAssetUrlLarge('https://static.dialpadcdn.com/joypixels/svg/unicode/', '.
 setCustomEmojiUrl('https://github.githubassets.com/images/icons/emoji/');
 setCustomEmojiJson(customEmojiJson);
 
-setup((app) => {
+const StoryRouteView = { render: () => null };
+
+// Stories that set `parameters.router` get a memory router; other stories keep their no-router
+// behavior. Pass `true`, or `{ routes, start }` to add routes and push `start` after `/`.
+const installStoryRouter = async (app, { routes = [], start } = {}) => {
+  const { createMemoryHistory, createRouter } = await import('vue-router');
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [...routes, { path: '/:pathMatch(.*)*', component: StoryRouteView }],
+  });
+  router.afterEach((to) => {
+    console.info(`[storybook-router] ${to.fullPath}`);
+  });
+  app.use(router);
+  await router.push('/');
+  if (start) {
+    await router.push(start);
+  }
+};
+
+setup(async (app, storyContext) => {
   app.use(fixDefaultSlot);
   app.use(DtTooltipDirective);
   app.use(DtScrollbarDirective);
@@ -124,6 +144,10 @@ setup((app) => {
   app.component('DtStack', DtStack);
   // global seed, to make sure results are reproducible on percy and don't change on every reload too.
   faker.seed(6687422389464139);
+  const routerOptions = storyContext?.parameters?.router;
+  if (routerOptions) {
+    await installStoryRouter(app, routerOptions === true ? {} : routerOptions);
+  }
 });
 
 export default {

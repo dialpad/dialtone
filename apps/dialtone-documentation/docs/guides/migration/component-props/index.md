@@ -33,7 +33,7 @@ keywords: ["slots", "v-model", "component api", "Vue", "rootClass", "wrapperClas
 | `dt-box` | Prop value | `bc="success*"` (subtle, strong) | `bc="positive*"` |
 
 > [!INFO] CSS variables and utility classes also rename
-> The success-to-positive rename also covers `var(--dt-color-*-success-*)` design tokens, `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes, and ships an ESLint rule and Stylelint rule. See the [Success to Positive](../success-to-positive/) migration guide for the CSS / token side and run `dialtone-migration-helper`.
+> The success-to-positive rename also covers `var(--dt-color-*-success-*)` design tokens, `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes, and ships an ESLint rule and Stylelint rule. See the [Success to Positive](../success-to-positive/) migration guide for the CSS / token side. Its migration helper runs at an exact version; see that guide's [Migration tool](../success-to-positive/#migration-tool) section.
 
 ### Visibility and open state
 
@@ -586,24 +586,24 @@ Three slots are renamed to drop the `Override` and `Slot` suffixes from an older
 
 ## Migration Script
 
-`dialtone-migrate-props` automates most of these changes across `.vue`, `.js`, `.ts`, `.html`, `.md`, `.jsx`, and `.tsx` files.
+`dialtone-migrate --only component-props` automates most of these changes across `.vue`, `.js`, `.ts`, `.html`, `.md`, `.jsx`, and `.tsx` files.
 
 ### Dry run (preview changes)
 
 ```bash
-npx dialtone-migrate-props --dry-run --cwd ./src
+npx dialtone-migrate --only component-props --dry-run --cwd ./src
 ```
 
 ### Apply changes
 
 ```bash
-npx dialtone-migrate-props --cwd ./src
+npx dialtone-migrate --only component-props --cwd ./src
 ```
 
 ### Apply without prompting
 
 ```bash
-npx dialtone-migrate-props --cwd ./src --yes
+npx dialtone-migrate --only component-props --cwd ./src --yes
 ```
 
 ### What the script handles automatically

@@ -76,7 +76,7 @@
         iconClass,
       ]"
     >
-      <!-- @slot Button icon -->
+      <!-- @slot @deprecated Use startIcon, endIcon, blockStartIcon or blockEndIcon -->
       <slot
         name="icon"
         :icon-size="iconSize"
@@ -373,6 +373,7 @@ export default {
      * The inverted value is deprecated and will be removed in the next major version.
      * Please use the v-dt-mode directive instead.
      * @values default, unstyled, muted, critical, positive, inverted
+     * @deprecatedValue inverted; Use the v-dt-mode directive instead.
      */
     kind: {
       type: String,

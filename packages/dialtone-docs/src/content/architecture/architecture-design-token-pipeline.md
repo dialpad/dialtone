@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [design-tokens, style-dictionary, figma, dialtone-tokens, css-custom-properties, less, themes, token-pipeline, rem, runtime-theming]
 ai_summary: How Dialtone tokens flow from Tokens Studio JSON through Style Dictionary into CSS, LESS, JS, Vue, Figma variables, and the runtime theming API.
-last_updated: 2026-10-15
+last_updated: 2026-12-05
 related_packages: [dialtone-tokens, dialtone-css, dialtone-vue]
 ---
 
@@ -42,7 +42,7 @@ pnpm sync:variables -- --dry-run
 pnpm sync:variables
 ```
 
-Run it yourself for now, or once `.github/workflows/sync-variables-to-figma.yml` has reached `staging`: a push to `staging` touching `packages/dialtone-tokens/tokens/**` syncs the main file and a `/sync-tokens` comment on a pull request syncs a separate preview file. The workflow is built, but `issue_comment` triggers only evaluate the definition on the default branch, so it has no effect until it merges there. See [workflow-figma-sync](../workflows/workflow-figma-sync.md) for the detail, including the limitations.
+Run it yourself, or let `.github/workflows/sync-variables-to-figma.yml` run it: a push to `staging` touching `packages/dialtone-tokens/tokens/**` or `packages/dialtone-tokens/sync-scripts/**` syncs the main file and a `/sync-tokens` comment on a pull request syncs a separate preview file. `issue_comment` triggers only evaluate the definition on the default branch (`staging`), so a change to the workflow has no effect until it merges there. See [workflow-figma-sync](../workflows/workflow-figma-sync.md) for the detail, including the limitations.
 
 `sync_figma_to_tokens.ts` still exists and pulls the other way, but it is **not** authoritative. Running both directions risks whichever ran last winning.
 
@@ -120,7 +120,7 @@ Components and CSS classes reference **semantic tokens only**. This is what enab
 4. `generateThemeFiles()` — JavaScript theme bundle generation
 5. `vite build` — bundles JS theme exports
 
-`build-docs.js` preserves zero values and source token deprecation reasons in documentation data. The CSS documentation generator carries those reasons into search metadata and adds context-qualified legacy migrations from the preferred migration helper's shared maps; see [Migration Guidance](../development/development-css-utilities.md#migration-guidance).
+`build-docs.js` preserves zero values and source token deprecation reasons in documentation data. CSS entries also get the token's deprecation record (`migration` and `replacements`, with each replacement as a `--dt-*` name); other platforms get only the reason. The CSS documentation generator carries those reasons into search metadata and adds context-qualified legacy migrations from the preferred migration helper's shared maps; see [Migration Guidance](../development/development-css-utilities.md#migration-guidance).
 
 ### Custom Transforms
 
@@ -176,9 +176,9 @@ Component LESS files reference semantic tokens directly:
 ```less
 // packages/dialtone-css — button component
 .d-btn--primary {
-  background-color: var(--dt-color-brand-primary);
-  color: var(--dt-color-foreground-inverted);
-  border-radius: var(--dt-size-radius-md);
+  background-color: var(--dt-action-color-background-base-primary-default);
+  color: var(--dt-action-color-foreground-base-primary-default);
+  border-radius: var(--dt-size-radius-400);
 }
 ```
 
@@ -194,7 +194,7 @@ Vue components in `packages/dialtone-vue/` apply Dialtone CSS utility classes an
 </template>
 ```
 
-The `d-btn--primary` class resolves to `background-color: var(--dt-color-brand-primary)`, which resolves to the current theme's brand primary color.
+The `d-btn--primary` class sets `--button-color-background` from `--dt-action-color-background-base-primary-default`, which resolves to the current theme's primary action color.
 
 ### Runtime Theme Switching
 
@@ -254,9 +254,9 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-color-foreground-primary     # color → foreground (intent) → primary
 --dt-color-surface-primary        # color → surface (container) → primary
 --dt-font-size-200                # font-size scale
---dt-space-400                    # spacing scale
---dt-size-radius-md               # border radius
+--dt-spacing-100                  # spacing scale
+--dt-size-radius-400              # border radius (8px)
 --dt-shadow-card-3-color          # shadow system
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `space`, `size`, `shadow`, `typography` (composites).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps, insets), `layout` (heights, widths, sizes and percentages such as `layout.100-percent`), `size` (border widths and radii under `size.border.*` and `size.radius.*`; the direct numeric stops such as `size.400` and the percentages such as `size.100-percent` are legacy), `opacity`, `shadow`, `text` (composite text styles; most `typography` composites are deprecated).

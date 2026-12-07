@@ -23,23 +23,23 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 2 | [Color Stops](./color-stops/) | **Yes** | `dialtone-migration-helper` | Base color ramps standardized to a 12-stop scale. Old stops removed. |
 | 3 | [HSL to OKLCH](./hsl-to-oklch/) | **Yes** | `dialtone-migration-helper` | Color tokens moved from HSL to OKLCH. Per-channel breakout variables removed (~3,200 CSS vars). |
 | 4 | [Base to Semantic Colors](./color-stops/#adopting-semantic-color-tokens) | Deprecation | `dialtone-migration-helper` | Upgrade base color utilities/tokens to theme-aware semantic equivalents. |
-| 5 | [Layout & Spacing Tokens](./layout-and-spacing-tokens/) | **Yes** | `dialtone-migration-helper` | `--dt-size-*` becomes `--dt-layout-*`, `--dt-space-*` becomes `--dt-spacing-*`. |
-| 6 | [Success to Positive](./success-to-positive/) | Deprecation | `dialtone-migration-helper` | `success*` design tokens and `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes deprecated in favor of `positive*`. Includes ESLint and Stylelint rules. |
-| 7 | [Border-Radius Logical Names](./border-radius/) | **Yes** | ESLint + `dialtone-migrate-border-radius` | Physical directional radius classes (`d-btr*`, `d-bbr*`, `d-blr*`, `d-brr*`) replaced by logical equivalents (`d-bbsr*`, `d-bber*`, `d-bisr*`, `d-bier*`). Numeric stops standardized. |
+| 5 | [Layout & Spacing Tokens](./layout-and-spacing-tokens/) | **Yes** | `dialtone-migrate`, [exact version](#master-migration-script-recommended) | `--dt-size-*` becomes `--dt-layout-*`, `--dt-space-*` becomes `--dt-spacing-*`. |
+| 6 | [Success to Positive](./success-to-positive/) | Deprecation | `dialtone-migrate`, [exact version](#master-migration-script-recommended) | `success*` design tokens and `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes deprecated in favor of `positive*`. Includes ESLint and Stylelint rules. |
+| 7 | [Border-Radius Logical Names](./border-radius/) | **Yes** | ESLint + `dialtone-migrate --only border-radius` | Physical directional radius classes (`d-btr*`, `d-bbr*`, `d-blr*`, `d-brr*`) replaced by logical equivalents (`d-bbsr*`, `d-bber*`, `d-bisr*`, `d-bier*`). Numeric stops standardized. |
 
 ### Components
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
 | 8 | [Flex to DtStack](./flex-to-stack/) | Deprecation | `dialtone-migrate-flex-to-stack` | Replace `d-d-flex` utilities with the `<dt-stack>` component. |
-| 9 | [Link and Button Navigation](./link-and-button-navigation/) | Deprecation | `dialtone-migrate-link-rendering` | DtButton and DtLink gain `to`/`href` props; `<a class="d-btn">` and `<router-link class="d-link">` workarounds replaced with components. DtLink `d-td-*` classes replaced by the `:underline` prop. |
-| 10 | [Component Sizes to Numeric](./component-sizes/) | Deprecation | ESLint + `dialtone-migrate-tshirt-to-numeric` | `size="sm"` becomes `:size="200"` across all components. |
+| 9 | [Link and Button Navigation](./link-and-button-navigation/) | Deprecation | `dialtone-migrate --only link-rendering` | DtButton and DtLink gain `to`/`href` props; `<a class="d-btn">` and `<router-link class="d-link">` workarounds replaced with components. DtLink `d-td-*` classes replaced by the `:underline` prop. |
+| 10 | [Component Sizes to Numeric](./component-sizes/) | Deprecation | ESLint + `dialtone-migrate --only tshirt-to-numeric` | `size="sm"` becomes `:size="200"` across all components. |
 | 11 | [Avatar Updates](./avatar-updates/) | **Yes** | Manual (grep) | `DtAvatar` size prop moves to numeric, `iconSize` removed, group avatar behavior changed. |
 | 12 | [Logical Naming](./logical-naming/) | Deprecation | `dialtone-migration-helper` | Slots, props, events: `left`/`right` becomes `start`/`end`. |
 | 13 | [Removal of Dialtone Recipes](./recipes-to-ui-kits/) | **Yes** | Migration script | All `DtRecipe*` components have been removed. Use standalone `@dialpad/` UI Kit packages instead. |
-| 14 | [Component Props & Events](./component-props/) | **Yes** | `dialtone-migrate-props` | Value renames (including DtBox `surface`/`bc`, DtText `tone-strong`, DtButton `link-kind`), `show` becomes `open`, `hide-*` inversion, `title` becomes `header-text`, event/slot renames, `rootClass` removal. |
-| 15 | [DtChip interactive default](./chip-interactive/) | **Yes** | `dialtone-migrate-chip-interactive` | `interactive` prop default changed from `true` to `false`. Chips that need click/keyboard behavior must opt in with `:interactive="true"`. |
-| 16 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate-scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
+| 14 | [Component Props & Events](./component-props/) | **Yes** | `dialtone-migrate --only component-props` | Value renames (including DtBox `surface`/`bc`, DtText `tone-strong`, DtButton `link-kind`), `show` becomes `open`, `hide-*` inversion, `title` becomes `header-text`, event/slot renames, `rootClass` removal. |
+| 15 | [DtChip interactive default](./chip-interactive/) | **Yes** | `dialtone-migrate --only chip-interactive` | `interactive` prop default changed from `true` to `false`. Chips that need click/keyboard behavior must opt in with `:interactive="true"`. |
+| 16 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate --only scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
 | 17 | [DtModal Native Dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography Utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
 
@@ -56,24 +56,30 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
+> [!WARNING] Layout, spacing and success tokens: run the exact version
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+
 ```bash
 # Check which migrations your codebase still needs
-npx dialtone-migrate --health-check --cwd ./src
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --health-check --cwd ./src
 
 # Run all required (breaking-change) migrations interactively
-npx dialtone-migrate --cwd ./src
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --cwd ./src
 
 # Run all required migrations non-interactively
-npx dialtone-migrate --all --yes --cwd ./src
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --yes --cwd ./src
 
 # Run required + opt-in migrations non-interactively
-npx dialtone-migrate --all --include-opt-in --yes --cwd ./src
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --include-opt-in --yes --cwd ./src
 
-# Dry-run to preview changes first
-npx dialtone-migrate --all --dry-run --cwd ./src
+# Dry run: list the files that would change, without writing them
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --dry-run --cwd ./src
 
 # Run specific migrations only
 npx dialtone-migrate --only color-stops,border-radius --cwd ./src
+
+# Dry run: list the files that would change, without writing them
+npx dialtone-migrate --only color-stops,border-radius --dry-run --cwd ./src
 
 # Run Dialtone under a custom package alias (injected component imports use it)
 npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone-next --cwd ./src
@@ -101,20 +107,18 @@ npx dialtone-migration-helper --cwd ./src
 npx dialtone-migration-helper --cwd ./src
 # Select "base to semantic"
 
-# 4. Space to spacing tokens
-npx dialtone-migration-helper --cwd ./src
-# Select "space-to-spacing"
-
-# 5. Size to layout tokens
-npx dialtone-migration-helper --cwd ./src
-# Select "size-to-layout"
-
-# 6. Success to positive (tokens + utility classes)
-npx dialtone-migration-helper --cwd ./src
-# Select "success-to-positive"
+# 4–6. Space to spacing, size to layout, success to positive
+# (exact version; see the warning above). Each dry run lists the files it
+# would change; run the same command without --dry-run to apply it, then
+# review the diff. If @dialpad/dialtone
+# below 10.18.0 is installed, upgrade it first or run from outside the project
+# with --cwd <project path>.
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
+npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run
 
 # 7. Border-radius logical names
-npx dialtone-migrate-border-radius --cwd ./src
+npx dialtone-migrate --only border-radius --cwd ./src
 
 # 8. Theme to Mode (deprecates setTheme, switches to layered API)
 npx dialtone-migration-helper --cwd ./src
@@ -124,23 +128,23 @@ npx dialtone-migration-helper --cwd ./src
 npx dialtone-migrate-flex-to-stack --cwd ./src
 
 # 10. Link and Button navigation (anchor/router-link to DtButton/DtLink)
-npx dialtone-migrate-link-rendering --cwd ./src
+npx dialtone-migrate --only link-rendering --cwd ./src
 
 # 11. T-shirt sizes to numeric
-npx dialtone-migrate-tshirt-to-numeric --cwd ./src
+npx dialtone-migrate --only tshirt-to-numeric --cwd ./src
 
 # 12. Physical to logical naming
 npx dialtone-migration-helper --cwd ./src
 # Select "physical-to-logical"
 
 # 13. Component props, events, and slots
-npx dialtone-migrate-props --cwd ./src
+npx dialtone-migrate --only component-props --cwd ./src
 
 # 14. DtChip interactive default (adds :interactive="true" to clickable chips)
-npx dialtone-migrate-chip-interactive --cwd ./src
+npx dialtone-migrate --only chip-interactive --cwd ./src
 
 # 15. Scrollbar :never → :always
-npx dialtone-migrate-scrollbar-always --cwd ./src
+npx dialtone-migrate --only scrollbar-always --cwd ./src
 
 # 16. Typography utilities to DtText
 npx dialtone-migrate --only typography --cwd ./src
@@ -149,7 +153,7 @@ npx dialtone-migrate --only typography --cwd ./src
 npx eslint --fix "src/**/*.vue"
 ```
 
-After running all tools, review terminal output for warnings about skipped cases that need manual attention. The size-to-layout migration also leaves inline `/* TODO: no --dt-layout-* … */` comments for tokens that exceed the layout scale.
+After running all tools, review terminal output for warnings about skipped cases that need manual attention. The size-to-layout migration also leaves inline `/* TODO: --dt-size-* left as is … */` comments on negative tokens outside spacing properties and on tokens that exceed the layout scale.
 
 ## Need Help?
 

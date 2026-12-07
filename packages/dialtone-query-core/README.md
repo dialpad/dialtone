@@ -50,7 +50,10 @@ Directive identifiers such as `v-dt-tooltip` or `DtTooltipDirective` return no c
 | ---------- | ------------- |
 | `formatResults(results, query, page?: SearchPage)` | Format utility class results as markdown |
 | `formatTokenResults(results, query, page?: SearchPage)` | Format token results as markdown |
-| `formatComponentResults(results, query, page?: SearchPage)` | Format component results as markdown; marks deprecated props and slots, and names the `@dialpad/dialtone/vue` route once for bundled results |
+| `formatTokenDeprecation(metadata)` | A deprecated token's replacement advice as lines: one per context, or its flat `alternatives` for older data. Used by `formatTokenResults`, `formatTokenThemes` and the CLI. |
+| `formatDeprecatedValue(entry)` | One line for a deprecated prop value: `around → space-around`, or `inverted: no replacement value (gap). <note>`. Uses the token marks (`≈` for a value change, `manual`, `migration <id>`), except that only an explicit `automated: false` reads as `manual`, the note follows the line, and no migration command is printed. Used by component search (without the note) and the CLI. |
+| `deprecationNote(item)` | A prop's or slot's `@deprecated` note: the first line of the first tag with text, else of the `@deprecated` description prefix that older slot data carries. `null` when not deprecated, `''` when deprecated with no note. Used by component search and the CLI, so both word a deprecation the same way. |
+| `formatComponentResults(results, query, page?: SearchPage)` | Format component results as markdown; marks deprecated props and slots, lists up to four deprecated prop values on one line, and names the `@dialpad/dialtone/vue` route once for bundled results |
 | `bundledImportRouteNote(identity)` | The umbrella import-route sentence for a bundled (`source-export`) identity, or `undefined` for installed routes |
 | `formatIconResults(results, query, page?: SearchPage)` | Format icon results as markdown |
 | `formatDocumentationResults(results, query)` | Format reference excerpts and links as markdown; directive records include source package/version and an installed-compatibility qualifier |
@@ -92,7 +95,7 @@ Import filesystem-based resolution from `@dialpad/dialtone-query-core/node`. The
 
 | Export | Description |
 | --- | --- |
-| `resolveData(forceBundled?, cwd?)` | Apply the CLI's existing installed-data policy from `cwd` (default: `process.cwd()`), or use bundled data when `forceBundled` is true. |
+| `resolveData(forceBundled?, cwd?)` | Apply the CLI's existing installed-data policy from `cwd` (default: `process.cwd()`), or use bundled data when `forceBundled` is true. Installed component data isn't validated: a file that isn't a list is treated as missing, and records without a name, member lists that aren't arrays, members without a name, and an identity the MCP check would reject are dropped. |
 | `resolveProjectData(projectRoot?, lookupRoot?)` | Select MCP startup data within explicit absolute project/lookup roots. Returns `data`, per-domain `provenance`, static `componentExports` and `configured`; missing or invalid configuration reports a bundled fallback reason. Documentation remains bundled. |
 
 Failed MCP selection preserves bundled discovery and source-verified imports, with explicit fallback warnings; it never claims installed verification. Normal bundled documentation/links carry no fallback reason. An explicit lookup boundary also authorizes the nearest ancestor Dialtone declaration, without crossing a Git boundary or combining app declarations.
@@ -133,9 +136,11 @@ Bundled provenance identifies the data supplied to the adapters. It does not est
 
 ## Types
 
-Exported interfaces include `SearchResult`, `SearchPage`, `Component`, `ComponentProp`, `ComponentEvent`, `ComponentSlot`, `ComponentImport`, `ComponentIdentity`, `InstalledComponentExports`, `UtilityClassesData`, `ClassData`, `ValueObject`, `TokensData`, `TokenData`, `ThemeData`, `Metadata`, `Icon`, `IconsData`.
+Exported interfaces include `SearchResult`, `SearchPage`, `Component`, `ComponentProp`, `DeprecatedValueEntry`, `ComponentEvent`, `ComponentSlot`, `ComponentImport`, `ComponentIdentity`, `InstalledComponentExports`, `UtilityClassesData`, `ClassData`, `ValueObject`, `TokensData`, `TokenData`, `ThemeData`, `Metadata`, `Icon`, `IconsData`.
 
 Detail exports also include `ComponentDetailArgs`, `ComponentSection`, `MissingComponentReason`, `TokenThemeRecord`, `DocumentationFrontmatter`, `DocumentationRecord`, `ComponentDocCatalog` and `ComponentDocPage`. Retrieval types are `BundledProvenance`, `DomainStamp`, `MatchState`, `Continuation` and `RetrievalEnvelope`. The Node entry exports `Domain`, `DomainSource`, `ResolvedData` and `ProjectData`.
+
+`ComponentProp` has an optional `deprecatedValues?: DeprecatedValueEntry[]` field: each entry is `{ value, replacement, note? }`, where a `null` replacement is a gap with a note. Search and both data resolvers drop a malformed field from its entry, an entry with no value or with neither a replacement nor a noted gap, and a list that isn't an array. The installed-data check never reads the field, so it can't reject a dataset.
 
 `Component` has optional `schemaVersion?: number` and `identity?: ComponentIdentity` fields, preserving compatibility with older metadata arrays. Normalized version 2 records include a canonical name, lookup aliases, a `public`, `internal`, or `unknown` classification, optional source information, and verified import routes. Older records without version 2 identity remain `unknown` unless installed export evidence is provided.
 

@@ -2,6 +2,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const { readdirSync } = require('node:fs');
 const { utilityMetadata, tokenMetadata } = require('./migration-metadata.cjs');
+const { lessDeprecations } = require('./less-deprecations.cjs');
 
 /**
  * Had to duplicate this function to avoid asynchronous issues with postcss plugins
@@ -115,6 +116,8 @@ const metadataRules = [
   },
 ];
 
+const lessDeprecated = lessDeprecations().marked;
+
 /**
  * Get metadata for a utility class based on pattern matching
  * @param {string} className - The utility class name to check
@@ -123,6 +126,9 @@ const metadataRules = [
 function getMetadataForClass (className, values = []) {
   const migration = utilityMetadata(className, name => knownClasses.has(name));
   if (migration) return migration;
+  const lessNote = lessDeprecated.get(className);
+  // Like migration metadata, name only replacements the stylesheet has, so a typo in a note is dropped.
+  if (lessNote) return { ...lessNote, alternatives: lessNote.alternatives.filter(name => knownClasses.has(name)) };
   for (const rule of metadataRules) {
     if (rule.pattern.test(className)) {
       return typeof rule.metadata === 'function' ? rule.metadata(values) : rule.metadata;
@@ -184,8 +190,8 @@ function generateUtilityClassDocumentation (docs, rule) {
  * @param {string} tokenName - The token name to check
  * @returns {object|null} Metadata object if token matches a rule, null otherwise
  */
-function getMetadataForToken (tokenName, deprecated) {
-  const migration = tokenMetadata(tokenName, deprecated);
+function getMetadataForToken (tokenName, deprecated, record) {
+  const migration = tokenMetadata(tokenName, deprecated, record);
   if (migration) return migration;
   // Base primitive tokens (--base--*) - not meant for direct use
   if (tokenName.startsWith('--base--')) {
@@ -244,12 +250,46 @@ function generateTokensDocumentation (documentation) {
             value,
             description,
             ...(CSSVarEntry.deprecated && { deprecated: CSSVarEntry.deprecated }),
+            ...(CSSVarEntry.replacements && {
+              record: { migration: CSSVarEntry.migration, replacements: CSSVarEntry.replacements },
+            }),
           },
         };
       });
   }
 
   return docs;
+}
+
+/**
+ * One deprecation record from every theme's copy, so a difference that only one theme's
+ * record names (a dark valueChange) survives whatever order the themes come in.
+ * Entries for the same context must name the same token; their value changes are combined,
+ * and the swap counts as automated only when every theme says so.
+ * @param {string} token
+ * @param {{ migration: string|null, replacements: object[] }[]} records
+ * @returns {{ migration: string|null, replacements: object[] }|undefined}
+ */
+function mergeDeprecationRecords (token, records) {
+  if (records.length === 0) return undefined;
+  const contexts = new Map();
+  for (const { migration, replacements } of records) {
+    if (migration !== records[0].migration) throw new Error(`${token}: themes disagree on the migration`);
+    for (const entry of replacements) {
+      const seen = contexts.get(entry.context);
+      contexts.set(entry.context, seen ? mergeEntry(token, seen, entry) : entry);
+    }
+  }
+  return { migration: records[0].migration, replacements: [...contexts.values()] };
+}
+
+function mergeEntry (token, seen, entry) {
+  if (seen.token !== entry.token) throw new Error(`${token}: themes disagree on the ${entry.context} replacement`);
+  const merged = { ...seen };
+  const changes = [...new Set([seen.valueChange, entry.valueChange].filter(Boolean))];
+  if (changes.length) merged.valueChange = changes.join('; ');
+  if ('automated' in seen || 'automated' in entry) merged.automated = seen.automated === true && entry.automated === true;
+  return merged;
 }
 
 /**
@@ -327,15 +367,18 @@ module.exports = () => {
     async OnceExit () {
       // Iterate over tokens documentation to replace reference variables with primitive values
       const docs = Object.keys(tokensDocs).reduce((tokens, token) => {
-        const deprecated = Object.values(tokensDocs[token]).find(theme => theme.deprecated)?.deprecated;
-        const metadata = getMetadataForToken(token, deprecated);
+        const themeEntries = Object.values(tokensDocs[token]);
+        const deprecated = themeEntries.find(theme => theme.deprecated)?.deprecated;
+        const record = mergeDeprecationRecords(token, themeEntries.map(theme => theme.record).filter(Boolean));
+        const metadata = getMetadataForToken(token, deprecated, record);
 
         tokens[token] = {
           ...Object.keys(tokensDocs[token]).reduce((themes, theme) => {
-            const originalValue = tokensDocs[token][theme].value;
+            const entry = { ...tokensDocs[token][theme] };
+            delete entry.record;
             themes[theme] = {
-              ...tokensDocs[token][theme],
-              value: replaceVariableValue(tokensDocs, originalValue, theme),
+              ...entry,
+              value: replaceVariableValue(tokensDocs, entry.value, theme),
             };
             return themes;
           }, {}),

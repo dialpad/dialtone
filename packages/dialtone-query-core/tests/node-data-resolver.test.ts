@@ -3,8 +3,9 @@ import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createConsumerFixture, sha256 } from '../../../scripts/retrieval/fixtures.mjs';
-import { resolveProjectData } from '../src/node-data-resolver.js';
+import { resolveData, resolveProjectData } from '../src/node-data-resolver.js';
 import { getComponentDetail, searchComponents, componentDocumentation } from '../src/index.js';
+import { normalizeDeprecatedValues } from '../src/deprecation-entry.js';
 
 let parent: string;
 afterEach(async () => { if (parent) await rm(parent, { recursive: true, force: true, maxRetries: 5 }); });
@@ -167,4 +168,74 @@ test('standalone, CSS-only and icons-only installs select only their installed d
   expect(result.componentExports).toBeNull();
   await writeFile(join(partial.dependencyRoot, 'node_modules/@dialpad/dialtone-icons/dist/keywords-icons.json'), JSON.stringify({ schemaVersion: 99, categories: {} }));
   expect(resolveProjectData(partial.dependencyRoot).data.sources.icons.kind).toBe('bundled');
+});
+
+test('both readers drop a malformed deprecation field from that token only', async () => {
+  const entries = [
+    { context: 'spacing', token: '--dt-spacing-50', automated: true, source: 'newer data' },
+    { context: 'layout', token: null, note: 'no layout token at 4px', automated: 'no' },
+  ];
+  const tokens = {
+    '--dt-size-300': { base: { value: '4px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: entries, migration: 'size-to-layout' } },
+    '--dt-size-400': { base: { value: '8px' }, metadata: { deprecated: true, alternatives: [], replacementsByContext: [{ context: 'layout', token: null }], migration: 7 } },
+    '--dt-space-400': { base: { value: '8px' }, metadata: { deprecated: true, alternatives: ['--dt-spacing-100'] } },
+    '--dt-space-500': { base: { value: '16px' }, metadata: { deprecated: true, alternatives: ['--dt-spacing-200'], replacementsByContext: [{ context: '', token: '' }] } },
+  };
+  parent = await mkdtemp(join(tmpdir(), 'dialtone-project-data-'));
+  const app = await createConsumerFixture(parent, 'dt9-legacy', { packages: {
+    '@dialpad/dialtone': { 'dist/css/tokens-docs.json': tokens },
+  } });
+  const mcp = resolveProjectData(app.dependencyRoot);
+  expect(mcp.provenance.domains.tokens.selection).toBe('installed');
+  for (const data of [mcp.data, resolveData(false, app.dependencyRoot)]) {
+    expect(data.sources.tokens).toMatchObject({ kind: 'local', package: '@dialpad/dialtone' });
+    // A malformed optional field goes; the entry, its unknown keys and the other entries stay.
+    expect(data.tokens['--dt-size-300'].metadata).toEqual({
+      ...tokens['--dt-size-300'].metadata,
+      replacementsByContext: [entries[0], { context: 'layout', token: null, note: 'no layout token at 4px' }],
+    });
+    // A gap without a note is unusable, so the whole list goes; so does a non-string migration.
+    expect(data.tokens['--dt-size-400'].metadata).toEqual({ deprecated: true, alternatives: [] });
+    expect(data.tokens['--dt-space-400']).toEqual(tokens['--dt-space-400']);
+    // Blank labels or targets aren't advice, so the token keeps its flat alternatives.
+    expect(data.tokens['--dt-space-500'].metadata).toEqual({ deprecated: true, alternatives: ['--dt-spacing-200'] });
+  }
+});
+
+test('both readers drop a malformed deprecated-value field or entry and still load the installed set', async () => {
+  const gap = { value: 'inverted', replacement: null, note: 'Use the v-dt-mode directive instead.', source: 'newer data' };
+  const kind = { name: 'kind', values: ['primary', 'inverted', 'muted', 'old'], deprecatedValues: [
+    { ...gap, automated: 'no' },
+    { value: 'muted', replacement: null },
+    { value: '', replacement: 'primary' },
+    { value: 'old', replacement: 'primary', valueChange: 7 },
+  ] };
+  const app = await fixture('dt9-legacy', [{ displayName: 'DtButton', props: [kind, { name: 'size', deprecatedValues: 'sm' }] }]);
+  for (const data of [resolveProjectData(app.dependencyRoot).data, resolveData(false, app.dependencyRoot)]) {
+    // The installed set is still selected, so the validity check doesn't read the field.
+    expect(data.sources.components.kind).toBe('local');
+    // A malformed field goes; so does an entry with no value, or a gap with no note. A non-array list goes.
+    expect(data.components[0].props).toEqual([
+      { ...kind, deprecatedValues: [gap, { value: 'old', replacement: 'primary' }] },
+      { name: 'size' },
+    ]);
+    expect(normalizeDeprecatedValues(data.components)).toBe(data.components);
+  }
+});
+
+test('the CLI reader, which skips the validity check, drops records and members it cannot read and keeps the rest', async () => {
+  const around = { value: 'around', replacement: 'space-around' };
+  const app = await fixture('dt9-legacy', [null, { props: [] }, { displayName: 'DtButton', props: {}, events: [null, { name: 'click' }] }, { displayName: 'DtStack', props: [null, { name: 'justify', deprecatedValues: [null, around] }] }, { displayName: 'DtBadge', schemaVersion: 2, identity: { aliases: {} } }]);
+  const { components } = resolveData(false, app.dependencyRoot);
+  expect(components.map(({ displayName, props, events }) => ({ displayName, props, events }))).toEqual([
+    { displayName: 'DtButton', props: undefined, events: [{ name: 'click' }] },
+    { displayName: 'DtStack', props: [{ name: 'justify', deprecatedValues: [around] }], events: undefined },
+    { displayName: 'DtBadge', props: undefined, events: undefined },
+  ]);
+  expect(searchComponents('justify', components).results.map(result => result.name)).toEqual(['DtStack']);
+});
+
+test('the CLI reader falls back to bundled components when the installed file is not a list', async () => {
+  const app = await fixture('dt9-legacy', {});
+  expect(resolveData(false, app.dependencyRoot).sources.components.kind).toBe('bundled');
 });

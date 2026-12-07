@@ -6,10 +6,12 @@
  * in docs/.vuepress/baseComponents/tokens/utilities.js:21).
  *
  * Outputs both Light and Dark mode sections with categorized token tables.
- * Descriptions are included when available.
+ * Descriptions are included when available. Tokens with a deprecation record
+ * (size, space and success tokens) are listed separately, with what to use instead.
  */
 
 import { escapeTableCell, capitalize } from './utils.mjs';
+import { replacementText } from '../../docs/.vuepress/baseComponents/tokens/replacement-text.js';
 
 let tokenDocs = null;
 
@@ -17,22 +19,31 @@ export function setTokenDocs (docs) {
   tokenDocs = docs || null;
 }
 
+// One cell from a deprecated token's replacements, one entry per context.
+const useInstead = replacements => replacements
+  .map(entry => `${entry.context === 'any' ? '' : `${entry.context}: `}${replacementText(entry, { code: true })}`)
+  .join('; ');
+
 /**
- * Group theme tokens by category → subcategory.
- * Filters out base/root tokens and deprecated space tokens.
- * Returns Map<string, Map<string, {name, value, description}[]>>.
+ * Group theme tokens by category → subcategory, and collect deprecated tokens apart.
+ * Filters out base/root tokens.
+ * Returns { categories: Map<string, Map<string, {name, value, description}[]>>, deprecated: {name, value, useInstead}[] }.
  */
 function groupTokensByCategory (theme) {
   const categories = new Map();
+  const deprecated = [];
   for (const [tokenPath, formats] of Object.entries(theme)) {
     const cssVar = formats['css/variables'];
     if (!cssVar) continue;
 
-    // Filter base/root tokens (matches utilities.js:210)
+    // Filter base/root tokens (matches utilities.js isBaseToken)
     if (tokenPath.endsWith('base') || tokenPath.endsWith('root')) continue;
 
-    // Filter deprecated space tokens (matches utilities.js:202)
-    if (tokenPath.startsWith('space')) continue;
+    // Tokens with a deprecation record go in their own table, not the current ones.
+    if (cssVar.replacements) {
+      deprecated.push({ name: cssVar.name, value: cssVar.value != null ? String(cssVar.value) : '', useInstead: useInstead(cssVar.replacements) });
+      continue;
+    }
 
     const parts = tokenPath.split('/');
     const category = parts[0] || 'other';
@@ -47,7 +58,7 @@ function groupTokensByCategory (theme) {
       description: cssVar.description || '',
     });
   }
-  return categories;
+  return { categories, deprecated };
 }
 
 /**
@@ -69,7 +80,7 @@ export function transformAllTokens () {
     if (!Object.keys(combined).length) continue;
 
     lines.push(`## ${mode.label} mode`, '');
-    const categories = groupTokensByCategory(combined);
+    const { categories, deprecated } = groupTokensByCategory(combined);
     for (const [category, subcats] of categories) {
       lines.push(`### ${capitalize(category)}`, '');
       for (const [subcategory, tokens] of subcats) {
@@ -91,6 +102,17 @@ export function transformAllTokens () {
         }
         lines.push('');
       }
+    }
+
+    if (deprecated.length) {
+      lines.push('### Deprecated: use instead', '');
+      lines.push('Deprecated in Dialtone 10. Where a token\'s replacement depends on how it is used, each context is listed.', '');
+      lines.push('| Token | Value | Use instead |');
+      lines.push('| --- | --- | --- |');
+      for (const token of deprecated) {
+        lines.push(`| \`${token.name}\` | ${escapeTableCell(token.value)} | ${escapeTableCell(token.useInstead)} |`);
+      }
+      lines.push('');
     }
   }
 

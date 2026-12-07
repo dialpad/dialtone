@@ -23,6 +23,9 @@
  *   --package <name>   Package name to use for injected component imports
  *                      (default: @dialpad/dialtone-vue). Useful when running
  *                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+ *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
+ *                      (button-nav, link-nav, underline; default: all)
+ *   --include-markdown link-rendering only: also walk .md files
  *   --help             Show help
  *
  * Examples:
@@ -39,7 +42,9 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
+import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
+import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,6 +63,8 @@ const __dirname = path.dirname(__filename);
  * @property {string} [configName] - Config filename for migration-helper type
  * @property {string} [scriptDir]  - Directory name for standalone scripts
  * @property {boolean} [supportsPackageArg] - Forward --package to this standalone script
+ * @property {boolean} [supportsLinkRenderingArgs] - Forward --include-markdown and
+ *   --link-transforms to this standalone script
  * @property {string[]} [extraArgs] - Extra CLI args to forward
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
  *   still needed. Always evaluated, regardless of skipIfPatterns.
@@ -131,7 +138,7 @@ const MIGRATIONS = [
     type: 'config',
     configName: 'size-to-layout',
     detectPatterns: [
-      /var\(--dt-size-\d+\)/,
+      /var\(--dt-size-\d+(?:-negative|-percent)?\)/,
     ],
     fileExtensions: ['.css', '.less', '.scss', '.html', '.vue', '.js', '.ts', '.jsx', '.tsx'],
   },
@@ -257,6 +264,7 @@ const MIGRATIONS = [
     detectPatterns: [
       /var\(--dt-color-(?:foreground|surface|border|link)-success/,
       /d-(?:fc|bgc|bc)-success/,
+      /var\(--dt-(?:badge-color-(?:background|foreground)|inputs-color-border)-success\)/,
     ],
     fileExtensions: ['.css', '.less', '.html', '.vue', '.js', '.ts', '.jsx', '.tsx'],
   },
@@ -312,6 +320,7 @@ const MIGRATIONS = [
     category: 'opt-in',
     type: 'standalone',
     scriptDir: 'dialtone_migrate_link_rendering',
+    supportsLinkRenderingArgs: true,
     detectPatterns: [
       /<a\b[^>]*class="[^"]*d-btn/,
       /<router-link\b[^>]*class="[^"]*d-link/,
@@ -431,19 +440,39 @@ async function writeMigrationMarker (cwd, id) {
 // CLI parsing
 // ---------------------------------------------------------------------------
 
-function parseArgs (args) {
-  const cwdIndex = args.indexOf('--cwd');
-  const onlyIndex = args.indexOf('--only');
-  const packageIndex = args.indexOf('--package');
-
-  // --package must be followed by an actual package name. Reject a missing value
-  // or a value that is really the next option (e.g. `--package --all`) so invalid
-  // input never reaches the alias confirmation or child-migration args.
-  const packageValue = packageIndex !== -1 ? args[packageIndex + 1] : undefined;
-  if (packageIndex !== -1 && (!packageValue || packageValue.startsWith('-'))) {
-    console.error('\n  --package requires a package name (e.g. --package @dialpad/dialtone-next)\n');
+// Returns the value of `name <value>` or `name=<value>`, or null when the option is
+// absent. A missing value, or one that starts with a dash (e.g. `--package --all`),
+// exits with `hint` so invalid input never reaches the alias confirmation or
+// child-migration args. `allowDashAfterEquals` lets a path option take `--cwd=-fixtures`,
+// where the `=` makes the value unambiguous.
+function optionValue (args, name, hint, { allowDashAfterEquals = false } = {}) {
+  const inline = args.find(arg => arg.startsWith(`${name}=`));
+  const index = args.indexOf(name);
+  if (inline === undefined && index === -1) return null;
+  const value = inline !== undefined ? inline.slice(name.length + 1) : args[index + 1];
+  const dashAllowed = inline !== undefined && allowDashAfterEquals;
+  if (!value || (value.startsWith('-') && !dashAllowed)) {
+    console.error(`\n  ${name} requires ${hint}\n`);
     process.exit(1);
   }
+  return value;
+}
+
+// Checked here, before any migration runs, so a typo can't leave earlier migrations
+// applied and link-rendering failed. link-rendering's own reader, so both accept the
+// same lists.
+function linkTransformsValue (args) {
+  const { names, error } = readLinkTransforms(args);
+  if (error) {
+    console.error(`\n  ${error}\n`);
+    process.exit(1);
+  }
+  return names ? names.join(',') : null;
+}
+
+function parseArgs (args) {
+  const cwd = optionValue(args, '--cwd', 'a directory (e.g. --cwd ./src)', { allowDashAfterEquals: true });
+  const only = optionValue(args, '--only', 'migration ids (e.g. --only color-stops,border-radius)');
 
   return {
     help: args.includes('--help'),
@@ -453,13 +482,12 @@ function parseArgs (args) {
     healthCheck: args.includes('--health-check'),
     all: args.includes('--all'),
     includeOptIn: args.includes('--include-opt-in'),
-    cwd: cwdIndex !== -1 && args[cwdIndex + 1]
-      ? path.resolve(args[cwdIndex + 1])
-      : process.cwd(),
-    only: onlyIndex !== -1 && args[onlyIndex + 1]
-      ? args[onlyIndex + 1].split(',').map(s => s.trim())
-      : null,
-    packageName: packageIndex !== -1 ? packageValue : null,
+    cwd: cwd ? path.resolve(cwd) : process.cwd(),
+    only: only ? only.split(',').map(s => s.trim()) : null,
+    packageName: optionValue(args, '--package', 'a package name (e.g. --package @dialpad/dialtone-next)'),
+    // Named apart from --only, which already selects migration ids here.
+    linkTransforms: linkTransformsValue(args),
+    includeMarkdown: args.includes('--include-markdown'),
   };
 }
 
@@ -481,6 +509,10 @@ Options:
   --package <name>   Package name to use for injected component imports
                      (default: @dialpad/dialtone-vue). Useful when running
                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+  --link-transforms <list>
+                     link-rendering only: comma-separated transforms to run
+                     (${LINK_TRANSFORMS.join(', ')}; default: all)
+  --include-markdown link-rendering only: also walk .md files
   --help             Show help
 
 Available migration IDs (required):
@@ -497,6 +529,7 @@ Examples:
   npx dialtone-migrate --only color-stops,hsl-to-oklch --yes
   npx dialtone-migrate --only text-variant --dry-run --cwd ./src
   npx dialtone-migrate --only typography,text-variant --dry-run --cwd ./src
+  npx dialtone-migrate --only link-rendering --link-transforms button-nav --include-markdown
 
 Combined dry-run stages inspect current files; they do not simulate earlier writes.
 Typography emits variant directly; text-variant converts existing DtText kind + size pairs.
@@ -824,15 +857,8 @@ async function runConfigMigration (migration, opts) {
     try {
       data = await fs.readFile(file, 'utf8');
     } catch { continue; }
-    // Skip likely minified files
-    if ((data.match(/[\n\r]/g) || []).length <= 3) continue;
-    let matchCount = 0;
-    for (const expr of configData.expressions) {
-      const testRe = new RegExp(expr.from.source, expr.from.flags.replace('g', ''));
-      if (testRe.test(data)) matchCount++;
-    }
-    if (matchCount > 0) {
-      matched.push({ file, data, matches: 0 });
+    if (fileNeedsMigration(configData, data)) {
+      matched.push({ file, data });
     }
   }
 
@@ -861,29 +887,12 @@ async function runConfigMigration (migration, opts) {
   }
 
   // Apply expressions and write files.
-  // Loop until convergence: some config regexes only match one token per
-  // property declaration per pass (e.g. border-width with two var(--dt-size-*)).
   for (const entry of matched) {
-    let changed;
-    do {
-      changed = false;
-      for (const expr of configData.expressions) {
-        const before = entry.data;
-        // String.prototype.replace handles both string ($1 backrefs) and
-        // function replacers natively — no callback wrapper needed for
-        // strings. The previous match.replace() approach broke lookaheads
-        // because the matched substring doesn't include lookahead chars.
-        entry.data = entry.data.replace(expr.from, expr.to);
-        if (entry.data !== before) {
-          entry.matches++;
-          changed = true;
-        }
-      }
-    } while (changed && !configData.singlePass);
-    if (entry.matches > 0) {
-      await fs.writeFile(entry.file, entry.data, 'utf8');
+    const { data, matches } = applyConfigUntilStable(configData, entry.data);
+    if (matches > 0) {
+      await fs.writeFile(entry.file, data, 'utf8');
       const shortname = path.relative(opts.cwd, entry.file);
-      console.log(`  >> ${shortname}, ${entry.matches} changes`);
+      console.log(`  >> ${shortname}, ${matches} changes`);
     }
   }
 
@@ -903,6 +912,10 @@ async function runStandaloneMigration (migration, opts) {
   if (opts.noImport) args.push('--no-import');
   if (opts.packageName && migration.supportsPackageArg) {
     args.push('--package', opts.packageName);
+  }
+  if (migration.supportsLinkRenderingArgs) {
+    if (opts.includeMarkdown) args.push('--include-markdown');
+    if (opts.linkTransforms) args.push('--link-transforms', opts.linkTransforms);
   }
 
   return new Promise((resolve, reject) => {
@@ -979,6 +992,9 @@ async function main () {
       const m = MIGRATIONS.find(m => m.id === id);
       if (!m) {
         console.error(`\n  Unknown migration ID: "${id}"`);
+        if (LINK_TRANSFORMS.includes(id)) {
+          console.error(`  "${id}" is a link-rendering transform: use --only link-rendering --link-transforms ${id}`);
+        }
         console.error(`  Available IDs: ${MIGRATIONS.map(m => m.id).join(', ')}\n`);
         process.exit(1);
       }
@@ -1003,6 +1019,14 @@ async function main () {
   console.log(`\n  Target directory: ${opts.cwd}`);
   if (opts.packageName) {
     console.log(`  Import package:    ${opts.packageName}`);
+  }
+  if (opts.linkTransforms || opts.includeMarkdown) {
+    if (selected.some(m => m.supportsLinkRenderingArgs)) {
+      if (opts.linkTransforms) console.log(`  Link transforms:   ${opts.linkTransforms}`);
+      if (opts.includeMarkdown) console.log('  Markdown files:    included (link-rendering)');
+    } else {
+      console.log('  ⚠ --link-transforms and --include-markdown apply only to link-rendering, which is not selected.');
+    }
   }
   console.log(`  Migrations to run (${selected.length}):\n`);
   for (const m of selected) {

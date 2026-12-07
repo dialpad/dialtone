@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [design-tokens, style-dictionary, figma, tokens-json, semantic-tokens, raw-tokens, css-custom-properties, less, theme, build]
 ai_summary: How to add design tokens to dialtone-tokens — file structure, reference syntax, semantic vs raw distinction, and build steps.
-last_updated: 2026-03-04
+last_updated: 2026-12-02
 related_packages: [dialtone-tokens, dialtone-css]
 ---
 
@@ -150,20 +150,20 @@ This overrides `color.foreground.primary` for that brand only. All other brands 
 
 ## Adding a New Spacing Token
 
-Edit `tokens/base/default.json` in the `space` object:
+Edit `tokens/base/default.json` in the `spacing` object. Stops from `25` up are multiples of `{spacing.base}` (8px, set in `root.json`); `0` and `1` are literal pixel values. Each stop also needs its negative pair (`"100-negative": { "value": "{spacing.100} * -1", "type": "dimension" }`), and a stop gets utility classes only once it's in `SPACING_STOPS` in `packages/dialtone-css/postcss/constants.cjs`. The `description` records the pixel value:
 
 ```json
 {
-  "space": {
-    "100": { "value": "8px",  "type": "spacing" },
-    "200": { "value": "16px", "type": "spacing" },
-    "350": { "value": "28px", "type": "spacing" },
-    "400": { "value": "32px", "type": "spacing" }
+  "spacing": {
+    "100": { "value": "{spacing.base}",       "type": "dimension", "description": "8px" },
+    "200": { "value": "{spacing.base} * 2",   "type": "dimension", "description": "16px" },
+    "350": { "value": "{spacing.base} * 3.5", "type": "dimension", "description": "28px" },
+    "400": { "value": "{spacing.base} * 4",   "type": "dimension", "description": "32px" }
   }
 }
 ```
 
-The `dt/size/pxToRem` transform converts pixel values using the 10px root font size set in `root.json`:
+Spacing stops built from `{spacing.base}` stay in pixels. `spacing.base` comes from `size.base` (8px) in `root.json`, which the `dt/size/pxToRem` transform skips, and the CSS output keeps the references (`--dt-spacing-200: calc(var(--dt-spacing-base) * 2)`). The transform converts `dimension` tokens written as pixel values, such as `spacing.1`, `size.radius.*` and `size.border.*`, using the 10px root font size set in `root.json`:
 
 ```
 8px  → 0.8rem
@@ -173,7 +173,7 @@ The `dt/size/pxToRem` transform converts pixel values using the 10px root font s
 
 This base is intentional — it makes mental arithmetic straightforward without a calculator.
 
-Output CSS: `--dt-space-100`, `--dt-space-200`, `--dt-space-350`, `--dt-space-400`
+Output CSS: `--dt-spacing-100`, `--dt-spacing-200`, `--dt-spacing-350`, `--dt-spacing-400`
 
 ## Token JSON Format
 
@@ -193,7 +193,7 @@ Every token entry needs `value` and `type`. `description` is optional but recomm
 }
 ```
 
-Valid `type` values: `color`, `spacing`, `sizing`, `fontSizes`, `fontFamilies`, `fontWeights`, `lineHeights`, `borderRadius`, `boxShadow`, `opacity`, `number`.
+`type` values in use: `color`, `dimension` (spacing, layout, sizes, radii, border widths, font sizes and line heights), `number` (including opacity), `typography`, `boxShadow`, `fontWeight` and `fontWeights`, `fontFamilies`, `textCase` and `other`.
 
 ## CSS Variable Naming
 
@@ -202,10 +202,10 @@ Output CSS variable names follow the token JSON path hierarchy, converted to keb
 | JSON path | CSS variable |
 |-----------|-------------|
 | `color.foreground.primary` | `--dt-color-foreground-primary` |
-| `space.400` | `--dt-space-400` |
-| `size.radius.md` | `--dt-size-radius-md` |
+| `spacing.100` | `--dt-spacing-100` |
+| `size.radius.400` | `--dt-size-radius-400` |
 | `shadow.card.3.color` | `--dt-shadow-card-3-color` |
-| `typography.body.md` | `--dt-typography-body-md` |
+| `text.body.md` | `--dt-text-body-md` |
 
 LESS output uses `@` prefix instead: `@dt-color-foreground-primary`
 
@@ -248,6 +248,20 @@ dist/ios/                             — Swift enums
 ## PostCSS Debug Mode
 
 The token build also generates a debug mode CSS at `dist/postcss/debug-mode.js`. When applied, it turns all token-driven values bright orange, making it easy to identify which values on screen are controlled by the token system vs hardcoded values.
+
+## Deprecating a Token
+
+A deprecated token keeps compiling until a major release removes it. Its deprecation record lives in the token source, and every tool reads that one record, so no consumer keeps its own list.
+
+**The record.** A deprecated size, space or success token has `$deprecated`, a one-sentence reason, and `$extensions.dt.deprecation`. The deprecated typography composites have only `$deprecated`, a format that predates the records: the docs catalogue shows their Deprecated badge with no replacement, and the editor and lint rules don't flag them. That holds `migration`, the id of the migration that makes the swap (or `null`), and `replacements`, one entry per usage context (`spacing`, `layout`, `border`, `radius`, or `any`). An entry names the replacement `token`, whether the migration makes that swap (`automated`), and a `valueChange` when the values differ. Where no token fits, the entry has `token: null` and a `note` saying why.
+
+**The generator.** Don't write records by hand. `node scripts/generate-migration-guidance.mjs` computes them for the size, space and success tokens from the migration-helper configs and the token values. It writes them into `tokens/**`, with the `$deprecated` text for size and space (success tokens keep their hand-written text), along with the lint plugins' generated projections and the command projection in `dialtone-query-core`. CI runs it with `--check`. To deprecate a token in another family, extend `computeDeprecations` in `scripts/lib/migration-guidance.mjs`.
+
+**The drift test.** `node --test scripts/tests/token-deprecations.test.mjs` checks the records four ways: against a hand-kept inventory of every deprecated path, against the helper maps, against hand-written expectations, and against what the helpers actually output for each recorded swap. Add a new token to the inventory first, so the test fails until its record exists.
+
+**The command gate.** Lint messages, the CLI and the MCP server name a migration command only when `HELPER_VERSION` in `scripts/lib/migration-guidance.mjs` is set, and only for a token the migration makes at least one swap for (lint, which knows the property, names it only when the replacement it recommends for that use is one the migration makes). It is pinned to an exact published `@dialpad/dialtone-css` version, never a range, and renders as `npx --package @dialpad/dialtone-css@<version> dialtone-migrate --only <id> --dry-run`. Bump it only after `npm view @dialpad/dialtone-css@<version> bin` lists `dialtone-migrate`, and after the pinned command has been run in projects with older Dialtone installs: `--dry-run` must change no file, and an applied run must match the records. Then rerun the generator, and update the command wherever it is written by hand (the test `every migration command written by hand is the pinned form` lists them) along with the `@dialpad/dialtone` version in the caveat beside it: the first bundle release that ships the same helper.
+
+**Where it shows.** `build-docs.js` copies the record into `doc.json`, which the CLI, the MCP server and the editor extension read. The docs catalogue shows a Deprecated badge and the replacement for each context, not the `$deprecated` text. The Stylelint and ESLint rules read their generated projection, and Figma sync leaves deprecated tokens out.
 
 ## Common Mistakes
 

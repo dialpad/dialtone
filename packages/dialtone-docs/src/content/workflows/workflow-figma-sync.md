@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [figma, figma-sync, sync-scripts, design-tokens, figma-variables, style-dictionary, figma-api, personal-access-token, tokens-studio]
 ai_summary: How Dialtone tokens reach Figma variables — the resolver, the scope policy, the CSS check, how to run it locally, and how CI triggers it.
-last_updated: 2026-11-05
+last_updated: 2026-12-05
 related_packages: [dialtone-tokens]
 ---
 
@@ -27,9 +27,11 @@ The Tokens Studio plugin is an alternative for the same job, and it earns its pl
 
 Either way the change lands as a pull request and gets reviewed like anything else.
 
-### Getting it into Figma, today
+### Getting it into Figma
 
-Run it yourself after the change is in:
+CI does it. Open the pull request, and if you want to see the change in Figma before it merges, comment `/sync-tokens` on it: that syncs to a separate preview file. Merging to `staging` syncs the main file. See [CI, in detail](#ci-in-detail).
+
+The local commands are for debugging, or for writing to a scratch file with `--file-key`:
 
 ```bash
 cd packages/dialtone-tokens
@@ -48,13 +50,7 @@ The sync resolves the token sets itself, so it does not need `dialtone-tokens:bu
 
 `sync:variables` writes one parent collection, "Dialtone 2026", to the file in `FILE_KEY`. It keeps each token's `hiddenFromPublishing` flag, so tokens meant for internal use stay out of the published library. `sync:materials` reads that parent and writes the five material collections that extend it ("Dialtone 2026 / Steel", and so on). When `COLLECTION_NAME` is set, as in the preview file, it replaces the base name. `--file-key` points either script at another file, such as a scratch file. `sync:materials:check` verifies the file; `sync:variables:check` only compares the resolved values with the built CSS and never reads Figma, so it says nothing about the published collection.
 
-### Getting it into Figma, once this reaches `staging`
-
-The push trigger takes over. Open the pull request, and if you want to see the change in Figma before it merges, comment `/sync-tokens` on it: that syncs to a separate preview file. Merging to `staging` syncs the main file.
-
-At that point the local commands become debugging tools rather than the normal path. The checks stay useful for the same reason as before.
-
-### What stays manual either way
+### What stays manual
 
 **Publishing the library.** Figma's REST API has no endpoint that publishes one. Someone has to click publish before any consuming file sees the change, and again after every update. CI writing variables does not put them in front of anyone on its own.
 
@@ -92,7 +88,7 @@ Everything lives in `packages/dialtone-tokens/sync-scripts/`.
 |------|--------|
 | `--dry-run` | Report what would change and post nothing |
 | `--file-key KEY` | Override `FILE_KEY`, for pointing at a scratch file |
-| `--out FILE` | Also write the payload to a file, for inspection |
+| `--out FILE` | Also write the output to a file, for inspection: the payload for `build_variables.ts`, or each material's desired overrides plus its write and delete records for `build_materials.ts` |
 | `--local-snapshot FILE` | Skip the REST read of existing variables and use this JSON dump instead, shaped like the `/variables/local` response. A recovery path for when that endpoint returns a stale or wrong view; build the file from the Plugin API's live state, not from another REST call |
 
 The sync is idempotent. It reads the file first and sends only the difference, so a second run reports nothing to post.
@@ -110,14 +106,14 @@ In CI they come from a GitHub environment rather than a plain repo secret, which
 
 ## CI, in detail
 
-`.github/workflows/sync-variables-to-figma.yml` is built, but inactive until it merges to `staging` — `issue_comment` triggers (the `/sync-tokens` comment below) only evaluate the workflow definition on the default branch, so the file existing on a feature branch has no effect:
+`.github/workflows/sync-variables-to-figma.yml` runs from `staging`, the default branch. `issue_comment` triggers (the `/sync-tokens` comment below) only evaluate the workflow definition on the default branch, so a change to the file on a feature branch has no effect until it merges:
 
 | Trigger | Writes to | Environment |
 |---------|-----------|-------------|
-| Push to `staging` touching `packages/dialtone-tokens/tokens/**` | the main file | `figma-tokens-sync-main` |
+| Push to `staging` touching `packages/dialtone-tokens/tokens/**` or `packages/dialtone-tokens/sync-scripts/**` | the main file | `figma-tokens-sync-main` |
 | A `/sync-tokens` comment on a pull request | the preview file | `figma-tokens-sync-preview` |
 
-The comment trigger requires write access to the repo, so an outside pull request cannot start a run that holds a Figma token, and the workflow definition is read from the base branch rather than the pull request.
+The comment trigger requires write access to the repo, so an outside pull request cannot start a run that holds a Figma token, and the workflow definition is read from the default branch (`staging`) rather than the pull request.
 
 **Preview runs share one Figma file.** The REST API has no endpoint that creates a file, so there is no way to give each pull request its own. Two people syncing different branches will overwrite each other; the run log names the commit that wrote last.
 

@@ -41,7 +41,7 @@ This is the Dialtone language tools based on Volar Framework.
 
 ## Installing the extension
 
-### Manually
+### From a GitHub release (`.vsix`)
 
 #### Download
 
@@ -61,7 +61,9 @@ This is the Dialtone language tools based on Volar Framework.
 
 ![How to install](media/manual-installation.gif)
 
-### Through VSCode marketplace (coming soon)
+### From the VS Code Marketplace
+
+The extension is also listed as [Dialtone on the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Dialpad.vscode-dialtone) (`Dialpad.vscode-dialtone`), but the listing hasn't received every release. Compare its version with the latest release before you use it.
 
 ## References
 

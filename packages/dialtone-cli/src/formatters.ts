@@ -3,7 +3,7 @@
 // ============================================================================
 
 import Table from 'cli-table3';
-import { componentImportStatement, componentImportNote } from '@dialpad/dialtone-query-core';
+import { componentImportStatement, componentImportNote, deprecationNote, formatDeprecatedValue, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
 import type {
   SearchResult,
   ComponentProp,
@@ -38,20 +38,41 @@ function makeTable(head: string[], rows: string[][], colWidths?: number[]): stri
 
 // ── Props / Events / Slots tables ───────────────────────────────────────────
 
+/** A prop's deprecation notice, from the note search_components also uses. */
 export function propDeprecation(prop: ComponentProp): string {
-  const deprecated = prop.tags?.deprecated;
-  if (!deprecated) return '';
-  const description = Array.isArray(deprecated)
-    ? deprecated.map(tag => tag?.description).filter(description => typeof description === 'string' && description).join(' ')
-    : typeof deprecated === 'string' ? deprecated : '';
-  return description ? `Deprecated: ${description}` : 'Deprecated';
+  const note = deprecationNote(prop);
+  if (note === null) return '';
+  return note ? `Deprecated: ${note}` : 'Deprecated';
+}
+
+/** A slot's deprecation notice, from the note search_components also uses. */
+export function slotDeprecation(slot: ComponentSlot): string {
+  const note = deprecationNote(slot);
+  if (note === null) return '';
+  return note ? `Deprecated: ${note}` : 'Deprecated';
+}
+
+/** A utility class's notice, worded like the MCP server's utility results (query-core `formatResults`) so both tools say the same. */
+export function utilityNotices(result: SearchResult): string[] {
+  const meta = result.metadata;
+  if (!meta?.deprecated && !meta?.discouraged) return [];
+  const label = meta.deprecated ? 'Deprecated' : 'Discouraged';
+  const notices = [meta.reason ? `${label}: ${meta.reason}` : label];
+  if (meta.alternatives?.length) notices.push(`Use instead: ${meta.alternatives.join(', ')}`);
+  if (meta.docs) notices.push(`Docs: ${meta.docs}`);
+  return notices;
+}
+
+/** One line per deprecated value of the prop, for every prop renderer. */
+export function propValueNotices(prop: ComponentProp): string[] {
+  return (prop.deprecatedValues ?? []).map(entry => `${prop.name}: deprecated value ${formatDeprecatedValue(entry)}`);
 }
 
 export function propsTable(props: ComponentProp[], describe = false): string {
   if (!props.length) return 'No props.';
   const notices = props.flatMap(prop => {
     const notice = propDeprecation(prop);
-    return notice ? [`${prop.name}: ${notice}`] : [];
+    return [...(notice ? [`${prop.name}: ${notice}`] : []), ...propValueNotices(prop)];
   });
   const suffix = notices.length ? `\n\n${notices.join('\n')}` : '';
 
@@ -86,7 +107,11 @@ export function eventsTable(events: ComponentEvent[]): string {
 
 export function slotsTable(slots: ComponentSlot[]): string {
   if (!slots.length) return 'No slots.';
-  return makeTable(['Slot'], slots.map(s => [s.name]));
+  const notices = slots.flatMap(slot => {
+    const notice = slotDeprecation(slot);
+    return notice ? [`${slot.name}: ${notice}`] : [];
+  });
+  return makeTable(['Slot'], slots.map(s => [s.name])) + (notices.length ? `\n\n${notices.join('\n')}` : '');
 }
 
 // ── Minimal (plain text) formatters ─────────────────────────────────────────
@@ -132,8 +157,13 @@ function minimalComponent(result: SearchResult, importFrom: string, describe = f
   return lines.join('\n');
 }
 
+function tokenDeprecationLines(result: SearchResult): string[] {
+  if (!result.metadata?.deprecated) return [];
+  return [`Deprecated: ${result.metadata.reason || ''}`.trimEnd(), ...formatTokenDeprecation(result.metadata)];
+}
+
 function minimalToken(result: SearchResult): string {
-  const lines: string[] = [result.name];
+  const lines: string[] = [result.name, ...tokenDeprecationLines(result).map(line => `  ${line}`)];
   const themes = Object.entries(result.details.allThemes || {}) as [string, ThemeData][];
   for (const [theme, data] of themes.slice(0, 3)) {
     if (theme === 'metadata') continue;
@@ -174,6 +204,8 @@ function markdownPropsTable(props: ComponentProp[]): string {
     const values = (p.values || []).join(', ').replace(/\|/g, '\\|');
     lines.push(`| ${p.name} | ${type} | ${desc} | ${values} |`);
   });
+  const notices = props.flatMap(propValueNotices).map(notice => `- ${notice}`);
+  if (notices.length) lines.push('', ...notices);
   return lines.join('\n');
 }
 
@@ -199,7 +231,8 @@ function markdownComponent(result: SearchResult, importFrom: string): string {
   if (result.details.slots?.length) {
     lines.push('', '## Slots', '');
     result.details.slots.forEach((s: ComponentSlot) => {
-      lines.push(`- \`${s.name}\``);
+      const notice = slotDeprecation(s);
+      lines.push(`- \`${s.name}\`${notice ? `: ${notice}` : ''}`);
     });
   }
 
@@ -210,6 +243,8 @@ function markdownComponent(result: SearchResult, importFrom: string): string {
 
 function markdownToken(result: SearchResult): string {
   const lines: string[] = [`# ${result.name}`, ''];
+  const deprecation = tokenDeprecationLines(result);
+  if (deprecation.length) lines.push(...deprecation.map(line => `> ${line}`), '');
   const themes = Object.entries(result.details.allThemes || {}) as [string, ThemeData][];
   lines.push('| Theme | Value |');
   lines.push('|-------|-------|');
@@ -248,7 +283,10 @@ export function formatPrompt(component: Component, importFrom: string): string {
   }
 
   if (component.slots?.length) {
-    lines.push(`Slots: ${component.slots.map((s: ComponentSlot) => s.name).join(', ')}`);
+    lines.push(`Slots: ${component.slots.map((s: ComponentSlot) => {
+      const notice = slotDeprecation(s);
+      return notice ? `${s.name} (${notice})` : s.name;
+    }).join(', ')}`);
   }
 
   if (component.events?.length) {

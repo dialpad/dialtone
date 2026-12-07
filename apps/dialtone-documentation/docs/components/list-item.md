@@ -127,7 +127,7 @@ When `type` is set to "custom" the list item will not render any styles or slots
     navigation-type="tab"
     type="custom"
   >
-    <dt-stack direction="row" align="start" justify="between" gap="500" class="d-py-100 d-px-150 d-pie-100">
+    <dt-stack direction="row" align="start" justify="space-between" gap="500" class="d-py-100 d-px-150 d-pie-100">
       <dt-stack align="baseline" direction="row" gap="400">
         <dt-text
           variant="body-xs"
@@ -140,7 +140,7 @@ When `type` is set to "custom" the list item will not render any styles or slots
           Custom list item example lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua
         </dt-text>
       </dt-stack>
-      <dt-stack direction="row">
+      <dt-stack direction="row" gap="50">
         <dt-button
           :size="100"
           kind="muted"

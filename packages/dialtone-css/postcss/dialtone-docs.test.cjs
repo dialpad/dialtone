@@ -5,6 +5,7 @@ const path = require('node:path');
 // Use the token builder's declared PostCSS dependency; this is a build-pipeline test.
 const postcss = require('node:module').createRequire(path.resolve(__dirname, '../../dialtone-tokens/package.json'))('postcss');
 const plugin = require('./dialtone-docs.cjs');
+const { lessDeprecations } = require('./less-deprecations.cjs');
 
 async function generateDocumentation (source) {
   // Capture the generator's actual output boundary; leave fresh build data intact.
@@ -57,14 +58,72 @@ test('generated metadata carries safe legacy migrations and source token depreca
   assert.deepEqual(tokens['--dt-space-400']?.metadata?.alternatives, ['--dt-spacing-100']);
   assert.deepEqual(tokens['--dt-space-400-negative']?.metadata?.alternatives, ['--dt-spacing-100-negative']);
   assert.deepEqual(tokens['--dt-space-50-percent']?.metadata?.alternatives, []);
-  assert.match(tokens['--dt-space-50-percent'].metadata.reason, /manual review/);
-  for (const [name, target] of [['--dt-size-825', '--dt-layout-250'], ['--dt-size-1115', '71.25rem']]) {
+  assert.deepEqual(tokens['--dt-space-50-percent'].metadata.replacementsByContext, [
+    { context: 'any', token: '--dt-layout-50-percent', automated: false },
+  ]);
+  // The record, not the name, decides: per-context advice, with value changes and gaps kept.
+  const layoutEntry = name => tokens[name].metadata.replacementsByContext.find(entry => entry.context === 'layout');
+  // Every context has a token here, but a different one, so none is a flat alternative.
+  for (const name of ['--dt-size-825', '--dt-size-1115', '--dt-size-400']) {
     assert.equal(tokens[name].metadata.deprecated, true);
+    assert.equal(tokens[name].metadata.migration, 'size-to-layout');
     assert.deepEqual(tokens[name].metadata.alternatives, []);
-    assert.ok(tokens[name].metadata.reason.includes(target));
   }
+  assert.deepEqual(layoutEntry('--dt-size-825'), { context: 'layout', token: '--dt-layout-250', automated: true, valueChange: '164px → 160px' });
+  assert.equal(layoutEntry('--dt-size-1115').raw, '1140px');
   assert.equal(tokens['--dt-color-foreground-success']?.metadata?.deprecated, true);
   assert.match(tokens['--dt-color-foreground-success'].metadata.reason, /positive/);
+  assert.deepEqual(tokens['--dt-color-foreground-success'].metadata.alternatives, ['--dt-color-foreground-positive']);
+  // Automated but not exact in dark, so it stays out of the flat alternatives.
+  const opaque = tokens['--dt-color-surface-success-subtle-opaque'].metadata;
+  assert.deepEqual(opaque.alternatives, []);
+  assert.match(opaque.replacementsByContext[0].valueChange, /^dark: alpha 0\.60 → 0\.85/);
+  // An internal primitive by name, but its record makes it a deprecation with a noted gap.
+  assert.deepEqual(tokens['--dt-space-base'].metadata, {
+    deprecated: true,
+    category: 'migration',
+    reason: 'Deprecated in Dialtone 10. No token replacement; review manually.',
+    alternatives: [],
+    replacementsByContext: [{ context: 'any', token: null, note: 'internal; use a spacing.* stop' }],
+    migration: null,
+    docs: 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/',
+  });
+  for (const theme of Object.values(tokens['--dt-size-825']).filter(entry => entry.value !== undefined)) {
+    assert.equal(theme.record, undefined);
+  }
+});
+
+test('a value change only one theme records survives any theme order', async () => {
+  // Strip the dark difference from every theme but dp-dark, then put dp-dark first and last.
+  const docPath = require.resolve(path.resolve(__dirname, '../node_modules/@dialpad/dialtone-tokens/dist/doc.json'));
+  const original = require(docPath);
+  const key = 'color/surface/success-subtle-opaque';
+  const withoutValueChange = entry => {
+    const copy = { ...entry };
+    delete copy.valueChange;
+    return copy;
+  };
+  const strip = (theme, entry) => {
+    const css = entry['css/variables'];
+    if (theme === 'dp-dark' || !css.replacements) return entry;
+    return { ...entry, 'css/variables': { ...css, replacements: css.replacements.map(withoutValueChange) } };
+  };
+  const themes = Object.keys(original);
+  const reordered = order => Object.fromEntries(order.map(theme => [theme, {
+    ...original[theme],
+    ...(original[theme][key] && { [key]: strip(theme, original[theme][key]) }),
+  }]));
+  const dark = ['dp-dark', ...themes.filter(theme => theme !== 'dp-dark')];
+  try {
+    for (const order of [dark, [...dark].reverse()]) {
+      require.cache[docPath].exports = reordered(order);
+      const { 'tokens-docs.json': tokens } = await generateDocumentation('');
+      const [entry] = tokens['--dt-color-surface-success-subtle-opaque'].metadata.replacementsByContext;
+      assert.equal(entry.valueChange, original['dp-dark'][key]['css/variables'].replacements[0].valueChange);
+    }
+  } finally {
+    require.cache[docPath].exports = original;
+  }
 });
 
 test('catalogs the public utility after a non-public selector with all source declarations', async () => {
@@ -153,5 +212,53 @@ test('legacy side spacing and inset replacements point at the logical twin when 
   for (const name of ['d-ml8', 'd-mt8', 'd-pl8']) {
     assert.match(utilities[name].metadata.reason, /Use the corresponding token-stop class\./);
     assert.doesNotMatch(utilities[name].metadata.reason, /logical/);
+  }
+});
+
+test('a class marked // @deprecated in the Less source is deprecated in lookup with its replacement', async () => {
+  const { marked, unmatched } = lessDeprecations();
+  assert.deepEqual(unmatched, [], 'put each // @deprecated note unindented, directly above an unindented rule of plain class selectors');
+  assert.ok(marked.has('d-input--error') && marked.has('d-input--success'));
+  // Replacements count only if the stylesheet has them: give the build every note's replacement that the
+  // Less source defines, so a misspelled one is dropped and fails below.
+  const lessClasses = new Set();
+  (function read (folder) {
+    for (const item of fs.readdirSync(folder, { withFileTypes: true })) {
+      const file = path.join(folder, item.name);
+      if (item.isDirectory()) read(file);
+      else if (item.name.endsWith('.less')) {
+        const code = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        for (const match of code.matchAll(/\.(d-[\w-]+)/g)) lessClasses.add(match[1]);
+      }
+    }
+  })(path.resolve(__dirname, '../lib/build/less'));
+  const replacements = [...marked.values()]
+    .flatMap(metadata => metadata.alternatives)
+    .filter(name => lessClasses.has(name));
+  const names = new Set([...marked.keys(), ...replacements]);
+  const outputs = await generateDocumentation([...names].map(name => `.${name} { color: red; }`).join('\n'));
+  for (const name of marked.keys()) {
+    assert.ok(outputs['dialtone-docs.json'][name], `${name}: lookup does not catalog this class, so a // @deprecated note on it has no effect`);
+    const metadata = outputs['dialtone-docs.json'][name].metadata;
+    assert.equal(metadata?.deprecated, true, name);
+    assert.ok(metadata.alternatives.length > 0, `${name}: name an existing replacement class in its // @deprecated note`);
+  }
+  assert.deepEqual(outputs['dialtone-docs.json']['d-input--error'].metadata.alternatives, ['d-input--critical']);
+});
+
+test('a replacement a Less note names but the stylesheet lacks is dropped', async () => {
+  const outputs = await generateDocumentation('.d-input--error { color: red; }');
+  assert.deepEqual(outputs['dialtone-docs.json']['d-input--error'].metadata.alternatives, []);
+});
+
+test('a // @deprecated note inside another rule is reported, not read as its own rule', () => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'less-deprecated-'));
+  try {
+    fs.writeFileSync(path.join(folder, 'nested.less'), '.d-parent {\n  // @deprecated Use .d-new\n  .d-child { color: red; }\n}\n');
+    const { marked, unmatched } = lessDeprecations(folder);
+    assert.equal(marked.size, 0);
+    assert.deepEqual(unmatched, ['nested.less:2']);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 });

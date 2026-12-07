@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
-import { componentImportStatement } from '@dialpad/dialtone-query-core';
-import type { Component } from '@dialpad/dialtone-query-core';
+import { componentImportStatement, deprecationNote } from '@dialpad/dialtone-query-core';
+import type { Component, ComponentSlot } from '@dialpad/dialtone-query-core';
 import { requireComponent } from '../select-component.js';
 import { getContext } from '../context.js';
 import { formatPrompt } from '../formatters.js';
@@ -26,6 +26,11 @@ export const promptCommand = defineCommand({
           type: p.type?.name,
         })),
         slots: result.details.slots?.map((s: { name: string }) => s.name),
+        // slots stays a list of names so existing readers keep working; notices sit beside it.
+        deprecatedSlots: Object.fromEntries((result.details.slots ?? []).flatMap((s: ComponentSlot) => {
+          const note = deprecationNote(s);
+          return note === null ? [] : [[s.name, note]];
+        })),
         events: result.details.events?.map((e: { name: string }) => e.name),
         identity: result.details.identity,
         import: componentImportStatement(result.details.identity, importFrom),
