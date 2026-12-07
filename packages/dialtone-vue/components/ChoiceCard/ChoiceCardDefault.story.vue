@@ -13,7 +13,7 @@
       :description="$attrs.description"
       :control-position="$attrs.controlPosition"
       :layout="$attrs.layout"
-      :columns="$attrs.columns"
+      :columns="$attrs.layout === 'grid' ? $attrs.columns : undefined"
       :gap="$attrs.gap"
       :item-min-inline-size="$attrs.itemMinInlineSize"
       :disabled="$attrs.disabled"

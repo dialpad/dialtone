@@ -570,8 +570,8 @@ const warn = message => {
 };
 
 const instance = getCurrentInstance();
-// columns defaults to 2, so only a value the consumer passed can be misplaced.
-const hasColumnsProp = () => 'columns' in (instance?.vnode.props ?? {});
+// columns defaults to 2, so only a value the consumer passed can be misplaced; :columns="undefined" passes none.
+const hasColumnsProp = () => instance?.vnode.props?.columns !== undefined;
 
 function validateUsage () {
   if (!hasLegend.value && !attrs['aria-label'] && !attrs['aria-labelledby']) {

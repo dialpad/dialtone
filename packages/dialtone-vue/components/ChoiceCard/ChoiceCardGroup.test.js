@@ -556,6 +556,7 @@ describe('DtChoiceCardGroup Tests', () => {
     it('warns about columns outside the grid layout only when columns is passed', () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plan" legend="Plan">${PLANS}</dt-choice-card-group>
+        <dt-choice-card-group v-model="plan" :columns="undefined" legend="Plan">${PLANS}</dt-choice-card-group>
         <dt-choice-card-group v-model="plan" :columns="2" legend="Plan">${PLANS}</dt-choice-card-group>`, { plan: null });
 
       expect(warnings()).toEqual([`${WARNING_PREFIX} columns only applies when layout is grid; it is ignored.`]);
