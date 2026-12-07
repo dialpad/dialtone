@@ -161,6 +161,9 @@ import {
 import { LINK_KIND_MODIFIERS, getLinkKindModifier } from '@/components/Link';
 import { DialtoneLocalization } from '@/localization';
 
+// A disabled link stays focusable by script, so it keeps focus when it becomes disabled.
+const DISABLED_LINK_ATTRS = { 'aria-disabled': 'true', tabindex: '-1' };
+
 /**
  * A button is a UI element which allows users to take an action throughout the app.
  * It is important a button is identifiable, consistent, and communicates its actions clearly,
@@ -484,12 +487,16 @@ export default {
       return this.underline ?? this.linkUnderline;
     },
 
-    hasRouter () {
-      return typeof this.routerLinkComponent !== 'string';
+    // Resolved without Vue's missing-component warning, which reports the name as a string when
+    // vue-router isn't installed; null then. It has no reactive dependencies, so it's resolved once.
+    /** @returns {import('vue').Component | null} */
+    routerLinkComponent () {
+      const routerLink = resolveDynamicComponent('RouterLink');
+      return typeof routerLink === 'string' ? null : routerLink;
     },
 
     computedTag () {
-      if (this.to) return this.hasRouter ? this.routerLinkComponent : 'a';
+      if (this.to) return this.routerLinkComponent ?? 'a';
       if (this.href) return 'a';
       return 'button';
     },
@@ -498,31 +505,32 @@ export default {
       return !this.to && !this.href;
     },
 
+    routerLinkAttrs () {
+      return {
+        to: this.to,
+        replace: this.replace,
+        // A disabled link has no destination. href isn't a RouterLink prop, so it falls
+        // through to RouterLink's anchor and replaces the href RouterLink renders. Without href
+        // the anchor's implicit role is generic, so it states the link role itself.
+        // When enabled, the disabled attributes stay as null rather than going away: Vue removes
+        // dropped attributes before setting the rest, and Chromium moves focus off an anchor left
+        // with neither href nor tabindex. As null they're patched after RouterLink's href.
+        ...(this.disabled
+          ? { href: null, role: 'link', ...DISABLED_LINK_ATTRS }
+          : { 'aria-disabled': null, tabindex: null }),
+      };
+    },
+
     computedAttrs () {
-      if (this.to && !this.hasRouter) {
-        return this.disabled ? { 'aria-disabled': 'true', tabindex: '-1' } : {};
-      }
-      if (this.to) {
-        return {
-          to: this.to,
-          replace: this.replace,
-          // A disabled link has no destination. href isn't a RouterLink prop, so it falls
-          // through to RouterLink's anchor and replaces the href RouterLink renders. Without href
-          // the anchor's implicit role is generic, so it states the link role itself.
-          // When enabled, the disabled attributes stay as null rather than going away: Vue removes
-          // dropped attributes before setting the rest, and Chromium moves focus off an anchor left
-          // with neither href nor tabindex. As null they're patched after RouterLink's href.
-          ...(this.disabled
-            ? { href: null, role: 'link', 'aria-disabled': 'true', tabindex: '-1' }
-            : { 'aria-disabled': null, tabindex: null }),
-        };
-      }
+      if (this.to && this.routerLinkComponent) return this.routerLinkAttrs;
+      // Without vue-router, a `to` button is an anchor without a destination.
+      if (this.to) return { ...(this.disabled && DISABLED_LINK_ATTRS) };
       if (this.href) {
         return {
           href: this.disabled ? null : this.href,
           target: this.target,
           rel: this.rel,
-          ...(this.disabled && { 'aria-disabled': 'true', tabindex: '-1' }),
+          ...(this.disabled && DISABLED_LINK_ATTRS),
         };
       }
       return {
@@ -592,13 +600,12 @@ export default {
   },
 
   created () {
-    // Resolved once, without Vue's missing-component warning: the name comes back as a string when
-    // vue-router isn't installed, and the development-only watcher below reports that.
-    this.routerLinkComponent = resolveDynamicComponent('RouterLink');
-    if (process.env.NODE_ENV !== 'production') {
+    // Development only. vue-router is installed before the app mounts, so only a button without it
+    // needs to watch `to`.
+    if (process.env.NODE_ENV !== 'production' && !this.routerLinkComponent) {
       let warned = false;
       this.$watch('to', to => {
-        if (warned || !to || this.hasRouter) return;
+        if (warned || !to) return;
         warn('DtButton: "to" requires vue-router. The button renders without a destination.');
         warned = true;
       }, { immediate: true });

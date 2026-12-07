@@ -41,6 +41,7 @@ describe('DtButton Tests', () => {
     mockSlots = {};
     mockAttrs = {};
     MOCK_BUTTON_STUB.mockReset();
+    vi.restoreAllMocks();
   });
 
   describe('Presentation Tests', () => {
@@ -991,10 +992,6 @@ describe('DtButton Tests', () => {
       });
 
       describe('When vue-router is not installed', () => {
-        afterEach(() => {
-          vi.restoreAllMocks();
-        });
-
         it('Should render an <a> without a destination and warn once', async () => {
           const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
           mockProps = { to: '/settings', replace: true };
@@ -1014,6 +1011,19 @@ describe('DtButton Tests', () => {
     });
 
     describe('Disabled state', () => {
+      let router;
+
+      const mountWithRouter = (props, options = {}) => {
+        wrapper = mount(DtButton, { props, global: { plugins: [router] }, ...options });
+        button = wrapper.find('[data-qa="dt-button"]');
+      };
+
+      beforeEach(async () => {
+        router = await createStartedRouter('/c');
+        vi.spyOn(router, 'push');
+        vi.spyOn(router, 'replace');
+      });
+
       describe('When <a> is disabled', () => {
         beforeEach(() => {
           mockProps = {
@@ -1049,30 +1059,9 @@ describe('DtButton Tests', () => {
       });
 
       describe('When <router-link> is disabled', () => {
-        let router;
-
-        const mountWithRouter = (props, options = {}) => {
-          wrapper = mount(DtButton, {
-            props: { to: '/settings', ...props },
-            global: { plugins: [router] },
-            ...options,
-          });
-          button = wrapper.find('[data-qa="dt-button"]');
-        };
-
-        beforeEach(async () => {
-          router = await createStartedRouter('/c');
-          vi.spyOn(router, 'push');
-          vi.spyOn(router, 'replace');
-        });
-
-        afterEach(() => {
-          vi.restoreAllMocks();
-        });
-
         it('Should render without a destination, and without the missing-router warning', () => {
           const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-          mountWithRouter({ disabled: true });
+          mountWithRouter({ to: '/settings', disabled: true });
 
           expect(button.attributes('href')).toBeUndefined();
           expect(button.attributes('aria-disabled')).toBe('true');
@@ -1082,13 +1071,13 @@ describe('DtButton Tests', () => {
 
         // Without href an anchor's implicit role is generic, which can't carry an aria-label.
         it('Should keep the link role', () => {
-          mountWithRouter({ disabled: true });
+          mountWithRouter({ to: '/settings', disabled: true });
 
           expect(button.attributes('role')).toBe('link');
         });
 
         it.each([false, true])('Should not navigate on click (replace: %s)', async (replace) => {
-          mountWithRouter({ disabled: true, replace });
+          mountWithRouter({ to: '/settings', disabled: true, replace });
 
           await dispatchClick(button.element);
 
@@ -1098,18 +1087,19 @@ describe('DtButton Tests', () => {
         });
 
         it('Should keep the same focused element while disabled toggles', async () => {
-          mountWithRouter({}, { attachTo: document.body });
+          mountWithRouter({ to: '/settings' }, { attachTo: document.body });
           const element = button.element;
+          const current = () => wrapper.find('[data-qa="dt-button"]').element;
           element.focus();
 
           await wrapper.setProps({ disabled: true });
-          expect(wrapper.find('[data-qa="dt-button"]').attributes('href')).toBeUndefined();
-          expect(wrapper.find('[data-qa="dt-button"]').element).toBe(element);
+          expect(current()).toBe(element);
+          expect(element.getAttribute('href')).toBeNull();
           expect(document.activeElement).toBe(element);
 
           await wrapper.setProps({ disabled: false });
-          expect(wrapper.find('[data-qa="dt-button"]').attributes('href')).toBe('/settings');
-          expect(wrapper.find('[data-qa="dt-button"]').element).toBe(element);
+          expect(current()).toBe(element);
+          expect(element.getAttribute('href')).toBe('/settings');
           expect(document.activeElement).toBe(element);
 
           wrapper.unmount();
@@ -1117,7 +1107,7 @@ describe('DtButton Tests', () => {
 
         // Chromium moves focus off an anchor that has neither href nor tabindex, even for a moment.
         it('Should restore href before removing tabindex when re-enabled', async () => {
-          mountWithRouter({ disabled: true });
+          mountWithRouter({ to: '/settings', disabled: true });
           const changed = [];
           const observer = new MutationObserver(records => changed.push(...records.map(r => r.attributeName)));
           observer.observe(button.element, { attributes: true });
@@ -1130,20 +1120,7 @@ describe('DtButton Tests', () => {
         });
       });
 
-      // An anchor can't match :disabled, so a disabled link-rendered button takes the class that
-      // stands in for it in the CSS.
       describe('When a link-rendered button is disabled', () => {
-        let router;
-
-        const mountWithRouter = (props) => {
-          wrapper = mount(DtButton, { props, global: { plugins: [router] } });
-          button = wrapper.find('[data-qa="dt-button"]');
-        };
-
-        beforeEach(async () => {
-          router = await createStartedRouter('/c');
-        });
-
         it.each([
           ['an href button', { href: '/settings' }, 'd-btn--disabled'],
           ['a to button', { to: '/settings' }, 'd-btn--disabled'],
