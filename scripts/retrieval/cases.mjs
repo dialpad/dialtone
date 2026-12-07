@@ -168,6 +168,20 @@ export const cases = [
     'No icons found for "DLT3652MissingIcon".',
   ),
   baseline(
+    'button-primary-importance',
+    'documentation',
+    'DtButton primary',
+    [order(['Button > Variants'])],
+    {
+      limit: 1,
+      checksByAdapter: {
+        core: [contains('primary-importance', 'importance="primary"')],
+        cli: [contains('primary-importance', 'importance=\\"primary\\"')],
+        mcp: [contains('primary-importance', 'importance="primary"')],
+      },
+    },
+  ),
+  baseline(
     'modal-dismissal',
     'documentation',
     'modal outside click',

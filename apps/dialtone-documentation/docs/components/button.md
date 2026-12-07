@@ -55,7 +55,11 @@ Button labels should be clear and predictable so users have confidence in their 
 
 ## Variants
 
-Dialtone provides three levels of `importance` for visual emphasis and five options for `kind` to communicate the action's meaning or styling context. For an unstyled button, use [`kind="unstyled"`](#unstyled).
+`DtButton` provides three levels of `importance` for visual emphasis (`primary`, `outlined`, and `clear`) and five options for `kind` to communicate the action's meaning or styling context (`default`, `critical`, `positive`, `muted`, and `unstyled`).
+
+Use `importance="primary"` for the main call to action and `kind="critical"` for destructive actions. Because `importance` defaults to `primary`, pair `kind="muted"` with `importance="outlined"` or `importance="clear"`. For an unstyled button, use [`kind="unstyled"`](#unstyled).
+
+`kind="inverted"` is deprecated. Use the [v-dt-mode directive](mode-island.html#inverting) for inverted styling.
 
 <ButtonVariantsTable></ButtonVariantsTable>
 
