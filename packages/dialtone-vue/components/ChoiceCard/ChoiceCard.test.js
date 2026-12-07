@@ -113,6 +113,24 @@ describe('DtChoiceCard Tests', () => {
       ]);
     });
 
+    // jsdom has no Tab key, but Tab follows the DOM order checked here.
+    it('puts any end action, then its details, next in the Tab order after the input', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template #end><button type="button" data-qa="end-action">Preview</button></template>
+            <template #details><input data-qa="details-field"></template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null });
+
+      input(0).element.click();
+      await nextTick();
+
+      const order = [...card(0).element.querySelectorAll('input, button')].map(el => el.dataset.qa);
+      expect(order).toEqual(['dt-choice-card-input', 'end-action', 'details-field']);
+    });
+
     describe('When details disappear while focus is inside them', () => {
       const detailsTemplate = multiple => `
         <dt-choice-card-group v-model="plan" ${multiple ? 'multiple' : ''} legend="Choose a plan">

@@ -199,6 +199,8 @@ The `details` slot renders only while its card is selected, for follow-up fields
 
 Selecting with the arrow keys opens and closes details on the way, so keep them short. A whole sub-form belongs on the next step.
 
+Selecting a card doesn't move focus: Tab goes into its details next, after any action in `end`. Don't move focus from your app when the selection changes; arrowing through the options would jump into their fields, and screen-reader users would lose their place.
+
 ### Disabled
 
 `disabled` on a card disables it; say why in its description. An `end` action stays usable, so a card can offer a way to make itself available. `disabled` on the group disables everything inside it, including fields and buttons in `end` and `details`.
