@@ -143,7 +143,7 @@
 </template>
 
 <script>
-import { warn, resolveComponent } from 'vue';
+import { warn, resolveDynamicComponent } from 'vue';
 import { hasSlotContent } from '@/common/utils';
 import { ordinalSizeValidator } from '@/common/validators';
 import DtLoader from '@/components/Loader/Loader.vue';
@@ -257,6 +257,7 @@ export default {
     /**
      * HTML button disabled attribute
      * <a class="d-link" href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#disabled" target="_blank"> (Reference) </a>
+     * A disabled `href` or `to` button renders without its destination and ignores clicks.
      * @values true, false
      */
     disabled: {
@@ -404,7 +405,8 @@ export default {
 
     /**
      * vue-router `to` prop. When provided, renders a `<router-link>`
-     * for client-side SPA navigation.
+     * for client-side SPA navigation. Without vue-router installed, renders
+     * an `<a>` without a destination and warns in development.
      * @see https://router.vuejs.org/api/interfaces/RouterLinkProps.html#to
      */
     to: {
@@ -481,8 +483,12 @@ export default {
       return this.underline ?? this.linkUnderline;
     },
 
+    hasRouter () {
+      return typeof this.routerLinkComponent !== 'string';
+    },
+
     computedTag () {
-      if (this.to) return this.resolveRouterLink();
+      if (this.to) return this.hasRouter ? this.routerLinkComponent : 'a';
       if (this.href) return 'a';
       return 'button';
     },
@@ -492,11 +498,16 @@ export default {
     },
 
     computedAttrs () {
+      if (this.to && !this.hasRouter) {
+        return this.disabled ? { 'aria-disabled': 'true', tabindex: '-1' } : {};
+      }
       if (this.to) {
         return {
           to: this.to,
           replace: this.replace,
-          ...(this.disabled && { 'aria-disabled': 'true', tabindex: '-1' }),
+          // A disabled link has no destination. href isn't a RouterLink prop, so it falls
+          // through to RouterLink's anchor and replaces the href RouterLink renders.
+          ...(this.disabled && { href: null, 'aria-disabled': 'true', tabindex: '-1' }),
         };
       }
       if (this.href) {
@@ -529,8 +540,9 @@ export default {
       if (!this.isNativeButton) {
         // Prevent click when disabled for link elements.
         // stopImmediatePropagation prevents parent onClick attrs from firing.
+        // Capture runs first on the anchor, before RouterLink's own click handler navigates.
         if (this.disabled) {
-          listeners.click = (e) => {
+          listeners.clickCapture = (e) => {
             e.preventDefault();
             e.stopImmediatePropagation();
           };
@@ -572,6 +584,20 @@ export default {
     propCombination: { handler: 'validatePropCombination', immediate: true },
   },
 
+  created () {
+    // Resolved once, without Vue's missing-component warning: the name comes back as a string when
+    // vue-router isn't installed, and the development-only watcher below reports that.
+    this.routerLinkComponent = resolveDynamicComponent('RouterLink');
+    if (process.env.NODE_ENV !== 'production') {
+      let warned = false;
+      this.$watch('to', to => {
+        if (warned || !to || this.hasRouter) return;
+        warn('DtButton: "to" requires vue-router. The button renders without a destination.');
+        warned = true;
+      }, { immediate: true });
+    }
+  },
+
   methods: {
     validatePropCombination () {
       if (process.env.NODE_ENV === 'production') return;
@@ -581,15 +607,6 @@ export default {
       }
 
       this.isInvalidPropCombination(this.circle, this.kind, this.importance);
-    },
-
-    resolveRouterLink () {
-      try {
-        return resolveComponent('RouterLink');
-      } catch {
-        warn('DtButton: "to" prop requires vue-router. Falling back to <a>.');
-        return 'a';
-      }
     },
 
     buttonClasses () {

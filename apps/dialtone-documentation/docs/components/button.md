@@ -342,7 +342,9 @@ import { DtIconExternalLink } from '@dialpad/dialtone-icons/vue';
 
 ### to
 
-Pass `to` to render as `<router-link>` for internal client-side SPA navigation. Use `replace` to navigate without adding a history entry.
+Pass `to` to render as `<router-link>` for internal client-side SPA navigation. Use `replace` to navigate without adding a history entry. `to` requires vue-router: without it, DtButton renders an `<a>` without a destination and warns in development.
+
+A disabled `to` or `href` button renders without its destination and ignores clicks, including middle and modified clicks.
 
 ```vue demo
 <dt-button to="/" kind="default" :size="100">

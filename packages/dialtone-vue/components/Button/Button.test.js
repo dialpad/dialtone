@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import DtButton from './Button.vue';
 import EmptyComponentFixture from '@/tests/fixtures/component.vue';
 import { BUTTON_ICON_SIZES } from './ButtonConstants';
+import { createStartedRouter, dispatchClick } from '@/tests/helpers/router';
 
 const MOCK_BUTTON_STUB = vi.fn();
 
@@ -972,6 +973,44 @@ describe('DtButton Tests', () => {
           expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(true);
         });
       });
+
+      describe('When vue-router is installed', () => {
+        it('Should render the router href and navigate once on click', async () => {
+          const router = await createStartedRouter('/c');
+          vi.spyOn(router, 'push');
+          wrapper = mount(DtButton, { props: { to: '/settings' }, global: { plugins: [router] } });
+          button = wrapper.find('[data-qa="dt-button"]');
+
+          expect(button.attributes('href')).toBe('/settings');
+
+          await dispatchClick(button.element);
+
+          expect(router.push).toHaveBeenCalledTimes(1);
+          expect(router.currentRoute.value.fullPath).toBe('/settings');
+        });
+      });
+
+      describe('When vue-router is not installed', () => {
+        afterEach(() => {
+          vi.restoreAllMocks();
+        });
+
+        it('Should render an <a> without a destination and warn once', async () => {
+          const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+          mockProps = { to: '/settings', replace: true };
+          updateWrapper();
+
+          await wrapper.setProps({ to: '/a' });
+          button = wrapper.find('[data-qa="dt-button"]');
+
+          expect(button.element.tagName).toBe('A');
+          expect(button.attributes('href')).toBeUndefined();
+          expect(button.attributes('to')).toBeUndefined();
+          expect(button.attributes('replace')).toBeUndefined();
+          expect(warn).toHaveBeenCalledTimes(1);
+          expect(warn.mock.calls[0][0]).toContain('requires vue-router');
+        });
+      });
     });
 
     describe('Disabled state', () => {
@@ -1010,24 +1049,63 @@ describe('DtButton Tests', () => {
       });
 
       describe('When <router-link> is disabled', () => {
-        it('Should set aria-disabled="true" and tabindex="-1"', () => {
-          const RouterLinkStub = {
-            name: 'RouterLink',
-            template: '<a data-qa="dt-button"><slot /></a>',
-            props: ['to', 'replace'],
-          };
+        let router;
 
+        const mountWithRouter = (props, options = {}) => {
           wrapper = mount(DtButton, {
-            propsData: { to: '/some-route', disabled: true },
-            global: {
-              stubs: { RouterLink: RouterLinkStub },
-            },
+            props: { to: '/settings', ...props },
+            global: { plugins: [router] },
+            ...options,
           });
-
           button = wrapper.find('[data-qa="dt-button"]');
+        };
 
+        beforeEach(async () => {
+          router = await createStartedRouter('/c');
+          vi.spyOn(router, 'push');
+          vi.spyOn(router, 'replace');
+        });
+
+        afterEach(() => {
+          vi.restoreAllMocks();
+        });
+
+        it('Should render without a destination, and without the missing-router warning', () => {
+          const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+          mountWithRouter({ disabled: true });
+
+          expect(button.attributes('href')).toBeUndefined();
           expect(button.attributes('aria-disabled')).toBe('true');
           expect(button.attributes('tabindex')).toBe('-1');
+          expect(warn).not.toHaveBeenCalled();
+        });
+
+        it.each([false, true])('Should not navigate on click (replace: %s)', async (replace) => {
+          mountWithRouter({ disabled: true, replace });
+
+          await dispatchClick(button.element);
+
+          expect(router.push).not.toHaveBeenCalled();
+          expect(router.replace).not.toHaveBeenCalled();
+          expect(router.currentRoute.value.fullPath).toBe('/c');
+        });
+
+        it('Should keep the same focused element while disabled toggles', async () => {
+          mountWithRouter({}, { attachTo: document.body });
+          const element = button.element;
+          element.focus();
+
+          await wrapper.setProps({ disabled: true });
+          expect(wrapper.find('[data-qa="dt-button"]').attributes('href')).toBeUndefined();
+          expect(wrapper.find('[data-qa="dt-button"]').element).toBe(element);
+          expect(document.activeElement).toBe(element);
+
+          await wrapper.setProps({ disabled: false });
+          expect(wrapper.find('[data-qa="dt-button"]').attributes('href')).toBe('/settings');
+          expect(wrapper.find('[data-qa="dt-button"]').element).toBe(element);
+          expect(document.activeElement).toBe(element);
+
+          wrapper.unmount();
         });
       });
 
