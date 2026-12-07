@@ -234,9 +234,10 @@ export function DtTooltip ({
     const anchorEl = resolveAnchor();
     const dialog = anchorEl?.closest('dialog');
     if (dialog) return dialog;
-    // Otherwise the anchor's own body. Where it has none, tippy's default (document.body); Vue hands tippy null there.
+    // Otherwise the anchor's own body. A detached anchor or a shadow root has none, and tippy then throws on
+    // `parentNode.contains(popper)`, so fall back to document.body.
     const root = anchorEl?.getRootNode();
-    return (root && isParentNode(root) && root.querySelector('body')) || undefined;
+    return (root && isParentNode(root) && root.querySelector('body')) || document.body;
   }
 
   function calculateAnchorZindex (): number {

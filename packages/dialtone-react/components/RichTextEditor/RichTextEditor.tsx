@@ -1267,7 +1267,7 @@ export function DtRichTextEditor ({
       // the editor has no view left: then there's nothing to show the menu over.
       appendTo: () => (editor.isDestroyed
         ? undefined
-        : (editor.view.dom.getRootNode() as Document | ShadowRoot).querySelector('body')) as HTMLElement,
+        : (editor.view.dom.getRootNode() as Document | ShadowRoot)?.querySelector?.('body')) as HTMLElement,
       shouldShow: ({ editor: instance }) => bubbleMenuShouldShow(instance),
     }));
     return () => {

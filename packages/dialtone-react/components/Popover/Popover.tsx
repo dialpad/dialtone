@@ -647,9 +647,10 @@ export function DtPopover ({
 
     if (appendTo === 'body') {
       // When inside a native <dialog> (e.g. DtModal in Dialtone Next), append to the dialog so the popover stays in the
-      // browser's top layer. Otherwise the anchor's own body: where it has none, tippy's default (document.body).
+      // browser's top layer. Otherwise the anchor's own body. A detached anchor or a shadow root has none, and tippy
+      // then throws on `parentNode.contains(popper)`, so fall back to document.body.
       const root = anchorEl.getRootNode();
-      const rootBody = (isParentNode(root) && root.querySelector('body')) || undefined;
+      const rootBody = (isParentNode(root) && root.querySelector('body')) || document.body;
       internalAppendTo = anchorEl.closest('dialog') ?? rootBody;
     } else if (appendTo === 'root') {
       // Try to attach the popover to root document, fallback to parent is fail
