@@ -231,19 +231,19 @@ function SurfaceRow ({ surfaces }: { surfaces: DtBoxSurface[] }) {
 function BoxVariants () {
   return (
     <DtStack gap="400">
-      <DtText as="h2" kind="headline" size="lg">Surface</DtText>
+      <DtText as="h2" variant="headline-lg">Surface</DtText>
       <DtStack gap="200">
-        <DtText as="h3" kind="headline" size="md">Neutral</DtText>
+        <DtText as="h3" variant="headline-md">Neutral</DtText>
         <SurfaceRow surfaces={neutralSurfaces} />
-        <DtText as="h3" kind="headline" size="md">Semantic</DtText>
+        <DtText as="h3" variant="headline-md">Semantic</DtText>
         <SurfaceRow surfaces={semanticSurfaces} />
-        <DtText as="h3" kind="headline" size="md">Subtle / Strong</DtText>
+        <DtText as="h3" variant="headline-md">Subtle / Strong</DtText>
         <SurfaceRow surfaces={variantSurfaces} />
-        <DtText as="h3" kind="headline" size="md">Opaque</DtText>
+        <DtText as="h3" variant="headline-md">Opaque</DtText>
         <SurfaceRow surfaces={opaqueSurfaces} />
       </DtStack>
 
-      <DtText as="h2" kind="headline" size="lg">Border Color</DtText>
+      <DtText as="h2" variant="headline-lg">Border Color</DtText>
       <DtStack gap="200">
         <DtStack direction="row" gap="100">
           {DT_BOX_BORDER_COLOR_VALUES.map(bc => (
@@ -254,7 +254,7 @@ function BoxVariants () {
         </DtStack>
       </DtStack>
 
-      <DtText as="h2" kind="headline" size="lg">Border Width</DtText>
+      <DtText as="h2" variant="headline-lg">Border Width</DtText>
       <DtStack direction="row" gap="200">
         {DT_BOX_BORDER_WIDTH_VALUES.map(bw => (
           <DtBox key={bw} padding="200" borderWidth={bw}>
@@ -263,7 +263,7 @@ function BoxVariants () {
         ))}
       </DtStack>
 
-      <DtText as="h2" kind="headline" size="lg">Border Radius</DtText>
+      <DtText as="h2" variant="headline-lg">Border Radius</DtText>
       <DtStack direction="row" gap="200">
         {DT_BOX_BORDER_RADIUS_VALUES.map(br => (
           <DtBox key={br} padding="200" surface="secondary" borderColor="subtle" borderWidth="100" borderRadius={br}>
@@ -272,7 +272,7 @@ function BoxVariants () {
         ))}
       </DtStack>
 
-      <DtText as="h2" kind="headline" size="lg">Shadow</DtText>
+      <DtText as="h2" variant="headline-lg">Shadow</DtText>
       <DtStack direction="row" gap="300">
         {DT_BOX_SHADOW_VALUES.map(s => (
           <DtBox key={s} padding="200" surface="primary" borderRadius="300" shadow={s}>

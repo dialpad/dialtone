@@ -255,7 +255,7 @@ function ButtonDefault ({
   );
 }
 
-const sizes = Object.keys(BUTTON_SIZE_MODIFIERS) as ButtonSize[];
+const sizes = Object.keys(BUTTON_SIZE_MODIFIERS).map(Number).filter(Number.isInteger) as ButtonSize[];
 const importanceList = Object.keys(BUTTON_IMPORTANCE_MODIFIERS) as ButtonImportance[];
 const iconPositions = Object.keys(ICON_POSITION_MODIFIERS) as (keyof typeof ICON_POSITION_MODIFIERS)[];
 const variantKinds = (Object.keys(BUTTON_KIND_MODIFIERS) as ButtonKind[])
