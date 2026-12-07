@@ -5,7 +5,7 @@ status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-list-item--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=10732-69390
-keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item"]
+keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item", "link row", "menu link"]
 ---
 
 ```vue demo-only
@@ -116,7 +116,7 @@ The style comes from the `disabled` prop. A row that sets `aria-disabled` withou
 
 ## Links
 
-Set `href` or `to` to make the row navigate. `href` renders an `<a>`, with `target` and `rel` when you set them. `to` renders a vue-router link and takes precedence over `href`; `replace` applies to it, and `target` and `rel` don't. These props mirror [DtButton's link props](button.md). Without vue-router installed, a `to` row renders without a destination and warns in development.
+Set `href` or `to` to make the row navigate. `href` renders an `<a>`, with `target` and `rel` when you set them. `to` renders a vue-router link and takes precedence over `href`; `replace` applies to it, and `target` and `rel` don't. These props mirror [DtButton's link props](button.md#navigation). Without vue-router installed, a `to` row renders without a destination and warns in development.
 
 In a [Dropdown](dropdown.md) menu, give link rows `role="menuitem"` (or `menuitemradio`) and close the menu from `@click`:
 
@@ -157,8 +157,15 @@ In a [Dropdown](dropdown.md) menu, give link rows `role="menuitem"` (or `menuite
       navigation-type="arrow-keys"
       href="https://dialtone.dialpad.com/dialtone/whats-new/"
       disabled
+      aria-describedby="list-item-links-release-notes-reason"
     >
       Release notes
+      <template #subtitle>
+        <span
+          id="list-item-links-release-notes-reason"
+          aria-hidden="true"
+        >Available after the next release</span>
+      </template>
     </dt-list-item>
   </template>
 </dt-dropdown>
@@ -180,9 +187,9 @@ For client-side navigation, use `to` with a route location:
 How a link row behaves:
 
 - Enter and a click follow the link once and emit one `click`. Space emits `click` without navigating, as it does on any other row.
-- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation. Navigation also relies on the Enter keydown reaching the browser: a parent that cancels Enter stops the link from opening, and no `click` emits.
+- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation. Navigation also relies on the Enter keydown reaching the browser uncanceled: a parent that cancels Enter as it bubbles up from the row stops the link from opening, and no `click` emits.
 - Clicks with a modifier key (Cmd, Ctrl, Shift or Alt) and middle clicks are left to the browser, such as opening the link in a new tab.
-- A `to` row gets `aria-current="page"` and the router's active classes when its route is the current one.
+- A `to` row gets `aria-current="page"` and the router's exact-active class when its route is the current one, and the router's active class when the current route is it or one nested under it.
 - With the default `listitem` role, a link row renders no role, so assistive technology announces a link; disabled, it has no destination, so it renders `role="link"`. In an ordinary list, put each link row inside an `li`.
 - Don't put buttons, links or other interactive content inside a link row: an interactive element can't contain another one.
 - Links aren't supported in [Combobox](combobox.md) lists, where `option` rows are chosen from the input.

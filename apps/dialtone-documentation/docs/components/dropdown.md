@@ -241,6 +241,10 @@ const newestFirst = ref(true);
 </template>
 ```
 
+## Menu Links
+
+For a menu row that navigates, give the `menuitem` row `href` or `to`, and close the menu from `@click`. See [List item links](list-item.md#links) for how link rows behave.
+
 ## Logical Visibility and Controlled Arrow Keys
 
 Set `:visibility-change-callback="handleVisibilityChange"` to receive the open boolean synchronously when logical visibility changes, before the animation completes. With initial `open=true`, the callback runs during creation, before mount; the menu exposes `aria-hidden="false"`. No callback means no logical notification. Dropdown does not declare or emit `open-change`, preserving existing DOM listeners and wrapper notifications.

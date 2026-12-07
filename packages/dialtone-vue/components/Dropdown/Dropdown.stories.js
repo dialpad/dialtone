@@ -193,6 +193,17 @@ export const Variants = {
     ...Default.parameters,
     options: { showPanel: false },
     controls: { disable: true },
+    // The context-menu example's anchor is a plain div, which takes the popover's aria-expanded.
+    a11y: {
+      config: {
+        rules: [
+          {
+            id: 'aria-allowed-attr',
+            enabled: false,
+          },
+        ],
+      },
+    },
   },
 
   decorators: [

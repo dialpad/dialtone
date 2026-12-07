@@ -249,24 +249,11 @@ export const Default = {
 Default.parameters = {
   // Lets the `to` control render a router link.
   router: true,
-  a11y: {
-    config: {
-      rules: [
-        {
-          id: 'aria-allowed-attr',
-          enabled: false,
-        },
-      ],
-    },
-  },
 };
 
 export const Custom = {
   render: CustomTemplate,
   args: {},
-  parameters: {
-    a11y: Default.parameters.a11y,
-  },
 };
 
 export const Links = {
