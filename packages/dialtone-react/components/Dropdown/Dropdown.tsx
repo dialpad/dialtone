@@ -50,11 +50,9 @@ export interface DtDropdownProps extends PopoverPassThrough {
 
   /**
    * Optional callback receiving the open boolean on logical visibility changes. Includes an initial `true` on the
-   * first commit when `open` is true. Does not declare or emit an open-change event. For modal removal, keep
-   * modal=true, its anchor and scroll container unchanged until onOpened(false). Changing modal or the anchor's scroll
-   * context after opening can retain the original lock. onOpened(false) reports transition completion, not global
-   * scroll-lock ownership. A closed modal with no pending transition or retained scroll lock can be removed
-   * immediately.
+   * first commit when `open` is true. Does not declare or emit an open-change event. Removing it while open or closing
+   * releases its scroll lock; other open overlays keep theirs. Removal skips the close transition and focus
+   * restoration. To close visibly first, remove after onOpened(false).
    */
   visibilityChangeCallback?: (open: boolean) => void;
 

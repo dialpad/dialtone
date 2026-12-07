@@ -1054,8 +1054,128 @@ describe('DtPopover Tests', () => {
     });
   });
 
+  describe('scroll lock release', () => {
+    const root = document.documentElement;
+    const isLocked = (lockClass = 'd-of-hidden') => root.classList.contains(lockClass);
+    let otherPopovers: RenderResult[];
+    let parentBox: HTMLElement;
+
+    const openPopover = async () => {
+      setProps({ open: true });
+      await completeTransition();
+    };
+
+    const mountOpenedPopover = async (id: string, target: Element = document.body) => {
+      const other = render(<DtPopover {...baseProps} {...baseSlots} id={id} open />, { container: attachTo(target) });
+      otherPopovers.push(other);
+      await completeTransition();
+      return other;
+    };
+
+    const isParentBoxLowered = () => parentBox.classList.contains('d-zi-popover');
+
+    beforeEach(() => {
+      otherPopovers = [];
+      parentBox = document.createElement('div');
+      parentBox.className = 'tippy-box';
+      document.body.appendChild(parentBox);
+      updateWrapper();
+    });
+
+    afterEach(() => {
+      otherPopovers.forEach(other => other.unmount());
+      parentBox.remove();
+      root.removeAttribute('data-overlayscrollbars');
+    });
+
+    it.each([
+      ['d-of-hidden', false],
+      ['d-scrollbar-disabled', true],
+    ])('releases %s when unmounted while open', async (lockClass, overlayScrollbars) => {
+      if (overlayScrollbars) root.setAttribute('data-overlayscrollbars', '');
+      await openPopover();
+      expect(isLocked(lockClass)).toBe(true);
+      result.unmount();
+      expect(isLocked(lockClass)).toBe(false);
+    });
+
+    it('releases the lock when unmounted during the close transition', async () => {
+      await openPopover();
+      setProps({ open: false });
+      result.unmount();
+      expect(isLocked()).toBe(false);
+    });
+
+    it('releases the lock it acquired after its anchor is detached', async () => {
+      await openPopover();
+      // Vue removes the wrapper's root element; React must find it in its container again to unmount.
+      const rootElement = result.container.firstElementChild as Element;
+      rootElement.remove();
+      setProps({ open: false });
+      await completeTransition();
+      expect(isLocked()).toBe(false);
+      result.container.appendChild(rootElement);
+    });
+
+    it('releases the lock when modal is switched off while open and retakes it when switched back on', async () => {
+      await openPopover();
+      setProps({ modal: false });
+      expect(isLocked()).toBe(false);
+      setProps({ modal: true });
+      expect(isLocked()).toBe(true);
+    });
+
+    it('moves the lock to the new anchor\'s context when the anchor is replaced while open', async () => {
+      const nestedAnchor = document.createElement('button');
+      parentBox.appendChild(nestedAnchor);
+      await openPopover();
+      setProps({ externalAnchorElement: nestedAnchor });
+      expect(isLocked()).toBe(false);
+      expect(isParentBoxLowered()).toBe(true);
+      result.unmount();
+      expect(isParentBoxLowered()).toBe(false);
+    });
+
+    it('keeps the lock while the anchor is briefly missing', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const anchorWhen = (visible: boolean) => ({ attrs }: DtPopoverAnchorScope) => (
+        visible ? <button data-qa="dt-button" {...attrs}>Open</button> : null
+      );
+      setProps({ anchor: anchorWhen(true) });
+      await openPopover();
+      setProps({ anchor: anchorWhen(false) });
+      await flushPromises();
+      setProps({ anchor: anchorWhen(true) });
+      await flushPromises();
+      expect(isLocked()).toBe(true);
+      result.unmount();
+      expect(isLocked()).toBe(false);
+    });
+
+    it('keeps a successor popover locked when the previous one finishes closing', async () => {
+      await openPopover();
+      setProps({ open: false });
+      const successor = await mountOpenedPopover('successor-popover');
+      await completeTransition();
+      expect(isLocked()).toBe(true);
+      successor.unmount();
+      expect(isLocked()).toBe(false);
+    });
+
+    it('keeps the parent popover z-index until the last open nested popover unmounts', async () => {
+      result.unmount();
+      result = render(popover(), { container: attachTo(parentBox) });
+      const sibling = await mountOpenedPopover('sibling-popover', parentBox);
+      await openPopover();
+      result.unmount();
+      expect(isParentBoxLowered()).toBe(true);
+      sibling.unmount();
+      expect(isParentBoxLowered()).toBe(false);
+    });
+  });
+
   describe('appendTo behavior', () => {
-    const mountPopover = (props: DtPopoverProps, target: Element) => {
+    const mountPopover =(props: DtPopoverProps, target: Element) => {
       const container = attachTo(target);
       const local = render(<DtPopover {...baseProps} {...baseSlots} {...props} />, { container });
       return {

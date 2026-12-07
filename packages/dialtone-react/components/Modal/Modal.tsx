@@ -17,6 +17,7 @@ import { cx, type ClassValue } from '../../common/cx';
 import { useFocusTrap } from '../../common/focustrap';
 import { useControllableState } from '../../common/hooks/useControllableState';
 import { useI18n } from '../../common/localization';
+import { disableRootScrolling, enableRootScrolling } from '../../common/utils';
 import { useMode, type ModeProps } from '../../common/mode';
 import { hasContent } from '../../common/slots';
 import { DtTransition } from '../../common/transition';
@@ -32,19 +33,6 @@ const focusableSelector = 'button:not(:disabled),[href],input:not(:disabled),sel
 
 /** Vue's `$nextTick`: resolves once the render React has queued has been committed to the DOM. */
 const nextTick = () => Promise.resolve();
-
-const isDtScrollbarInUse = (rootElement: Element) => rootElement.hasAttribute('data-overlayscrollbars');
-
-// dialtone-vue's disableRootScrolling and enableRootScrolling (common/utils), which Popover's port also keeps privately.
-/** Disables scrolling on the root element, whether or not dt-scrollbar is in use. */
-function disableRootScrolling (rootElement: Element = document.documentElement) {
-  rootElement.classList.add(isDtScrollbarInUse(rootElement) ? 'd-scrollbar-disabled' : 'd-of-hidden');
-}
-
-/** Enables scrolling on the root element, whether or not dt-scrollbar is in use. */
-function enableRootScrolling (rootElement: Element = document.documentElement) {
-  rootElement.classList.remove(isDtScrollbarInUse(rootElement) ? 'd-scrollbar-disabled' : 'd-of-hidden');
-}
 
 /** Vue's getScrollRoot(): the shadow host the dialog lives in, or undefined in a document (the helpers' default). */
 const shadowHostOf = (el: Element): Element | undefined => (el.getRootNode() as Partial<ShadowRoot>).host;
@@ -262,6 +250,10 @@ export function DtModal ({
   }, []);
   useImperativeHandle(ref, () => dialogEl as HTMLDialogElement, [dialogEl]);
 
+  // Vue's `_scrollLockRoot`, and the component instance Vue passes as the owner of its scroll lock.
+  const scrollLockRoot = useRef<Element | undefined>(undefined);
+  const [scrollLockOwner] = useState(() => ({}));
+
   const previousActiveElement = useRef<Element | null>(null);
   const mousedownOnBackdrop = useRef(false);
   const mouseupOnBackdrop = useRef(false);
@@ -286,14 +278,11 @@ export function DtModal ({
   // Declared before the effect that shows the dialog, so a StrictMode re-run closes it before showing it again.
   useLayoutEffect(() => {
     if (!dialogEl) return undefined;
-    const scrollRoot = shadowHostOf(dialogEl);
     return () => {
-      if (dialogEl.open) {
-        dialogEl.close();
-        enableRootScrolling(scrollRoot);
-      }
+      if (dialogEl.open) dialogEl.close();
+      enableRootScrolling(scrollLockRoot.current, scrollLockOwner);
     };
-  }, [dialogEl]);
+  }, [dialogEl, scrollLockOwner]);
 
   // Vue's `open` watcher and the opening half of mounted(): show the dialog and lock scrolling when it opens; unlock
   // scrolling when it closes (the dialog itself is closed once the leave transition ends, in onAfterLeave). It also
@@ -320,15 +309,18 @@ export function DtModal ({
         // still applies.
         if (modal) dialogEl.showModal(); else dialogEl.show();
       }
-      disableRootScrolling(shadowHostOf(dialogEl));
-    } else if (dialogEl.open) {
+      // Release from the root locked here, even if the dialog has since been teleported elsewhere.
+      scrollLockRoot.current = shadowHostOf(dialogEl);
+      disableRootScrolling(scrollLockRoot.current, scrollLockOwner);
+    } else {
       // Leave transition plays via v-show on inner content.
       // close() is called in onAfterLeave when transition completes.
-      enableRootScrolling(shadowHostOf(dialogEl));
+      // Release even if the dialog was already closed natively (e.g. a method="dialog" form).
+      enableRootScrolling(scrollLockRoot.current, scrollLockOwner);
     }
     syncedOpen.current = open;
     // `modal` is left out on purpose: as in Vue, it's read only when the dialog opens, and changing it doesn't reopen it.
-  }, [open, dialogEl, appendTo, autoTeleportTarget]);
+  }, [open, dialogEl, appendTo, autoTeleportTarget, scrollLockOwner]);
 
   const close = () => setOpen(false);
 

@@ -971,6 +971,12 @@ function FilterPillCloseBeforeRemoval ({ useDropdown = false }: { useDropdown?: 
   const resetButton = useRef<HTMLButtonElement>(null);
   const [focusReset, setFocusReset] = useState(false);
 
+  const removeNow = () => {
+    setVisible(false);
+    removing.current = false;
+    setFocusReset(true);
+  };
+
   // Vue's `$nextTick(() => resetButton.focus())`, once the pill is gone.
   useEffect(() => {
     if (focusReset) {
@@ -999,11 +1005,10 @@ function FilterPillCloseBeforeRemoval ({ useDropdown = false }: { useDropdown?: 
           onOpened={(value) => {
             setEvents(previous => [...previous, value]);
             if (value || !removing.current) return;
-            setVisible(false);
-            removing.current = false;
-            setFocusReset(true);
+            removeNow();
           }}
           content={(
+            <>
             <DtButton
               role={useDropdown ? 'menuitem' : undefined}
               data-qa="close-before-removal-close"
@@ -1014,6 +1019,14 @@ function FilterPillCloseBeforeRemoval ({ useDropdown = false }: { useDropdown?: 
             >
               Close then remove
             </DtButton>
+            <DtButton
+              role={useDropdown ? 'menuitem' : undefined}
+              data-qa="close-before-removal-remove-now"
+              onClick={removeNow}
+            >
+              Remove now
+            </DtButton>
+            </>
           )}
         />
       )}
@@ -1029,7 +1042,10 @@ function FilterPillCloseBeforeRemoval ({ useDropdown = false }: { useDropdown?: 
       >
         Reset removable filter
       </DtButton>
-      <p>Keep the filter mounted until opened(false) completes focus and scroll cleanup.</p>
+      <p>
+        Close then remove waits for opened(false) so the menu closes visibly first.
+        Remove now unmounts the open menu. Page scrolling stays available either way.
+      </p>
       <pre data-qa="close-before-removal-trace">{JSON.stringify(events)}</pre>
     </DtStack>
   );

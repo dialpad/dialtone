@@ -2,7 +2,9 @@ import { act, cleanup, fireEvent, render, type RenderResult } from '@testing-lib
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTabbableElements } from '../../common/focustrap/focustrap_utils';
+import { enableRootScrolling } from '../../common/utils';
 import { finishTransitions } from '../../tests/helpers/transition';
+import { DtPopover } from '../Popover';
 import { DtModal, type DtModalProps } from './Modal';
 import { MODAL_BANNER_KINDS } from './ModalConstants';
 
@@ -400,6 +402,100 @@ describe('DtModal Tests', () => {
       fireEvent.keyDown(overlay, { code: 'Escape' });
 
       expect(onKeyDown).toHaveBeenCalled();
+    });
+  });
+
+  describe('Scroll lock', () => {
+    const isLocked = () => document.documentElement.classList.contains('d-of-hidden');
+
+    interface HarnessProps { modalOpen?: boolean; popoverOpen?: boolean }
+
+    // Vue's ModalWithPopover: the popover inside the modal, or next to it.
+    const harness = (popoverInside: boolean) => function Harness (
+      { modalOpen = false, popoverOpen = false }: HarnessProps,
+    ) {
+      const popover = (
+        <DtPopover
+          id="shared-lock-popover"
+          open={popoverOpen}
+          anchor={({ attrs }) => <button {...attrs}>Anchor</button>}
+          content="Popover content"
+        />
+      );
+      return (
+        <>
+          <DtModal open={modalOpen} headerText={MOCK_MODAL_HEADER_TEXT}>
+            {popoverInside ? popover : null}
+          </DtModal>
+          {popoverInside ? null : popover}
+        </>
+      );
+    };
+
+    let Harness: ReturnType<typeof harness>;
+    const setHarnessProps = async (props: HarnessProps) => {
+      result.rerender(<Harness {...props} />);
+      await flushPromises();
+    };
+
+    const mountWithPopover = (popoverInside: boolean) => {
+      cleanup();
+      Harness = harness(popoverInside);
+      result = render(<Harness />, { container: document.body.appendChild(document.createElement('div')) });
+    };
+
+    const dialog = () => qa('dt-modal') as HTMLDialogElement;
+
+    // Vue's tests emit the popover content's after-enter by hand; here the real transition ends.
+    const openPopover = async (modalOpen: boolean) => {
+      await setHarnessProps({ modalOpen, popoverOpen: true });
+      await finishTransitions();
+      await flushPromises();
+    };
+
+    it('keeps the modal locked when a popover inside it closes', async () => {
+      mountWithPopover(true);
+      await setHarnessProps({ modalOpen: true });
+      await openPopover(true);
+      await setHarnessProps({ modalOpen: true, popoverOpen: false });
+      await finishTransitions();
+      await flushPromises();
+      expect(isLocked()).toBe(true);
+      await setHarnessProps({ modalOpen: false });
+      expect(isLocked()).toBe(false);
+    });
+
+    it('keeps an open modal locked when an ownerless caller releases scrolling', async () => {
+      mountWithPopover(false);
+      await setHarnessProps({ modalOpen: true });
+      enableRootScrolling();
+      expect(isLocked()).toBe(true);
+      await setHarnessProps({ modalOpen: false });
+      expect(isLocked()).toBe(false);
+    });
+
+    it('releases the lock when the dialog was already closed natively', async () => {
+      mountWithPopover(false);
+      await setHarnessProps({ modalOpen: true });
+      dialog().close();
+      await setHarnessProps({ modalOpen: false });
+      expect(isLocked()).toBe(false);
+    });
+
+    it('releases an open popover\'s lock when the modal around it closes', async () => {
+      mountWithPopover(true);
+      await setHarnessProps({ modalOpen: true });
+      await openPopover(true);
+      // The modal's leave transition hasn't ended, so the dialog is still open.
+      await setHarnessProps({ modalOpen: false, popoverOpen: true });
+      const modalDialog = dialog();
+      // The browser queues close events, so one can arrive after the dialog has reopened.
+      modalDialog.dispatchEvent(new Event('close'));
+      expect(isLocked()).toBe(true);
+      // Close the dialog the way the modal's leave transition would.
+      modalDialog.close();
+      modalDialog.dispatchEvent(new Event('close'));
+      expect(isLocked()).toBe(false);
     });
   });
 

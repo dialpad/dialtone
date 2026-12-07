@@ -18,6 +18,8 @@ import {
 import { createPortal } from 'react-dom';
 import type { Instance, Placement, Props as TippyProps } from 'tippy.js';
 import { cx, type ClassValue } from '../../common/cx';
+import { addOwnedClass, removeOwnedClass } from '../../common/owned_classes';
+import { disableRootScrolling, enableRootScrolling } from '../../common/utils';
 import { useFocusTrap } from '../../common/focustrap';
 import { useModal } from '../../common/modal';
 import { useMode, type ModeProps } from '../../common/mode';
@@ -82,9 +84,8 @@ export interface DtPopoverProps extends ModeProps, NativeAttributes {
    * Optional callback receiving the open boolean on logical visibility changes (the moment `open`, a click, Escape or
    * the close button changes whether the popover is shown, not when its transition ends). Includes an initial `true`
    * when the popover starts open, on the first commit. Not called once the component is unmounting.
-   * For modal removal, keep modal=true, its anchor and scroll container unchanged until onOpened(false).
-   * Changing modal or the anchor's scroll context after opening can retain the original lock.
-   * onOpened(false) reports transition completion, not global scroll-lock ownership.
+   * Removing it while open or closing releases its scroll lock; other open overlays keep theirs.
+   * Removal skips the close transition and focus restoration. To close visibly first, remove after onOpened(false).
    */
   visibilityChangeCallback?: (open: boolean) => void;
 
@@ -295,16 +296,11 @@ function isOutOfViewPort (element: Element) {
   };
 }
 
-const isDtScrollbarInUse = (rootElement: Element) => rootElement.hasAttribute('data-overlayscrollbars');
-
-/** Disables scrolling on the root element, whether or not dt-scrollbar is in use. */
-function disableRootScrolling (rootElement: Element = document.documentElement) {
-  rootElement.classList.add(isDtScrollbarInUse(rootElement) ? 'd-scrollbar-disabled' : 'd-of-hidden');
-}
-
-/** Enables scrolling on the root element, whether or not dt-scrollbar is in use. */
-function enableRootScrolling (rootElement: Element = document.documentElement) {
-  rootElement.classList.remove(isDtScrollbarInUse(rootElement) ? 'd-scrollbar-disabled' : 'd-of-hidden');
+/** What preventScrolling() locked: a root (and the dialog it released with) or a parent popover's box. */
+interface ScrollLock {
+  rootElement?: Element;
+  dialog?: HTMLDialogElement | null;
+  parentPopoverBox?: Element;
 }
 
 /** The shadow host an element lives in, or undefined in a document (the root scrolling helpers' default). */
@@ -445,6 +441,15 @@ export function DtPopover ({
   const anchorElRef = useRef<Element | null | undefined>(null);
   const tipRef = useRef<Instance | null>(null);
   const isUnmountingRef = useRef(false);
+  // Vue's `_scrollLock`: what preventScrolling() locked, so enableScrolling() releases that, not a fresh lookup.
+  const scrollLockRef = useRef<ScrollLock | null>(null);
+  // Vue passes the component instance as the owner of its scroll locks.
+  const [scrollLockOwner] = useState(() => ({}));
+  const onContainingDialogClose = useRef(() => {
+    // The browser queues close events, so the dialog may have reopened before this one arrives.
+    if (scrollLockRef.current?.dialog?.open) return;
+    latest.current.enableScrolling();
+  });
   // Anchors that had no aria-expanded until tippy added one. tippy only manages the attribute on an anchor that had none
   // when the instance was created, so an unmount removes it again: a remount (StrictMode's included) then starts as the
   // first mount did.
@@ -701,11 +706,17 @@ export function DtPopover ({
     tipRef.current = null;
 
     if (!anchorEl) {
+      // Any held lock stays recorded and is released on close or unmount.
       console.warn('No anchor found for popover');
       return;
     }
 
     if (isOpen) initTippyInstance()?.show();
+    // A held lock belongs to the previous anchor's context; while open, move it to the new anchor's.
+    if (scrollLockRef.current) {
+      enableScrolling();
+      if (isOpen) preventScrolling();
+    }
   });
 
   // Vue checks [modal, initialFocusElement] on creation and whenever either changes: once each, StrictMode or not.
@@ -751,6 +762,8 @@ export function DtPopover ({
 
     return () => {
       isUnmountingRef.current = true;
+      // Release synchronously: the leave transition that normally releases the lock will not run.
+      latest.current.enableScrolling();
       // Cancel any in-progress CSS transitions so transitionend cannot fire after this component is torn down.
       dialogEl.style.transition = 'none';
       tipRef.current?.destroy();
@@ -767,11 +780,16 @@ export function DtPopover ({
 
   // Vue's watchers, which don't run on mount: each compares against what it last saw.
   const appliedModal = useRef(modal);
+  const syncScrollLockToModal = useEffectEvent(() => {
+    if (!modal) enableScrolling();
+    else if (isOpen) preventScrolling();
+  });
   useLayoutEffect(() => {
     if (appliedModal.current === modal) return;
     appliedModal.current = modal;
     tipRef.current?.setProps({ zIndex: modal ? 650 : calculateAnchorZindex() });
-    // calculateAnchorZindex reads the DOM, not props.
+    syncScrollLockToModal();
+    // calculateAnchorZindex reads the DOM, not props; the scroll lock reads the latest render through an effect event.
   }, [modal]);
 
   // Deep watchers: arrays mutated in place still reach tippy on the next render.
@@ -883,29 +901,38 @@ export function DtPopover ({
   //   - when anchor is within another popover: set the popover dialog container to its non-modal z-index since it is no
   //     longer the active modal. This puts it underneath the overlay and prevents scrolling.
   function preventScrolling () {
-    if (!modal) return;
+    if (!modal || scrollLockRef.current) return;
     const anchorEl = anchorElRef.current;
     const element = anchorEl?.closest('body, .tippy-box');
     if (!anchorEl || !element) return;
     if (element.tagName?.toLowerCase() === 'body') {
-      disableRootScrolling(shadowHostOf(anchorEl));
+      const rootElement = shadowHostOf(anchorEl);
+      // A dialog (such as DtModal) closing around this popover hides it, so release with the dialog.
+      const dialog = anchorEl.closest('dialog');
+      dialog?.addEventListener('close', onContainingDialogClose.current);
+      disableRootScrolling(rootElement, scrollLockOwner);
+      scrollLockRef.current = { rootElement, dialog };
       tipRef.current?.setProps({ offset });
     } else {
-      element.classList.add('d-zi-popover');
+      addOwnedClass(element, 'd-zi-popover', scrollLockOwner);
+      scrollLockRef.current = { parentPopoverBox: element };
     }
   }
 
-  // Resets the prevent scrolling properties set in preventScrolling() back to normal.
+  // Releases the lock recorded by preventScrolling(). It does not look the target up again from the current anchor,
+  // which may since have been detached, replaced or cleared.
   function enableScrolling () {
-    const anchorEl = anchorElRef.current;
-    const element = anchorEl?.closest('body, .tippy-box');
-    if (!anchorEl || !element) return;
-    if (element.tagName?.toLowerCase() === 'body') {
-      enableRootScrolling(shadowHostOf(anchorEl));
-      tipRef.current?.setProps({ offset });
-    } else {
-      element.classList.remove('d-zi-popover');
+    const lock = scrollLockRef.current;
+    if (!lock) return;
+    scrollLockRef.current = null;
+    if (lock.parentPopoverBox) {
+      removeOwnedClass(lock.parentPopoverBox, scrollLockOwner);
+      return;
     }
+    lock.dialog?.removeEventListener('close', onContainingDialogClose.current);
+    enableRootScrolling(lock.rootElement, scrollLockOwner);
+    // Skip repositioning a tip that the unmount is about to destroy.
+    if (!isUnmountingRef.current) tipRef.current?.setProps({ offset });
   }
 
   async function focusFirstElementIfNeeded (domEl: HTMLElement | null, generation: number) {
@@ -967,9 +994,9 @@ export function DtPopover ({
     if (isCurrentVisibility(generation, false) && open !== null) onOpenChange?.(false);
   };
 
-  const latest = useRef({ finishEnter, finishLeave, enableScrolling });
+  const latest = useRef({ finishEnter, finishLeave, enableScrolling, preventScrolling });
   useLayoutEffect(() => {
-    latest.current = { finishEnter, finishLeave, enableScrolling };
+    latest.current = { finishEnter, finishLeave, enableScrolling, preventScrolling };
   });
 
   async function onEnterTransitionComplete () {
