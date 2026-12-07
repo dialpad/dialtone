@@ -1,5 +1,6 @@
 {
   "DtBanner": "Docs currently disable the Combinator for this component; add a representative fixture before enabling.",
+  "DtChoiceCard": "A choice card only works inside DtChoiceCardGroup; explore it through the group.",
   "DtComboboxMultiSelect": "Composite input and popover behavior needs a stable default dataset and open-state fixture before enabling.",
   "DtComboboxWithPopover": "Composite input and popover behavior needs a stable default dataset and open-state fixture before enabling.",
   "DtHovercard": "Hover-triggered overlay behavior needs a stable anchor and interaction fixture before enabling.",

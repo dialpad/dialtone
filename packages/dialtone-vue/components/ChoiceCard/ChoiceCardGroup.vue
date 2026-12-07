@@ -230,8 +230,8 @@ const props = defineProps({
   },
 
   /**
-   * Multiple only: the most cards that can be selected. At the cap, unselected cards can't be selected
-   * (`aria-disabled`), and deselecting always works. The group description states the cap.
+   * Only applies when `multiple` is true. The most cards that can be selected: at the cap, unselected cards
+   * can't be selected (`aria-disabled`), and deselecting always works. The group description states the cap.
    */
   maxSelected: {
     type: Number,
