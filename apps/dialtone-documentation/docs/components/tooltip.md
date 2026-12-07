@@ -80,7 +80,9 @@ screen element or component, a text box displays information about that element 
 function, or what an abbreviation stands for). The tooltip is displayed continuously as long as the user hovers over the
 element.
 
-When placing `DtTooltip` on a disabled `DtButton`, use a focusable wrapper such as a `<span>` with `tabindex="0"` as the tooltip anchor so it can respond to hover and keyboard focus. Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. See the [disabled Button example](./button.md#disabled).
+When placing `DtTooltip` on a disabled `DtButton`, use a focusable wrapper such as a `<span>` with `tabindex="0"` as the tooltip anchor so it can respond to hover and keyboard focus. Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. Set `tabindex="0"` on the wrapper only while the button is disabled. An always-focusable wrapper adds a second tab stop when the button is enabled.
+
+The [disabled Button example](./button.md#disabled) applies `v-dt-tooltip` to the wrapper. The button uses `d-btn--disabled` and `tabindex="-1"`, so the wrapper is the only tab stop in that example.
 
 A tooltip has two slots:
 

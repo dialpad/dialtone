@@ -235,6 +235,7 @@ describe('buildRecords — edge cases', () => {
     expect(record.content).toContain('`<span>` with tabindex="0"');
     expect(record.content).toContain('browsers may suppress mouse events');
     expect(record.content).toContain('respond to hover and keyboard focus');
+    expect(record.content).toContain('on the wrapper only while the button is disabled');
     expect(record.content).not.toContain('<dt-tooltip');
     expect(record.filePath).toBe('apps/dialtone-documentation/docs/components/tooltip.md');
     expect(record.frontmatter.storybook).toContain('components-tooltip');
