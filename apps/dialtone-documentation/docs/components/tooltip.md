@@ -75,10 +75,7 @@ Vue.use(DtTooltipDirective);
 
 ## Tooltip as a Component
 
-The tooltip, also known as infotip or hint, is a common graphical user interface element in which, when hovering over a
-screen element or component, a text box displays information about that element (such as a description of a button's
-function, or what an abbreviation stands for). The tooltip is displayed continuously as long as the user hovers over the
-element.
+A tooltip, also called an infotip or hint, displays information such as a button's function or an abbreviation's meaning on hover or keyboard focus.
 
 Wrap a disabled `DtButton` in a `<span>`. Set `tabindex="0"` on the wrapper only while the button is disabled. Use the wrapper as the `DtTooltip` anchor during that time so it can respond to hover and keyboard focus. If you also need the tooltip when the button is enabled, anchor it to the button so it opens on keyboard focus.
 

@@ -237,6 +237,7 @@ export const cases = [
       contains('disabled-button', 'disabled DtButton'),
       contains('span-literal', '<span>'),
       contains('conditional-focus', 'only while the button is disabled'),
+      contains('enabled-button-anchor', 'anchor it to the button so it opens on keyboard focus'),
     ],
     { limit: 1 },
   ),
