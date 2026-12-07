@@ -78,8 +78,8 @@ import { DtItemLayout } from '@/components/ItemLayout';
 // Renders its default slot without adding an element, so rows without `to` share the template
 // that `to` rows render inside RouterLink's custom slot. The empty object stands in for its slot props.
 const NoLinkWrapper = (_, { slots }) => {
-  const children = slots.default?.({});
-  return children?.length === 1 ? children[0] : children;
+  const children = slots.default({});
+  return children.length === 1 ? children[0] : children;
 };
 
 /**

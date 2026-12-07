@@ -6,7 +6,6 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 const RouteView = { render: () => null };
 
-// `options` adds router options, such as `linkActiveClass`.
 export function createTestRouter (options = {}) {
   return createRouter({
     ...options,
@@ -46,7 +45,6 @@ async function waitForNextMillisecond () {
   }
 }
 
-// `type` is a mouse event such as `auxclick`; pass `{ button: 1 }` and so on in `init`.
 export async function dispatchMouseEvent (element, type, init = {}) {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
   await waitForNextMillisecond();
