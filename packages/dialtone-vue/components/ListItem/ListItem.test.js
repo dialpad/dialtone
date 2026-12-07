@@ -1,7 +1,7 @@
-import { mount } from '@vue/test-utils';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { flushPromises, mount } from '@vue/test-utils';
 import DtListItem from './ListItem.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from './ListItemConstants';
+import { createStartedRouter, dispatchClick, goBack } from '@/tests/helpers/router';
 
 const MOCK_CLICK_STUB = vi.fn();
 
@@ -411,18 +411,6 @@ describe('ListItem links', () => {
   let router;
   let item;
 
-  const createTestRouter = async () => {
-    const testRouter = createRouter({
-      history: createMemoryHistory(),
-      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
-    });
-    testRouter.push('/start');
-    await testRouter.isReady();
-    vi.spyOn(testRouter, 'push');
-    vi.spyOn(testRouter, 'replace');
-    return testRouter;
-  };
-
   const mountItem = (props, { attrs = {}, withRouter = true, slots = { default: 'Settings' } } = {}) => {
     item = mount(DtListItem, {
       props,
@@ -441,26 +429,22 @@ describe('ListItem links', () => {
     return event;
   };
 
-  // Stands in for the browser's native activation, which jsdom doesn't perform on Enter.
-  const dispatchClick = (el, init = {}) => {
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
-    el.dispatchEvent(event);
-    return event;
-  };
-
   // Whether the click reached the document uncanceled; then cancels it, since jsdom can't navigate.
-  const isLeftToBrowser = (el, init) => {
+  const isLeftToBrowser = async (el, init) => {
     let leftToBrowser;
     document.addEventListener('click', event => {
       leftToBrowser = !event.defaultPrevented;
       event.preventDefault();
     }, { once: true });
-    dispatchClick(el, init);
+    await dispatchClick(el, init);
     return leftToBrowser;
   };
 
   beforeEach(async () => {
-    router = await createTestRouter();
+    router = await createStartedRouter('/c');
+    // Counting calls catches a second navigation to the same place, which the final route can't show.
+    vi.spyOn(router, 'push');
+    vi.spyOn(router, 'replace');
   });
 
   afterEach(() => {
@@ -488,7 +472,7 @@ describe('ListItem links', () => {
     });
 
     it('marks an exact-active router link row as the current page', () => {
-      mountItem({ to: '/start', role: 'menuitem' });
+      mountItem({ to: '/c', role: 'menuitem' });
 
       expect(item.attributes('aria-current')).toBe('page');
       expect(item.classes()).toEqual(expect.arrayContaining(['router-link-active', 'router-link-exact-active']));
@@ -525,67 +509,72 @@ describe('ListItem links', () => {
     it.each([
       ['href', { href: '#settings' }],
       ['to', { to: '/settings' }],
-    ])('leaves Enter on a %s row to the browser, then emits once for its click', (_, linkProps) => {
+    ])('leaves Enter on a %s row to the browser, then emits once for its click', async (_, linkProps) => {
       mountItem({ ...linkProps, role: 'menuitem', navigationType: 'arrow-keys' });
 
       const keydown = dispatchKey(item.element, 'Enter');
       expect(keydown.defaultPrevented).toBe(false);
       expect(item.emitted('click')).toBeUndefined();
 
-      dispatchClick(item.element);
+      // Stands in for the browser's native activation, which jsdom doesn't perform on Enter.
+      await dispatchClick(item.element);
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it('navigates once on a router link row click', () => {
+    it('navigates once on a router link row click', async () => {
       mountItem({ to: '/settings', role: 'menuitem' });
 
-      const click = dispatchClick(item.element);
+      const click = await dispatchClick(item.element);
 
       expect(router.push).toHaveBeenCalledTimes(1);
-      expect(router.push).toHaveBeenCalledWith('/settings');
+      expect(router.currentRoute.value.fullPath).toBe('/settings');
       expect(click.defaultPrevented).toBe(true);
     });
 
-    it('replaces the history entry when replace is set', () => {
-      mountItem({ to: '/settings', replace: true, role: 'menuitem' });
+    it('replaces the history entry when replace is set', async () => {
+      mountItem({ to: '/a', replace: true, role: 'menuitem' });
 
-      dispatchClick(item.element);
+      await dispatchClick(item.element);
+      expect(router.currentRoute.value.fullPath).toBe('/a');
 
-      expect(router.replace).toHaveBeenCalledTimes(1);
-      expect(router.push).not.toHaveBeenCalled();
+      await goBack(router);
+      // A push would land back on /c.
+      expect(router.currentRoute.value.fullPath).toBe('/');
     });
 
-    it('emits click before navigating, so a click handler can cancel the navigation', () => {
+    it('emits click before navigating, so a click handler can cancel the navigation', async () => {
       mountItem({ to: '/settings', role: 'menuitem' }, { attrs: { onClick: event => event.preventDefault() } });
 
-      dispatchClick(item.element);
+      await dispatchClick(item.element);
 
       expect(router.push).not.toHaveBeenCalled();
+      expect(router.currentRoute.value.fullPath).toBe('/c');
     });
 
-    it('emits click without navigating for Space, as a non-link row does', () => {
+    it('emits click without navigating for Space, as a non-link row does', async () => {
       mountItem({ to: '/settings', role: 'menuitem', navigationType: 'arrow-keys' });
 
       dispatchKey(item.element, 'Space');
+      await flushPromises();
 
       expect(item.emitted('click')).toHaveLength(1);
       expect(item.emitted('click')[0][0]).toBeInstanceOf(KeyboardEvent);
       expect(router.push).not.toHaveBeenCalled();
     });
 
-    it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', modifier => {
+    it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a %s click on a router link row to the browser', async modifier => {
       mountItem({ to: '/settings', role: 'menuitem' });
 
-      expect(isLeftToBrowser(item.element, { [modifier]: true })).toBe(true);
+      expect(await isLeftToBrowser(item.element, { [modifier]: true })).toBe(true);
       expect(router.push).not.toHaveBeenCalled();
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it('activates a menu radio link row through the browser and keeps its checked state', () => {
+    it('activates a menu radio link row through the browser and keeps its checked state', async () => {
       mountItem({ to: '/settings', role: 'menuitemradio', selected: true, navigationType: 'arrow-keys' });
 
       const keydown = dispatchKey(item.element, 'Enter');
-      dispatchClick(item.element);
+      await dispatchClick(item.element);
 
       expect(keydown.defaultPrevented).toBe(false);
       expect(item.emitted('click')).toHaveLength(1);
@@ -601,7 +590,7 @@ describe('ListItem links', () => {
       expect(item.emitted('click')).toHaveLength(1);
     });
 
-    it('activates a consumer element-type="a" row once per Enter and once per Space', () => {
+    it('activates a consumer element-type="a" row once per Enter and once per Space', async () => {
       const onSelect = vi.fn();
       mountItem({
         elementType: 'a',
@@ -615,7 +604,7 @@ describe('ListItem links', () => {
       expect(item.attributes()).toMatchObject({ href: '#calendar', target: '_blank', rel: 'noopener noreferrer' });
 
       dispatchKey(item.element, 'Enter');
-      dispatchClick(item.element);
+      await dispatchClick(item.element);
       expect(onSelect).toHaveBeenCalledTimes(1);
 
       dispatchKey(item.element, 'Space');
@@ -637,10 +626,10 @@ describe('ListItem links', () => {
       expect(item.attributes('aria-disabled')).toBe('true');
     });
 
-    it('ignores a click on a disabled router link row', () => {
+    it('ignores a click on a disabled router link row', async () => {
       mountItem({ to: '/settings', role: 'menuitem', disabled: true });
 
-      const click = dispatchClick(item.element);
+      const click = await dispatchClick(item.element);
 
       expect(click.defaultPrevented).toBe(true);
       expect(item.emitted('click')).toBeUndefined();
