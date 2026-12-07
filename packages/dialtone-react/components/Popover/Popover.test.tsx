@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within, type RenderResult } from '@testing-library/react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Activity, useEffect, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Instance, ReferenceElement } from 'tippy.js';
 import { finishTransitions } from '../../tests/helpers/transition';
@@ -1104,6 +1104,24 @@ describe('DtPopover Tests', () => {
       setProps({ open: false });
       result.unmount();
       expect(isLocked()).toBe(false);
+    });
+
+    it('releases the lock while hidden in an Activity and retakes it when shown again', async () => {
+      result.unmount();
+      const tree = (mode: 'visible' | 'hidden') => (
+        <Activity mode={mode}>
+          <DtPopover {...baseProps} {...baseSlots} />
+        </Activity>
+      );
+      const activity = render(tree('visible'), { container: attachTo(document.body) });
+      otherPopovers.push(activity);
+      fireEvent.click(within(activity.container).getByTestId('dt-button'));
+      await completeTransition();
+      expect(isLocked()).toBe(true);
+      activity.rerender(tree('hidden'));
+      expect(isLocked()).toBe(false);
+      activity.rerender(tree('visible'));
+      expect(isLocked()).toBe(true);
     });
 
     it('releases the lock it acquired after its anchor is detached', async () => {

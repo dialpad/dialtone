@@ -445,6 +445,8 @@ export function DtPopover ({
   const scrollLockRef = useRef<ScrollLock | null>(null);
   // Vue passes the component instance as the owner of its scroll locks.
   const [scrollLockOwner] = useState(() => ({}));
+  // Whether the last teardown released a lock, for a reconnect (<Activity> shown again) to take it back.
+  const lockHeldOnTeardown = useRef(false);
   const onContainingDialogClose = useRef(() => {
     // The browser queues close events, so the dialog may have reopened before this one arrives.
     if (scrollLockRef.current?.dialog?.open) return;
@@ -745,6 +747,12 @@ export function DtPopover ({
     dialogEl.style.removeProperty('transition');
 
     updateAnchorEl();
+    // A hidden <Activity> runs the cleanup below and later this setup again, with the popover still open: the lock the
+    // cleanup released is taken again, as nothing else (the transition's end included) will.
+    if (lockHeldOnTeardown.current) {
+      lockHeldOnTeardown.current = false;
+      if (visibility.current.isOpen) latest.current.preventScrolling();
+    }
 
     const mutationObserver = new MutationObserver(() => updateAnchorEl());
     mutationObserver.observe(wrapper, { childList: true });
@@ -763,6 +771,7 @@ export function DtPopover ({
     return () => {
       isUnmountingRef.current = true;
       // Release synchronously: the leave transition that normally releases the lock will not run.
+      lockHeldOnTeardown.current = scrollLockRef.current !== null;
       latest.current.enableScrolling();
       // Cancel any in-progress CSS transitions so transitionend cannot fire after this component is torn down.
       dialogEl.style.transition = 'none';
