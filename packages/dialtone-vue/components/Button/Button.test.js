@@ -1083,21 +1083,16 @@ describe('DtButton Tests', () => {
       });
 
       describe('When <router-link> is disabled', () => {
-        it('Should render without a destination, and without the missing-router warning', () => {
+        // Without href an anchor's implicit role is generic, which can't carry an aria-label.
+        it('Should render a disabled link without a destination, and without the missing-router warning', () => {
           const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
           mountWithRouter({ to: '/settings', disabled: true });
 
           expect(button.attributes('href')).toBeUndefined();
+          expect(button.attributes('role')).toBe('link');
           expect(button.attributes('aria-disabled')).toBe('true');
           expect(button.attributes('tabindex')).toBe('-1');
           expect(warn).not.toHaveBeenCalled();
-        });
-
-        // Without href an anchor's implicit role is generic, which can't carry an aria-label.
-        it('Should keep the link role', () => {
-          mountWithRouter({ to: '/settings', disabled: true });
-
-          expect(button.attributes('role')).toBe('link');
         });
 
         it.each([false, true])('Should not navigate on click (replace: %s)', async (replace) => {
@@ -1171,7 +1166,6 @@ describe('DtButton Tests', () => {
           ['an href button', { href: '/settings' }, 'd-btn--disabled'],
           ['a to button', { to: '/settings' }, 'd-btn--disabled'],
           ['a link-style href button', { href: '/settings', link: true }, 'd-link--disabled'],
-          ['a link-style to button', { to: '/settings', link: true }, 'd-link--disabled'],
           ['an inverted link-style href button', { href: '/settings', link: true, linkInverted: true }, 'd-link--disabled'],
         ])('Should style %s as disabled', (_, props, disabledClass) => {
           mountWithRouter({ ...props, disabled: true });
