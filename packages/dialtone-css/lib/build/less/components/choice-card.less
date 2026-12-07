@@ -335,6 +335,9 @@
   --_cc-bg-active: var(--dt-action-color-background-base-hover);
   // Reads as a 2px border without changing the card's size.
   --_cc-ring: inset 0 0 0 var(--dt-size-border-100) var(--_cc-border);
+  // A link on the brand-subtle fill reaches only 4.06:1 in light; the darker brand link
+  // colour reaches 8.38:1 (12.46:1 dark). Other link tones keep their own tokens.
+  --dt-color-link-primary: var(--dt-color-link-primary-hover);
 }
 
 .d-choice-card:has(.d-choice-card__input:focus-visible) {

@@ -1,7 +1,7 @@
 <template>
   <div
     :dir="$attrs.dir"
-    :class="['d-d-flex', 'd-fd-column', 'd-g-600', treatmentClass]"
+    class="d-d-flex d-fd-column d-g-600"
   >
     <section
       v-for="mode in modes"
@@ -116,13 +116,6 @@ export default {
     return { modes, states, values };
   },
 
-  computed: {
-    // Design checkpoint only: compares two selected treatments. Removed once one is chosen.
-    treatmentClass () {
-      return this.$attrs.selectedTreatment === 'border' ? 'choice-card-story--treatment-border' : '';
-    },
-  },
-
   methods: {
     statesFor (mode) {
       return this.states.filter(state => mode.multiple || !state.multipleOnly);
@@ -134,12 +127,5 @@ export default {
 <style>
 .choice-card-story-variants {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
-}
-
-/* Design checkpoint only: the thick-border treatment, with no fill. */
-.choice-card-story--treatment-border .d-choice-card--selected {
-  --_cc-bg: var(--dt-color-surface-primary);
-  --_cc-bg-hover: var(--dt-action-color-background-muted-hover);
-  --_cc-bg-active: var(--dt-action-color-background-muted-active);
 }
 </style>

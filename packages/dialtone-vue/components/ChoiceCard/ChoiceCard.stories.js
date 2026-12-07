@@ -106,21 +106,16 @@ const scenario = (component, args = {}, argTypes = {}) => ({
   parameters: { controls: { include: Object.keys(argTypes) } },
 });
 
-const exampleArg = (summary, options) => ({
-  control: { type: 'select' },
-  options,
-  table: { category: 'example', type: { summary } },
-});
+const widthArg = summary => ({ control: 'text', table: { category: 'example', type: { summary } } });
 
 export const Default = {
   render: template(DtChoiceCardDefaultTemplate),
   args: {},
 };
 
-export const Variants = scenario(DtChoiceCardVariantsTemplate, { selectedTreatment: 'fill' }, {
+export const Variants = scenario(DtChoiceCardVariantsTemplate, {}, {
   dir: argTypesData.dir,
   controlPosition: argTypesData.controlPosition,
-  selectedTreatment: exampleArg('design checkpoint: selected treatment', ['fill', 'border']),
 });
 
 export const Slots = scenario(DtChoiceCardSlotsTemplate, {}, {
@@ -128,15 +123,14 @@ export const Slots = scenario(DtChoiceCardSlotsTemplate, {}, {
   controlPosition: argTypesData.controlPosition,
 });
 
-export const Layouts = scenario(DtChoiceCardLayoutsTemplate, { startFix: 'room', rowWidth: '100%' }, {
+export const Layouts = scenario(DtChoiceCardLayoutsTemplate, { rowWidth: '100%' }, {
   dir: argTypesData.dir,
-  startFix: exampleArg('design checkpoint: how a row of icon cards avoids splitting words', ['room', 'stack', 'none']),
-  rowWidth: { control: 'text', table: { category: 'example', type: { summary: 'width of the icon row' } } },
+  rowWidth: widthArg('width of the icon row'),
 });
 
 export const Details = scenario(DtChoiceCardDetailsTemplate, { rowWidth: '100%' }, {
   dir: argTypesData.dir,
-  rowWidth: { control: 'text', table: { category: 'example', type: { summary: 'width of the row with details' } } },
+  rowWidth: widthArg('width of the row with details'),
 });
 
 export const Forms = scenario(DtChoiceCardFormsTemplate, {}, { dir: argTypesData.dir });

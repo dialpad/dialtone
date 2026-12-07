@@ -143,8 +143,11 @@
       >
         A row of cards with start icons
       </dt-text>
+      <dt-text tone="secondary">
+        The row reserves room for the icons, so titles keep their width and the row stacks before a word would split.
+      </dt-text>
       <div
-        :class="['choice-card-story-icon-row', startFixClass]"
+        class="choice-card-story-icon-row"
         :style="{ inlineSize: $attrs.rowWidth }"
       >
         <dt-choice-card-group
@@ -209,49 +212,11 @@ export default {
       iconRowValue: 'email',
     };
   },
-
-  computed: {
-    // Design checkpoint only: compares fixes for titles splitting mid-word. Removed once one is chosen.
-    startFixClass () {
-      return {
-        none: 'choice-card-story--start-fix-none',
-        stack: 'choice-card-story--start-fix-stack',
-      }[this.$attrs.startFix] ?? '';
-    },
-  },
 };
 </script>
 
 <style>
 .choice-card-story-drawer {
   max-inline-size: 40rem;
-}
-
-/* Design checkpoint only. "none": no room for start content (the prototype). */
-.choice-card-story--start-fix-none .d-choice-card-group,
-.choice-card-story--start-fix-stack .d-choice-card-group {
-  --_cc-start-room: 0px;
-}
-
-/* Design checkpoint only. "stack": start content moves above the control and title in a narrow card. */
-.choice-card-story--start-fix-stack .d-choice-card {
-  container-type: inline-size;
-}
-
-.choice-card-story--start-fix-stack .d-choice-card__main {
-  display: contents;
-}
-
-.choice-card-story--start-fix-stack .d-choice-card__start {
-  margin-inline-end: calc(var(--_cc-inner-gap) - var(--dt-spacing-100));
-}
-
-@container (inline-size < 15rem) {
-  .choice-card-story--start-fix-stack .d-choice-card__start {
-    flex-basis: 100%;
-    order: -1;
-    margin-inline-end: 0;
-    padding-block-end: var(--dt-spacing-100);
-  }
 }
 </style>
