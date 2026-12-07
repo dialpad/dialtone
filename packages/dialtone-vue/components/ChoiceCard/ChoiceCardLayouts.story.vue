@@ -1,12 +1,13 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-600"
+    gap="600"
   >
-    <section
+    <dt-stack
       v-for="layout in layouts"
       :key="layout"
-      class="d-d-flex d-fd-column d-g-300"
+      as="section"
+      gap="300"
       :data-qa="`choice-card-layout-${layout}`"
     >
       <dt-text
@@ -30,19 +31,20 @@
           :description="channel.description"
         />
       </dt-choice-card-group>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-layout-drawer"
     >
       <dt-text
         as="h2"
         variant="headline-md"
       >
-        Horizontal in a 400px drawer
+        Horizontal in a 640px drawer
       </dt-text>
-      <div class="choice-card-story-drawer">
+      <dt-box max-inline-size="1000">
         <dt-choice-card-group
           v-model="drawerValue"
           legend="When nobody answers"
@@ -64,11 +66,12 @@
             description="Callers hear a short message first."
           />
         </dt-choice-card-group>
-      </div>
-    </section>
+      </dt-box>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-layout-joined"
     >
       <dt-text
@@ -94,10 +97,11 @@
           :label="`Option ${index}`"
         />
       </dt-choice-card-group>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-layout-customizing"
     >
       <dt-text
@@ -131,10 +135,11 @@
           class="d-p-300"
         />
       </dt-choice-card-group>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-layout-icon-row"
     >
       <dt-text
@@ -171,12 +176,14 @@
           </dt-choice-card>
         </dt-choice-card-group>
       </div>
-    </section>
-  </div>
+    </dt-stack>
+  </dt-stack>
 </template>
 
 <script>
 import { DtIconBell, DtIconMail, DtIconMessage, DtIconPhone } from '@dialpad/dialtone-icons/vue';
+import { DtBox } from '@/components/Box';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 import { CHOICE_CARD_LAYOUTS } from './ChoiceCardConstants';
@@ -186,6 +193,8 @@ export default {
   components: {
     DtChoiceCardGroup,
     DtChoiceCard,
+    DtBox,
+    DtStack,
     DtText,
     DtIconBell,
     DtIconMail,
@@ -215,9 +224,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.choice-card-story-drawer {
-  max-inline-size: 40rem;
-}
-</style>

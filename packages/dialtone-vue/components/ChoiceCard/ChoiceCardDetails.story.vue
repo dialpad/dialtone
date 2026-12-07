@@ -1,10 +1,11 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-600"
+    gap="600"
   >
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-details-form"
     >
       <dt-text
@@ -57,10 +58,11 @@
       >
         v-model: {{ JSON.stringify(destination) }}
       </dt-text>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-details-row"
     >
       <dt-text
@@ -127,8 +129,8 @@
       >
         Content below the group stays put.
       </dt-text>
-    </section>
-  </div>
+    </dt-stack>
+  </dt-stack>
 </template>
 
 <script>

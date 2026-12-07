@@ -1,9 +1,12 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-600"
+    gap="600"
   >
-    <section class="d-d-flex d-fd-column d-g-300">
+    <dt-stack
+      as="section"
+      gap="300"
+    >
       <dt-text
         as="h2"
         variant="headline-md"
@@ -52,79 +55,99 @@
           </template>
         </dt-choice-card>
       </dt-choice-card-group>
-    </section>
+    </dt-stack>
 
-    <section class="d-d-flex d-fd-column d-g-300">
+    <dt-stack
+      as="section"
+      gap="300"
+    >
       <dt-text
         as="h2"
         variant="headline-md"
       >
         Control position and a custom control indicator
       </dt-text>
-      <div class="d-d-grid d-g-400 choice-card-story-columns">
-        <dt-choice-card-group
+      <dt-stack
+        direction="row"
+        wrap
+        gap="400"
+      >
+        <dt-box
           v-for="position in positions"
           :key="position"
-          v-model="positionValues[position]"
-          multiple
-          :legend="`controlPosition ${position}`"
-          :control-position="position"
+          inline-size="700"
+          max-inline-size="100p"
         >
-          <dt-choice-card
-            value="email"
-            label="Email"
-            description="A summary in your inbox."
-          />
-          <dt-choice-card
-            value="sms"
-            label="Text message"
-            description="Short alerts on your phone."
-          />
-          <dt-choice-card
-            value="push"
-            label="Push notification"
-            description="On the desktop and mobile apps."
+          <dt-choice-card-group
+            v-model="positionValues[position]"
+            multiple
+            :legend="`controlPosition ${position}`"
+            :control-position="position"
           >
-            <template #end="{ labelId }">
-              <dt-button
-                kind="muted"
-                importance="clear"
-                size="200"
-                :aria-describedby="labelId"
-              >
-                Preview
-              </dt-button>
-            </template>
-          </dt-choice-card>
-        </dt-choice-card-group>
-        <dt-choice-card-group
-          v-model="indicatorValue"
-          legend="A custom control indicator"
-          control-position="end"
+            <dt-choice-card
+              value="email"
+              label="Email"
+              description="A summary in your inbox."
+            />
+            <dt-choice-card
+              value="sms"
+              label="Text message"
+              description="Short alerts on your phone."
+            />
+            <dt-choice-card
+              value="push"
+              label="Push notification"
+              description="On the desktop and mobile apps."
+            >
+              <template #end="{ labelId }">
+                <dt-button
+                  kind="muted"
+                  importance="clear"
+                  size="200"
+                  :aria-describedby="labelId"
+                >
+                  Preview
+                </dt-button>
+              </template>
+            </dt-choice-card>
+          </dt-choice-card-group>
+        </dt-box>
+        <dt-box
+          inline-size="700"
+          max-inline-size="100p"
         >
-          <dt-choice-card
-            v-for="option in themes"
-            :key="option.value"
-            :value="option.value"
-            :label="option.label"
-            :description="option.description"
+          <dt-choice-card-group
+            v-model="indicatorValue"
+            legend="A custom control indicator"
+            control-position="end"
           >
-            <template #controlIndicator="{ checked }">
-              <dt-icon-check-circle
-                v-if="checked"
-                size="300"
-              />
-              <dt-icon-circle
-                v-else
-                size="300"
-              />
-            </template>
-          </dt-choice-card>
-        </dt-choice-card-group>
-      </div>
-    </section>
+            <dt-choice-card
+              v-for="option in themes"
+              :key="option.value"
+              :value="option.value"
+              :label="option.label"
+              :description="option.description"
+            >
+              <template #controlIndicator="{ checked }">
+                <dt-icon-check-circle
+                  v-if="checked"
+                  size="300"
+                />
+                <dt-icon-circle
+                  v-else
+                  size="300"
+                />
+              </template>
+            </dt-choice-card>
+          </dt-choice-card-group>
+        </dt-box>
+      </dt-stack>
+    </dt-stack>
 
-    <section class="d-d-flex d-fd-column d-g-300">
+    <dt-stack
+      as="section"
+      gap="300"
+    >
       <dt-text
         as="h2"
         variant="headline-md"
@@ -176,8 +199,8 @@
           </template>
         </dt-choice-card>
       </dt-choice-card-group>
-    </section>
-  </div>
+    </dt-stack>
+  </dt-stack>
 </template>
 
 <script>
@@ -190,8 +213,10 @@ import {
   DtIconUsers,
 } from '@dialpad/dialtone-icons/vue';
 import { DtBadge } from '@/components/Badge';
+import { DtBox } from '@/components/Box';
 import { DtButton } from '@/components/Button';
 import { DtInput } from '@/components/Input';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtTextList, DtTextListItem } from '@/components/TextList';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
@@ -202,8 +227,10 @@ export default {
     DtChoiceCardGroup,
     DtChoiceCard,
     DtBadge,
+    DtBox,
     DtButton,
     DtInput,
+    DtStack,
     DtText,
     DtTextList,
     DtTextListItem,
@@ -252,9 +279,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.choice-card-story-columns {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
-}
-</style>

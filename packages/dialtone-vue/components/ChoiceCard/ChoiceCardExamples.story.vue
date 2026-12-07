@@ -1,10 +1,11 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-600"
+    gap="600"
   >
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-example-plan"
     >
       <dt-text
@@ -38,10 +39,11 @@
           </template>
         </dt-choice-card>
       </dt-choice-card-group>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-example-drawer"
     >
       <dt-text
@@ -50,54 +52,57 @@
       >
         A settings drawer: choice cards, then a plain radio group
       </dt-text>
-      <div class="d-d-flex d-fd-column d-g-500 choice-card-story-drawer">
-        <dt-choice-card-group
-          v-model="routing"
-          name="routing"
-          legend="How should calls ring?"
-        >
-          <dt-choice-card
-            value="everyone"
-            label="Ring everyone"
-            description="All available members ring at once. The first to answer takes the call."
-          />
-          <dt-choice-card
-            value="order"
-            label="Ring in order"
-            description="Members ring one after another, in the order you set."
+      <dt-box max-inline-size="1000">
+        <dt-stack gap="500">
+          <dt-choice-card-group
+            v-model="routing"
+            name="routing"
+            legend="How should calls ring?"
           >
-            <template #details>
-              <dt-input
-                label="Seconds before the next person"
-                type="number"
-                size="200"
-                model-value="20"
-              />
-            </template>
-          </dt-choice-card>
-          <dt-choice-card
-            value="longest-idle"
-            label="Longest idle first"
-            description="The member who has waited longest rings first."
-          />
-        </dt-choice-card-group>
-        <dt-radio-group
-          v-model="fallback"
-          name="fallback"
-          legend="If nobody answers"
-        >
-          <dt-radio value="voicemail">
-            Send to voicemail
-          </dt-radio>
-          <dt-radio value="hang-up">
-            End the call
-          </dt-radio>
-        </dt-radio-group>
-      </div>
-    </section>
+            <dt-choice-card
+              value="everyone"
+              label="Ring everyone"
+              description="All available members ring at once. The first to answer takes the call."
+            />
+            <dt-choice-card
+              value="order"
+              label="Ring in order"
+              description="Members ring one after another, in the order you set."
+            >
+              <template #details>
+                <dt-input
+                  label="Seconds before the next person"
+                  type="number"
+                  size="200"
+                  model-value="20"
+                />
+              </template>
+            </dt-choice-card>
+            <dt-choice-card
+              value="longest-idle"
+              label="Longest idle first"
+              description="The member who has waited longest rings first."
+            />
+          </dt-choice-card-group>
+          <dt-radio-group
+            v-model="fallback"
+            name="fallback"
+            legend="If nobody answers"
+          >
+            <dt-radio value="voicemail">
+              Send to voicemail
+            </dt-radio>
+            <dt-radio value="hang-up">
+              End the call
+            </dt-radio>
+          </dt-radio-group>
+        </dt-stack>
+      </dt-box>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-example-unequal"
     >
       <dt-text
@@ -134,15 +139,17 @@
           description="A ready-made project to adapt."
         />
       </dt-choice-card-group>
-    </section>
-  </div>
+    </dt-stack>
+  </dt-stack>
 </template>
 
 <script>
 import { DtBadge } from '@/components/Badge';
+import { DtBox } from '@/components/Box';
 import { DtInput } from '@/components/Input';
 import { DtRadio } from '@/components/Radio';
 import { DtRadioGroup } from '@/components/RadioGroup';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtTextList, DtTextListItem } from '@/components/TextList';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
@@ -153,9 +160,11 @@ export default {
     DtChoiceCardGroup,
     DtChoiceCard,
     DtBadge,
+    DtBox,
     DtInput,
     DtRadio,
     DtRadioGroup,
+    DtStack,
     DtText,
     DtTextList,
     DtTextListItem,
@@ -179,9 +188,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.choice-card-story-drawer {
-  max-inline-size: 40rem;
-}
-</style>

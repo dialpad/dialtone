@@ -1,12 +1,13 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-600"
+    gap="600"
   >
-    <section
+    <dt-stack
       v-for="mode in modes"
       :key="mode.id"
-      class="d-d-flex d-fd-column d-g-300"
+      as="section"
+      gap="300"
       :data-qa="`choice-card-variants-${mode.id}`"
     >
       <dt-text
@@ -15,93 +16,101 @@
       >
         {{ mode.title }}
       </dt-text>
-      <div class="d-d-grid d-g-400 choice-card-story-variants">
-        <div
+      <dt-stack
+        direction="row"
+        wrap
+        gap="400"
+      >
+        <dt-box
           v-for="state in statesFor(mode)"
           :key="state.id"
-          class="d-d-flex d-fd-column d-g-100"
+          inline-size="800"
+          max-inline-size="100p"
           :data-state="`${mode.id}-${state.id}`"
         >
-          <dt-text
-            as="h3"
-            variant="code-xs"
-            tone="secondary"
-          >
-            {{ state.title }}
-          </dt-text>
-          <dt-choice-card-group
-            v-model="values[`${mode.id}-${state.id}`]"
-            :legend="`${mode.title}: ${state.title}`"
-            :show-label="false"
-            :multiple="mode.multiple"
-            :control-position="$attrs.controlPosition"
-            :max-selected="state.maxSelected"
-            :messages="state.messages"
-          >
-            <dt-choice-card
-              value="shared"
-              label="Shared inbox"
-              description="Everyone on the team sees new messages."
-              :disabled="state.disabled"
+          <dt-stack gap="100">
+            <dt-text
+              as="h3"
+              variant="code-xs"
+              tone="secondary"
             >
-              <template
-                v-if="state.link"
-                #details
+              {{ state.title }}
+            </dt-text>
+            <dt-choice-card-group
+              v-model="values[`${mode.id}-${state.id}`]"
+              :legend="`${mode.title}: ${state.title}`"
+              :show-label="false"
+              :multiple="mode.multiple"
+              :control-position="$attrs.controlPosition"
+              :max-selected="state.maxSelected"
+              :messages="state.messages"
+            >
+              <dt-choice-card
+                value="shared"
+                label="Shared inbox"
+                description="Everyone on the team sees new messages."
+                :disabled="state.disabled"
               >
-                <dt-link href="#routing-rules">
-                  Review routing rules
-                </dt-link>
-              </template>
-              <template
-                v-else-if="state.linkTones"
-                #details
-              >
-                <dt-stack
-                  direction="row"
-                  gap="400"
+                <template
+                  v-if="state.link"
+                  #details
                 >
-                  <dt-link
-                    v-for="tone in linkTones"
-                    :key="tone"
-                    :tone="tone"
-                    :href="`#${tone}`"
-                  >
-                    {{ tone }}
+                  <dt-link href="#routing-rules">
+                    Review routing rules
                   </dt-link>
-                </dt-stack>
-              </template>
-              <template
-                v-if="state.link"
-                #end="{ labelId }"
-              >
-                <dt-text variant="label-sm">
-                  <dt-link
-                    href="#inbox-settings"
-                    :aria-describedby="labelId"
+                </template>
+                <template
+                  v-else-if="state.linkTones"
+                  #details
+                >
+                  <dt-stack
+                    direction="row"
+                    gap="100"
                   >
-                    Settings
-                  </dt-link>
-                </dt-text>
-              </template>
-            </dt-choice-card>
-            <dt-choice-card
-              value="personal"
-              label="Personal inbox"
-              description="Only you see new messages."
-            />
-            <dt-choice-card
-              value="email"
-              label="Email forwarding"
-              description="New messages go to an email address."
-            />
-          </dt-choice-card-group>
-        </div>
-      </div>
-    </section>
-  </div>
+                    <dt-link
+                      v-for="tone in linkTones"
+                      :key="tone"
+                      :tone="tone"
+                      :href="`#${tone}`"
+                    >
+                      {{ tone }}
+                    </dt-link>
+                  </dt-stack>
+                </template>
+                <template
+                  v-if="state.link"
+                  #end="{ labelId }"
+                >
+                  <dt-text variant="label-sm">
+                    <dt-link
+                      href="#inbox-settings"
+                      :aria-describedby="labelId"
+                    >
+                      Settings
+                    </dt-link>
+                  </dt-text>
+                </template>
+              </dt-choice-card>
+              <dt-choice-card
+                value="personal"
+                label="Personal inbox"
+                description="Only you see new messages."
+              />
+              <dt-choice-card
+                value="email"
+                label="Email forwarding"
+                description="New messages go to an email address."
+              />
+            </dt-choice-card-group>
+          </dt-stack>
+        </dt-box>
+      </dt-stack>
+    </dt-stack>
+  </dt-stack>
 </template>
 
 <script>
+import { DtBox } from '@/components/Box';
 import { DtLink } from '@/components/Link';
 import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
@@ -111,7 +120,7 @@ const CRITICAL = [{ message: 'Choose where new messages go.', type: 'critical' }
 
 export default {
   name: 'DtChoiceCardVariants',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtLink, DtStack, DtText },
+  components: { DtChoiceCardGroup, DtChoiceCard, DtBox, DtLink, DtStack, DtText },
   inheritAttrs: false,
 
   data () {
@@ -148,9 +157,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.choice-card-story-variants {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
-}
-</style>

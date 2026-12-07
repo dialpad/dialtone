@@ -1,7 +1,7 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-400"
+    gap="400"
   >
     <dt-choice-card-group
       :key="$attrs.multiple ? 'multiple' : 'single'"
@@ -80,13 +80,14 @@
     >
       v-model: {{ JSON.stringify(selection) }}
     </dt-text>
-  </div>
+  </dt-stack>
 </template>
 
 <script>
 import { DtIconBell, DtIconMail, DtIconMessage, DtIconPhone } from '@dialpad/dialtone-icons/vue';
 import { DtBadge } from '@/components/Badge';
 import { DtInput } from '@/components/Input';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 
@@ -97,6 +98,7 @@ export default {
     DtChoiceCard,
     DtBadge,
     DtInput,
+    DtStack,
     DtText,
     DtIconBell,
     DtIconMail,

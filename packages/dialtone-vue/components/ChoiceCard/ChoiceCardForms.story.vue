@@ -1,10 +1,11 @@
 <template>
-  <div
+  <dt-stack
     :dir="$attrs.dir"
-    class="d-d-flex d-fd-column d-g-600"
+    gap="600"
   >
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-forms-validation"
     >
       <dt-text
@@ -13,86 +14,111 @@
       >
         Validation, beside a radio group
       </dt-text>
-      <form
-        class="d-d-grid d-g-500 choice-card-story-columns"
+      <dt-stack
+        as="form"
+        gap="500"
         novalidate
         @submit.prevent="submit"
         @reset="submitted = null"
       >
-        <dt-choice-card-group
-          v-model="plan"
-          name="plan"
-          required
-          legend="Choose a plan"
-          description="You can change it later."
-          :messages="planMessages"
+        <dt-stack
+          direction="row"
+          wrap
+          gap="500"
         >
-          <dt-choice-card
-            value="starter"
-            label="Starter"
-            description="For one person getting started."
-          />
-          <dt-choice-card
-            value="team"
-            label="Team"
-            description="Shared inboxes and reporting."
-          />
-          <dt-choice-card
-            value="business"
-            label="Business"
-            description="Single sign-on and audit logs."
-          />
-        </dt-choice-card-group>
-        <dt-radio-group
-          v-model="billing"
-          name="billing"
-          legend="Billing"
-          :messages="billingMessages"
-        >
-          <dt-radio value="monthly">
-            Monthly
-          </dt-radio>
-          <dt-radio value="yearly">
-            Yearly
-          </dt-radio>
-        </dt-radio-group>
-        <dt-choice-card-group
-          v-model="channels"
-          name="channels"
-          multiple
-          required
-          legend="Which channels should this queue answer?"
-          :messages="channelMessages"
-        >
-          <dt-choice-card
-            value="calls"
-            label="Calls"
-            description="Incoming phone calls."
-          />
-          <dt-choice-card
-            value="chat"
-            label="Chat"
-            description="Messages from the website."
-          />
-          <dt-choice-card
-            value="email"
-            label="Email"
-            description="Connect an inbox first."
-            disabled
+          <dt-box
+            inline-size="700"
+            max-inline-size="100p"
           >
-            <template #end="{ labelId }">
-              <dt-text variant="label-sm">
-                <dt-link
-                  href="#connect-inbox"
-                  :aria-describedby="labelId"
-                >
-                  Connect
-                </dt-link>
-              </dt-text>
-            </template>
-          </dt-choice-card>
-        </dt-choice-card-group>
-        <div class="d-d-flex d-g-200">
+            <dt-choice-card-group
+              v-model="plan"
+              name="plan"
+              required
+              legend="Choose a plan"
+              description="You can change it later."
+              :messages="planMessages"
+            >
+              <dt-choice-card
+                value="starter"
+                label="Starter"
+                description="For one person getting started."
+              />
+              <dt-choice-card
+                value="team"
+                label="Team"
+                description="Shared inboxes and reporting."
+              />
+              <dt-choice-card
+                value="business"
+                label="Business"
+                description="Single sign-on and audit logs."
+              />
+            </dt-choice-card-group>
+          </dt-box>
+          <dt-box
+            inline-size="700"
+            max-inline-size="100p"
+          >
+            <dt-radio-group
+              v-model="billing"
+              name="billing"
+              legend="Billing"
+              :messages="billingMessages"
+            >
+              <dt-radio value="monthly">
+                Monthly
+              </dt-radio>
+              <dt-radio value="yearly">
+                Yearly
+              </dt-radio>
+            </dt-radio-group>
+          </dt-box>
+          <dt-box
+            inline-size="700"
+            max-inline-size="100p"
+          >
+            <dt-choice-card-group
+              v-model="channels"
+              name="channels"
+              multiple
+              required
+              legend="Which channels should this queue answer?"
+              :messages="channelMessages"
+            >
+              <dt-choice-card
+                value="calls"
+                label="Calls"
+                description="Incoming phone calls."
+              />
+              <dt-choice-card
+                value="chat"
+                label="Chat"
+                description="Messages from the website."
+              />
+              <dt-choice-card
+                value="email"
+                label="Email"
+                description="Connect an inbox first."
+                disabled
+              >
+                <template #end="{ labelId }">
+                  <dt-text variant="label-sm">
+                    <dt-link
+                      href="#connect-inbox"
+                      :aria-describedby="labelId"
+                    >
+                      Connect
+                    </dt-link>
+                  </dt-text>
+                </template>
+              </dt-choice-card>
+            </dt-choice-card-group>
+          </dt-box>
+        </dt-stack>
+        <dt-stack
+          direction="row"
+          gap="200"
+        >
           <dt-button type="submit">
             Save
           </dt-button>
@@ -102,8 +128,8 @@
           >
             Reset
           </dt-button>
-        </div>
-      </form>
+        </dt-stack>
+      </dt-stack>
       <dt-text
         variant="code-xs"
         tone="secondary"
@@ -111,10 +137,11 @@
       >
         Submitted: {{ submitted ? JSON.stringify(submitted) : 'nothing yet' }}
       </dt-text>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-forms-max-selected"
     >
       <dt-text
@@ -138,10 +165,11 @@
           :description="topic.description"
         />
       </dt-choice-card-group>
-    </section>
+    </dt-stack>
 
-    <section
-      class="d-d-flex d-fd-column d-g-300"
+    <dt-stack
+      as="section"
+      gap="300"
       data-qa="choice-card-forms-disabled"
     >
       <dt-text
@@ -171,21 +199,23 @@
           description="Single sign-on and audit logs."
         />
       </dt-choice-card-group>
-    </section>
-  </div>
+    </dt-stack>
+  </dt-stack>
 </template>
 
 <script>
+import { DtBox } from '@/components/Box';
 import { DtButton } from '@/components/Button';
 import { DtLink } from '@/components/Link';
 import { DtRadio } from '@/components/Radio';
 import { DtRadioGroup } from '@/components/RadioGroup';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
 
 export default {
   name: 'DtChoiceCardForms',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtButton, DtLink, DtRadio, DtRadioGroup, DtText },
+  components: { DtChoiceCardGroup, DtChoiceCard, DtBox, DtButton, DtLink, DtRadio, DtRadioGroup, DtStack, DtText },
   inheritAttrs: false,
 
   data () {
@@ -228,9 +258,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.choice-card-story-columns {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
-}
-</style>
