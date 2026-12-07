@@ -5,7 +5,6 @@ import { OverlayScrollbars } from 'overlayscrollbars';
 import { DtScrollbarDirective } from '@/directives/scrollbar_directive/scrollbar.js';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
-import { TAB_OVERFLOWS } from './TabsConstants';
 
 vi.mock('overlayscrollbars', () => {
   const OverlayScrollbarsMock = vi.fn().mockImplementation(() => ({
@@ -47,6 +46,7 @@ describe('DtTabGroup overflow Tests', () => {
   });
 
   afterEach(() => {
+    // Mounted with attachTo, so the next test's tabs aren't in the same document.
     wrapper?.unmount();
     wrapper = undefined;
     warn.mockRestore();
@@ -82,11 +82,11 @@ describe('DtTabGroup overflow Tests', () => {
 
   describe('Interactivity Tests', () => {
     it('validates overflow against wrap, scroll and menu', () => {
-      expect([...TAB_OVERFLOWS, 'other'].map(value => DtTabGroup.props.overflow.validator(value)))
+      expect(['wrap', 'scroll', 'menu', 'other'].map(value => DtTabGroup.props.overflow.validator(value)))
         .toEqual([true, true, true, false]);
     });
 
-    it.each([undefined, ...TAB_OVERFLOWS])('logs no warning without the scrollbar plugin when overflow is %s', overflow => {
+    it.each([undefined, 'wrap', 'scroll', 'menu'])('logs no warning without the scrollbar plugin when overflow is %s', overflow => {
       mockProps = { overflow };
       updateWrapper();
 
@@ -107,6 +107,60 @@ describe('DtTabGroup overflow Tests', () => {
       const [[{ target }, options]] = OverlayScrollbars.mock.calls;
       expect([startedAtMount, OverlayScrollbars.mock.calls.length, target, options.scrollbars.autoHide])
         .toEqual([0, 1, wrapper.find('[data-qa="dt-tab-group-scroll-host"]').element, 'move']);
+    });
+
+    it('doesn\'t start the scrollbar on a touch', async () => {
+      mockProps = { overflow: 'scroll' };
+      mockGlobal = { plugins: [DtScrollbarDirective] };
+      updateWrapper();
+
+      await wrapper.find('[data-qa="dt-tab-group-scroll"]').trigger('pointerenter', { pointerType: 'touch' });
+
+      expect(OverlayScrollbars).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the group unmounts', () => wrapper.unmount()],
+      ['overflow changes to wrap', () => wrapper.setProps({ overflow: 'wrap' })],
+    ])('stops the scrollbar when %s', async (_, change) => {
+      mockProps = { overflow: 'scroll' };
+      mockGlobal = { plugins: [DtScrollbarDirective] };
+      updateWrapper();
+      await wrapper.find('[data-qa="dt-tab-group-scroll"]').trigger('pointerenter');
+
+      await change();
+
+      expect(OverlayScrollbars.mock.results[0].value.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    // The scroll branch's tablist repeats wrap's listeners.
+    it.each([
+      ['a click', tablist => tablist.find('#dt-tab-3').trigger('click')],
+      ['Enter', tablist => tablist.trigger('keydown.enter')],
+      ['Space', tablist => tablist.trigger('keydown.space')],
+    ])('selects with %s in scroll mode', async (_, select) => {
+      mockProps = { overflow: 'scroll' };
+      updateWrapper();
+      const tablist = wrapper.find('[role="tablist"]');
+      document.getElementById('dt-tab-2').focus();
+      await tablist.trigger('keydown.right');
+
+      await select(tablist);
+
+      expect([wrapper.emitted('before-change')[0][1], wrapper.emitted('change')[0][0].selected])
+        .toEqual([{ selected: 'p3' }, 'p3']);
+    });
+
+    it.each([['home', 'dt-tab-1'], ['end', 'dt-tab-3']])('moves focus with %s in scroll mode, canceling its default', async (key, id) => {
+      mockProps = { overflow: 'scroll' };
+      updateWrapper();
+      document.getElementById('dt-tab-2').focus();
+      let keydownEvent;
+      document.addEventListener('keydown', event => { keydownEvent = event; }, { once: true });
+
+      await wrapper.find('[role="tablist"]').trigger(`keydown.${key}`);
+
+      expect([document.activeElement.id, keydownEvent.defaultPrevented]).toEqual([id, true]);
     });
 
     it('warns once, and keeps the single row, when spread is set with an explicit overflow="wrap"', async () => {

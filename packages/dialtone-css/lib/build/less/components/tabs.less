@@ -319,7 +319,7 @@
 //  OVERFLOW: SCROLL
 //  DtTabGroup with overflow="scroll": the scroll element holds the state classes; inside it the scrollbar's host
 //  wraps a viewport, which wraps the tablist. Modifiers come after the elements they override.
-.d-tablist-scroll {
+.d-tablist__scroll {
     //  --  CSS VARS: edge fades. Each fade is 0% until the row can scroll toward that edge.
     --tablist-scroll-fade: var(--dt-layout-50);
     --tablist-fade-start: 0%;
@@ -330,6 +330,13 @@
     isolation: isolate;
     min-block-size: 0;
     min-inline-size: 0;
+    //  The row's width comes from the group's parent, never from its tabs, so it scrolls in a flex or grid parent too.
+    contain: inline-size;
+
+    //  Right to left, the fades mirror. Set here, where the variable lives, so the vertical modifier still wins.
+    &:where(:dir(rtl)) {
+        --tablist-fade-direction: to left;
+    }
 
     //  The divider runs the whole row and doesn't fade: this element draws it under the viewport, not the tablist.
     &::after {
@@ -342,11 +349,11 @@
         content: '';
     }
 
-    &__host {
+    &-host {
         min-inline-size: 0;
     }
 
-    &__viewport {
+    &-viewport {
         overflow: auto hidden;
         overscroll-behavior-inline: contain;
         scroll-padding-inline: calc(var(--tablist-scroll-fade) + var(--dt-spacing-200));
@@ -360,10 +367,6 @@
             black calc(100% - var(--tablist-fade-end)),
             transparent 100%
         );
-
-        &:where(:dir(rtl)) {
-            --tablist-fade-direction: to left;
-        }
     }
 
     &--fade-start {
@@ -384,12 +387,19 @@
 
     //  With the scrollbar plugin, the overlay scrollbar starts on the first pointer over the row. Until then
     //  there's no native scrollbar either: the edge fades show that the row continues.
-    &--overlay :where(.d-tablist-scroll__viewport) {
+    &--overlay :where(.d-tablist__scroll-viewport) {
         scrollbar-width: none;
+
+        @media (forced-colors: active) {
+            scrollbar-width: thin;
+        }
     }
 
     &--vertical {
         --tablist-fade-direction: to bottom;
+
+        flex-shrink: 0;
+        contain: none;
 
         &::after {
             inset-block: var(--dt-size-border-100);
@@ -399,11 +409,11 @@
         }
 
         //  The column scrolls within the height the group's parent gives it.
-        :where(.d-tablist-scroll__host) {
+        :where(.d-tablist__scroll-host) {
             block-size: 100%;
         }
 
-        :where(.d-tablist-scroll__viewport) {
+        :where(.d-tablist__scroll-viewport) {
             max-block-size: 100%;
             overflow: hidden auto;
             overscroll-behavior-inline: auto;
@@ -414,7 +424,7 @@
 }
 
 //  The tablist inside the scroll viewport: one row (or column) at its natural size, so the viewport scrolls it.
-.d-tablist--scroll {
+.d-tablist--overflow-scroll {
     --tablist-border-opacity: 0;
 
     flex-wrap: nowrap;

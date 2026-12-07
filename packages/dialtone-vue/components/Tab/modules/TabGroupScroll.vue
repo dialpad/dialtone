@@ -1,13 +1,13 @@
 <template>
   <div
     :class="[
-      'd-tablist-scroll',
+      'd-tablist__scroll',
       hostClass,
       {
-        'd-tablist-scroll--overlay': hasScrollbar,
-        'd-tablist-scroll--vertical': isVertical,
-        'd-tablist-scroll--fade-start': fade.start,
-        'd-tablist-scroll--fade-end': fade.end,
+        'd-tablist__scroll--overlay': hasScrollbar,
+        'd-tablist__scroll--vertical': isVertical,
+        'd-tablist__scroll--fade-start': fade.start,
+        'd-tablist__scroll--fade-end': fade.end,
       },
     ]"
     data-qa="dt-tab-group-scroll"
@@ -17,12 +17,12 @@
          binding here would remove on every update. -->
     <div
       ref="hostEl"
-      class="d-tablist-scroll__host"
+      class="d-tablist__scroll-host"
       data-qa="dt-tab-group-scroll-host"
     >
       <div
         ref="viewportEl"
-        class="d-tablist-scroll__viewport"
+        class="d-tablist__scroll-viewport"
         data-qa="dt-tab-group-scroll-viewport"
         @scroll.passive="updateState"
       >
@@ -68,7 +68,8 @@ const isVertical = computed(() => props.orientation === 'vertical');
 // The app's v-dt-scrollbar, if it installed the plugin. Read from the app instead of resolving the directive, which
 // would warn in an app without it; without it the viewport keeps a thin native scrollbar.
 const scrollbarDirective = getCurrentInstance()?.appContext.directives['dt-scrollbar'];
-const hasScrollbar = Boolean(scrollbarDirective);
+// Read once at setup: a plugin installed after the group mounts isn't picked up.
+const hasScrollbar = typeof scrollbarDirective?.mounted === 'function';
 const scrollbarBinding = { value: { showScrollbar: 'move' }, oldValue: null, arg: undefined, modifiers: {} };
 
 let resizeObserver = null;
@@ -143,9 +144,9 @@ function onResize () {
 
 // The overlay scrollbar starts on the first pointer over the row: it shows itself when it starts on a row that's
 // already scrolled, and starting it at mount would show it for every arrival on a tab far down the row. Until then the
-// native scrollbar is hidden (d-tablist-scroll--overlay) and the edge fades say the row continues.
-function startScrollbar () {
-  if (scrollbarStarted || !hostEl.value || !scrollbarDirective) return;
+// native scrollbar is hidden (d-tablist__scroll--overlay) and the edge fades say the row continues.
+function startScrollbar (event) {
+  if (scrollbarStarted || !hostEl.value || !hasScrollbar || event?.pointerType === 'touch') return;
   scrollbarStarted = true;
   scrollbarDirective.mounted?.(hostEl.value, scrollbarBinding);
 }

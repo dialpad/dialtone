@@ -110,15 +110,6 @@ const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVue
   DtTabsOverflowPlaygroundTemplate,
 );
 
-// A tab's edges, and the viewport's, on the axis the row scrolls along.
-const edges = (tab, viewport, vertical) => {
-  const t = tab.getBoundingClientRect();
-  const v = viewport.getBoundingClientRect();
-  return vertical
-    ? { start: t.top - v.top, end: v.bottom - t.bottom }
-    : { start: t.left - v.left, end: v.right - t.right };
-};
-
 export const Default = {
   render: DefaultTemplate,
   args: {},
@@ -130,39 +121,72 @@ export const Variants = {
   parameters: { options: { showPanel: false }, controls: { disable: true } },
 };
 
-// overflow="scroll", horizontal and vertical, arriving on a tab far down the row.
+// Checks each scroll row in the story: arriving on a tab far down the row, then a keyboard move.
+const scrollPlay = async ({ canvasElement }) => {
+  const doc = canvasElement.ownerDocument;
+  const view = doc.defaultView;
+  // A page that can scroll, scrolled a little, so the checks can tell if the keyboard moves it.
+  doc.body.style.minBlockSize = '200vh';
+  view.scrollTo(0, 10);
+  const pageScroll = [view.scrollX, view.scrollY];
+  try {
+    for (const viewport of canvasElement.querySelectorAll('[data-qa="dt-tab-group-scroll-viewport"]')) {
+      const vertical = viewport.querySelector('[role="tablist"]').getAttribute('aria-orientation') === 'vertical';
+      const rtl = !vertical && view.getComputedStyle(viewport).direction === 'rtl';
+      const style = view.getComputedStyle(viewport);
+      const inset = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart);
+      const position = () => Math.abs(vertical ? viewport.scrollTop : viewport.scrollLeft);
+      const max = () => (vertical
+        ? viewport.scrollHeight - viewport.clientHeight
+        : viewport.scrollWidth - viewport.clientWidth);
+      // A tab's distance from the viewport's logical start and end edges.
+      const gaps = tab => {
+        const t = tab.getBoundingClientRect();
+        const v = viewport.getBoundingClientRect();
+        if (vertical) return { start: t.top - v.top, end: v.bottom - t.bottom };
+        if (rtl) return { start: v.right - t.right, end: t.left - v.left };
+        return { start: t.left - v.left, end: v.right - t.right };
+      };
+      // Clear of both fades, unless the row is scrolled all the way toward that edge.
+      const clearOfFades = tab => {
+        const { start, end } = gaps(tab);
+        return (position() <= 1 || start >= inset - 1) && (position() >= max() - 1 || end >= inset - 1);
+      };
+
+      // The row scrolls: in a flex row it shrinks to fit, and a column never scrolls sideways.
+      expect(max()).toBeGreaterThan(0);
+      if (vertical) expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth);
+
+      const selected = viewport.querySelector('[aria-selected="true"]');
+      await waitFor(() => expect(clearOfFades(selected)).toBe(true));
+
+      selected.focus();
+      await userEvent.keyboard(vertical ? '{ArrowDown}' : (rtl ? '{ArrowLeft}' : '{ArrowRight}'));
+      const focused = doc.activeElement;
+      expect(focused).not.toBe(selected);
+      expect(clearOfFades(focused)).toBe(true);
+      expect([view.scrollX, view.scrollY]).toEqual(pageScroll);
+    }
+  } finally {
+    doc.body.style.minBlockSize = '';
+    view.scrollTo(0, 0);
+  }
+};
+
+// overflow="scroll": a row, a row in a flex parent, and a column beside long text, each arriving on a tab far down.
 export const Scroll = {
   render: ScrollTemplate,
   args: {},
   parameters: { controls: { include: ['size', 'spread'] } },
-  play: async ({ canvasElement }) => {
-    const view = canvasElement.ownerDocument.defaultView;
-    const pageScroll = [view.scrollX, view.scrollY];
-    const viewports = canvasElement.querySelectorAll('[data-qa="dt-tab-group-scroll-viewport"]');
-    for (const viewport of viewports) {
-      const vertical = viewport.querySelector('[role="tablist"]').getAttribute('aria-orientation') === 'vertical';
-      const inset = parseFloat(vertical
-        ? view.getComputedStyle(viewport).scrollPaddingBlockStart
-        : view.getComputedStyle(viewport).scrollPaddingInlineStart);
-      const selected = viewport.querySelector('[aria-selected="true"]');
-      // Arriving: the selected tab already sits clear of the edge fade, with the next tab peeking, unless the row
-      // has scrolled as far as it goes.
-      const atEnd = () => (vertical
-        ? viewport.scrollTop >= viewport.scrollHeight - viewport.clientHeight - 1
-        : viewport.scrollLeft >= viewport.scrollWidth - viewport.clientWidth - 1);
-      await waitFor(() => expect(atEnd() || edges(selected, viewport, vertical).end >= inset - 1).toBe(true));
-      expect(edges(selected, viewport, vertical).end).toBeGreaterThanOrEqual(0);
+  play: scrollPlay,
+};
 
-      // The keyboard moves focus and scrolls only the row: the next tab is fully in view, and the page hasn't moved.
-      selected.focus();
-      await userEvent.keyboard(vertical ? '{ArrowDown}' : '{ArrowRight}');
-      const focused = canvasElement.ownerDocument.activeElement;
-      expect(focused).not.toBe(selected);
-      const focusedEdges = edges(focused, viewport, vertical);
-      expect(Math.min(focusedEdges.start, focusedEdges.end)).toBeGreaterThanOrEqual(-1);
-      expect([view.scrollX, view.scrollY]).toEqual(pageScroll);
-    }
-  },
+// The same, right to left.
+export const ScrollRightToLeft = {
+  render: ScrollTemplate,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size', 'spread'] } },
+  play: scrollPlay,
 };
 
 // A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.

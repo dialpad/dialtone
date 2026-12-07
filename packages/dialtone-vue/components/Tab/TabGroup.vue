@@ -48,7 +48,7 @@
         ref="tabs"
         :class="[
           'd-tablist',
-          'd-tablist--scroll',
+          'd-tablist--overflow-scroll',
           TAB_LIST_SIZE_MODIFIERS[String(size)],
           TAB_ORIENTATION_MODIFIERS[orientation],
           orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
@@ -265,9 +265,9 @@ export default {
     },
 
     /**
-     * What happens when the tabs don't fit. Unset, tabs wrap onto more rows (horizontal) or the column grows
-     * (vertical), as `wrap` does. `scroll` keeps one row or column that scrolls, with edge fades. `menu` moves
-     * the tabs that don't fit into a More menu.
+     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap
+     * onto more rows (one row with `spread`), and a vertical column grows. `scroll` keeps one row or column that
+     * scrolls, with edge fades. `menu` moves the tabs that don't fit into a More menu.
      * @values wrap, scroll, menu
      */
     overflow: {
@@ -343,8 +343,8 @@ export default {
 
     scrollHostClass () {
       return {
-        'd-tablist-scroll--inverted': this.inverted,
-        'd-tablist-scroll--no-border': this.borderless,
+        'd-tablist__scroll--inverted': this.inverted,
+        'd-tablist__scroll--no-border': this.borderless,
       };
     },
 
@@ -605,7 +605,11 @@ export default {
     },
 
     getSelectedTabElement () {
-      return this.getTabChildren().find(tab => tab.isSelected)?.context;
+      const tabList = this.$refs.tabs;
+      return this.registeredTabs
+        .map(tab => tab.$el)
+        .find(el => el?.nodeType === Node.ELEMENT_NODE && el.getAttribute('aria-selected') === 'true' &&
+          tabList?.contains(el));
     },
 
     selectFocusOnTab (index) {
@@ -627,7 +631,10 @@ export default {
 
       if (index === -1) return;
       if (this.tabItems[index]?.isDisabled) return;
-      if (this.provideObj.selected === this.tabItems[index]?.panelId) return;
+      if (this.provideObj.selected === this.tabItems[index]?.panelId) {
+        if (this.isScroll) this.$refs.scroller?.reveal(this.tabItems[index].context);
+        return;
+      }
 
       const { panelId } = this.tabItems[index];
       this.$emit('before-change', event, { selected: panelId });
@@ -643,6 +650,8 @@ export default {
 
     selectTabByIndex (index) {
       const { context, panelId } = this.tabItems[index];
+      // Scroll first, so the indicator's slide starts from where the old tab is after the scroll.
+      if (this.isScroll) this.$refs.scroller?.reveal(context);
       this.transitionIndicator(panelId, context);
       this.focusTab(context);
     },
