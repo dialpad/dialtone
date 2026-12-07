@@ -88,6 +88,22 @@ export function isMaterialNamespaceRef (token) {
   return typeof orig === 'string' && orig.includes('{material.');
 }
 
+/**
+ * Default `outputReferences` policy shared by the layered and non-layered builds:
+ * emit `var(--…)` for most token references, but resolve to literals for cases
+ * where the var form is wrong or the consumer expects a numeric:
+ *   - avatar.anchor.hue: must be a numeric hue, not a var()
+ *   - studio-tokens-modified values + boxShadow colors: rgb-encoded, not refable
+ *   - {material.*} refs: belong to the runtime material override, not this output
+ */
+export function defaultOutputReferences (token) {
+  if (token.path?.join('.') === 'avatar.anchor.hue') return false;
+  if (token.$extensions?.['studio.tokens']?.modify ||
+      (token.$extensions?.['studio.tokens']?.originalType === 'boxShadow' && token.type === 'color')) return false;
+  if (isMaterialNamespaceRef(token)) return false;
+  return true;
+}
+
 export function registerDialtoneTransforms (styleDictionary) {
   styleDictionary.registerTransform({
     name: 'dt/size/pxToRem',
