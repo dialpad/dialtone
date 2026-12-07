@@ -36,7 +36,7 @@
           </template>
           <template #end>
             <dt-text
-              variant="label-md"
+              variant="label-sm"
               strength="bold"
             >
               {{ option.price }}

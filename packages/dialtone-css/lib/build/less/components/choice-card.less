@@ -143,14 +143,22 @@
   flex: 1 1 0;
   gap: var(--_cc-inner-gap);
   align-items: flex-start;
+  align-self: baseline;
   min-inline-size: 0;
 }
 
+// The title, labelEnd and end text share the title's first baseline, whatever
+// their size: the title row aligns on baseline, and the content and end columns
+// align on their first baselines inside __main. When end content sits lower
+// than the title (a button), the title moves down with it, so the control and
+// start cells join the same alignment through a first line of their own, in
+// the title's font and pinned to their top (see CONTROL).
 .d-choice-card__content {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   gap: var(--dt-spacing-25);
+  align-self: baseline;
   min-inline-size: 0;
 }
 
@@ -158,7 +166,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--dt-spacing-50);
-  align-items: center;
+  align-items: baseline;
 }
 
 .d-choice-card__label {
@@ -181,6 +189,7 @@
   display: flex;
   flex: none;
   align-items: center;
+  align-self: baseline;
   min-block-size: 1lh;
   color: var(--dt-color-foreground-secondary);
   font: var(--_cc-title-font);
@@ -192,7 +201,8 @@
   display: flex;
   flex: none;
   gap: var(--dt-spacing-50);
-  align-items: center;
+  align-items: baseline;
+  align-self: baseline;
   cursor: auto;
 }
 
@@ -383,8 +393,17 @@
   display: flex;
   flex: none;
   align-items: center;
+  align-self: baseline;
   block-size: 1lh;
   font: var(--_cc-title-font);
+}
+
+// A zero-width first line in the title's font, at the top of the cell, gives the
+// control and start cells the title's first baseline (see CARD).
+.d-choice-card__control::before,
+.d-choice-card__start::before {
+  align-self: flex-start;
+  content: '\200b';
 }
 
 .d-choice-card-group--control-end .d-choice-card__control {

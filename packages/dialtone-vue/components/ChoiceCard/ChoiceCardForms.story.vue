@@ -76,12 +76,14 @@
             disabled
           >
             <template #end="{ labelId }">
-              <dt-link
-                href="#connect-inbox"
-                :aria-describedby="labelId"
-              >
-                Connect
-              </dt-link>
+              <dt-text variant="label-sm">
+                <dt-link
+                  href="#connect-inbox"
+                  :aria-describedby="labelId"
+                >
+                  Connect
+                </dt-link>
+              </dt-text>
             </template>
           </dt-choice-card>
         </dt-choice-card-group>

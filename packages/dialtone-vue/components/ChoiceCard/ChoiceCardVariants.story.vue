@@ -56,12 +56,14 @@
                 v-if="state.link"
                 #end="{ labelId }"
               >
-                <dt-link
-                  href="#inbox-settings"
-                  :aria-describedby="labelId"
-                >
-                  Settings
-                </dt-link>
+                <dt-text variant="label-sm">
+                  <dt-link
+                    href="#inbox-settings"
+                    :aria-describedby="labelId"
+                  >
+                    Settings
+                  </dt-link>
+                </dt-text>
               </template>
             </dt-choice-card>
             <dt-choice-card

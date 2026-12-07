@@ -83,18 +83,20 @@ Beside the title (the default slot or `label`) and `description`, a card has:
 - `blockStart`: full-width content above the title row, like a template thumbnail.
 - `details`: shown only while the card is selected. See [Details](#details).
 
+Text in `labelEnd` and `end` sits on the title's first baseline, whatever its size; set it a step smaller than the title, as with `variant="label-sm"` below.
+
 ```vue demo
 <dt-choice-card-group v-model="tier" legend="Choose a plan">
   <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
     <template #start><dt-icon-users size="300" /></template>
     <template #labelEnd><dt-badge text="Recommended" /></template>
     <template #blockEnd>Up to 20 seats</template>
-    <template #end><dt-text variant="label-md" strength="bold">$12</dt-text></template>
+    <template #end><dt-text variant="label-sm" strength="bold">$12</dt-text></template>
   </dt-choice-card>
   <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
     <template #start><dt-icon-users size="300" /></template>
     <template #blockEnd>Unlimited seats</template>
-    <template #end><dt-text variant="label-md" strength="bold">$20</dt-text></template>
+    <template #end><dt-text variant="label-sm" strength="bold">$20</dt-text></template>
   </dt-choice-card>
 </dt-choice-card-group>
 ```
@@ -194,7 +196,7 @@ Selecting with the arrow keys opens and closes details on the way, so keep them 
   <dt-choice-card value="calls" label="Calls" description="Incoming phone calls." />
   <dt-choice-card value="email" label="Email" description="Connect an inbox first." disabled>
     <template #end="{ labelId }">
-      <dt-link href="#connect-an-inbox" :aria-describedby="labelId">Connect</dt-link>
+      <dt-text variant="label-sm"><dt-link href="#connect-an-inbox" :aria-describedby="labelId">Connect</dt-link></dt-text>
     </template>
   </dt-choice-card>
 </dt-choice-card-group>
