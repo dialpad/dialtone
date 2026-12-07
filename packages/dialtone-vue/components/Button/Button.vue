@@ -489,6 +489,7 @@ export default {
 
     // Resolved without Vue's missing-component warning, which reports the name as a string when
     // vue-router isn't installed; null then. It has no reactive dependencies, so it's resolved once.
+    // The declared type keeps the build's type declarations from naming Vue's private types.
     /** @returns {import('vue').Component | null} */
     routerLinkComponent () {
       const routerLink = resolveDynamicComponent('RouterLink');
@@ -523,7 +524,6 @@ export default {
 
     computedAttrs () {
       if (this.to && this.routerLinkComponent) return this.routerLinkAttrs;
-      // Without vue-router, a `to` button is an anchor without a destination.
       if (this.to) return { ...(this.disabled && DISABLED_LINK_ATTRS) };
       if (this.href) {
         return {
@@ -600,8 +600,7 @@ export default {
   },
 
   created () {
-    // Development only. vue-router is installed before the app mounts, so only a button without it
-    // needs to watch `to`.
+    // vue-router is installed before the app mounts, so only a button without it watches `to`.
     if (process.env.NODE_ENV !== 'production' && !this.routerLinkComponent) {
       let warned = false;
       this.$watch('to', to => {
