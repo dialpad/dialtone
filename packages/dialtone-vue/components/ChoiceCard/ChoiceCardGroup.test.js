@@ -461,6 +461,17 @@ describe('DtChoiceCardGroup Tests', () => {
         });
       });
 
+      it('resets to an empty array in multiple mode when the group started from null', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple name="plans" legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: null });
+        inputs()[0].element.click();
+        await nextTick();
+
+        form().reset();
+        await settle();
+
+        expect(wrapper.vm.plans).toEqual([]);
+      });
+
       it('changes nothing when the reset is cancelled', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`), { plan: 'team' });
         inputs()[0].element.click();

@@ -105,7 +105,8 @@ const props = defineProps({
    * To refuse a user's change, use `before-change`.
    */
   modelValue: {
-    type: [String, Number, Array],
+    // null is "nothing selected" in single mode; listing it also types the prop as nullable.
+    type: [String, Number, Array, null],
     default: null,
   },
 
@@ -296,7 +297,7 @@ const emit = defineEmits([
    * The selection changed. Single mode emits the selected card's value; multiple mode emits a new array.
    *
    * @event update:modelValue
-   * @type {String | Number | Array}
+   * @type {String | Number | Array | null}
    */
   'update:modelValue',
 
@@ -548,8 +549,10 @@ function onFormReset (event) {
     if (event.defaultPrevented) return;
     isPristine = true;
     // Not a user change: the form's own reset event is where a reset can be cancelled.
-    internalValue.value = cloneValue(resetBaseline);
-    emit('update:modelValue', cloneValue(resetBaseline));
+    // Multiple mode resets to an array, even when the group started from null.
+    const value = props.multiple && !Array.isArray(resetBaseline) ? [] : cloneValue(resetBaseline);
+    internalValue.value = value;
+    emit('update:modelValue', cloneValue(value));
     setTimeout(() => {
       syncInputs();
       applyRequiredValidity();
