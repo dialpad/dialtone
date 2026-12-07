@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import DtButton from './Button.vue';
 import EmptyComponentFixture from '@/tests/fixtures/component.vue';
 import { BUTTON_ICON_SIZES } from './ButtonConstants';
-import { createStartedRouter, dispatchClick } from '@/tests/helpers/router';
+import { createStartedRouter, dispatchClick, dispatchMouseEvent } from '@/tests/helpers/router';
 
 const MOCK_BUTTON_STUB = vi.fn();
 
@@ -997,6 +997,9 @@ describe('DtButton Tests', () => {
           mockProps = { to: '/settings', replace: true };
           updateWrapper();
 
+          expect(warn).toHaveBeenCalledTimes(1);
+          expect(warn.mock.calls[0][0]).toContain('requires vue-router');
+
           await wrapper.setProps({ to: '/a' });
           button = wrapper.find('[data-qa="dt-button"]');
 
@@ -1005,7 +1008,28 @@ describe('DtButton Tests', () => {
           expect(button.attributes('to')).toBeUndefined();
           expect(button.attributes('replace')).toBeUndefined();
           expect(warn).toHaveBeenCalledTimes(1);
-          expect(warn.mock.calls[0][0]).toContain('requires vue-router');
+        });
+
+        it.each([
+          ['no link props', {}],
+          ['href', { href: '/settings' }],
+          ['disabled', { disabled: true }],
+        ])('Should not warn without to (%s)', (_, props) => {
+          const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+          mount(DtButton, { props });
+
+          expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('Should keep the link role and disabled attributes when disabled', () => {
+          vi.spyOn(console, 'warn').mockImplementation(() => {});
+          mockProps = { to: '/settings', disabled: true };
+          updateWrapper();
+
+          expect(button.attributes('href')).toBeUndefined();
+          expect(button.attributes('role')).toBe('link');
+          expect(button.attributes('aria-disabled')).toBe('true');
+          expect(button.attributes('tabindex')).toBe('-1');
         });
       });
     });
@@ -1079,30 +1103,52 @@ describe('DtButton Tests', () => {
         it.each([false, true])('Should not navigate on click (replace: %s)', async (replace) => {
           mountWithRouter({ to: '/settings', disabled: true, replace });
 
-          await dispatchClick(button.element);
+          const click = await dispatchClick(button.element);
 
+          expect(click.defaultPrevented).toBe(true);
           expect(router.push).not.toHaveBeenCalled();
           expect(router.replace).not.toHaveBeenCalled();
           expect(router.currentRoute.value.fullPath).toBe('/c');
         });
 
+        it('Should not call a click listener', async () => {
+          const onClick = vi.fn();
+          mountWithRouter({ to: '/settings', disabled: true }, { attrs: { onClick } });
+
+          await dispatchClick(button.element);
+
+          expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('Should ignore a middle click', async () => {
+          const onAuxclick = vi.fn();
+          mountWithRouter({ to: '/settings', disabled: true }, { attrs: { onAuxclick } });
+
+          const auxclick = await dispatchMouseEvent(button.element, 'auxclick', { button: 1 });
+
+          expect(auxclick.defaultPrevented).toBe(true);
+          expect(onAuxclick).not.toHaveBeenCalled();
+        });
+
         it('Should keep the same focused element while disabled toggles', async () => {
           mountWithRouter({ to: '/settings' }, { attachTo: document.body });
-          const element = button.element;
-          const current = () => wrapper.find('[data-qa="dt-button"]').element;
-          element.focus();
+          try {
+            const element = button.element;
+            const current = () => wrapper.find('[data-qa="dt-button"]').element;
+            element.focus();
 
-          await wrapper.setProps({ disabled: true });
-          expect(current()).toBe(element);
-          expect(element.getAttribute('href')).toBeNull();
-          expect(document.activeElement).toBe(element);
+            await wrapper.setProps({ disabled: true });
+            expect(current()).toBe(element);
+            expect(element.getAttribute('href')).toBeNull();
+            expect(document.activeElement).toBe(element);
 
-          await wrapper.setProps({ disabled: false });
-          expect(current()).toBe(element);
-          expect(element.getAttribute('href')).toBe('/settings');
-          expect(document.activeElement).toBe(element);
-
-          wrapper.unmount();
+            await wrapper.setProps({ disabled: false });
+            expect(current()).toBe(element);
+            expect(element.getAttribute('href')).toBe('/settings');
+            expect(document.activeElement).toBe(element);
+          } finally {
+            wrapper.unmount();
+          }
         });
 
         // Chromium moves focus off an anchor that has neither href nor tabindex, even for a moment.

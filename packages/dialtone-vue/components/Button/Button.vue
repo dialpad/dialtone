@@ -260,8 +260,9 @@ export default {
     /**
      * HTML button disabled attribute
      * <a class="d-link" href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#disabled" target="_blank"> (Reference) </a>
+     *
      * A disabled `href` or `to` button renders without its destination, so no click navigates,
-     * and its click listeners don't run. It looks the same as a disabled `<button>`.
+     * and its `click` and `auxclick` listeners don't run. It looks the same as a disabled `<button>`.
      * @values true, false
      */
     disabled: {
@@ -524,7 +525,8 @@ export default {
 
     computedAttrs () {
       if (this.to && this.routerLinkComponent) return this.routerLinkAttrs;
-      if (this.to) return { ...(this.disabled && DISABLED_LINK_ATTRS) };
+      // No router: an anchor without a destination, with the same disabled attributes as a router link.
+      if (this.to) return this.disabled ? { role: 'link', ...DISABLED_LINK_ATTRS } : {};
       if (this.href) {
         return {
           href: this.disabled ? null : this.href,
@@ -557,10 +559,13 @@ export default {
         // stopImmediatePropagation prevents parent onClick attrs from firing.
         // Capture runs first on the anchor, before RouterLink's own click handler navigates.
         if (this.disabled) {
-          listeners.clickCapture = (e) => {
+          const ignore = (e) => {
             e.preventDefault();
             e.stopImmediatePropagation();
           };
+          listeners.clickCapture = ignore;
+          // A middle click fires auxclick, not click; DtListItem's disabled link rows ignore it too.
+          listeners.auxclickCapture = ignore;
         }
 
         // Space key handler: <a> only responds to Enter natively,
