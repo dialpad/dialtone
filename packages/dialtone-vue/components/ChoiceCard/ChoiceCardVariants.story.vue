@@ -71,6 +71,11 @@
               label="Personal inbox"
               description="Only you see new messages."
             />
+            <dt-choice-card
+              value="email"
+              label="Email forwarding"
+              description="New messages go to an email address."
+            />
           </dt-choice-card-group>
         </div>
       </div>
@@ -104,7 +109,7 @@ export default {
       { id: 'selected-disabled', title: 'Selected and disabled', selected: true, disabled: true },
       { id: 'invalid', title: 'Invalid', messages: CRITICAL },
       { id: 'selected-invalid', title: 'Selected and invalid', selected: true, messages: CRITICAL },
-      { id: 'at-cap', title: 'At maxSelected (the second card is blocked)', selected: true, maxSelected: 1, multipleOnly: true },
+      { id: 'at-cap', title: 'At maxSelected (the other cards are blocked)', selected: true, maxSelected: 1, multipleOnly: true },
     ];
     const values = {};
     for (const mode of modes) {

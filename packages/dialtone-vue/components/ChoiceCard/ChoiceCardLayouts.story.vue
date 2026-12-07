@@ -58,6 +58,11 @@
             label="Forward"
             description="Send the call to another number."
           />
+          <dt-choice-card
+            value="end"
+            label="End the call"
+            description="Callers hear a short message first."
+          />
         </dt-choice-card-group>
       </div>
     </section>

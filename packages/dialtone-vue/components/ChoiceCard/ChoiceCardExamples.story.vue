@@ -128,6 +128,11 @@
             </dt-text-list>
           </template>
         </dt-choice-card>
+        <dt-choice-card
+          value="template"
+          label="From a template"
+          description="A ready-made project to adapt."
+        />
       </dt-choice-card-group>
     </section>
   </div>

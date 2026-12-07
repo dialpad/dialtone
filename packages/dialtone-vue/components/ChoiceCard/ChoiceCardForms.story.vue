@@ -37,6 +37,11 @@
             label="Team"
             description="Shared inboxes and reporting."
           />
+          <dt-choice-card
+            value="business"
+            label="Business"
+            description="Single sign-on and audit logs."
+          />
         </dt-choice-card-group>
         <dt-radio-group
           v-model="billing"
@@ -159,6 +164,11 @@
           value="team"
           label="Team"
           description="Shared inboxes and reporting."
+        />
+        <dt-choice-card
+          value="business"
+          label="Business"
+          description="Single sign-on and audit logs."
         />
       </dt-choice-card-group>
     </section>

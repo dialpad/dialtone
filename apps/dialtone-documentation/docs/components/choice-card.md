@@ -87,6 +87,11 @@ Text in `labelEnd` and `end` sits on the title's first baseline, whatever its si
 
 ```vue demo
 <dt-choice-card-group v-model="tier" legend="Choose a plan">
+  <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
+    <template #start><dt-icon-user size="300" /></template>
+    <template #blockEnd>One seat</template>
+    <template #end><dt-text variant="label-sm" strength="bold">$8</dt-text></template>
+  </dt-choice-card>
   <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
     <template #start><dt-icon-users size="300" /></template>
     <template #labelEnd><dt-badge text="Recommended" /></template>
@@ -131,6 +136,12 @@ The `controlIndicator` slot replaces the look of the radio or checkbox with your
       <dt-icon-circle v-else size="300" />
     </template>
   </dt-choice-card>
+  <dt-choice-card value="system" label="System" description="Follows your device setting.">
+    <template #controlIndicator="{ checked }">
+      <dt-icon-check-circle v-if="checked" size="300" />
+      <dt-icon-circle v-else size="300" />
+    </template>
+  </dt-choice-card>
 </dt-choice-card-group>
 ```
 
@@ -145,13 +156,13 @@ The `controlIndicator` slot replaces the look of the radio or checkbox with your
 ```vue demo
 <dt-choice-card-group v-model="layoutTemplate" layout="grid" :columns="3" legend="Start from a template">
   <dt-choice-card value="blank" label="Blank" description="Start with an empty page.">
-    <template #blockStart><dt-icon-file size="300" /></template>
+    <template #blockStart><dt-icon-file size="500" /></template>
   </dt-choice-card>
   <dt-choice-card value="columns" label="Two columns" description="A sidebar and a main area.">
-    <template #blockStart><dt-icon-layout size="300" /></template>
+    <template #blockStart><dt-icon-layout size="500" /></template>
   </dt-choice-card>
   <dt-choice-card value="dashboard" label="Dashboard" description="A grid of summary cards.">
-    <template #blockStart><dt-icon-layout-grid size="300" /></template>
+    <template #blockStart><dt-icon-layout-grid size="500" /></template>
   </dt-choice-card>
 </dt-choice-card-group>
 ```
@@ -182,6 +193,7 @@ The `details` slot renders only while its card is selected, for follow-up fields
       <dt-input label="Email address" type="email" size="200" />
     </template>
   </dt-choice-card>
+  <dt-choice-card value="sender" label="The sender only" description="Replies go back to whoever wrote in." />
 </dt-choice-card-group>
 ```
 
@@ -199,6 +211,7 @@ Selecting with the arrow keys opens and closes details on the way, so keep them 
       <dt-text variant="label-sm"><dt-link href="#connect-an-inbox" :aria-describedby="labelId">Connect</dt-link></dt-text>
     </template>
   </dt-choice-card>
+  <dt-choice-card value="chat" label="Chat" description="Messages from your website." />
 </dt-choice-card-group>
 ```
 
@@ -215,6 +228,7 @@ Selecting with the arrow keys opens and closes details on the way, so keep them 
 >
   <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
   <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
 </dt-choice-card-group>
 ```
 

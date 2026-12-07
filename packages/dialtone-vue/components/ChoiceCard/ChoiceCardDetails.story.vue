@@ -98,7 +98,7 @@
             description="Once a week."
           >
             <template #details>
-              <dt-stack gap="200">
+              <dt-stack gap="100">
                 <dt-select-menu
                   v-model="weeklyDay"
                   label="Day"

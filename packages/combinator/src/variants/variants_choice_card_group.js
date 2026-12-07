@@ -60,7 +60,7 @@ export default {
       modelValue: { initialValue: 'address' },
     },
     slots: {
-      default: { initialValue: '<dt-choice-card value="inbox" label="Shared inbox" description="Everyone on the team sees replies." /><dt-choice-card value="address" label="Another address" description="Forward replies outside the team."><template #details><dt-input label="Email address" type="email" size="200" /></template></dt-choice-card>' },
+      default: { initialValue: '<dt-choice-card value="inbox" label="Shared inbox" description="Everyone on the team sees replies." /><dt-choice-card value="address" label="Another address" description="Forward replies outside the team."><template #details><dt-input label="Email address" type="email" size="200" /></template></dt-choice-card><dt-choice-card value="sender" label="The sender only" description="Replies go back to whoever wrote in." />' },
     },
   },
 

@@ -76,6 +76,11 @@
             description="A summary in your inbox."
           />
           <dt-choice-card
+            value="sms"
+            label="Text message"
+            description="Short alerts on your phone."
+          />
+          <dt-choice-card
             value="push"
             label="Push notification"
             description="On the desktop and mobile apps."
@@ -142,7 +147,7 @@
           <template #blockStart>
             <component
               :is="option.icon"
-              size="300"
+              size="500"
             />
           </template>
         </dt-choice-card>
@@ -239,6 +244,7 @@ export default {
 
       tier: 'standard',
       tiers: [
+        { value: 'self-serve', label: 'Self-serve', description: 'Guides and the community forum.', features: ['Help centre', 'Community answers'] },
         { value: 'standard', label: 'Standard', description: 'Help during business hours.', features: ['Email support', 'Two business days'] },
         { value: 'priority', label: 'Priority', description: 'Faster help, any day.', features: ['Email and chat', 'Four hours', 'A named contact'] },
       ],
