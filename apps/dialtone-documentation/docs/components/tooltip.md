@@ -198,8 +198,9 @@ See also [wai aria practices 1.1](https://www.w3.org/TR/wai-aria-practices-1.1/#
 ### Anchor
 
 The anchor element that activates the tooltip should be fully accessible by keyboard. The easiest way to do this is by
-using an element like an `DtButton` that is already accessible. When pressing the `ESC` key in a focused tooltip,
-tooltip will be closed.
+using an element like an `DtButton` that is already accessible. Pressing `Esc` closes the tooltip wherever focus is.
+The first `Esc` closes only the tooltip, so a surrounding dialog or popover stays open until the next one.
+With the `open` prop, `Esc` emits `update:open` with `false` and leaves closing to you.
 
 There are some required ARIA attributes for the anchor element (such as `aria-hidden` set based on `open`).
 To make this as straightforward as possible, these ARIA attributes are passed

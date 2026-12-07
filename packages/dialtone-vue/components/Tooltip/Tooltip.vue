@@ -395,6 +395,7 @@ export default {
     },
 
     internalShow (value) {
+      this.toggleEscapeListener(value);
       if (!this.tip || !this.anchor) return;
 
       if (value) {
@@ -419,6 +420,8 @@ export default {
     }
 
     this.tip = createTippy(this.anchor, this.initOptions());
+    // The open watcher can set internalShow before the internalShow watcher exists.
+    this.toggleEscapeListener(this.internalShow);
     if (this.externalAnchor || this.externalAnchorElement) {
       await flushPromises();
       this.addExternalAnchorEventListeners();
@@ -427,6 +430,7 @@ export default {
   },
 
   beforeUnmount () {
+    this.toggleEscapeListener(false);
     (this.externalAnchor || this.externalAnchorElement) && this.removeExternalAnchorEventListeners();
 
     if (this.anchor?._tippy) {
@@ -490,6 +494,36 @@ export default {
       clearTimeout(this.inTimer);
       this.inTimer = null;
       this.triggerHide();
+    },
+
+    // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
+    // the anchor's document in the capture phase so it runs before a surrounding dialog or popover
+    // sees the key; stopping it there means the first Escape closes only the tooltip.
+    toggleEscapeListener (on) {
+      this.stopListeningForEscape?.();
+      this.stopListeningForEscape = null;
+      if (!on) return;
+      const doc = this.anchor?.ownerDocument ?? document;
+      const keydown = (e) => this.onDocumentKeydown(e);
+      doc.addEventListener('keydown', keydown, true);
+      this.stopListeningForEscape = () => doc.removeEventListener('keydown', keydown, true);
+    },
+
+    onDocumentKeydown (e) {
+      if (e.key !== 'Escape') return;
+      if (this.open === null) {
+        // empty content cancels the show but leaves internalShow true; let the key through
+        if (!this.tip?.state.isVisible) return;
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
+        this.internalShow = false;
+      } else {
+        this.$emit('update:open', false);
+        // one Escape per opening: a parent that keeps the tooltip open must not trap later ones
+        this.toggleEscapeListener(false);
+      }
+      e.preventDefault();
+      e.stopPropagation();
     },
 
     triggerHide () {

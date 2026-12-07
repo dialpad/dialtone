@@ -217,6 +217,33 @@ describe('DtTooltip tests', () => {
       });
     });
 
+    describe('When open prop is true and Escape is pressed', () => {
+      it('should ask the parent to close and leave the tooltip to the prop', async () => {
+        mockProps = { open: true };
+        updateWrapper();
+        await flushPromises();
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await flushPromises();
+
+        expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+        expect(document.body.querySelector('.tippy-content').getAttribute('data-state')).toBe('visible');
+      });
+
+      it('should let later Escapes through when the parent keeps it open', async () => {
+        mockProps = { open: true };
+        updateWrapper();
+        await flushPromises();
+        const press = () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+          document.body.dispatchEvent(event);
+          return event;
+        };
+
+        expect(press().defaultPrevented).toBe(true);
+        expect(press().defaultPrevented).toBe(false);
+      });
+    });
+
     describe('When open prop is false', () => {
       it('should not display tooltip', async () => {
         mockProps = { open: true };
@@ -251,6 +278,83 @@ describe('DtTooltip tests', () => {
           tippyContent = document.body.querySelector('.tippy-content');
 
           expect(tippyContent.getAttribute('data-state')).not.toBe('visible');
+        });
+      });
+
+      describe('When Escape is pressed while focus is outside the anchor', () => {
+        let outside;
+        let outsideKeys;
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+        const pressEscape = () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+          outside.dispatchEvent(event);
+          return event;
+        };
+
+        beforeEach(async () => {
+          outside = document.createElement('input');
+          outsideKeys = vi.fn();
+          outside.addEventListener('keydown', outsideKeys);
+          document.body.appendChild(outside);
+          outside.focus();
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+        });
+
+        afterEach(() => {
+          outside.remove();
+        });
+
+        it('should hide the tooltip', async () => {
+          pressEscape();
+          await flushPromises();
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should keep the first Escape from reaching the rest of the page', async () => {
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(true);
+          expect(outsideKeys).not.toHaveBeenCalled();
+        });
+
+        it('should let the next Escape through once the tooltip is hidden', async () => {
+          pressEscape();
+          await flushPromises();
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(false);
+          expect(outsideKeys).toHaveBeenCalledTimes(1);
+        });
+
+        it('should ignore other keys', async () => {
+          outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+          expect(outsideKeys).toHaveBeenCalledTimes(1);
+        });
+
+        it('should let Escape through when there is no content to show', async () => {
+          // replace the open tooltip from beforeEach with an empty one
+          wrapper.unmount();
+          mockSlots = { default: ' ' };
+          updateWrapper();
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(false);
+        });
+
+        it('should stop listening once unmounted', async () => {
+          wrapper.unmount();
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(false);
+          // remount so the shared afterEach can unmount again
+          updateWrapper();
         });
       });
 
