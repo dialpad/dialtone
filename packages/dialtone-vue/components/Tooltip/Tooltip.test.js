@@ -260,6 +260,8 @@ describe('DtTooltip tests', () => {
         let button;
 
         beforeEach(() => {
+          // replace the wrapper mounted by the outer beforeEach so it does not stay in the document
+          wrapper.unmount();
           vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
           mockProps = { open: null, delay: true };
           updateWrapper();
@@ -280,11 +282,18 @@ describe('DtTooltip tests', () => {
         });
 
         it('should not show for focus that is not visible', async () => {
-          vi.spyOn(button, 'matches').mockReturnValue(false);
+          const matches = vi.spyOn(button, 'matches').mockReturnValue(false);
           await anchor.trigger('focusin');
           await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS);
 
           expect(isVisible()).toBe(false);
+
+          // baseline: the same tooltip does render for focus that is visible
+          matches.mockImplementation(selector => selector === ':focus-visible');
+          await anchor.trigger('focusin');
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
         });
 
         it('should still wait for the delay on pointer hover', async () => {

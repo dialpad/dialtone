@@ -207,8 +207,10 @@ with the correct values as the `attrs` to the anchor slot. Applying them is as s
 
 ### Focus & Keyboard
 
-Keyboard focus on the anchor shows the tooltip at once, without the hover delay.
-On buttons and links, focus that comes from a mouse click does not show it.
+Keyboard focus shows the tooltip at once, without the hover delay. This holds when the element that takes focus is
+the first element in the anchor slot, which is the one the tooltip checks. On buttons and links, focus that comes from
+a mouse click does not show it. Text inputs also match `:focus-visible` when clicked, so clicking into an input shows
+the tooltip at once too. If focus lands on an element nested deeper in the slot, the tooltip does not show on focus.
 You are encouraged to consult the ARIA documentation for the particular role.
 
 <component-accessible-table component-name="tooltip" />

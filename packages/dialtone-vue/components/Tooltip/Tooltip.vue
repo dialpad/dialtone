@@ -254,7 +254,8 @@ export default {
     },
 
     /**
-     * Whether the tooltip will have a delay when being focused or moused over.
+     * Whether the tooltip waits before showing when the pointer moves over the anchor. Keyboard focus
+     * shows the tooltip at once and is not affected by this prop.
      * @values true, false
      */
     delay: {
