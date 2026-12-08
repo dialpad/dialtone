@@ -282,6 +282,11 @@ describe('DtInput tests', () => {
         expect(leading.find('[data-qa="leading-content"]').exists()).toBe(true);
         expect(leading.element.nextElementSibling).toBe(nativeInput.element);
       });
+
+      it('should emit blur when focus leaves the input from the leading content', async () => {
+        await wrapper.find('[data-qa="leading-content"]').trigger('focusout', { relatedTarget: document.body });
+        expect(wrapper.emitted('blur')).toHaveLength(1);
+      });
     });
 
     describe('When no leading content is provided', () => {

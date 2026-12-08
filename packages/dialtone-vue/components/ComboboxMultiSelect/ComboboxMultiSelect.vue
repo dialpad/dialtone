@@ -39,7 +39,7 @@
               'd-combobox-multi-select__input--hidden': hideInputText,
             }]"
           :input-wrapper-class="fieldClass"
-          :style="{ '--combobox-multi-select-input-min-inline-size': `${reservedRightSpace}px` }"
+          :style="inputStyle"
           :disabled="disabled"
           :aria-label="label"
           :aria-invalid="ariaInvalid"
@@ -155,6 +155,7 @@
 import { mergeProps } from 'vue';
 import DtComboboxWithPopover from '@/components/ComboboxWithPopover/ComboboxWithPopover.vue';
 import DtInput from '@/components/Input/Input.vue';
+import { INPUT_STATE_CLASSES } from '@/components/Input/InputConstants';
 import DtChip from '@/components/Chip/Chip.vue';
 import DtValidationMessages from '@/components/ValidationMessages/ValidationMessages.vue';
 import { validationMessageValidator, ordinalSizeValidator } from '@/common/validators';
@@ -366,10 +367,11 @@ export default {
     /**
      * Minimum width (in px) the text box keeps after the last chip.
      * When less room is left, the text box moves to a new row.
+     * Defaults to the dt-layout-50 token (32px).
      */
     reservedRightSpace: {
       type: Number,
-      default: 32,
+      default: null,
     },
 
     /**
@@ -600,12 +602,19 @@ export default {
       return getValidationState(this.maxSelectedMessage) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
 
+    // Unset, the CSS falls back to its token default.
+    inputStyle () {
+      if (this.reservedRightSpace == null) return null;
+      return { '--combobox-multi-select-input-min-inline-size': `${this.reservedRightSpace}px` };
+    },
+
     // DtInput's box. Chips and the text share one wrapping row inside it.
     fieldClass () {
       return [
         'd-combobox-multi-select__field',
+        // Same border as DtInput gives its own messages of that type.
+        this.showValidationMessages && INPUT_STATE_CLASSES[getValidationState(this.maxSelectedMessage)],
         {
-          'd-input--critical': this.showValidationMessages && this.ariaInvalid === 'true',
           'd-combobox-multi-select__field--collapsed': this.collapseOnFocusOut && !this.inputFocused,
         },
         this.inputWrapperClass,
@@ -792,24 +801,25 @@ export default {
       this.hideInputText = this.collapseOnFocusOut;
     },
 
-    // True when a click lands on the field itself, not on the text box, a chip or other control.
-    isFieldBackground (event) {
+    // True when the event lands inside `within` but not on the text box, a chip or other control.
+    isFieldBackground (event, within) {
       const target = event.target;
       return target instanceof Element &&
-        !!target.closest('.d-input__label') &&
+        !!target.closest(within) &&
         !target.closest('input, textarea, button, a, [tabindex]');
     },
 
-    // Keeps focus where it is, so the field doesn't blur and refocus on the click below.
+    // Keeps focus where it is, so the box doesn't blur and refocus on the click below.
+    // Only inside the box: label and description text stay selectable.
     onFieldMousedown (event) {
-      if (this.disabled || !this.isFieldBackground(event)) return;
+      if (this.disabled || !this.isFieldBackground(event, '.d-input__wrapper')) return;
       event.preventDefault();
     },
 
     // A click anywhere in the field focuses the text box and opens the list. preventDefault
     // stops DtInput's label from passing the click to the first chip's button instead.
     onFieldClick (event) {
-      if (this.disabled || !this.isFieldBackground(event)) return;
+      if (this.disabled || !this.isFieldBackground(event, '.d-input__label')) return;
       event.preventDefault();
       this.$refs.input?.focus();
       if (this.hasSuggestionList) {

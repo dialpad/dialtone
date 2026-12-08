@@ -7,6 +7,8 @@
 
 //  DtInput's box. Chips and the text box share one wrapping row, so the text
 //  always starts after the last chip, in either text direction.
+//  These rules sit at (0,2,0) on purpose: they override DtInput's own
+//  `.d-input__wrapper .d-input` rule and the variables DtInput sets on the box.
 .d-combobox-multi-select__field {
   // Space above and below each chip row. The text box cancels it with a
   // negative margin, so a field with no chips keeps DtInput's own height.
@@ -21,7 +23,9 @@
   padding-inline-start: var(--dt-spacing-25);
 
   // The field takes the text box's size so the collapsed height below can be
-  // worked out from the same padding and line height.
+  // worked out from the same padding and line height. Copied from the
+  // input-and-select size mixins, which can't be used here: they also resize
+  // .d-btn__icon, which would hit the chips' close buttons.
   &:has(.d-input--sm) {
     --combobox-multi-select-row-inset: var(--dt-spacing-25);
     --combobox-multi-select-chip-block-size: var(--dt-chip-size-100-block-size);

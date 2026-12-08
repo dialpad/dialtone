@@ -81,6 +81,7 @@
           v-if="hasSlotContent($slots.leading)"
           class="d-input__leading"
           data-qa="dt-input-leading"
+          @focusout="onBlur"
         >
           <!-- @slot Freeform content inside the box, before the text, such as chips -->
           <slot name="leading" />

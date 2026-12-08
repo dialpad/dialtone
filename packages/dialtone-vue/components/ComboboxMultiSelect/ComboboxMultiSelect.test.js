@@ -652,6 +652,11 @@ describe('DtComboboxMultiSelect Tests', () => {
       expect(leading.element.nextElementSibling).toBe(input.element);
     });
 
+    it('leaves the text box minimum width to the CSS default when reservedRightSpace is not set', () => {
+      const root = wrapper.find('[data-qa="dt-input"]').element;
+      expect(root.style.getPropertyValue('--combobox-multi-select-input-min-inline-size')).toBe('');
+    });
+
     it('passes reservedRightSpace to the CSS as the text box minimum width', async () => {
       await wrapper.setProps({ reservedRightSpace: 80 });
       const root = wrapper.find('[data-qa="dt-input"]').element;
@@ -698,6 +703,47 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    describe('When the label text is clicked', () => {
+      let mousedown;
+
+      beforeEach(async () => {
+        const labelText = inputLabel.element;
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        labelText.dispatchEvent(mousedown);
+        await inputLabel.trigger('click');
+      });
+
+      it('leaves the label text selectable', () => {
+        expect(mousedown.defaultPrevented).toBe(false);
+      });
+
+      it('focuses the text box', () => {
+        expect(document.activeElement).toBe(input.element);
+      });
+    });
+
+    describe('When a consumer listens for blur', () => {
+      let onBlur;
+
+      beforeEach(async () => {
+        onBlur = vi.fn();
+        attrs = { onBlur };
+        props = { ...baseProps, selectedItems: ['item1', 'item2'] };
+        wrapper.unmount();
+        _setWrappers();
+      });
+
+      it('emits blur when focus leaves the field from a chip', async () => {
+        await chips[0].trigger('focusout', { relatedTarget: document.body });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not emit blur when focus moves from the text box to a chip', async () => {
+        await input.trigger('blur', { relatedTarget: chips[1].element });
+        expect(onBlur).not.toHaveBeenCalled();
+      });
+    });
+
     describe('When a chip is clicked', () => {
       it('leaves focus on the chip', async () => {
         chips[0].element.focus();
@@ -741,10 +787,12 @@ describe('DtComboboxMultiSelect Tests', () => {
         expect(wrapper.find('.d-input__wrapper').classes()).toContain('d-input--critical');
       });
 
-      it('keeps the normal border for a warning', async () => {
+      it('gives the field the warning border for a warning message', async () => {
         await wrapper.setProps({ selectedItems: ['item1', 'item2', 'item3'] });
         await flushPromises();
-        expect(wrapper.find('.d-input__wrapper').classes()).not.toContain('d-input--critical');
+        const classes = wrapper.find('.d-input__wrapper').classes();
+        expect(classes).toContain('d-input--warning');
+        expect(classes).not.toContain('d-input--critical');
       });
     });
   });

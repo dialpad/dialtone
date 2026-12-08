@@ -304,7 +304,7 @@ The `leading` slot places content inside the box, before the text, such as a chi
 ```vue demo
 <dt-input label="Assignee" type="text" placeholder="Add another">
   <template #leading>
-    <dt-chip size="100" :interactive="false">Ada Lovelace</dt-chip>
+    <dt-chip size="200" :interactive="false">Ada Lovelace</dt-chip>
   </template>
 </dt-input>
 ```
