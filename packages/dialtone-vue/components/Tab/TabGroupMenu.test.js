@@ -165,6 +165,35 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual(names.map(() => ({ iconSize: '300', count: 6, open: false })));
     });
 
+    it('renames More alone when the selected tab\'s text changes', async () => {
+      const members = ref('Members');
+      mockProps = { selected: 'p9' };
+      mockSlots = {
+        tabs: () => LABELS.map((label, i) => h(DtTab, { key: i + 1, id: `${i + 1}`, panelId: `p${i + 1}` },
+          () => (i === 8 ? members.value : label))),
+      };
+      await updateWrapper();
+      await resize(100);
+
+      members.value = 'Members (4)';
+      await flushPromises();
+
+      expect(triggerName()).toBe('Members (4), Views, 10 tabs');
+    });
+
+    it('shows a labeled More\'s text when its default slot depends on the count', async () => {
+      mockSlots = {
+        overflow: () => h(DtTabOverflow, { label: 'More tabs' }, {
+          default: ({ count }) => (count ? h('span', `${count} more`) : null),
+        }),
+      };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(trigger().text()).toContain('6 more');
+    });
+
     it('names More alone for the selected tab\'s label, without its badge', async () => {
       mockProps = { selected: 'p9' };
       mockSlots = {
@@ -282,6 +311,28 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await updateWrapper();
 
       expect(overflow.mock.lastCall[0].count).toBe(10);
+    });
+
+    it('gives #overflow every tab as hiddenTabs before the first measurement, so More is sized at its widest', async () => {
+      const overflow = vi.fn(() => h(DtTabOverflow));
+      mockSlots = { overflow };
+      await updateWrapper();
+
+      expect(overflow.mock.lastCall[0].hiddenTabs.length).toBe(10);
+    });
+
+    it('updates the places in the set when a component inside the tabs slot reorders its tabs', async () => {
+      const order = ref(['1', '2', '3', '4']);
+      const Wrapper = { render: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
+      mockProps = { selected: 'p4' };
+      mockSlots = { tabs: () => h(Wrapper) };
+      await updateWrapper();
+      await resize(800);
+
+      order.value = ['4', '1', '2', '3'];
+      await flushPromises();
+
+      expect(tabEl('4').getAttribute('aria-posinset')).toBe('1');
     });
 
     it('updates the tabs\' places in the set after a keyed reorder', async () => {
@@ -451,6 +502,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await flushPromises();
 
       expect([wrapper.emitted('before-change'), wrapper.emitted('change')]).toEqual([undefined, undefined]);
+    });
+
+    it('swallows a held Enter\'s repeats after Enter on a link row picks it', async () => {
+      mockTabProps = { 6: { href: '#billing' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      // The browser turns Enter on a link into a click; jsdom doesn't, so the click follows by hand.
+      row('6').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      row('6').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+      await flushPromises();
+      const repeat = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(repeat);
+
+      expect([wrapper.emitted('change')[0][0].selected, repeat.defaultPrevented]).toEqual(['p6', true]);
     });
 
     it('lets a later held Enter through after a link row is clicked without a pointer', async () => {

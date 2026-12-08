@@ -111,7 +111,7 @@
       />
     </template>
     <span
-      v-if="hasVisibleText"
+      v-if="hasVisibleText()"
       ref="visibleTextEl"
       aria-hidden="true"
     >
@@ -235,7 +235,8 @@ const slotProps = computed(() => ({ iconSize: iconSize.value, count: count.value
 const defaultText = computed(() => trigger?.collapsedText || i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT'));
 
 // Text shows unless the trigger is icon-only: a label and no default slot.
-const hasVisibleText = computed(() => hasSlotContent(slots.default) || !props.label);
+// Checked at each render, with the slot's own props: a default slot can depend on the count, or on the consumer's state.
+const hasVisibleText = () => !props.label || hasSlotContent(slots.default, slotProps.value);
 
 // The visible text, read from what rendered, skipping anything marked aria-hidden inside it (a visible count).
 const visibleTextEl = ref(null);

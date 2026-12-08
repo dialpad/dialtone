@@ -133,7 +133,8 @@
           @slot Your own More trigger, for overflow="menu": one DtTabOverflow. Leave it out for "More" with a chevron.
           @binding {number} count How many tabs are in the menu.
           @binding {boolean} open Whether the menu is open.
-          @binding {object[]} hiddenTabs The tabs in the menu, in written order: { id, panelId, label, disabled }.
+          @binding {object[]} hiddenTabs The tabs in the menu, in written order: { id, panelId, label, disabled }. While
+            More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
         -->
         <slot
           name="overflow"

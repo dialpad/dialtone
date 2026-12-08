@@ -137,7 +137,7 @@ const trigger = reactive({
   disabled: props.disabled,
   controls: menuId,
   collapsedName: '',
-  // When only More shows, the default trigger shows the selected tab's label (Francis).
+  // When only More shows, the default trigger shows the selected tab's label.
   collapsedText: '',
   pending: true,
   toggle: () => { if (!props.disabled) open.value = !open.value; },
@@ -167,7 +167,14 @@ const menuTabs = computed(() => {
   const byId = tabsById();
   return layout.menu.map(id => byId.get(id)).filter(Boolean);
 });
-const hiddenTabs = computed(() => menuTabs.value.map(tabRecord));
+// While More is hidden it's measured for its reserve: like the count, the hidden tabs are then every tab, so a trigger
+// that shows something about them is measured at its widest.
+const hiddenTabs = computed(() => {
+  if (layout.overflow) return menuTabs.value.map(tabRecord);
+  const byId = tabsById();
+  const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
+  return tabs.map(tabRecord);
+});
 const lockStyle = computed(() => (rowLock.value && !isVertical.value
   ? { minBlockSize: `calc(${rowLock.value}px + var(--tablist-padding-bottom))` }
   : undefined));
@@ -178,7 +185,9 @@ const placement = computed(() => {
   return isRtl.value ? 'bottom-start' : 'bottom-end';
 });
 // In a column the menu clears the divider (tabs.less); in a row, DtPopover's own offset.
-const menuOffset = computed(() => (isVertical.value ? [0, columnMenuOffset.value] : undefined));
+const menuOffset = computed(() => (isVertical.value && !props.menuProps.placement
+  ? [0, columnMenuOffset.value]
+  : undefined));
 const fallbackPlacements = computed(() => {
   if (props.menuProps.fallbackPlacements) return props.menuProps.fallbackPlacements;
   if (isVertical.value) return isRtl.value ? ['left-start', 'top'] : ['right-start', 'top'];
@@ -540,7 +549,11 @@ function onRowKeydownCapture (event) {
   if (isLinkRow(row)) {
     if (event.key === ' ') consume();
     // Enter comes back as the link's click: its repeats are swallowed from there.
-    else enterOnLinkRow = true;
+    else {
+      enterOnLinkRow = true;
+      // The browser's click follows this keydown at once; if it doesn't come (a canceled default), forget the Enter.
+      setTimeout(() => { enterOnLinkRow = false; });
+    }
     return;
   }
   event.stopPropagation();
@@ -585,17 +598,22 @@ function onRowAuxclick (event) {
 onMounted(() => {
   readTokens();
   if (typeof ResizeObserver === 'undefined') return;
-  // More is measured hidden at the total count, its widest, before any decision uses it.
-  trigger.count = props.getTabs().length;
+  // More is measured hidden at the total count and every tab, its widest, before any decision uses it.
+  layout.order = props.getTabs().map(tab => tab.id);
+  trigger.count = layout.order.length;
   resizeObserver = new ResizeObserver(onResize);
   resizeObserver.observe(headEl.value, { box: 'content-box' });
   resizeObserver.observe(moreEl.value, { box: 'border-box' });
   observeTabs();
-  // A wrapper inside the tabs slot can reorder or add tabs without updating this component or the group.
+  // A wrapper inside the tabs slot can reorder or add tabs, or change a label, without updating this component or
+  // the group.
   const tablist = headEl.value.firstElementChild;
   if (tablist && typeof MutationObserver !== 'undefined') {
     mutationObserver = new MutationObserver(() => refresh());
-    mutationObserver.observe(tablist, { childList: true, subtree: true });
+    // Text and aria-label changes too: More alone shows and names the selected tab by its label.
+    mutationObserver.observe(tablist, {
+      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label'],
+    });
   }
 });
 

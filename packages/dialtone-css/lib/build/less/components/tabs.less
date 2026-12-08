@@ -474,7 +474,8 @@
     display: flex;
     //  One tab gap before More, as the layout budgets it.
     gap: var(--dt-spacing-50);
-    align-items: flex-start;
+    //  More's bottom lines up with the tabs', in a row of tall (block-icon) tabs and when More shows alone.
+    align-items: flex-end;
     inline-size: 100%;
     min-inline-size: 0;
     //  The row's width comes from the group's parent, never from its tabs.
@@ -665,9 +666,16 @@
         }
     }
 
-    //  Measured at the column's width, so a hidden tab's label wraps as it would in the column.
+    //  Measured at the column's content width, so a hidden tab's label wraps as it would in the column. Out of flow,
+    //  100% would be the padding box: the end inset matches the tablist's end padding.
     :where(.d-tablist__item--overflow-hidden) {
-        inline-size: 100%;
+        inset-inline: 0 var(--dt-spacing-100);
+        inline-size: auto;
+    }
+
+    //  Only More shows: the hidden tablist spans the head, so its tabs aren't measured at the tablist's padding alone.
+    > :where(.d-tablist--overflow-collapsed) {
+        inset-inline: 0;
     }
 
     :where(.d-tablist__more-chevron:dir(rtl)) {
