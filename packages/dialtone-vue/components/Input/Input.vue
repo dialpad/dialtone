@@ -59,6 +59,7 @@
       <div
         :class="inputWrapperClasses()"
         :read-only="disabled === true ? true : undefined"
+        data-qa="dt-input-wrapper"
       >
         <span
           :class="['d-input-icon', 'd-input-icon--left', startIconClass]"
@@ -89,7 +90,7 @@
         </span>
         <textarea
           v-if="isTextarea"
-          :id="labelFor()"
+          :id="labelFor() ?? $attrs.id"
           ref="input"
           :name="name"
           :disabled="disabled"
@@ -100,12 +101,12 @@
           :aria-invalid="ariaInvalid"
           :aria-describedby="ariaDescribedBy"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="nativeAttrs()"
           v-on="inputListeners"
         />
         <input
           v-else
-          :id="labelFor()"
+          :id="labelFor() ?? $attrs.id"
           ref="input"
           :value="modelValue"
           :name="name"
@@ -118,7 +119,7 @@
           :aria-invalid="ariaInvalid"
           :aria-describedby="ariaDescribedBy"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="nativeAttrs()"
           v-on="inputListeners"
         >
         <span
@@ -693,7 +694,14 @@ export default {
       return this.$attrs.id ?? this.leadingInputId;
     },
 
-    removeClassStyleAttrs,
+    // The id is bound on its own, so an id attribute set to null or undefined can't
+    // replace the one the label points at.
+    nativeAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      delete attrs.id;
+      return attrs;
+    },
+
     inputClasses () {
       return [
         'd-input__input',

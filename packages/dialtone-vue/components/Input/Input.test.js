@@ -313,6 +313,14 @@ describe('DtInput tests', () => {
           expect(nativeInput.attributes('id')).toBe('consumer-input-id');
           expect(labelWrapper.element.control).toBe(nativeInput.element);
         });
+
+        // Catches a wrapper that passes `:id="id"` with no value replacing the generated id.
+        it('should keep the label\'s control when the id attribute is undefined', () => {
+          mockAttrs = { id: undefined };
+          updateWrapper();
+
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
       });
     });
 

@@ -704,7 +704,7 @@ describe('DtComboboxMultiSelect Tests', () => {
     beforeEach(async () => {
       await wrapper.setProps({ selectedItems: ['item1', 'item2'] });
       _setChildWrappers();
-      field = wrapper.find('.d-input__wrapper');
+      field = wrapper.find('[data-qa="dt-input-wrapper"]');
     });
 
     // Chips and the text box share one row in DOM order, which is what puts the text after the
@@ -783,7 +783,7 @@ describe('DtComboboxMultiSelect Tests', () => {
           attachTo: container,
         });
         _setChildWrappers();
-        field = wrapper.find('.d-input__wrapper');
+        field = wrapper.find('[data-qa="dt-input-wrapper"]');
         showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
         mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
         field.element.dispatchEvent(mousedown);
@@ -953,13 +953,13 @@ describe('DtComboboxMultiSelect Tests', () => {
           maxSelectedMessage: [{ message: 'Too many', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
         });
         await flushPromises();
-        expect(wrapper.find('.d-input__wrapper').classes()).toContain('d-input--critical');
+        expect(wrapper.find('[data-qa="dt-input-wrapper"]').classes()).toContain('d-input--critical');
       });
 
       it('gives the field the warning border for a warning message', async () => {
         await wrapper.setProps({ selectedItems: ['item1', 'item2', 'item3'] });
         await flushPromises();
-        const classes = wrapper.find('.d-input__wrapper').classes();
+        const classes = wrapper.find('[data-qa="dt-input-wrapper"]').classes();
         expect(classes).toContain('d-input--warning');
         expect(classes).not.toContain('d-input--critical');
       });
