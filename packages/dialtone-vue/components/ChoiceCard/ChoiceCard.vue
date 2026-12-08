@@ -57,15 +57,12 @@
       <!-- @slot Full-width content above the title row, on the block-start side (aka top): an image, illustration or logo. Hidden from screen readers unless it has its own alt text. -->
       <slot name="blockStart" />
     </div>
-    <!-- End content that wraps onto a line of its own goes to the inline end (justify end); the content column
-         grows to fill its line, so nothing else moves. -->
     <dt-stack
       direction="row"
       wrap
       gap="150"
       align="start"
       align-self="baseline"
-      justify="end"
       class="d-choice-card__main"
     >
       <dt-stack

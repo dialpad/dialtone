@@ -208,6 +208,9 @@ each(range(250, 800, 50), {
   position: relative;
   z-index: 1;
   flex: none;
+  // The one margin: only an auto margin moves end alone to the inline end when it wraps; justify on
+  // __main would also move a start icon that wraps onto its own line, and no gap or padding can do either.
+  margin-inline-start: auto;
   // Static content, like a price, is part of the card's click target; only controls take their own clicks.
   pointer-events: none;
 }
