@@ -488,7 +488,6 @@ export default {
       const allowed = {};
       for (const [key, value] of Object.entries(this.overflowMenuProps)) {
         if (TAB_OVERFLOW_MENU_PROPS.includes(key)) allowed[key] = value;
-        else warn(`DtTabGroup: overflowMenuProps.${key} isn't supported and is ignored.`);
       }
       return allowed;
     },
@@ -518,6 +517,20 @@ export default {
   },
 
   watch: {
+    // Each unsupported key warns once: an inline object is a new object on every parent render.
+    overflowMenuProps: {
+      immediate: true,
+      handler (value) {
+        // Not in data: it needn't be reactive. The immediate watcher runs before created.
+        this.warnedMenuProps ??= new Set();
+        for (const key of Object.keys(value ?? {})) {
+          if (TAB_OVERFLOW_MENU_PROPS.includes(key) || this.warnedMenuProps.has(key)) continue;
+          this.warnedMenuProps.add(key);
+          warn(`DtTabGroup: overflowMenuProps.${key} isn't supported and is ignored.`);
+        }
+      },
+    },
+
     disabled: {
       immediate: true,
       handler () {

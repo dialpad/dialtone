@@ -658,6 +658,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(repeat.defaultPrevented).toBe(false);
     });
 
+    it('warns about an unsupported overflowMenuProps key once, however often the props are given again', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockProps = { overflowMenuProps: { modal: true } };
+      await updateWrapper();
+
+      await wrapper.setProps({ overflowMenuProps: { modal: true } });
+      await wrapper.setProps({ overflowMenuProps: { modal: true, maxHeight: '200px' } });
+
+      expect(warn.mock.calls.filter(([message]) => message.includes('overflowMenuProps.modal')).length).toBe(1);
+    });
+
     it('takes only the allowed overflowMenuProps, and warns about the rest', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       mockProps = { overflowMenuProps: { maxHeight: '200px', modal: true } };
