@@ -1135,6 +1135,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([document.activeElement.id, wrapper.emitted('change')?.at(-1)?.[0]?.selected]).toEqual(['dt-tab-1', 'p1']);
       });
 
+      it('moves Right and Left on More to a tab, selecting it as an arrow on a tab does with automatic activation', async () => {
+        mockProps = { activationMode: 'auto', selected: 'p9' };
+        await updateWrapper();
+        await resize(390);
+        trigger().element.focus();
+
+        await keydown(trigger().element, 'ArrowRight');
+        const right = [document.activeElement.id, wrapper.emitted('change')?.at(-1)?.[0]?.selected];
+        trigger().element.focus();
+        await keydown(trigger().element, 'ArrowLeft');
+        const left = [document.activeElement.id, wrapper.emitted('change')?.at(-1)?.[0]?.selected];
+
+        // Selecting tab 1 unpins tab 9, so the row then ends at tab 4.
+        expect([right, left]).toEqual([['dt-tab-1', 'p1'], ['dt-tab-4', 'p4']]);
+      });
+
       it('keeps focus on More for End', async () => {
         await updateWrapper();
         await resize(390);

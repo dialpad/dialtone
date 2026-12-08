@@ -93,6 +93,7 @@
       :focus-tab="focusTabInstance"
       @layout="onMenuLayout"
       @home="onHomeButton"
+      @rove="onMenuRove"
     >
       <template #default="{ collapsed }">
         <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
@@ -935,6 +936,13 @@ export default {
     onHomeButton () {
       this.refreshTabItems();
       if (this.tabItems.length) this.selectFocusOnTab(0);
+    },
+
+    // An arrow on More back into the row: as an arrow onto that tab, with its activation.
+    onMenuRove (id) {
+      this.refreshTabItems();
+      const index = this.tabItems.findIndex(item => item.tabId === id);
+      if (index !== -1) this.selectFocusOnTab(index);
     },
 
     // With More showing, End goes to More, the end of the arrow cycle, selecting nothing.
