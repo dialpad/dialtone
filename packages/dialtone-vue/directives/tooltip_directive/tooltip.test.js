@@ -162,7 +162,14 @@ describe('DtTooltipDirective Tests', () => {
         await updateWrapper();
         await flushPromises();
         await anchorButtonPlacement.trigger('mouseenter');
+        await flushPromises();
+
+        // without this, a leave that cancels the open would also pass the hidden check below
+        expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).toBe('visible');
+
         await anchorButtonPlacement.trigger('mouseleave');
+        // test mode uses a 0 ms leave delay, so the hide runs on the next timer tick
+        await new Promise(resolve => setTimeout(resolve, 0));
         await flushPromises();
 
         expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).not.toBe('visible');
