@@ -7,18 +7,7 @@
     <div
       v-if="!isScroll && !isMenu"
       ref="tabs"
-      :class="[
-        'd-tablist',
-        TAB_LIST_SIZE_MODIFIERS[String(size)],
-        TAB_ORIENTATION_MODIFIERS[orientation],
-        orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
-        {
-          'd-tablist--horizontal-underline': hasHorizontalUnderline,
-          [TAB_LIST_KIND_MODIFIERS.inverted]: inverted,
-          [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless,
-        },
-        resolvedTabsClass,
-      ]"
+      :class="tabListClasses()"
       v-bind="tabListChildProps"
       role="tablist"
       :aria-label="label"
@@ -46,19 +35,7 @@
       <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
       <div
         ref="tabs"
-        :class="[
-          'd-tablist',
-          'd-tablist--overflow-scroll',
-          TAB_LIST_SIZE_MODIFIERS[String(size)],
-          TAB_ORIENTATION_MODIFIERS[orientation],
-          orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
-          {
-            'd-tablist--horizontal-underline': hasHorizontalUnderline,
-            [TAB_LIST_KIND_MODIFIERS.inverted]: inverted,
-            [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless,
-          },
-          resolvedTabsClass,
-        ]"
+        :class="tabListClasses(['d-tablist--overflow-scroll'])"
         v-bind="tabListChildProps"
         role="tablist"
         :aria-label="label"
@@ -99,20 +76,7 @@
         <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
         <div
           ref="tabs"
-          :class="[
-            'd-tablist',
-            'd-tablist--overflow-menu',
-            { 'd-tablist--overflow-collapsed': collapsed },
-            TAB_LIST_SIZE_MODIFIERS[String(size)],
-            TAB_ORIENTATION_MODIFIERS[orientation],
-            orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[spread],
-            {
-              'd-tablist--horizontal-underline': hasHorizontalUnderline,
-              [TAB_LIST_KIND_MODIFIERS.inverted]: inverted,
-              [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless,
-            },
-            resolvedTabsClass,
-          ]"
+          :class="tabListClasses(['d-tablist--overflow-menu', { 'd-tablist--overflow-collapsed': collapsed }])"
           v-bind="tabListChildProps"
           role="tablist"
           :aria-label="label"
@@ -208,6 +172,14 @@ import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { ordinalSizeValidator } from '@/common/validators';
+
+// Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
+function menuPropProblem (key, value) {
+  if (key === 'appendTo' && !TAB_OVERFLOW_MENU_APPEND_TO_VALUES.includes(value)) {
+    return `overflowMenuProps.appendTo takes only ${TAB_OVERFLOW_MENU_APPEND_TO_VALUES.map(v => `'${v}'`).join(' or ')} and is ignored.`;
+  }
+  return TAB_OVERFLOW_MENU_PROPS.includes(key) ? null : `overflowMenuProps.${key} isn't supported and is ignored.`;
+}
 
 /**
  * The tablist and its panels: selection, keyboard, and what happens when the tabs don't fit (`overflow`: `scroll` or
@@ -498,8 +470,7 @@ export default {
     allowedOverflowMenuProps () {
       const allowed = {};
       for (const [key, value] of Object.entries(this.overflowMenuProps ?? {})) {
-        if (key === 'appendTo' && !TAB_OVERFLOW_MENU_APPEND_TO_VALUES.includes(value)) continue;
-        if (TAB_OVERFLOW_MENU_PROPS.includes(key)) allowed[key] = value;
+        if (!menuPropProblem(key, value)) allowed[key] = value;
       }
       return allowed;
     },
@@ -538,16 +509,11 @@ export default {
       handler (value) {
         // Not in data: it needn't be reactive. The immediate watcher runs before created.
         this.warnedMenuProps ??= new Set();
-        for (const key of Object.keys(value ?? {})) {
-          if (this.warnedMenuProps.has(key)) continue;
-          if (key === 'appendTo' && !TAB_OVERFLOW_MENU_APPEND_TO_VALUES.includes(value.appendTo)) {
-            this.warnedMenuProps.add(key);
-            warn(`DtTabGroup: overflowMenuProps.appendTo takes only ${TAB_OVERFLOW_MENU_APPEND_TO_VALUES.map(v => `'${v}'`).join(' or ')} and is ignored.`);
-            continue;
-          }
-          if (TAB_OVERFLOW_MENU_PROPS.includes(key)) continue;
+        for (const [key, entry] of Object.entries(value ?? {})) {
+          const problem = this.warnedMenuProps.has(key) ? null : menuPropProblem(key, entry);
+          if (!problem) continue;
           this.warnedMenuProps.add(key);
-          warn(`DtTabGroup: overflowMenuProps.${key} isn't supported and is ignored.`);
+          warn(`DtTabGroup: ${problem}`);
         }
       },
     },
@@ -655,6 +621,24 @@ export default {
   },
 
   methods: {
+    // The tablist's classes, its mode's first: the same tablist renders alone, in the scroll viewport or in the menu's
+    // head.
+    tabListClasses (modeClasses = []) {
+      return [
+        'd-tablist',
+        ...modeClasses,
+        TAB_LIST_SIZE_MODIFIERS[String(this.size)],
+        TAB_ORIENTATION_MODIFIERS[this.orientation],
+        this.orientation !== 'vertical' && TAB_SPREAD_MODIFIERS[this.spread],
+        {
+          'd-tablist--horizontal-underline': this.hasHorizontalUnderline,
+          [TAB_LIST_KIND_MODIFIERS.inverted]: this.inverted,
+          [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: this.borderless,
+        },
+        this.resolvedTabsClass,
+      ];
+    },
+
     updateSelected () {
       /**
        * Prevent override tab selected by default
@@ -697,7 +681,13 @@ export default {
     // loop. Only the menu's rows follow it.
     onMenuRegistryChange () {
       this.$refs.menu?.registryChanged();
-      this.$nextTick(() => this.$refs.menu?.refresh());
+      // One refresh for every tab that registers or leaves before it runs.
+      if (this.menuRefreshQueued) return;
+      this.menuRefreshQueued = true;
+      this.$nextTick(() => {
+        this.menuRefreshQueued = false;
+        this.$refs.menu?.refresh();
+      });
     },
 
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the

@@ -140,7 +140,7 @@ import { computed, inject, onMounted, onUpdated, ref, useSlots, warn } from 'vue
 import { DtButton, BUTTON_ICON_SIZES } from '../Button';
 import { DialtoneLocalization } from '@/localization';
 import { hasSlotContent } from '@/common/utils';
-import { readVisibleText } from './modules/TabOverflowMenuRow';
+import { plainMessage, readVisibleText } from './modules/TabOverflowMenuRow';
 
 /**
  * The More trigger of a DtTabGroup with overflow="menu": drawn like a tab, announced as a menu button. Put one in the
@@ -265,7 +265,6 @@ const hiddenName = computed(() => {
   if (trigger?.collapsedName) return trigger.collapsedName;
   // Before the group has measured (a server render), the count isn't known.
   if (trigger?.pending) return text;
-  // Fluent wraps each placeholder in bidi isolation marks; the name is one plain run.
-  return i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_NAME', { text, count: count.value }).replace(/[\u2068\u2069]/g, '');
+  return plainMessage(i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_NAME', { text, count: count.value }));
 });
 </script>

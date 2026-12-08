@@ -21,6 +21,11 @@ export function readVisibleText (node) {
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
+// Fluent wraps each placeholder in bidi isolation marks; More's names are one plain run.
+export function plainMessage (message) {
+  return message.replace(/[⁨⁩]/g, '');
+}
+
 export function rowId (tabId) {
   return `dt-tab-overflow-row-${tabId}`;
 }
@@ -88,7 +93,8 @@ export default {
       const end = [tabSlots.endIcon?.({ iconSize }), tabSlots.blockEndIcon?.({ iconSize }), tabSlots.trailing?.()]
         .filter(hasContent);
       // An icon-only tab's label is its row text.
-      const label = hasSlotContent(tabSlots.default) ? tabSlots.default() : tab.label;
+      const nodes = tabSlots.default?.();
+      const label = hasContent(nodes) ? nodes : tab.label;
       slots = { default: () => label };
       if (start.length) slots.start = () => region(start);
       if (end.length) slots.end = () => region(end);

@@ -316,6 +316,46 @@
     }
 }
 
+//  Shared by the overflow modes (mixins, so they emit nothing themselves).
+//  The divider under a scroll row or a menu head, drawn by that element rather than the tablist.
+.tablist-overflow-divider(@z-index) {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: @z-index;
+    block-size: var(--dt-size-border-100);
+    background-color: var(--dt-color-border-default);
+    content: '';
+}
+
+//  In a column, the divider runs down the column's inline end.
+.tablist-overflow-divider-vertical() {
+    inset-block: var(--dt-size-border-100);
+    inset-inline: auto var(--dt-size-border-100);
+    block-size: auto;
+    inline-size: var(--dt-size-border-100);
+}
+
+//  Out of flow and unseen, but still measurable.
+.tablist-overflow-measurable-hidden() {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+//  A label that ends in an ellipsis. The label's own text sets its direction, so text in another script than the page
+//  ends in the ellipsis.
+.tablist-overflow-label-ellipsis() {
+    display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+}
+
 //  OVERFLOW: SCROLL
 //  DtTabGroup with overflow="scroll": the scroll element holds the state classes; inside it the scrollbar's host
 //  wraps a viewport, which wraps the tablist. Modifiers come after the elements they override.
@@ -340,13 +380,7 @@
 
     //  The divider runs the whole row and doesn't fade: this element draws it under the viewport, not the tablist.
     &::after {
-        position: absolute;
-        inset-inline: 0;
-        inset-block-end: 0;
-        z-index: -1;
-        block-size: var(--dt-size-border-100);
-        background-color: var(--dt-color-border-default);
-        content: '';
+        .tablist-overflow-divider(-1);
     }
 
     &-host {
@@ -402,10 +436,7 @@
         contain: none;
 
         &::after {
-            inset-block: var(--dt-size-border-100);
-            inset-inline: auto var(--dt-size-border-100);
-            block-size: auto;
-            inline-size: var(--dt-size-border-100);
+            .tablist-overflow-divider-vertical();
         }
 
         //  The column scrolls within the height the group's parent gives it.
@@ -484,13 +515,7 @@
     //  The divider runs under the tablist and More: the head draws it, at the tablist's own divider level, so the
     //  selected tab's underline sits on it. No stacking context here: the open menu must stack over what follows.
     &::after {
-        position: absolute;
-        inset-inline: 0;
-        inset-block-end: 0;
-        z-index: var(--zi-base1);
-        block-size: var(--dt-size-border-100);
-        background-color: var(--dt-color-border-default);
-        content: '';
+        .tablist-overflow-divider(var(--zi-base1));
     }
 
     &-more {
@@ -503,11 +528,7 @@
 
     //  Nothing overflows: More stays measurable (its size is reserved), but out of the row and unseen.
     &-more--hidden {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-start: 0;
-        visibility: hidden;
-        pointer-events: none;
+        .tablist-overflow-measurable-hidden();
     }
 
     //  The tablist is the head's child, not the wrapper's: the extra-small bottom padding is set here, for the tablist
@@ -541,11 +562,7 @@
 
     //  Only More shows: the tablist leaves the row and the accessibility tree, but its tabs stay measurable.
     &.d-tablist--overflow-collapsed {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-start: 0;
-        visibility: hidden;
-        pointer-events: none;
+        .tablist-overflow-measurable-hidden();
     }
 
     flex: 0 1 auto;
@@ -570,12 +587,9 @@
     //  A tab in the menu: out of the row at its natural size. visibility, not aria-hidden: it also leaves the focus
     //  order and the accessibility tree.
     &--overflow-hidden {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-start: 0;
+        .tablist-overflow-measurable-hidden();
+
         inline-size: max-content;
-        visibility: hidden;
-        pointer-events: none;
     }
 
     //  The selected tab, shortened to fit beside More: the label ends in an ellipsis; icons and badges keep their size.
@@ -585,13 +599,7 @@
         min-inline-size: 0;
 
         > :where(.d-btn__label) {
-            display: block;
-            min-inline-size: 0;
-            overflow: hidden;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-            //  The label's own text sets its direction, so text in another script than the page ends in the ellipsis.
-            unicode-bidi: plaintext;
+            .tablist-overflow-label-ellipsis();
         }
     }
 }
@@ -652,10 +660,7 @@
     contain: none;
 
     &::after {
-        inset-block: var(--dt-size-border-100);
-        inset-inline: auto var(--dt-size-border-100);
-        block-size: auto;
-        inline-size: var(--dt-size-border-100);
+        .tablist-overflow-divider-vertical();
     }
 
     > :where(.d-tablist--overflow-menu) {
@@ -749,13 +754,7 @@
         }
 
         > :where(.d-btn__label) {
-            display: block;
-            min-inline-size: 0;
-            overflow: hidden;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-            //  The label's own text sets its direction, so text in another script than the page ends in the ellipsis.
-            unicode-bidi: plaintext;
+            .tablist-overflow-label-ellipsis();
         }
     }
 }

@@ -109,15 +109,15 @@ function scrollViewportBy (delta) {
   viewportEl.value?.scrollBy?.(isVertical.value ? { top: delta, behavior: 'instant' } : { left: delta, behavior: 'instant' });
 }
 
-/**
- * Bring a tab into view with the smallest scroll that clears the scroll padding (the fade plus a peek).
- * A tab too wide for the padded box is centered, and one wider than the viewport aligns to its start.
- */
 function scrollPosition () {
   const viewport = viewportEl.value;
   return isVertical.value ? viewport.scrollTop : viewport.scrollLeft;
 }
 
+/**
+ * Bring a tab into view with the smallest scroll that clears the scroll padding (the fade plus a peek).
+ * A tab too wide for the padded box is centered, and one wider than the viewport aligns to its start.
+ */
 function reveal (tabEl) {
   readerScrolled = false;
   if (tabEl) placed = tabEl;
@@ -154,7 +154,8 @@ function updateState () {
   const viewport = viewportEl.value;
   if (!viewport) return;
   const vertical = isVertical.value;
-  const position = vertical ? viewport.scrollTop : Math.abs(viewport.scrollLeft);
+  // Right to left, scrollLeft runs from 0 down to negative values.
+  const position = Math.abs(scrollPosition());
   const max = vertical
     ? viewport.scrollHeight - viewport.clientHeight
     : viewport.scrollWidth - viewport.clientWidth;

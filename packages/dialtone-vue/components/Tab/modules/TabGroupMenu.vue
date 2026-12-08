@@ -75,7 +75,7 @@ import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, pro
 import { DtDropdown } from '../../Dropdown';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
-import DtTabOverflowMenuRow, { readVisibleText, rowId, tabDisabled, tabPanelId, tabRecord } from './TabOverflowMenuRow';
+import DtTabOverflowMenuRow, { plainMessage, readVisibleText, rowId, tabDisabled, tabPanelId, tabRecord } from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More, decides which tabs
@@ -234,10 +234,10 @@ function readTokens () {
 
 // Observes each tab's root, and with spread its content too, whose size can change while a grown tab's box doesn't.
 // A tab renamed under the same element keeps its measurement, under its new id.
-function observeTabs () {
+function observeTabs (tabs = props.getTabs()) {
   if (!resizeObserver) return;
   const current = new Map();
-  for (const tab of props.getTabs()) {
+  for (const tab of tabs) {
     const el = tab.$el;
     if (el?.nodeType !== Node.ELEMENT_NODE) continue;
     const targets = props.spread !== 'none' && !isVertical.value ? [el, ...el.children] : [el];
@@ -273,10 +273,9 @@ function observeTabs () {
 function naturalSize (el) {
   const style = getComputedStyle(el);
   const range = document.createRange();
-  const kids = [...el.children].filter(kid => getComputedStyle(kid).display !== 'none');
-  const widths = kids.map(kid => {
+  const kids = [...el.children].map(kid => [kid, getComputedStyle(kid)]).filter(([, kidStyle]) => kidStyle.display !== 'none');
+  const widths = kids.map(([kid, kidStyle]) => {
     range.selectNodeContents(kid);
-    const kidStyle = getComputedStyle(kid);
     // The child's margins count too: DtButton pulls its leading and trailing regions into its padding.
     return range.getBoundingClientRect().width +
       parseFloat(kidStyle.paddingInlineStart) + parseFloat(kidStyle.paddingInlineEnd) +
@@ -350,8 +349,7 @@ function selectedTabId (tabs = props.getTabs()) {
 }
 
 /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
-function apply () {
-  const allTabs = props.getTabs();
+function apply (allTabs = props.getTabs()) {
   if (!(available > 0) || allTabs.some(tab => !sizes.has(tab.id))) return;
   // The tabs with a box: one the consumer hides is neither in the row nor in the menu.
   const tabs = allTabs.filter(tab => sizes.get(tab.id) > 0);
@@ -401,8 +399,9 @@ function apply () {
 
 // Changes the observer doesn't see: the selection, the tab set or order, spread, orientation.
 function refresh () {
-  observeTabs();
-  apply();
+  const tabs = props.getTabs();
+  observeTabs(tabs);
+  apply(tabs);
 }
 
 function syncTrigger (tabs, selected) {
@@ -414,12 +413,9 @@ function syncTrigger (tabs, selected) {
     const text = selectedTab
       ? (selectedTab.label || readVisibleText(selectedTab.$el?.querySelector?.('.d-btn__label') ?? selectedTab.$el))
       : i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT');
-    // Fluent wraps each placeholder in bidi isolation marks; the name is one plain run.
     // A group with no label gets the name without it, not an empty field.
     const key = props.groupLabel ? 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME' : 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME_UNLABELED';
-    trigger.collapsedName = i18n.$t(key, {
-      text, groupLabel: props.groupLabel, count: tabs.length,
-    }).replace(/[\u2068\u2069]/g, '');
+    trigger.collapsedName = plainMessage(i18n.$t(key, { text, groupLabel: props.groupLabel, count: tabs.length }));
     trigger.collapsedText = selectedTab ? text : '';
     trigger.collapsedTab = selectedTab ? markRaw(selectedTab) : null;
   } else {
@@ -440,23 +436,22 @@ function canFocusTrigger () {
 }
 // The menu renders in the body by default; overflowMenuProps.appendTo 'parent' keeps it in More's wrapper. (TabGroup
 // passes no other value.) Inside a shadow root it's always the wrapper: DtPopover's body is then the document's, outside
-// the group's tree, where the shadow tree's tab order, focus and styles don't reach. Decided as the menu opens (see the
-// watch on open), so a group moved into or out of a shadow root after mount follows its new tree. DtPopover places the
-// menu only as it opens, so the handlers read the same decision until the next open, whatever appendTo does meanwhile.
+// the group's tree, where the shadow tree's tab order, focus and styles don't reach. Decided as the menu opens
+// (placeMenu, from the watch on open), so a group moved into or out of a shadow root after mount follows its new tree.
+// DtPopover places the menu only as it opens, so the handlers read the same decision until the next open, whatever
+// appendTo does meanwhile.
 const inBody = ref(true);
 // By shape rather than instanceof ShadowRoot, so a group rendered into another window's document (an iframe's) is seen.
 const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
 let warnedBodyInShadow = false;
-// Before the render that passes open down, so DtPopover builds its tippy instance with this append-to.
-watch(open, value => {
-  if (!value) return;
+function placeMenu () {
   const inShadowRoot = isShadowRoot(headEl.value?.getRootNode?.());
   inBody.value = !inShadowRoot && props.menuProps.appendTo !== 'parent';
   if (inShadowRoot && props.menuProps.appendTo === 'body' && !warnedBodyInShadow) {
     warnedBodyInShadow = true;
     warn('DtTabGroup: inside a shadow root the More menu stays next to More; overflowMenuProps.appendTo \'body\' is ignored.');
   }
-}, { flush: 'pre' });
+}
 // The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
 // not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
 const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;
@@ -493,6 +488,10 @@ function focusRow (id) {
 function followFocus (focus, result) {
   const visible = new Set(result.visible);
   const byId = tabsById();
+  const focusSelectedOrFirst = () => {
+    const selected = selectedTabId();
+    props.focusTab(byId.get(visible.has(selected) ? selected : result.visible[0]));
+  };
   if (open.value && !result.overflow) open.value = false;
 
   if (focus.row) {
@@ -509,8 +508,7 @@ function followFocus (focus, result) {
       focusTrigger();
     } else {
       // No overflow: More is hidden, so focus goes to the selected tab, else the first.
-      const selected = selectedTabId();
-      props.focusTab(byId.get(visible.has(selected) ? selected : result.visible[0]));
+      focusSelectedOrFirst();
     }
     return;
   }
@@ -518,19 +516,20 @@ function followFocus (focus, result) {
     focusTrigger();
     return;
   }
-  if (focus.trigger && !result.overflow) {
-    const selected = selectedTabId();
-    props.focusTab(byId.get(visible.has(selected) ? selected : result.visible[0]));
-  }
+  if (focus.trigger && !result.overflow) focusSelectedOrFirst();
 }
 
 // ------------------------------------------------------------------ the menu
 
+// Pre-flush (the default): before the render that passes open down, so DtPopover builds its tippy instance with the
+// placement decided here.
 watch(open, value => {
+  if (value) placeMenu();
   trigger.open = value;
+  if (!value) return;
   // aria-controls names the menu by the id it has, the server's after hydration.
-  if (value) trigger.controls = menuEl()?.id || menuId;
-  if (value && headEl.value) isRtl.value = getComputedStyle(headEl.value).direction === 'rtl';
+  trigger.controls = menuEl()?.id || menuId;
+  if (headEl.value) isRtl.value = getComputedStyle(headEl.value).direction === 'rtl';
 });
 watch(() => props.disabled, value => {
   trigger.disabled = value;
