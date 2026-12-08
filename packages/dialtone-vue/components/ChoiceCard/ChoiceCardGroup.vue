@@ -466,6 +466,8 @@ function commit (value) {
   }
   isPristine = false;
   internalValue.value = value;
+  // A listener may submit the form right away, so the requirement is current before it hears.
+  applyRequiredValidity();
   emit('update:modelValue', cloneValue(value));
 }
 
@@ -841,6 +843,8 @@ watch(() => props.multiple, () => {
 // A keyed reorder changes which cards sit on the outside without changing the registrations or the size.
 onUpdated(() => {
   computeCorners();
+  // A keyed reorder moves which checkbox is first without changing the selection.
+  applyRequiredValidity();
   if (process.env.NODE_ENV !== 'production') validateCards();
 });
 

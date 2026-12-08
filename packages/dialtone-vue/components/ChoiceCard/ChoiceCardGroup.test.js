@@ -474,6 +474,36 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(form().checkValidity()).toBe(true);
       });
 
+      it.each([
+        ['adding the first card', [], 0, true],
+        ['removing the last card', ['starter'], 0, false],
+      ])('has up-to-date validity when update:modelValue fires, %s', async (_, plans, index, expected) => {
+        const seen = [];
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans" @update:model-value="check">${PLANS}</dt-choice-card-group>`), {
+          plans,
+          check: () => seen.push(document.querySelector('[data-qa="form"]').checkValidity()),
+        });
+        await settle();
+
+        inputs()[index].element.click();
+
+        expect(seen).toEqual([expected]);
+      });
+
+      it('moves the requirement when the cards are reordered', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plans" multiple required legend="Choose plans">
+            <dt-choice-card v-for="option in options" :key="option" :value="option" :label="option" />
+          </dt-choice-card-group>`), { plans: [], options: ['starter', 'team', 'business'] });
+        await settle();
+
+        wrapper.vm.options = ['business', 'team', 'starter'];
+        await settle();
+
+        expect(inputs().map(input => [input.attributes('value'), input.element.validationMessage]))
+          .toEqual([['business', 'Choose at least one option.'], ['team', ''], ['starter', '']]);
+      });
+
       it('follows a parent that edits the bound array in place', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
         await settle();
