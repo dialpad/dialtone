@@ -418,6 +418,27 @@ One row that scrolls. Fades at the edges show there's more, and the selected tab
     </dt-box>
   </dt-tab-group>
 </dt-box>
+<!-- @code -->
+<script setup>
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-box inline-size="600">
+    <dt-tab-group label="Workspace views" overflow="scroll" selected="panel-8">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
 ```
 
 ### More menu
@@ -451,6 +472,27 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
     </dt-box>
   </dt-tab-group>
 </dt-box>
+<!-- @code -->
+<script setup>
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-box inline-size="600">
+    <dt-tab-group label="Workspace views" overflow="menu" selected="panel-8">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
 ```
 
 `overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass` and `transition`, and `appendTo` (see [Things to know](#things-to-know)). The group owns the rest.
@@ -500,6 +542,48 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
     </dt-box>
   </dt-tab-group>
 </dt-box>
+<!-- @code -->
+<script setup>
+import { DtBadge, DtBox, DtTab, DtTabGroup, DtTabOverflow, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+// Unread counts by tab id.
+const unread = { 'tab-0': 3, 'tab-3': 5, 'tab-6': 2, 'tab-8': 4 };
+
+function unreadTotal (hiddenTabs) {
+  return hiddenTabs.reduce((sum, tab) => sum + (unread[tab.id] ?? 0), 0);
+}
+</script>
+
+<template>
+  <dt-box inline-size="600">
+    <dt-tab-group label="Inbox views" overflow="menu" selected="panel-8">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+          <template v-if="unread[`tab-${i}`]" #trailing>
+            <dt-box as="span" padding-inline-end="100">
+              <dt-badge kind="count" :text="String(unread[`tab-${i}`])" />
+            </dt-box>
+          </template>
+        </dt-tab>
+      </template>
+      <template #overflow="{ count, hiddenTabs }">
+        <dt-tab-overflow :label="`More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`">
+          More <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>
+          <template #trailing="{ iconSize }">
+            <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
+            <dt-icon-chevron-down :size="iconSize" />
+          </template>
+        </dt-tab-overflow>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
 ```
 
 ### Icon-only More
@@ -543,6 +627,36 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
     </dt-box>
   </dt-tab-group>
 </dt-box>
+<!-- @code -->
+<script setup>
+// v-dt-tooltip needs DtTooltipDirective installed once: app.use(DtTooltipDirective).
+import { DtBox, DtTab, DtTabGroup, DtTabOverflow, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-box inline-size="600">
+    <dt-tab-group label="Call views" overflow="menu" selected="panel-8">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <template #overflow="{ count }">
+        <dt-tab-overflow v-dt-tooltip="`More tabs, ${count} hidden`" :label="`More tabs, ${count} hidden`">
+          <template #startIcon="{ iconSize }">
+            <dt-icon-more-vertical :size="iconSize" />
+          </template>
+        </dt-tab-overflow>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
 ```
 
 ### Vertical
@@ -582,6 +696,33 @@ A column scrolls, or puts More at its bottom with the menu opening beside it. Gi
     </dt-box>
   </dt-tab-group>
 </dt-box>
+<!-- @code -->
+<script setup>
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-box block-size="500">
+    <dt-tab-group
+      label="Settings sections"
+      orientation="vertical"
+      overflow="scroll"
+      selected="panel-8"
+      class="d-h100p"
+    >
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
 ```
 
 <!-- @example {"key":"vertical-menu"} -->
@@ -618,6 +759,33 @@ A column scrolls, or puts More at its bottom with the menu opening beside it. Gi
     </dt-box>
   </dt-tab-group>
 </dt-box>
+<!-- @code -->
+<script setup>
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-box block-size="500">
+    <dt-tab-group
+      label="Settings sections"
+      orientation="vertical"
+      overflow="menu"
+      selected="panel-8"
+      class="d-h100p"
+    >
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
 ```
 
 ### Keyboard
@@ -667,6 +835,7 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 ### Things to know
 
 - **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu always stays next to More, even with `appendTo: 'body'`, so a container that clips inside the shadow root can cut it off.
+- **Styling the menu:** the menu renders in the page's body, so styles set on a wrapper around the tabs (CSS variables, fonts, colors) don't reach it beyond direction and light or dark mode. Style it with `overflowMenuProps`' `listClass`, or keep it next to More with `appendTo: 'parent'`.
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
 - **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.
