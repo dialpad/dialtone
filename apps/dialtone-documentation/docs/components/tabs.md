@@ -666,7 +666,7 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 
 ### Things to know
 
-- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto).
+- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu stays next to More by default, so a container that clips inside the shadow root can cut it off.
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
 - **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.

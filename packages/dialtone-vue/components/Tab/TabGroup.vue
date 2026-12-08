@@ -396,8 +396,9 @@ export default {
      * 'body' (the default) renders it in the page's body (inside a native dialog, in the dialog), so a container that
      * clips (overflow hidden or auto, a card, a dialog) doesn't cut it off; its rows then follow the page's content in
      * the reading order, while focus still moves from More into the menu and back. 'parent' keeps it in More's
-     * wrapper, next to More in the reading order, for a group with no ancestor that clips. Any other value is ignored
-     * with a warning.
+     * wrapper, next to More in the reading order, for a group with no ancestor that clips. Inside a shadow root the
+     * default is More's wrapper, so the menu keeps the shadow tree's tab order and styles; a container that clips
+     * inside the shadow root can then cut it off. Any other value is ignored with a warning.
      */
     overflowMenuProps: {
       type: Object,

@@ -49,6 +49,25 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     await flushPromises();
   };
 
+  // The group inside a shadow root, as a web component would hold it, with a button after it there.
+  const mountInShadowRoot = async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const mountPoint = document.createElement('div');
+    shadow.appendChild(mountPoint);
+    const after = document.createElement('button');
+    shadow.appendChild(after);
+    wrapper = mount(DtTabGroup, {
+      attachTo: mountPoint,
+      props: { ...baseProps, ...mockProps },
+      slots: { tabs },
+      global: { plugins: [DtFocustrapDirective] },
+    });
+    await flushPromises();
+    return { host, shadow, after };
+  };
+
   // Every tab is 80px (or its own size), More 70px (or its own size), the gap 0.
   const resize = async (available, sizes = {}, more = 70) => {
     const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
@@ -1024,24 +1043,67 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('hands focus to More when a resize hides the focused tab, inside a shadow root', async () => {
-      const host = document.createElement('div');
-      document.body.appendChild(host);
-      const shadow = host.attachShadow({ mode: 'open' });
-      const mountPoint = document.createElement('div');
-      shadow.appendChild(mountPoint);
-      wrapper = mount(DtTabGroup, {
-        attachTo: mountPoint,
-        props: { ...baseProps },
-        slots: { tabs },
-        global: { plugins: [DtFocustrapDirective] },
-      });
-      await flushPromises();
+      const { host, shadow } = await mountInShadowRoot();
       await resize(800);
       shadow.getElementById('dt-tab-7').focus();
 
       await resize(390);
 
       expect(shadow.activeElement).toBe(shadow.querySelector('[data-qa="dt-tab-overflow"]'));
+      host.remove();
+    });
+
+    // In a shadow root, DtPopover's 'body' is the document's body, outside the group's tree: the menu stays in More's
+    // wrapper by default, so Tab follows the shadow tree's own order (the group leaves it to the browser).
+    it('keeps the menu in More\'s wrapper inside a shadow root, and leaves Tab from a row to the browser', async () => {
+      const { host, shadow } = await mountInShadowRoot();
+      await resize(390);
+      const more = shadow.querySelector('[data-qa="dt-tab-overflow"]');
+      more.click();
+      await flushPromises();
+      const menu = shadow.getElementById(more.getAttribute('aria-controls'));
+      const row6 = menu?.querySelector('[data-tab-id="6"]');
+      row6?.focus();
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, composed: true });
+
+      row6?.dispatchEvent(tab);
+      await flushPromises();
+
+      expect([Boolean(menu), tab.defaultPrevented, more.getAttribute('aria-expanded')]).toEqual([true, false, 'false']);
+      host.remove();
+    });
+
+    it('closes the menu on a click on More after focus moves to it from a row, inside a shadow root', async () => {
+      const { host, shadow } = await mountInShadowRoot();
+      await resize(390);
+      const more = shadow.querySelector('[data-qa="dt-tab-overflow"]');
+      more.click();
+      await flushPromises();
+      const menuId = more.getAttribute('aria-controls');
+      const row6 = (shadow.getElementById(menuId) ?? document.getElementById(menuId)).querySelector('[data-tab-id="6"]');
+      row6.focus();
+
+      // A pointer down on More moves focus there from the row, then the click lands.
+      row6.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true, relatedTarget: more }));
+      more.focus();
+      more.click();
+      await flushPromises();
+
+      expect(more.getAttribute('aria-expanded')).toBe('false');
+      host.remove();
+    });
+
+    it('renders the menu in the document\'s body inside a shadow root when appendTo is body', async () => {
+      mockProps = { overflowMenuProps: { appendTo: 'body' } };
+      const { host, shadow } = await mountInShadowRoot();
+      await resize(390);
+      const more = shadow.querySelector('[data-qa="dt-tab-overflow"]');
+
+      more.click();
+      await flushPromises();
+
+      const menuId = more.getAttribute('aria-controls');
+      expect([Boolean(shadow.getElementById(menuId)), Boolean(document.getElementById(menuId))]).toEqual([false, true]);
       host.remove();
     });
 

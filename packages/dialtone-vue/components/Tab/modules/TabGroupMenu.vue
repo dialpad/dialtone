@@ -439,8 +439,15 @@ function canFocusTrigger () {
   return Boolean(layout.overflow && button && !button.disabled);
 }
 // The menu renders in the body by default; overflowMenuProps.appendTo 'parent' keeps it in More's wrapper. (TabGroup
-// passes no other value.)
-const inBody = computed(() => props.menuProps.appendTo !== 'parent');
+// passes no other value.) Inside a shadow root the default is the wrapper too: DtPopover's body is then the document's,
+// outside the group's tree, where the shadow tree's tab order, focus and styles don't reach. An explicit 'body' still
+// goes there.
+const inShadowRoot = computed(() => typeof ShadowRoot !== 'undefined' && headEl.value?.getRootNode?.() instanceof ShadowRoot);
+const inBody = computed(() => {
+  const appendTo = props.menuProps.appendTo;
+  if (appendTo) return appendTo !== 'parent';
+  return !inShadowRoot.value;
+});
 // The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
 // not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
 const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;
