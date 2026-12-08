@@ -432,6 +432,18 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
+    it('lets a tab\'s own click listener cancel a pick from More, as it does in the row', async () => {
+      mockTabProps = { 6: { onClick: event => event.preventDefault() } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+
+      expect([wrapper.emitted('change'), trigger().attributes('aria-expanded')]).toEqual([undefined, 'true']);
+    });
+
     it('ignores Enter, Space and clicks on a disabled row', async () => {
       mockTabProps = { 6: { disabled: true } };
       await updateWrapper();
