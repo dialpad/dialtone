@@ -469,28 +469,37 @@ function cloneValue (value) {
   return Array.isArray(value) ? [...value] : value;
 }
 
-watch(() => props.modelValue, value => {
+function sameValues (a, b) {
+  return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+// A new array with the same values isn't a change: a parent passing `saved ?? []` makes one on every render.
+// An array edited in place is one (it's the same array, so value === old).
+watch(() => props.modelValue, (value, old) => {
+  if (value !== old && sameValues(value, old)) return;
   internalValue.value = cloneValue(value);
   if (isPristine) resetBaseline = cloneValue(value);
-  if (process.env.NODE_ENV !== 'production') {
-    validateModelType();
-    validateSelectedCard();
-  }
+  if (process.env.NODE_ENV !== 'production') validateModelType();
+}, { deep: true });
+
+// Once the update is done, so a card that arrives with its value has mounted and registered.
+watch(() => props.modelValue, () => {
+  if (process.env.NODE_ENV !== 'production') nextTick(validateSelectedCard);
 }, { deep: true });
 
 // A user change: the parent can refuse it from before-change (a cancelable event, as on DtSegmentedControl,
 // with the new value in event.detail.value). Refused, the selection stays and nothing is emitted; the browser
 // has already changed the inputs, so put them back.
 function commit (value) {
+  // The browser has already changed the inputs: until the change is accepted, the form shows the current
+  // selection, and a listener may read or submit the form right away, so it's current before each event.
+  syncInputs();
   const beforeChange = new CustomEvent('before-change', { cancelable: true, detail: { value: cloneValue(value) } });
   emit('before-change', beforeChange);
-  if (beforeChange.defaultPrevented) {
-    syncInputs();
-    return;
-  }
+  if (beforeChange.defaultPrevented) return;
   isPristine = false;
   internalValue.value = value;
-  // A listener may submit the form right away, so the requirement is current before it hears.
+  syncInputs();
   applyRequiredValidity();
   emit('update:modelValue', cloneValue(value));
 }
@@ -564,7 +573,9 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
   unregister,
 }));
 
-// Multiple + required: native checkboxes can't express "at least one", so use custom validity.
+// Multiple + required: native checkboxes can't express "at least one", so use custom validity. The group clears
+// only the messages it set, so a consumer's own validity on a checkbox stays.
+const inputsWithRequirement = new WeakSet();
 function applyRequiredValidity () {
   if (!props.multiple) return;
   const inputs = orderedInputs();
@@ -572,7 +583,14 @@ function applyRequiredValidity () {
     ? i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE')
     : '';
   const firstEnabled = inputs.find(input => !input.disabled);
-  inputs.forEach(input => input.setCustomValidity(input === firstEnabled ? message : ''));
+  inputs.forEach(input => {
+    if (input === firstEnabled && message) {
+      input.setCustomValidity(message);
+      inputsWithRequirement.add(input);
+    } else if (inputsWithRequirement.delete(input)) {
+      input.setCustomValidity('');
+    }
+  });
 }
 
 // The anchor is the first enabled checkbox, so disabling or enabling a card can move it.
@@ -594,7 +612,10 @@ function onFormReset (event) {
     // Multiple mode resets to an array, even when the group started from null.
     const value = props.multiple && !Array.isArray(resetBaseline) ? [] : cloneValue(resetBaseline);
     internalValue.value = value;
+    syncInputs();
+    applyRequiredValidity();
     emit('update:modelValue', cloneValue(value));
+    // Vue patches the inputs after the update; put them back in line if it left one as the reset did.
     setTimeout(() => {
       syncInputs();
       applyRequiredValidity();

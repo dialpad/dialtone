@@ -324,6 +324,20 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(checkedStates()).toEqual(expected);
       });
 
+      it('shows the current selection in the form while it decides, and the new one once it\'s accepted', async () => {
+        const seen = [];
+        const formValue = () => new FormData(document.querySelector('[data-qa="form"]')).getAll('plan');
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan" @before-change="before" @update:model-value="after">${PLANS}</dt-choice-card-group>`), {
+          plan: 'starter',
+          before: () => seen.push(['before-change', formValue()]),
+          after: () => seen.push(['update:modelValue', formValue()]),
+        });
+
+        inputs()[1].element.click();
+
+        expect(seen).toEqual([['before-change', ['starter']], ['update:modelValue', ['team']]]);
+      });
+
       it('keeps the selection without v-model when prevented', async () => {
         updateWrapper(`<dt-choice-card-group model-value="starter" legend="Choose a plan" @before-change="refuse">${PLANS}</dt-choice-card-group>`, { refuse });
 
@@ -545,6 +559,44 @@ describe('DtChoiceCardGroup Tests', () => {
         expect([...new FormData(form()).keys()]).toEqual([]);
       });
 
+      it('shows the reset value in the form when it emits it', async () => {
+        const seen = [];
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan" @update:model-value="check">${PLANS}</dt-choice-card-group>`), {
+          plan: 'team',
+          check: () => seen.push(new FormData(document.querySelector('[data-qa="form"]')).getAll('plan')),
+        });
+        inputs()[0].element.click();
+        await nextTick();
+        seen.length = 0;
+
+        form().reset();
+        await settle();
+
+        expect(seen).toEqual([['team']]);
+      });
+
+      it('keeps a consumer\'s own checkbox validity', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
+        await settle();
+        inputs()[0].element.setCustomValidity('Ask an admin first.');
+
+        inputs()[1].element.click();
+        await settle();
+
+        expect(inputs()[0].element.validationMessage).toBe('Ask an admin first.');
+      });
+
+      it('keeps a selection made without v-model when the parent passes an equal new array', async () => {
+        updateWrapper(`<dt-choice-card-group :model-value="saved ?? []" multiple legend="Choose plans">${PLANS}</dt-choice-card-group><span>{{ tick }}</span>`, { saved: undefined, tick: 0 });
+        inputs()[1].element.click();
+        await nextTick();
+
+        wrapper.vm.tick++;
+        await nextTick();
+
+        expect(checkedStates()).toEqual([false, true, false]);
+      });
+
       it('restores the mount-time value on form reset', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`), { plan: 'team' });
         inputs()[0].element.click();
@@ -690,6 +742,18 @@ describe('DtChoiceCardGroup Tests', () => {
         <dt-choice-card-group v-model="plan" :columns="2" legend="Plan">${PLANS}</dt-choice-card-group>`, { plan: null });
 
       expect(warnings()).toEqual([`${WARNING_PREFIX} columns only applies when layout is grid; it is ignored.`]);
+    });
+
+    it('doesn\'t warn about a value whose card arrives with it', async () => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Plan"><dt-choice-card v-for="card in cards" :key="card" :value="card" :label="card" /></dt-choice-card-group>`, { plan: 'starter', cards: ['starter', 'team'] });
+      warnSpy.mockClear();
+
+      wrapper.vm.cards = ['starter', 'team', 'enterprise'];
+      wrapper.vm.plan = 'enterprise';
+      await nextTick();
+      await nextTick();
+
+      expect(warnings()).toEqual([]);
     });
 
     describe('When the single-mode value has no card', () => {
