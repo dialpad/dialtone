@@ -135,6 +135,10 @@
               "link": "/guides/migration/chip-interactive/"
             },
             {
+              "text": "DtComboboxMultiSelect layout",
+              "link": "/guides/migration/combobox-multi-select-layout/"
+            },
+            {
               "text": "Scrollbar :never → :always",
               "link": "/guides/migration/scrollbar-always/"
             },

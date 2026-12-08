@@ -1,0 +1,107 @@
+---
+title: "DtComboboxMultiSelect layout"
+description: "DtComboboxMultiSelect now lays out its chips and text box in one wrapping row inside DtInput. The measuring code, its methods and the chip wrapper size classes are gone, and reservedRightSpace now sets the text box minimum width."
+keywords: ["combobox multi select", "chips", "reservedRightSpace", "leading slot", "chip wrapper", "wrapping row", "input padding"]
+---
+
+## TLDR
+
+> [!WARNING] Breaking Change
+> `DtComboboxMultiSelect` now renders its chips in `DtInput`'s new `leading` slot, in one wrapping flex row with the text box. The JavaScript that measured chips and padded the input is removed, along with the methods it exposed and the `d-combobox-multi-select__chip-wrapper--{size}` classes. `reservedRightSpace` now sets the minimum width of the text box and no longer defaults to 64.
+
+Previously the chips sat in a span next to the input, positioned over it, and the component measured them to pad the text box, grow its height and keep the text after the last chip. Now the chips and the text box are siblings in one flex row, so the browser lays them out. The text always follows the last chip, in left-to-right and right-to-left text, and nothing needs measuring.
+
+No script migrates this change. Search your code for the items below and update what you find.
+
+## Who Is Affected
+
+- Code that calls the removed methods through a template ref.
+- CSS or tests that select the removed classes, or that depend on where the chips sit in the DOM.
+- Anything that sets `reservedRightSpace`, or depends on its old default of 64.
+- Handlers for `blur` on the combobox.
+- Visual tests of the field height, especially at `size="100"`.
+
+If you only use the component's props, slots and events, you only need to check the visual differences under [What Changed](#what-changed).
+
+## What Changed
+
+| | Before | After |
+| --- | --- | --- |
+| Chip position | In a span before `DtInput`, absolutely positioned over the text box | Inside `DtInput`, in the `leading` slot, in one wrapping row with the text box |
+| Text box padding, height and width | Written as inline styles by measuring the chips | No inline styles. The row wraps in CSS |
+| Chip wrapper element | Always rendered, empty when there were no chips | Rendered only when there is at least one chip |
+| Chips in the DOM | Outside the `<label>` | Inside the `<label>` of the input |
+| `reservedRightSpace` | Pixels reserved on the right before the caret wraps. Default `64` | Minimum width of the text box in pixels. Default unset, which uses the `--dt-layout-50` token (32px) |
+| `blur` event | Fired when focus moved from the text box to a chip | Fires when focus leaves the field, from the text box or a chip. Moving between the text box and a chip fires nothing |
+| `maxSelectedMessage` | Message only | The message type also sets the field border (`warning`, `critical` or `positive`) |
+| Field height at `size="100"` | About 24.4px | 28px |
+| Collapsed height (`collapseOnFocusOut`) | Fixed `max-block-size` of 2.8rem (size 300) or 2.5rem (sizes 100 and 200) | One row, computed in CSS from the text box and chip sizes |
+| Label and input | No `for` or `id` | Once a chip exists, the label has `for` and the input has `id` (your `id` attribute, or a generated `dt-input-N`) |
+| Click in the field | Only the text box and chips reacted | A click anywhere in the field focuses the text box and opens the list when `hasSuggestionList` is on. Chips and other controls keep their own behavior. A disabled combobox ignores it |
+
+### Classes
+
+| Removed | Use instead |
+| --- | --- |
+| `d-combobox-multi-select__chip-wrapper--xs`, `--sm`, `--md` | None. The field takes its size from `DtInput` |
+| `d-combobox-multi-select__chip-wrapper-xs--collapsed`, `-sm--collapsed`, `-md--collapsed` | `d-combobox-multi-select__field--collapsed` |
+
+| Added | Where |
+| --- | --- |
+| `d-combobox-multi-select__field` | On `DtInput`'s `.d-input__wrapper`, always |
+| `d-combobox-multi-select__field--collapsed` | On the same element, when `collapseOnFocusOut` is on and the field does not have focus |
+| `d-input__leading` | On the span that holds the chips. It is `display: contents` inside the multi-select |
+
+`d-combobox-multi-select__chip-wrapper` stays, as `display: contents`. `d-combobox-multi-select__chip` now has `max-inline-size: calc(100% - var(--dt-spacing-50))` instead of `100%`.
+
+### Removed methods
+
+These were reachable through a template ref and no longer exist. A call now throws a `TypeError`.
+
+- `initSelectedItems`
+- `setChipsTopPosition`
+- `setInputPadding`
+- `growInputForWrappedRows`
+- `getComputedPx`
+- `getCaretRowTop`
+- `revertInputPadding`
+- `setInputMinWidth`
+- `setInitialInputHeight`
+- `getFirstChip`
+- `getLastChip`
+- `getFullWidth`
+
+The computed properties `chipWrapperClass` and `inputHeightFloor`, the `initialInputHeight` data, the two internal observers and the watchers on `chipMaxWidth`, `label`, `description` and `size` are removed too.
+
+### Unchanged
+
+The `chip` slot and its props, `chipProps`, the `remove`, `select`, `keydown` and `chip-keydown` events, and the Tab order (chips still come before the text box).
+
+## Migration
+
+1. Search for the removed method names listed above and delete each call. The layout now updates by itself after a chip is added, removed or resized.
+
+   ```js
+   // Before
+   this.$refs.multiSelect.setChipsTopPosition();
+   this.$refs.multiSelect.setInputPadding();
+
+   // After: nothing to call
+   ```
+
+2. Search your CSS and tests for `d-combobox-multi-select__chip-wrapper--` and `d-combobox-multi-select__chip-wrapper-`. Replace collapsed-state selectors with `d-combobox-multi-select__field--collapsed`. To style the field box, pass a class through `input-wrapper-class`, which is added to the same element as `d-combobox-multi-select__field`.
+
+3. If a selector or test depends on the chips sitting next to the input, update it. Chips are now at `label.d-input__label > .d-input__wrapper > .d-input__leading > .d-combobox-multi-select__chip-wrapper`, immediately before the `<input>`. To style the leading container, use `DtInput`'s new `leadingClass` prop.
+
+4. If you set `reserved-right-space`, check the value. It is now the smallest width the text box keeps after the last chip, and the text box moves to a new row when less room is left. To keep the old wrap point, set it to `64`. If you do not set it, the text box minimum drops from 64px to 32px, so it wraps later than before.
+
+   ```vue
+   <!-- Keeps the old 64px wrap point. Omit the prop for the new 32px default. -->
+   <dt-combobox-multi-select label="People" :reserved-right-space="64" />
+   ```
+
+   The value reaches the CSS as the `--combobox-multi-select-input-min-inline-size` custom property on the input root (`.d-input__root`), written only when the prop is set.
+
+5. Review each `@blur` handler. It no longer runs when focus moves from the text box to a chip, and it now runs when focus leaves the field from a chip. Update code that relied on `blur` to react when the text box lost focus to a chip.
+
+6. Check the layout by eye in your product. The field grows one chip row at a time, with a block inset of 4px at size 300 and 2px at sizes 200 and 100. Update any visual snapshot that includes the multi-select, especially at `size="100"` (28px) and with `collapse-on-focus-out`.
