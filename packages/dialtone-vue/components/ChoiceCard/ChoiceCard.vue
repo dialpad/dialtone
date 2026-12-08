@@ -129,7 +129,7 @@
         data-qa="dt-choice-card-end"
       >
         <!-- eslint-disable-next-line max-len -->
-        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button. May be interactive. Name the option an action belongs to, for example with aria-describedby="labelId".
+        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button. May be interactive. Name the option an action belongs to, for example with :aria-describedby="labelId".
           @binding {string} labelId the id of the card's label
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
