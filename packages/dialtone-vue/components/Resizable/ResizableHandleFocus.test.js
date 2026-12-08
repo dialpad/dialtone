@@ -133,6 +133,35 @@ describe('Clicking a resizable handle', () => {
     expect(sizes()).toEqual({ a: 408, b: 592 });
   });
 
+  it('ignores a key on the handle while the pointer is still down', async () => {
+    await mountLayout();
+    handleEl().focus();
+    pointer('pointerdown', 400);
+    pointer('pointermove', 450);
+
+    handleEl().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(sizes()).toEqual({ a: 400, b: 600 });
+
+    pointer('pointerup', 450);
+    await nextTick();
+  });
+
+  it('accepts keys on the handle again after Escape cancels a drag and the pointer is released', async () => {
+    await mountLayout();
+    handleEl().focus();
+    pointer('pointerdown', 400);
+    pointer('pointermove', 450);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    pointer('pointerup', 450);
+    await nextTick();
+    expect(sizes()).toEqual({ a: 400, b: 600 });
+
+    handleEl().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(sizes()).toEqual({ a: 408, b: 592 });
+  });
+
   it('leaves focus where it was after a drag (an input inside a panel keeps focus)', async () => {
     await mountLayout();
     const field = wrapper.find('#field').element;

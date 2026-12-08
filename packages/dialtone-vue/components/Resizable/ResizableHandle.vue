@@ -240,6 +240,10 @@ onUnmounted(() => {
 // The drag composable has no threshold of its own.
 const CLICK_MOVE_TOLERANCE_PX = 3;
 
+// True from pointerdown until the pointer is released or cancelled. Keys are
+// ignored while it is set, and it clears on release even when Escape cancelled
+// the drag first (a cancelled drag never reports its end to the group).
+const pointerIsDown = ref(false);
 let stopWatchingPointerUp = null;
 
 function handlePointerDown (event) {
@@ -275,8 +279,10 @@ function handlePointerDown (event) {
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerEnd);
     document.removeEventListener('pointercancel', onPointerEnd);
+    pointerIsDown.value = false;
     stopWatchingPointerUp = null;
   };
+  pointerIsDown.value = true;
 
   startResize(handleId.value);
 }
@@ -295,7 +301,7 @@ function handleDoubleClick () {
 
 function handleKeyDown (event) {
   // commitDrag overwrites any size a key step sets mid-drag.
-  if (isActive.value) return;
+  if (pointerIsDown.value) return;
   focusedByPointer.value = false;
   keyboard.handleKeyDown(event);
 }
