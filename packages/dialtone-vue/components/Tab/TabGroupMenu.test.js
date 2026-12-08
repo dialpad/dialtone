@@ -1093,7 +1093,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       host.remove();
     });
 
-    it('renders the menu in the document\'s body inside a shadow root when appendTo is body', async () => {
+    it('keeps the menu in More\'s wrapper inside a shadow root when appendTo is body, with one warning', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       mockProps = { overflowMenuProps: { appendTo: 'body' } };
       const { host, shadow } = await mountInShadowRoot();
       await resize(390);
@@ -1101,9 +1102,39 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       more.click();
       await flushPromises();
+      const inShadow = Boolean(shadow.getElementById(more.getAttribute('aria-controls')));
+      more.click();
+      await flushPromises();
+      more.click();
+      await flushPromises();
 
-      const menuId = more.getAttribute('aria-controls');
-      expect([Boolean(shadow.getElementById(menuId)), Boolean(document.getElementById(menuId))]).toEqual([false, true]);
+      expect([inShadow, warn.mock.calls.filter(([message]) => message.includes('shadow root')).length]).toEqual([true, 1]);
+      host.remove();
+    });
+
+    // Where the menu renders is decided as it opens, so a group moved after mount follows its new tree.
+    it('keeps the menu in More\'s wrapper when the group moves into a shadow root after mount', async () => {
+      await updateWrapper();
+      await resize(390);
+      const host = document.body.appendChild(document.createElement('div'));
+      const shadow = host.attachShadow({ mode: 'open' });
+      shadow.appendChild(wrapper.element.parentElement);
+
+      await openMenu();
+
+      expect(Boolean(shadow.getElementById(trigger().attributes('aria-controls')))).toBe(true);
+      host.remove();
+    });
+
+    it('renders the menu in the body when the group moves out of a shadow root after mount', async () => {
+      const { host } = await mountInShadowRoot();
+      await resize(390);
+      document.body.appendChild(wrapper.element.parentElement);
+
+      await openMenu();
+
+      const menu = document.getElementById(trigger().attributes('aria-controls'));
+      expect([Boolean(menu), wrapper.element.contains(menu)]).toEqual([true, false]);
       host.remove();
     });
 

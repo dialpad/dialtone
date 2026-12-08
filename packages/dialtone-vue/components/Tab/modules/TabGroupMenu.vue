@@ -439,15 +439,23 @@ function canFocusTrigger () {
   return Boolean(layout.overflow && button && !button.disabled);
 }
 // The menu renders in the body by default; overflowMenuProps.appendTo 'parent' keeps it in More's wrapper. (TabGroup
-// passes no other value.) Inside a shadow root the default is the wrapper too: DtPopover's body is then the document's,
-// outside the group's tree, where the shadow tree's tab order, focus and styles don't reach. An explicit 'body' still
-// goes there.
-const inShadowRoot = computed(() => typeof ShadowRoot !== 'undefined' && headEl.value?.getRootNode?.() instanceof ShadowRoot);
-const inBody = computed(() => {
-  const appendTo = props.menuProps.appendTo;
-  if (appendTo) return appendTo !== 'parent';
-  return !inShadowRoot.value;
-});
+// passes no other value.) Inside a shadow root it's always the wrapper: DtPopover's body is then the document's, outside
+// the group's tree, where the shadow tree's tab order, focus and styles don't reach. Decided as the menu opens (see the
+// watch on open), so a group moved into or out of a shadow root after mount follows its new tree.
+const inShadowRoot = ref(false);
+const inBody = computed(() => !inShadowRoot.value && props.menuProps.appendTo !== 'parent');
+// By shape rather than instanceof ShadowRoot, so a group rendered into another window's document (an iframe's) is seen.
+const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
+let warnedBodyInShadow = false;
+// Before the render that passes open down, so DtPopover builds its tippy instance with this append-to.
+watch(open, value => {
+  if (!value) return;
+  inShadowRoot.value = isShadowRoot(headEl.value?.getRootNode?.());
+  if (inShadowRoot.value && props.menuProps.appendTo === 'body' && !warnedBodyInShadow) {
+    warnedBodyInShadow = true;
+    warn('DtTabGroup: inside a shadow root the More menu stays next to More; overflowMenuProps.appendTo \'body\' is ignored.');
+  }
+}, { flush: 'pre' });
 // The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
 // not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
 const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;
