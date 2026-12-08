@@ -134,6 +134,16 @@
     }
   }
 
+  //  While an avatar or the tile shows its focus ring (the states that draw it
+  //  in DtAvatar), it shows whole, in front of its neighbours: the item is
+  //  raised above, so only the mask goes. The reserve stays as it is. The
+  //  :where() keeps this at (0,1,0), like the rule above, and it wins by coming
+  //  after it.
+  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active))) &__canvas--cut-start,
+  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active))) &__canvas--cut-end {
+    mask: none;
+  }
+
   //  ============================================================================
   //  $   TILE
   //  ----------------------------------------------------------------------------
