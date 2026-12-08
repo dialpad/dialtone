@@ -587,6 +587,11 @@ export default {
 
     scheduleHide () {
       this.clearHideTimer();
+      // No timer for 0, so a test that awaits one mouseleave sees the tooltip hidden.
+      if (this.leaveDelayMs === 0) {
+        this.triggerHide();
+        return;
+      }
       this.outTimer = setTimeout(() => {
         this.outTimer = null;
         this.triggerHide();

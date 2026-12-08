@@ -349,7 +349,6 @@ describe('DtTooltip tests', () => {
 
         it('should hide at once when it is 0', async () => {
           await leaveAnchor(0);
-          await vi.advanceTimersByTimeAsync(0);
 
           expect(isVisible()).toBe(false);
         });
