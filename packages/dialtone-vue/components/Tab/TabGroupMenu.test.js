@@ -1076,6 +1076,20 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([onMore, document.activeElement.id]).toEqual([true, 'dt-tab-1']);
       });
 
+      it('reaches More, and comes back, when the consumer gives DtTabOverflow its own data-qa', async () => {
+        mockSlots = { overflow: () => h(DtTabOverflow, { 'data-qa': 'views-more' }) };
+        await updateWrapper();
+        await resize(390);
+        const more = wrapper.find('[data-qa="views-more"]').element;
+        tabEl('4').focus();
+
+        await arrow('right');
+        const onMore = document.activeElement === more;
+        await keydown(more, 'ArrowRight');
+
+        expect([onMore, document.activeElement.id]).toEqual([true, 'dt-tab-1']);
+      });
+
       it('moves Left from the first tab in the row to More, and Left on More to the last tab', async () => {
         await updateWrapper();
         await resize(390);

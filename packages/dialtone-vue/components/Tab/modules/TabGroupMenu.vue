@@ -431,7 +431,8 @@ function syncTrigger (tabs, selected) {
 
 // ------------------------------------------------------------------ focus follows the item
 
-const triggerButton = () => moreEl.value?.querySelector('[data-qa="dt-tab-overflow"]');
+// By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
+const triggerButton = () => moreEl.value?.querySelector('.d-tablist__more');
 // overflowMenuProps.appendTo 'body' (TabGroup passes no other value): the menu renders in the body, not the wrapper.
 const inBody = computed(() => props.menuProps.appendTo === 'body');
 // The menu (role menu), in More's wrapper or in the body.
