@@ -236,6 +236,13 @@ describe('exclusion_rules', function () {
       expectDisabledAndCleared('tabListClass', variantsTabGroup.exclusions, { tabsClass: 'd-w100p' });
     });
 
+    it('should keep the DtTabGroup More menu props inactive unless overflow is menu', function () {
+      expect.hasAssertions();
+      expectDisabledAndCleared('overflowClass', variantsTabGroup.exclusions, { overflow: 'scroll' });
+      expectDisabledAndCleared('overflowMenuProps', variantsTabGroup.exclusions, {});
+      expectEnabled('overflowItemClass', variantsTabGroup.exclusions, { overflow: 'menu' });
+    });
+
     it('should keep DtItemLayout deprecated class aliases inactive', function () {
       expect.hasAssertions();
       expectDisabledAndCleared('leftClass', variantsItemLayout.exclusions, {}, { start: '', left: '' });

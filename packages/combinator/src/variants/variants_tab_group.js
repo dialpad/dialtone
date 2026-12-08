@@ -7,6 +7,11 @@ export default {
       when: { tabsClass: hasValue },
       ...disableAndClearProps(['tabListClass']),
     },
+    {
+      // The More menu exists only with overflow="menu".
+      when: { overflow: value => value !== 'menu' },
+      ...disableAndClearProps(['overflowMenuProps', 'overflowClass', 'overflowItemClass']),
+    },
   ],
 
   default: {
@@ -19,6 +24,40 @@ export default {
       },
       default: {
         initialValue: '<div class="d-ba d-baw2 d-bas-dashed d-bc-subtle d-w100p d-py-600">\n<dt-tab-panel id="panel-1" tab-id="tab-1">\n<dt-text as="p" variant="code-xs" tone="muted" align="center" class="d-p-200"> <strong>First</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-2" tab-id="tab-2">\n<dt-text as="p" variant="code-xs" tone="muted" align="center" class="d-p-200"> <strong>Second</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-3" tab-id="tab-3">\n<dt-text as="p" variant="code-xs" tone="muted" align="center" class="d-p-200"> <strong>Third</strong> tab content panel </dt-text>\n</dt-tab-panel>\n</div>',
+      },
+    },
+  },
+
+  // One row that scrolls, with edge fades; the selected tab is far down the list. The panels use
+  // DtBox props; DtBox has no border-style prop, so d-bas-dashed stays.
+  'overflow: scroll': {
+    props: {
+      overflow: { initialValue: 'scroll' },
+      selected: { initialValue: 'panel-9' },
+    },
+    slots: {
+      tabs: {
+        initialValue: '<dt-tab id="tab-1" panel-id="panel-1">Overview</dt-tab>\n<dt-tab id="tab-2" panel-id="panel-2">Activity</dt-tab>\n<dt-tab id="tab-3" panel-id="panel-3">Reports</dt-tab>\n<dt-tab id="tab-4" panel-id="panel-4">Recordings</dt-tab>\n<dt-tab id="tab-5" panel-id="panel-5">Analytics</dt-tab>\n<dt-tab id="tab-6" panel-id="panel-6">Billing</dt-tab>\n<dt-tab id="tab-7" panel-id="panel-7">Settings</dt-tab>\n<dt-tab id="tab-8" panel-id="panel-8">Integrations</dt-tab>\n<dt-tab id="tab-9" panel-id="panel-9">Members</dt-tab>\n<dt-tab id="tab-10" panel-id="panel-10">Audit log</dt-tab>\n<dt-tab id="tab-11" panel-id="panel-11">Templates</dt-tab>\n<dt-tab id="tab-12" panel-id="panel-12">Workflows</dt-tab>',
+      },
+      default: {
+        initialValue: '<dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">\n<dt-tab-panel id="panel-1" tab-id="tab-1">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Overview</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-2" tab-id="tab-2">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Activity</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-3" tab-id="tab-3">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Reports</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-4" tab-id="tab-4">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Recordings</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-5" tab-id="tab-5">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Analytics</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-6" tab-id="tab-6">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Billing</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-7" tab-id="tab-7">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Settings</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-8" tab-id="tab-8">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Integrations</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-9" tab-id="tab-9">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Members</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-10" tab-id="tab-10">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Audit log</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-11" tab-id="tab-11">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Templates</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-12" tab-id="tab-12">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Workflows</strong> tab content panel </dt-text>\n</dt-tab-panel>\n</dt-box>',
+      },
+    },
+  },
+
+  // The tabs that fit, then More with the rest; the selected tab is far down the list. The panels use
+  // DtBox props; DtBox has no border-style prop, so d-bas-dashed stays.
+  'overflow: menu': {
+    props: {
+      overflow: { initialValue: 'menu' },
+      selected: { initialValue: 'panel-9' },
+    },
+    slots: {
+      tabs: {
+        initialValue: '<dt-tab id="tab-1" panel-id="panel-1">Overview</dt-tab>\n<dt-tab id="tab-2" panel-id="panel-2">Activity</dt-tab>\n<dt-tab id="tab-3" panel-id="panel-3">Reports</dt-tab>\n<dt-tab id="tab-4" panel-id="panel-4">Recordings</dt-tab>\n<dt-tab id="tab-5" panel-id="panel-5">Analytics</dt-tab>\n<dt-tab id="tab-6" panel-id="panel-6">Billing</dt-tab>\n<dt-tab id="tab-7" panel-id="panel-7">Settings</dt-tab>\n<dt-tab id="tab-8" panel-id="panel-8">Integrations</dt-tab>\n<dt-tab id="tab-9" panel-id="panel-9">Members</dt-tab>\n<dt-tab id="tab-10" panel-id="panel-10">Audit log</dt-tab>\n<dt-tab id="tab-11" panel-id="panel-11">Templates</dt-tab>\n<dt-tab id="tab-12" panel-id="panel-12">Workflows</dt-tab>',
+      },
+      default: {
+        initialValue: '<dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">\n<dt-tab-panel id="panel-1" tab-id="tab-1">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Overview</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-2" tab-id="tab-2">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Activity</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-3" tab-id="tab-3">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Reports</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-4" tab-id="tab-4">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Recordings</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-5" tab-id="tab-5">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Analytics</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-6" tab-id="tab-6">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Billing</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-7" tab-id="tab-7">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Settings</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-8" tab-id="tab-8">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Integrations</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-9" tab-id="tab-9">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Members</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-10" tab-id="tab-10">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Audit log</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-11" tab-id="tab-11">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Templates</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-12" tab-id="tab-12">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Workflows</strong> tab content panel </dt-text>\n</dt-tab-panel>\n</dt-box>',
       },
     },
   },
