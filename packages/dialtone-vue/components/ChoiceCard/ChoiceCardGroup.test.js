@@ -402,6 +402,17 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(form().checkValidity()).toBe(true);
       });
 
+      it('follows a parent that edits the bound array in place', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
+        await settle();
+
+        wrapper.vm.plans.push('team');
+        await settle();
+
+        expect(checkedStates()).toEqual([false, true, false]);
+        expect(form().checkValidity()).toBe(true);
+      });
+
       it('disables the fieldset and submits nothing when the group is disabled', () => {
         updateWrapper(inForm(`
           <dt-choice-card-group v-model="plan" name="plan" disabled legend="Choose a plan">

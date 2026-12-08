@@ -181,6 +181,7 @@ import {
   inject,
   nextTick,
   onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   ref,
   useSlots,
@@ -332,14 +333,21 @@ const isInactive = computed(() => isDisabled.value || isBlocked.value);
 const isInvalid = computed(() => !!group?.invalid);
 const inputRequired = computed(() => !multiple.value && !!group?.required);
 
-const hasStart = computed(() => hasSlotContent(slots.start));
-const hasBlockStart = computed(() => hasSlotContent(slots.blockStart));
-const hasLabelEnd = computed(() => hasSlotContent(slots.labelEnd));
-const hasBlockEnd = computed(() => hasSlotContent(slots.blockEnd));
-const hasControlIndicator = computed(() => hasSlotContent(slots.controlIndicator));
-const hasEnd = computed(() => hasSlotContent(slots.end));
-const hasDescription = computed(() => hasSlotContent(slots.description) || !!props.description);
-const showDetails = computed(() => isChecked.value && hasSlotContent(slots.details));
+// Slots aren't reactive, and the parent can add or drop one after mount (a v-if on its template).
+// Every update bumps this, so the presence checks below run again on each render. Scoped slots are
+// checked with their real slot props: their content can depend on them.
+const slotsVersion = ref(0);
+onBeforeUpdate(() => { slotsVersion.value++; });
+const hasSlot = (name, slotProps = {}) => slotsVersion.value >= 0 && hasSlotContent(slots[name], slotProps);
+
+const hasStart = computed(() => hasSlot('start'));
+const hasBlockStart = computed(() => hasSlot('blockStart'));
+const hasLabelEnd = computed(() => hasSlot('labelEnd'));
+const hasBlockEnd = computed(() => hasSlot('blockEnd'));
+const hasControlIndicator = computed(() => hasSlot('controlIndicator', indicatorProps.value));
+const hasEnd = computed(() => hasSlot('end', slotProps.value));
+const hasDescription = computed(() => hasSlot('description') || !!props.description);
+const showDetails = computed(() => isChecked.value && hasSlot('details', slotProps.value));
 
 const describedBy = computed(() => [
   hasDescription.value ? descriptionId : null,
@@ -375,6 +383,13 @@ const slotProps = computed(() => ({
   labelId,
   checked: isChecked.value,
   disabled: isDisabled.value,
+}));
+
+const indicatorProps = computed(() => ({
+  checked: isChecked.value,
+  disabled: isDisabled.value,
+  blocked: isBlocked.value,
+  multiple: multiple.value,
 }));
 
 function onClick (event) {

@@ -33,6 +33,40 @@ describe('DtChoiceCard Tests', () => {
   });
 
   describe('Presentation Tests', () => {
+    it('renders a slot that appears after mount', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template v-if="withIcon" #start><span data-qa="icon">*</span></template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null, withIcon: false });
+
+      wrapper.vm.withIcon = true;
+      await nextTick();
+      await nextTick();
+
+      expect(card(0).find('[data-qa="icon"]').exists()).toBe(true);
+      expect(wrapper.find('[data-qa="dt-choice-card-group"]').attributes('data-has-start')).toBe('');
+    });
+
+    it('checks a scoped slot with its real slot props', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template #end="{ checked }"><span v-if="checked" data-qa="selected-note">Selected</span></template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null });
+
+      expect(card(0).find('[data-qa="dt-choice-card-end"]').exists()).toBe(false);
+      input(0).element.click();
+      await nextTick();
+      await nextTick();
+
+      expect(card(0).find('[data-qa="selected-note"]').exists()).toBe(true);
+    });
+
     it('renders details only while the card is selected', async () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plan" legend="Choose a plan">
