@@ -186,12 +186,16 @@ describe('DtChoiceCard Tests', () => {
           <dt-choice-card value="team" label="Team" description="Shared inboxes.">
             <template #end="{ labelId }"><span>$12</span><a href="#team" :aria-describedby="labelId">Compare</a></template>
           </dt-choice-card>
+          <dt-choice-card value="business" label="Business" description="Single sign-on.">
+            <template #end><details><summary>$20</summary>Billed yearly.</details></template>
+          </dt-choice-card>
         </dt-choice-card-group>`, { plan: null });
 
       await nextTick();
-      const descriptionIds = index => input(index).attributes('aria-describedby').split(' ');
-      expect(descriptionIds(0)).toEqual([card(0).find('[data-qa="dt-choice-card-description"]').attributes('id')]);
-      expect(descriptionIds(1)).toEqual([card(1).find('[data-qa="dt-choice-card-description"]').attributes('id')]);
+      const descriptionId = index => card(index).find('[data-qa="dt-choice-card-description"]').attributes('id');
+      expect(describedBy(0)).toEqual([descriptionId(0)]);
+      expect(describedBy(1)).toEqual([descriptionId(1)]);
+      expect(describedBy(2)).toEqual([descriptionId(2)]);
     });
 
     it('updates the description when end content changes between a value and an action', async () => {

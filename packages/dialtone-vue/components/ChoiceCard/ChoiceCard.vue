@@ -482,8 +482,9 @@ const registration = {
 const warn = message => console.warn(`[Dialtone] DtChoiceCard: ${message}`);
 
 const INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
-// Anything that takes focus, contenteditable included.
-const FOCUSABLE_SELECTOR = `${INTERACTIVE_SELECTOR}, [contenteditable]:not([contenteditable="false"])`;
+// Anything that takes focus: the interactive elements, plus a details summary, media controls, frames and
+// contenteditable.
+const FOCUSABLE_SELECTOR = `${INTERACTIVE_SELECTOR}, summary, audio[controls], video[controls], iframe, [contenteditable]:not([contenteditable="false"])`;
 
 function validateUsage () {
   if (!group) {
