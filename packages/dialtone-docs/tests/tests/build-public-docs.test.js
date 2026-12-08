@@ -231,15 +231,16 @@ describe('buildRecords — edge cases', () => {
   test('Tooltip prose keeps the literal wrapper independently of examples and source identity', () => {
     const tooltip = resolve(__dirname, '../../../../apps/dialtone-documentation/docs/components/tooltip.md');
     const record = buildRecords(tooltip).find(r => r.headingPath.includes('Tooltip as a Component'));
-    expect(record.content).toContain('disabled DtButton');
-    expect(record.content).toContain('In the DtTooltip anchor slot, wrap a disabled DtButton in a `<span>`');
+    expect(record.content).toContain('DtButton is disabled, anchor the tooltip to a wrapper such as a `<span>`');
     expect(record.content).toContain('browsers may suppress mouse events');
     expect(record.content).toContain('respond to hover and keyboard focus');
-    expect(record.content).toContain('Render the focusable wrapper only while the button is disabled');
-    expect(record.content).toContain('role="button", an accessible name, and aria-disabled="true"');
-    expect(record.content).toContain('Use the button itself as the slot anchor when enabled');
-    expect(record.content).toContain('Remount DtTooltip whenever the slot anchor changes');
-    expect(record.content).toContain(':key="disabled"');
+    expect(record.content).toContain('Give the wrapper a Tab stop only while disabled');
+    expect(record.content).toContain('tabindex="0", role="button", an accessible name matching the action');
+    expect(record.content).toContain('remove those attributes so the button is the only Tab stop');
+    expect(record.content).toContain('For tooltips needed in both states, anchor to the keyboard focus target');
+    expect(record.content).toContain('DtTooltip binds its anchor on mount. Replace the instance if the anchor changes');
+    expect(record.content).toContain('move focus to the new target only if the previous one held it');
+    expect(record.content).toContain('checks :focus-visible on the anchor itself');
     expect(record.content).not.toContain('<dt-tooltip');
     expect(record.filePath).toBe('apps/dialtone-documentation/docs/components/tooltip.md');
     expect(record.frontmatter.storybook).toContain('components-tooltip');
