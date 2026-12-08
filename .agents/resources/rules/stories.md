@@ -11,7 +11,7 @@ Apply to `packages/dialtone-vue/components/**/*.stories.js`, `*.story.vue`, and 
 ## Layout
 
 - Lay out stories, docs examples and Combinator presets with DtBox (sizing and surfaces, such as `inline-size` and `max-inline-size`), DtStack (direction and gap) and DtText (text).
-- Don't use layout, spacing or width utilities, or story CSS, where a primitive prop expresses it. A utility class that is the subject of the example stays.
+- Don't use layout, spacing or size utilities (`d-d-flex`, `d-g-*`, `d-w-*`, `d-wmn-*`, `d-wmx-*`, `d-h-*`, `d-hmx-*` and their legacy pixel-named forms), or story CSS, where a primitive prop expresses it. A utility class that is the subject of the example stays. A grid, or a width a story control sets freely, can stay as a utility or inline style: DtStack has no grid, and DtBox sizes take token stops only.
 
 ## Docs Pages
 

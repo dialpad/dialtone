@@ -134,9 +134,9 @@ Use `<!-- @custom -->` when the default demo wrapper styles (padding, width, bac
 ```vue demo
 <!-- @custom -->
 <!-- @class d-d-block -->
-<div v-dt-scrollbar:never class="d-bar-400 d-bgc-secondary d-hmx-500">
+<dt-box v-dt-scrollbar:never border-radius="400" surface="secondary" max-block-size="500">
   ...
-</div>
+</dt-box>
 ```
 ````
 
