@@ -7,6 +7,9 @@ export default {
   defaults: {
     props: {
       gap: { tokenCategory: 'spacing' },
+      // multiple changes the shape of modelValue, so a lone toggle would leave the wrong one: the presets,
+      // which set both, switch modes. Locked, not disabled: a disabled member drops out of the bindings.
+      multiple: { lockControl: true },
     },
     metadata: {
       // multiple is fixed for a group's life (the v-model changes shape), so switching it remounts the preview.
@@ -18,12 +21,6 @@ export default {
     {
       when: { layout: v => v !== 'grid' },
       disable: { props: ['columns'] },
-    },
-    {
-      // multiple changes the shape of modelValue, so a lone toggle would leave the wrong one. Switch modes
-      // with the presets, which set both.
-      when: { multiple: () => true },
-      disable: { props: ['multiple'] },
     },
   ],
 
