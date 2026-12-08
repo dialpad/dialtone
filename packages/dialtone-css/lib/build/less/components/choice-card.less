@@ -147,6 +147,8 @@
 .d-choice-card__main {
   display: flex;
   flex: 1 1 0;
+  // Wraps end content under the text before a title gets narrower than its longest word.
+  flex-wrap: wrap;
   gap: var(--choice-card-gap);
   align-items: flex-start;
   align-self: baseline;
@@ -161,7 +163,7 @@
 // the title's font and pinned to their top (see CONTROL).
 .d-choice-card__content {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 min-content;
   flex-direction: column;
   gap: var(--dt-spacing-25);
   align-self: baseline;
@@ -176,7 +178,7 @@
 }
 
 .d-choice-card__label {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: inherit;
 
   // Whole-card click target.
@@ -206,6 +208,8 @@
   z-index: 1;
   display: flex;
   flex: none;
+  // At the inline end, on the title's line or, when it wraps, the next one.
+  margin-inline-start: auto;
   gap: var(--dt-spacing-50);
   align-items: baseline;
   align-self: baseline;

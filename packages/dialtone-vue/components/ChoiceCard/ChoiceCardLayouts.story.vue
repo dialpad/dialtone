@@ -177,12 +177,69 @@
         </dt-choice-card-group>
       </div>
     </dt-stack>
+
+    <dt-stack
+      as="section"
+      gap="300"
+      data-qa="choice-card-layout-narrow"
+    >
+      <dt-text
+        as="h2"
+        variant="headline-md"
+      >
+        A 320px column, with start and end content
+      </dt-text>
+      <dt-text tone="secondary">
+        The reflow width: end content moves under the text before a title would split mid-word.
+      </dt-text>
+      <dt-box inline-size="500">
+        <dt-choice-card-group
+          v-model="narrowValue"
+          legend="Send me"
+        >
+          <dt-choice-card
+            v-for="topic in narrowTopics"
+            :key="topic.value"
+            :value="topic.value"
+            :label="topic.label"
+            :description="topic.description"
+          >
+            <template #start>
+              <component
+                :is="topic.icon"
+                size="400"
+              />
+            </template>
+            <template #end="{ labelId }">
+              <dt-text variant="label-sm">
+                <dt-link
+                  href="#topic-settings"
+                  :aria-describedby="labelId"
+                >
+                  Settings
+                </dt-link>
+              </dt-text>
+              <dt-button
+                kind="muted"
+                importance="clear"
+                size="200"
+                :aria-describedby="labelId"
+              >
+                Preview
+              </dt-button>
+            </template>
+          </dt-choice-card>
+        </dt-choice-card-group>
+      </dt-box>
+    </dt-stack>
   </dt-stack>
 </template>
 
 <script>
 import { DtIconBell, DtIconMail, DtIconMessage, DtIconPhone } from '@dialpad/dialtone-icons/vue';
 import { DtBox } from '@/components/Box';
+import { DtButton } from '@/components/Button';
+import { DtLink } from '@/components/Link';
 import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
@@ -194,6 +251,8 @@ export default {
     DtChoiceCardGroup,
     DtChoiceCard,
     DtBox,
+    DtButton,
+    DtLink,
     DtStack,
     DtText,
     DtIconBell,
@@ -220,6 +279,12 @@ export default {
       joinedValues: { 4: 'option-2', 12: 'option-7' },
       customValue: 'default',
       iconRowValue: 'email',
+      narrowValue: 'notifications',
+      narrowTopics: [
+        { value: 'notifications', label: 'Notifications', description: 'Alerts about your account.', icon: 'dt-icon-bell' },
+        { value: 'announcements', label: 'Announcements', description: 'News about new features.', icon: 'dt-icon-mail' },
+        { value: 'recommendations', label: 'Recommendations', description: 'Tips based on how you work.', icon: 'dt-icon-message' },
+      ],
     };
   },
 };
