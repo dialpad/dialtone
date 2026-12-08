@@ -541,7 +541,6 @@ export default {
       return `input-description-${getUniqueString()}`;
     },
 
-
     inputState () {
       return getValidationState(this.validationMessages);
     },

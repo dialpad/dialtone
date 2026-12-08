@@ -1,7 +1,7 @@
 ---
 title: "DtComboboxMultiSelect layout"
 description: "DtComboboxMultiSelect now lays out its chips and text box in one wrapping row inside DtInput. The measuring code, its methods and the chip wrapper size classes are gone, and reservedRightSpace now sets the text box minimum width."
-keywords: ["combobox multi select", "chips", "reservedRightSpace", "leading slot", "chip wrapper", "wrapping row", "input padding"]
+keywords: ["combobox multi select", "reservedRightSpace", "leading slot", "chip wrapper", "wrapping row"]
 ---
 
 ## TLDR
@@ -34,10 +34,10 @@ If you only use the component's props, slots and events, you only need to check 
 | `reservedRightSpace` | Pixels reserved on the right before the caret wraps. Default `64` | Minimum width of the text box in pixels. Default unset, which uses the `--dt-layout-50` token (32px) |
 | `blur` event | Fired when focus moved from the text box to a chip | Fires when focus leaves the field, from the text box or a chip. Moving between the text box and a chip fires nothing |
 | `maxSelectedMessage` | Message only | The message type also sets the field border (`warning`, `critical` or `positive`) |
-| Field height at `size="100"` | About 24.4px | 28px |
+| Field height at `size="100"`, with at least one chip | About 24.4px | 28px. With no chips the field keeps `DtInput`'s own height |
 | Collapsed height (`collapseOnFocusOut`) | Fixed `max-block-size` of 2.8rem (size 300) or 2.5rem (sizes 100 and 200) | One row, computed in CSS from the text box and chip sizes |
 | Label and input | No `for` or `id` | Once a chip exists, the label has `for` and the input has `id` (your `id` attribute, or a generated `dt-input-N`) |
-| Click in the field | Only the text box and chips reacted | A click anywhere in the field focuses the text box and opens the list when `hasSuggestionList` is on. Chips and other controls keep their own behavior. A disabled combobox ignores it |
+| Click in the field | Clicking the label, description or box focused the text box through the native label. Clicks in the chip area did nothing | A click anywhere in the field, chip area included, focuses the text box once and opens the list when `hasSuggestionList` is on. A mousedown on the box background has its default prevented, so the text box does not blur. Chips and other controls keep their own behavior. A disabled combobox ignores it |
 
 ### Classes
 
@@ -51,8 +51,9 @@ If you only use the component's props, slots and events, you only need to check 
 | `d-combobox-multi-select__field` | On `DtInput`'s `.d-input__wrapper`, always |
 | `d-combobox-multi-select__field--collapsed` | On the same element, when `collapseOnFocusOut` is on and the field does not have focus |
 | `d-input__leading` | On the span that holds the chips. It is `display: contents` inside the multi-select |
+| `d-input--warning`, `d-input--critical`, `d-input--positive` | On the same element as `d-combobox-multi-select__field`, while a `maxSelectedMessage` of that type shows |
 
-`d-combobox-multi-select__chip-wrapper` stays, as `display: contents`. `d-combobox-multi-select__chip` now has `max-inline-size: calc(100% - var(--dt-spacing-50))` instead of `100%`.
+`d-combobox-multi-select__chip-wrapper` stays, as `display: contents`. `d-combobox-multi-select__chip` now has `max-inline-size: calc(100% - var(--dt-spacing-50))` instead of `100%`, and no longer has `z-index`. `d-combobox-multi-select__input-wrapper` no longer has `position: relative`, so content you position absolutely inside it is placed against the next positioned ancestor.
 
 ### Removed methods
 
@@ -70,6 +71,7 @@ These were reachable through a template ref and no longer exist. A call now thro
 - `getFirstChip`
 - `getLastChip`
 - `getFullWidth`
+- `getInput`
 
 The computed properties `chipWrapperClass` and `inputHeightFloor`, the `initialInputHeight` data, the two internal observers and the watchers on `chipMaxWidth`, `label`, `description` and `size` are removed too.
 
@@ -91,7 +93,7 @@ The `chip` slot and its props, `chipProps`, the `remove`, `select`, `keydown` an
 
 2. Search your CSS and tests for `d-combobox-multi-select__chip-wrapper--` and `d-combobox-multi-select__chip-wrapper-`. Replace collapsed-state selectors with `d-combobox-multi-select__field--collapsed`. To style the field box, pass a class through `input-wrapper-class`, which is added to the same element as `d-combobox-multi-select__field`.
 
-3. If a selector or test depends on the chips sitting next to the input, update it. Chips are now at `label.d-input__label > .d-input__wrapper > .d-input__leading > .d-combobox-multi-select__chip-wrapper`, immediately before the `<input>`. To style the leading container, use `DtInput`'s new `leadingClass` prop.
+3. If a selector or test depends on the chips sitting next to the input, update it. Chips are now at `label.d-input__label > .d-input__wrapper > .d-input__leading > .d-combobox-multi-select__chip-wrapper`, immediately before the `<input>`. Style chips through `chip-props` or the `chip` slot.
 
 4. If you set `reserved-right-space`, check the value. It is now the smallest width the text box keeps after the last chip, and the text box moves to a new row when less room is left. To keep the old wrap point, set it to `64`. If you do not set it, the text box minimum drops from 64px to 32px, so it wraps later than before.
 
@@ -104,4 +106,4 @@ The `chip` slot and its props, `chipProps`, the `remove`, `select`, `keydown` an
 
 5. Review each `@blur` handler. It no longer runs when focus moves from the text box to a chip, and it now runs when focus leaves the field from a chip. Update code that relied on `blur` to react when the text box lost focus to a chip.
 
-6. Check the layout by eye in your product. The field grows one chip row at a time, with a block inset of 4px at size 300 and 2px at sizes 200 and 100. Update any visual snapshot that includes the multi-select, especially at `size="100"` (28px) and with `collapse-on-focus-out`.
+6. Check the layout by eye in your product. The field grows one chip row at a time, with a block inset of 4px at size 300 and 2px at sizes 200 and 100. Update any visual snapshot that includes the multi-select, especially at `size="100"` (28px with chips) and with `collapse-on-focus-out`.

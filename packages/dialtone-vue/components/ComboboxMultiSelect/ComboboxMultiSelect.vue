@@ -801,9 +801,11 @@ export default {
     // popover dialog or an app region, says nothing about what was clicked.
     isFieldBackground (event, within) {
       const target = event.target;
-      if (!(target instanceof Element) || !target.closest(within)) return false;
+      if (!(target instanceof Element)) return false;
+      const scope = target.closest(within);
+      if (!scope || !event.currentTarget.contains(scope)) return false;
       const control = target.closest('input, textarea, button, a, [tabindex]');
-      return !control || !event.currentTarget.contains(control) || control === event.currentTarget;
+      return !control || !event.currentTarget.contains(control);
     },
 
     // Keeps focus where it is, so the box doesn't blur and refocus on the click below.

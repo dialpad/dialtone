@@ -811,6 +811,36 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    describe('When the combobox sits inside another input box and its label text is pressed', () => {
+      let outerBox;
+      let mousedown;
+
+      beforeEach(() => {
+        wrapper.unmount();
+        // For example, a multi-select placed in another DtInput's slot.
+        outerBox = document.createElement('div');
+        outerBox.className = 'd-input__wrapper';
+        document.body.appendChild(outerBox);
+        wrapper = mount(DtComboboxMultiSelect, {
+          props: { ...baseProps, selectedItems: ['item1'] },
+          global: { stubs: { transition: false } },
+          attachTo: outerBox,
+        });
+        _setChildWrappers();
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        inputLabel.element.dispatchEvent(mousedown);
+      });
+
+      // The outer afterEach unmounts the wrapper.
+      afterEach(() => {
+        outerBox.remove();
+      });
+
+      it('leaves the label text selectable', () => {
+        expect(mousedown.defaultPrevented).toBe(false);
+      });
+    });
+
     describe('When a consumer listens for blur', () => {
       let onBlur;
 
