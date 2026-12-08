@@ -216,8 +216,9 @@ Components that check for a handled key, like `DtModal`, keep their state on tha
 one. Handlers that do not check, such as those in `DtCombobox` and `DtPopover`, close on the same press.
 While an input method is composing text, `Esc` is left alone.
 
-With the `open` prop, the parent decides: `Esc` emits `update:open` with `false` once per opening, and the tooltip
-stays as the parent leaves it.
+With the `open` prop, the parent decides: `Esc` is a request, sent as `update:open` with `false` once per opening, and
+the tooltip stays as the parent leaves it. If the parent closes it, `update:open` with `false` is emitted again when
+the hide completes, as for every controlled close.
 
 <component-accessible-table component-name="tooltip" />
 
