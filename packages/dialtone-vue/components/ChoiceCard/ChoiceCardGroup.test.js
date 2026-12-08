@@ -93,6 +93,30 @@ describe('DtChoiceCardGroup Tests', () => {
       // Fluent isolates the count with bidi marks (U+2068, U+2069).
       expect(wrapper.find('[data-qa="dt-choice-card-group-description"]').text()).toBe('Pick the ones you need. Choose up to ⁨2⁩.');
     });
+
+    it('moves the outer corners of joined cards when they are reordered', async () => {
+      // jsdom has no layout: stack the cards by their place among their siblings.
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        const index = this.classList.contains('d-choice-card') ? [...this.parentElement.children].indexOf(this) : 0;
+        const top = index * 50;
+        return { top, bottom: top + 48, left: 0, right: 100, width: 100, height: 48, x: 0, y: top };
+      });
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" gap="0" legend="Choose a plan">
+          <dt-choice-card v-for="option in options" :key="option" :value="option" :label="option" />
+        </dt-choice-card-group>`, { plan: null, options: ['starter', 'team', 'business'] });
+      await nextTick();
+      const firstCard = () => wrapper.findAll('[data-qa="dt-choice-card"]')
+        .find(card => card.attributes('data-corner')?.includes('start-start'))
+        .find('[data-qa="dt-choice-card-input"]').attributes('value');
+      expect(firstCard()).toBe('starter');
+
+      wrapper.vm.options = ['business', 'team', 'starter'];
+      await nextTick();
+      await nextTick();
+
+      expect(firstCard()).toBe('business');
+    });
   });
 
   describe('Accessibility Tests', () => {
@@ -338,6 +362,39 @@ describe('DtChoiceCardGroup Tests', () => {
 
         expect(lastEmit()).toEqual([]);
       });
+
+      // The card cancels the click and the group refuses the change: each guard on its own.
+      it('cancels the native toggle on a blocked card', () => {
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+        inputs()[1].element.dispatchEvent(click);
+
+        expect(click.defaultPrevented).toBe(true);
+      });
+
+      it('refuses a change that reaches the group from a blocked card', async () => {
+        inputs()[1].element.checked = true;
+        await inputs()[1].trigger('change');
+        await nextTick();
+
+        expect(wrapper.findComponent(DtChoiceCardGroup).emitted('update:modelValue')).toBeUndefined();
+        expect(checkedStates()).toEqual([true, false, false]);
+      });
+    });
+
+    it('emits in card order when a card appears between others after mount', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plans" multiple legend="Choose plans">
+          <dt-choice-card value="starter" label="Starter" />
+          <dt-choice-card v-if="withTeam" value="team" label="Team" />
+          <dt-choice-card value="business" label="Business" />
+        </dt-choice-card-group>`, { plans: ['business'], withTeam: false });
+      wrapper.vm.withTeam = true;
+      await nextTick();
+
+      inputs()[1].element.click();
+      await nextTick();
+
+      expect(lastEmit()).toEqual(['team', 'business']);
     });
 
     describe('Form', () => {
@@ -356,6 +413,21 @@ describe('DtChoiceCardGroup Tests', () => {
       it('requires at least one card in multiple mode, through the first checkbox only', async () => {
         updateWrapper(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`, { plans: [] });
         await nextTick();
+
+        expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
+      });
+
+      it('moves the requirement to a card added before the first one', async () => {
+        updateWrapper(`
+          <dt-choice-card-group v-model="plans" multiple required legend="Choose plans">
+            <dt-choice-card v-if="withFree" value="free" label="Free" />
+            <dt-choice-card value="starter" label="Starter" />
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`, { plans: [], withFree: false });
+        await settle();
+
+        wrapper.vm.withFree = true;
+        await settle();
 
         expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
       });
@@ -614,6 +686,21 @@ describe('DtChoiceCardGroup Tests', () => {
       await nextTick();
 
       expect(warnings()).toEqual([`${WARNING_PREFIX} duplicate value "starter" (values are compared as strings). Give every DtChoiceCard a unique value.`]);
+    });
+
+    it('warns once per group, however often it updates', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" :legend="legend">
+          <dt-choice-card value="starter" label="Starter" />
+          <dt-choice-card value="starter" label="Starter again" />
+        </dt-choice-card-group>`, { plan: null, legend: 'Plan' });
+
+      for (const legend of ['Plan A', 'Plan B', 'Plan C']) {
+        wrapper.vm.legend = legend;
+        await nextTick();
+      }
+
+      expect(warnings().filter(message => message.includes('duplicate value'))).toHaveLength(1);
     });
 
     it('warns when multiple changes after mount', async () => {
