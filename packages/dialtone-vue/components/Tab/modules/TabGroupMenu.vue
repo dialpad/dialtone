@@ -29,6 +29,7 @@
         :open="open"
         :modal="false"
         :append-to="inBody ? 'body' : (moreEl || 'parent')"
+        :content-mode="menuMode"
         :placement="placement"
         :fallback-placements="fallbackPlacements"
         :max-height="menuProps.maxHeight ?? DEFAULT_MAX_HEIGHT"
@@ -162,6 +163,9 @@ let gap = 0;
 let band = FALLBACK_BAND;
 let floor = FALLBACK_FLOOR;
 let memo = null;
+// Focus went from the menu to More as a new size or orientation closed it. More can be hidden while the group
+// remeasures, which drops focus: the next layout puts it back (on More, or with no overflow on a tab).
+let refocusTrigger = false;
 let openedWithUp = false;
 let heldKey = null;
 // Enter was pressed on a link row: the browser's click that follows is a keyboard pick.
@@ -375,7 +379,8 @@ function apply (allTabs = props.getTabs()) {
   });
   memo = result.memo;
 
-  const focus = whereFocusIs(tabs);
+  const focus = refocusTrigger ? { trigger: true, refocus: true } : whereFocusIs(tabs);
+  refocusTrigger = false;
   const next = {
     order,
     visible: result.visible,
@@ -443,13 +448,29 @@ const inBody = ref(true);
 // By shape rather than instanceof ShadowRoot, so a group rendered into another window's document (an iframe's) is seen.
 const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
 let warnedBodyInShadow = false;
+// In the body the menu is outside the group's tree, so it doesn't inherit the color mode of a section around the group
+// (v-dt-mode, DtModeIsland): it's given that section's mode. The page's own mode it inherits.
+const menuMode = ref(null);
+function sectionMode () {
+  const section = headEl.value?.closest('[data-dt-mode]');
+  const mode = section && section !== document.documentElement ? section.getAttribute('data-dt-mode') : null;
+  return mode === 'light' || mode === 'dark' ? mode : null;
+}
 function placeMenu () {
   const inShadowRoot = isShadowRoot(headEl.value?.getRootNode?.());
   inBody.value = !inShadowRoot && props.menuProps.appendTo !== 'parent';
+  menuMode.value = inBody.value ? sectionMode() : null;
   if (inShadowRoot && props.menuProps.appendTo === 'body' && !warnedBodyInShadow) {
     warnedBodyInShadow = true;
     warn('DtTabGroup: inside a shadow root the More menu stays next to More; overflowMenuProps.appendTo \'body\' is ignored.');
   }
+}
+// Nor does it inherit a direction set on an element around the group: it's given the group's.
+function setMenuDirection () {
+  const menu = menuEl();
+  if (!menu) return;
+  if (inBody.value) menu.setAttribute('dir', isRtl.value ? 'rtl' : 'ltr');
+  else menu.removeAttribute('dir');
 }
 // The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
 // not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
@@ -516,6 +537,7 @@ function followFocus (focus, result) {
     return;
   }
   if (focus.trigger && !result.overflow) focusSelectedOrFirst();
+  else if (focus.refocus) focusTrigger();
 }
 
 // ------------------------------------------------------------------ the menu
@@ -529,6 +551,7 @@ watch(open, value => {
   // aria-controls names the menu by the id it has, the server's after hydration.
   trigger.controls = menuEl()?.id || menuId;
   if (headEl.value) isRtl.value = getComputedStyle(headEl.value).direction === 'rtl';
+  setMenuDirection();
 });
 watch(() => props.disabled, value => {
   trigger.disabled = value;
@@ -537,6 +560,14 @@ watch(() => props.disabled, value => {
 watch(() => props.size, value => { trigger.size = value; });
 // More's reserve holds within one size and orientation; a new one measures More afresh, at the total count.
 watch(() => [props.size, props.orientation], () => {
+  // The menu's rows can go while the group remeasures (a column shows every tab): it closes.
+  if (open.value) {
+    if (menuEl()?.contains(activeElement())) {
+      focusTrigger();
+      refocusTrigger = true;
+    }
+    open.value = false;
+  }
   reserveStale = true;
   memo = null;
   trigger.count = props.getTabs().length;
@@ -604,7 +635,8 @@ function onMenuKeydown (event) {
 
 // The first element after More in the page's tab order that takes focus (one that's hidden doesn't).
 const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
-  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'textarea:not([disabled]), summary, [contenteditable]:not([contenteditable="false"]), audio[controls], ' +
+  'video[controls], iframe, [tabindex]:not([tabindex="-1"])';
 function focusAfterMore () {
   const more = moreEl.value;
   const menu = menuEl();

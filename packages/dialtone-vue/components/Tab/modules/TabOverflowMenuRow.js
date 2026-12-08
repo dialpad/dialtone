@@ -40,6 +40,11 @@ export function tabPanelId (tab) {
   return typeof controls === 'string' ? controls.replace(/^dt-panel-/, '') : tab.panelId;
 }
 
+/** A tab's accessible name as it renders: a passed-through aria-label, else its label prop ('' for a tab named by its text). */
+export function tabName (tab) {
+  return attr(tab, 'aria-label', 'ariaLabel') || tab.label;
+}
+
 /** Whether a tab is disabled. */
 export function tabDisabled (tab) {
   return Boolean(tab.isDisabled) || String(attr(tab, 'aria-disabled', 'ariaDisabled')) === 'true';
@@ -94,7 +99,7 @@ export default {
         .filter(hasContent);
       // An icon-only tab's label is its row text.
       const nodes = tabSlots.default?.();
-      const label = hasContent(nodes) ? nodes : tab.label;
+      const label = hasContent(nodes) ? nodes : tabName(tab);
       slots = { default: () => label };
       if (start.length) slots.start = () => region(start);
       if (end.length) slots.end = () => region(end);
@@ -111,7 +116,7 @@ export default {
       navigationType: 'arrow-keys',
       disabled: tabDisabled(tab),
       selected: this.role === 'menuitemradio' && this.checked,
-      'aria-label': tab.label || undefined,
+      'aria-label': tabName(tab) || undefined,
       'data-qa': 'dt-tab-overflow-item',
       'data-tab-id': tab.id,
       ...destination,

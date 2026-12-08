@@ -367,7 +367,8 @@ export default {
      * the group owns the rest, and any other key is ignored with a warning. appendTo is where the menu renders:
      * 'body' (the default) renders it in the page's body (inside a native dialog, in the dialog), so a container that
      * clips (overflow hidden or auto, a card, a dialog) doesn't cut it off; its rows then follow the page's content in
-     * the reading order, while focus still moves from More into the menu and back. 'parent' keeps it in More's
+     * the reading order, while focus still moves from More into the menu and back, and the menu keeps the group's
+     * direction and the color mode of a section around the group (v-dt-mode, DtModeIsland), read as it opens. 'parent' keeps it in More's
      * wrapper, next to More in the reading order, for a group with no ancestor that clips. Inside a shadow root the
      * menu always renders in More's wrapper, so it keeps the shadow tree's tab order and styles ('body' there is
      * ignored with a warning); a container that clips inside the shadow root can then cut it off. Any other value is

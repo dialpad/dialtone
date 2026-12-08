@@ -37,10 +37,10 @@ describe('DtTabGroup overflow="menu" Tests', () => {
   let wrapper;
   let router;
 
-  const updateWrapper = async () => {
+  const updateWrapper = async (attachTo = document.body) => {
     router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] });
     wrapper = mount(DtTabGroup, {
-      attachTo: document.body,
+      attachTo,
       props: { ...baseProps, ...mockProps },
       attrs: { ...mockAttrs },
       slots: { tabs, ...mockSlots },
@@ -372,6 +372,24 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(wrapper.findComponent({ name: 'DtPopover' }).props('offset')).toEqual([0, 13]);
     });
 
+    // A new size remeasures the column with every tab in it, so the menu's rows go: the menu closes, and focus goes to
+    // More, which is back once the column is measured.
+    it('closes the menu and returns focus to More when the column\'s size changes while a row has focus', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      await openMenu();
+      row('6').focus();
+
+      await wrapper.setProps({ size: 100 });
+      await flushPromises();
+      // A browser drops focus from More while it's hidden for the remeasure; jsdom doesn't hide it.
+      trigger().element.blur();
+      await resizeColumn(200);
+
+      expect([trigger().attributes('aria-expanded'), document.activeElement === trigger().element]).toEqual(['false', true]);
+    });
+
     it('roves Up and Down over the tabs in the column only', async () => {
       mockProps = { orientation: 'vertical', selected: 'p9' };
       await updateWrapper();
@@ -619,6 +637,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await flushPromises();
 
       expect(wrapper.emitted('change')[0][0].selected).toBe('x6');
+    });
+
+    // On the tab, a passed-through aria-label wins over the label prop: the row is named as the tab is.
+    it('names a row for an aria-label passed through to its tab', async () => {
+      mockTabProps = { 6: { 'aria-label': 'Invoices' } };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect([tabEl('6').getAttribute('aria-label'), row('6').getAttribute('aria-label')]).toEqual(['Invoices', 'Invoices']);
     });
 
     it('keeps a row inert when its tab passes aria-disabled', async () => {
@@ -931,6 +960,57 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         row('6').dispatchEvent(tab);
 
         expect(tab.defaultPrevented).toBe(false);
+      });
+
+      // In the body the menu is outside the group's tree: it takes the group's direction and color mode as it opens.
+      // jsdom doesn't inherit direction, so the group's resolved direction is given; the browser probe checks layout.
+      it('lays the menu in the body out in the group\'s direction, in a right-to-left section', async () => {
+        const section = document.body.appendChild(document.createElement('div'));
+        section.setAttribute('dir', 'rtl');
+        const computed = window.getComputedStyle;
+        vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+          const style = computed(el, pseudo);
+          if (section.contains(el)) Object.defineProperty(style, 'direction', { value: 'rtl' });
+          return style;
+        });
+        await updateWrapper(section);
+        await resize(390);
+
+        await openMenu();
+
+        expect([document.body.contains(menuEl()), wrapper.element.contains(menuEl()), menuEl().getAttribute('dir')])
+          .toEqual([true, false, 'rtl']);
+        wrapper.unmount();
+        section.remove();
+        await updateWrapper(); // for afterEach's unmount
+      });
+
+      it('gives the menu in the body the color mode of the section around the group', async () => {
+        const section = document.body.appendChild(document.createElement('div'));
+        section.setAttribute('data-dt-mode', 'dark');
+        await updateWrapper(section);
+        await resize(390);
+
+        await openMenu();
+
+        expect([wrapper.element.contains(menuEl()), menuEl().getAttribute('data-dt-mode')]).toEqual([false, 'dark']);
+        wrapper.unmount();
+        section.remove();
+        await updateWrapper(); // for afterEach's unmount
+      });
+
+      it('moves Tab from the menu to a summary that follows More', async () => {
+        await updateWrapper();
+        await resize(390);
+        const details = wrapper.element.appendChild(document.createElement('details'));
+        const summary = details.appendChild(document.createElement('summary'));
+        summary.textContent = 'More options';
+        await openMenu();
+        row('6').focus();
+
+        await keydown(row('6'), 'Tab');
+
+        expect(document.activeElement).toBe(summary);
       });
 
       it('warns about another appendTo and renders the menu in the body', async () => {
