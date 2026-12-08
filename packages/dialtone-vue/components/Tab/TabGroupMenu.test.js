@@ -1076,6 +1076,20 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([onMore, document.activeElement.id]).toEqual([true, 'dt-tab-1']);
       });
 
+      // A disabled group's More is a disabled button, which can't take focus: the row's arrows and End stay in the row.
+      it('wraps Right from the last tab, and moves End to the last tab, in a disabled group', async () => {
+        mockProps = { disabled: true };
+        await updateWrapper();
+        await resize(390);
+        tabEl('4').focus();
+
+        await arrow('right');
+        const right = document.activeElement.id;
+        await arrow('end');
+
+        expect([right, document.activeElement.id]).toEqual(['dt-tab-1', 'dt-tab-4']);
+      });
+
       it('reaches More, and comes back, when the consumer gives DtTabOverflow its own data-qa', async () => {
         mockSlots = { overflow: () => h(DtTabOverflow, { 'data-qa': 'views-more' }) };
         await updateWrapper();

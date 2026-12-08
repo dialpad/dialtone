@@ -433,6 +433,11 @@ function syncTrigger (tabs, selected) {
 
 // By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
 const triggerButton = () => moreEl.value?.querySelector('.d-tablist__more');
+// More shows and can take focus: a disabled group's More is a disabled button.
+function canFocusTrigger () {
+  const button = triggerButton();
+  return Boolean(layout.overflow && button && !button.disabled);
+}
 // overflowMenuProps.appendTo 'body' (TabGroup passes no other value): the menu renders in the body, not the wrapper.
 const inBody = computed(() => props.menuProps.appendTo === 'body');
 // The menu (role menu), in More's wrapper or in the body.
@@ -779,5 +784,5 @@ onBeforeUnmount(() => {
   stopListeningOnMenu();
 });
 
-defineExpose({ refresh, focusTrigger, layout, registryChanged });
+defineExpose({ refresh, focusTrigger, canFocusTrigger, layout, registryChanged });
 </script>

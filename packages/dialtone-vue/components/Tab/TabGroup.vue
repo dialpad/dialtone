@@ -803,14 +803,14 @@ export default {
     },
 
     // With More showing, the arrow cycle ends at More: past either end of the row, focus goes to More (selecting
-    // nothing), and More's own arrows come back (TabGroupMenu).
+    // nothing), and More's own arrows come back (TabGroupMenu). A disabled group's More can't take focus: the row wraps.
     navigate (direction) {
       this.refreshTabItems();
       const index = this.getFocusedTabIndex();
       if (index === -1) return;
 
       const pastEnd = direction === 1 ? index === this.tabItems.length - 1 : index === 0;
-      if (pastEnd && this.$refs.menu?.layout.overflow) {
+      if (pastEnd && this.$refs.menu?.canFocusTrigger()) {
         this.$refs.menu.focusTrigger();
         return;
       }
@@ -945,11 +945,12 @@ export default {
       if (index !== -1) this.selectFocusOnTab(index);
     },
 
-    // With More showing, End goes to More, the end of the arrow cycle, selecting nothing.
+    // With More showing, End goes to More, the end of the arrow cycle, selecting nothing; to the last tab when More
+    // can't take focus (a disabled group).
     onEndButton () {
       this.refreshTabItems();
       if (!this.tabItems.length) return;
-      if (this.$refs.menu?.layout.overflow) {
+      if (this.$refs.menu?.canFocusTrigger()) {
         this.$refs.menu.focusTrigger();
         return;
       }
