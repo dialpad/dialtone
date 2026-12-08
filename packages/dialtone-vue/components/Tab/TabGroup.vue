@@ -749,9 +749,9 @@ export default {
       if (tabDisabled(tab)) return false;
       const panelId = tabPanelId(tab);
       tab.$emit('click', event);
-      if (event.defaultPrevented) return false;
       // Like a click on the selected tab in the row: no change, so nothing to ask before.
-      if (this.provideObj.selected === panelId) return true;
+      if (this.provideObj.selected === panelId) return !event.defaultPrevented;
+      // As in the row (selectTab), before-change runs even when the tab's own click was prevented.
       this.$emit('before-change', event, { selected: panelId });
       if (event.defaultPrevented) return false;
       // No indicator slide: the picked tab joins the row where the layout puts it.

@@ -589,23 +589,32 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('runs a pick from More in the row\'s order: the tab\'s click, then before-change, which a prevented click skips', async () => {
+    // A pick from More is a click on that tab: the tab's click, then before-change (even when the click was
+    // prevented, as in the row), then the change unless either was prevented.
+    it('runs a pick from More as a click on the tab in the row does, a prevented click included', async () => {
       const calls = [];
-      mockTabProps = {
-        6: { onClick: () => calls.push('click 6') },
-        7: { onClick: event => { calls.push('click 7'); event.preventDefault(); } },
+      const preventing = id => ({ onClick: event => { calls.push(`click ${id}`); event.preventDefault(); } });
+      mockTabProps = { 2: preventing(2), 6: { onClick: () => calls.push('click 6') }, 7: preventing(7) };
+      mockAttrs = {
+        onBeforeChange: (event, { selected }) => calls.push(`before-change ${selected}`),
+        onChange: ({ selected }) => calls.push(`change ${selected}`),
       };
-      mockAttrs = { onBeforeChange: (event, { selected }) => calls.push(`before-change ${selected}`) };
       await updateWrapper();
       await resize(390);
-      await openMenu();
 
+      tabEl('2').click();
+      await flushPromises();
+      await openMenu();
       row('7').click();
       await flushPromises();
       row('6').click();
       await flushPromises();
 
-      expect(calls).toEqual(['click 7', 'click 6', 'before-change p6']);
+      expect(calls).toEqual([
+        'click 2', 'before-change p2',
+        'click 7', 'before-change p7',
+        'click 6', 'before-change p6', 'change p6',
+      ]);
     });
 
     it('lets a tab\'s own click listener cancel a pick from More, as it does in the row', async () => {
