@@ -1,3 +1,11 @@
+## [1.16.1](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.16.0...eslint-plugin-dialtone/v1.16.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-3986 run migrations and link-rendering options through dialtone-migrate ([#1777](https://github.com/dialpad/dialtone/issues/1777)) ([b999a19](https://github.com/dialpad/dialtone/commit/b999a191b3f1dcfcfa80b9d4ce07403feb112d52))
+* DLT-3946 DLT-3944 pin the fixed migration command and update deprecation guidance ([#1751](https://github.com/dialpad/dialtone/issues/1751)) ([a213590](https://github.com/dialpad/dialtone/commit/a213590f0ebb2ce06b062c2e9d99f2e2cd29e718))
+
 # [1.16.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.15.1...eslint-plugin-dialtone/v1.16.0) (2026-12-02)
 
 
