@@ -167,6 +167,23 @@ describe('Restoring a saved layout', () => {
     expectWithin(sizes(), { a: 300, b: 467, c: 233 });
   });
 
+  it('fills the group when a saved panel is not shown at load', async () => {
+    await mountLayout();
+    const handle = wrapper.findAll('.d-resizable-handle')[0];
+    handle.element.focus();
+    await handle.trigger('focus');
+    await handle.trigger('keydown', { key: 'ArrowRight' });
+    await nextTick();
+    const saved = sizes();
+    wrapper.unmount();
+
+    // c is saved but not rendered: a keeps its size and the last panel, b, takes the rest.
+    await mountLayout({ lateC: true });
+    const restored = sizes();
+    expectWithin(restored, { a: saved.a });
+    expect(restored.a + restored.b).toBe(1000);
+  });
+
   it('reopens a collapsed panel at its last share after a reload, the same as without a reload', async () => {
     wrapper = mount(CollapsibleLayout, { attachTo: document.body });
     await nextTick();

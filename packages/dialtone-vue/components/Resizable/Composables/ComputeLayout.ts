@@ -321,6 +321,19 @@ function applyFillGuarantee(visiblePanels: WorkingPanel[], propPanels: WorkingPa
 }
 
 /**
+ * When every open, non-fixed panel holds a share, give space they leave empty
+ * to the last of them still below its max, or to the last of them when all are
+ * at their max (the fill guarantee wins, as in applyFillGuarantee).
+ */
+function fillWithSharedPanels(visiblePanels: WorkingPanel[], containerSize: number): void {
+  const gap = containerSize - visiblePanels.reduce((sum, p) => sum + p.width, 0);
+  if (gap <= 1) return;
+  const flexible = visiblePanels.filter(p => !p.isFixed).reverse();
+  const target = flexible.find(p => p.width < clampToTier(Infinity, p.constraints, 'user')) ?? flexible[0];
+  if (target) target.width += gap;
+}
+
+/**
  * Step 2: Distribute container space among non-collapsed panels.
  *
  * Distribution order (priority, highest first):
@@ -354,7 +367,13 @@ function distributeSpace(working: WorkingPanel[], containerSize: number): void {
   const propPanels = visiblePanels.filter(p => !p.isFixed && p.manualTargetRatio === undefined);
   const remainingSpace = Math.max(0, containerSize - reservedTotal);
 
-  if (propPanels.length === 0) return;
+  if (propPanels.length === 0) {
+    // Every open panel holds a share, and the shares can add up to less than the
+    // group: a saved panel that is not shown, or a panel held at its max as the
+    // container grows. Nothing would take the rest, so fill it here.
+    fillWithSharedPanels(visiblePanels, containerSize);
+    return;
+  }
 
   // Use current raw widths as proportional weights
   const totalPropWeight = propPanels.reduce((sum, p) => sum + Math.max(0, p.width), 0);

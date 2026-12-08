@@ -319,6 +319,20 @@ describe('computeLayout — proportional scaling', () => {
     expect(getPanel(r2, 'a').width).toBeCloseTo(600, 0);
   });
 
+  it('fills the container when every panel has a ratio and the last one is at its max', () => {
+    // Saved at 1000 px; the container then grows to 2000 and b stops at its 320 px max.
+    const result = computeLayout({
+      panels: [panel('a'), panel('b', { userMaxSize: '500' })],
+      containerSize: 2000,
+      savedState: [
+        { id: 'a', pixelSize: 680, manualTargetRatio: 0.68 },
+        { id: 'b', pixelSize: 320, manualTargetRatio: 0.32 },
+      ],
+    });
+    expect(getPanel(result, 'b').width).toBe(320);
+    expect(getPanel(result, 'a').width).toBe(1680);
+  });
+
   it('fixed panel (resizable: false) does NOT scale with container', () => {
     const r1 = computeLayout({
       panels: [panel('fixed', { initialSize: '500', resizable: false }), panel('flex', { initialSize: '50p' })],
