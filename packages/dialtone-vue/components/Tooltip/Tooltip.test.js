@@ -1080,6 +1080,18 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Copied')).toBe(true);
   });
 
+  it('should keep a handed-back tooltip that shows when an empty one mounted open was handed back first', async () => {
+    const blank = mountTooltip(' ', { open: true });
+    const copy = mountTooltip('Copied', { open: true });
+    await flushPromises();
+
+    await blank.setProps({ open: null });
+    await copy.setProps({ open: null });
+    await flushPromises();
+
+    expect(isVisible('Copied')).toBe(true);
+  });
+
   it('should not close other tooltips when a controlled tooltip opens', async () => {
     const hint = mountTooltip('Onboarding hint', { open: false });
     const hold = mountTooltip('Hold');
