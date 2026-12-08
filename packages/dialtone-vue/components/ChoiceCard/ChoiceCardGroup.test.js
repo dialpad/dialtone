@@ -114,6 +114,76 @@ describe('DtChoiceCardGroup Tests', () => {
 
       expect(firstCard()).toBe('business');
     });
+
+    describe('When the selection moves from one card with details to another', () => {
+      // jsdom has no layout or media queries: motion is allowed, and each card reports the row it sits in and
+      // a height the test sets. Everything else is 300px tall.
+      const heights = new Map();
+      const tops = new Map();
+      const cardEl = value => wrapper.findAll('[data-qa="dt-choice-card"]')
+        .find(card => card.find('[data-qa="dt-choice-card-input"]').attributes('value') === value).element;
+      const itemsEl = () => wrapper.find('[data-qa="dt-choice-card-group-items"]').element;
+      const finishOpening = value => {
+        const details = cardEl(value).querySelector('[data-qa="dt-choice-card-details"]');
+        details.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'grid-template-rows' }));
+      };
+      const CARDS = `
+        <dt-choice-card value="starter" label="Starter" style="min-block-size: 10px; box-sizing: border-box">
+          <template #details>Seats</template>
+        </dt-choice-card>
+        <dt-choice-card value="team" label="Team" style="box-sizing: border-box">
+          <template #details>Seats</template>
+        </dt-choice-card>`;
+
+      beforeEach(() => {
+        heights.clear();
+        tops.clear();
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+          const height = heights.get(this) ?? 300;
+          const top = tops.get(this) ?? 0;
+          return { top, bottom: top + height, left: 0, right: 100, width: 100, height, x: 0, y: top };
+        });
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('keeps the closing card\'s height in a row until the opening details finish, then gives back its own style', async () => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" layout="horizontal" legend="Choose a plan">${CARDS}</dt-choice-card-group>`, { plan: 'starter' });
+        await nextTick();
+        heights.set(cardEl('starter'), 200);
+
+        wrapper.vm.plan = 'team';
+        await nextTick();
+        await nextTick();
+        expect(cardEl('starter').style.minBlockSize).toBe('200px');
+
+        finishOpening('team');
+        expect(cardEl('starter').style.minBlockSize).toBe('10px');
+        expect(cardEl('starter').style.transition).toBe('');
+      });
+
+      it('keeps the list\'s height when the cards sit in different rows, and lets go when the group unmounts', async () => {
+        updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${CARDS}</dt-choice-card-group>`, { plan: 'starter' });
+        await nextTick();
+        tops.set(cardEl('team'), 120);
+        heights.set(itemsEl(), 240);
+        const items = itemsEl();
+        // jsdom computes no padding or border widths, so measure the list's border box, as with the cards.
+        items.style.boxSizing = 'border-box';
+
+        wrapper.vm.plan = 'team';
+        await nextTick();
+        await nextTick();
+        expect(items.style.minBlockSize).toBe('240px');
+        expect(cardEl('starter').style.minBlockSize).toBe('10px');
+
+        wrapper.unmount();
+        expect(items.style.minBlockSize).toBe('');
+      });
+    });
   });
 
   describe('Accessibility Tests', () => {
