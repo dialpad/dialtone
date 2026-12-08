@@ -1,0 +1,179 @@
+packages/dialtone-query-core/src/migration-commands.json
+  s_77fcffe60046ab::t_c3dbe7ae84d5a3 3,5-7
+scripts/tests/token-deprecations.test.mjs
+  s_77fcffe60046ab::t_8e2518bdc9318c 356-358,360-361
+  s_77fcffe60046ab::t_979669720495b2 14-15
+  s_77fcffe60046ab::t_95c0a99a9295a1 332-333,336,341,347,362-363,389
+  s_77fcffe60046ab::t_0c57212dc54ac1 7,369-370,374-376
+  s_77fcffe60046ab::t_848ee49db62f2a 387-388
+  s_77fcffe60046ab::t_04b1af9070a6a5 330-331,348-349,354-355,359,373
+  s_77fcffe60046ab::t_b56b66a756efcb 377-378,381,384-385
+  s_77fcffe60046ab::t_f09e419197bbb3 346,350-353
+  s_77fcffe60046ab::t_b788444599cc61 364,368,372,386
+  s_77fcffe60046ab::t_8d2a50d7e6ce23 371,379-380,382-383
+  s_77fcffe60046ab::t_78468478bd9816 365-367
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-success-color-classes.js
+  s_77fcffe60046ab::t_be2d388dd65d20 54,58
+  s_77fcffe60046ab::t_5108ff929c4663 50-51,55-57
+packages/eslint-plugin-dialtone/lib/generated/deprecated-tokens.json
+  s_77fcffe60046ab::t_c3dbe7ae84d5a3 36-37,48-49,60-61,72-73,84-85,96-97,108-109,120-121,132-133,144-145,156-157,168-169,180-181,192-193,204-205,216-217,228-229,240-241,252-253,264-265,276-277,288-289,300-301,313-314,325-326,337-338,364-365,376-377,388-389,415-416,442-443,454-455,481-482,535-536,589-590,642-643,696-697,750-751,803-804,1165-1166,1192-1193,1219-1220,1231-1232,1243-1244,1270-1271,1297-1298,1309-1310,1336-1337,1363-1364,1375-1376,1402-1403,1429-1430,1456-1457,1483-1484,1495-1496,1523-1524,1551-1552,1563-1564,1590-1591,1617-1618,1644-1645,1671-1672,1698-1699,1725-1726,1737-1738,1764-1765,1791-1792,1818-1819,1845-1846,1872-1873,1899-1900,1911-1912,1923-1924,1950-1951,1977-1978,2005-2006,2059-2060,2097-2098,2124-2125,2178-2179,2232-2233,2270-2271,2297-2298,2351-2352,2404-2405,2458-2459,2496-2497,2523-2524,2577-2578,2631-2632,2669-2670,2696-2697,2750-2751,2788-2789,2822-2823,2834-2835,3300-3301,3312-3313,3346-3347,3358-3359,3381-3382,3393-3394,3416-3417,3428-3429,3440-3441,3452-3453,3518-3519,3530-3531,3542-3543,3554-3555,3566-3567,3578-3579,3601-3602,3613-3614,3625-3626,3637-3638,3649-3650,3661-3662,3695-3696,3707-3708
+  s_77fcffe60046ab::t_567869b941f3ae 21-25
+  s_77fcffe60046ab::t_553825e5ad2a51 508,562,616,669,723,777,830,857,884,911,938,965,992,1019,1046,1073,1100,1127,1154,2032,2086,2151,2205,2259,2324,2378,2431,2485,2550,2604,2658,2723,2777,2862,2878,2895,2911,2928,2944,2960,2976,2993,3009,3026,3042,3058,3074,3091,3108,3125,3142,3159,3176,3193,3210,3227,3244,3261,3278,3480,3496,3725,3741,3758,3774,3801,3817,3834,3850,3867,3883,3910,3926,3943,3959,3975,3991,4008,4024,4051,4067,4084,4100,4117,4133,4160,4176,4193,4209
+packages/stylelint-plugin-dialtone/lib/generated/deprecated-tokens.json
+  s_77fcffe60046ab::t_c3dbe7ae84d5a3 36-37,48-49,60-61,72-73,84-85,96-97,108-109,120-121,132-133,144-145,156-157,168-169,180-181,192-193,204-205,216-217,228-229,240-241,252-253,264-265,276-277,288-289,300-301,313-314,325-326,337-338,364-365,376-377,388-389,415-416,442-443,454-455,481-482,535-536,589-590,642-643,696-697,750-751,803-804,1165-1166,1192-1193,1219-1220,1231-1232,1243-1244,1270-1271,1297-1298,1309-1310,1336-1337,1363-1364,1375-1376,1402-1403,1429-1430,1456-1457,1483-1484,1495-1496,1523-1524,1551-1552,1563-1564,1590-1591,1617-1618,1644-1645,1671-1672,1698-1699,1725-1726,1737-1738,1764-1765,1791-1792,1818-1819,1845-1846,1872-1873,1899-1900,1911-1912,1923-1924,1950-1951,1977-1978,2005-2006,2059-2060,2097-2098,2124-2125,2178-2179,2232-2233,2270-2271,2297-2298,2351-2352,2404-2405,2458-2459,2496-2497,2523-2524,2577-2578,2631-2632,2669-2670,2696-2697,2750-2751,2788-2789,2822-2823,2834-2835,3300-3301,3312-3313,3346-3347,3358-3359,3381-3382,3393-3394,3416-3417,3428-3429,3440-3441,3452-3453,3518-3519,3530-3531,3542-3543,3554-3555,3566-3567,3578-3579,3601-3602,3613-3614,3625-3626,3637-3638,3649-3650,3661-3662,3695-3696,3707-3708
+  s_77fcffe60046ab::t_567869b941f3ae 21-25
+  s_77fcffe60046ab::t_553825e5ad2a51 508,562,616,669,723,777,830,857,884,911,938,965,992,1019,1046,1073,1100,1127,1154,2032,2086,2151,2205,2259,2324,2378,2431,2485,2550,2604,2658,2723,2777,2862,2878,2895,2911,2928,2944,2960,2976,2993,3009,3026,3042,3058,3074,3091,3108,3125,3142,3159,3176,3193,3210,3227,3244,3261,3278,3480,3496,3725,3741,3758,3774,3801,3817,3834,3850,3867,3883,3910,3926,3943,3959,3975,3991,4008,4024,4051,4067,4084,4100,4117,4133,4160,4176,4193,4209
+packages/dialtone-mcp-server/scripts/query-tools.test.mjs
+  s_77fcffe60046ab::t_c6b4b00a52462a 33,40
+apps/dialtone-documentation/docs/guides/migration/layout-and-spacing-tokens/index.md
+  s_77fcffe60046ab::t_47b9e872efad7c 16,128-135
+  s_77fcffe60046ab::t_d6e088676c2385 15
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 126
+packages/stylelint-plugin-dialtone/tests/lib/rules/no-deprecated-size-tokens.mjs
+  s_77fcffe60046ab::t_faebd0c49da517 15,17
+  s_77fcffe60046ab::t_4d8f1d5ae5215a 18-20,56
+apps/dialtone-documentation/docs/guides/migration/component-props/index.md
+  s_77fcffe60046ab::t_47b9e872efad7c 36
+packages/stylelint-plugin-dialtone/tests/lib/rules/no-deprecated-space-tokens.mjs
+  s_77fcffe60046ab::t_faebd0c49da517 10,12
+  s_77fcffe60046ab::t_f09e419197bbb3 75-76
+packages/eslint-plugin-dialtone/lib/rules/deprecated-success-color-classes.js
+  s_77fcffe60046ab::t_c3dbe7ae84d5a3 56,60
+  s_77fcffe60046ab::t_30081b52f6bc0b 62
+  s_77fcffe60046ab::t_567869b941f3ae 57-59,64-65
+scripts/lib/migration-guidance.mjs
+  s_77fcffe60046ab::t_c3dbe7ae84d5a3 6,8
+  s_77fcffe60046ab::t_8e2518bdc9318c 446,462-470
+  s_77fcffe60046ab::t_1af828235de39a 471
+  s_77fcffe60046ab::t_553825e5ad2a51 445,450-451
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-tokens.js
+  s_77fcffe60046ab::t_dcfb0c10a0ad12 19,125,128,136
+  s_77fcffe60046ab::t_3485ead05f72f7 20,22,24-26,53,68,83,105,110,141
+apps/dialtone-documentation/docs/guides/migration/index.md
+  s_77fcffe60046ab::t_47b9e872efad7c 26-27,59,66-74,76-77,91,110,116-118,156
+  s_77fcffe60046ab::t_26e94438956304 114-115
+  s_77fcffe60046ab::t_4e6824f2ec673c 60
+  s_77fcffe60046ab::t_50340fbe6350e7 64
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 75,81,111-113
+scripts/generate-migration-guidance.mjs
+  s_77fcffe60046ab::t_8e2518bdc9318c 13-14,89
+  s_77fcffe60046ab::t_567869b941f3ae 69-70,74
+packages/dialtone-query-core/tests/deprecation-entry.test.ts
+  s_77fcffe60046ab::t_423687b2223faa 10,27
+  s_77fcffe60046ab::t_f09e419197bbb3 31-46
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 1-8,62-85
+apps/dialtone-documentation/docs/guides/migration/success-to-positive/index.md
+  s_77fcffe60046ab::t_47b9e872efad7c 14,375,399,404-408
+  s_77fcffe60046ab::t_54442ddf2155b5 21
+  s_77fcffe60046ab::t_fbe944504fbb4f 409
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 403
+packages/stylelint-plugin-dialtone/tests/lib/rules/no-deprecated-success-tokens.mjs
+  s_77fcffe60046ab::t_7d9af2d1644f12 10,12
+.agents/skills/pr-prep/references/specialists/css.md
+  s_77fcffe60046ab::t_1a23b81d361a61 8
+.agents/resources/rules/design-tokens.md
+  s_77fcffe60046ab::t_1a23b81d361a61 18
+.coderabbit.yaml
+  s_77fcffe60046ab::t_1a23b81d361a61 87-89,147-149
+  s_77fcffe60046ab::t_8c3d08a86f20df 150
+packages/dialtone-docs/src/content/development/development-design-tokens.md
+  s_77fcffe60046ab::t_400ce63263d505 258
+  s_77fcffe60046ab::t_8f78cf1cb8e64c 6,252-255,257,259-261,263-264
+  s_77fcffe60046ab::t_dc5e4442a4db86 265
+  s_77fcffe60046ab::t_3ef8f966693cea 256
+  s_77fcffe60046ab::t_50340fbe6350e7 262
+.agents/evals/deprecated-names.mjs
+  s_77fcffe60046ab::t_576fb6568a8b57 60,68
+  s_77fcffe60046ab::t_de85da3345e8d2 210,211,225
+  s_77fcffe60046ab::t_f07e1303997a2e 59
+  s_77fcffe60046ab::t_bce36a0e3af5a0 62,65-66
+  s_77fcffe60046ab::t_547f2a0d0a63db 212,226
+  s_77fcffe60046ab::t_d6e088676c2385 61
+  s_77fcffe60046ab::t_1250c14fc5a17d 213-214,227
+  s_77fcffe60046ab::t_074910f372609e 63-64,67,105
+.agents/skills/migration-work/SKILL.md
+  s_77fcffe60046ab::t_4076b3d4aa3147 120
+  s_77fcffe60046ab::t_5ec1ea3dae2ca0 126
+  s_77fcffe60046ab::t_4e6824f2ec673c 44
+.agents/skills/style-work/SKILL.md
+  s_77fcffe60046ab::t_1a23b81d361a61 29
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_77fcffe60046ab::t_26e94438956304 36
+packages/eslint-plugin-dialtone/lib/generated/token-occurrences.js
+  s_77fcffe60046ab::t_553825e5ad2a51 149-150,164,168
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_77fcffe60046ab::t_5ec1ea3dae2ca0 207
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 211
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 168-176
+scripts/lib/token-occurrences.cjs
+  s_77fcffe60046ab::t_553825e5ad2a51 148-149,163,167
+packages/stylelint-plugin-dialtone/lib/generated/token-occurrences.js
+  s_77fcffe60046ab::t_553825e5ad2a51 149-150,164,168
+.github/workflows/unit_tests.yml
+  s_77fcffe60046ab::t_c3676d38fdd013 244-247
+  s_77fcffe60046ab::t_aa06ac7887a45f 248-250
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_77fcffe60046ab::t_553825e5ad2a51 194-195,206
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 3-6,10,27-41,52-54,58-66,73-74,114-151,166-171,175-176,179-180,185-186,205,210-219
+packages/language-server/server/src/generated/token-occurrences.js
+  s_77fcffe60046ab::t_553825e5ad2a51 149-150,164,168
+apps/dialtone-documentation/docs/guides/stylelint/index.md
+  s_77fcffe60046ab::t_4e6824f2ec673c 78
+apps/dialtone-documentation/docs/guides/mcp-server/index.md
+  s_77fcffe60046ab::t_375a63952085e3 183
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 217,237
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_77fcffe60046ab::t_375a63952085e3 54,66
+packages/stylelint-plugin-dialtone/docs/rules/no-deprecated-size-tokens.md
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 57
+packages/eslint-plugin-dialtone/docs/rules/deprecated-tokens.md
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 44
+packages/stylelint-plugin-dialtone/docs/rules/no-deprecated-success-tokens.md
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 49
+packages/stylelint-plugin-dialtone/docs/rules/no-deprecated-space-tokens.md
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 39
+packages/eslint-plugin-dialtone/docs/rules/deprecated-success-color-classes.md
+  s_77fcffe60046ab::t_4bbfb7dbb1610b 31
+packages/dialtone-cli/src/formatters.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 6,50-54,59,187-188
+packages/dialtone-query-core/src/index.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 81-82
+packages/dialtone-cli/tests/formatters.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 2,5,119-136
+  s_77fcffe60046ab::t_41127fbf14c819 137-138
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 34,38,136,140-142,216-240,247-249,254,365
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 94-104
+packages/dialtone-cli/README.md
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 43-44
+packages/dialtone-query-core/tests/node-data-resolver.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 8,204-241
+packages/dialtone-query-core/src/tools/components.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 9,200-210,237,407,564
+packages/dialtone-query-core/tests/tools/components.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 330-371
+packages/dialtone-query-core/README.md
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 54-55,97,138,142
+  s_77fcffe60046ab::t_c0b3c9df1e4012 143
+packages/dialtone-cli/src/commands/component.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 6,8,14
+packages/dialtone-query-core/src/types.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 5,57-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a213590f0ebb2ce06b062c2e9d99f2e2cd29e718",
+  "prompts": {},
+  "sessions": {
+    "s_77fcffe60046ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33112979-682f-4c64-98ad-f333fd6bd777",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

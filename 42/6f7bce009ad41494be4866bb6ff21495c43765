@@ -1,0 +1,27 @@
+apps/dialtone-documentation/docs/_data/tooltip.json
+  s_eab97d20474eeb::t_9119a8264130f6 43
+packages/dialtone-vue/components/Popover/Popover.test.js
+  s_eab97d20474eeb::t_17b9efbac83fd6 6,617-670
+packages/dialtone-vue/components/Popover/Popover.vue
+  s_eab97d20474eeb::t_033c6092c0c9ac 1161-1168,1170
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_eab97d20474eeb::t_99771b97677789 590-594
+packages/dialtone-vue/directives/tooltip_directive/tooltip.test.js
+  s_eab97d20474eeb::t_ffbe619b0c2427 170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "426f7bce009ad41494be4866bb6ff21495c43765",
+  "prompts": {},
+  "sessions": {
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
