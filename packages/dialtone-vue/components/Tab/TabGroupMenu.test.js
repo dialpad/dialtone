@@ -176,6 +176,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([[], true, 'Members, Views, 10 tabs']);
     });
 
+    it('shows the selected tab\'s text on More alone', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+
+      await resize(100);
+
+      expect(trigger().find('[aria-hidden="true"]').text()).toBe('Members');
+    });
+
     it('names More alone without an empty field when the group has no label', async () => {
       mockProps = { selected: 'p9', label: '' };
       await updateWrapper();
@@ -532,6 +541,18 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
 
       await keydown(row('6'), 'Enter');
+
+      expect([trigger().attributes('aria-expanded'), wrapper.emitted('change')]).toEqual(['true', undefined]);
+    });
+
+    it('keeps the menu open and the selection when before-change cancels a click on a row', async () => {
+      mockAttrs = { onBeforeChange: event => event.preventDefault() };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
 
       expect([trigger().attributes('aria-expanded'), wrapper.emitted('change')]).toEqual(['true', undefined]);
     });

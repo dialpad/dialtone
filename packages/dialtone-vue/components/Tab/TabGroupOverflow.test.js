@@ -70,6 +70,20 @@ describe('DtTabGroup overflow Tests', () => {
       resizeObserver.mockRestore();
     });
 
+    // The wrap tablist's markup is a consumer contract: an added attribute or class is a change for every app.
+    it.each([
+      [undefined, 'horizontal', 'd-tablist d-tablist--horizontal-underline'],
+      ['wrap', 'horizontal', 'd-tablist d-tablist--horizontal-underline'],
+      [undefined, 'vertical', 'd-tablist d-tablist--vertical'],
+      ['wrap', 'vertical', 'd-tablist d-tablist--vertical'],
+    ])('renders the wrap tablist with today\'s attributes when overflow is %s, %s', (overflow, orientation, classes) => {
+      mockProps = { overflow, orientation };
+      updateWrapper();
+
+      expect([...wrapper.element.firstElementChild.attributes].map(a => `${a.name}=${a.value}`))
+        .toEqual([`class=${classes}`, 'role=tablist', 'aria-label=Views', `aria-orientation=${orientation}`]);
+    });
+
     it('renders the tablist inside a scroll host and viewport when overflow is scroll', () => {
       mockProps = { overflow: 'scroll' };
       updateWrapper();
