@@ -471,7 +471,9 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
       >
         {{ view }}
         <template v-if="overflowUnread[i] !== '0'" #trailing>
-          <dt-badge kind="count" :text="overflowUnread[i]" />
+          <dt-box as="span" padding-inline-end="100">
+            <dt-badge kind="count" :text="overflowUnread[i]" />
+          </dt-box>
         </template>
       </dt-tab>
     </template>

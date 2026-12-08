@@ -78,10 +78,16 @@
               v-if="tab.count"
               #trailing
             >
-              <dt-badge
-                kind="count"
-                :text="tab.count"
-              />
+              <!-- 8px between the badge and the tab's end: DtButton's trailing region has no end padding. -->
+              <dt-box
+                as="span"
+                padding-inline-end="100"
+              >
+                <dt-badge
+                  kind="count"
+                  :text="tab.count"
+                />
+              </dt-box>
             </template>
           </dt-tab>
         </template>
