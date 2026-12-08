@@ -37,7 +37,6 @@
   flex-direction: column;
   gap: var(--dt-spacing-50);
   min-inline-size: 0;
-  margin: 0;
   padding: 0;
   border: 0;
 }
@@ -168,6 +167,9 @@ each(range(250, 800, 50), {
   gap: var(--choice-card-gap);
   align-items: flex-start;
   align-self: baseline;
+  // The content column grows to fill its line, so this only moves end content
+  // that wrapped onto a line of its own: to the inline end.
+  justify-content: flex-end;
   min-inline-size: 0;
 }
 
@@ -224,8 +226,6 @@ each(range(250, 800, 50), {
   z-index: 1;
   display: flex;
   flex: none;
-  // At the inline end, on the title's line or, when it wraps, the next one.
-  margin-inline-start: auto;
   gap: var(--dt-spacing-50);
   align-items: baseline;
   align-self: baseline;
@@ -264,7 +264,8 @@ each(range(250, 800, 50), {
 //      a one-row grid whose row goes 0fr ↔ 1fr, so any content height
 //      animates. All of its spacing sits on __details-content, inside the
 //      clip, so a collapsed region is 0px tall and nothing jumps when it
-//      mounts or unmounts.
+//      mounts or unmounts. The clip clips only while the region opens or
+//      closes; at rest, focus rings on fields at its edges paint in full.
 //  ----------------------------------------------------------------------------
 .d-choice-card__details {
   position: relative;
@@ -274,31 +275,34 @@ each(range(250, 800, 50), {
   grid-template-rows: 1fr;
   order: 20;
   min-inline-size: 0;
-  // Cancels the focus-ring room at the bottom of __details-content.
-  margin-block-end: calc(var(--dt-spacing-50) * -1);
   // Aligns details with the text column; the group zeroes it with the control at the end.
   padding-inline-start: var(--choice-card-details-indent, calc(var(--dt-layout-25) + var(--dt-spacing-100)));
   cursor: auto;
 }
 
 .d-choice-card__details--collapsed {
+  --choice-card-details-overflow: clip;
+
   grid-template-rows: 0fr;
+}
+
+.d-choice-card__details--animating {
+  --choice-card-details-overflow: clip;
 }
 
 .d-choice-card__details-clip {
   // No padding here: padding would hold a 0fr row open.
   min-block-size: 0;
+  // Keeps the region the card's width when content can't wrap; such content overflows instead.
+  min-inline-size: 0;
   // clip, not hidden: focus can scroll an overflow:hidden box mid-animation
   // and leave the fields offset; a clip box can't be scrolled.
-  overflow: clip;
-  margin-inline: calc(var(--dt-spacing-50) * -1);
+  overflow: var(--choice-card-details-overflow, visible);
 }
 
-// The space above the details, plus room for focus rings on fields at the
-// clip's edges (the clip's negative inline margins and the region's negative
-// block-end margin cancel that room out).
+// The space above the details.
 .d-choice-card__details-content {
-  padding: var(--choice-card-gap) var(--dt-spacing-50) var(--dt-spacing-50);
+  padding-block-start: var(--choice-card-gap);
 }
 
 .d-choice-card-group--control-end {
@@ -562,7 +566,6 @@ each(range(250, 800, 50), {
     inset: 0;
     inline-size: var(--dt-layout-1px);
     block-size: var(--dt-layout-1px);
-    margin: 0;
     overflow: hidden;
     white-space: nowrap;
     border: 0;
