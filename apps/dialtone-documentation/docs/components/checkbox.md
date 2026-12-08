@@ -13,6 +13,8 @@ combinator: DtCheckbox
 
 Checkboxes are an easily understandable way to indicate that users can select one or more answers to a question or items from a list. They visibly show users what's been selected and makes it easy for them to "uncheck" an option, which can be difficult with other selection methods on a form (such as radio buttons or select menus).
 
+To ask one question with several options, use [DtCheckboxGroup](checkbox-group.md). When each option needs explaining, use [choice cards](choice-card.md) with `multiple`.
+
 <dialtone-usage>
 <template #do>
 
