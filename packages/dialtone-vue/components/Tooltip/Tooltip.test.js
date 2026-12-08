@@ -312,24 +312,46 @@ describe('DtTooltip tests', () => {
           expect(isVisible()).toBe(false);
         });
 
-        it('should keep the first Escape from reaching the rest of the page', async () => {
+        it('should mark the first Escape as handled and still let other listeners see it', async () => {
           const event = pressEscape();
 
           expect(event.defaultPrevented).toBe(true);
-          expect(outsideKeys).not.toHaveBeenCalled();
+          expect(outsideKeys).toHaveBeenCalledTimes(1);
         });
 
-        it('should let the next Escape through once the tooltip is hidden', async () => {
+        it('should let a listener that checks defaultPrevented skip the first Escape only', async () => {
+          const closeSomething = vi.fn();
+          outside.addEventListener('keydown', (e) => { if (!e.defaultPrevented) closeSomething(); });
+          pressEscape();
+          await flushPromises();
+
+          expect(closeSomething).not.toHaveBeenCalled();
+
+          pressEscape();
+
+          expect(closeSomething).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not mark the next Escape as handled once the tooltip is hidden', async () => {
           pressEscape();
           await flushPromises();
           const event = pressEscape();
 
           expect(event.defaultPrevented).toBe(false);
-          expect(outsideKeys).toHaveBeenCalledTimes(1);
+          expect(outsideKeys).toHaveBeenCalledTimes(2);
         });
 
         it('should leave Escape to an input method that is composing', async () => {
           const event = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true });
+          outside.dispatchEvent(event);
+          await flushPromises();
+
+          expect(event.defaultPrevented).toBe(false);
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should leave Escape alone when WebKit reports an IME key code', async () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true, cancelable: true });
           outside.dispatchEvent(event);
           await flushPromises();
 
@@ -357,13 +379,15 @@ describe('DtTooltip tests', () => {
           expect(event.defaultPrevented).toBe(false);
         });
 
-        it('should stop listening once unmounted', async () => {
+        it('should remove its document listener once unmounted', async () => {
+          const removeSpy = vi.spyOn(document, 'removeEventListener');
           wrapper.unmount();
-          const event = pressEscape();
-
-          expect(event.defaultPrevented).toBe(false);
+          const removedKeydown = removeSpy.mock.calls.some(([type, , capture]) => type === 'keydown' && capture === true);
+          removeSpy.mockRestore();
           // remount so the shared afterEach can unmount again
           updateWrapper();
+
+          expect(removedKeydown).toBe(true);
         });
       });
 

@@ -53,7 +53,7 @@ import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
 import { flushPromises, getUniqueString, hasSlotContent, warnIfUnmounted, returnFirstEl } from '@/common/utils';
-import { HTML_ELEMENT_TYPE } from '@/common/constants';
+import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import {
   createTippy,
   getAnchor,
@@ -489,7 +489,7 @@ export default {
     },
 
     onLeaveAnchor (e) {
-      if (e.type === 'keydown' && e.code !== 'Escape') return;
+      if (e.type === 'keydown' && e.code !== EVENT_KEYNAMES.escape) return;
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
@@ -497,8 +497,9 @@ export default {
     },
 
     // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
-    // the anchor's document in the capture phase so it runs before a surrounding dialog or popover
-    // sees the key; stopping it there means the first Escape closes only the tooltip.
+    // the anchor's document in the capture phase, so it runs before element-level handlers. It only
+    // marks the key as handled (preventDefault); it does not stop it. Components that check
+    // defaultPrevented (DtModal) keep their state on this press. Others still see the key.
     toggleEscapeListener (on) {
       this.stopListeningForEscape?.();
       this.stopListeningForEscape = null;
@@ -510,8 +511,8 @@ export default {
     },
 
     onDocumentKeydown (e) {
-      // during IME composition Escape belongs to the input method
-      if (e.key !== 'Escape' || e.isComposing) return;
+      // during IME composition Escape belongs to the input method; WebKit reports it as keyCode 229
+      if (e.key !== EVENT_KEYNAMES.escape || e.isComposing || e.keyCode === 229) return;
       // empty content cancels the show but leaves internalShow true; let the key through
       if (!this.tip?.state.isVisible) return;
       if (this.open === null) {
@@ -524,7 +525,6 @@ export default {
         this.toggleEscapeListener(false);
       }
       e.preventDefault();
-      e.stopPropagation();
     },
 
     triggerHide () {
