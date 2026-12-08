@@ -139,12 +139,18 @@ When the parent value is falsy, `shouldHideProp(...)` disables the child control
 `shouldDisableSlotClassProp(...)` disables slot-class props when their slot is
 empty. Current mappings include:
 
+- `anchorEndClass` -> `anchorEnd`
 - `blockEndIconClass` -> `blockEndIcon`
 - `blockStartIconClass` -> `blockStartIcon`
+- `endClass` -> `end`
 - `endIconClass` -> `endIcon`
+- `headerContentClass` -> `headerContent`
 - `iconClass` -> `icon`
 - `leadingClass` -> `leading`
 - `markerClass` -> `marker`
+- `optionEndClass` -> `optionEnd`
+- `overflowItemClass` -> `overflowItem`
+- `startClass` -> `start`
 - `startIconClass` -> `startIcon`
 - `trailingClass` -> `trailing`
 
