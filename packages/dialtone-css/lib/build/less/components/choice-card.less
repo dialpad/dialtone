@@ -584,10 +584,12 @@ each(range(250, 800, 50), {
     border-color: GrayText;
   }
 
-  // The title and description are DtText in its disabled tone, which sets its
-  // own colour; forced colours turn that into CanvasText, so it needs GrayText
-  // here too. The indicator sets its own colour the same way.
-  .d-choice-card :where(.d-text--tone-disabled),
+  // The title, description and block-end line are DtText, which sets its own
+  // colour; forced colours turn that into CanvasText, so the card's own text
+  // needs GrayText here too. The indicator sets its own colour the same way.
+  // Consumer DtText elsewhere in the card keeps its own colour.
+  .d-choice-card--disabled :where(.d-choice-card__label > .d-text, .d-choice-card__description, .d-choice-card__block-end),
+  .d-choice-card--blocked :where(.d-choice-card__label > .d-text, .d-choice-card__description, .d-choice-card__block-end),
   .d-choice-card--disabled .d-choice-card__control-indicator,
   .d-choice-card--blocked .d-choice-card__control-indicator {
     color: GrayText;
