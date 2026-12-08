@@ -3,6 +3,7 @@ import DtTooltip from './Tooltip.vue';
 import {
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_DIRECTIONS,
+  TOOLTIP_DELAY_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -466,6 +467,58 @@ describe('DtTooltip tests', () => {
           expect(describedBy).toBeTruthy();
           expect(document.getElementById(describedBy).textContent).toContain('Test message');
           expect(button.hasAttribute('aria-expanded')).toBe(false);
+        });
+      });
+
+      describe('When the anchor gets focus and delay is on', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+        let button;
+
+        beforeEach(() => {
+          // unmount the wrapper from the outer beforeEach before mounting the replacement, so two
+          // tooltips never share document.body
+          wrapper.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, delay: true };
+          updateWrapper();
+          button = wrapper.find('[data-qa="dt-button"]').element;
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should show at once for keyboard focus', async () => {
+          // jsdom never matches :focus-visible, so stand in for a keyboard focus
+          vi.spyOn(button, 'matches').mockImplementation(selector => selector === ':focus-visible');
+          await anchor.trigger('focusin');
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should not show for focus that is not visible', async () => {
+          const matches = vi.spyOn(button, 'matches').mockReturnValue(false);
+          await anchor.trigger('focusin');
+          await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS);
+
+          expect(isVisible()).toBe(false);
+
+          // baseline: the same tooltip does render for focus that is visible
+          matches.mockImplementation(selector => selector === ':focus-visible');
+          await anchor.trigger('focusin');
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should still wait for the delay on pointer hover', async () => {
+          await anchor.trigger('mouseenter');
+          await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+          expect(isVisible()).toBe(false);
+
+          await vi.advanceTimersByTimeAsync(1);
+          expect(isVisible()).toBe(true);
         });
       });
 

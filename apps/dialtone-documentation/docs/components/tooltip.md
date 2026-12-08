@@ -213,8 +213,10 @@ focus away still closes the tooltip at once, and a controlled tooltip (`open` se
 
 ### Focus & Keyboard
 
-Due to the different contexts in which a tooltip can be used, focus management and
-keyboard shortcut `ESC` is provided.
+Keyboard focus shows the tooltip at once, without the hover delay. This holds when the element that takes focus is
+the first element in the anchor slot, which is the one the tooltip checks. On buttons and links, focus that comes from
+a mouse click does not show it. Text inputs also match `:focus-visible` when clicked, so clicking into an input shows
+the tooltip at once too. If focus lands on an element nested deeper in the slot, the tooltip does not show on focus.
 You are encouraged to consult the ARIA documentation for the particular role.
 
 Pressing `Esc` closes a visible tooltip wherever focus is. The tooltip marks the key press as handled

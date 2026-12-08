@@ -257,7 +257,10 @@ export default {
     },
 
     /**
-     * Whether the tooltip will have a delay when being focused or moused over.
+     * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
+     * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
+     * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
+     * button or link does not show it.
      * @values true, false
      */
     delay: {
@@ -515,7 +518,8 @@ export default {
       if (!this.enabled) return;
       this.clearHideTimer();
       if (this.internalShow) return;
-      if (this.delay && this.inTimer === null) {
+      // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+      if (this.delay && this.inTimer === null && e.type !== 'focusin') {
         this.inTimer = setTimeout(() => {
           this.triggerShow(e);
         }, TOOLTIP_DELAY_MS);
