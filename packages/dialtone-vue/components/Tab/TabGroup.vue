@@ -453,7 +453,9 @@ export default {
       },
 
       // Read by DtTab in overflow="menu" only. Kept out of provideObj, which `change` emits.
-      overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: null }),
+      // tabStopId: undefined until the menu's first layout; null when no tab is in the row (More alone).
+      overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: undefined }),
+      menuLaidOut: false,
       menuVisible: [],
       // Bumped when a tab joins or leaves in overflow="menu", so the menu's rows follow re-created tab instances.
       menuRegistryVersion: 0,
@@ -495,6 +497,7 @@ export default {
     // In overflow="menu", the one tab Tab reaches: the focused tab if it's still in the row, else the selected one,
     // else the first.
     menuTabStopId () {
+      if (!this.menuLaidOut) return undefined;
       const visible = new Set(this.menuVisible);
       const tabs = this.menuVisible.length ? this.getMenuTabs() : [];
       const focused = this.provideObj.focusedTabId;
@@ -709,6 +712,7 @@ export default {
     },
 
     onMenuLayout ({ order, visible, menu, truncate, selected }) {
+      this.menuLaidOut = true;
       const hidden = Object.fromEntries(menu.map(id => [id, true]));
       const positions = Object.fromEntries(order.map((id, i) => [id, { posinset: i + 1, setsize: order.length }]));
       const context = this.overflowContext;

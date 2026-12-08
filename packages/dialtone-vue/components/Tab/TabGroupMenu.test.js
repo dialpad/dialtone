@@ -814,6 +814,14 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual(['dt-tab-1']);
     });
 
+    it('has one tab stop, the selected tab, before the first measurement', async () => {
+      mockProps = { selected: 'p3' };
+      await updateWrapper();
+
+      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
+        .toEqual(['dt-tab-3']);
+    });
+
     it('keeps one tab stop when a tab is given a tabIndex', async () => {
       mockTabProps = { 3: { tabIndex: 0 } };
       await updateWrapper();

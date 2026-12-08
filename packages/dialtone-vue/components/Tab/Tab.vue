@@ -300,9 +300,12 @@ export default {
         : undefined;
     },
 
-    // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it.
+    // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it. Until the group has laid out
+    // the row, the usual rule names it (the selected or focused tab).
     tabindex () {
-      if (this.inMenuMode) return this.overflowContext.tabStopId === this.id ? '0' : '-1';
+      if (this.inMenuMode && this.overflowContext.tabStopId !== undefined) {
+        return this.overflowContext.tabStopId === this.id ? '0' : '-1';
+      }
       return this.isFocusTarget ? '0' : '-1';
     },
 
