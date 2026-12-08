@@ -48,6 +48,7 @@ import {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_STICKY_VALUES,
   TOOLTIP_DELAY_MS,
+  TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -315,6 +316,9 @@ export default {
 
       inTimer: null,
 
+      // Follows the OS reduced motion setting, live.
+      prefersReducedMotion: false,
+
       // Internal state for whether the tooltip is shown. Changing the prop
       // will update this.
       internalShow: false,
@@ -341,6 +345,7 @@ export default {
         sticky: this.sticky,
         theme: this.inverted ? 'inverted' : this.theme,
         animation: this.transition ? 'fade' : false,
+        duration: this.fadeDuration,
         // onShown only triggers when transition is truthy
         onShown: (tooltipInstance) => this.onShow(tooltipInstance, 'onShown'),
         // onShown will always be called, but it will be called before the animation is complete
@@ -353,6 +358,12 @@ export default {
           onChangePlacement: this.onChangePlacement,
         }),
       };
+    },
+
+    // Reduced motion turns the fade off by giving tippy a zero duration. A CSS override would not
+    // work: tippy waits for transitionend before it unmounts, and a zero-length transition never fires it.
+    fadeDuration () {
+      return this.prefersReducedMotion ? 0 : TOOLTIP_FADE_MS;
     },
 
     anchor () {
@@ -419,6 +430,7 @@ export default {
       console.warn('The open prop will be ignored.');
     }
 
+    this.initWatchReducedMotion();
     this.tip = createTippy(this.anchor, this.initOptions());
     // The open watcher can set internalShow before the internalShow watcher exists.
     this.toggleEscapeListener(this.internalShow);
@@ -431,6 +443,7 @@ export default {
 
   beforeUnmount () {
     this.toggleEscapeListener(false);
+    this.stopWatchingReducedMotion?.();
     (this.externalAnchor || this.externalAnchorElement) && this.removeExternalAnchorEventListeners();
 
     if (this.anchor?._tippy) {
@@ -533,6 +546,18 @@ export default {
       if (this.open === null) this.internalShow = false;
     },
 
+    // Same shape as DtMotionText's watcher.
+    initWatchReducedMotion () {
+      if (typeof window === 'undefined' || !window.matchMedia) return;
+
+      const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const onChange = (event) => { this.prefersReducedMotion = event.matches; };
+
+      this.prefersReducedMotion = query.matches;
+      query.addEventListener?.('change', onChange);
+      this.stopWatchingReducedMotion = () => query.removeEventListener?.('change', onChange);
+    },
+
     onChangePlacement (placement) {
       this.currentPlacement = placement;
     },
@@ -603,8 +628,7 @@ export default {
       return {
         content: template,
         arrow: this.tippyArrow,
-        // transition duration - same as our custom fade delay in dialtone-globals.less
-        duration: 180,
+        duration: this.fadeDuration,
         interactive: false,
         trigger: 'manual',
         hideOnClick: false,

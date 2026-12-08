@@ -220,6 +220,8 @@ With the `open` prop, the parent decides: `Esc` is a request, sent as `update:op
 the tooltip stays as the parent leaves it. If the parent closes it, `update:open` with `false` is emitted again when
 the hide completes, as for every controlled close.
 
+The tooltip fades in and out. When the operating system asks for reduced motion, it appears and disappears without the fade.
+
 <component-accessible-table component-name="tooltip" />
 
 <script setup>

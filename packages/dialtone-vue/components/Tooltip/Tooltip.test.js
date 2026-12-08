@@ -520,6 +520,59 @@ describe('DtTooltip tests', () => {
     });
   });
 
+  describe('Reduced motion', () => {
+    let motionQuery;
+
+    beforeEach(() => {
+      motionQuery = {
+        matches: true,
+        addEventListener: (type, handler) => { motionQuery.handler = handler; },
+        removeEventListener: () => {},
+      };
+      vi.stubGlobal('matchMedia', vi.fn(() => motionQuery));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const showThenHide = async () => {
+      mockProps = { open: true };
+      updateWrapper();
+      await flushPromises();
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+    };
+
+    it('should remove the tooltip at once when the OS asks for reduced motion', async () => {
+      await showThenHide();
+
+      expect(document.body.querySelector('.tippy-box')).toBeNull();
+      expect(wrapper.emitted('shown')?.at(-1)).toEqual([false]);
+    });
+
+    it('should keep the fade when the OS does not ask for reduced motion', async () => {
+      motionQuery.matches = false;
+      await showThenHide();
+
+      // the fade-out is still waiting for transitionend
+      expect(document.body.querySelector('.tippy-box')).not.toBeNull();
+    });
+
+    it('should follow a change to the OS setting while mounted', async () => {
+      motionQuery.matches = false;
+      mockProps = { open: true };
+      updateWrapper();
+      await flushPromises();
+      motionQuery.handler({ matches: true });
+      await flushPromises();
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+
+      expect(document.body.querySelector('.tippy-box')).toBeNull();
+    });
+  });
+
   describe('appendTo behavior', () => {
     describe('when anchor is inside a <dialog> element and appendTo is "body"', () => {
       it('should append the tooltip to the dialog element, not body', async () => {
