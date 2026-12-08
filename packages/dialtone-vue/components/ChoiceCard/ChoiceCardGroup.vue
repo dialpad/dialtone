@@ -430,6 +430,15 @@ function getCheckedInput () {
   return items.value.find(item => isSelected(item.getValue()))?.getInput() ?? null;
 }
 
+// A card that held focus is going away: once it's gone, focus the checked input, or the first enabled one.
+function restoreFocus () {
+  nextTick(() => {
+    if (rootRef.value?.contains(document.activeElement)) return;
+    const inputs = orderedItems().map(item => item.getInput()).filter(input => input?.isConnected && !input.disabled);
+    (inputs.find(input => input.checked) ?? inputs[0])?.focus();
+  });
+}
+
 // The reset baseline follows values the parent passes in until the user changes the selection, so data
 // that loads after mount becomes the baseline. A user change can't be told apart from its own v-model
 // echo, so from then on the baseline holds until a reset, which starts following the parent again.
@@ -522,6 +531,7 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
   messagesId: computed(() => hasVisibleMessages.value ? messagesId : undefined),
   isSelected,
   getCheckedInput,
+  restoreFocus,
   select,
   register,
   unregister,

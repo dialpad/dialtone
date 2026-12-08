@@ -483,6 +483,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  const hadFocus = rootRef.value?.contains(document.activeElement);
   group?.unregister(registration);
+  if (hadFocus) group?.restoreFocus();
 });
 </script>
