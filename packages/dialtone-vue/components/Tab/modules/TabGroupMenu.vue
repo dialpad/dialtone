@@ -258,8 +258,10 @@ function naturalSize (el) {
   const widths = kids.map(kid => {
     range.selectNodeContents(kid);
     const kidStyle = getComputedStyle(kid);
+    // The child's margins count too: DtButton pulls its leading and trailing regions into its padding.
     return range.getBoundingClientRect().width +
-      parseFloat(kidStyle.paddingInlineStart) + parseFloat(kidStyle.paddingInlineEnd);
+      parseFloat(kidStyle.paddingInlineStart) + parseFloat(kidStyle.paddingInlineEnd) +
+      (parseFloat(kidStyle.marginInlineStart) || 0) + (parseFloat(kidStyle.marginInlineEnd) || 0);
   });
   const stacked = style.flexDirection.startsWith('column');
   const content = stacked
