@@ -400,6 +400,32 @@ describe('DtAvatarStack Tests', () => {
         expect(tileText().attributes('aria-hidden')).toBe('true');
       });
 
+      it('isolates the visible count as left to right, so "+9" keeps its plus first in RTL', () => {
+        mockProps = { total: 12 };
+        updateWrapper();
+        const count = wrapper.find('[data-qa="dt-avatar-stack-overflow-count"]');
+        expect(count.text()).toBe('+9');
+        expect(count.attributes('dir')).toBe('ltr');
+        expect(tileText().attributes('dir')).toBeUndefined();
+        expect(count.element.parentElement).toBe(tileText().element);
+      });
+
+      it('isolates the compact count as left to right', () => {
+        mockProps = { total: 1253 };
+        updateWrapper();
+        const count = wrapper.find('[data-qa="dt-avatar-stack-overflow-count"]');
+        expect(count.text()).toBe('+1.2K');
+        expect(count.attributes('dir')).toBe('ltr');
+      });
+
+      it('leaves the overflow slot\'s content as it is, with no isolation added', () => {
+        mockSlots = { overflow: () => 'custom' };
+        mockProps = { total: 12 };
+        updateWrapper();
+        expect(tileText().text()).toBe('custom');
+        expect(wrapper.find('[data-qa="dt-avatar-stack-overflow-count"]').exists()).toBe(false);
+      });
+
       it('replaces the content with the overflow slot, scoped with hiddenItems, hiddenCount and total', () => {
         let bindings;
         const list = people(5);

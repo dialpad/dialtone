@@ -74,7 +74,7 @@ When `items` has only some of the people, pass the real number as `total`. The t
 </dt-stack>
 ```
 
-From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off. The tile is never covered, so it's the same size whichever way the avatars are stacked.
+From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off. The tile is never covered, so it's the same size whichever way the avatars are stacked. The count reads left to right in right-to-left pages too, as "+9" and not "9+".
 
 With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K". The one exception is a lone person: when `items` has exactly one person and the total is 1, that person's avatar shows instead of a "1" tile, as with any lone "+1". There is then no tile and no overflow button.
 

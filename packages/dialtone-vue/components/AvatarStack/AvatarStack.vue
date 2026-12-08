@@ -70,7 +70,7 @@
             data-qa="dt-avatar-stack-overflow-text"
           >
             <!--
-              @slot Replaces the visible "+N". Screen readers don't hear it.
+              @slot Replaces the visible "+N", which reads left to right. Screen readers don't hear it.
               @binding {Array} hidden-items The items that aren't shown.
               @binding {number} hidden-count How many people the tile stands for, including any not in items.
               @binding {number} total Everyone: total, or the number of items.
@@ -80,7 +80,10 @@
               :hidden-items="hiddenItems"
               :hidden-count="counts.hiddenCount"
               :total="counts.total"
-            >{{ tile.text }}</slot>
+            ><span
+              dir="ltr"
+              data-qa="dt-avatar-stack-overflow-count"
+            >{{ tile.text }}</span></slot>
           </span>
         </template>
       </dt-avatar>
