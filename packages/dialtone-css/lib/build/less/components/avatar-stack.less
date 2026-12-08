@@ -92,14 +92,18 @@
   &__canvas {
     --avatar-stack-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-stack-overlap) + var(--avatar-stack-gap)));
     --avatar-stack-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-stack-gap));
-    --avatar-stack-cut-edge-fade: var(--dt-spacing-1);
+    // Half a pixel, so the cut is about as sharp as a border-radius edge; no spacing token is that small.
+    /* stylelint-disable-next-line meowtec/no-px */
+    --avatar-stack-cut-edge-fade: 0.5px;
+    // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
+    --avatar-stack-cut-strip-overlap: 1px;
   }
 
   &__canvas--cut-start,
   &__canvas--cut-end {
     mask:
       linear-gradient(#000 0 0),
-      linear-gradient(to var(--avatar-stack-cut-side), transparent, #000 var(--avatar-stack-cut-edge-fade)) var(--avatar-stack-cut-side) center / var(--avatar-stack-cut-width) calc(100% - 2 * var(--avatar-border-radius)) no-repeat,
+      linear-gradient(to var(--avatar-stack-cut-side), transparent, #000 var(--avatar-stack-cut-edge-fade)) var(--avatar-stack-cut-side) center / var(--avatar-stack-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-stack-cut-strip-overlap)) no-repeat,
       radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) var(--avatar-border-radius), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent),
       radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent),
       linear-gradient(#000 0 0) var(--avatar-stack-cut-side) / max(var(--dt-spacing-0), calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius))) 100% no-repeat;
