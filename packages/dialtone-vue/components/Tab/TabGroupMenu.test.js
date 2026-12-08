@@ -308,6 +308,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect(triggerName()).toBe('Members, Views, 10 tabs');
     });
+
+    // As its row is: an aria-label passed through to the tab wins over its label and text.
+    it('names More alone for an aria-label passed through to the selected tab', async () => {
+      mockProps = { selected: 'p9' };
+      mockTabProps = { 9: { 'aria-label': 'Team members' } };
+      await updateWrapper();
+
+      await resize(100);
+
+      expect(triggerName()).toBe('Team members, Views, 10 tabs');
+    });
   });
 
   describe('Vertical', () => {
@@ -388,6 +399,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resizeColumn(200);
 
       expect([trigger().attributes('aria-expanded'), document.activeElement === trigger().element]).toEqual(['false', true]);
+    });
+
+    it('leaves focus where the user moved it before the column is measured again', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      await openMenu();
+      row('6').focus();
+      const elsewhere = document.body.appendChild(document.createElement('input'));
+
+      await wrapper.setProps({ size: 100 });
+      await flushPromises();
+      elsewhere.focus();
+      await resizeColumn(200);
+
+      expect(document.activeElement).toBe(elsewhere);
+      elsewhere.remove();
     });
 
     it('roves Up and Down over the tabs in the column only', async () => {
@@ -648,6 +676,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
 
       expect([tabEl('6').getAttribute('aria-label'), row('6').getAttribute('aria-label')]).toEqual(['Invoices', 'Invoices']);
+    });
+
+    // An empty aria-label clears the tab's name, which then comes from its text: the row's too.
+    it('names a row by its text when an empty aria-label is passed through to its tab', async () => {
+      mockTabProps = { 6: { label: 'Invoices', 'aria-label': '' } };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect([row('6').getAttribute('aria-label'), row('6').textContent.trim()]).toEqual([null, 'Billing']);
     });
 
     it('keeps a row inert when its tab passes aria-disabled', async () => {
@@ -999,6 +1038,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         await updateWrapper(); // for afterEach's unmount
       });
 
+      // The menu renders in the group's own document, under its root's mode: only a section inside it is passed on.
+      it('gives the menu no color mode of its own in an iframe document whose root sets the mode', async () => {
+        const frame = document.body.appendChild(document.createElement('iframe'));
+        const frameDocument = frame.contentDocument;
+        frameDocument.documentElement.setAttribute('data-dt-mode', 'dark');
+        await updateWrapper(frameDocument.body);
+        await resize(390);
+
+        await openMenu();
+
+        const menu = frameDocument.getElementById(trigger().attributes('aria-controls'));
+        expect([Boolean(menu), menu?.getAttribute('data-dt-mode')]).toEqual([true, null]);
+        wrapper.unmount();
+        frame.remove();
+        await updateWrapper(); // for afterEach's unmount
+      });
+
       it('moves Tab from the menu to a summary that follows More', async () => {
         await updateWrapper();
         await resize(390);
@@ -1011,6 +1067,24 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         await keydown(row('6'), 'Tab');
 
         expect(document.activeElement).toBe(summary);
+      });
+
+      // Editable text, and in WebKit media with controls, take focus but report tabIndex -1 without a tabindex
+      // attribute (jsdom focuses neither: a summary reporting -1 stands in). An explicit tabindex="-1" is no Tab stop.
+      it('moves Tab from the menu past an explicit tabindex -1 to an element that reports -1 but takes focus', async () => {
+        await updateWrapper();
+        await resize(390);
+        const skipped = wrapper.element.appendChild(document.createElement('button'));
+        skipped.setAttribute('tabindex', '-1');
+        const details = wrapper.element.appendChild(document.createElement('details'));
+        const editable = details.appendChild(document.createElement('summary'));
+        Object.defineProperty(editable, 'tabIndex', { value: -1 });
+        await openMenu();
+        row('6').focus();
+
+        await keydown(row('6'), 'Tab');
+
+        expect(document.activeElement).toBe(editable);
       });
 
       it('warns about another appendTo and renders the menu in the body', async () => {

@@ -76,7 +76,9 @@ import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, pro
 import { DtDropdown } from '../../Dropdown';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
-import DtTabOverflowMenuRow, { plainMessage, readVisibleText, rowId, tabDisabled, tabPanelId, tabRecord } from './TabOverflowMenuRow';
+import DtTabOverflowMenuRow, {
+  plainMessage, readVisibleText, rowId, tabDisabled, tabName, tabPanelId, tabRecord,
+} from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More, decides which tabs
@@ -379,7 +381,10 @@ function apply (allTabs = props.getTabs()) {
   });
   memo = result.memo;
 
-  const focus = refocusTrigger ? { trigger: true, refocus: true } : whereFocusIs(tabs);
+  // Only while nothing else took focus meanwhile: focus moved elsewhere by the user stays there.
+  const active = activeElement();
+  const refocus = refocusTrigger && (!active || active === active.ownerDocument.body || moreEl.value?.contains(active));
+  const focus = refocus ? { trigger: true, refocus: true } : whereFocusIs(tabs);
   refocusTrigger = false;
   const next = {
     order,
@@ -415,7 +420,7 @@ function syncTrigger (tabs, selected) {
   if (layout.collapsed) {
     const selectedTab = tabs.find(tab => tab.id === selected);
     const text = selectedTab
-      ? (selectedTab.label || readVisibleText(selectedTab.$el.querySelector('.d-btn__label') ?? selectedTab.$el))
+      ? (tabName(selectedTab) || readVisibleText(selectedTab.$el.querySelector('.d-btn__label') ?? selectedTab.$el))
       : i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT');
     // A group with no label gets the name without it, not an empty field.
     const key = props.groupLabel ? 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME' : 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME_UNLABELED';
@@ -453,7 +458,8 @@ let warnedBodyInShadow = false;
 const menuMode = ref(null);
 function sectionMode () {
   const section = headEl.value?.closest('[data-dt-mode]');
-  const mode = section && section !== document.documentElement ? section.getAttribute('data-dt-mode') : null;
+  // The group's own document root (in an iframe, the iframe's) is the page's mode, which the menu inherits there.
+  const mode = section && section !== section.ownerDocument.documentElement ? section.getAttribute('data-dt-mode') : null;
   return mode === 'light' || mode === 'dark' ? mode : null;
 }
 function placeMenu () {
@@ -641,7 +647,9 @@ function focusAfterMore () {
   const more = moreEl.value;
   const menu = menuEl();
   for (const el of document.querySelectorAll(TABBABLE)) {
-    if (!more || more.contains(el) || menu?.contains(el) || el.tabIndex < 0) continue;
+    // An explicit negative tabindex is no Tab stop. Without one, tabIndex can read -1 for an element that takes focus
+    // (editable text; media with controls in WebKit): the focus check below decides.
+    if (!more || more.contains(el) || menu?.contains(el) || (el.hasAttribute('tabindex') && el.tabIndex < 0)) continue;
     if (!(more.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
     el.focus();
     if (document.activeElement === el) return;

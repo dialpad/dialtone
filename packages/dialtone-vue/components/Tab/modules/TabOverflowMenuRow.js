@@ -40,9 +40,12 @@ export function tabPanelId (tab) {
   return typeof controls === 'string' ? controls.replace(/^dt-panel-/, '') : tab.panelId;
 }
 
-/** A tab's accessible name as it renders: a passed-through aria-label, else its label prop ('' for a tab named by its text). */
+/**
+ * A tab's accessible name as it renders: a passed-through aria-label, else its label prop. '' for a tab named by its
+ * text, including one whose passed-through aria-label is empty (which clears the name on the tab too).
+ */
 export function tabName (tab) {
-  return attr(tab, 'aria-label', 'ariaLabel') || tab.label;
+  return attr(tab, 'aria-label', 'ariaLabel') ?? tab.label;
 }
 
 /** Whether a tab is disabled. */
