@@ -7,12 +7,12 @@
   >
     <!-- One title line tall; centres the control on the title's first line. -->
     <span class="d-choice-card__control">
-      <!-- The consumer's attributes go first: the group owns the input's id, name, type and state. -->
+      <!-- The group owns the input's id, name, type and state; a consumer data-qa and aria-describedby still apply. -->
       <input
         v-bind="removeClassStyleAttrs($attrs)"
         :id="resolvedInputId()"
         ref="inputRef"
-        data-qa="dt-choice-card-input"
+        :data-qa="attrs['data-qa'] ?? 'dt-choice-card-input'"
         :type="inputType"
         :name="groupName"
         :value="value"
@@ -21,7 +21,7 @@
         :required="inputRequired"
         :aria-disabled="isBlocked ? 'true' : undefined"
         :aria-invalid="isInvalid ? 'true' : undefined"
-        :aria-describedby="describedBy"
+        :aria-describedby="describedBy()"
         :class="inputClasses"
         @click="onClick"
         @change="onChange"
@@ -354,12 +354,15 @@ const hasEnd = computed(() => hasSlot('end', slotProps.value));
 const hasDescription = computed(() => hasSlot('description') || !!props.description);
 const showDetails = computed(() => isChecked.value && hasSlot('details', slotProps.value));
 
-const describedBy = computed(() => [
+// The card's own descriptions, then the group's messages, then any the consumer passes. Read on each render:
+// $attrs isn't reactive in a computed.
+const describedBy = () => [
   hasDescription.value ? descriptionId : null,
   hasLabelEnd.value ? labelEndId : null,
   hasBlockEnd.value ? blockEndId : null,
   group?.messagesId,
-].filter(Boolean).join(' ') || undefined);
+  attrs['aria-describedby'],
+].filter(Boolean).join(' ') || undefined;
 
 const inputClasses = computed(() => [
   'd-choice-card__input',

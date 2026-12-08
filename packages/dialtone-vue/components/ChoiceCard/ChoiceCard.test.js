@@ -348,6 +348,20 @@ describe('DtChoiceCard Tests', () => {
       expect(card(0).attributes('style')).toBe('order: 1;');
     });
 
+    it('lets a consumer data-qa through and adds a consumer aria-describedby to its own', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter" description="For one person." data-qa="plan-starter" aria-describedby="seat-note" />
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>
+        <p id="seat-note">Seats are billed monthly.</p>`, { plan: null });
+
+      const starter = wrapper.find('[data-qa="plan-starter"]');
+      const descriptionId = card(0).find('[data-qa="dt-choice-card-description"]').attributes('id');
+      expect(starter.element.tagName).toBe('INPUT');
+      expect(starter.attributes('aria-describedby').split(' ')).toEqual([descriptionId, 'seat-note']);
+    });
+
     it('keeps the label on a custom input id, and the group in charge of name and type', () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
