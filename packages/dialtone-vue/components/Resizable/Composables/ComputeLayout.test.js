@@ -393,6 +393,21 @@ describe('computeLayout — proportional scaling', () => {
     expect(getPanel(r1, 'fixed').width).toBe(320);
     expect(getPanel(r2, 'fixed').width).toBe(320);
   });
+
+  it('sizes a panel that became fixed by its own size, not by the share saved while it was resizable', () => {
+    // a was saved as a 40% share when it could be resized; it is fixed at 200 now.
+    const result = computeLayout({
+      panels: [panel('a', { initialSize: '200', resizable: false }), panel('b')],
+      containerSize: 1000,
+      savedState: [
+        { id: 'a', pixelSize: 200, manualTargetRatio: 0.4 },
+        { id: 'b', pixelSize: 350, manualTargetRatio: 0.7 },
+      ],
+    });
+    expect(getPanel(result, 'a').width).toBe(200);
+    expect(getPanel(result, 'b').width).toBe(800);
+    expect(totalWidth(result)).toBe(1000);
+  });
 });
 
 // ─── DIRECTION ──────────────────────────────────────────────────────────────

@@ -155,7 +155,7 @@ describe('Restoring a saved layout', () => {
     await mountLayout();
     api().resizePanel('c', 400);
     await nextTick();
-    const handle = wrapper.findAll('.d-resizable-handle')[0];
+    const handle = wrapper.findAll('[data-qa="dt-resizable-handle"]')[0];
     handle.element.focus();
     await handle.trigger('focus');
     await handle.trigger('keydown', { key: 'ArrowRight' });
@@ -198,7 +198,7 @@ describe('Restoring a saved layout', () => {
 
   it('fills the group when a saved panel is not shown at load', async () => {
     await mountLayout();
-    const handle = wrapper.findAll('.d-resizable-handle')[0];
+    const handle = wrapper.findAll('[data-qa="dt-resizable-handle"]')[0];
     handle.element.focus();
     await handle.trigger('focus');
     await handle.trigger('keydown', { key: 'ArrowRight' });
@@ -265,7 +265,7 @@ describe('Restoring a saved layout', () => {
 
     async function saveConvAndSideAfterThreeSteps () {
       await mountPair();
-      const handle = wrapper.findAll('.d-resizable-handle')[0];
+      const handle = wrapper.findAll('[data-qa="dt-resizable-handle"]')[0];
       handle.element.focus();
       await handle.trigger('focus');
       for (let i = 0; i < 3; i++) {

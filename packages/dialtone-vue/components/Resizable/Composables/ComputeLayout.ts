@@ -255,7 +255,8 @@ function buildWorkingPanels(
     const collapsed = resolveCollapsed(config, savedPanel);
     const isFixed = config.resizable === false;
 
-    const savedRatio = useSavedShares ? savedPanel?.manualTargetRatio : undefined;
+    // A fixed panel is sized by its own size, even if it was saved as a share while it could be resized.
+    const savedRatio = useSavedShares && !isFixed ? savedPanel?.manualTargetRatio : undefined;
 
     let rawWidth: number;
     if (collapsed) {
