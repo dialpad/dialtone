@@ -16,6 +16,13 @@ export const TOOLTIP_LEAVE_DELAY_MS = 100;
 // Largest delay setTimeout accepts; a larger value runs the timer at once.
 export const TOOLTIP_MAX_LEAVE_DELAY_MS = 2147483647;
 
+// Fade time in ms that the component gives tippy as `duration`; under reduced motion it gives 0
+// instead (see fadeDuration in Tooltip.vue). 180 was first set to match a fade rule in
+// dialtone-globals.less that no longer exists, so no token or CSS value backs it today. Tippy's own
+// default is 300 ms in and 250 ms out; the CSS-only .d-tooltip--show and .d-tooltip--hide classes
+// use a separate 200 ms.
+export const TOOLTIP_FADE_MS = 180;
+
 export const TOOLTIP_KIND_MODIFIERS = {
   hover: `d-tooltip--hover`,
   show: `d-tooltip--show`,
