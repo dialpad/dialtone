@@ -616,9 +616,10 @@ onUpdated(() => {
   // The tabs slot renders here, so a keyed reorder or a new tab set updates this component, not the group.
   refresh();
 
-  // Rows can change while the menu is open: keep the highlight on the same row, by id.
+  // Rows can change while the menu is open: keep the highlight on the same row, by id. _getItemIndex is DtDropdown's
+  // private method (DLT-4014 moves this into DtDropdown): if it's gone, skip the re-sync rather than throw.
   const dropdown = dropdownRef.value;
-  if (!open.value || !dropdown?.highlightId) return;
+  if (!open.value || !dropdown?.highlightId || typeof dropdown._getItemIndex !== 'function') return;
   if (dropdown._getItemIndex(dropdown.highlightId) !== dropdown.highlightIndex) {
     dropdown.setHighlightId(dropdown.highlightId);
   }
