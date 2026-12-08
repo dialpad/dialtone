@@ -573,6 +573,9 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
   }
 }
 export function registerQueryTools(server: McpServer, context: ProjectData) {
+  // Declared here, not in the McpServer constructor: with `tools` there the SDK installs its own tool handlers
+  // and advertises listChanged, and this server's fixed tool list never sends that notice.
+  server.server.registerCapabilities({ tools: {} });
   server.server.setRequestHandler('tools/list', async () => ({
     // The hand-written JSON Schemas are the published contract; the SDK type models them more narrowly.
     tools: queryToolDefinitions() as unknown as ListToolsResult['tools'],

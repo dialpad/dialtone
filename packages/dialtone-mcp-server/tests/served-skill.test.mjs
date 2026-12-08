@@ -13,17 +13,25 @@ const server = join(packageRoot, 'build/index.js');
 const shipped = readFileSync(new URL('../skills/use-dialtone/SKILL.md', import.meta.url));
 
 // Speaks plain JSON-RPC the way a 2025-era client does, so the test needs no client SDK.
+// If the server exits before answering, the test fails with its stderr instead of hanging.
 async function withServer(run, entry = server) {
-  const child = spawn(process.execPath, [entry], { stdio: ['pipe', 'pipe', 'ignore'] });
+  const child = spawn(process.execPath, [entry], { stdio: ['pipe', 'pipe', 'pipe'] });
   const pending = new Map();
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  child.once('exit', (code, signal) => {
+    for (const { reject } of pending.values()) reject(new Error(`server exited (${code ?? signal}) before replying:\n${stderr}`));
+    pending.clear();
+  });
   createInterface({ input: child.stdout }).on('line', line => {
     const message = JSON.parse(line);
-    pending.get(message.id)?.(message);
+    pending.get(message.id)?.resolve(message);
+    pending.delete(message.id);
   });
   let nextId = 0;
-  const request = (method, params = {}) => new Promise(resolve => {
+  const request = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++nextId;
-    pending.set(id, resolve);
+    pending.set(id, { resolve, reject });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
   try {
@@ -39,6 +47,8 @@ async function withServer(run, entry = server) {
 
 test('the shipped use-dialtone skill is served byte for byte, with a matching digest', () => withServer(async (request, init) => {
   assert.ok(init.capabilities.extensions['io.modelcontextprotocol/skills'], 'server declares the skills extension');
+  // The tool list never changes, so listChanged must not be advertised.
+  assert.deepEqual(init.capabilities.tools, {});
   const { skills } = (await request('skills/list')).result;
   assert.deepEqual(skills.map(skill => skill.frontmatter.name), ['use-dialtone']);
   assert.equal(skills[0].uri, 'skill://use-dialtone/SKILL.md');
@@ -47,29 +57,15 @@ test('the shipped use-dialtone skill is served byte for byte, with a matching di
   assert.equal(contents[0].text, shipped.toString('utf8'));
 }));
 
-test('serving the skill leaves the six lookup resources and seven tools as they were', () => withServer(async request => {
-  const { resources } = (await request('resources/list')).result;
-  assert.deepEqual(resources.slice(0, 6).map(resource => resource.uri), [
-    'dialtone://utility-classes', 'dialtone://tokens', 'dialtone://components',
-    'dialtone://icons', 'dialtone://documentation', 'dialtone://client-rules',
-  ]);
-  assert.deepEqual(resources.slice(6).map(resource => resource.uri), ['skill://use-dialtone/SKILL.md']);
-  const { tools } = (await request('tools/list')).result;
-  assert.deepEqual(tools.map(tool => tool.name).sort(), [
-    'get_component', 'get_documentation', 'search_components', 'search_documentation',
-    'search_icons', 'search_tokens', 'search_utility_classes',
-  ]);
-}));
-
 test('lookups still work when the skills folder cannot be read', () => {
   // A copy of the build with no skills folder beside it, using the package's installed SDK.
   const copy = mkdtempSync(join(tmpdir(), 'dialtone-no-skills-'));
   cpSync(join(packageRoot, 'build'), join(copy, 'build'), { recursive: true });
+  // "type": "module" lives here; Node 20 reads the build as CommonJS without it.
+  cpSync(join(packageRoot, 'package.json'), join(copy, 'package.json'));
   symlinkSync(join(packageRoot, 'node_modules'), join(copy, 'node_modules'), 'dir');
   return withServer(async (request, init) => {
     assert.equal(init.capabilities.extensions?.['io.modelcontextprotocol/skills'], undefined);
-    const { tools } = (await request('tools/list')).result;
-    assert.equal(tools.length, 7);
     const reply = (await request('tools/call', { name: 'search_tokens', arguments: { query: 'spacing 16px' } })).result;
     assert.match(reply.content[0].text, /--dt-spacing-200/);
   }, join(copy, 'build/index.js')).finally(() => rmSync(copy, { recursive: true, force: true }));

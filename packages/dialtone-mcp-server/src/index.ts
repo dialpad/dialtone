@@ -91,7 +91,6 @@ async function main() {
       instructions: ROUTING_INSTRUCTIONS,
       capabilities: {
         resources: {},
-        tools: {},
       },
     });
 
