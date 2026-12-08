@@ -698,7 +698,7 @@ export default {
     },
 
     // A tab can be added, removed or moved without this group re-rendering (by a wrapper inside the tabs slot),
-    // so each key or click reads the tabs again. In menu mode, keys rove over the tabs in the row only.
+    // so each key or click reads the tabs again. In menu mode, keys rove over the tabs in the row, then More.
     refreshTabItems () {
       const items = this.getTabChildren();
       const hidden = this.overflowContext.hidden;
@@ -781,21 +781,26 @@ export default {
     },
 
     navigatePrevious () {
-      this.refreshTabItems();
-      const index = this.getFocusedTabIndex();
-      if (index === -1) return;
-
-      const nextIndex = this.findNextTab(index, -1);
-      this.selectFocusOnTab(nextIndex);
+      this.navigate(-1);
     },
 
     navigateNext () {
+      this.navigate(1);
+    },
+
+    // With More showing, the arrow cycle ends at More: past either end of the row, focus goes to More (selecting
+    // nothing), and More's own arrows come back (TabGroupMenu).
+    navigate (direction) {
       this.refreshTabItems();
       const index = this.getFocusedTabIndex();
       if (index === -1) return;
 
-      const nextIndex = this.findNextTab(index, 1);
-      this.selectFocusOnTab(nextIndex);
+      const pastEnd = direction === 1 ? index === this.tabItems.length - 1 : index === 0;
+      if (pastEnd && this.$refs.menu?.layout.overflow) {
+        this.$refs.menu.focusTrigger();
+        return;
+      }
+      this.selectFocusOnTab(this.findNextTab(index, direction));
     },
 
     findNextTab (fromIndex, direction) {

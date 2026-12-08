@@ -573,7 +573,26 @@ function afterPick (tab, key) {
 
 // Enter and Space on a row reach the group before DtListItem, so each input has one path. Enter on a link row is the
 // browser's: it clicks the link, which comes back through onRowClick. Space doesn't activate a link row (DLT-3997).
+// More is the end of the row's arrow cycle (DtTabGroup's navigate): on More, the next arrow (Right) goes to the row's
+// first tab, the previous one (Left; Up in a column) to its last. In written order, as the row's own arrows go, in
+// RTL too. Runs in capture, before DtDropdown opens the menu on a column's Up. Returns true when it handled the key.
+function onTriggerArrow (event) {
+  if (open.value || !layout.overflow || layout.collapsed || !triggerButton()?.contains(event.target)) return false;
+  const previous = isVertical.value ? 'ArrowUp' : 'ArrowLeft';
+  const next = isVertical.value ? null : 'ArrowRight';
+  if (event.key !== previous && event.key !== next) return false;
+  const visible = new Set(layout.visible);
+  const row = layout.order.filter(id => visible.has(id));
+  const tab = tabsById().get(event.key === next ? row[0] : row.at(-1));
+  if (!tab) return false;
+  event.preventDefault();
+  event.stopPropagation();
+  props.focusTab(tab);
+  return true;
+}
+
 function onRowKeydownCapture (event) {
+  if (onTriggerArrow(event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const row = event.target;
   if (!isRow(row)) return;

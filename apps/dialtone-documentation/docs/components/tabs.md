@@ -590,10 +590,14 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 
 | Key | Where | What it does |
 | --- | --- | --- |
-| Arrow keys, `Home`, `End` | Tablist | Move between the tabs in the row (or column). The hidden tabs are in the menu. |
+| Arrow keys | Tablist | Move between the tabs in the row (or column), then to More: past the last tab, or before the first, focus goes to More. The hidden tabs are in the menu. |
+| `Home`, `End` | Tablist | Move to the first or last tab in the row (or column). |
 | `Tab` | Tablist | Moves to More, after the tablist. |
+| `Right` | More, in a row | Moves to the first tab in the row. |
+| `Left` | More, in a row | Moves to the last tab in the row. |
+| `Up` | More, in a column | Moves to the last tab in the column. |
 | `Enter`, `Space`, `Down` | More | Opens the menu on its first row. |
-| `Up` | More | Opens the menu on its last row. |
+| `Up` | More, in a row | Opens the menu on its last row. |
 | `Up`, `Down`, `Home`, `End` | Menu | Move between rows. A letter moves to the next row starting with it (A to Z). |
 | `Enter`, `Space` | Plain row | Selects the tab, closes the menu and focuses the tab. When More shows alone, focus returns to More. |
 | `Enter` | Link row (`href` or `to`) | Follows the link, as a click does. |
@@ -601,7 +605,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move; rows in the menu select on `Enter`, `Space` or a click.
+A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move, and an arrow onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
 
 ### Tab content in menu rows
 

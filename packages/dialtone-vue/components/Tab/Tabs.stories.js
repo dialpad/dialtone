@@ -257,11 +257,11 @@ const menuVerticalPlay = async ({ canvasElement }) => {
   // The selected tab, far down the list, is pinned last in the column.
   await waitFor(() => expect(visibleTabs(group).at(-1).getAttribute('aria-selected')).toBe('true'));
 
-  // Up opens on the last row, beside the column.
-  await openMenuWith(group, '{ArrowUp}');
+  // Down opens on the first row, beside the column. (Up on More goes back to the column's last tab.)
+  await openMenuWith(group, '{ArrowDown}');
   const doc = canvasElement.ownerDocument;
   const rows = () => [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
-  await waitFor(() => expect(doc.activeElement).toBe(rows().at(-1)));
+  await waitFor(() => expect(doc.activeElement).toBe(rows()[0]));
   // Beside the column, clear of its divider (the tablist's inline-end edge), so the pinned tab's indicator shows.
   const list = group.querySelector('[role="tablist"]').getBoundingClientRect();
   const menu = group.querySelector('[role="menu"]').getBoundingClientRect();

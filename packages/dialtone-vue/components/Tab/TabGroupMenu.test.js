@@ -316,6 +316,41 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect(document.activeElement.id).toBe('dt-tab-9');
     });
+
+    it('moves Down from the last tab in the column to More, and Up on More back to it with the menu closed', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      tabEl('9').focus();
+
+      await wrapper.find('[role="tablist"]').trigger('keydown.down');
+      const onMore = document.activeElement === trigger().element;
+      await keydown(trigger().element, 'ArrowUp');
+
+      expect([onMore, document.activeElement.id, trigger().attributes('aria-expanded')]).toEqual([true, 'dt-tab-9', 'false']);
+    });
+
+    it('moves Up from the first tab in the column to More', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      tabEl('1').focus();
+
+      await wrapper.find('[role="tablist"]').trigger('keydown.up');
+
+      expect(document.activeElement).toBe(trigger().element);
+    });
+
+    it('still opens the column\'s menu with Down on More', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      trigger().element.focus();
+
+      await keydown(trigger().element, 'ArrowDown');
+
+      expect(trigger().attributes('aria-expanded')).toBe('true');
+    });
   });
 
   describe('Menu rows', () => {
@@ -847,14 +882,76 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual(['dt-tab-1']);
     });
 
-    it('roves the arrow keys over the tabs in the row only', async () => {
-      await updateWrapper();
-      await resize(390);
-      tabEl('4').focus();
+    describe('Arrow keys and More', () => {
+      const arrow = key => wrapper.find('[role="tablist"]').trigger(`keydown.${key}`);
+      const focusedTabStops = () => wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').length;
 
-      await wrapper.find('[role="tablist"]').trigger('keydown.right');
+      it('moves Right from the last tab in the row to More, and Right on More to the first tab', async () => {
+        await updateWrapper();
+        await resize(390);
+        tabEl('4').focus();
 
-      expect(document.activeElement.id).toBe('dt-tab-1');
+        await arrow('right');
+        const onMore = document.activeElement === trigger().element;
+        await keydown(trigger().element, 'ArrowRight');
+
+        expect([onMore, document.activeElement.id]).toEqual([true, 'dt-tab-1']);
+      });
+
+      it('moves Left from the first tab in the row to More, and Left on More to the last tab', async () => {
+        await updateWrapper();
+        await resize(390);
+        tabEl('1').focus();
+
+        await arrow('left');
+        const onMore = document.activeElement === trigger().element;
+        await keydown(trigger().element, 'ArrowLeft');
+
+        expect([onMore, document.activeElement.id]).toEqual([true, 'dt-tab-4']);
+      });
+
+      it('selects nothing when an arrow lands on More, with automatic activation', async () => {
+        mockProps = { activationMode: 'auto' };
+        await updateWrapper();
+        await resize(390);
+        tabEl('4').focus();
+
+        await arrow('right');
+
+        expect([document.activeElement === trigger().element, wrapper.emitted('change')]).toEqual([true, undefined]);
+      });
+
+      it('keeps one tab stop in the row while focus is on More', async () => {
+        await updateWrapper();
+        await resize(390);
+        tabEl('4').focus();
+
+        await arrow('right');
+
+        expect([document.activeElement === trigger().element, focusedTabStops()]).toEqual([true, 1]);
+      });
+
+      it('wraps within the row when every tab fits and More is hidden', async () => {
+        await updateWrapper();
+        await resize(900);
+        tabEl('10').focus();
+
+        await arrow('right');
+
+        expect(document.activeElement.id).toBe('dt-tab-1');
+      });
+
+      it('keeps focus on More alone for Left and Right', async () => {
+        mockProps = { selected: 'p9' };
+        await updateWrapper();
+        await resize(100);
+        trigger().element.focus();
+
+        await keydown(trigger().element, 'ArrowRight');
+        await keydown(trigger().element, 'ArrowLeft');
+
+        expect([visibleIds(), document.activeElement === trigger().element]).toEqual([[], true]);
+      });
     });
 
     it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
