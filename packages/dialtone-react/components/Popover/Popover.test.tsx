@@ -1165,6 +1165,50 @@ describe('DtPopover Tests', () => {
       dialog.remove();
     });
 
+    it('retakes the lock shown again in an Activity when the popper is outside its closed containing dialog', async () => {
+      result.unmount();
+      const dialog = document.createElement('dialog');
+      document.body.appendChild(dialog);
+      dialog.setAttribute('open', '');
+      const tree = (mode: 'visible' | 'hidden') => (
+        <Activity mode={mode}>
+          <DtPopover {...baseProps} {...baseSlots} appendTo={document.body} />
+        </Activity>
+      );
+      const activity = render(tree('visible'), { container: dialog.appendChild(document.createElement('div')) });
+      otherPopovers.push(activity);
+      fireEvent.click(within(activity.container).getByTestId('dt-button'));
+      await completeTransition();
+      expect(isLocked()).toBe(true);
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+      expect(isLocked()).toBe(true);
+      activity.rerender(tree('hidden'));
+      expect(isLocked()).toBe(false);
+      activity.rerender(tree('visible'));
+      expect(isLocked()).toBe(true);
+      dialog.remove();
+    });
+
+    it('releases the lock with a containing dialog when open and modal turned on together', async () => {
+      result.unmount();
+      const dialog = document.createElement('dialog');
+      document.body.appendChild(dialog);
+      dialog.setAttribute('open', '');
+      const tree = (open: boolean, modal: boolean) => (
+        <DtPopover {...baseProps} {...baseSlots} open={open} modal={modal} />
+      );
+      const other = render(tree(false, false), { container: dialog.appendChild(document.createElement('div')) });
+      otherPopovers.push(other);
+      other.rerender(tree(true, true));
+      await completeTransition();
+      expect(isLocked()).toBe(true);
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+      expect(isLocked()).toBe(false);
+      dialog.remove();
+    });
+
     it('releases the lock it acquired after its anchor is detached', async () => {
       await openPopover();
       // Vue removes the wrapper's root element; React must find it in its container again to unmount.

@@ -739,12 +739,20 @@ export function DtPopover ({
     if (!dialogEl.parentElement?.classList.contains('tippy-box')) container.appendChild(dialogEl);
   }, [container, dialogEl]);
 
+  // A dialog (such as DtModal) that contains the popper hides it on close, so the lock is released with the dialog.
+  // A popper appended outside the dialog stays visible, so it keeps its lock and no dialog is associated.
+  function containingDialogOfPopper (anchorEl: Element | null | undefined) {
+    const anchorDialog = anchorEl?.closest('dialog');
+    return anchorDialog?.contains(tipRef.current?.popper ?? null) ? anchorDialog : null;
+  }
+
   // An effect event, so it reads the render being committed (`modal` included), not the previous one `latest` holds
-  // while layout effects run. A containing dialog that closed while hidden has already released the lock.
+  // while layout effects run. A containing dialog that closed while hidden has already released the lock, but only
+  // when the popper is inside that dialog.
   const retakeScrollLock = useEffectEvent(() => {
     if (!visibility.current.isOpen) return;
-    const dialog = anchorElRef.current?.closest('dialog');
-    if (dialog && !dialog.open) return;
+    const anchorDialog = anchorElRef.current?.closest('dialog');
+    if (anchorDialog && !anchorDialog.open && containingDialogOfPopper(anchorElRef.current)) return;
     preventScrolling();
   });
 
@@ -919,16 +927,26 @@ export function DtPopover ({
   //   - when anchor is within another popover: set the popover dialog container to its non-modal z-index since it is no
   //     longer the active modal. This puts it underneath the overlay and prevents scrolling.
   function preventScrolling () {
-    if (!modal || scrollLockRef.current) return;
+    if (!modal) return;
+    const held = scrollLockRef.current;
+    if (held) {
+      // The lock can be taken before the popper mounts (open and modal turning true together), when no containing
+      // dialog could be associated yet: refresh it now that the popper exists.
+      if (!held.parentPopoverBox && !held.dialog) {
+        const dialog = containingDialogOfPopper(anchorElRef.current);
+        if (dialog) {
+          dialog.addEventListener('close', onContainingDialogClose.current);
+          held.dialog = dialog;
+        }
+      }
+      return;
+    }
     const anchorEl = anchorElRef.current;
     const element = anchorEl?.closest('body, .tippy-box');
     if (!anchorEl || !element) return;
     if (element.tagName?.toLowerCase() === 'body') {
       const rootElement = shadowHostOf(anchorEl);
-      // A dialog (such as DtModal) that contains the popover hides it on close, so release with the dialog.
-      // Content appended outside the dialog stays visible, so it keeps its lock.
-      const anchorDialog = anchorEl.closest('dialog');
-      const dialog = anchorDialog?.contains(tipRef.current?.popper ?? null) ? anchorDialog : null;
+      const dialog = containingDialogOfPopper(anchorEl);
       dialog?.addEventListener('close', onContainingDialogClose.current);
       disableRootScrolling(rootElement, scrollLockOwner);
       scrollLockRef.current = { rootElement, dialog };
