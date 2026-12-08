@@ -444,10 +444,13 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('asks before-change before running the tab\'s own click listener, and skips the listener when canceled', async () => {
+    it('runs a pick from More in the row\'s order: the tab\'s click, then before-change, which a prevented click skips', async () => {
       const calls = [];
-      mockTabProps = { 6: { onClick: () => calls.push('click') }, 7: { onClick: () => calls.push('click 7') } };
-      mockAttrs = { onBeforeChange: (event, { selected }) => { calls.push(`before-change ${selected}`); if (selected === 'p7') event.preventDefault(); } };
+      mockTabProps = {
+        6: { onClick: () => calls.push('click 6') },
+        7: { onClick: event => { calls.push('click 7'); event.preventDefault(); } },
+      };
+      mockAttrs = { onBeforeChange: (event, { selected }) => calls.push(`before-change ${selected}`) };
       await updateWrapper();
       await resize(390);
       await openMenu();
@@ -457,7 +460,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       row('6').click();
       await flushPromises();
 
-      expect(calls).toEqual(['before-change p7', 'before-change p6', 'click']);
+      expect(calls).toEqual(['click 7', 'click 6', 'before-change p6']);
     });
 
     it('lets a tab\'s own click listener cancel a pick from More, as it does in the row', async () => {

@@ -708,19 +708,17 @@ export default {
       this.refreshTabItems();
     },
 
-    // A pick from the More menu: before-change first, then the tab's own click listener, then the change. Either
-    // cancels it by preventing default. Returns false when canceled.
+    // A pick from the More menu runs as a click on the tab in the row does: the tab's own click listener, then
+    // before-change, then the change. Either cancels it by preventing default. Returns false when canceled.
     pickFromMenu (tab, event) {
       if (tabDisabled(tab)) return false;
       const panelId = tabPanelId(tab);
-      // Like a click on the selected tab in the row: no change, so nothing to ask before.
-      const reselect = this.provideObj.selected === panelId;
-      if (!reselect) {
-        this.$emit('before-change', event, { selected: panelId });
-        if (event.defaultPrevented) return false;
-      }
       tab.$emit('click', event);
-      if (event.defaultPrevented || reselect) return !event.defaultPrevented;
+      if (event.defaultPrevented) return false;
+      // Like a click on the selected tab in the row: no change, so nothing to ask before.
+      if (this.provideObj.selected === panelId) return true;
+      this.$emit('before-change', event, { selected: panelId });
+      if (event.defaultPrevented) return false;
       // No indicator slide: the picked tab joins the row where the layout puts it.
       this.indicator.cancel();
       this.provideObj.selected = panelId;

@@ -596,7 +596,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-`before-change` runs before a pick from the menu, as it does for a click on a tab. Prevent it and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move; rows in the menu select on `Enter`, `Space` or a click.
+A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move; rows in the menu select on `Enter`, `Space` or a click.
 
 ### Tab content in menu rows
 
