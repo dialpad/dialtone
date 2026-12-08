@@ -648,6 +648,11 @@ export default {
 
     // Closes an uncontrolled tooltip and cancels its pending show and hide. Escape uses it, and so
     // does the registry when another tooltip opens; it does not reopen when that one closes.
+    // The bubble is on screen, not only asked to show: empty content can stop a show.
+    isShowing () {
+      return Boolean(this.internalShow && this.tip?.state.isVisible);
+    },
+
     // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
     onControlChange (open) {
       if (open !== null) {
@@ -655,7 +660,7 @@ export default {
         this.noneOpenedSinceControl = noneOpenedSinceNow();
         return;
       }
-      if (!this.internalShow) return;
+      if (!this.isShowing()) return;
       // Given back while it shows: keep it only if no other tooltip opened meanwhile.
       const keep = (this.noneOpenedSinceControl?.() ?? true) && claimTooltipIfFree(this.closeNow);
       if (!keep) this.closeNow();

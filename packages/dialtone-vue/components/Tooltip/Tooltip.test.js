@@ -1052,6 +1052,34 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Copied')).toBe(false);
   });
 
+  it('should not cancel a pending hover when the app hands back a tooltip that already shows', async () => {
+    const copy = mountTooltip('Copied', { open: true });
+    await flushPromises();
+    const hold = mountTooltip('Hold');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 100);
+
+    await copy.setProps({ open: null });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should keep a handed-back tooltip that shows when an empty one was handed back first', async () => {
+    const blank = mountTooltip(' ', { open: false });
+    const copy = mountTooltip('Copied', { open: true });
+    await flushPromises();
+    // opened through the prop, the content check keeps the empty one hidden
+    await blank.setProps({ open: true });
+    await flushPromises();
+
+    await blank.setProps({ open: null });
+    await copy.setProps({ open: null });
+    await flushPromises();
+
+    expect(isVisible('Copied')).toBe(true);
+  });
+
   it('should not close other tooltips when a controlled tooltip opens', async () => {
     const hint = mountTooltip('Onboarding hint', { open: false });
     const hold = mountTooltip('Hold');

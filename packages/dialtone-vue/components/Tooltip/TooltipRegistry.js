@@ -12,10 +12,11 @@ export function claimTooltip (close) {
   if (previous && previous !== close) previous();
 }
 
-// Claims the slot only when no other tooltip holds it. Returns whether this tooltip holds it now.
+// Takes the slot for a tooltip that already shows, only when no other tooltip holds it. It is not a
+// new opening, so it closes nothing and leaves pending shows alone. Returns whether it holds it now.
 export function claimTooltipIfFree (close) {
   if (registry.close && registry.close !== close) return false;
-  claimTooltip(close);
+  registry.close = close;
   return true;
 }
 
