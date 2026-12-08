@@ -19,12 +19,13 @@
       <dt-stack
         direction="row"
         wrap
+        align="start"
         gap="400"
       >
         <dt-box
           v-for="state in statesFor(mode)"
           :key="state.id"
-          inline-size="800"
+          inline-size="500"
           max-inline-size="100p"
           :data-state="`${mode.id}-${state.id}`"
         >

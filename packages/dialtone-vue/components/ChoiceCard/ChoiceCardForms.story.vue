@@ -24,10 +24,11 @@
         <dt-stack
           direction="row"
           wrap
+          align="start"
           gap="500"
         >
           <dt-box
-            inline-size="700"
+            inline-size="450"
             max-inline-size="100p"
           >
             <dt-choice-card-group
@@ -56,7 +57,7 @@
             </dt-choice-card-group>
           </dt-box>
           <dt-box
-            inline-size="700"
+            inline-size="450"
             max-inline-size="100p"
           >
             <dt-radio-group
@@ -74,7 +75,7 @@
             </dt-radio-group>
           </dt-box>
           <dt-box
-            inline-size="700"
+            inline-size="450"
             max-inline-size="100p"
           >
             <dt-choice-card-group

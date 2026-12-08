@@ -42,9 +42,9 @@
         as="h2"
         variant="headline-md"
       >
-        Horizontal in a 640px drawer
+        Horizontal in a narrow drawer
       </dt-text>
-      <dt-box max-inline-size="1000">
+      <dt-box max-inline-size="650">
         <dt-choice-card-group
           v-model="drawerValue"
           legend="When nobody answers"
@@ -221,7 +221,7 @@
               </dt-text>
               <dt-button
                 kind="muted"
-                importance="clear"
+                importance="outlined"
                 size="200"
                 :aria-describedby="labelId"
               >

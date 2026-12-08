@@ -70,12 +70,13 @@
       <dt-stack
         direction="row"
         wrap
+        align="start"
         gap="400"
       >
         <dt-box
           v-for="position in positions"
           :key="position"
-          inline-size="700"
+          inline-size="450"
           max-inline-size="100p"
         >
           <dt-choice-card-group
@@ -102,7 +103,7 @@
               <template #end="{ labelId }">
                 <dt-button
                   kind="muted"
-                  importance="clear"
+                  importance="outlined"
                   size="200"
                   :aria-describedby="labelId"
                 >
@@ -113,7 +114,7 @@
           </dt-choice-card-group>
         </dt-box>
         <dt-box
-          inline-size="700"
+          inline-size="450"
           max-inline-size="100p"
         >
           <dt-choice-card-group

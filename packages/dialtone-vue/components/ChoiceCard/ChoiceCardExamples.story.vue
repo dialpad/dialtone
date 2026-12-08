@@ -52,7 +52,7 @@
       >
         A settings drawer: choice cards, then a plain radio group
       </dt-text>
-      <dt-box max-inline-size="1000">
+      <dt-box max-inline-size="650">
         <dt-stack gap="500">
           <dt-choice-card-group
             v-model="routing"
