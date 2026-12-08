@@ -444,9 +444,15 @@ const inBody = computed(() => props.menuProps.appendTo === 'body');
 // not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
 const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
+// The focused element as the group's own root sees it, so a group in a shadow root finds its focused tab. Focus in a
+// menu appended to the body is outside that root: then the document's.
+function activeElement () {
+  if (typeof document === 'undefined') return null;
+  return headEl.value?.getRootNode?.().activeElement ?? document.activeElement;
+}
 
 function whereFocusIs (tabs) {
-  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const active = activeElement();
   if (!active || (!headEl.value?.contains(active) && !menuEl()?.contains(active))) return {};
   if (isRow(active) && !open.value) return { trigger: true };
   if (isRow(active)) return { row: active.dataset.tabId, rowIndex: layout.menu.indexOf(active.dataset.tabId) };
@@ -555,7 +561,7 @@ function onOpened (isOpen) {
     nextTick(() => dropdownRef.value?.onEndKey());
   }
   openedWithUp = false;
-  if (!isOpen && menuEl()?.contains(document.activeElement)) focusTrigger();
+  if (!isOpen && menuEl()?.contains(activeElement())) focusTrigger();
 }
 
 function onMenuKeydown (event) {

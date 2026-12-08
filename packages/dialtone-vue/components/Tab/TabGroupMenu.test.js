@@ -1007,6 +1007,28 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(document.activeElement).toBe(trigger().element);
     });
 
+    it('hands focus to More when a resize hides the focused tab, inside a shadow root', async () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      const mountPoint = document.createElement('div');
+      shadow.appendChild(mountPoint);
+      wrapper = mount(DtTabGroup, {
+        attachTo: mountPoint,
+        props: { ...baseProps },
+        slots: { tabs },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+      await resize(800);
+      shadow.getElementById('dt-tab-7').focus();
+
+      await resize(390);
+
+      expect(shadow.activeElement).toBe(shadow.querySelector('[data-qa="dt-tab-overflow"]'));
+      host.remove();
+    });
+
     it('closes the menu and focuses the tab when a resize brings the focused row\'s tab back', async () => {
       await updateWrapper();
       await resize(390);
