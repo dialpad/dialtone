@@ -217,6 +217,33 @@ describe('DtTooltip tests', () => {
       });
     });
 
+    describe('When open prop is true and Escape is pressed', () => {
+      it('should ask the parent to close and leave the tooltip to the prop', async () => {
+        mockProps = { open: true };
+        updateWrapper();
+        await flushPromises();
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await flushPromises();
+
+        expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+        expect(document.body.querySelector('.tippy-content').getAttribute('data-state')).toBe('visible');
+      });
+
+      it('should let later Escapes through when the parent keeps it open', async () => {
+        mockProps = { open: true };
+        updateWrapper();
+        await flushPromises();
+        const press = () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+          document.body.dispatchEvent(event);
+          return event;
+        };
+
+        expect(press().defaultPrevented).toBe(true);
+        expect(press().defaultPrevented).toBe(false);
+      });
+    });
+
     describe('When open prop is false', () => {
       it('should not display tooltip', async () => {
         mockProps = { open: true };
@@ -251,6 +278,130 @@ describe('DtTooltip tests', () => {
           tippyContent = document.body.querySelector('.tippy-content');
 
           expect(tippyContent.getAttribute('data-state')).not.toBe('visible');
+        });
+      });
+
+      describe('When Escape is pressed while focus is outside the anchor', () => {
+        let outside;
+        let outsideKeys;
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+        const pressEscape = () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+          outside.dispatchEvent(event);
+          return event;
+        };
+
+        beforeEach(async () => {
+          outside = document.createElement('input');
+          outsideKeys = vi.fn();
+          outside.addEventListener('keydown', outsideKeys);
+          document.body.appendChild(outside);
+          outside.focus();
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+        });
+
+        afterEach(() => {
+          outside.remove();
+        });
+
+        it('should hide the tooltip', async () => {
+          pressEscape();
+          await flushPromises();
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should mark the first Escape as handled and still let other listeners see it', async () => {
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(true);
+          expect(outsideKeys).toHaveBeenCalledTimes(1);
+        });
+
+        it('should let a listener that checks defaultPrevented skip the first Escape only', async () => {
+          const closeSomething = vi.fn();
+          outside.addEventListener('keydown', (e) => { if (!e.defaultPrevented) closeSomething(); });
+          pressEscape();
+          await flushPromises();
+
+          expect(closeSomething).not.toHaveBeenCalled();
+
+          pressEscape();
+
+          expect(closeSomething).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not mark the next Escape as handled once the tooltip is hidden', async () => {
+          pressEscape();
+          await flushPromises();
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(false);
+          expect(outsideKeys).toHaveBeenCalledTimes(2);
+        });
+
+        it('should leave Escape to an input method that is composing', async () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true });
+          outside.dispatchEvent(event);
+          await flushPromises();
+
+          expect(event.defaultPrevented).toBe(false);
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should leave Escape alone when WebKit reports an IME key code', async () => {
+          const event = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true, cancelable: true });
+          outside.dispatchEvent(event);
+          await flushPromises();
+
+          expect(event.defaultPrevented).toBe(false);
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should keep the tooltip open when a composing Escape reaches the anchor', async () => {
+          anchor.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', isComposing: true, bubbles: true, cancelable: true }));
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should keep the tooltip open when WebKit reports an IME key code on the anchor', async () => {
+          anchor.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 229, bubbles: true, cancelable: true }));
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should ignore other keys', async () => {
+          outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+          expect(outsideKeys).toHaveBeenCalledTimes(1);
+        });
+
+        it('should let Escape through when there is no content to show', async () => {
+          // replace the open tooltip from beforeEach with an empty one
+          wrapper.unmount();
+          mockSlots = { default: ' ' };
+          updateWrapper();
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+          const event = pressEscape();
+
+          expect(event.defaultPrevented).toBe(false);
+        });
+
+        it('should remove its document listener once unmounted', async () => {
+          const removeSpy = vi.spyOn(document, 'removeEventListener');
+          wrapper.unmount();
+          const removedKeydown = removeSpy.mock.calls.some(([type, , capture]) => type === 'keydown' && capture === true);
+          removeSpy.mockRestore();
+          // remount so the shared afterEach can unmount again
+          updateWrapper();
+
+          expect(removedKeydown).toBe(true);
         });
       });
 
@@ -366,6 +517,59 @@ describe('DtTooltip tests', () => {
         // Default tooltip z-index should be 400
         expect(tooltipZIndex).toBe(400);
       });
+    });
+  });
+
+  describe('Reduced motion', () => {
+    let motionQuery;
+
+    beforeEach(() => {
+      motionQuery = {
+        matches: true,
+        addEventListener: (type, handler) => { motionQuery.handler = handler; },
+        removeEventListener: () => {},
+      };
+      vi.stubGlobal('matchMedia', vi.fn(() => motionQuery));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const showThenHide = async () => {
+      mockProps = { open: true };
+      updateWrapper();
+      await flushPromises();
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+    };
+
+    it('should remove the tooltip at once when the OS asks for reduced motion', async () => {
+      await showThenHide();
+
+      expect(document.body.querySelector('.tippy-box')).toBeNull();
+      expect(wrapper.emitted('shown')?.at(-1)).toEqual([false]);
+    });
+
+    it('should keep the fade when the OS does not ask for reduced motion', async () => {
+      motionQuery.matches = false;
+      await showThenHide();
+
+      // the fade-out is still waiting for transitionend
+      expect(document.body.querySelector('.tippy-box')).not.toBeNull();
+    });
+
+    it('should follow a change to the OS setting while mounted', async () => {
+      motionQuery.matches = false;
+      mockProps = { open: true };
+      updateWrapper();
+      await flushPromises();
+      motionQuery.handler({ matches: true });
+      await flushPromises();
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+
+      expect(document.body.querySelector('.tippy-box')).toBeNull();
     });
   });
 

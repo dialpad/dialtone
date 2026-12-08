@@ -344,6 +344,28 @@ When a fixed or absolutely positioned element (like a toolbar or header) overlap
 
 Alternatively, use `offset-amount` for an explicit pixel value without measuring an element. If both are provided, `offset-amount` takes precedence.
 
+## Events
+
+Listen to size changes with `@panel-resize` and `@resize-end`:
+
+```vue code-only
+<dt-resizable
+  @panel-resize="(panelId, px, source) => saveSize(panelId, px)"
+  @resize-end="(handleId, sizes) => saveLayout(sizes)"
+>
+  ...
+</dt-resizable>
+```
+
+| Event | Payload | Fires |
+| --- | --- | --- |
+| `panel-resize` | `(panelId, px, source)` | Once per panel for every committed size change. `source` is `'drag'`, `'keyboard'`, `'api'` (a `resizePanel()` call) or `'reset'`. |
+| `resize-end` | `(handleId, sizes)` | After every user gesture on a handle that changed sizes: the end of a drag, each key step (arrows, Home, End), and a handle reset. `sizes` maps every panel id to its size in px after the change, including any auto-collapse it caused. A drag with no movement or a cancelled drag emits only `resize-start`. |
+| `resize-start` | `(handleId)` | When a drag begins. |
+| `panel-collapse` | `(panelId, collapsed)` | When a panel collapses or expands. |
+
+Collapse and expand report through `panel-collapse`, not `panel-resize`. A reset of all panels (`resetPanels()` with its default, or a handle with `reset-behavior="all"`) clears saved state, so a collapsed panel opens again without a `panel-collapse` event; its new size arrives through `panel-resize` with source `reset`. Listeners that only take the first argument keep working. `resize-end` also fires for key steps and handle resets, not only for drags, so debounce it if you write to a server.
+
 ## Accessibility
 
 ### Keyboard navigation

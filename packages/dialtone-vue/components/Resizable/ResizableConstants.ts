@@ -160,10 +160,10 @@ export interface ResizableGroupState {
 }
 
 export interface ResizableEvents {
-  'panel-resize': (panelId: string, size: number) => void;
+  'panel-resize': (panelId: string, size: number, source: ResizeSource) => void;
   'panel-collapse': (panelId: string, collapsed: boolean) => void;
   'resize-start': (handleId: string) => void;
-  'resize-end': (handleId: string) => void;
+  'resize-end': (handleId: string, sizes: Record<string, number>) => void;
 }
 
 /**
@@ -192,6 +192,9 @@ export const MIN_PANEL_SIZE_PX = 10;
 export const RESIZABLE_HANDLE_CENTER_OFFSET_PX = 2;
 
 // ─── Storage Adapter ───────────────────────────────────────────────────────
+
+/** What caused a committed size change, reported as the third argument of panel-resize. */
+export type ResizeSource = 'drag' | 'keyboard' | 'api' | 'reset';
 
 /**
  * Interface for pluggable storage backends.
@@ -245,7 +248,7 @@ export interface ResizableContext {
     beforePanelId?: string,
     afterPanelId?: string,
     behavior?: 'both' | 'before' | 'after' | 'all',
-  ) => void;
+  ) => boolean;
   registerHandle: (instance: ComponentInternalInstance | null) => void;
   unregisterHandle: (instance: ComponentInternalInstance | null) => void;
   registerPanel: (config: ResizablePanelConfig) => void;
@@ -253,8 +256,10 @@ export interface ResizableContext {
   saveToStorage: () => void;
   announce: (message: string) => void;
   collapsePanel: (panelId: string, collapsed: boolean) => void;
-  emitPanelResize: (panelId: string, size: number) => void;
-  commitPanelSize: (panelId: string, pixels: number) => void;
+  emitPanelResize: (panelId: string, size: number, source?: ResizeSource) => void;
+  commitPanelSize: (panelId: string, pixels: number, source?: ResizeSource) => void;
+  /** Emit resize-end for a user gesture on a handle, with every panel's size after the change. */
+  emitResizeEnd: (handleId: string) => void;
   updateSavedPanel: (panelId: string, updates: Partial<ResizableStoragePanelData>) => void;
 }
 

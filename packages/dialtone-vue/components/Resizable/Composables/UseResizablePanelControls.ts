@@ -9,6 +9,7 @@ import type { Ref } from 'vue';
 import type {
   ResizablePanelState,
   CollapseRule,
+  ResizeSource,
 } from '../ResizableConstants';
 import { MIN_PANEL_SIZE_PX } from '../ResizableConstants';
 import { parseSizeToPixels } from '../ResizableUtils';
@@ -55,7 +56,7 @@ export interface ResizablePanelControlsOptions {
   panels: Ref<ResizablePanelState[]>;
   containerSize: Ref<number>;
   containerRef: Ref<HTMLElement | null>;
-  onPanelResize: (panelId: string, pixelSize: number) => void;
+  onPanelResize: (panelId: string, pixelSize: number, source: ResizeSource) => void;
   onPanelCollapse: (panelId: string, collapsed: boolean) => void;
   updateSavedPanel: (panelId: string, updates: Partial<import('./UseResizableStorage').SavedPanelData>) => void;
 }
@@ -192,11 +193,13 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
   // ---- Panel Operations ----
 
-  function commitPanelSize(panelId: string, pixels: number): void {
+  /** The one place a user or API size is committed; it reports the change as panel-resize. */
+  function commitPanelSize(panelId: string, pixels: number, source: ResizeSource = 'api'): void {
     const rounded = Math.round(pixels);
     const cSize = containerSize.value;
     const ratio = cSize > 0 ? rounded / cSize : undefined;
     updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio });
+    onPanelResize(panelId, rounded, source);
   }
 
   function resizePanel(panelId: string, newPixelSize: number) {
@@ -204,9 +207,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     if (!panel || panel.collapsed) return;
 
     const constrainedSize = applyPanelPixelConstraints(panel, newPixelSize, containerSize.value);
-    commitPanelSize(panelId, constrainedSize);
-
-    onPanelResize(panelId, constrainedSize);
+    commitPanelSize(panelId, constrainedSize, 'api');
   }
 
   /**
@@ -234,6 +235,8 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       : Math.round(combinedSpace / 2);
     const afterSize = combinedSpace - beforeSize;
 
+    const beforeOld = beforePanel.pixelSize;
+    const afterOld = afterPanel.pixelSize;
     updateSavedPanel(beforePanel.id, {
       pixelSize: beforeSize, manualTargetRatio: undefined,
     });
@@ -241,8 +244,9 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       pixelSize: afterSize, manualTargetRatio: undefined,
     });
 
-    onPanelResize(beforePanel.id, beforeSize);
-    onPanelResize(afterPanel.id, afterSize);
+    // panel-resize reports committed changes only, so a reset that moves nothing stays silent.
+    if (Math.round(beforeOld) !== Math.round(beforeSize)) onPanelResize(beforePanel.id, beforeSize, 'reset');
+    if (Math.round(afterOld) !== Math.round(afterSize)) onPanelResize(afterPanel.id, afterSize, 'reset');
   }
 
   function resetAllPanelPairs() {
@@ -281,7 +285,9 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
     // The pair keeps its combined space: a target beyond it would save a
     // negative size for the neighbor, and storage drops a layout that has one.
-    const pairSpace = panel.pixelSize + adjacentPanel.pixelSize;
+    const panelOld = panel.pixelSize;
+    const adjacentOld = adjacentPanel.pixelSize;
+    const pairSpace = panelOld + adjacentOld;
     const adjacentFloor = Math.max(adjacentPanel.userMinSizePixels ?? 0, MIN_PANEL_SIZE_PX);
     const targetSize = Math.min(initialSize, Math.max(0, pairSpace - adjacentFloor));
     const newAdjacentSize = pairSpace - targetSize;
@@ -291,8 +297,8 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     });
     updateSavedPanel(adjacentPanel.id, { pixelSize: newAdjacentSize });
 
-    onPanelResize(panel.id, targetSize);
-    onPanelResize(adjacentPanel.id, newAdjacentSize);
+    if (Math.round(panelOld) !== Math.round(targetSize)) onPanelResize(panel.id, targetSize, 'reset');
+    if (Math.round(adjacentOld) !== Math.round(newAdjacentSize)) onPanelResize(adjacentPanel.id, newAdjacentSize, 'reset');
   }
 
   function resetPanels(
