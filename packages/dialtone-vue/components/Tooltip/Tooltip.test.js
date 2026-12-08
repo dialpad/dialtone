@@ -359,6 +359,20 @@ describe('DtTooltip tests', () => {
           expect(isVisible()).toBe(true);
         });
 
+        it('should keep the tooltip open when a composing Escape reaches the anchor', async () => {
+          anchor.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', isComposing: true, bubbles: true, cancelable: true }));
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should keep the tooltip open when WebKit reports an IME key code on the anchor', async () => {
+          anchor.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 229, bubbles: true, cancelable: true }));
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
         it('should ignore other keys', async () => {
           outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
           await flushPromises();

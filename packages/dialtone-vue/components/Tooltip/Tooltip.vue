@@ -490,6 +490,8 @@ export default {
 
     onLeaveAnchor (e) {
       if (e.type === 'keydown' && e.code !== EVENT_KEYNAMES.escape) return;
+      // same IME exception as the document handler: a composing Escape belongs to the input method
+      if (e.type === 'keydown' && (e.isComposing || e.keyCode === 229)) return;
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
