@@ -7,9 +7,12 @@
   >
     <!-- One title line tall; centres the control on the title's first line. -->
     <span class="d-choice-card__control">
+      <!-- The consumer's attributes go first: the group owns the input's id, name, type and state. -->
       <input
-        :id="inputId"
+        v-bind="removeClassStyleAttrs($attrs)"
+        :id="resolvedInputId()"
         ref="inputRef"
+        data-qa="dt-choice-card-input"
         :type="inputType"
         :name="groupName"
         :value="value"
@@ -20,8 +23,6 @@
         :aria-invalid="isInvalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         :class="inputClasses"
-        data-qa="dt-choice-card-input"
-        v-bind="removeClassStyleAttrs($attrs)"
         @click="onClick"
         @change="onChange"
       >
@@ -70,7 +71,7 @@
         <span class="d-choice-card__title">
           <label
             :id="labelId"
-            :for="inputId"
+            :for="resolvedInputId()"
             :class="['d-choice-card__label', labelClass]"
             data-qa="dt-choice-card-label"
           >
@@ -184,6 +185,7 @@ import {
   onBeforeUpdate,
   onMounted,
   ref,
+  useAttrs,
   useSlots,
   watch,
 } from 'vue';
@@ -310,12 +312,15 @@ const props = defineProps({
 });
 
 const slots = useSlots();
+const attrs = useAttrs();
 const group = inject(DT_CHOICE_CARD_GROUP_CONTEXT, null);
 const rootRef = ref(null);
 const inputRef = ref(null);
 
 const uid = getUniqueString();
 const inputId = `${uid}-input`;
+// A consumer's id replaces the generated one, on the input and its label alike.
+const resolvedInputId = () => attrs.id || inputId;
 const descriptionId = `${uid}-description`;
 const labelEndId = `${uid}-label-end`;
 const blockEndId = `${uid}-block-end`;

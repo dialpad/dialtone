@@ -329,6 +329,18 @@ describe('DtChoiceCard Tests', () => {
       expect(card(0).classes()).toContain('extra');
       expect(card(0).attributes('style')).toBe('order: 1;');
     });
+
+    it('keeps the label on a custom input id, and the group in charge of name and type', () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
+          <dt-choice-card id="starter-plan" name="other" type="checkbox" value="starter" label="Starter" />
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null });
+
+      expect(input(0).attributes('id')).toBe('starter-plan');
+      expect(card(0).find('[data-qa="dt-choice-card-label"]').attributes('for')).toBe('starter-plan');
+      expect([input(0).attributes('name'), input(0).attributes('type')]).toEqual(['plan', 'radio']);
+    });
   });
 
   describe('Validation Tests', () => {
