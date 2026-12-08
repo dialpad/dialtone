@@ -703,6 +703,12 @@
 
 //  Forced colors: a highlighted or focused row's background and focus ring both vanish, so it gets an outline.
 @media (forced-colors: active) {
+    //  The head's divider is a background, which forced colors turn into Canvas: it keeps a system line color.
+    .d-tablist__head::after {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+    }
+
     //  Not :where(): DtListItem's own :focus-visible rule removes the outline and would win.
     .d-tablist__menu .d-list-item:is(.d-list-item--highlighted, :focus-visible) {
         outline: var(--dt-size-border-200) solid Highlight;
