@@ -31,7 +31,16 @@
             v-for="(item, index) in selectedItems"
             :key="`${index}-${item}`"
           >
-            <!-- @slot Each selected item's chip. Bind the chipProps slot prop onto one DtChip. -->
+            <!--
+              @slot Each selected item's chip. Bind the chipProps slot prop onto one DtChip.
+              @binding {string} item The selected item.
+              @binding {number} index The item's position in selectedItems.
+              @binding {object} chipProps Props and listeners the chip needs for removal and keyboard movement.
+              @binding {number} size The chip size that matches the field size.
+              @binding {boolean} disabled Whether the combobox is disabled.
+              @binding {string} removeLabel The remove button's accessible name for this item.
+              @binding {function} remove Removes the item.
+            -->
             <slot
               name="chip"
               :item="item"
@@ -363,7 +372,7 @@ export default {
 
     /**
      * Props applied to every selected item's DtChip, for example `{ variant: 'people' }`.
-     * Accepts any DtChip prop except `id`. The combobox keeps control of `interactive`,
+     * Accepts any DtChip prop except `id` and `ariaLabel`. The combobox keeps control of `interactive`,
      * `showClose`, `size`, `disabled` and the remove button label. Not applied to chips
      * rendered through the chip slot.
      */
@@ -532,10 +541,13 @@ export default {
       return this.selectedItems?.length > 0 ? '' : this.placeholder;
     },
 
-    // An id would repeat on every chip, so it is left out.
+    // An id or aria-label would repeat on every chip, so they are left out: each chip
+    // is named by its item.
     sharedChipProps () {
       const rest = { ...this.chipProps };
       delete rest.id;
+      delete rest.ariaLabel;
+      delete rest['aria-label'];
       return rest;
     },
 
@@ -817,13 +829,13 @@ export default {
     },
 
     moveFromInputToChip () {
-      this.getLastChipButton().focus();
+      this.getLastChipButton()?.focus();
       this.$refs.input?.blur();
       this.closeComboboxList();
     },
 
     moveFromChipToInput () {
-      this.getLastChipButton().blur();
+      this.getLastChipButton()?.blur();
       this.$refs.input?.focus();
       this.showComboboxList();
     },
@@ -832,7 +844,7 @@ export default {
       const buttons = this.getChipButtons();
       const from = buttons.indexOf(target);
       const to = toLeft ? from - 1 : from + 1;
-      if (to < 0 || to >= buttons.length) {
+      if (from < 0 || to < 0 || to >= buttons.length) {
         return;
       }
       buttons[from].blur();

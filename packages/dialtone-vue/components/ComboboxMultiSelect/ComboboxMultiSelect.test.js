@@ -504,6 +504,45 @@ describe('DtComboboxMultiSelect Tests', () => {
       expect(document.activeElement).toBe(chips.at(1).element);
     });
 
+    // Catches the same id landing on every chip: ids must be unique in the page.
+    it('should not repeat an id from chipProps on the chips', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { id: 'shared' } };
+      await remount();
+      expect(document.querySelectorAll('#shared').length).toBe(0);
+    });
+
+    // Catches one aria-label naming every chip the same: each chip must be named by its item.
+    it('should not give every chip the aria-label from chipProps', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { ariaLabel: 'Person' } };
+      await remount();
+      chips.forEach(chip => expect(chip.attributes('aria-label')).not.toBe('Person'));
+    });
+
+    // Catches chipProps overriding what removal and keyboard movement depend on.
+    it('should keep the combobox in control of interactive, showClose and size', async () => {
+      props = {
+        ...baseProps,
+        selectedItems: ['Ann', 'Bo'],
+        chipProps: { interactive: false, showClose: false, size: 700 },
+      };
+      await remount();
+      const dtChips = wrapper.findAllComponents(DtChip);
+      expect(dtChips.length).toBe(2);
+      dtChips.forEach(chip => {
+        expect(chip.props('interactive')).toBe(true);
+        expect(chip.props('showClose')).toBe(true);
+        expect(chip.props('size')).toBe(wrapper.vm.chipSize);
+      });
+    });
+
+    it('should merge a class from chipProps with the combobox chip class', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { class: 'my-chip' } };
+      await remount();
+      wrapper.findAllComponents(DtChip).forEach(chip => {
+        expect(chip.classes()).toEqual(expect.arrayContaining(['my-chip', 'd-combobox-multi-select__chip']));
+      });
+    });
+
     // Catches chip lookup going stale after a middle chip is removed: focus went to a removed or wrong chip.
     it('should focus the new last chip after a middle chip is removed', async () => {
       props = { ...baseProps, selectedItems: ['Ann', 'Bo', 'Cy'] };
