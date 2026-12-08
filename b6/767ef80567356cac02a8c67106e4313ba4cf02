@@ -1,0 +1,21 @@
+scripts/tests/token-deprecations.test.mjs
+  s_fe8cbf39fc6cba::t_72b4f9c32a060b 13-14,119-125,127-134
+  s_fe8cbf39fc6cba::t_a99a1c354bc70b 126
+  s_fe8cbf39fc6cba::t_94c49a3f974628 135-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6767ef80567356cac02a8c67106e4313ba4cf02",
+  "prompts": {},
+  "sessions": {
+    "s_fe8cbf39fc6cba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "071a73b5-8a0b-406c-adb5-bb0269f1752d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
