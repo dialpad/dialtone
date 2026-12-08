@@ -925,8 +925,10 @@ export function DtPopover ({
     if (!anchorEl || !element) return;
     if (element.tagName?.toLowerCase() === 'body') {
       const rootElement = shadowHostOf(anchorEl);
-      // A dialog (such as DtModal) closing around this popover hides it, so release with the dialog.
-      const dialog = anchorEl.closest('dialog');
+      // A dialog (such as DtModal) that contains the popover hides it on close, so release with the dialog.
+      // Content appended outside the dialog stays visible, so it keeps its lock.
+      const anchorDialog = anchorEl.closest('dialog');
+      const dialog = anchorDialog?.contains(tipRef.current?.popper ?? null) ? anchorDialog : null;
       dialog?.addEventListener('close', onContainingDialogClose.current);
       disableRootScrolling(rootElement, scrollLockOwner);
       scrollLockRef.current = { rootElement, dialog };
