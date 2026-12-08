@@ -3,7 +3,6 @@ import DtTooltip from './Tooltip.vue';
 import {
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_DIRECTIONS,
-  TOOLTIP_HIDE_GRACE_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -257,21 +256,21 @@ describe('DtTooltip tests', () => {
           vi.useRealTimers();
         });
 
-        it('should keep the tooltip open for the grace time', async () => {
-          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS - 1);
+        it('should keep the tooltip open for the default 100 ms leave delay', async () => {
+          await vi.advanceTimersByTimeAsync(99);
 
           expect(isVisible()).toBe(true);
         });
 
-        it('should hide the tooltip after the grace time', async () => {
-          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS);
+        it('should hide the tooltip after the default 100 ms leave delay', async () => {
+          await vi.advanceTimersByTimeAsync(100);
 
           expect(isVisible()).toBe(false);
         });
 
         it('should stay open while the pointer rests on the tooltip', async () => {
           wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
-          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS * 5);
+          await vi.advanceTimersByTimeAsync(500);
 
           expect(isVisible()).toBe(true);
         });
@@ -279,14 +278,14 @@ describe('DtTooltip tests', () => {
         it('should hide after the pointer leaves the tooltip', async () => {
           wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
           wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave'));
-          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS);
+          await vi.advanceTimersByTimeAsync(100);
 
           expect(isVisible()).toBe(false);
         });
 
         it('should stay open when the pointer returns to the anchor', async () => {
           await anchor.trigger('mouseenter');
-          await vi.advanceTimersByTimeAsync(TOOLTIP_HIDE_GRACE_MS * 5);
+          await vi.advanceTimersByTimeAsync(500);
 
           expect(isVisible()).toBe(true);
         });
@@ -298,9 +297,46 @@ describe('DtTooltip tests', () => {
           expect(press.defaultPrevented).toBe(true);
         });
 
-        it('should hide at once on Escape during the grace time', async () => {
+        it('should hide at once on Escape during the leave delay', async () => {
           await anchor.trigger('keydown', { code: 'Escape', key: 'Escape' });
           await flushPromises();
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When leaveDelay is set', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+
+        const leaveAnchor = async (leaveDelay) => {
+          mockProps = { open: null, leaveDelay };
+          updateWrapper();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          await anchor.trigger('mouseenter');
+          await anchor.trigger('mouseleave');
+        };
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should hide at once when it is 0', async () => {
+          await leaveAnchor(0);
+          await vi.advanceTimersByTimeAsync(0);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should keep the tooltip open for the whole time when it is 500', async () => {
+          await leaveAnchor(500);
+          await vi.advanceTimersByTimeAsync(499);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide the tooltip when the time is up when it is 500', async () => {
+          await leaveAnchor(500);
+          await vi.advanceTimersByTimeAsync(500);
 
           expect(isVisible()).toBe(false);
         });

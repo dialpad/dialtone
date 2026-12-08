@@ -48,7 +48,7 @@ import {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_STICKY_VALUES,
   TOOLTIP_DELAY_MS,
-  TOOLTIP_HIDE_GRACE_MS,
+  TOOLTIP_LEAVE_DELAY_MS,
 } from './TooltipConstants.js';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -261,6 +261,19 @@ export default {
     delay: {
       type: Boolean,
       default: true,
+    },
+
+    /**
+     * The leave delay in milliseconds before the tooltip is hidden after the pointer leaves the
+     * anchor or the tooltip. It gives the pointer time to cross the gap and rest on the tooltip.
+     * Setting `delay` to false does not skip it. Keyboard focus loss and Escape hide the tooltip at once, and
+     * a controlled tooltip (`open` set) ignores it.
+     * @type number
+     * @default 100
+     */
+    leaveDelay: {
+      type: Number,
+      default: TOOLTIP_LEAVE_DELAY_MS,
     },
 
     /**
@@ -543,7 +556,7 @@ export default {
       this.outTimer = setTimeout(() => {
         this.outTimer = null;
         this.triggerHide();
-      }, TOOLTIP_HIDE_GRACE_MS);
+      }, this.leaveDelay);
     },
 
     clearHideTimer () {

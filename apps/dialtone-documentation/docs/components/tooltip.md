@@ -207,6 +207,10 @@ anchor's description. It is a description, not a name: an icon-only anchor still
 The pointer can move from the anchor onto the tooltip, and the tooltip stays open while the pointer is on it.
 This lets people who zoom in read the whole message.
 
+After the pointer leaves the anchor or the tooltip, it stays open for `leaveDelay` milliseconds (default 100) so the
+pointer can cross the gap between them. The `delay` prop does not skip it. Pressing `ESC` or moving focus away still
+closes the tooltip at once, and a controlled tooltip (`open` set) ignores it.
+
 ### Focus & Keyboard
 
 Due to the different contexts in which a tooltip can be used, focus management and
