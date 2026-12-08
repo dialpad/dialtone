@@ -292,8 +292,9 @@ describe('Restoring a saved layout', () => {
 
       await mountPair({ withMenu: true });
       const restored = sizes();
-      // menu 20% = 200 and the saved sizes as weights: 200 : 676 : 324 over 1000 px.
-      expectWithin(restored, { menu: 167, conv: 563, side: 270 }, 2);
+      // The menu has no saved entry, so it opens at its initial size (20% = 200) and the two
+      // saved panels give up the room in their saved proportion: 676 : 324 over the other 800 px.
+      expectWithin(restored, { menu: 200, conv: 541, side: 259 }, 2);
       expect(restored.menu + restored.conv + restored.side).toBe(1000);
     });
 

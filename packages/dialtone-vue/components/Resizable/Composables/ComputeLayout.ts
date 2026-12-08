@@ -245,9 +245,10 @@ function canUseSavedShares(
 function buildWorkingPanels(
   panels: ResizablePanelConfig[],
   containerSize: number,
-  savedIndex: Map<string, SavedPanelData> | undefined
+  savedIndex: Map<string, SavedPanelData> | undefined,
+  keepOvershootingShares = false
 ): WorkingPanel[] {
-  const useSavedShares = canUseSavedShares(panels, containerSize, savedIndex);
+  const useSavedShares = keepOvershootingShares || canUseSavedShares(panels, containerSize, savedIndex);
 
   return panels.map(config => {
     const constraints = calculateConstraintHierarchy(config, containerSize);
@@ -561,6 +562,92 @@ function computeHandles(
   }
 
   return handles;
+}
+
+/** Room a hand-sized panel has above its minimum. */
+function roomAboveMin(p: WorkingPanel): number {
+  return Math.max(0, p.width - (p.constraints.userMinSizePixels ?? 0));
+}
+
+/**
+ * Ratios that make room for panels that mounted after every other resizable
+ * panel was sized by hand, so they open at their initial size (or the size a
+ * hand resize gave them before they closed) instead of 0. The hand-sized
+ * panels give up space in proportion to their room above their minimums, and
+ * never go below them. When some other panel was never sized by hand, the
+ * late panels share the free space with it as usual and nothing changes.
+ * Returns only the ratios that change; empty when nothing has to move.
+ */
+export function ratiosForLatePanels(input: LayoutInput, latePanelIds: Set<string>): Map<string, number> {
+  const { panels, containerSize, savedState } = input;
+  const changes = new Map<string, number>();
+  if (containerSize <= 0) return changes;
+
+  // A late panel's stored share on top of the hand-sized ones overshoots the
+  // group, which is the overshoot this function resolves, so the shares stay.
+  const working = buildWorkingPanels(panels, containerSize, buildSavedIndex(savedState), true);
+  const visible = working.filter(p => !p.collapsed);
+  const late = visible.filter(p => latePanelIds.has(p.config.id));
+  if (late.length === 0) return changes;
+
+  const others = visible.filter(p => !latePanelIds.has(p.config.id) && !p.isFixed);
+  if (others.length === 0 || others.some(p => p.manualTargetRatio === undefined)) return changes;
+
+  // Fixed late panels and late panels with a stored ratio are reserved here;
+  // the others need their initial sizes.
+  const reserved = allocateReservedPanels(visible, containerSize);
+  const lateFlexible = late
+    .filter(p => !p.isFixed && p.manualTargetRatio === undefined)
+    .reduce((sum, p) => sum + clampToTier(p.width, p.constraints, 'user'), 0);
+  const shortfall = reserved + lateFlexible - containerSize;
+  if (shortfall <= 0) return changes;
+
+  const room = others.map(roomAboveMin);
+  const totalRoom = room.reduce((sum, r) => sum + r, 0);
+  if (totalRoom <= 0) return changes;
+
+  // Never more than the room there is, so no share is saved below its minimum.
+  const take = Math.min(shortfall, totalRoom);
+  others.forEach((p, i) => {
+    changes.set(p.config.id, (p.width - (take * room[i]) / totalRoom) / containerSize);
+  });
+  return changes;
+}
+
+/**
+ * Ratios that give a closed panel's space back when every remaining resizable
+ * panel was sized by hand, so the group has no empty space at its end. The
+ * panels grow in proportion to their room above their minimums (the inverse of
+ * ratiosForLatePanels, so opening and closing a panel brings back the sizes
+ * the user set, unless a panel reached its minimum in between), up to their
+ * maximums. Pass the panels that remain.
+ * Returns only the ratios that change; empty when nothing has to move.
+ */
+export function ratiosAfterPanelClose(input: LayoutInput): Map<string, number> {
+  const { panels, containerSize, savedState } = input;
+  const changes = new Map<string, number>();
+  if (containerSize <= 0) return changes;
+
+  const working = buildWorkingPanels(panels, containerSize, buildSavedIndex(savedState));
+  const visible = working.filter(p => !p.collapsed);
+  const resizable = visible.filter(p => !p.isFixed);
+  if (resizable.length === 0 || resizable.some(p => p.manualTargetRatio === undefined)) return changes;
+
+  allocateReservedPanels(visible, containerSize);
+  for (let pass = 0; pass < resizable.length; pass++) {
+    const gap = containerSize - visible.reduce((sum, p) => sum + p.width, 0);
+    if (gap <= 1) break;
+    const growable = resizable.filter(p => p.width < (p.constraints.userMaxSizePixels ?? Infinity));
+    if (growable.length === 0) break;
+    const room = growable.map(roomAboveMin);
+    const totalRoom = room.reduce((sum, r) => sum + r, 0);
+    growable.forEach((p, i) => {
+      const share = totalRoom > 0 ? room[i] / totalRoom : 1 / growable.length;
+      p.width = clampToTier(p.width + gap * share, p.constraints, 'user');
+      changes.set(p.config.id, p.width / containerSize);
+    });
+  }
+  return changes;
 }
 
 // ============================================================================

@@ -18,7 +18,7 @@ import { ref, computed, watch, nextTick, type ComputedRef, type Ref } from 'vue'
 import type { ResizablePanelConfig, ResizablePanelState, ResizableDirection } from '../ResizableConstants';
 import type { LayoutResult } from './ComputeLayout';
 import type { SavedPanelData } from './UseResizableStorage';
-import { computeLayout } from './ComputeLayout';
+import { computeLayout, ratiosAfterPanelClose, ratiosForLatePanels } from './ComputeLayout';
 import { useResizableStorage } from './UseResizableStorage';
 import { calculateConstraintHierarchy } from './ConstraintResolver';
 import { validateContainerSize } from '../ResizableUtils';
@@ -90,6 +90,9 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   // ── Storage ─────────────────────────────────────────────────────────────────
   const storage = useResizableStorage(storageKey, options.storageAdapter);
   const savedState = ref<SavedPanelData[] | null>(storage.loadFromStorage());
+  // The layout loaded from storage. A save holds only the panels a resize wrote
+  // (the pair beside a handle), so a panel missing from it may have been on screen.
+  const loadedLayout = new Map((savedState.value ?? []).map(entry => [entry.id, entry]));
 
   // ── isInitializing ─────────────────────────────────────────────────────────
   const isInitializing = ref(true);
@@ -156,6 +159,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
       registeredPanels.value = registeredPanels.value.map((p, i) => (i === index ? config : p));
     } else {
       registeredPanels.value = [...registeredPanels.value, config];
+      if (!isInitializing.value) makeRoomForLatePanel(config.id);
 
       if (!sortScheduled) {
         sortScheduled = true;
@@ -166,6 +170,98 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
       }
     }
   }
+
+  // Panels that mounted after the first layout in the current tick. Panels that
+  // mount together make room together, so each opens at its initial size. While
+  // the container is hidden (no size) they wait here for the measurement.
+  let latePanelIds = new Set<string>();
+  // A panel closed while the container was hidden; its space is given back on measure.
+  let giveBackPending = false;
+
+  function applyRatios(ratios: Map<string, number>, size: number, persist: boolean): void {
+    if (!savedState.value || ratios.size === 0) return;
+    savedState.value = savedState.value.map(s => {
+      const ratio = ratios.get(s.id);
+      return ratio === undefined ? s : { ...s, manualTargetRatio: ratio, pixelSize: Math.round(ratio * size) };
+    });
+    if (persist) storage.saveToStorage(savedState.value);
+  }
+
+  function applyLatePanelRatios(): void {
+    const size = containerSize.value;
+    if (!savedState.value || size <= 0 || latePanelIds.size === 0) return;
+    applyRatios(ratiosForLatePanels(
+      { panels: registeredPanels.value, containerSize: size, savedState: savedState.value },
+      latePanelIds,
+    ), size, false);
+  }
+
+  /**
+   * A panel that mounts after a hand resize opens at its initial size. Not
+   * saved by itself: opening the panel writes nothing, so a reload keeps the
+   * split the user set (a reload with the panel shown settles the same way on
+   * the first layout). A resize while the panel is open saves every share,
+   * including the shrunk ones.
+   */
+  function makeRoomForLatePanel(panelId: string): void {
+    if (!savedState.value) return;
+    if (containerSize.value > 0 && latePanelIds.size === 0) nextTick(() => { latePanelIds = new Set(); });
+    latePanelIds.add(panelId);
+    applyLatePanelRatios();
+  }
+
+  /**
+   * A panel that unmounts gives its space back to the hand-sized panels. Not
+   * saved: the stored layout keeps the sizes from while the panel was open, so
+   * a group that mounts later with the panel shown still fits.
+   */
+  function giveBackClosedPanelSpace(): void {
+    const size = containerSize.value;
+    if (isInitializing.value || !savedState.value) return;
+    if (size <= 0) {
+      giveBackPending = true;
+      return;
+    }
+    giveBackPending = false;
+    // Late panels are left out: they are not part of the space being given back
+    // (with one counted, the others would not all hold a share and nothing would
+    // grow back), and the late pass that follows makes their room.
+    const remaining = registeredPanels.value.filter(p => !latePanelIds.has(p.id));
+    applyRatios(ratiosAfterPanelClose(
+      { panels: remaining, containerSize: size, savedState: savedState.value },
+    ), size, false);
+    applyLatePanelRatios();
+  }
+
+  // Late panels and closes that happened while the container was hidden are
+  // settled once it has a size.
+  watch(containerSize, (size, previous) => {
+    if (size <= 0 || previous > 0) return;
+    if (giveBackPending) giveBackClosedPanelSpace();
+    else applyLatePanelRatios();
+    latePanelIds = new Set();
+  });
+
+  /**
+   * First layout of a group that loaded a saved layout. A shown panel the saved
+   * layout does not know is late, like a panel that mounts later, when the
+   * saved panels already fill the group: the panel was not on screen when the
+   * layout was saved (it had closed), so it opens at its initial size. When
+   * they leave room, it was on screen and the layout restores as saved.
+   */
+  function settleLoadedLayout(): void {
+    const size = containerSize.value;
+    let used = 0;
+    loadedLayout.forEach(entry => {
+      if (!entry.collapsed) used += entry.manualTargetRatio !== undefined ? entry.manualTargetRatio * size : entry.pixelSize;
+    });
+    if (used < size - 1) return;
+    registeredPanels.value.forEach(p => { if (!loadedLayout.has(p.id)) latePanelIds.add(p.id); });
+    applyLatePanelRatios();
+    latePanelIds = new Set();
+  }
+
+  watch(isInitializing, initializing => { if (!initializing) settleLoadedLayout(); });
 
   /**
    * Sort panel configs to match DOM order inside the container element.
@@ -192,6 +288,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
 
   function unregisterPanel(id: string): void {
     registeredPanels.value = registeredPanels.value.filter(p => p.id !== id);
+    giveBackClosedPanelSpace();
   }
 
   // ── Storage operations ──────────────────────────────────────────────────────

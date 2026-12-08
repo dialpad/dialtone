@@ -26,6 +26,8 @@ Multiple panels can be combined with handles between each pair.
 
 <Canvas of={ResizableStories.ThreePanel} />
 
+A panel that mounts later, for example with `v-if`, shares the space with the panels nobody resized. If the user has resized all the others, it opens at its initial size (or at the size the user gave it before it closed) and they shrink, down to their minimums, to make room; when it unmounts, they grow back while the group stays mounted. Neither is saved by itself. The same happens when a saved layout loads for a panel it has no room for.
+
 ## Constraints
 
 Set initial sizes with percentage tokens or Dialtone size tokens, plus min/max constraints.
