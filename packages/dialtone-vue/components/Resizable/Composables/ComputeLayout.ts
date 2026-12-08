@@ -321,16 +321,26 @@ function applyFillGuarantee(visiblePanels: WorkingPanel[], propPanels: WorkingPa
 }
 
 /**
- * When every open, non-fixed panel holds a share, give space they leave empty
- * to the last of them still below its max, or to the last of them when all are
- * at their max (the fill guarantee wins, as in applyFillGuarantee).
+ * When every open, non-fixed panel holds a share, give the space they leave
+ * empty to those panels from the last backwards, each up to its max. Only when
+ * every one of them is at its max does the last panel take the rest (the fill
+ * guarantee wins, as in applyFillGuarantee).
  */
 function fillWithSharedPanels(visiblePanels: WorkingPanel[], containerSize: number): void {
-  const gap = containerSize - visiblePanels.reduce((sum, p) => sum + p.width, 0);
+  let gap = containerSize - visiblePanels.reduce((sum, p) => sum + p.width, 0);
   if (gap <= 1) return;
   const flexible = visiblePanels.filter(p => !p.isFixed).reverse();
-  const target = flexible.find(p => p.width < clampToTier(Infinity, p.constraints, 'user')) ?? flexible[0];
-  if (target) target.width += gap;
+
+  for (const panel of flexible) {
+    const room = clampToTier(Infinity, panel.constraints, 'user') - panel.width;
+    if (room <= 0) continue;
+    const given = Math.min(gap, room);
+    panel.width += given;
+    gap -= given;
+    if (gap <= 0) return;
+  }
+
+  if (flexible[0]) flexible[0].width += gap;
 }
 
 /**
