@@ -204,7 +204,8 @@ const props = defineProps({
 
   /**
    * Which avatar is in front where two overlap: the later one (last-in-front, the default)
-   * or the earlier one (first-in-front).
+   * or the earlier one (first-in-front). The "+N" tile is in front of the last avatar
+   * with either value, so its size is the same.
    * @values last-in-front, first-in-front
    */
   stacking: {

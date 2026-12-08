@@ -41,7 +41,7 @@
           :total="12"
           :label="`Participants, ${stacking}`"
         />
-        <!-- first-in-front cuts the tile's inline-start side; a wide count stays clear of the cut-out -->
+        <!-- first-in-front: the tile is in front of the last avatar, so a wide count keeps the tile's size -->
         <dt-avatar-stack
           v-for="spacing in spacings"
           :key="`first-in-front-${spacing}`"

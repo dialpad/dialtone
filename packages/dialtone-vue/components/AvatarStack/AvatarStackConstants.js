@@ -30,6 +30,8 @@ export const AVATAR_STACK_MIN_INTERACTIVE_SIZE = {
 export const AVATAR_STACK_AVATAR_CLASS = 'd-avatar-stack__avatar';
 export const AVATAR_STACK_CUT_START_CLASS = 'd-avatar-stack__canvas--cut-start';
 export const AVATAR_STACK_CUT_END_CLASS = 'd-avatar-stack__canvas--cut-end';
+// Both sides at once: the avatar before the "+N" tile with first-in-front.
+export const AVATAR_STACK_CUT_BOTH_CLASS = 'd-avatar-stack__canvas--cut-both';
 
 // Set on the "+N" tile's DtAvatar canvas only, so the tile can grow
 // wider than an avatar to fit its count.
@@ -48,5 +50,6 @@ export default {
   AVATAR_STACK_AVATAR_CLASS,
   AVATAR_STACK_CUT_START_CLASS,
   AVATAR_STACK_CUT_END_CLASS,
+  AVATAR_STACK_CUT_BOTH_CLASS,
   AVATAR_STACK_TILE_CANVAS_CLASS,
 };

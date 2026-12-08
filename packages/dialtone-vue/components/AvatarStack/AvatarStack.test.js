@@ -427,14 +427,56 @@ describe('DtAvatarStack Tests', () => {
         });
       });
 
-      it('first-in-front cuts each later avatar on its inline-start side and lowers its z-index', () => {
-        mockProps = { ...mockProps, stacking: 'first-in-front' };
-        updateWrapper();
-        const visual = [...avatars(), tile()];
-        expect(visual.map((avatar) => canvasOf(avatar).classList.contains('d-avatar-stack__canvas--cut-start')))
-          .toEqual([false, true, true, true]);
-        const zIndexes = [...items(), tileItem()].map((item) => item.element.style.getPropertyValue('--avatar-stack-item-z'));
-        expect(zIndexes).toEqual(['4', '3', '2', '1']);
+      // The cut-out classes on each visual item's canvas, such as 'cut-start'.
+      const cutsOf = (visual) => visual.map((avatar) => [...canvasOf(avatar).classList]
+        .filter((name) => name.startsWith('d-avatar-stack__canvas--cut-'))
+        .map((name) => name.replace('d-avatar-stack__canvas--', '')));
+      const zIndexesOf = (elements) => elements.map((item) => item.element.style.getPropertyValue('--avatar-stack-item-z'));
+
+      describe('first-in-front', () => {
+        it('cuts each avatar after the first on its inline-start side, and the one before the tile on both sides', () => {
+          mockProps = { ...mockProps, stacking: 'first-in-front' };
+          updateWrapper();
+          expect(cutsOf([...avatars(), tile()])).toEqual([[], ['cut-start'], ['cut-both'], []]);
+        });
+
+        it('never cuts the tile, and paints it above every avatar, in front of the one before it', () => {
+          mockProps = { ...mockProps, stacking: 'first-in-front' };
+          updateWrapper();
+          expect(cutsOf([tile()])).toEqual([[]]);
+          expect(zIndexesOf([...items(), tileItem()])).toEqual(['3', '2', '1', '4']);
+        });
+
+        it('keeps a focused item above the tile', () => {
+          mockProps = { ...mockProps, stacking: 'first-in-front' };
+          updateWrapper();
+          const raised = Number(root().element.style.getPropertyValue('--avatar-stack-z-raised'));
+          const tileZ = Number(tileItem().element.style.getPropertyValue('--avatar-stack-item-z'));
+          expect(raised).toBeGreaterThan(tileZ);
+        });
+
+        it('cuts a single avatar before the tile on its inline-end side only', () => {
+          mockProps = { ...mockProps, stacking: 'first-in-front', items: people(1), total: 10 };
+          updateWrapper();
+          expect(cutsOf([...avatars(), tile()])).toEqual([['cut-end'], []]);
+          expect(zIndexesOf([...items(), tileItem()])).toEqual(['1', '2']);
+        });
+
+        it('cuts nothing when the tile is alone', () => {
+          mockProps = { ...mockProps, stacking: 'first-in-front', max: 0, items: people(5), total: undefined };
+          updateWrapper();
+          expect(items()).toHaveLength(0);
+          expect(cutsOf([tile()])).toEqual([[]]);
+          expect(zIndexesOf([tileItem()])).toEqual(['1']);
+        });
+
+        it('keeps its cuts and paint order without a tile', () => {
+          mockProps = { items: people(3), stacking: 'first-in-front' };
+          updateWrapper();
+          expect(tile().exists()).toBe(false);
+          expect(cutsOf(avatars())).toEqual([[], ['cut-start'], ['cut-start']]);
+          expect(zIndexesOf(items())).toEqual(['3', '2', '1']);
+        });
       });
 
       it('last-in-front cuts each earlier avatar on its inline-end side and leaves paint order to the DOM', () => {
