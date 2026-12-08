@@ -10,6 +10,7 @@ import type {
   ResizablePanelState,
   CollapseRule,
 } from '../ResizableConstants';
+import { MIN_PANEL_SIZE_PX } from '../ResizableConstants';
 import { parseSizeToPixels } from '../ResizableUtils';
 import { parseInitialPanelSize } from '../ResizableSizeParse';
 import { applyPanelPixelConstraints, canResetPanelPair } from './UseResizablePanelState';
@@ -270,7 +271,6 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     if (!panel || panel.collapsed || panel.resizable === false) return;
 
     const initialSize = parseInitialPanelSize(panel, containerSize.value);
-    const delta = initialSize - panel.pixelSize;
 
     const panelIndex = panels.value.indexOf(panel);
     const adjacentPanel = panels.value.find((p, i) =>
@@ -279,14 +279,19 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
     if (!adjacentPanel) return;
 
-    const newAdjacentSize = adjacentPanel.pixelSize - delta;
+    // The pair keeps its combined space: a target beyond it would save a
+    // negative size for the neighbor, and storage drops a layout that has one.
+    const pairSpace = panel.pixelSize + adjacentPanel.pixelSize;
+    const adjacentFloor = Math.max(adjacentPanel.userMinSizePixels ?? 0, MIN_PANEL_SIZE_PX);
+    const targetSize = Math.min(initialSize, Math.max(0, pairSpace - adjacentFloor));
+    const newAdjacentSize = pairSpace - targetSize;
 
     updateSavedPanel(panel.id, {
-      pixelSize: initialSize, manualTargetRatio: undefined,
+      pixelSize: targetSize, manualTargetRatio: undefined,
     });
     updateSavedPanel(adjacentPanel.id, { pixelSize: newAdjacentSize });
 
-    onPanelResize(panel.id, initialSize);
+    onPanelResize(panel.id, targetSize);
     onPanelResize(adjacentPanel.id, newAdjacentSize);
   }
 

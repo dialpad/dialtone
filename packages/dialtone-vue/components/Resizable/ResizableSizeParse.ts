@@ -13,6 +13,16 @@ import type { ParseSizeOptions, ResizableSizeProp } from './ResizableUtils';
 
 const reportedInvalidSizes = new Set<string>();
 
+// JSON.stringify throws on a BigInt or a circular object, and reporting a bad
+// value must never stop the fallback from being applied.
+function describeValue(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
 function reportInvalidPanelSize(panelId: string, prop: ResizableSizeProp, value: unknown): void {
   if (isProduction()) return;
 
@@ -23,7 +33,7 @@ function reportInvalidPanelSize(panelId: string, prop: ResizableSizeProp, value:
   reportedInvalidSizes.add(key);
 
   console.error(
-    `[DtResizable] Invalid ${prop} on panel "${panelId}": ${JSON.stringify(value)}. ` +
+    `[DtResizable] Invalid ${prop} on panel "${panelId}": ${describeValue(value)}. ` +
     "Expected a size token such as '500' or a percentage such as '25p'. The value is ignored.",
   );
 }

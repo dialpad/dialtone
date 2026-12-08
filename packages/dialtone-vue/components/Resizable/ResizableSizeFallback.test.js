@@ -46,6 +46,23 @@ const Layout = defineComponent({
   `,
 });
 
+// A 100 / 200 / fixed 700 group: resetting the first panel to a large initial size must not take more than the pair has.
+const ResetLayout = defineComponent({
+  name: 'ResetLayout',
+  components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable">
+        <dt-resizable-panel id="a" initial-size="10p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="b" initial-size="20p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="c" initial-size="70p" :resizable="false" />
+      </dt-resizable>
+    </div>
+  `,
+});
+
 let wrapper;
 let errorSpy;
 let counter = 0;
@@ -129,6 +146,30 @@ describe('invalid size props', () => {
     expect(wrapper.vm.$refs.reader.position('other').width).toBe(400);
     expect(position().constraints.userMinSizePixels).toBeUndefined();
     expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not parse-throw on a size prop that cannot be serialized', async () => {
+    const circular = {};
+    circular.self = circular;
+
+    const { position } = await mountWith({ initialSize: circular });
+
+    expect(position().width).toBe(500);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('never saves or reports a negative size when a reset target is larger than the pair', async () => {
+    wrapper = mount(ResetLayout, { attachTo: document.body });
+    await wrapper.vm.$nextTick();
+    const resizable = wrapper.vm.$refs.resizable;
+    resizable.state.panels.find(p => p.id === 'a').initialSize = '320px';
+
+    resizable.resetPanels('a', 'b', 'before');
+    await wrapper.vm.$nextTick();
+
+    const emitted = wrapper.findComponent(DtResizable).emitted('panel-resize') ?? [];
+    expect(emitted.length).toBeGreaterThan(0);
+    expect(emitted.every(([, size]) => size >= 0)).toBe(true);
   });
 
   it('is silent in production', async () => {
