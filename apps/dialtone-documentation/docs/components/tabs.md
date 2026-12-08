@@ -383,7 +383,7 @@ Set `orientation="vertical"` to stack tabs vertically alongside the panel.
 
 When the tabs don't fit their container, `overflow` sets what happens. Unset, the group behaves as it always has (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. Set `scroll` or `menu` to keep one row.
 
-Choose `scroll` first. Every tab stays in the tablist, so arrow keys, screen readers and the selected tab work as they do without overflow. Choose `menu` when the hidden tabs are rarely used and the row has to stay short, for example in a header. In a vertical column, prefer `scroll`.
+Choose `scroll` first. Every tab stays in the tablist, so arrow keys, screen readers and the selected tab work as they do without overflow. The W3C ARIA Authoring Practices task force names horizontal scrolling the preferred solution with ARIA 1.2, and a More menu the most complex one for accessibility ([w3c/aria-practices #2438](https://github.com/w3c/aria-practices/issues/2438)). Keep `menu` for view switchers with many destinations, where the row has to stay short. Leave `overflow` unset (`wrap`) when a second row of tabs is acceptable. In a vertical column, prefer `scroll`.
 
 Both modes need a parent that sets the group's width (for a column, its height). The examples below sit in a 384px box. Try every setting in Storybook's [Overflow Playground](https://dialtone.dialpad.com/vue/?path=/story/components-tabs--overflow-playground).
 
@@ -547,7 +547,7 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
 
 ### Vertical
 
-A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height. The group here fills a box 320px high.
+A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height. Each group here fills a box 320px high: the first scrolls, the second has More.
 
 ```vue demo
 <dt-box block-size="500" inline-size="100p">
@@ -574,6 +574,42 @@ A column scrolls, or puts More at its bottom with the menu opening beside it. Gi
         :id="`column-panel-${i}`"
         :key="view"
         :tab-id="`column-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+```
+
+<!-- @example {"key":"vertical-menu"} -->
+```vue demo
+<dt-box block-size="500" inline-size="100p">
+  <dt-tab-group
+    label="Settings sections"
+    orientation="vertical"
+    overflow="menu"
+    selected="column-menu-panel-8"
+    class="d-h100p"
+  >
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`column-menu-tab-${i}`"
+        :key="view"
+        :panel-id="`column-menu-panel-${i}`"
+      >
+        {{ view }}
+      </dt-tab>
+    </template>
+    <dt-box border-width="200" border-color="subtle" inline-size="100p" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`column-menu-panel-${i}`"
+        :key="view"
+        :tab-id="`column-menu-tab-${i}`"
       >
         <dt-text as="p" variant="code-xs" tone="muted" align="center">
           <strong>{{ view }}</strong> tab content panel
