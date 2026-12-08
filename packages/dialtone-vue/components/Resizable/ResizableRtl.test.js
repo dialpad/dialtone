@@ -34,6 +34,7 @@ const Layout = defineComponent({
   props: {
     dir: { type: String, default: 'ltr' },
   },
+
   template: `
     <div :dir="dir" :style="{ direction: dir }">
       <dt-resizable ref="resizable">

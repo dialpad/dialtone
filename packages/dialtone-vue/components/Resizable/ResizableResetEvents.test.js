@@ -48,6 +48,7 @@ const TwoRules = defineComponent({
       { panelId: 'b', priority: 2, minSizeBeforeCollapse: '15p' },
     ],
   }),
+
   template: `
     <div style="width: 1000px; height: 400px;">
       <dt-resizable ref="resizable" :collapse-rules="rules">

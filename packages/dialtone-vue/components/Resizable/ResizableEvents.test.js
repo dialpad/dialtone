@@ -32,6 +32,7 @@ const Layout = defineComponent({
     onResizeEnd: { type: Function, default: undefined },
     collapseRules: { type: Array, default: undefined },
   },
+
   template: `
     <div style="width: 1000px; height: 400px;">
       <dt-resizable ref="resizable" :collapse-rules="collapseRules" @resize-end="onResizeEnd">
