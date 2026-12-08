@@ -1,0 +1,73 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBarLowProgress.story.vue
+  s_ae33630cf205de::t_da42011a02e9bf 1-45
+packages/dialtone-css/lib/build/less/dialtone.less
+  s_ae33630cf205de::t_e697d6b56fbb22 61
+packages/dialtone-vue/components/ProgressBar/ProgressBar.test.js
+  s_ae33630cf205de::t_df6638bb2b3a98 87,89-90,92-107,109-111,114-115,117,119-121,124-125
+  s_ae33630cf205de::t_a74a52a8645c59 1-5,11-14,20-22,27,30-32,38-39,44,48-49,54-56,63,73-74,80,86,88,91,113,123,127-129
+  s_ae33630cf205de::t_92b3a123acba5d 6-10,15-19,23-26,28-29,33-37,40-43,45-47,50-53,57-62,64-72,75-79,81-85,108,112,116,118,122,126
+packages/dialtone-vue/index.js
+  s_ae33630cf205de::t_e697d6b56fbb22 50
+packages/dialtone-vue/components/ProgressBar/ProgressBarVariants.story.vue
+  s_ae33630cf205de::t_8f503faca22aa5 1-11,13-27,29-44,46-62
+  s_ae33630cf205de::t_da42011a02e9bf 12,28,45
+packages/dialtone-vue/components/ProgressBar/ProgressBarConstants.ts
+  s_ae33630cf205de::t_5d7dc7474009e8 1-14
+packages/dialtone-vue/components/ProgressBar/ProgressBarSurfaces.story.vue
+  s_ae33630cf205de::t_0ee390ded9e4e9 1-62
+packages/dialtone-vue/components/ProgressBar/ProgressBarInContext.story.vue
+  s_ae33630cf205de::t_0ee390ded9e4e9 32-36,98
+  s_ae33630cf205de::t_da42011a02e9bf 1-31,37-97,99-101
+packages/dialtone-vue/components/ProgressBar/ProgressBarDefault.story.vue
+  s_ae33630cf205de::t_8f503faca22aa5 1-5,7-14
+  s_ae33630cf205de::t_3e28a0ef0c832a 6
+packages/dialtone-vue/components/ProgressBar/ProgressBarRtl.story.vue
+  s_ae33630cf205de::t_ef9ae52e5897fc 13,15,32,51,53,66
+  s_ae33630cf205de::t_0ee390ded9e4e9 1-12,14,16-31,33-50,52,54-65,67-100
+packages/dialtone-vue/components/ProgressBar/ProgressBarMotion.story.vue
+  s_ae33630cf205de::t_9c180da48d317d 7-9
+  s_ae33630cf205de::t_7e1ce9c2c795a8 80,104,106-107,110-114
+  s_ae33630cf205de::t_3e28a0ef0c832a 10,38,81
+  s_ae33630cf205de::t_db333762b8e854 1-6,11-12,17-20,22-37,39-43,45-79,82-103,105,108-109,115-116
+  s_ae33630cf205de::t_32f5f6ba5aa06c 13-16,21,44
+packages/dialtone-css/lib/build/less/components/progress_bar.less
+  s_ae33630cf205de::t_7e1ce9c2c795a8 73,80-82,87,90,93-95,109-113,119-122,124-126
+  s_ae33630cf205de::t_c73a896aa85943 34-35,38-53
+  s_ae33630cf205de::t_1ebb7570632d98 26,36-37
+  s_ae33630cf205de::t_b694956ef9961c 1-25,27-33,54-72,74-79,83-86,88-89,91-92,97-99,101-108,114-118,123,127-130,134-135,137-143
+  s_ae33630cf205de::t_4cb2658043b609 96,100
+  s_ae33630cf205de::t_f7efa0c1412865 131-133,136
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_b69892cd67c479 1-2,4-57,70-81,90-113
+  s_ae33630cf205de::t_4cb2658043b609 3,62-69,82-89
+  s_ae33630cf205de::t_7e1ce9c2c795a8 58-61
+packages/dialtone-vue/components/ProgressBar/ProgressBar.stories.js
+  s_ae33630cf205de::t_41f2cccebd2dcc 1-17,19-22,39-41,43-71
+  s_ae33630cf205de::t_3e28a0ef0c832a 18,32-35
+  s_ae33630cf205de::t_cb74a8b11eb23a 23-31,36-38,42
+common/components_list.js
+  s_ae33630cf205de::t_e697d6b56fbb22 42
+packages/dialtone-vue/components/ProgressBar/ProgressBarJumpyUpload.story.vue
+  s_ae33630cf205de::t_db333762b8e854 1-90
+packages/dialtone-vue/components/ProgressBar/index.js
+  s_ae33630cf205de::t_e697d6b56fbb22 1-2
+packages/dialtone-vue/components/ProgressBar/ProgressBarIndeterminateToDeterminate.story.vue
+  s_ae33630cf205de::t_3e28a0ef0c832a 53
+  s_ae33630cf205de::t_da42011a02e9bf 1-52,54-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "36ea3ccb65051159576c829a9d5fa8da67f1d7d5",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

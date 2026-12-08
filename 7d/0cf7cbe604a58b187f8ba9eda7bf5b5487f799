@@ -1,0 +1,23 @@
+packages/dialtone-query-core/tests/deprecation-entry.test.ts
+  s_52be0803ad51f0::t_12d167cea72bf7 38-43
+apps/dialtone-documentation/docs/guides/migration/component-props/index.md
+  s_52be0803ad51f0::t_f2e9ce02f340a0 36
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_52be0803ad51f0::t_12d167cea72bf7 74-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7d0cf7cbe604a58b187f8ba9eda7bf5b5487f799",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
