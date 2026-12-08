@@ -691,7 +691,8 @@
 
 //  Forced colors: a highlighted or focused row's background and focus ring both vanish, so it gets an outline.
 @media (forced-colors: active) {
-    .d-tablist__menu :where(.d-list-item--highlighted, .d-list-item:focus-visible) {
+    //  Not :where(): DtListItem's own :focus-visible rule removes the outline and would win.
+    .d-tablist__menu .d-list-item:is(.d-list-item--highlighted, :focus-visible) {
         outline: var(--dt-size-border-200) solid Highlight;
         outline-offset: calc(var(--dt-size-border-200) * -1);
     }
