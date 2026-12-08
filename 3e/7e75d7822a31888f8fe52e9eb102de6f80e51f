@@ -1,0 +1,35 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBarSizes.story.vue
+  s_ae33630cf205de::t_929fa1c9f88e78 42-45
+packages/dialtone-css/lib/build/less/components/progress_bar.less
+  s_ae33630cf205de::t_929fa1c9f88e78 43-46
+packages/dialtone-vue/components/ProgressBar/ProgressBar.test.js
+  s_ae33630cf205de::t_929fa1c9f88e78 95-96,101
+apps/dialtone-documentation/thumbs/progress-bar.vue
+  s_ae33630cf205de::t_929fa1c9f88e78 10
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_929fa1c9f88e78 79-80
+packages/combinator/src/variants/variants_progress_bar.js
+  s_ae33630cf205de::t_929fa1c9f88e78 35,44,53,62,71,80,90
+packages/dialtone-vue/components/ProgressBar/ProgressBarLowAndHighProgress.story.vue
+  s_ae33630cf205de::t_929fa1c9f88e78 57-58
+packages/dialtone-vue/components/ProgressBar/ProgressBarConstants.ts
+  s_ae33630cf205de::t_929fa1c9f88e78 2,5,11
+packages/dialtone-vue/components/ProgressBar/ProgressBarNotRounded.story.vue
+  s_ae33630cf205de::t_929fa1c9f88e78 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e7e75d7822a31888f8fe52e9eb102de6f80e51f",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
