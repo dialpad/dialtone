@@ -403,6 +403,31 @@ describe('DtTabGroup overflow Tests', () => {
       // Tab 3 spans 220 to 320 unscrolled: whole in a 200px viewport with 48px of padding from an offset of 168.
       expect(offset).toBe(168);
     });
+
+    // The reader scrolled the focused tab away: that scroll is deliberate, and a resize leaves it.
+    it('leaves the row where the reader scrolled it when a resize follows, with a clicked tab focused', async () => {
+      const observers = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { this.callback = callback; observers.push(this); }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+      mockProps = { overflow: 'scroll', selected: 'p2' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+      document.getElementById('dt-tab-3').click();
+      await wrapper.vm.$nextTick();
+      viewport.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      offset = 0;
+      viewport.dispatchEvent(new Event('scroll'));
+      const scrolls = scrollBy.mock.calls.length;
+
+      viewWidth = 280;
+      observers.forEach(observer => observer.callback([]));
+
+      expect([document.activeElement.id, scrollBy.mock.calls.length, offset]).toEqual(['dt-tab-3', scrolls, 0]);
+    });
   });
 
   describe('Accessibility Tests', () => {

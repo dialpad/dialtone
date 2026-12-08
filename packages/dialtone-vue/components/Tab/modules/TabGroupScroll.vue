@@ -86,6 +86,10 @@ let readerScrolled = false;
 let placed = null;
 let placedWasInView = true;
 let ownPosition = null;
+// The tab that had focus when the group last looked, and whether it was whole in view: a resize keeps it whole only
+// then, so the reader's scroll away from it stays.
+let focused = null;
+let focusedWasInView = false;
 // The viewport's and the tablist's sizes when the group last looked: a scroll that comes with a size change is the
 // layout moving the row; one without is deliberate (page code, find in page, a screen reader's cursor) and stays.
 // Before the row's first measurement any scroll is layout: a container setting up its own scrollbar (DtBox's) moves
@@ -167,7 +171,16 @@ function updateState () {
   const selected = props.selectedTab();
   if (selected) selectedWasInView = inView(selected);
   if (placed?.isConnected) placedWasInView = inView(placed);
+  focused = focusedTab();
+  focusedWasInView = Boolean(focused) && inView(focused);
   lastSize = rowSize();
+}
+
+// The tab that has focus, when focus is in the tablist.
+function focusedTab () {
+  const tablist = viewportEl.value?.firstElementChild;
+  const active = tablist?.getRootNode?.().activeElement;
+  return active && tablist.contains(active) ? active.closest('[role="tab"]') : null;
 }
 
 function onReaderInput () {
@@ -183,13 +196,11 @@ function onScroll () {
   else updateState();
 }
 
-// A resize keeps the focused tab whole while focus is in the tablist, so focus never ends up under a fade. Otherwise it
+// A resize keeps a focused tab that was whole in view whole, so the resize never puts focus under a fade. Otherwise it
 // keeps a visible selected tab visible, and leaves one the reader scrolled away alone.
 function onResize () {
-  const tablist = viewportEl.value?.firstElementChild;
-  const active = tablist?.getRootNode?.().activeElement;
-  const focusedTab = active && tablist.contains(active) ? active.closest('[role="tab"]') : null;
-  if (focusedTab) reveal(focusedTab);
+  const tab = focusedTab();
+  if (tab && tab === focused && focusedWasInView) reveal(tab);
   else if (selectedWasInView) reveal(props.selectedTab());
   else updateState();
   measured = true;
