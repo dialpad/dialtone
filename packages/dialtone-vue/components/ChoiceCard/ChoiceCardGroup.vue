@@ -715,13 +715,17 @@ function holdSize (el, height) {
   return `${height - extra}px`;
 }
 
+// Puts back the element's own inline min-block-size and transition (a consumer's style binding, say).
+function restoreHeldStyle (el) {
+  const saved = rowHold.saved.get(el);
+  el.style.minBlockSize = saved.minBlockSize;
+  el.style.transition = saved.transition;
+}
+
 function clearRowHold () {
   if (!rowHold) return;
   clearTimeout(rowHold.timer);
-  rowHold.held.forEach((height, el) => {
-    el.style.minBlockSize = '';
-    el.style.transition = '';
-  });
+  rowHold.held.forEach((height, el) => restoreHeldStyle(el));
   rowHold = null;
 }
 
@@ -729,7 +733,7 @@ function settleRowHold (token) {
   if (!rowHold || rowHold.token !== token) return;
   const shrinking = [];
   rowHold.held.forEach((height, el) => {
-    el.style.minBlockSize = '';
+    el.style.minBlockSize = rowHold.saved.get(el).minBlockSize;
     // Fractional heights: offsetHeight rounds and would let the content below creep by a fraction of a pixel.
     const natural = el.getBoundingClientRect().height;
     if (natural < height - 0.5) shrinking.push([el, height, natural]);
@@ -753,12 +757,15 @@ function settleRowHold (token) {
 function holdRow (heldEl, openingCard, height) {
   const opening = openingCard.querySelector('.d-choice-card__details');
   if (!opening) return;
-  if (!rowHold) rowHold = { held: new Map(), timer: null, token: null };
+  if (!rowHold) rowHold = { held: new Map(), saved: new Map(), timer: null, token: null };
+  if (!rowHold.saved.has(heldEl)) {
+    rowHold.saved.set(heldEl, { minBlockSize: heldEl.style.minBlockSize, transition: heldEl.style.transition });
+  }
   clearTimeout(rowHold.timer);
   // A switch made mid-animation keeps the first height; never hold lower than that.
   rowHold.held.set(heldEl, Math.max(rowHold.held.get(heldEl) ?? 0, height));
   rowHold.held.forEach((h, el) => {
-    el.style.transition = '';
+    el.style.transition = rowHold.saved.get(el).transition;
     el.style.minBlockSize = holdSize(el, h);
   });
   const token = Symbol('hold');
