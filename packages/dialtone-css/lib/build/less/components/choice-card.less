@@ -601,6 +601,15 @@ each(range(250, 800, 50), {
     color: GrayText;
     border-color: GrayText;
   }
+
+  // The title and description are DtText in its disabled tone, which sets its
+  // own colour; forced colours turn that into CanvasText, so it needs GrayText
+  // here too. The indicator sets its own colour the same way.
+  .d-choice-card :where(.d-text--tone-disabled),
+  .d-choice-card--disabled .d-choice-card__control-indicator,
+  .d-choice-card--blocked .d-choice-card__control-indicator {
+    color: GrayText;
+  }
 }
 
 //  ============================================================================
