@@ -232,7 +232,7 @@ each(range(250, 800, 50), {
   pointer-events: auto;
 }
 
-// Full-width content above the title row. Centred both ways by default;
+// Full-width content above the title row, as tall as its content. Centred by default;
 // content set to the full width (an image at 100%) still fills the row.
 .d-choice-card__block-start {
   display: flex;
@@ -241,15 +241,13 @@ each(range(250, 800, 50), {
   align-items: center;
   justify-content: center;
   order: -1;
-  block-size: var(--dt-layout-125);
   // The card has no row gap (see CARD), so the row carries its own space.
   padding-block-end: var(--choice-card-gap);
   color: var(--dt-color-foreground-secondary);
 
-  // Content keeps its own size and only shrinks to fit the row; an icon's size prop holds.
+  // Content keeps its own size and only shrinks to fit the row's width; an icon's size prop holds.
   :where(svg, img) {
     max-inline-size: 100%;
-    max-block-size: 100%;
   }
 }
 
