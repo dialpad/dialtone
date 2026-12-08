@@ -444,6 +444,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
+    it('asks before-change before running the tab\'s own click listener, and skips the listener when canceled', async () => {
+      const calls = [];
+      mockTabProps = { 6: { onClick: () => calls.push('click') }, 7: { onClick: () => calls.push('click 7') } };
+      mockAttrs = { onBeforeChange: (event, { selected }) => { calls.push(`before-change ${selected}`); if (selected === 'p7') event.preventDefault(); } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('7').click();
+      await flushPromises();
+      row('6').click();
+      await flushPromises();
+
+      expect(calls).toEqual(['before-change p7', 'before-change p6', 'click']);
+    });
+
     it('lets a tab\'s own click listener cancel a pick from More, as it does in the row', async () => {
       mockTabProps = { 6: { onClick: event => event.preventDefault() } };
       await updateWrapper();
