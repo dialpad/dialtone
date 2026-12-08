@@ -9,7 +9,9 @@ export const TOOLTIP_DIRECTIONS = [
 
 export const TOOLTIP_DELAY_MS = 300;
 
-// Fade in and out, same as the custom fade delay in dialtone-globals.less.
+// Fade time passed to tippy as `duration`. Tippy's own default is 300 ms in and 250 ms out. The
+// value lives in the component and is not read from CSS; the CSS-only .d-tooltip--show and
+// .d-tooltip--hide classes use a separate 200 ms.
 export const TOOLTIP_FADE_MS = 180;
 
 export const TOOLTIP_KIND_MODIFIERS = {
