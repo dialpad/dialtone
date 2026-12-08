@@ -17,7 +17,7 @@
       v-for="entry in entries"
       :key="entry.key"
       :ref="(el) => setItemElement(entry.key, el)"
-      class="d-avatar-stack__item"
+      :class="['d-avatar-stack__item', entry.itemClass]"
       :style="entry.style"
       :aria-hidden="itemsHidden"
       data-qa="dt-avatar-stack-item"
@@ -47,7 +47,7 @@
       :is="itemTag"
       v-if="tile"
       :key="OVERFLOW_KEY"
-      class="d-avatar-stack__item"
+      :class="['d-avatar-stack__item', tile.itemClass]"
       :style="tile.style"
       data-qa="dt-avatar-stack-overflow-item"
     >

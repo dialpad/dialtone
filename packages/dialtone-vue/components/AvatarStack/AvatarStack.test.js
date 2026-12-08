@@ -98,6 +98,12 @@ describe('DtAvatarStack Tests', () => {
       expect(root().element.style.getPropertyValue('--avatar-stack-z-raised')).toBe('5');
     });
 
+    it('gives every item, the tile included, the avatar size class, for the hover strip', () => {
+      mockProps = { size: 400, total: 10 };
+      updateWrapper();
+      [...items(), tileItem()].forEach((item) => expect(item.classes()).toContain('d-avatar--size-400'));
+    });
+
     it('has no default slot', () => {
       mockSlots = { default: () => h('span', 'not rendered') };
       updateWrapper();

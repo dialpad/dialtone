@@ -78,60 +78,71 @@
   //  One per avatar and for the tile. Vue sets --avatar-stack-item-index (0 for
   //  the first avatar, then 1, 2... and the tile's is the number of avatars), and
   //  --avatar-stack-item-z for first-in-front; last-in-front paints in DOM order.
+  //  Vue also gives it DtAvatar's size class, so --avatar-size-shape is declared
+  //  here too and the spacing below computes on the item; the avatar inherits it.
   //  ------------------------------------------------------------------------
   &__item {
+    // Size 300 is DtAvatar's default, declared on its root and not in the size class, so it needs the fallback.
+    --avatar-stack-size: var(--avatar-size-shape, var(--dt-spacing-400));
+    --avatar-stack-overlap: calc(var(--avatar-stack-size) * var(--avatar-stack-overlap-ratio));
+    --avatar-stack-gap: calc(var(--avatar-stack-size) * var(--avatar-stack-gap-ratio));
+    --avatar-stack-spread-distance: calc(var(--avatar-stack-size) * (var(--avatar-stack-overlap-ratio) - var(--avatar-stack-expanded-ratio)));
+    // How far each item has moved from the one before it so far.
+    --avatar-stack-shift: calc(var(--avatar-stack-spread-distance) * var(--avatar-stack-spread));
+    --avatar-stack-direction: 1;
+    // How far the avatar has moved from where its item lays it out, toward the inline end...
+    --avatar-stack-travel: calc(var(--avatar-stack-item-index, 0) * var(--avatar-stack-shift));
+    // ...and the same as a physical translation, which flips in RTL.
+    --avatar-stack-offset: calc(var(--avatar-stack-direction) * var(--avatar-stack-travel));
+
     position: relative;
     z-index: var(--avatar-stack-item-z, auto);
+    // The item's box stays where the avatar was laid out, so spread, it would sit
+    // over a neighbour's avatar. Only the avatar and the strip below take the pointer.
+    pointer-events: none;
+
+    &:where(:dir(rtl)) {
+      --avatar-stack-direction: -1;
+    }
 
     // Keep a focused avatar's ring above its neighbours.
     &:focus-within {
       z-index: var(--avatar-stack-z-raised);
+    }
+
+    //  While spread, this strip covers the gap before the avatar, so the pointer
+    //  moving across the gap is still over the stack. Transforms don't move the
+    //  stack's box, so nothing else would be there. It is on the item, not in the
+    //  avatar's button, so a click in the gap hits no button. Its inline-end edge
+    //  is the avatar's inline-start edge: the item's edge, plus the overlap the
+    //  avatar's margin pulls it back by, moved by the avatar's translation. Its
+    //  width is the gap that has opened (none until the overlap has closed), so
+    //  it never reaches past it, and nothing before the first avatar.
+    &::before {
+      position: absolute;
+      inset-block: var(--dt-spacing-0);
+      inset-inline-end: calc(var(--dt-layout-100-percent) + var(--avatar-stack-overlap) - var(--avatar-stack-travel));
+      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-stack-shift) - var(--avatar-stack-overlap)) * min(var(--avatar-stack-item-index, 0), 1))";
+      content: '';
+      pointer-events: auto;
     }
   }
 
   //  ============================================================================
   //  $   AVATARS AND CUT-OUT
   //  ----------------------------------------------------------------------------
-  //  Set on each DtAvatar root, where --avatar-size-shape is declared.
-  //
   //  The margin lays the avatars out collapsed. Spreading moves every avatar but
   //  the first toward the inline end by its index times the extra spacing: the
   //  overlap and the gap it opens. The move is a translation, so it changes no
-  //  layout. Its sign flips in RTL, with :dir() like the cut-out below.
+  //  layout. Its sign flips in RTL, with :dir() on the item.
   &__avatar {
-    --avatar-stack-overlap: calc(var(--avatar-size-shape) * var(--avatar-stack-overlap-ratio));
-    --avatar-stack-gap: calc(var(--avatar-size-shape) * var(--avatar-stack-gap-ratio));
-    --avatar-stack-spread-distance: calc(var(--avatar-size-shape) * (var(--avatar-stack-overlap-ratio) - var(--avatar-stack-expanded-ratio)));
-    // How far each item has moved from the one before it so far.
-    --avatar-stack-shift: calc(var(--avatar-stack-spread-distance) * var(--avatar-stack-spread));
-    --avatar-stack-direction: 1;
-
     inline-size: auto;
+    pointer-events: auto;
     margin-inline-start: calc(var(--avatar-stack-overlap) * -1);
-    translate: calc(var(--avatar-stack-direction) * var(--avatar-stack-item-index, 0) * var(--avatar-stack-shift));
-
-    &:where(:dir(rtl)) {
-      --avatar-stack-direction: -1;
-    }
-
-    //  While spread, this strip covers the gap before the avatar, so the pointer
-    //  moving across the gap is still over the stack. Transforms don't move the
-    //  stack's box, so nothing else would be there. It grows with the spread, so
-    //  it never reaches past the gap, and it has no size while the stack is together.
-    &::after {
-      position: absolute;
-      inset-block: var(--dt-spacing-0);
-      inset-inline-end: var(--dt-layout-100-percent);
-      inline-size: calc(var(--avatar-stack-gap) * var(--avatar-stack-spread));
-      content: '';
-    }
+    translate: var(--avatar-stack-offset);
 
     &--first {
       margin-inline-start: var(--dt-spacing-0);
-
-      &::after {
-        content: none;
-      }
     }
   }
 

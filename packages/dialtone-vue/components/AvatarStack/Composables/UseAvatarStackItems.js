@@ -7,6 +7,7 @@ import {
   AVATAR_STACK_SMALL_TEXT_SIZES,
   AVATAR_STACK_TILE_CANVAS_CLASS,
 } from '../AvatarStackConstants';
+import { AVATAR_SIZE_MODIFIERS } from '@/components/Avatar/AvatarConstants';
 import { formatOverflowCount } from '../Utils';
 
 /**
@@ -52,6 +53,8 @@ export function useAvatarStackItems (props, emit) {
     return {
       avatarClass: [AVATAR_STACK_AVATAR_CLASS, { 'd-avatar-stack__avatar--first': index === 0 }],
       canvasClass: ['d-avatar-stack__canvas', cutClass],
+      // DtAvatar's size class, so the item has the avatar's size for the hover strip.
+      itemClass: AVATAR_SIZE_MODIFIERS[Number(props.size)],
       style,
     };
   }
@@ -84,7 +87,8 @@ export function useAvatarStackItems (props, emit) {
     return items.map((item, index) => {
       const entry = { item, index, key: keys[index], name: names[index] };
       const layout = itemLayout({ index, shown: items.length, hasTile, firstInFront });
-      return { ...entry, style: layout.style, avatarProps: avatarProps(entry, layout, avatarClass) };
+      const { itemClass, style } = layout;
+      return { ...entry, itemClass, style, avatarProps: avatarProps(entry, layout, avatarClass) };
     });
   }
 
@@ -106,6 +110,7 @@ export function useAvatarStackItems (props, emit) {
     const smallText = AVATAR_STACK_SMALL_TEXT_SIZES.includes(Number(props.size)) ||
       hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM;
     return {
+      itemClass: layout.itemClass,
       style: layout.style,
       avatarClass: layout.avatarClass,
       canvasClass: [layout.canvasClass, AVATAR_STACK_TILE_CANVAS_CLASS],
