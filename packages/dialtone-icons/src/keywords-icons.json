@@ -349,10 +349,8 @@
       ],
       "ai-transcript": [
         "brand",
-        "transcript",
         "transcription",
-        "captions",
-        "ai"
+        "captions"
       ],
       "coaching-hub": [
         "brand"
