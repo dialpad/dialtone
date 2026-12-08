@@ -440,8 +440,9 @@ function canFocusTrigger () {
 }
 // overflowMenuProps.appendTo 'body' (TabGroup passes no other value): the menu renders in the body, not the wrapper.
 const inBody = computed(() => props.menuProps.appendTo === 'body');
-// The menu (role menu), in More's wrapper or in the body.
-const menuEl = () => (typeof document === 'undefined' ? null : document.getElementById(menuId));
+// The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
+// not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
+const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
 
 function whereFocusIs (tabs) {
@@ -504,6 +505,8 @@ function followFocus (focus, result) {
 
 watch(open, value => {
   trigger.open = value;
+  // aria-controls names the menu by the id it has, the server's after hydration.
+  if (value) trigger.controls = menuEl()?.id || menuId;
   if (value && headEl.value) isRtl.value = getComputedStyle(headEl.value).direction === 'rtl';
 });
 watch(() => props.disabled, value => {

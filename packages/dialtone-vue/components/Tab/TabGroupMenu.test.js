@@ -1237,5 +1237,31 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       container.remove();
       await updateWrapper(); // for afterEach's unmount
     });
+
+    // Generated ids count differently on the server and in the browser, and hydration keeps the server's id on the
+    // menu: More must still name and find its menu.
+    it('names its menu with aria-controls after hydration', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const app = () => createSSRApp({ render: () => h(DtTabGroup, { ...baseProps }, { tabs }) })
+        .use(DtFocustrapDirective);
+      const html = await renderToString(app());
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      document.body.appendChild(container);
+      const client = app();
+      client.mount(container);
+      await flushPromises();
+      await resize(390);
+
+      const more = container.querySelector('[data-qa="dt-tab-overflow"]');
+      more.click();
+      await flushPromises();
+      const menu = document.getElementById(more.getAttribute('aria-controls'));
+
+      expect(menu?.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length).toBe(6);
+      client.unmount();
+      container.remove();
+      await updateWrapper(); // for afterEach's unmount
+    });
   });
 });
