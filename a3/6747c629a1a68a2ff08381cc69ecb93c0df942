@@ -1,0 +1,83 @@
+packages/combinator/src/variants/variants_stack.js
+  s_222227f0373bc5::t_e018c48cf331da 23-25,38-40,77-79,98-100
+packages/dialtone-vue/scripts/test-a11y.sh
+  s_222227f0373bc5::t_e018c48cf331da 1-17
+packages/combinator/src/variants/variants_item_layout.js
+  s_222227f0373bc5::t_e018c48cf331da 58,61-63
+packages/dialtone-vue/.storybook/preview.js
+  s_222227f0373bc5::t_e018c48cf331da 156
+packages/combinator/src/variants/variants_button.js
+  s_222227f0373bc5::t_e018c48cf331da 231,262,298
+packages/combinator/src/variants/variants_box.js
+  s_222227f0373bc5::t_e018c48cf331da 184-185,199,215,218,221,238-247,316,333,336,343,346,349,352
+packages/combinator/.github/documentation/CONTRIBUTING.md
+  s_222227f0373bc5::t_e018c48cf331da 19-31
+packages/combinator/src/variants/variants_collapsible.js
+  s_222227f0373bc5::t_e018c48cf331da 16,35
+packages/combinator/src/components/code_editor/code_editor_slot.vue
+  s_222227f0373bc5::t_e018c48cf331da 6,15,72,86
+packages/combinator/src/lib/code_copy.js
+  s_222227f0373bc5::t_e018c48cf331da 67-69
+packages/combinator/src/variants/variants_scroller.js
+  s_222227f0373bc5::t_e018c48cf331da 57
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_222227f0373bc5::t_e018c48cf331da 6,18-22,28,101,104-106,108
+packages/dialtone-vue/.storybook/test-runner.cjs
+  s_222227f0373bc5::t_e018c48cf331da 8,10-24,26-38,49
+packages/combinator/src/variants/variants_text_list.js
+  s_222227f0373bc5::t_e018c48cf331da 98,105,112,119
+packages/combinator/src/variants/variants_segmented_control.js
+  s_222227f0373bc5::t_e018c48cf331da 20,24,28,43,46,49
+packages/combinator/src/variants/variants_tab_group.js
+  s_222227f0373bc5::t_e018c48cf331da 21,38,55,71,88,97,106,118,122,128,141,144,147,152,174
+packages/combinator/src/components/code_editor/code_editor_element.vue
+  s_222227f0373bc5::t_e018c48cf331da 4,11,16,27-31
+packages/dialtone-vue/components/KitchenSink/KitchenSink.stories.js
+  s_222227f0373bc5::t_e018c48cf331da 8-9
+packages/combinator/src/variants/variants_card.js
+  s_222227f0373bc5::t_e018c48cf331da 7,15,26,41-43
+package.json
+  s_222227f0373bc5::t_e018c48cf331da 163
+packages/dialtone-vue/project.json
+  s_222227f0373bc5::t_e018c48cf331da 121
+packages/combinator/.github/documentation/internal/CODE_PANEL.md
+  s_222227f0373bc5::t_e018c48cf331da 52-55
+packages/combinator/.github/documentation/USAGE.md
+  s_222227f0373bc5::t_e018c48cf331da 156-165
+  s_5536bffd9b6e51::t_2270c8193c0f59 166
+pnpm-workspace.yaml
+  s_222227f0373bc5::t_e018c48cf331da 24
+packages/combinator/src/components/code_editor/code_editor.test.js
+  s_222227f0373bc5::t_e018c48cf331da 6,42,44,125-153,160-164,176-192,216,225-227,237-238,243
+.github/workflows/a11y_tests.yml
+  s_222227f0373bc5::t_e018c48cf331da 11-16,25-30,41,51-57
+  s_222227f0373bc5::t_e03dc120e79036 58
+packages/combinator/src/variants/variants_split_button.js
+  s_222227f0373bc5::t_e018c48cf331da 211
+packages/combinator/src/variants/variants_input.js
+  s_222227f0373bc5::t_e018c48cf331da 160,165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a36747c629a1a68a2ff08381cc69ecb93c0df942",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    },
+    "s_5536bffd9b6e51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e82c765-6a2b-4d4d-b7fa-548e8965a4a4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

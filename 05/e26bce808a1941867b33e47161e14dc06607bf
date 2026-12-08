@@ -1,0 +1,27 @@
+scripts/generate-migration-guidance.mjs
+  s_fe8cbf39fc6cba::t_252eaa42bdc96c 25-26,29,31-32
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/helpers.mjs
+  s_fe8cbf39fc6cba::t_2b1e8c706b41fc 1-2,21-27
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
+  s_fe8cbf39fc6cba::t_2b1e8c706b41fc 4
+scripts/lib/migration-guidance.mjs
+  s_fe8cbf39fc6cba::t_d826f9c83cb002 159-188,198-199,223-230,233,235-237,239-244,247,256,259,264-265,268,273,275,278,280,283,292,296
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/success-to-positive.test.mjs
+  s_fe8cbf39fc6cba::t_2b1e8c706b41fc 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "05e26bce808a1941867b33e47161e14dc06607bf",
+  "prompts": {},
+  "sessions": {
+    "s_fe8cbf39fc6cba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "071a73b5-8a0b-406c-adb5-bb0269f1752d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
