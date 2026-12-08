@@ -186,8 +186,7 @@ const scrollPlay = async ({ canvasElement }) => {
   }
 };
 
-// overflow="scroll": a row, a row in a flex parent, and a column beside a full-width panel, each arriving on a tab
-// far down.
+// overflow="scroll": a row, and a column beside a full-width panel, each arriving on a tab far down.
 export const OverflowScroll = {
   render: ScrollTemplate,
   args: {},
@@ -264,7 +263,7 @@ export const OverflowMenuOpen = {
 // Only More shows: its menu lists every tab as a single choice, the selected one checked.
 export const OverflowMenuCollapsedOpen = {
   render: MenuTemplate,
-  args: {},
+  args: { example: 'collapsed' },
   parameters: {
     controls: { include: ['size'] },
     // Ten rows scroll inside the menu's height. DtDropdown's rows take focus from the arrow keys (tabindex -1),
