@@ -27,7 +27,7 @@
       as="div"
       variant="body-sm"
       tone="tertiary"
-      :class="['d-description', 'd-choice-card-group__description', descriptionClass]"
+      :class="['d-description', descriptionClass]"
       data-qa="dt-choice-card-group-description"
     >
       <div>
@@ -54,7 +54,7 @@
       :id="messagesId"
       :validation-messages="formattedMessages"
       :show-messages="showMessages"
-      :class="['d-choice-card-group__messages', messagesClass]"
+      :class="messagesClass"
       data-qa="dt-choice-card-group-messages"
     />
   </fieldset>
@@ -392,9 +392,6 @@ const groupClasses = computed(() => [
   `d-choice-card-group--item-min-is-${props.itemMinInlineSize}`,
   {
     'd-choice-card-group--joined': isJoined.value,
-    'd-choice-card-group--multiple': props.multiple,
-    'd-choice-card-group--disabled': props.disabled,
-    'd-choice-card-group--invalid': isInvalid.value,
   },
 ]);
 
@@ -478,9 +475,9 @@ watch(() => props.modelValue, () => {
   if (process.env.NODE_ENV !== 'production') nextTick(validateSelectedCard);
 }, { deep: true });
 
-// A user change: the parent can refuse it from before-change (a cancelable event, as on DtSegmentedControl,
-// with the new value in event.detail.value). Refused, the selection stays and nothing is emitted; the browser
-// has already changed the inputs, so put them back.
+// A user change: the parent can refuse it from before-change (a cancelable CustomEvent with the new value in
+// event.detail.value; DtSegmentedControl's is a plain Event). Refused, the selection stays and nothing is
+// emitted; the browser has already changed the inputs, so put them back.
 function commit (value) {
   // The browser has already changed the inputs: until the change is accepted, the form shows the current
   // selection, and a listener may read or submit the form right away, so it's current before each event.
@@ -548,7 +545,6 @@ function unregister (item) {
 provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
   name: resolvedName,
   multiple: computed(() => props.multiple),
-  controlPosition: computed(() => props.controlPosition),
   // The fieldset does the disabling; cards read this for their disabled styling.
   disabled: computed(() => props.disabled),
   required: computed(() => props.required),
