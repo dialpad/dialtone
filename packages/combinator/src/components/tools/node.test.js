@@ -1,9 +1,105 @@
 import DtcNode from './node.vue';
 
 import { expect } from 'vitest';
+import { compile } from 'vue';
 import { mount } from '@vue/test-utils';
 
+vi.mock('vue', async importOriginal => {
+  const actual = await importOriginal();
+  return { ...actual, compile: vi.fn(actual.compile) };
+});
+
 describe('node.vue test', function () {
+  describe('When the slot template changes while it is being typed', function () {
+    // DtcNode caches compiled templates for the whole module, so each test types its own strings.
+    let testNumber = 0;
+    let VALID;
+    let INVALID;
+    let NEXT_VALID;
+
+    let wrapper;
+    let warn;
+
+    beforeEach(function () {
+      testNumber += 1;
+      VALID = `<span data-qa="node-output">First ${testNumber}</span>`;
+      INVALID = `<span data-qa="node-output">First ${testNumber}</sp`;
+      NEXT_VALID = `<span data-qa="node-output">Second ${testNumber}</span>`;
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      compile.mockClear();
+      wrapper = mount(DtcNode, { props: { template: VALID } });
+    });
+
+    afterEach(function () {
+      wrapper.unmount();
+      warn.mockRestore();
+    });
+
+    it('Should keep the last valid output while the template does not compile', async function () {
+      await wrapper.setProps({ template: INVALID });
+
+      expect(wrapper.get('[data-qa="node-output"]').text()).toBe(`First ${testNumber}`);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('Unexpected EOF in tag');
+    });
+
+    it('Should render a valid template that follows an invalid one', async function () {
+      await wrapper.setProps({ template: INVALID });
+      await wrapper.setProps({ template: NEXT_VALID });
+
+      expect(wrapper.get('[data-qa="node-output"]').text()).toBe(`Second ${testNumber}`);
+    });
+
+    it('Should warn once per invalid template', async function () {
+      await wrapper.setProps({ template: INVALID });
+      await wrapper.setProps({ template: VALID });
+      await wrapper.setProps({ template: INVALID });
+
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('Should keep the last valid output when another preview already saw the invalid template', async function () {
+      await wrapper.setProps({ template: INVALID });
+      const other = mount(DtcNode, { props: { template: VALID } });
+      try {
+        await other.setProps({ template: INVALID });
+
+        expect(other.get('[data-qa="node-output"]').text()).toBe(`First ${testNumber}`);
+      } finally {
+        other.unmount();
+      }
+    });
+
+    it('Should compile each template once', async function () {
+      await wrapper.setProps({ template: INVALID });
+      await wrapper.setProps({ template: VALID });
+      await wrapper.setProps({ template: INVALID });
+      await wrapper.setProps({ template: VALID });
+
+      expect(compile.mock.calls.map(([template]) => template)).toEqual([VALID, INVALID]);
+    });
+  });
+
+  describe('When the first template does not compile', function () {
+    let wrapper;
+    let warn;
+
+    beforeEach(function () {
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      wrapper = mount(DtcNode, { props: { template: '<span data-qa="node-output">Hel' } });
+    });
+
+    afterEach(function () {
+      wrapper.unmount();
+      warn.mockRestore();
+    });
+
+    it('Should render nothing', function () {
+      expect(wrapper.find('[data-qa="node-output"]').exists()).toBe(false);
+      expect(wrapper.text()).toBe('');
+    });
+  });
+
   describe('When a globally registered directive is used in the slot template', function () {
     let wrapper;
     let mountedSpy;

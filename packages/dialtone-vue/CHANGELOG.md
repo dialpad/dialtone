@@ -1,3 +1,28 @@
+# [4.13.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.12.0...dialtone-vue/v4.13.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Button, Dialtone Css:** DLT-3998 disabled href/to buttons look disabled and never navigate; fix to without vue-router ([#1787](https://github.com/dialpad/dialtone/issues/1787)) ([4d7f538](https://github.com/dialpad/dialtone/commit/4d7f53876526e478b54d53ef53f39b31ca403061))
+* **Button,split Button:** DLT-3960 move the stories and SplitButton internals to the logical icon slots ([#1755](https://github.com/dialpad/dialtone/issues/1755)) ([c45629c](https://github.com/dialpad/dialtone/commit/c45629caf49dca35cfad0007f7a77a294c340754))
+* **Dialtone Vue,lookup:** DLT-3957 flag the DtButton icon slot as deprecated at the source ([#1752](https://github.com/dialpad/dialtone/issues/1752)) ([599e76a](https://github.com/dialpad/dialtone/commit/599e76a7bb8cc430a24eb733db247e528687f3c1))
+* **Emoji Picker:** DLT-3488 keep each picker's recently used and custom lists ([#1765](https://github.com/dialpad/dialtone/issues/1765)) ([b26b00d](https://github.com/dialpad/dialtone/commit/b26b00d9892c5cf516148855162e5ebe7285329d))
+* **Input:** DLT-3964 keep IME composing text on re-render ([#1761](https://github.com/dialpad/dialtone/issues/1761)) ([5265b4e](https://github.com/dialpad/dialtone/commit/5265b4ecbc7a55050db7055ed608261b4892ead8))
+* **Localization:** DLT-3727 switch the Dialtone locale without throwing ([#1735](https://github.com/dialpad/dialtone/issues/1735)) ([431d975](https://github.com/dialpad/dialtone/commit/431d9757360e177ed098a64c710a7de50f314061))
+
+
+### Documentation
+
+* **Combobox Multi Select:** DLT-3982 restore filtering in demos ([#1773](https://github.com/dialpad/dialtone/issues/1773)) ([b826854](https://github.com/dialpad/dialtone/commit/b826854440f515d16417836020c981ea23c2a399))
+* **Filter Pill:** DLT-3983 explain how a hidden option leaves the selection and test hidden values ([#1775](https://github.com/dialpad/dialtone/issues/1775)) ([1bd92ae](https://github.com/dialpad/dialtone/commit/1bd92aeff5ea5599c160d11b6ac5296ac3548d0f))
+
+
+### Features
+
+* **Filter Pill:** DLT-3910 add a hidden option field for selected values the menu doesn't offer ([#1774](https://github.com/dialpad/dialtone/issues/1774)) ([abbc92c](https://github.com/dialpad/dialtone/commit/abbc92c3b6e57fd55d949062adec7489b6ff33cf))
+* **List Item, Dropdown:** DLT-3991 add href and to links; menuitem rows drop aria-selected; href rows lose underline ([#1786](https://github.com/dialpad/dialtone/issues/1786)) ([0801af4](https://github.com/dialpad/dialtone/commit/0801af4a81771a3d7d0d8bc0c64c95ea36be6819))
+* **Pagination:** DLT-907 emit update:activePage for v-model:active-page ([#1736](https://github.com/dialpad/dialtone/issues/1736)) ([99a74ac](https://github.com/dialpad/dialtone/commit/99a74ac953cee5b37e71c7b154ee3ee4f8906343))
+
 # [4.12.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.1...dialtone-vue/v4.12.0) (2026-12-02)
 
 
