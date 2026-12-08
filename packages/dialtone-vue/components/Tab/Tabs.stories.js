@@ -212,6 +212,10 @@ export const OverflowScrollRightToLeft = {
 const menuExample = (canvasElement, name) => canvasElement.querySelector(`[data-qa="tabs-menu-${name}"]`);
 const visibleTabs = group => [...group.querySelectorAll('[role="tab"]')]
   .filter(tab => getComputedStyle(tab).visibility !== 'hidden');
+// The group's open menu, which renders in the body by default: found through More's aria-controls.
+const menuOf = group => group.ownerDocument
+  .getElementById(group.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-controls'));
+const menuRows = group => [...(menuOf(group)?.querySelectorAll('[data-qa="dt-tab-overflow-item"]') ?? [])];
 const openMenuWith = async (group, key) => {
   // More shows once the group has measured its tabs.
   const more = group.querySelector('[data-qa="dt-tab-group-more"]');
@@ -236,12 +240,11 @@ export const OverflowMenu = {
 
     // Down opens on the first row, Up on the last; Escape returns to More.
     await openMenuWith(group, '{ArrowDown}');
-    const rows = () => [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
-    await waitFor(() => expect(doc.activeElement).toBe(rows()[0]));
+    await waitFor(() => expect(doc.activeElement).toBe(menuRows(group)[0]));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(doc.activeElement).toBe(more));
     await openMenuWith(group, '{ArrowUp}');
-    await waitFor(() => expect(doc.activeElement).toBe(rows().at(-1)));
+    await waitFor(() => expect(doc.activeElement).toBe(menuRows(group).at(-1)));
     await userEvent.keyboard('{Escape}');
 
     // A resize that hides the focused tab hands focus to More: it never lands on the page.
@@ -256,8 +259,9 @@ export const OverflowMenu = {
   },
 };
 
-// A group in a box that clips, twice: the menu in More's wrapper is cut off by the box; with overflowMenuProps
-// appendTo 'body' it shows whole. The play opens each menu, checks which rows a pointer reaches, and closes it.
+// A group in a box that clips: by default the menu renders in the body and shows whole; with overflowMenuProps appendTo
+// 'parent' it stays in More's wrapper and the box cuts it off. The play opens each menu, checks which rows a pointer
+// reaches, and closes it.
 const reachableRows = (doc, menu) => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => {
   const r = row.getBoundingClientRect();
   return row.contains(doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -269,7 +273,7 @@ export const OverflowMenuClipped = {
   play: async ({ canvasElement }) => {
     const doc = canvasElement.ownerDocument;
     const counts = {};
-    for (const name of ['wrapper', 'body', 'column']) {
+    for (const name of ['body', 'parent', 'column']) {
       const box = canvasElement.querySelector(`[data-qa="tabs-clip-${name}"]`);
       await openMenuWith(box, '{ArrowDown}');
       const menu = doc.getElementById(box.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-controls'));
@@ -278,9 +282,9 @@ export const OverflowMenuClipped = {
       counts[name] = { inBox: box.contains(menu), rows, reachable: reachableRows(doc, menu).length };
       await userEvent.keyboard('{Escape}');
     }
-    // In the wrapper the box clips the menu; in the body every row is in reach.
-    expect(counts.wrapper.inBox).toBe(true);
-    expect(counts.wrapper.reachable).toBeLessThan(counts.wrapper.rows);
+    // In the body every row is in reach; kept in More's wrapper, the box clips the menu.
+    expect(counts.parent.inBox).toBe(true);
+    expect(counts.parent.reachable).toBeLessThan(counts.parent.rows);
     expect(counts.body.inBox).toBe(false);
     expect(counts.body.reachable).toBe(counts.body.rows);
     expect(counts.column.inBox).toBe(false);
@@ -298,11 +302,10 @@ const menuVerticalPlay = async ({ canvasElement }) => {
   // Down opens on the first row, beside the column. (Up on More goes back to the column's last tab.)
   await openMenuWith(group, '{ArrowDown}');
   const doc = canvasElement.ownerDocument;
-  const rows = () => [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
-  await waitFor(() => expect(doc.activeElement).toBe(rows()[0]));
+  await waitFor(() => expect(doc.activeElement).toBe(menuRows(group)[0]));
   // Beside the column, clear of its divider (the tablist's inline-end edge), so the pinned tab's indicator shows.
   const list = group.querySelector('[role="tablist"]').getBoundingClientRect();
-  const menu = group.querySelector('[role="menu"]').getBoundingClientRect();
+  const menu = menuOf(group).getBoundingClientRect();
   expect(rtl ? menu.right <= list.left - 1 : menu.left >= list.right + 1).toBe(true);
 };
 

@@ -438,8 +438,9 @@ function canFocusTrigger () {
   const button = triggerButton();
   return Boolean(layout.overflow && button && !button.disabled);
 }
-// overflowMenuProps.appendTo 'body' (TabGroup passes no other value): the menu renders in the body, not the wrapper.
-const inBody = computed(() => props.menuProps.appendTo === 'body');
+// The menu renders in the body by default; overflowMenuProps.appendTo 'parent' keeps it in More's wrapper. (TabGroup
+// passes no other value.)
+const inBody = computed(() => props.menuProps.appendTo !== 'parent');
 // The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
 // not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
 const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;

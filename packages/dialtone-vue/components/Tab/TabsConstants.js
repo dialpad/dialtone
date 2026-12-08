@@ -46,5 +46,6 @@ export const TAB_OVERFLOWS = ['wrap', 'scroll', 'menu'];
 
 // The DtDropdown props overflowMenuProps may set; the group owns the rest of the More menu's.
 export const TAB_OVERFLOW_MENU_PROPS = ['maxHeight', 'maxWidth', 'placement', 'fallbackPlacements', 'padding', 'listClass', 'transition', 'appendTo'];
-// overflowMenuProps.appendTo takes only this value: the menu otherwise stays in More's wrapper.
-export const TAB_OVERFLOW_MENU_APPEND_TO = 'body';
+// overflowMenuProps.appendTo takes only these values, DtPopover's names: 'body', the default, or 'parent', which keeps
+// the menu in More's wrapper.
+export const TAB_OVERFLOW_MENU_APPEND_TO_VALUES = ['body', 'parent'];

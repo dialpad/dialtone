@@ -198,7 +198,7 @@ import {
   TAB_SPREAD_MODIFIERS,
   TAB_OVERFLOWS,
   TAB_OVERFLOW_MENU_PROPS,
-  TAB_OVERFLOW_MENU_APPEND_TO,
+  TAB_OVERFLOW_MENU_APPEND_TO_VALUES,
 } from './TabsConstants';
 import { reactive, ref, warn } from 'vue';
 import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
@@ -392,9 +392,12 @@ export default {
     /**
      * For overflow="menu": how the More menu looks and where it opens. Takes DtDropdown's maxHeight, maxWidth,
      * placement, fallbackPlacements (DtDropdown's physical placement names), padding, listClass and transition;
-     * the group owns the rest, and any other key is ignored with a warning. appendTo: 'body' renders the menu in the
-     * page's body instead of More's wrapper, so a container that clips (overflow hidden or auto, a card, a dialog)
-     * doesn't cut it off; the menu then follows the page's content in the reading order, not More.
+     * the group owns the rest, and any other key is ignored with a warning. appendTo is where the menu renders:
+     * 'body' (the default) renders it in the page's body (inside a native dialog, in the dialog), so a container that
+     * clips (overflow hidden or auto, a card, a dialog) doesn't cut it off; its rows then follow the page's content in
+     * the reading order, while focus still moves from More into the menu and back. 'parent' keeps it in More's
+     * wrapper, next to More in the reading order, for a group with no ancestor that clips. Any other value is ignored
+     * with a warning.
      */
     overflowMenuProps: {
       type: Object,
@@ -493,7 +496,7 @@ export default {
     allowedOverflowMenuProps () {
       const allowed = {};
       for (const [key, value] of Object.entries(this.overflowMenuProps ?? {})) {
-        if (key === 'appendTo' && value !== TAB_OVERFLOW_MENU_APPEND_TO) continue;
+        if (key === 'appendTo' && !TAB_OVERFLOW_MENU_APPEND_TO_VALUES.includes(value)) continue;
         if (TAB_OVERFLOW_MENU_PROPS.includes(key)) allowed[key] = value;
       }
       return allowed;
@@ -535,9 +538,9 @@ export default {
         this.warnedMenuProps ??= new Set();
         for (const key of Object.keys(value ?? {})) {
           if (this.warnedMenuProps.has(key)) continue;
-          if (key === 'appendTo' && value.appendTo !== TAB_OVERFLOW_MENU_APPEND_TO) {
+          if (key === 'appendTo' && !TAB_OVERFLOW_MENU_APPEND_TO_VALUES.includes(value.appendTo)) {
             this.warnedMenuProps.add(key);
-            warn(`DtTabGroup: overflowMenuProps.appendTo takes only '${TAB_OVERFLOW_MENU_APPEND_TO}' and is ignored.`);
+            warn(`DtTabGroup: overflowMenuProps.appendTo takes only ${TAB_OVERFLOW_MENU_APPEND_TO_VALUES.map(v => `'${v}'`).join(' or ')} and is ignored.`);
             continue;
           }
           if (TAB_OVERFLOW_MENU_PROPS.includes(key)) continue;

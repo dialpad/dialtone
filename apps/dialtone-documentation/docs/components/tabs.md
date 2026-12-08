@@ -453,7 +453,7 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
 </dt-box>
 ```
 
-`overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass` and `transition`, and `appendTo: 'body'` for a group in a container that clips (see [In a container that clips](#in-a-container-that-clips)). The group owns the rest.
+`overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass` and `transition`, and `appendTo` (see [Things to know](#things-to-know)). The group owns the rest.
 
 ### Count and unread total on More
 
@@ -535,44 +535,6 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
         :id="`kebab-panel-${i}`"
         :key="view"
         :tab-id="`kebab-tab-${i}`"
-      >
-        <dt-text as="p" variant="code-xs" tone="muted" align="center">
-          <strong>{{ view }}</strong> tab content panel
-        </dt-text>
-      </dt-tab-panel>
-    </dt-box>
-  </dt-tab-group>
-</dt-box>
-```
-
-### In a container that clips
-
-The More menu opens in More's wrapper, so it comes right after More in the reading order. A container that clips its content (`overflow` hidden or auto, as DtCard's content and a DtModal dialog do) cuts the menu off. In such a container, pass `:overflow-menu-props="{ appendTo: 'body' }"`: the menu renders in the page's body (inside a native `<dialog>`, in the dialog), so it shows whole. The cost is the reading order: the menu then follows the page's content, not More, so a screen reader's reading cursor finds it at the end of the page. Focus still moves into the menu from More and back to it, and `Tab` from the menu goes on from More. Leave it out everywhere else.
-
-```vue demo
-<dt-box inline-size="600" block-size="300" overflow="hidden" border-width="100" border-color="default">
-  <dt-tab-group
-    label="Workspace views"
-    overflow="menu"
-    selected="clip-panel-8"
-    :overflow-menu-props="{ appendTo: 'body' }"
-  >
-    <template #tabs>
-      <dt-tab
-        v-for="(view, i) in overflowViews"
-        :id="`clip-tab-${i}`"
-        :key="view"
-        :panel-id="`clip-panel-${i}`"
-      >
-        {{ view }}
-      </dt-tab>
-    </template>
-    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
-      <dt-tab-panel
-        v-for="(view, i) in overflowViews"
-        :id="`clip-panel-${i}`"
-        :key="view"
-        :tab-id="`clip-tab-${i}`"
       >
         <dt-text as="p" variant="code-xs" tone="muted" align="center">
           <strong>{{ view }}</strong> tab content panel
@@ -704,6 +666,7 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 
 ### Things to know
 
+- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto).
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
 - **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.

@@ -65,13 +65,13 @@ import { buildTabs, selectedPanelId } from './TabsOverflowStoryConstants';
 const tabs = buildTabs({ count: 10 });
 const farDown = selectedPanelId(tabs, 'far down');
 
-// The same group in a box that clips: the menu in More's wrapper is cut off by the box; appended to the body, it shows
-// whole, in a row and in a column. The column fills the box's height: neither DtBox nor DtStack sizes a child, so
-// d-h100p is the one utility.
+// The same group in a box that clips: by default the menu renders in the body and shows whole, in a row and in a
+// column; kept in More's wrapper (appendTo 'parent'), the box cuts it off. The column fills the box's height: neither
+// DtBox nor DtStack sizes a child, so d-h100p is the one utility.
 const EXAMPLES = [
-  { name: 'wrapper', label: 'Workspace views', description: 'Default: the menu stays in More\'s wrapper, so the box clips it.', menuProps: {} },
-  { name: 'body', label: 'Workspace views', description: 'overflow-menu-props appendTo "body": the menu shows whole.', menuProps: { appendTo: 'body' } },
-  { name: 'column', label: 'Settings sections', description: 'A column, appendTo "body": the menu opens beside it, whole.', menuProps: { appendTo: 'body' }, orientation: 'vertical' },
+  { name: 'body', label: 'Workspace views', description: 'Default: the menu renders in the body and shows whole.', menuProps: {} },
+  { name: 'parent', label: 'Workspace views', description: 'overflow-menu-props appendTo "parent": the menu stays in More\'s wrapper, so the box clips it.', menuProps: { appendTo: 'parent' } },
+  { name: 'column', label: 'Settings sections', description: 'A column, by default: the menu opens beside it, whole.', menuProps: {}, orientation: 'vertical' },
 ];
 
 export default {
