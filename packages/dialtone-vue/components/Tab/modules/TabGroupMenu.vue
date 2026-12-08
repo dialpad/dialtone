@@ -33,6 +33,7 @@
         :fallback-placements="fallbackPlacements"
         :max-height="menuProps.maxHeight ?? DEFAULT_MAX_HEIGHT"
         :max-width="menuProps.maxWidth ?? DEFAULT_MAX_WIDTH"
+        :offset="menuOffset"
         :padding="menuProps.padding"
         :transition="menuProps.transition"
         :list-class="['d-tablist__menu', menuProps.listClass]"
@@ -111,6 +112,7 @@ const DEFAULT_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spac
 // Read from the tokens at mount, with these fallbacks where styles aren't loaded (tests, server render).
 const FALLBACK_BAND = 16;
 const FALLBACK_FLOOR = 64;
+const FALLBACK_MENU_OFFSET = 13;
 
 const i18n = new DialtoneLocalization();
 const headEl = ref(null);
@@ -121,6 +123,7 @@ const open = ref(false);
 const pending = ref(true);
 const rowLock = ref(0);
 const isRtl = ref(false);
+const columnMenuOffset = ref(FALLBACK_MENU_OFFSET);
 const layout = reactive({
   order: [], visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
 });
@@ -174,6 +177,8 @@ const placement = computed(() => {
   if (isVertical.value) return isRtl.value ? 'left-end' : 'right-end';
   return isRtl.value ? 'bottom-start' : 'bottom-end';
 });
+// In a column the menu clears the divider (tabs.less); in a row, DtPopover's own offset.
+const menuOffset = computed(() => (isVertical.value ? [0, columnMenuOffset.value] : undefined));
 const fallbackPlacements = computed(() => {
   if (props.menuProps.fallbackPlacements) return props.menuProps.fallbackPlacements;
   if (isVertical.value) return isRtl.value ? ['left-start', 'top'] : ['right-start', 'top'];
@@ -188,6 +193,7 @@ function readTokens () {
   const style = headEl.value && getComputedStyle(headEl.value);
   band = parseFloat(style?.getPropertyValue('--tablist-overflow-band')) || FALLBACK_BAND;
   floor = parseFloat(style?.getPropertyValue('--tablist-overflow-floor')) || FALLBACK_FLOOR;
+  columnMenuOffset.value = parseFloat(style?.getPropertyValue('--tablist-overflow-menu-offset')) || FALLBACK_MENU_OFFSET;
 }
 
 // Observes each tab's root, and with spread its content too, whose size can change while a grown tab's box doesn't.

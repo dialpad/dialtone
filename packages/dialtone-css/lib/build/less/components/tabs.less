@@ -466,9 +466,14 @@
     //  --  CSS VARS: read by the group (registered below, so they resolve to pixels).
     --tablist-overflow-band: var(--dt-spacing-200);
     --tablist-overflow-floor: var(--dt-layout-100);
+    //  In a column, the menu opens beside More clear of the divider, so the pinned tab's indicator stays in view:
+    //  More's inline-end padding, the divider, and one gap.
+    --tablist-overflow-menu-offset: calc(var(--dt-spacing-100) + var(--dt-size-border-100) + var(--dt-spacing-50));
 
     position: relative;
     display: flex;
+    //  One tab gap before More, as the layout budgets it.
+    gap: var(--dt-spacing-50);
     align-items: flex-start;
     inline-size: 100%;
     min-inline-size: 0;
@@ -513,11 +518,14 @@
     }
 }
 
-//  initial-value can't take var(): these are --dt-spacing-200 and --dt-layout-100, which the head sets.
+//  initial-value can't take var(): these are --dt-spacing-200, --dt-layout-100 and the menu offset, which the head
+//  sets.
 /* stylelint-disable meowtec/no-px */
 @property --tablist-overflow-band { syntax: '<length>'; inherits: true; initial-value: 16px; }
 
 @property --tablist-overflow-floor { syntax: '<length>'; inherits: true; initial-value: 64px; }
+
+@property --tablist-overflow-menu-offset { syntax: '<length>'; inherits: true; initial-value: 13px; }
 /* stylelint-enable meowtec/no-px */
 
 //  The tablist in the head: one row that never wraps; the head clips what doesn't fit.
@@ -580,12 +588,17 @@
     //  Instant state changes, like the tabs beside it.
     transition: none;
 
+    //  Visually hidden, as d-vi-visible-sr, on one line.
     &-name {
         position: absolute;
+        inline-size: var(--dt-spacing-1);
+        block-size: var(--dt-spacing-1);
+        margin: var(--dt-spacing-1-negative);
+        padding: var(--dt-spacing-0);
         overflow: hidden;
         white-space: nowrap;
-        inline-size: var(--dt-size-border-100);
-        block-size: var(--dt-size-border-100);
+        overflow-wrap: normal;
+        border: none;
         clip-path: inset(50%);
     }
 
@@ -601,7 +614,7 @@
             forced-color-adjust: none;
         }
 
-        &:disabled {
+        &:is(:disabled, .d-btn--disabled) {
             color: GrayText;
         }
     }

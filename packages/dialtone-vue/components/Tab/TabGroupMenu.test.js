@@ -210,6 +210,13 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([visibleIds(), triggerName()]).toEqual([[], 'Members, Views, 10 tabs']);
     });
 
+    it('opens the column\'s menu beside More, clear of the divider', async () => {
+      mockProps = { orientation: 'vertical' };
+      await updateWrapper();
+
+      expect(wrapper.findComponent({ name: 'DtPopover' }).props('offset')).toEqual([0, 13]);
+    });
+
     it('roves Up and Down over the tabs in the column only', async () => {
       mockProps = { orientation: 'vertical', selected: 'p9' };
       await updateWrapper();
