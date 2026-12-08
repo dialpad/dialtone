@@ -902,6 +902,15 @@ describe('DtComboboxMultiSelect Tests', () => {
         await input.trigger('blur', { relatedTarget: chips[1].element });
         expect(onBlur).not.toHaveBeenCalled();
       });
+
+      // Catches arrow keys blurring the chip before focusing the next one: focusout then had no relatedTarget.
+      it('does not emit blur when arrow keys move between chips and the text box', async () => {
+        chips[0].element.focus();
+        await chips[0].trigger('keydown', { code: 'ArrowRight' });
+        await chips[1].trigger('keydown', { code: 'ArrowRight' });
+        expect(document.activeElement).toBe(input.element);
+        expect(onBlur).not.toHaveBeenCalled();
+      });
     });
 
     describe('When a chip is clicked', () => {

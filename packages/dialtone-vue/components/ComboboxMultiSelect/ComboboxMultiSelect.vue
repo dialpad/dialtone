@@ -766,8 +766,9 @@ export default {
       this.closeComboboxList();
     },
 
+    // Focus alone moves focus: an explicit blur() first would fire focusout with no
+    // relatedTarget, and DtInput would emit blur while focus stays in the field.
     moveFromChipToInput () {
-      this.getLastChipButton()?.blur();
       this.$refs.input?.focus();
       this.showComboboxList();
     },
@@ -779,7 +780,6 @@ export default {
       if (from < 0 || to < 0 || to >= buttons.length) {
         return;
       }
-      buttons[from].blur();
       buttons[to].focus();
       this.closeComboboxList();
     },
