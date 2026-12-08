@@ -163,7 +163,7 @@ const props = defineProps({
   },
 
   /**
-   * Which side of the card the radio or checkbox sits on, centred on the title's first line:
+   * Which side of the card the radio or checkbox sits on, centered on the title's first line:
    * `start` at the inline-start side (aka left), `end` at the very inline end (aka right), after any
    * `end` slot content. The input stays first in the DOM, so Tab order doesn't change.
    * @values start, end
@@ -195,7 +195,7 @@ const props = defineProps({
   },
 
   /**
-   * Space between cards. `0` joins the cards: they touch, neighbouring borders collapse to one line, and
+   * Space between cards. `0` joins the cards: they touch, neighboring borders collapse to one line, and
    * only the group's outer corners stay rounded. Use this prop rather than a gap utility class:
    * the horizontal layout uses it to work out when cards wrap.
    * @values 0, 1, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 525, 550, 600, 650, 700, 750, 800

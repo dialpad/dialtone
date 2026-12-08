@@ -33,7 +33,7 @@
         data-qa="dt-choice-card-control-indicator"
       >
         <!-- eslint-disable-next-line max-len -->
-        <!-- @slot A decorative stand-in for the radio or checkbox, such as an icon. The native input stays in place as the real control, visually hidden but focusable. This content is hidden from screen readers, so it must not be focusable. It must show checked and unchecked differently, not by colour alone.
+        <!-- @slot A decorative stand-in for the radio or checkbox, such as an icon. The native input stays in place as the real control, visually hidden but focusable. This content is hidden from screen readers, so it must not be focusable. It must show checked and unchecked differently, not by color alone.
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
           @binding {boolean} blocked whether the card can't be selected because the group is at maxSelected
@@ -74,7 +74,7 @@
         data-qa="dt-choice-card-start"
       >
         <!-- eslint-disable-next-line max-len -->
-        <!-- @slot Leading content on the inline-start side (aka left): an icon, avatar or logo, centred on the title's first line. Hidden from screen readers unless it has its own alt text. -->
+        <!-- @slot Leading content on the inline-start side (aka left): an icon, avatar or logo, centered on the title's first line. Hidden from screen readers unless it has its own alt text. -->
         <slot name="start" />
       </dt-stack>
       <dt-stack

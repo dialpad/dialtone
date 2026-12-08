@@ -78,7 +78,7 @@ The default. One card can be chosen, and `v-model` holds its `value`, or `null` 
 
 Beside the title (the default slot or `label`) and `description`, a card has:
 
-- `start`: an icon, avatar or logo on the inline-start side (aka left), centred on the title's first line.
+- `start`: an icon, avatar or logo on the inline-start side (aka left), centered on the title's first line.
 - `labelEnd`: short status after the title, like a badge. Announced as part of the description, not the name.
 - `blockEnd`: a short line under the description, like a price.
 - `end`: a value or an action on the inline-end side (aka right); two or more items sit in a row, 16px apart, with no wrapper needed. Each element or run of text is an item, so keep one value in one element, such as `<dt-text>$8/mo</dt-text>`. On a narrow card it wraps under the text and keeps the inline-end edge; for a line under the description, use `blockEnd`. Content with no link, button or field, such as a price, is announced with the option's description. If `end` holds an action, none of it is announced with the description, so put a price that sits beside a button in `labelEnd` or `blockEnd`. It's the only place, with `details`, where links and buttons go.
@@ -122,7 +122,7 @@ The radio or checkbox sits on the title's first line, at the inline start by def
 
 ### Custom control indicator
 
-The `controlIndicator` slot replaces the look of the radio or checkbox with your own, typically an icon. The native input stays in place as the real control, visually hidden but focusable and named by the title. The slot gets `checked`, `disabled`, `blocked` (at `max-selected`) and `multiple`. Show checked and unchecked differently, not by colour alone, and don't put anything focusable in it.
+The `controlIndicator` slot replaces the look of the radio or checkbox with your own, typically an icon. The native input stays in place as the real control, visually hidden but focusable and named by the title. The slot gets `checked`, `disabled`, `blocked` (at `max-selected`) and `multiple`. Show checked and unchecked differently, not by color alone, and don't put anything focusable in it.
 
 ```vue demo
 <dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
@@ -171,7 +171,7 @@ The `controlIndicator` slot replaces the look of the radio or checkbox with your
 
 ### Joined
 
-`gap="0"` joins the cards into one block: neighbouring borders become one line, and only the block's outer corners stay rounded, however the cards wrap. Other `gap` values set the space between cards.
+`gap="0"` joins the cards into one block: neighboring borders become one line, and only the block's outer corners stay rounded, however the cards wrap. Other `gap` values set the space between cards.
 
 ```vue demo
 <dt-choice-card-group v-model="plan" gap="0" legend="Choose a plan">
@@ -181,7 +181,7 @@ The `controlIndicator` slot replaces the look of the radio or checkbox with your
 </dt-choice-card-group>
 ```
 
-To change a card's radius or padding, put a utility class on the card, like `d-bar-0` or `d-p-300`. The group's `gap` and `item-min-inline-size` props set the space between cards and the narrowest card. There's no way to change a card's border colour: a different border reads as a different state.
+To change a card's radius or padding, put a utility class on the card, like `d-bar-0` or `d-p-300`. The group's `gap` and `item-min-inline-size` props set the space between cards and the narrowest card. There's no way to change a card's border color: a different border reads as a different state.
 
 ### Details
 
@@ -310,11 +310,11 @@ In development, the console warns about combinations that don't work, like a sin
 - Each card's title is the accessible name. The description, `labelEnd`, `blockEnd` and `end` are announced as the description, in that order, followed by the group's messages. `end` joins only when it holds no link, button, field or other focusable element; an action there is its own Tab stop, read on its own. The card checks each time it renders, which covers `end` content your template changes; a component inside `end` that switches between a value and an action by its own state isn't re-checked.
 - **Single mode keyboard:** Tab enters at the chosen card (or the first), the arrow keys move and select, following the DOM order (in RTL, Right Arrow moves to the visually right card, as browsers do for native radios), and Tab leaves.
 - **Multiple mode keyboard:** every checkbox is a Tab stop, and Space toggles it.
-- Keyboard focus recolours the card's border with DtInput's focus colour and adds an inset ring, 3px in all, drawn inside the card. It differs from the 2px selected border by thickness as well as colour.
+- Keyboard focus recolors the card's border with DtInput's focus color and adds an inset ring, 3px in all, drawn inside the card. It differs from the 2px selected border by thickness as well as color.
 - An action in `end` is an extra Tab stop between options, so it must say which option it acts on. Use the `labelId` slot prop, as in `:aria-describedby="labelId"`, so a screen reader hears "Connect, Email" rather than "Connect" on every card. In development, the console warns when an `end` action doesn't name its option.
 - The whole card is the click target, above 44 by 44px.
-- The card's focus ring and the custom control indicator rely on the CSS `:has()` selector. Without it, the control keeps its own focus ring and a custom indicator is hidden in favour of the native control.
-- In forced colours mode, the selected card has a thicker `Highlight` border and focus is a `Highlight` outline drawn inside the card with a gap, so a focused selected card shows both.
+- The card's focus ring and the custom control indicator rely on the CSS `:has()` selector. Without it, the control keeps its own focus ring and a custom indicator is hidden in favor of the native control.
+- In forced colors mode, the selected card has a thicker `Highlight` border and focus is a `Highlight` outline drawn inside the card with a gap, so a focused selected card shows both.
 - Revealed `details` content follows its card in the reading and Tab order. Some screen readers don't announce content revealed between radios when it appears, and may count the options differently while it's shown; keep details short.
 
 ## Vue API
@@ -325,6 +325,15 @@ In development, the console warns about combinations that don't work, like a sin
 
 <script setup>
 import { ref } from 'vue';
+import {
+  DtIconCheckCircle,
+  DtIconCircle,
+  DtIconFile,
+  DtIconLayout,
+  DtIconLayoutGrid,
+  DtIconUser,
+  DtIconUsers,
+} from '@dialpad/dialtone-icons/vue';
 
 const plan = ref('team');
 const channels = ref(['email']);
