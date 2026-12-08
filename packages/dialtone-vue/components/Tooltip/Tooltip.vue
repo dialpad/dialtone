@@ -267,13 +267,15 @@ export default {
      * The leave delay in milliseconds before the tooltip is hidden after the pointer leaves the
      * anchor or the tooltip. It gives the pointer time to cross the gap and rest on the tooltip.
      * Setting `delay` to false does not skip it. Keyboard focus loss and Escape hide the tooltip at once, and
-     * a controlled tooltip (`open` set) ignores it.
+     * a controlled tooltip (`open` set) ignores it. Must be a finite number of 0 or more; other values
+     * would hide the tooltip at once.
      * @type number
      * @default 100
      */
     leaveDelay: {
       type: Number,
       default: TOOLTIP_LEAVE_DELAY_MS,
+      validator: (value) => Number.isFinite(value) && value >= 0,
     },
 
     /**

@@ -342,6 +342,15 @@ describe('DtTooltip tests', () => {
         });
       });
 
+      describe('When leaveDelay is not a finite number of 0 or more', () => {
+        it('should be rejected by the prop validator', () => {
+          const { validator } = DtTooltip.props.leaveDelay;
+
+          expect([-1, NaN, Infinity, null].some(validator)).toBe(false);
+          expect([0, 100, 500].every(validator)).toBe(true);
+        });
+      });
+
       describe('When the tooltip is controlled', () => {
         it('should let the pointer through to what is under it', async () => {
           mockProps = { open: true };

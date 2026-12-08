@@ -157,6 +157,18 @@ describe('DtTooltipDirective Tests', () => {
       });
     });
 
+    describe('when the pointer leaves an anchor in test mode', () => {
+      it('should hide the tooltip without waiting for the leave delay', async () => {
+        await updateWrapper();
+        await flushPromises();
+        await anchorButtonPlacement.trigger('mouseenter');
+        await anchorButtonPlacement.trigger('mouseleave');
+        await flushPromises();
+
+        expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).not.toBe('visible');
+      });
+    });
+
     describe('when tooltip with dynamic argument is open', () => {
       beforeEach(async () => {
         await updateWrapper();
