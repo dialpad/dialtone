@@ -416,12 +416,12 @@ each(range(250, 800, 50), {
 }
 
 // Keyboard focus recolours the card's own border with DtInput's focus colour, so nothing
-// paints outside the card (a parent's overflow can't clip it). The inset ring is wider
-// than DtInput's (this component only): 3px in all, so focus differs from the 2px
-// selected border by thickness as well as hue. The card keeps its fill.
+// paints outside the card (a parent's overflow can't clip it). The inset ring matches the
+// selected border's, 2px in all, so focus and selection differ by colour only, and a
+// focused selected card shows the focus colour at the same width. The card keeps its fill.
 .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
   --choice-card-color-border: var(--dt-inputs-color-border-focus);
-  --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-200) var(--dt-inputs-color-border-focus);
+  --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-100) var(--dt-inputs-color-border-focus);
   // While it shows focus, hover keeps the resting fill: the hover fills would take the focus border under 3:1.
   --choice-card-color-background-hover: var(--dt-action-color-background-muted-default);
   --choice-card-color-background-active: var(--dt-action-color-background-muted-default);
