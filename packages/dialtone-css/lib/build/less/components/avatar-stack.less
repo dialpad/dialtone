@@ -14,9 +14,10 @@
 //
 //  @@  @PROPERTY REGISTRATIONS
 //  ----------------------------------------------------------------------------
-//  Registered so it can transition: the overlap margin and the cut-out both
-//  compute from it, so they move together while the stack expands.
-@property --avatar-stack-overlap-ratio { syntax: "<number>"; inherits: true; initial-value: 0.25; }
+//  How far the stack has spread, from 0 (together) to 1 (spread). Registered so
+//  it can transition: the translation and the cut-out both compute from it, so
+//  they move together while the stack spreads.
+@property --avatar-stack-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 //  One notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
@@ -38,11 +39,13 @@
 //  ----------------------------------------------------------------------------
 @layer dialtone.components {
 .d-avatar-stack {
-  // Overlap as a fraction of the avatar size. Expanded, it turns into a gap
-  // as wide as the cut-out's, so the cut-out has closed by then.
+  // Overlap as a fraction of the avatar size; it sets the stack's layout, which
+  // never changes. Spread, the overlap turns into a gap as wide as the cut-out's
+  // (the expanded ratio is that overlap), so the cut-out has closed by then.
   --avatar-stack-overlap-ratio: 0.25;
   --avatar-stack-gap-ratio: calc(3 / 32);
   --avatar-stack-expanded-ratio: calc(var(--avatar-stack-gap-ratio) * -1);
+  --avatar-stack-spread: 0;
 
   position: relative;
   display: inline-flex;
@@ -56,12 +59,14 @@
     --avatar-stack-overlap-ratio: 0.375;
   }
 
+  //  Spreading moves each avatar by a translation (see __avatar), so the stack's
+  //  box keeps its collapsed size and nothing around it moves.
   &--expand-on-hover {
-    transition: --avatar-stack-overlap-ratio var(--td200) var(--ttf-in-out);
+    transition: --avatar-stack-spread var(--td200) var(--ttf-in-out);
 
     &:hover,
     &:focus-within {
-      --avatar-stack-overlap-ratio: var(--avatar-stack-expanded-ratio);
+      --avatar-stack-spread: 1;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -70,8 +75,9 @@
   }
 
   //  --  ITEM
-  //  One per avatar and for the tile. Vue sets --avatar-stack-item-z for
-  //  first-in-front; last-in-front paints in DOM order.
+  //  One per avatar and for the tile. Vue sets --avatar-stack-item-index (0 for
+  //  the first avatar, then 1, 2... and the tile's is the number of avatars), and
+  //  --avatar-stack-item-z for first-in-front; last-in-front paints in DOM order.
   //  ------------------------------------------------------------------------
   &__item {
     position: relative;
@@ -87,15 +93,45 @@
   //  $   AVATARS AND CUT-OUT
   //  ----------------------------------------------------------------------------
   //  Set on each DtAvatar root, where --avatar-size-shape is declared.
+  //
+  //  The margin lays the avatars out collapsed. Spreading moves every avatar but
+  //  the first toward the inline end by its index times the extra spacing: the
+  //  overlap and the gap it opens. The move is a translation, so it changes no
+  //  layout. Its sign flips in RTL, with :dir() like the cut-out below.
   &__avatar {
     --avatar-stack-overlap: calc(var(--avatar-size-shape) * var(--avatar-stack-overlap-ratio));
     --avatar-stack-gap: calc(var(--avatar-size-shape) * var(--avatar-stack-gap-ratio));
+    --avatar-stack-spread-distance: calc(var(--avatar-size-shape) * (var(--avatar-stack-overlap-ratio) - var(--avatar-stack-expanded-ratio)));
+    // How far each item has moved from the one before it so far.
+    --avatar-stack-shift: calc(var(--avatar-stack-spread-distance) * var(--avatar-stack-spread));
+    --avatar-stack-direction: 1;
 
     inline-size: auto;
     margin-inline-start: calc(var(--avatar-stack-overlap) * -1);
+    translate: calc(var(--avatar-stack-direction) * var(--avatar-stack-item-index, 0) * var(--avatar-stack-shift));
+
+    &:where(:dir(rtl)) {
+      --avatar-stack-direction: -1;
+    }
+
+    //  While spread, this strip covers the gap before the avatar, so the pointer
+    //  moving across the gap is still over the stack. Transforms don't move the
+    //  stack's box, so nothing else would be there. It grows with the spread, so
+    //  it never reaches past the gap, and it has no size while the stack is together.
+    &::after {
+      position: absolute;
+      inset-block: var(--dt-spacing-0);
+      inset-inline-end: var(--dt-layout-100-percent);
+      inline-size: calc(var(--avatar-stack-gap) * var(--avatar-stack-spread));
+      content: '';
+    }
 
     &--first {
       margin-inline-start: var(--dt-spacing-0);
+
+      &::after {
+        content: none;
+      }
     }
   }
 
@@ -105,7 +141,8 @@
   //  Each notch's side and corner position are custom properties, so RTL only
   //  has to swap them.
   &__canvas {
-    --avatar-stack-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-stack-overlap) + var(--avatar-stack-gap)));
+    // The overlap that is left, as the avatars spread: it closes to the gap's width.
+    --avatar-stack-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-stack-overlap) - var(--avatar-stack-shift) + var(--avatar-stack-gap)));
     --avatar-stack-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-stack-gap));
     // Half a pixel, so the cut is about as sharp as a border-radius edge; no spacing token is that small.
     /* stylelint-disable-next-line meowtec/no-px */

@@ -238,8 +238,10 @@ const props = defineProps({
   },
 
   /**
-   * Spreads the avatars apart on hover, and when focus is inside the stack.
-   * The stack gets wider while spread, so leave room for it.
+   * Spreads the avatars apart on hover, and when focus is inside the stack. The first avatar
+   * stays put and the others move toward the inline end (aka right), so the spread stack can
+   * overflow its box there. The spread doesn't change the layout: the stack keeps its size and
+   * nothing around it moves, so leave room for the avatars. With reduced motion, it spreads at once.
    * @values true, false
    */
   expandOnHover: {

@@ -297,7 +297,7 @@ defineProps({ contact: { type: Object, required: true } });
 
 ### Expand on hover
 
-Set `expand-on-hover` to spread the avatars apart while the pointer is over the stack, and while focus is inside it. A stack with nothing focusable in it spreads on hover only. The stack gets wider while spread, so leave room for it next to other content.
+Set `expand-on-hover` to spread the avatars apart while the pointer is over the stack, and while focus is inside it. A stack with nothing focusable in it spreads on hover only. The first avatar stays where it is and the others move toward the inline end (aka right), so the spread stack can overflow its box there. The spread doesn't change the layout: the stack keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the stack spreads at once.
 
 ```vue demo
 <dt-avatar-stack :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />

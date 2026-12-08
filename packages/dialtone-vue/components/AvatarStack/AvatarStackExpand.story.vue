@@ -11,7 +11,7 @@
       />
     </div>
     <div>
-      <p>Hover, or tab to an avatar, to spread the stack. It gets wider while spread.</p>
+      <p>Hover, or tab to an avatar, to spread the stack. It spreads toward the inline end, past its box.</p>
       <dt-avatar-stack
         :items="people.slice(0, 5)"
         expand-on-hover

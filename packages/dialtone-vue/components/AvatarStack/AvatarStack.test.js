@@ -516,6 +516,28 @@ describe('DtAvatarStack Tests', () => {
         });
       });
 
+      describe('Item index, which the spread moves each item by', () => {
+        const indexesOf = (elements) => elements.map((item) => item.element.style.getPropertyValue('--avatar-stack-item-index'));
+
+        it.each(['last-in-front', 'first-in-front'])('counts each avatar from 0, then the tile, with %s', (stacking) => {
+          mockProps = { ...mockProps, stacking };
+          updateWrapper();
+          expect(indexesOf([...items(), tileItem()])).toEqual(['0', '1', '2', '3']);
+        });
+
+        it.each(['last-in-front', 'first-in-front'])('gives the tile the number of avatars when it is alone, with %s', (stacking) => {
+          mockProps = { ...mockProps, stacking, max: 0, items: people(5), total: undefined };
+          updateWrapper();
+          expect(indexesOf([tileItem()])).toEqual(['0']);
+        });
+
+        it.each(['last-in-front', 'first-in-front'])('counts avatars from 0 without a tile, with %s', (stacking) => {
+          mockProps = { items: people(3), stacking };
+          updateWrapper();
+          expect(indexesOf(items())).toEqual(['0', '1', '2']);
+        });
+      });
+
       it('removes the overlap from the first avatar only', () => {
         updateWrapper();
         const visual = [...avatars(), tile()];

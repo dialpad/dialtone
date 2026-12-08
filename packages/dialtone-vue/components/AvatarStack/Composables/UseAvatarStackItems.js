@@ -35,9 +35,10 @@ export function useAvatarStackItems (props, emit) {
     };
   }
 
-  // Overlap, cut-out and paint order for each visible item, the tile included.
+  // Overlap, cut-out, spread and paint order for each visible item, the tile included.
   // Covered state is computed here rather than with sibling selectors.
   // index counts from the first avatar; the tile's index is the number of avatars shown.
+  // The CSS spreads each item by its index (--avatar-stack-item-index), in either stacking.
   //
   // last-in-front: each item is covered at its inline-end side by the next one, and
   // DOM order already paints later items on top.
@@ -46,10 +47,12 @@ export function useAvatarStackItems (props, emit) {
     const { cutClass, z } = firstInFront
       ? firstInFrontCover({ index, shown, hasTile, isTile })
       : { cutClass: cutClassFor(false, index < count - 1) };
+    const style = { '--avatar-stack-item-index': index };
+    if (z !== undefined) style['--avatar-stack-item-z'] = z;
     return {
       avatarClass: [AVATAR_STACK_AVATAR_CLASS, { 'd-avatar-stack__avatar--first': index === 0 }],
       canvasClass: ['d-avatar-stack__canvas', cutClass],
-      style: z === undefined ? undefined : { '--avatar-stack-item-z': z },
+      style,
     };
   }
 
