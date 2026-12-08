@@ -405,6 +405,14 @@
 .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
   --choice-card-color-border: var(--dt-inputs-color-border-focus);
   --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-200) var(--dt-inputs-color-border-focus);
+  // While it shows focus, hover keeps the resting fill: the hover fills would take the focus border under 3:1.
+  --choice-card-color-background-hover: var(--dt-action-color-background-muted-default);
+  --choice-card-color-background-active: var(--dt-action-color-background-muted-default);
+}
+
+.d-choice-card--selected:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
+  --choice-card-color-background-hover: var(--dt-action-color-background-base-hover);
+  --choice-card-color-background-active: var(--dt-action-color-background-base-hover);
 }
 
 .d-choice-card--invalid {
