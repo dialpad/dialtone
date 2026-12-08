@@ -161,19 +161,27 @@ function updateState () {
   fade.start = position >= 1;
   fade.end = max - position >= 1;
 
-  const view = viewport.getBoundingClientRect();
-  const inView = el => {
-    const tab = el.getBoundingClientRect();
-    return vertical
-      ? tab.top >= view.top - 1 && tab.bottom <= view.bottom + 1
-      : tab.left >= view.left - 1 && tab.right <= view.right + 1;
-  };
   const selected = props.selectedTab();
   if (selected) selectedWasInView = inView(selected);
   if (placed?.isConnected) placedWasInView = inView(placed);
-  focused = focusedTab();
-  focusedWasInView = Boolean(focused) && inView(focused);
+  recordFocus();
   lastSize = rowSize();
+}
+
+/** Whether a tab is whole in the viewport, within a pixel. */
+function inView (el) {
+  const view = viewportEl.value.getBoundingClientRect();
+  const tab = el.getBoundingClientRect();
+  return isVertical.value
+    ? tab.top >= view.top - 1 && tab.bottom <= view.bottom + 1
+    : tab.left >= view.left - 1 && tab.right <= view.right + 1;
+}
+
+// Which tab has focus, and whether it's whole in view: on every look, and when focus arrives without the group
+// scrolling (page code, Shift+Tab back, a click on a disabled tab), so the next resize knows to keep it whole.
+function recordFocus () {
+  focused = viewportEl.value ? focusedTab() : null;
+  focusedWasInView = Boolean(focused) && inView(focused);
 }
 
 // The tab that has focus, when focus is in the tablist.
@@ -218,11 +226,18 @@ function startScrollbar (event) {
 // The reader's ways of scrolling the row, watched without handling them.
 const READER_INPUTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'];
 
+function listenOnRoot () {
+  const root = rootEl.value;
+  if (!root) return;
+  for (const type of READER_INPUTS) root.addEventListener(type, onReaderInput, { passive: true, capture: true });
+  // Not a reader input (focus isn't a scroll), and not the whole updateState, which would also take the row's size
+  // that a pending layout scroll still compares against.
+  root.addEventListener('focusin', recordFocus);
+}
+
 onMounted(() => {
   reveal(props.selectedTab());
-  for (const type of READER_INPUTS) {
-    rootEl.value?.addEventListener(type, onReaderInput, { passive: true, capture: true });
-  }
+  listenOnRoot();
 
   // Without ResizeObserver (as in the menu), nothing reports the first measurement: only a size change is layout.
   if (typeof ResizeObserver === 'undefined') {
@@ -235,9 +250,16 @@ onMounted(() => {
   if (tablist) resizeObserver.observe(tablist);
 });
 
+function stopListeningOnRoot () {
+  const root = rootEl.value;
+  if (!root) return;
+  for (const type of READER_INPUTS) root.removeEventListener(type, onReaderInput, { capture: true });
+  root.removeEventListener('focusin', recordFocus);
+}
+
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
-  for (const type of READER_INPUTS) rootEl.value?.removeEventListener(type, onReaderInput, { capture: true });
+  stopListeningOnRoot();
   if (scrollbarStarted && hostEl.value) {
     scrollbarDirective?.unmounted?.(hostEl.value, scrollbarBinding);
   }

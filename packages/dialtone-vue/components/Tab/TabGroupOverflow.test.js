@@ -355,6 +355,21 @@ describe('DtTabGroup overflow Tests', () => {
       vi.unstubAllGlobals();
     });
 
+    // Stands in for ResizeObserver; resize() reports a new viewport width to every observer.
+    const stubResizeObserver = () => {
+      const observers = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { this.callback = callback; observers.push(this); }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+      return width => {
+        viewWidth = width;
+        observers.forEach(observer => observer.callback([]));
+      };
+    };
+
     // Tab 2 is selected; Right moves focus to tab 3, which the group scrolls 68px into view, leaving tab 2 in view.
     const arrowToTab3 = async () => {
       mockProps = { overflow: 'scroll', selected: 'p2' };
@@ -387,18 +402,11 @@ describe('DtTabGroup overflow Tests', () => {
 
     // A narrower viewport cuts off focused tab 3 while selected tab 2 stays in view: focus wins.
     it('keeps the focused tab whole when the viewport narrows', async () => {
-      const observers = [];
-      vi.stubGlobal('ResizeObserver', class {
-        constructor (callback) { this.callback = callback; observers.push(this); }
-        observe () {}
-        unobserve () {}
-        disconnect () {}
-      });
+      const resize = stubResizeObserver();
       const viewport = await arrowToTab3();
       viewport.dispatchEvent(new Event('scroll'));
 
-      viewWidth = 200;
-      observers.forEach(observer => observer.callback([]));
+      resize(200);
 
       // Tab 3 spans 220 to 320 unscrolled: whole in a 200px viewport with 48px of padding from an offset of 168.
       expect(offset).toBe(168);
@@ -406,13 +414,7 @@ describe('DtTabGroup overflow Tests', () => {
 
     // The reader scrolled the focused tab away: that scroll is deliberate, and a resize leaves it.
     it('leaves the row where the reader scrolled it when a resize follows, with a clicked tab focused', async () => {
-      const observers = [];
-      vi.stubGlobal('ResizeObserver', class {
-        constructor (callback) { this.callback = callback; observers.push(this); }
-        observe () {}
-        unobserve () {}
-        disconnect () {}
-      });
+      const resize = stubResizeObserver();
       mockProps = { overflow: 'scroll', selected: 'p2' };
       updateWrapper();
       const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
@@ -423,10 +425,44 @@ describe('DtTabGroup overflow Tests', () => {
       viewport.dispatchEvent(new Event('scroll'));
       const scrolls = scrollBy.mock.calls.length;
 
-      viewWidth = 280;
-      observers.forEach(observer => observer.callback([]));
+      resize(280);
 
       expect([document.activeElement.id, scrollBy.mock.calls.length, offset]).toEqual(['dt-tab-3', scrolls, 0]);
+    });
+
+    // Focus can land on a tab that's already whole without the group scrolling: page code focusing it, Shift+Tab back
+    // to it, a click on a disabled tab. In a 400px viewport tab 3 (220 to 320) is whole; narrowed to 280 it isn't, and
+    // it's whole again from an offset of 88.
+    it('keeps a tab whole on a resize when focus landed on it without a scroll', async () => {
+      viewWidth = 400;
+      const resize = stubResizeObserver();
+      mockProps = { overflow: 'scroll', selected: 'p2' };
+      updateWrapper();
+
+      document.getElementById('dt-tab-3').focus();
+      resize(280);
+
+      expect(offset).toBe(88);
+    });
+
+    it('keeps a clicked disabled tab whole on a resize', async () => {
+      viewWidth = 400;
+      const resize = stubResizeObserver();
+      wrapper = mount(DtTabGroup, {
+        attachTo: document.body,
+        props: { ...baseProps, overflow: 'scroll', selected: 'p2' },
+        slots: {
+          tabs: () => ['1', '2', '3'].map(id => h(DtTab, { key: id, id, panelId: `p${id}`, disabled: id === '3' }, () => `Tab ${id}`)),
+        },
+      });
+      const tab3 = document.getElementById('dt-tab-3');
+
+      // A browser focuses the tab on the click; the group selects nothing and scrolls nothing.
+      tab3.focus();
+      tab3.click();
+      resize(280);
+
+      expect([wrapper.emitted('change'), offset]).toEqual([undefined, 88]);
     });
   });
 
