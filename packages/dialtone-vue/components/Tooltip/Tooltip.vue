@@ -551,7 +551,12 @@ export default {
       this.clearHideTimer();
     },
 
-    onLeaveContent () {
+    onLeaveContent (e) {
+      // Appended to the anchor's parent, the bubble sits inside the anchor wrapper, so moving back
+      // onto the anchor never fires the wrapper's mouseenter. The pointer is still on the anchor
+      // and its own mouseleave will start the grace time.
+      const to = e?.relatedTarget;
+      if (to instanceof Node && (this.anchor?.contains(to) || this.$refs.anchor?.contains(to))) return;
       if (this.internalShow) this.scheduleHide();
     },
 

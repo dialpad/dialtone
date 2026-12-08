@@ -342,6 +342,47 @@ describe('DtTooltip tests', () => {
         });
       });
 
+      describe('When the tooltip is appended to the anchor parent', () => {
+        // the bubble is not under document.body here, so ask tippy instead of the page
+        const isVisible = () => wrapper.vm.tip.state.isVisible;
+        let button;
+
+        beforeEach(async () => {
+          wrapper.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, appendTo: 'parent' };
+          updateWrapper();
+          button = wrapper.find('[data-qa="dt-button"]').element;
+          await anchor.trigger('mouseenter');
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should be shown inside the anchor wrapper, so moving back never re-enters it', () => {
+          expect(isVisible()).toBe(true);
+          expect(anchor.element.contains(wrapper.vm.tip.popper)).toBe(true);
+        });
+
+        it('should stay open when the pointer moves from the tooltip back onto the anchor', async () => {
+          expect(isVisible()).toBe(true);
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: button }));
+          await vi.advanceTimersByTimeAsync(500);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should still hide when the pointer moves from the tooltip to somewhere else', async () => {
+          expect(isVisible()).toBe(true);
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.body }));
+          await vi.advanceTimersByTimeAsync(100);
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
       describe('When leaveDelay is not a number from 0 to 2147483647', () => {
         const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
 
