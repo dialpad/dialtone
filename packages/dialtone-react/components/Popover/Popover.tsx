@@ -739,6 +739,15 @@ export function DtPopover ({
     if (!dialogEl.parentElement?.classList.contains('tippy-box')) container.appendChild(dialogEl);
   }, [container, dialogEl]);
 
+  // An effect event, so it reads the render being committed (`modal` included), not the previous one `latest` holds
+  // while layout effects run. A containing dialog that closed while hidden has already released the lock.
+  const retakeScrollLock = useEffectEvent(() => {
+    if (!visibility.current.isOpen) return;
+    const dialog = anchorElRef.current?.closest('dialog');
+    if (dialog && !dialog.open) return;
+    preventScrolling();
+  });
+
   // Vue's mounted and beforeUnmount.
   useLayoutEffect(() => {
     const wrapper = anchorWrapperRef.current;
@@ -751,7 +760,7 @@ export function DtPopover ({
     // cleanup released is taken again, as nothing else (the transition's end included) will.
     if (lockHeldOnTeardown.current) {
       lockHeldOnTeardown.current = false;
-      if (visibility.current.isOpen) latest.current.preventScrolling();
+      retakeScrollLock();
     }
 
     const mutationObserver = new MutationObserver(() => updateAnchorEl());

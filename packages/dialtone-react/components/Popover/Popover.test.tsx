@@ -1124,6 +1124,47 @@ describe('DtPopover Tests', () => {
       expect(isLocked()).toBe(true);
     });
 
+    it('does not retake the lock when modal was switched off while hidden in an Activity', async () => {
+      result.unmount();
+      const tree = (mode: 'visible' | 'hidden', modal: boolean) => (
+        <Activity mode={mode}>
+          <DtPopover {...baseProps} {...baseSlots} modal={modal} />
+        </Activity>
+      );
+      const activity = render(tree('visible', true), { container: attachTo(document.body) });
+      otherPopovers.push(activity);
+      fireEvent.click(within(activity.container).getByTestId('dt-button'));
+      await completeTransition();
+      expect(isLocked()).toBe(true);
+      activity.rerender(tree('hidden', true));
+      expect(isLocked()).toBe(false);
+      activity.rerender(tree('hidden', false));
+      activity.rerender(tree('visible', false));
+      expect(isLocked()).toBe(false);
+    });
+
+    it('does not retake the lock shown again in an Activity while its containing dialog is closed', async () => {
+      result.unmount();
+      const dialog = document.createElement('dialog');
+      document.body.appendChild(dialog);
+      dialog.setAttribute('open', '');
+      const tree = (mode: 'visible' | 'hidden') => (
+        <Activity mode={mode}>
+          <DtPopover {...baseProps} {...baseSlots} />
+        </Activity>
+      );
+      const activity = render(tree('visible'), { container: dialog.appendChild(document.createElement('div')) });
+      otherPopovers.push(activity);
+      fireEvent.click(within(activity.container).getByTestId('dt-button'));
+      await completeTransition();
+      expect(isLocked()).toBe(true);
+      activity.rerender(tree('hidden'));
+      dialog.removeAttribute('open');
+      activity.rerender(tree('visible'));
+      expect(isLocked()).toBe(false);
+      dialog.remove();
+    });
+
     it('releases the lock it acquired after its anchor is detached', async () => {
       await openPopover();
       // Vue removes the wrapper's root element; React must find it in its container again to unmount.
