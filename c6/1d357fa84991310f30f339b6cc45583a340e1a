@@ -1,0 +1,20 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_da123aecb29ba9 57
+  s_ae33630cf205de::t_a16a6b3a83cdaa 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c61d357fa84991310f30f339b6cc45583a340e1a",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

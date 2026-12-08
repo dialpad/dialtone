@@ -1,0 +1,16 @@
+packages/dialtone-react/components/Popover/Popover.test.tsx
+  h_65afbd07a56b87 1127-1167
+packages/dialtone-react/components/Popover/Popover.tsx
+  h_65afbd07a56b87 742-750,763
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a6391078397c7a37f41b45298ce2df86aa8f2792",
+  "prompts": {},
+  "humans": {
+    "h_65afbd07a56b87": {
+      "author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

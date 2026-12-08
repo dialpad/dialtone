@@ -1,0 +1,67 @@
+packages/dialtone-vue/components/Button/Button.test.js
+  s_4c012e148184cc::t_c3ceaf9c27621a 977-994,995-999,1003-1010,1033-1034
+  s_4c012e148184cc::t_615c9e0c2ed0dd 1088,1090-1091,1095-1098,1100,1102,1104-1108,1128,1148,1155-1156,1199
+  s_4c012e148184cc::t_b9e6ad2d0de6b9 1152-1153
+  s_4c012e148184cc::t_001c2d8a318c13 1148-1150,1154-1161
+  s_4c012e148184cc::t_80ee061e1420bd 1164,1165,1170-1175,1193-1194,1197-1203
+  s_4c012e148184cc::t_33d74eabf198c5 1169
+  s_4c012e148184cc::t_745efe5c4a14ab 1166-1168,1195-1196
+  s_4c012e148184cc::t_a91dc1d0b498d7 1151
+  s_4c012e148184cc::t_bc3e8080623f94 1089
+  s_4c012e148184cc::t_79dee9fc5de0dc 44
+  s_4c012e148184cc::t_6dd005a5d4b95a 1038-1050
+  s_4c012e148184cc::t_24b0465910ffb8 1099
+  s_4c012e148184cc::t_512563280709c9 1000-1002,1011-1032
+  s_4c012e148184cc::t_538629c77ffec7 5
+  s_4c012e148184cc::t_2dabbf0897e797 1101,1103,1109-1116,1118-1120,1122,1124-1146
+  s_4c012e148184cc::t_e87b324c637150 1176-1192
+  s_4c012e148184cc::t_dbd4ed4467c61b 1086-1087,1092
+packages/dialtone-vue/components/Button/Button.vue
+  s_4c012e148184cc::t_5a71f539b8d408 620,623-624,626-631
+  s_4c012e148184cc::t_07bc805f4ba5f2 413-414
+  s_4c012e148184cc::t_820d33fb9c4128 573
+  s_4c012e148184cc::t_327f9fee0e11c7 498-499
+  s_4c012e148184cc::t_1e20fd7cff3737 146
+  s_4c012e148184cc::t_d90ed3987b9b97 264
+  s_4c012e148184cc::t_ba338c2dfc6ec3 649-650,652
+  s_4c012e148184cc::t_008483a872af9f 523-538,540
+  s_4c012e148184cc::t_68e3f5dbf4a215 491-492,495-497,501
+  s_4c012e148184cc::t_4a0bbcc9aed41b 548
+  s_4c012e148184cc::t_81bba726261b35 622,625
+  s_4c012e148184cc::t_e71f865cd92a28 494
+  s_4c012e148184cc::t_2911e005e1cf44 164-166
+  s_4c012e148184cc::t_b2004661ffe52b 493
+  s_4c012e148184cc::t_d3697e5b509895 621
+  s_4c012e148184cc::t_c1b7c64ea1f4dc 541-542
+  s_4c012e148184cc::t_5fb4a9af173e4a 263,265
+  s_4c012e148184cc::t_8f6d3681dcdc3e 575,579-581
+  s_4c012e148184cc::t_6cba7b05c7906f 510-522
+  s_4c012e148184cc::t_bcb29e648389e6 9,651,669
+apps/dialtone-documentation/docs/components/button.md
+  s_4c012e148184cc::t_1433450af20220 347-348
+  s_4c012e148184cc::t_37299339e86e2c 877
+  s_4c012e148184cc::t_5f2ffe90bb1e71 302-303
+packages/dialtone-css/lib/build/less/components/link.less
+  s_4c012e148184cc::t_12795cd0acb5b0 122
+  s_4c012e148184cc::t_da884202839cd2 119-120
+packages/dialtone-vue/components/SplitButton/SplitButton.stories.js
+  s_4c012e148184cc::t_dd2e70f11ad335 308-309
+packages/combinator/src/variants/variants_button.js
+  s_4c012e148184cc::t_6342e693f71430 247-277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d7f53876526e478b54d53ef53f39b31ca403061",
+  "prompts": {},
+  "sessions": {
+    "s_4c012e148184cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7df9a11f-c163-41ea-86ee-f9a32ab1bf56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
