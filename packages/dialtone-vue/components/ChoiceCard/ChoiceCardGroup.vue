@@ -387,6 +387,8 @@ const groupClasses = computed(() => [
   'd-choice-card-group',
   `d-choice-card-group--layout-${props.layout}`,
   `d-choice-card-group--control-${props.controlPosition}`,
+  `d-choice-card-group--gap-${props.gap}`,
+  `d-choice-card-group--item-min-is-${props.itemMinInlineSize}`,
   {
     'd-choice-card-group--joined': isJoined.value,
     'd-choice-card-group--multiple': props.multiple,
@@ -395,20 +397,8 @@ const groupClasses = computed(() => [
   },
 ]);
 
-// Zero values are lengths, not a bare 0: the grid's track sizes use them in calc(), where a unitless 0
-// is invalid and the grid falls back to one column.
-const ZERO_LENGTH = '0px';
-
-// Layout token names, as DtBox maps them: percent stops are --dt-layout-<n>-percent, everything else --dt-layout-<value>.
-function layoutToken (value) {
-  if (value === '0') return ZERO_LENGTH;
-  return `var(--dt-layout-${value.endsWith('p') ? `${value.slice(0, -1)}-percent` : value})`;
-}
-
 const itemsStyle = computed(() => ({
   '--choice-card-group-columns': props.columns,
-  '--choice-card-group-gap': isJoined.value ? ZERO_LENGTH : `var(--dt-spacing-${props.gap})`,
-  '--choice-card-group-item-min-inline-size': layoutToken(props.itemMinInlineSize),
 }));
 
 function orderedItems () {

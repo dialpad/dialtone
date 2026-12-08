@@ -71,20 +71,17 @@ describe('DtChoiceCardGroup Tests', () => {
       expect([...names][0]).toMatch(/^dt-choice-card-/);
     });
 
-    it('spaces the cards with spacing 100 by default', () => {
-      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
-
-      expect(wrapper.find('[data-qa="dt-choice-card-group-items"]').element.style.getPropertyValue('--choice-card-group-gap')).toBe('var(--dt-spacing-100)');
-    });
-
-    // The grid's track sizes do arithmetic with these values; a unitless 0 makes that calc() invalid,
-    // and the grid falls back to one column.
-    it('passes a zero gap and a zero minimum width as lengths', () => {
-      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" layout="grid" gap="0" item-min-inline-size="0">${PLANS}</dt-choice-card-group>`, { plan: null });
+    // As DtStack and DtBox do: token props become modifier classes, never inline styles.
+    it.each([
+      ['by default', '', ['d-choice-card-group--gap-100', 'd-choice-card-group--item-min-is-250']],
+      ['for gap 0 and minimum width 0', 'gap="0" item-min-inline-size="0"', ['d-choice-card-group--gap-0', 'd-choice-card-group--item-min-is-0']],
+      ['for other stops', 'gap="300" item-min-inline-size="50p"', ['d-choice-card-group--gap-300', 'd-choice-card-group--item-min-is-50p']],
+    ])('sets gap and minimum card width with modifier classes %s', (_, attrs, expected) => {
+      updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" layout="grid" ${attrs}>${PLANS}</dt-choice-card-group>`, { plan: null });
 
       const style = wrapper.find('[data-qa="dt-choice-card-group-items"]').element.style;
-      expect(style.getPropertyValue('--choice-card-group-gap')).toBe('0px');
-      expect(style.getPropertyValue('--choice-card-group-item-min-inline-size')).toBe('0px');
+      expect(wrapper.find('[data-qa="dt-choice-card-group"]').classes()).toEqual(expect.arrayContaining(expected));
+      expect([style.getPropertyValue('--choice-card-group-gap'), style.getPropertyValue('--choice-card-group-item-min-inline-size')]).toEqual(['', '']);
     });
 
     it('states the cap in the group description', () => {

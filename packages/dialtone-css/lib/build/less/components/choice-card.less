@@ -44,15 +44,33 @@
 
 //  ============================================================================
 //  $   LAYOUT
-//      One grid. The group sets the --choice-card-group-* count, columns, gap
-//      and item-min-inline-size on __items. Horizontal uses an all-or-nothing
-//      track size: every card in one row while each would be at least the min
+//      One grid. The gap and item-min-is classes above set the gap and the
+//      min width; the group sets the count and columns on __items.
+//      Horizontal uses an all-or-nothing track size: every card in one row while each would be at least the min
 //      width, otherwise one column. (A container query can't read the count
 //      or the min width, so the threshold is computed in the track size.)
 //      When any card has start content, cards get room for it on top of the
 //      min width, so the title column never gets narrower than it would
 //      without an icon; otherwise a long word split mid-word.
 //  ----------------------------------------------------------------------------
+// gap: DtStack's spacing stops.
+.d-choice-card-group--gap-1 { --choice-card-group-gap: var(--dt-spacing-1); }
+.d-choice-card-group--gap-525 { --choice-card-group-gap: var(--dt-spacing-525); }
+
+each(range(0, 200, 25), {
+  .d-choice-card-group--gap-@{value} { --choice-card-group-gap: ~"var(--dt-spacing-@{value})"; }
+});
+
+each(range(250, 800, 50), {
+  .d-choice-card-group--gap-@{value} { --choice-card-group-gap: ~"var(--dt-spacing-@{value})"; }
+});
+
+// itemMinInlineSize: DtBox's layout stops. Zero takes the layout token, a
+// length: the track sizes use it in calc(), where DtBox's unitless 0 is
+// invalid and the grid falls back to one column.
+.d-choice-card-group--item-min-is { ._box-layout(--choice-card-group-item-min-inline-size); }
+.d-choice-card-group--item-min-is-0 { --choice-card-group-item-min-inline-size: var(--dt-layout-0); }
+
 .d-choice-card-group:where([data-has-start]) {
   // Start content up to one title line (24px), plus its gap to the title.
   --choice-card-start-inline-size: calc(var(--dt-layout-24px) + var(--choice-card-gap));
