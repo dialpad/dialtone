@@ -49,13 +49,13 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     await flushPromises();
   };
 
-  // Every tab is 80px (or its own size), More 70px, the gap 0.
-  const resize = async (available, sizes = {}) => {
+  // Every tab is 80px (or its own size), More 70px (or its own size), the gap 0.
+  const resize = async (available, sizes = {}, more = 70) => {
     const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
     const entries = [...observer.targets].map(target => {
       const qa = target.dataset?.qa;
       if (qa === 'dt-tab-group-menu') return { target, contentBoxSize: [{ inlineSize: available, blockSize: 40 }] };
-      const inlineSize = qa === 'dt-tab-group-more' ? 70 : (sizes[target.id.replace('dt-tab-', '')] ?? 80);
+      const inlineSize = qa === 'dt-tab-group-more' ? more : (sizes[target.id.replace('dt-tab-', '')] ?? 80);
       return { target, borderBoxSize: [{ inlineSize, blockSize: 36 }] };
     });
     observer.callback(entries);
@@ -136,6 +136,16 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         wrapper.find('[data-qa="dt-tab-group-more"]').classes('d-tablist__head-more--hidden'),
         tabEl('1').classList.contains('d-tablist__item--overflow-truncated'),
       ]).toEqual([true, true]);
+    });
+
+    it('measures More afresh when the group\'s size changes', async () => {
+      await updateWrapper();
+      await resize(400, {}, 120);
+
+      await wrapper.setProps({ size: 100 });
+      await resize(400, {}, 50);
+
+      expect(visibleIds()).toEqual(['1', '2', '3', '4']);
     });
 
     it('names More with the hidden count, in one run', async () => {

@@ -155,6 +155,8 @@ let mutationObserver = null;
 let resizeObserver = null;
 let available = 0;
 let reserve = 0;
+// Set when the size or orientation changes: More's next measurement replaces the reserve instead of growing it.
+let reserveStale = false;
 let gap = 0;
 let band = FALLBACK_BAND;
 let floor = FALLBACK_FLOOR;
@@ -287,7 +289,10 @@ function onResize (entries) {
       // label and takes the row, so its size then says nothing about the reserve.
       if (layout.collapsed) continue;
       const size = axisSize(box);
-      if (size > reserve) {
+      if (reserveStale) {
+        reserve = size;
+        reserveStale = false;
+      } else if (size > reserve) {
         if (reserve && layout.overflow) {
           warn('DtTabGroup: the More trigger grew past its reserved size; give its content a fixed size.');
         }
@@ -465,6 +470,12 @@ watch(() => props.disabled, value => {
   if (value) open.value = false;
 }, { immediate: true });
 watch(() => props.size, value => { trigger.size = value; }, { immediate: true });
+// More's reserve holds within one size and orientation; a new one measures More afresh, at the total count.
+watch(() => [props.size, props.orientation], () => {
+  reserveStale = true;
+  memo = null;
+  trigger.count = props.getTabs().length;
+});
 
 function onUpdateOpen (value) {
   open.value = value;
