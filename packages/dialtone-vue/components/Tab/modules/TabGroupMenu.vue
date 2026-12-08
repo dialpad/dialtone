@@ -124,6 +124,7 @@ const menuId = getUniqueString('dt-tab-overflow-menu-');
 const open = ref(false);
 const pending = ref(true);
 const rowLock = ref(0);
+const columnLock = ref(0);
 const isRtl = ref(false);
 const columnMenuOffset = ref(FALLBACK_MENU_OFFSET);
 const layout = reactive({
@@ -187,9 +188,18 @@ const hiddenTabs = computed(() => {
 });
 // The row's height lock: the tallest tab measured, so a tall tab moving into More doesn't make the row jump. It's
 // measured, not a per-size value: tab heights vary with icons, slot content and zoom.
-const lockStyle = computed(() => (rowLock.value && !isVertical.value
-  ? { minBlockSize: `calc(${rowLock.value}px + var(--tablist-padding-bottom))` }
-  : undefined));
+// A column's width lock, while tabs are in the menu: the column's width when every tab was in it, as without overflow.
+// Otherwise hiding a tab narrows the column, which resizes the hidden tabs measured at its width, and the observer
+// loops. Exact, not rounded: a fraction of a pixel's change inside the observer's callback is a loop too. With More
+// alone the column holds that width, so More's label ends in an ellipsis instead of widening the column.
+const lockStyle = computed(() => {
+  if (isVertical.value) {
+    if (!layout.overflow || !columnLock.value) return undefined;
+    const width = `${columnLock.value}px`;
+    return layout.collapsed ? { inlineSize: width, minInlineSize: width } : { minInlineSize: width };
+  }
+  return rowLock.value ? { minBlockSize: `calc(${rowLock.value}px + var(--tablist-padding-bottom))` } : undefined;
+});
 
 const placement = computed(() => {
   if (props.menuProps.placement) return props.menuProps.placement;
@@ -287,6 +297,9 @@ function onResize (entries) {
     if (entry.target === headEl.value) {
       const content = entry.contentBoxSize?.[0];
       available = content ? axisSize(content) : (isVertical.value ? entry.contentRect.height : entry.contentRect.width);
+      if (isVertical.value && !layout.overflow) {
+        columnLock.value = content ? content.inlineSize : entry.contentRect.width;
+      }
       continue;
     }
     if (!box) continue;
@@ -486,7 +499,31 @@ watch(() => [props.size, props.orientation], () => {
   reserveStale = true;
   memo = null;
   trigger.count = props.getTabs().length;
+  // A column is measured with every tab in it, as on mount, so its width lock is its width without overflow.
+  if (isVertical.value) showEveryTab();
 });
+
+// As on mount: every tab in the row (or column), and no layout until the observer measures it again. The cached sizes
+// are for the old size or orientation, so a layout from them (on the next update) would hide tabs again at once.
+function showEveryTab () {
+  const order = props.getTabs().map(tab => tab.id);
+  sizes.clear();
+  blockSizes.clear();
+  available = 0;
+  // The observer reports only sizes that change: observed again, every element is reported, changed or not.
+  if (resizeObserver) {
+    const targets = [[headEl.value, 'content-box'], [moreEl.value, 'border-box'],
+      ...[...observedEls.keys()].map(el => [el, 'border-box'])];
+    for (const [target, box] of targets) {
+      resizeObserver.unobserve(target);
+      resizeObserver.observe(target, { box });
+    }
+  }
+  Object.assign(layout, {
+    order, visible: order, menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+  });
+  emit('layout', { order, visible: order, menu: [], truncate: 0, selected: selectedTabId() });
+}
 
 function onUpdateOpen (value) {
   open.value = value;

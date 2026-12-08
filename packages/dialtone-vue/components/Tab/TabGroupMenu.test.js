@@ -290,6 +290,31 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([visibleIds(), triggerName()]).toEqual([['1', '2', '3', '9'], 'More, 6 hidden tabs']);
     });
 
+    // Hiding a tab would otherwise narrow the column, which resizes the hidden tabs measured at its width: the observer
+    // loops. The column keeps the width it has with every tab in it (120px in the stand-in measurements).
+    it('keeps the column at its full width while tabs are in the menu, and fixes it with More alone', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      const head = () => wrapper.find('[data-qa="dt-tab-group-menu"]').attributes('style');
+
+      await resizeColumn(200);
+      const beside = head();
+      await resizeColumn(60);
+
+      expect([beside, head()]).toEqual(['min-inline-size: 120px;', 'min-inline-size: 120px; inline-size: 120px;']);
+    });
+
+    it('shows every tab again when the group turns into a column, until the column is measured', async () => {
+      mockProps = { selected: 'p9' };
+      await updateWrapper();
+      await resize(390);
+      const inRow = visibleIds().length;
+
+      await wrapper.setProps({ orientation: 'vertical' });
+
+      expect([inRow, visibleIds().length]).toEqual([4, 10]);
+    });
+
     it('shows More alone as soon as the selected tab doesn\'t fit beside it', async () => {
       mockProps = { orientation: 'vertical', selected: 'p9' };
       await updateWrapper();
