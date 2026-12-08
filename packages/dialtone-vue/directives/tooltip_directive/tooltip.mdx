@@ -68,6 +68,10 @@ Changes to the bound value update the tooltip. Bind `null` or `undefined` to
 remove it; unmounting the anchor removes its tooltip entry. Argument or modifier
 changes alone do not trigger an update when the value is unchanged.
 
+In tests (`NODE_ENV` is `test`) the directive turns `delay` off and sets `leaveDelay`
+to 0, so a test that hovers and leaves sees the tooltip show and hide at once. Pass
+either option explicitly to override that.
+
 Keep essential information and an accessible name on the anchor itself. Native
 disabled buttons cannot receive focus or pointer events; use a focusable `span`
 wrapper as the tooltip anchor when a disabled control needs an explanation.

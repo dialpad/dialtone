@@ -16,9 +16,9 @@
  * @see constraintResolver.ts
  */
 
-import { DEFAULT_PANEL_SIZE, buildHandleId } from '../ResizableConstants';
+import { buildHandleId } from '../ResizableConstants';
 import type { ResizablePanelConfig } from '../ResizableConstants';
-import { parseSizeToPixels } from '../ResizableUtils';
+import { parseInitialPanelSize } from '../ResizableSizeParse';
 import { calculateConstraintHierarchy, clampToTier, type ConstraintHierarchy } from './ConstraintResolver';
 
 // ============================================================================
@@ -147,12 +147,12 @@ function resolveRawSize(
     const saved = savedPanel.pixelSize;
     // Reject corrupted saved values
     if (!isFinite(saved) || saved < 0 || (containerSize > 0 && saved > containerSize * 2)) {
-      return parseSizeToPixels(config.initialSize ?? DEFAULT_PANEL_SIZE, containerSize);
+      return parseInitialPanelSize(config, containerSize);
     }
     return saved;
   }
 
-  return parseSizeToPixels(config.initialSize ?? DEFAULT_PANEL_SIZE, containerSize);
+  return parseInitialPanelSize(config, containerSize);
 }
 
 /**
