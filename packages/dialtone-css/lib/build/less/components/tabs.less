@@ -557,6 +557,13 @@
     &:where(.d-tablist--spread-grow, .d-tablist--spread-equal) {
         flex-grow: 1;
     }
+
+    //  In a row, tabs keep their width on one line: a long tab doesn't wrap to fit, it goes to the menu, or when
+    //  selected, is shortened (--overflow-truncated, which can shrink). A column's labels wrap at its width.
+    &:where(:not(.d-tablist--vertical)) > :where(.d-tablist__item) {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
 }
 
 .d-tablist__item {
