@@ -23,9 +23,9 @@ export function releaseTooltip (close) {
   if (registry.close === close) registry.close = null;
 }
 
-// Call when a tooltip starts waiting out its delay. The returned check is false once another
-// tooltip has opened since, so the newer tooltip is not replaced when the wait ends.
-export function startTooltipWait () {
+// Returns a check that stays true until another tooltip opens. A tooltip waiting out its delay
+// uses it so it does not replace a newer one, and so does a tooltip the app hands back.
+export function noneOpenedSinceNow () {
   const seen = registry.openings;
   return () => registry.openings === seen;
 }

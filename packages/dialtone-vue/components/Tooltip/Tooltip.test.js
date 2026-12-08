@@ -1024,6 +1024,34 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Copied')).toBe(false);
   });
 
+  it('should leave the open tooltip alone when one with no content gets hover', async () => {
+    const mute = mountTooltip('Mute');
+    const blank = mountTooltip(' ');
+    await hover(mute);
+
+    await hover(blank);
+
+    expect(isVisible('Mute')).toBe(true);
+  });
+
+  it('should close a tooltip handed back by the app when another opened while the app had it', async () => {
+    const copy = mountTooltip('Copied');
+    const hold = mountTooltip('Hold');
+    await hover(copy);
+    await copy.setProps({ open: true });
+    await flushPromises();
+    await anchorOf(copy).trigger('mouseleave');
+    await hover(hold);
+    await anchorOf(hold).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(isVisible('Hold')).toBe(false);
+
+    await copy.setProps({ open: null });
+    await flushPromises();
+
+    expect(isVisible('Copied')).toBe(false);
+  });
+
   it('should not close other tooltips when a controlled tooltip opens', async () => {
     const hint = mountTooltip('Onboarding hint', { open: false });
     const hold = mountTooltip('Hold');

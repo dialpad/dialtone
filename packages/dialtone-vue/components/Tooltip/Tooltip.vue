@@ -52,7 +52,7 @@ import {
   TOOLTIP_MAX_LEAVE_DELAY_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
-import { claimTooltip, claimTooltipIfFree, releaseTooltip, startTooltipWait } from './TooltipRegistry.js';
+import { claimTooltip, claimTooltipIfFree, releaseTooltip, noneOpenedSinceNow } from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
@@ -438,13 +438,7 @@ export default {
         if (open !== null && this.enabled) {
           this.internalShow = open;
         }
-        if (open !== null) {
-          // The app took control: it no longer counts as the one tooltip the user opened.
-          releaseTooltip(this.closeNow);
-        } else if (this.internalShow && !claimTooltipIfFree(this.closeNow)) {
-          // The app gave up control while it shows: close it rather than the tooltip the user opened since.
-          this.closeNow();
-        }
+        this.onControlChange(open);
       },
 
       immediate: true,
@@ -452,7 +446,7 @@ export default {
 
     internalShow (value) {
       this.toggleEscapeListener(value);
-      this.syncOneOpenAtATime();
+      if (!value) releaseTooltip(this.closeNow);
       if (!this.tip || !this.anchor) return;
 
       if (value) {
@@ -530,7 +524,7 @@ export default {
       if (this.internalShow) return;
       // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
       if (this.delay && this.inTimer === null && e.type !== 'focusin') {
-        const noneOpenedSince = startTooltipWait();
+        const noneOpenedSince = noneOpenedSinceNow();
         this.inTimer = setTimeout(() => {
           if (noneOpenedSince()) this.triggerShow(e);
         }, TOOLTIP_DELAY_MS);
@@ -654,20 +648,24 @@ export default {
 
     // Closes an uncontrolled tooltip and cancels its pending show and hide. Escape uses it, and so
     // does the registry when another tooltip opens; it does not reopen when that one closes.
+    // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
+    onControlChange (open) {
+      if (open !== null) {
+        releaseTooltip(this.closeNow);
+        this.noneOpenedSinceControl = noneOpenedSinceNow();
+        return;
+      }
+      if (!this.internalShow) return;
+      // Given back while it shows: keep it only if no other tooltip opened meanwhile.
+      const keep = (this.noneOpenedSinceControl?.() ?? true) && claimTooltipIfFree(this.closeNow);
+      if (!keep) this.closeNow();
+    },
+
     closeNow () {
       clearTimeout(this.inTimer);
       this.inTimer = null;
       this.clearHideTimer();
       this.internalShow = false;
-    },
-
-    // One open at a time: an open tooltip the user opened closes the others. Controlled ones stay out.
-    syncOneOpenAtATime () {
-      if (this.internalShow && this.open === null) {
-        claimTooltip(this.closeNow);
-      } else {
-        releaseTooltip(this.closeNow);
-      }
     },
 
     // Same shape as DtMotionText's watcher.
@@ -698,6 +696,9 @@ export default {
       if (!this.tooltipHasContent(tooltipInstance)) {
         return false;
       }
+      // One open at a time: a tooltip the user opens closes the others once it is sure to show.
+      // Controlled ones stay out.
+      if (callingMethod === 'onShow' && this.open === null) claimTooltip(this.closeNow);
       if (this.transition && callingMethod === 'onShow') {
         return;
       }
