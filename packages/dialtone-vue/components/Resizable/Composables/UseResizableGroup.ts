@@ -56,7 +56,9 @@ function buildPanelState(
   const constraints = position?.constraints ?? calculateConstraintHierarchy(config, containerSize);
 
   const pixelSize = position?.width ?? 0;
-  const collapsed = position?.collapsed ?? Boolean(config.collapsed);
+  // With no layout (container hidden) the saved state still knows a collapse made at
+  // runtime; the prop only gives the starting state.
+  const collapsed = position?.collapsed ?? saved?.collapsed ?? Boolean(config.collapsed);
 
   return {
     ...config,

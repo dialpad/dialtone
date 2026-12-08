@@ -171,15 +171,33 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   // into a ratio when the container is measured.
   const pendingExpandSizes = new Map<string, number>();
 
+  // The siblings' hand-sized shares would add up to more than the room left
+  // beside a panel expanded at a size. Clear them so the siblings share the rest by
+  // their current sizes, the same as when a panel collapses. A sibling with no
+  // share has nothing to clear, and writing to it would save a zero size while
+  // the container is hidden.
+  function clearSiblingShares(panelId: string): void {
+    panels.value.forEach(p => {
+      if (p.id !== panelId && !p.collapsed && p.manualTargetRatio !== undefined) {
+        updateSavedPanel(p.id, { manualTargetRatio: undefined });
+      }
+    });
+  }
+
+  // Restore the waiting sizes in the order they were requested, each one clearing
+  // the siblings' shares as it would have in a visible container, so the total
+  // never passes the container and the result matches the visible one.
   watch(containerSize, size => {
     if (size <= 0 || pendingExpandSizes.size === 0) return;
-    pendingExpandSizes.forEach((requested, id) => {
+    const pending = Array.from(pendingExpandSizes);
+    pendingExpandSizes.clear();
+    pending.forEach(([id, requested]) => {
       const target = panels.value.find(p => p.id === id);
       if (!target || target.collapsed) return;
       const pixels = Math.round(applyPanelPixelConstraints(target, requested, size));
       updateSavedPanel(id, { pixelSize: pixels, manualTargetRatio: pixels / size });
+      clearSiblingShares(id);
     });
-    pendingExpandSizes.clear();
   });
 
   function executeExpandAtSize(panel: ResizablePanelState, size: number): void {
@@ -193,16 +211,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       collapsed: false,
       autoCollapsed: undefined,
     });
-    // The siblings' hand-sized shares would add up to more than the room left
-    // beside the expanded panel. Clear them so the siblings share the rest by
-    // their current sizes, the same as when a panel collapses. A sibling with no
-    // share has nothing to clear, and writing to it would save a zero size while
-    // the container is hidden.
-    panels.value.forEach(p => {
-      if (p.id !== panel.id && !p.collapsed && p.manualTargetRatio !== undefined) {
-        updateSavedPanel(p.id, { manualTargetRatio: undefined });
-      }
-    });
+    clearSiblingShares(panel.id);
     // An explicit size replaces the snapshot taken at collapse.
     preCollapseStates.delete(panel.id);
   }

@@ -22,12 +22,17 @@ let observerCallback;
 const Layout = defineComponent({
   name: 'HiddenExpandLayout',
   components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  props: {
+    bCollapsible: { type: Boolean, default: false },
+    bCollapsed: { type: Boolean, default: false },
+  },
+
   template: `
     <div>
       <dt-resizable ref="resizable">
         <dt-resizable-panel id="a" initial-size="25p" />
         <dt-resizable-handle />
-        <dt-resizable-panel id="b" initial-size="50p" />
+        <dt-resizable-panel id="b" initial-size="50p" :collapsible="bCollapsible" :collapsed="bCollapsed" />
         <dt-resizable-handle />
         <dt-resizable-panel id="c" initial-size="25p" collapsible collapsed />
       </dt-resizable>
@@ -51,9 +56,9 @@ async function measure (next) {
   await nextTick();
 }
 
-async function mountAt (initialWidth) {
+async function mountAt (initialWidth, props = {}) {
   width = initialWidth;
-  wrapper = mount(Layout, { attachTo: document.body });
+  wrapper = mount(Layout, { props, attachTo: document.body });
   await nextTick();
   await nextTick();
 }
@@ -110,5 +115,40 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     expect(sizes().a + sizes().b).toBe(1700);
     expect(sizes().a).toBe(567);
     expect(sizes().b).toBe(1133);
+  });
+
+  it('expands a panel that was collapsed, then hidden, at the requested size', async () => {
+    await mountAt(1000, { bCollapsible: true });
+    api().collapsePanel('b', true);
+    await nextTick();
+    await measure(0);
+    api().collapsePanel('b', false, { size: 300 });
+    await nextTick();
+    await measure(1000);
+    expect(sizes().b).toBe(300);
+    expect(sizes().a + sizes().b + sizes().c).toBe(1000);
+  });
+
+  it('ends at 167/533/300 when two sizes are requested while hidden, as when visible', async () => {
+    // Visible reference: the later expansion rebalances the siblings.
+    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    api().collapsePanel('b', false, { size: 800 });
+    await nextTick();
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    expect(sizes()).toEqual({ a: 167, b: 533, c: 300 });
+    wrapper.unmount();
+
+    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    api().collapsePanel('b', false, { size: 800 });
+    await nextTick();
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    await measure(1000);
+    const result = sizes();
+    expect(Math.abs(result.a - 167)).toBeLessThanOrEqual(1);
+    expect(Math.abs(result.b - 533)).toBeLessThanOrEqual(1);
+    expect(result.c).toBe(300);
+    expect(result.a + result.b + result.c).toBe(1000);
   });
 });
