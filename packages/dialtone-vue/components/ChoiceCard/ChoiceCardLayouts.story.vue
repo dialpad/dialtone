@@ -187,7 +187,8 @@
         A 320px column, with start and end content
       </dt-text>
       <dt-text tone="secondary">
-        The reflow width: end content moves under the text before a title would split mid-word.
+        The reflow width: end content moves under the text before a title would split mid-word, and keeps the
+        card's end edge. It's still the end slot, not blockEnd.
       </dt-text>
       <dt-box inline-size="500">
         <dt-choice-card-group
@@ -208,28 +209,22 @@
               />
             </template>
             <template #end="{ labelId }">
-              <dt-stack
-                direction="row"
-                gap="200"
-                align="baseline"
-              >
-                <dt-text variant="label-sm">
-                  <dt-link
-                    href="#topic-settings"
-                    :aria-describedby="labelId"
-                  >
-                    Settings
-                  </dt-link>
-                </dt-text>
-                <dt-button
-                  kind="muted"
-                  importance="outlined"
-                  size="200"
+              <dt-text variant="label-sm">
+                <dt-link
+                  href="#topic-settings"
                   :aria-describedby="labelId"
                 >
-                  Preview
-                </dt-button>
-              </dt-stack>
+                  Settings
+                </dt-link>
+              </dt-text>
+              <dt-button
+                kind="muted"
+                importance="outlined"
+                size="200"
+                :aria-describedby="labelId"
+              >
+                Preview
+              </dt-button>
             </template>
           </dt-choice-card>
         </dt-choice-card-group>

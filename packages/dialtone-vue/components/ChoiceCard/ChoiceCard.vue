@@ -57,18 +57,42 @@
       <!-- @slot Full-width content above the title row, on the block-start side (aka top): an image, illustration or logo. Hidden from screen readers unless it has its own alt text. -->
       <slot name="blockStart" />
     </div>
-    <div class="d-choice-card__main">
-      <div
+    <!-- End content that wraps onto a line of its own goes to the inline end (justify end); the content column
+         grows to fill its line, so nothing else moves. -->
+    <dt-stack
+      direction="row"
+      wrap
+      gap="150"
+      align="start"
+      align-self="baseline"
+      justify="end"
+      class="d-choice-card__main"
+    >
+      <dt-stack
         v-if="hasStart"
+        direction="row"
+        align="center"
+        align-self="baseline"
         :class="['d-choice-card__start', startClass]"
         data-qa="dt-choice-card-start"
       >
         <!-- eslint-disable-next-line max-len -->
         <!-- @slot Leading content on the inline-start side (aka left): an icon, avatar or logo, centred on the title's first line. Hidden from screen readers unless it has its own alt text. -->
         <slot name="start" />
-      </div>
-      <div class="d-choice-card__content">
-        <span class="d-choice-card__title">
+      </dt-stack>
+      <dt-stack
+        gap="25"
+        align-self="baseline"
+        class="d-choice-card__content"
+      >
+        <dt-stack
+          as="span"
+          direction="row"
+          wrap
+          gap="50"
+          align="baseline"
+          class="d-choice-card__title"
+        >
           <label
             :id="labelId"
             :for="resolvedInputId()"
@@ -94,7 +118,7 @@
             <!-- @slot Short status after the title, on the title line, such as a badge. Announced as part of the description, not the name. -->
             <slot name="labelEnd" />
           </span>
-        </span>
+        </dt-stack>
         <dt-text
           v-if="hasDescription"
           :id="descriptionId"
@@ -122,14 +146,18 @@
           <!-- @slot Content under the description, on the block-end side (aka bottom): a short line such as a price, or a few richer lines. Announced as part of the description, so keep it short. Not interactive. -->
           <slot name="blockEnd" />
         </dt-text>
-      </div>
-      <div
+      </dt-stack>
+      <dt-stack
         v-if="hasEnd"
+        direction="row"
+        gap="200"
+        align="baseline"
+        align-self="baseline"
         :class="['d-choice-card__end', endClass]"
         data-qa="dt-choice-card-end"
       >
         <!-- eslint-disable-next-line max-len -->
-        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button. May be interactive. Name the option an action belongs to, for example with :aria-describedby="labelId".
+        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button; two or more items sit in a row, 16px apart. May be interactive. Name the option an action belongs to, for example with :aria-describedby="labelId".
           @binding {string} labelId the id of the card's label
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
@@ -138,8 +166,8 @@
           name="end"
           v-bind="slotProps"
         />
-      </div>
-    </div>
+      </dt-stack>
+    </dt-stack>
     <!-- Grows and shrinks like DtCollapsible, without measuring: the region
          transitions grid rows between 0fr and 1fr, so any content height works. -->
     <transition
@@ -189,6 +217,7 @@ import {
   useSlots,
   watch,
 } from 'vue';
+import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { getUniqueString, hasSlotContent, removeClassStyleAttrs } from '@/common/utils';
 import { DT_CHOICE_CARD_GROUP_CONTEXT } from './ChoiceCardConstants';

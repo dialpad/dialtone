@@ -33,6 +33,8 @@
   --choice-card-gap: var(--dt-spacing-150);
   --choice-card-title-typography: var(--dt-text-label-md);
 
+  // A plain fieldset, not a DtStack: the cards render in the group's own
+  // render, so its update hooks see a reorder or a card that arrives late.
   display: flex;
   flex-direction: column;
   gap: var(--dt-spacing-50);
@@ -159,17 +161,12 @@ each(range(250, 800, 50), {
   cursor: pointer;
 }
 
+// __main, __start, __content, __title and __end are DtStacks, which set their
+// direction, wrapping, gaps and alignment (see the template). __main wraps end
+// content under the text before a title gets narrower than its longest word;
+// its gap is --choice-card-gap's value.
 .d-choice-card__main {
-  display: flex;
   flex: 1 1 0;
-  // Wraps end content under the text before a title gets narrower than its longest word.
-  flex-wrap: wrap;
-  gap: var(--choice-card-gap);
-  align-items: flex-start;
-  align-self: baseline;
-  // The content column grows to fill its line, so this only moves end content
-  // that wrapped onto a line of its own: to the inline end.
-  justify-content: flex-end;
   min-inline-size: 0;
 }
 
@@ -180,19 +177,8 @@ each(range(250, 800, 50), {
 // start cells join the same alignment through a first line of their own, in
 // the title's font and pinned to their top (see CONTROL).
 .d-choice-card__content {
-  display: flex;
   flex: 1 1 min-content;
-  flex-direction: column;
-  gap: var(--dt-spacing-25);
-  align-self: baseline;
   min-inline-size: 0;
-}
-
-.d-choice-card__title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--dt-spacing-50);
-  align-items: baseline;
 }
 
 .d-choice-card__label {
@@ -212,10 +198,7 @@ each(range(250, 800, 50), {
 // (icons, small logos) centres on the title's first line; taller content
 // (avatars, illustrations) grows the cell and top-aligns with the title.
 .d-choice-card__start {
-  display: flex;
   flex: none;
-  align-items: center;
-  align-self: baseline;
   min-block-size: 1lh;
   color: var(--dt-color-foreground-secondary);
   font: var(--choice-card-title-typography);
@@ -224,11 +207,7 @@ each(range(250, 800, 50), {
 .d-choice-card__end {
   position: relative;
   z-index: 1;
-  display: flex;
   flex: none;
-  gap: var(--dt-spacing-50);
-  align-items: baseline;
-  align-self: baseline;
   // Static content, like a price, is part of the card's click target; only controls take their own clicks.
   pointer-events: none;
 }
