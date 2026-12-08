@@ -5,6 +5,7 @@ import type {
 } from '../ResizableConstants';
 import { MIN_PANEL_SIZE_PX, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from '../ResizableConstants';
 import { useResizeHandling } from './UseResizableCalculations';
+import { isRowReversed } from '../ResizableDirection';
 
 export interface ResizableKeyboardMessages {
   /**
@@ -115,11 +116,13 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
   function getResizeDirection(
     key: string,
     layoutDirection: ResizableDirection,
+    reversed: boolean,
   ): 'increase' | 'decrease' | null {
-    const rowKeyMap: Record<string, 'increase' | 'decrease'> = {
-      ArrowLeft: 'decrease',
-      ArrowRight: 'increase',
-    };
+    // In a right-to-left row the before panel is on the right, so moving the
+    // handle left grows it.
+    const rowKeyMap: Record<string, 'increase' | 'decrease'> = reversed
+      ? { ArrowLeft: 'increase', ArrowRight: 'decrease' }
+      : { ArrowLeft: 'decrease', ArrowRight: 'increase' };
     const columnKeyMap: Record<string, 'increase' | 'decrease'> = {
       ArrowUp: 'decrease',
       ArrowDown: 'increase',
@@ -269,7 +272,8 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
   // ─── Key handlers ─────────────────────────────────────────────────
 
   function handleArrowKey(event: KeyboardEvent): void {
-    const resizeDirection = getResizeDirection(event.key, direction.value);
+    const reversed = isRowReversed(handleElement.value?.closest('.d-resizable'), direction.value);
+    const resizeDirection = getResizeDirection(event.key, direction.value, reversed);
     if (!resizeDirection) return;
 
     event.preventDefault();
