@@ -7,7 +7,7 @@
   >
     <label
       class="d-input__label"
-      :for="labelFor"
+      :for="labelFor()"
       :aria-details="$slots.description || description ? descriptionKey : undefined"
       data-qa="dt-input-label-wrapper"
     >
@@ -89,7 +89,7 @@
         </span>
         <textarea
           v-if="isTextarea"
-          :id="labelFor"
+          :id="labelFor()"
           ref="input"
           :name="name"
           :disabled="disabled"
@@ -105,7 +105,7 @@
         />
         <input
           v-else
-          :id="labelFor"
+          :id="labelFor()"
           ref="input"
           :value="modelValue"
           :name="name"
@@ -533,13 +533,6 @@ export default {
       return `input-description-${getUniqueString()}`;
     },
 
-    // The label wraps the whole box. Without `for`, the browser makes the first
-    // focusable leading item (a chip) the label's control, so hovering the field
-    // hovers that chip and the chip is named by the label.
-    labelFor () {
-      if (!hasSlotContent(this.$slots.leading)) return undefined;
-      return this.$attrs.id ?? this.leadingInputId;
-    },
 
     inputState () {
       return getValidationState(this.validationMessages);
@@ -684,6 +677,15 @@ export default {
   },
 
   methods: {
+    // The label wraps the whole box. Without `for`, the browser makes the first
+    // focusable leading item (a chip) the label's control, so hovering the field
+    // hovers that chip and the chip is named by the label. A method, not a computed:
+    // $slots is not reactive, so a computed would miss the slot appearing later.
+    labelFor () {
+      if (!hasSlotContent(this.$slots.leading)) return undefined;
+      return this.$attrs.id ?? this.leadingInputId;
+    },
+
     removeClassStyleAttrs,
     inputClasses () {
       return [

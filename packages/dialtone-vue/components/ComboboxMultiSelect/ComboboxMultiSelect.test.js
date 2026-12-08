@@ -169,6 +169,28 @@ describe('DtComboboxMultiSelect Tests', () => {
     });
   });
 
+  describe('Label target Tests', () => {
+    const labelControl = () => wrapper.find('[data-qa="dt-input-label-wrapper"]').element.control;
+
+    it('should keep the text box as the label\'s control after the first item is added', async () => {
+      await wrapper.setProps({ selectedItems: ['1'] });
+      await flushPromises();
+      _setChildWrappers();
+
+      expect(labelControl()).toBe(input.element);
+    });
+
+    it('should keep the text box as the label\'s control after the items are cleared and added again', async () => {
+      await wrapper.setProps({ selectedItems: ['1'] });
+      await wrapper.setProps({ selectedItems: [] });
+      await wrapper.setProps({ selectedItems: ['2'] });
+      await flushPromises();
+      _setChildWrappers();
+
+      expect(labelControl()).toBe(input.element);
+    });
+  });
+
   describe('Accessibility Tests', () => {
     let firstChip;
     let secondChip;

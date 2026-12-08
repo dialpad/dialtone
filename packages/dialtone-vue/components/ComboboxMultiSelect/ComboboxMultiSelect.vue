@@ -817,7 +817,7 @@ export default {
     },
 
     // A click anywhere in the field focuses the text box and opens the list. preventDefault
-    // stops DtInput's label from passing the click to the first chip's button instead.
+    // stops the label's own activation, so the text box is focused once, here.
     onFieldClick (event) {
       if (this.disabled || !this.isFieldBackground(event, '.d-input__label')) return;
       event.preventDefault();
