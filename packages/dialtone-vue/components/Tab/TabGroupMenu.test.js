@@ -801,6 +801,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(warn.mock.calls.filter(([message]) => message.includes('overflowMenuProps.modal')).length).toBe(1);
     });
 
+    // A parent may pass null while its options load.
+    it('opens the menu with overflowMenuProps null', async () => {
+      mockProps = { overflowMenuProps: null };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect(rows().map(r => r.dataset.tabId)).toEqual(['5', '6', '7', '8', '9', '10']);
+    });
+
     // Opt-in: in a container that clips (overflow hidden or auto, a card, a dialog), the menu shows whole in the body.
     describe('With the menu appended to the body', () => {
       const menuEl = () => document.getElementById(trigger().attributes('aria-controls'));

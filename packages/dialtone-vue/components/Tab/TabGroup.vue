@@ -491,7 +491,7 @@ export default {
 
     allowedOverflowMenuProps () {
       const allowed = {};
-      for (const [key, value] of Object.entries(this.overflowMenuProps)) {
+      for (const [key, value] of Object.entries(this.overflowMenuProps ?? {})) {
         if (key === 'appendTo' && value !== TAB_OVERFLOW_MENU_APPEND_TO) continue;
         if (TAB_OVERFLOW_MENU_PROPS.includes(key)) allowed[key] = value;
       }
