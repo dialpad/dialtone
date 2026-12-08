@@ -201,16 +201,48 @@ describe('DtTabGroup overflow Tests', () => {
         return index < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left, right: left + 100, top: 0, bottom: 40 };
       });
     };
-    // The page's layout moves the row back to its start (a container setting up its own scrollbar does).
+    // The page's layout moves the row back to its start, resizing it (a container setting up its own scrollbar does).
     const clampToStart = viewport => {
+      Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 280 });
       offset = 0;
       viewport.dispatchEvent(new Event('scroll'));
     };
+    // Page code scrolls the row, its size unchanged: to its start, or to bring the first tab into view.
+    const scrollTo = (viewport, position) => {
+      offset = position;
+      viewport.dispatchEvent(new Event('scroll'));
+    };
+    // The row's first measurement (the ResizeObserver's first delivery): before it, the layout is still settling.
+    let observers;
+    const stubObserver = () => {
+      observers = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { this.callback = callback; observers.push(this); }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+    };
+    const measure = () => observers.forEach(observer => observer.callback([]));
 
     afterEach(() => {
       delete HTMLElement.prototype.scrollBy;
       delete HTMLElement.prototype.scrollLeft;
       vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('brings the selected tab back when the row is moved before its first measurement', async () => {
+      stubLayout();
+      stubObserver();
+      mockProps = { overflow: 'scroll', selected: 'p3' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+
+      // A container setting up its own scrollbar moves the row into its wrapper, which resets the scroll position.
+      scrollTo(viewport, 0);
+
+      expect([scrollBy.mock.calls.length, offset > 0]).toEqual([2, true]);
     });
 
     it('brings the selected tab back when the page\'s layout moves the row', async () => {
@@ -222,6 +254,36 @@ describe('DtTabGroup overflow Tests', () => {
       clampToStart(viewport);
 
       expect([scrollBy.mock.calls.length, offset > 0]).toEqual([2, true]);
+    });
+
+    it('leaves the row where page code sets its scroll position', async () => {
+      stubLayout();
+      stubObserver();
+      mockProps = { overflow: 'scroll', selected: 'p3' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+      measure();
+
+      scrollTo(viewport, 0);
+
+      expect([scrollBy.mock.calls.length, offset]).toEqual([1, 0]);
+    });
+
+    it('leaves the row where scrollIntoView on another tab puts it', async () => {
+      stubLayout();
+      stubObserver();
+      mockProps = { overflow: 'scroll', selected: 'p3' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+      measure();
+      HTMLElement.prototype.scrollIntoView = function () {
+        scrollTo(viewport, ['dt-tab-1', 'dt-tab-2', 'dt-tab-3'].indexOf(this.id) * 250);
+      };
+
+      document.getElementById('dt-tab-2').scrollIntoView();
+
+      delete HTMLElement.prototype.scrollIntoView;
+      expect([scrollBy.mock.calls.length, offset]).toEqual([1, 250]);
     });
 
     it('leaves the row where the reader scrolled it', async () => {
@@ -290,6 +352,8 @@ describe('DtTabGroup overflow Tests', () => {
       const viewport = await arrowToTab3();
       viewport.dispatchEvent(new Event('scroll'));
 
+      // The layout resizes the row and moves it back to its start.
+      Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 280 });
       offset = 0;
       viewport.dispatchEvent(new Event('scroll'));
 

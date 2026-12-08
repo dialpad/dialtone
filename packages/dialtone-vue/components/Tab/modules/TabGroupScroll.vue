@@ -86,6 +86,18 @@ let readerScrolled = false;
 let placed = null;
 let placedWasInView = true;
 let ownPosition = null;
+// The viewport's and the tablist's sizes when the group last looked: a scroll that comes with a size change is the
+// layout moving the row; one without is deliberate (page code, find in page, a screen reader's cursor) and stays.
+// Before the row's first measurement any scroll is layout: a container setting up its own scrollbar (DtBox's) moves
+// the row into its wrapper, which resets the position, ahead of the observer's first delivery.
+let lastSize = '';
+let measured = false;
+
+function rowSize () {
+  const viewport = viewportEl.value;
+  const tablist = viewport?.firstElementChild;
+  return viewport ? `${viewport.clientWidth}x${viewport.clientHeight}|${tablist?.offsetWidth}x${tablist?.offsetHeight}` : '';
+}
 
 /** Scroll the viewport, never the page, so the tab sits clear of the edge fades; see `reveal`. */
 function scrollViewportBy (delta) {
@@ -155,17 +167,19 @@ function updateState () {
   const selected = props.selectedTab();
   if (selected) selectedWasInView = inView(selected);
   if (placed?.isConnected) placedWasInView = inView(placed);
+  lastSize = rowSize();
 }
 
 function onReaderInput () {
   readerScrolled = true;
 }
 
-// The group's own scroll and the reader's are left alone. Any other scroll (the page's layout moving the row) brings
-// back the tab the group last placed, if it was in view.
+// The group's own scroll, the reader's and any other deliberate scroll are left alone. A scroll that comes with a
+// change in the row's size (the page's layout moving it) brings back the tab the group last placed, if it was in view.
 function onScroll () {
   const own = ownPosition !== null && Math.abs(scrollPosition() - ownPosition) < 1;
-  if (!own && !readerScrolled && placedWasInView && placed?.isConnected) reveal(placed);
+  const layoutMoved = !measured || rowSize() !== lastSize;
+  if (!own && !readerScrolled && layoutMoved && placedWasInView && placed?.isConnected) reveal(placed);
   else updateState();
 }
 
@@ -173,6 +187,7 @@ function onScroll () {
 function onResize () {
   if (selectedWasInView) reveal(props.selectedTab());
   else updateState();
+  measured = true;
 }
 
 // The overlay scrollbar starts on the first pointer over the row: it shows itself when it starts on a row that's
