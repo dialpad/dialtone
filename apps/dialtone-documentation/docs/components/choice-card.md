@@ -28,6 +28,7 @@ A choice card group is a form field, not a selectable [DtCard](card.md): it has 
 - Don't use for short, self-explanatory options. Use [DtRadioGroup](radio-group.md) or [DtCheckboxGroup](checkbox-group.md).
 - Don't use to switch a view or filter results right away. Use [DtSegmentedControl](segmented-control.md) or [DtFilterPill](filter-pill.md).
 - Don't use for many options. Use [DtSelectMenu](select-menu.md) or [DtCombobox](combobox.md).
+- Don't ask several choice-card questions on one step. Ask the main one with choice cards and the rest with radio groups.
 - Don't put links, buttons or fields in the title, description, `labelEnd`, `blockEnd`, `start` or `blockStart`. Use `end` or `details`.
 
 </template>
@@ -37,10 +38,11 @@ A choice card group is a form field, not a selectable [DtCard](card.md): it has 
 
 | The question you're asking | Use |
 | --- | --- |
-| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [Choice cards](choice-card.md) |
-| Pick any of 2 to 8 options that each need explaining | [Choice cards](choice-card.md), `multiple` |
+| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [DtChoiceCardGroup](choice-card.md) (choice cards) |
+| Pick any of 2 to 8 options that each need explaining | [DtChoiceCardGroup](choice-card.md) with `multiple` |
 | Pick one of 2 to 5 short labels that switch a view right away | [DtSegmentedControl](segmented-control.md) |
 | Pick one of a few short, self-explanatory options in a dense form | [DtRadioGroup](radio-group.md) |
+| Pick one of a few options, each with a one-line hint, in a dense form | [DtRadioGroup](radio-group.md) with DtRadio `description` |
 | Pick any of a few short options in a dense form | [DtCheckboxGroup](checkbox-group.md) |
 | Pick from many options, or keep them out of the way until asked | [DtSelectMenu](select-menu.md), [DtCombobox](combobox.md) or [DtComboboxMultiSelect](combobox-multi-select.md) |
 | Turn one thing on or off | [DtToggle](toggle.md) or [DtCheckbox](checkbox.md) |
@@ -126,20 +128,20 @@ The `controlIndicator` slot replaces the look of the radio or checkbox with your
 <dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
   <dt-choice-card value="light" label="Light" description="Dark text on a light background.">
     <template #controlIndicator="{ checked }">
-      <dt-icon-check-circle v-if="checked" size="300" />
-      <dt-icon-circle v-else size="300" />
+      <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
+      <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
     </template>
   </dt-choice-card>
   <dt-choice-card value="dark" label="Dark" description="Light text on a dark background.">
     <template #controlIndicator="{ checked }">
-      <dt-icon-check-circle v-if="checked" size="300" />
-      <dt-icon-circle v-else size="300" />
+      <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
+      <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
     </template>
   </dt-choice-card>
   <dt-choice-card value="system" label="System" description="Follows your device setting.">
     <template #controlIndicator="{ checked }">
-      <dt-icon-check-circle v-if="checked" size="300" />
-      <dt-icon-circle v-else size="300" />
+      <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
+      <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
     </template>
   </dt-choice-card>
 </dt-choice-card-group>
@@ -275,11 +277,11 @@ In development, the console warns about combinations that don't work, like a sin
 - Each card's title is the accessible name. The description, `labelEnd` and `blockEnd` are announced as the description, in that order, followed by the group's messages.
 - **Single mode keyboard:** Tab enters at the chosen card (or the first), the arrow keys move and select, following the DOM order (in RTL, Right Arrow moves to the visually right card, as browsers do for native radios), and Tab leaves.
 - **Multiple mode keyboard:** every checkbox is a Tab stop, and Space toggles it.
-- Focus shows as an outline outside the card. It differs from the selected border by shape, not only colour.
+- Keyboard focus recolours the card's border with DtInput's focus colour and adds an inset ring, 3px in all, drawn inside the card. It differs from the 2px selected border by thickness as well as colour.
 - An action in `end` is an extra Tab stop between options, so it must say which option it acts on. Use the `labelId` slot prop, as in `:aria-describedby="labelId"`, so a screen reader hears "Connect, Email" rather than "Connect" on every card. In development, the console warns when an `end` action doesn't name its option.
 - The whole card is the click target, above 44 by 44px.
 - The card's focus ring and the custom control indicator rely on the CSS `:has()` selector. Without it, the control keeps its own focus ring and a custom indicator is hidden in favour of the native control.
-- In forced colours mode, the selected card has a thicker `Highlight` border and focus is an outline, so a focused selected card shows both.
+- In forced colours mode, the selected card has a thicker `Highlight` border and focus is a `Highlight` outline drawn inside the card with a gap, so a focused selected card shows both.
 - Revealed `details` content follows its card in the reading and Tab order. Some screen readers don't announce content revealed between radios when it appears, and may count the options differently while it's shown; keep details short.
 
 ## Vue API

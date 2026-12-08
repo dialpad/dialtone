@@ -41,10 +41,11 @@ DtSelectMenu is bound to a value using `v-model`, which emits the selected optio
 
 | The question you're asking | Use |
 | --- | --- |
-| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [Choice cards](choice-card.md) |
-| Pick any of 2 to 8 options that each need explaining | [Choice cards](choice-card.md), `multiple` |
+| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [DtChoiceCardGroup](choice-card.md) (choice cards) |
+| Pick any of 2 to 8 options that each need explaining | [DtChoiceCardGroup](choice-card.md) with `multiple` |
 | Pick one of 2 to 5 short labels that switch a view right away | [DtSegmentedControl](segmented-control.md) |
 | Pick one of a few short, self-explanatory options in a dense form | [DtRadioGroup](radio-group.md) |
+| Pick one of a few options, each with a one-line hint, in a dense form | [DtRadioGroup](radio-group.md) with DtRadio `description` |
 | Pick any of a few short options in a dense form | [DtCheckboxGroup](checkbox-group.md) |
 | Pick from many options, or keep them out of the way until asked | [DtSelectMenu](select-menu.md), [DtCombobox](combobox.md) or [DtComboboxMultiSelect](combobox-multi-select.md) |
 | Turn one thing on or off | [DtToggle](toggle.md) or [DtCheckbox](checkbox.md) |
