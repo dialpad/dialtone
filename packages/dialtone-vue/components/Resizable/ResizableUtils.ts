@@ -1,5 +1,5 @@
-import type { ResizableSizeValue } from './ResizableConstants';
 import { LAYOUT_SIZE_VALUES } from '@/common/constants';
+import type { ResizableSizeValue } from './ResizableConstants';
 
 // ─── Layout Token Resolution ───────────────────────────────────────────────
 // Resolves Dialtone layout tokens (e.g., '500', '200', '8px') to pixel values.
@@ -148,7 +148,7 @@ export interface ParseSizeOptions {
  * parseSizeToPixels('1600', 1000) // Returns 1000 (clamped from 1024px)
  */
 export function parseSizeToPixels(
-  value: ResizableSizeValue,
+  value: string,
   containerSize: number,
   options?: ParseSizeOptions
 ): number {
@@ -171,12 +171,23 @@ export function parseSizeToPixels(
   return warnInvalidSizeValue(value);
 }
 
-function warnInvalidSizeValue(value: ResizableSizeValue): 0 {
+function warnInvalidSizeValue(value: unknown): 0 {
   console.warn(
     `[resizable] Invalid ResizableSizeValue: ${value}. Expected a size token or percentage with 'p' suffix.`,
   );
   return 0;
 }
+
+// ─── Panel size props ───────────────────────────────────────────────────────
+// The parsing helpers for these props live in ResizableSizeParse.ts (internal).
+
+export type ResizableSizeProp =
+  | 'initialSize'
+  | 'userMinSize'
+  | 'userMaxSize'
+  | 'systemMinSize'
+  | 'systemMaxSize'
+  | 'collapseSize';
 
 export function validateContainerSize(containerSize: number): number {
   if (!isFinite(containerSize) || containerSize < 0) {
@@ -192,13 +203,13 @@ export function validateContainerSize(containerSize: number): number {
   return containerSize;
 }
 
-function isCollapsedPanel(containerSize: number, value: ResizableSizeValue): boolean {
+function isCollapsedPanel(containerSize: number, value: string): boolean {
   return containerSize === 0 && value === '0';
 }
 
 function validatePixelResult(
   result: number,
-  value: ResizableSizeValue,
+  value: string,
   containerSize: number,
   clampToContainer: boolean
 ): number {
@@ -219,11 +230,11 @@ function validatePixelResult(
   return result;
 }
 
-export function isPercentageValue(value: ResizableSizeValue): boolean {
+export function isPercentageValue(value: string): boolean {
   return isPercentageToken(value);
 }
 
-export function isCSSValue(value: ResizableSizeValue): boolean {
+export function isCSSValue(value: string): boolean {
   return isSizeToken(value);
 }
 

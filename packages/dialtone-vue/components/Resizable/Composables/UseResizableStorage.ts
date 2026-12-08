@@ -1,7 +1,6 @@
-import { DEFAULT_PANEL_SIZE } from '../ResizableConstants';
 import type { ResizablePanelConfig, ResizablePanelState } from '../ResizableConstants';
 import type { ResizableStorageAdapter, ResizableStoragePanelData } from '../ResizableConstants';
-import { parseSizeToPixels } from '../ResizableUtils';
+import { parseInitialPanelSize } from '../ResizableSizeParse';
 
 // Re-export for backward compatibility
 export type SavedPanelData = ResizableStoragePanelData;
@@ -42,14 +41,14 @@ export function validateStoredPanelSize(
   panelConfig: ResizablePanelConfig
 ): number {
   if (!isFinite(storedSize) || storedSize < 0) {
-    return parseSizeToPixels(panelConfig.initialSize || DEFAULT_PANEL_SIZE, containerSize);
+    return parseInitialPanelSize(panelConfig, containerSize);
   }
 
   if (containerSize > 0 && storedSize > containerSize * 2) {
     console.warn(
       `[resizable] Stored size ${storedSize}px for panel '${panelConfig.id}' exceeds 2x container (${containerSize}px). Resetting.`
     );
-    return parseSizeToPixels(panelConfig.initialSize || DEFAULT_PANEL_SIZE, containerSize);
+    return parseInitialPanelSize(panelConfig, containerSize);
   }
 
   return storedSize;
