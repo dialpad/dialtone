@@ -7,8 +7,7 @@
       wrap
     >
       <dt-text
-        kind="body"
-        size="100"
+        variant="body-sm"
         tone="tertiary"
       >
         Container
@@ -25,8 +24,7 @@
         {{ preset.name }}
       </dt-button>
       <dt-text
-        kind="body"
-        size="100"
+        variant="body-sm"
         tone="tertiary"
       >
         or drag the box's corner.
@@ -117,8 +115,7 @@
       >
         <dt>
           <dt-text
-            kind="body"
-            size="100"
+            variant="body-sm"
             tone="tertiary"
           >
             {{ row.term }}
@@ -126,8 +123,7 @@
         </dt>
         <dd>
           <dt-text
-            kind="body"
-            size="100"
+            variant="body-sm"
           >
             {{ row.value }}
           </dt-text>

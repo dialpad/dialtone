@@ -13,8 +13,7 @@
       <dt-stack gap="100">
         <dt-text
           as="p"
-          kind="body"
-          size="100"
+          variant="body-sm"
           tone="tertiary"
         >
           {{ example.description }}

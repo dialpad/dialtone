@@ -243,8 +243,11 @@ export const OverflowMenu = {
     const groupEl = group.querySelector('[data-qa="dt-tab-group"]');
     visibleTabs(group)[0].focus();
     groupEl.style.inlineSize = '160px';
-    await waitFor(() => expect(doc.activeElement).toBe(more));
-    groupEl.style.inlineSize = '';
+    try {
+      await waitFor(() => expect(doc.activeElement).toBe(more));
+    } finally {
+      groupEl.style.inlineSize = '';
+    }
   },
 };
 
@@ -291,11 +294,12 @@ const menuVerticalPlay = async ({ canvasElement }) => {
   // Up opens on the last row, beside the column.
   await openMenuWith(group, '{ArrowUp}');
   const doc = canvasElement.ownerDocument;
-  const rows = [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
-  await waitFor(() => expect(doc.activeElement).toBe(rows.at(-1)));
-  const more = group.querySelector('[data-qa="dt-tab-overflow"]').getBoundingClientRect();
+  const rows = () => [...doc.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => group.contains(row));
+  await waitFor(() => expect(doc.activeElement).toBe(rows().at(-1)));
+  // Beside the column, clear of its divider (the tablist's inline-end edge), so the pinned tab's indicator shows.
+  const list = group.querySelector('[role="tablist"]').getBoundingClientRect();
   const menu = group.querySelector('[role="menu"]').getBoundingClientRect();
-  expect(rtl ? menu.right <= more.left + 1 : menu.left >= more.right - 1).toBe(true);
+  expect(rtl ? menu.right <= list.left - 1 : menu.left >= list.right + 1).toBe(true);
 };
 
 export const OverflowMenuVertical = {

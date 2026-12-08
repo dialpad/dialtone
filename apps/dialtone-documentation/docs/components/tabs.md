@@ -457,7 +457,7 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
 
 ### Count and unread total on More
 
-Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count. Use the same badge type as the tabs' own counts.
+Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. Use the same badge type as the tabs' own counts.
 
 ```vue demo
 <dt-box inline-size="600">
