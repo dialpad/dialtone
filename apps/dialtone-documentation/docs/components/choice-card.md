@@ -81,7 +81,7 @@ Beside the title (the default slot or `label`) and `description`, a card has:
 - `start`: an icon, avatar or logo on the inline-start side (aka left), centred on the title's first line.
 - `labelEnd`: short status after the title, like a badge. Announced as part of the description, not the name.
 - `blockEnd`: a short line under the description, like a price.
-- `end`: a value or an action on the inline-end side (aka right); two or more items sit in a row, 16px apart, with no wrapper needed. On a narrow card it wraps under the text and keeps the inline-end edge; for a line under the description, use `blockEnd`. It's the only place, with `details`, where links and buttons go.
+- `end`: a value or an action on the inline-end side (aka right); two or more items sit in a row, 16px apart, with no wrapper needed. Each element or run of text is an item, so keep one value in one element, such as `<dt-text>$8/mo</dt-text>`. On a narrow card it wraps under the text and keeps the inline-end edge; for a line under the description, use `blockEnd`. It's the only place, with `details`, where links and buttons go.
 - `blockStart`: full-width content above the title row, like a template thumbnail.
 - `details`: shown only while the card is selected. See [Details](#details).
 
