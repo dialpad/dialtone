@@ -510,6 +510,12 @@
         pointer-events: none;
     }
 
+    //  The tablist is the head's child, not the wrapper's: the extra-small bottom padding is set here, for the tablist
+    //  and More alike.
+    &:where(:has(> .d-tablist--xs)) {
+        --tablist-padding-bottom: var(--dt-spacing-75);
+    }
+
     &:has(> .d-tablist--inverted)::after {
         background-color: var(--dt-color-foreground-primary-inverted);
     }
