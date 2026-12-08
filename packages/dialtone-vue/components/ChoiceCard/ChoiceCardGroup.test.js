@@ -20,7 +20,7 @@ describe('DtChoiceCardGroup Tests', () => {
   let wrapper;
   let warnSpy;
 
-  // The group is always used with DtChoiceCard children and a v-model, so tests mount it inside a host
+  // The group is used with DtChoiceCard children, usually with a v-model, so tests mount it inside a host
   // template whose data owns the model, the way an app does. It's attached to the document because a
   // disconnected input doesn't fire change when clicked.
   const updateWrapper = (template, data = {}) => {

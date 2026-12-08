@@ -442,7 +442,6 @@ function validateUsage () {
     return;
   }
   const root = rootRef.value;
-  if (!root) return;
   const regions = ['.d-choice-card__label', '.d-choice-card__description', '.d-choice-card__label-end',
     '.d-choice-card__block-end', '.d-choice-card__start', '.d-choice-card__block-start'];
   const offending = regions.find(selector => root.querySelector(selector)?.querySelector(INTERACTIVE_SELECTOR));
@@ -465,7 +464,7 @@ function validateControlIndicator (root) {
 // Best effort: an action in `end` should name the option it acts on ("Play Aurora"),
 // through aria-labelledby/aria-describedby pointing at the label, or its own text.
 function validateEndActionNames (root) {
-  const label = root.querySelector('.d-choice-card__label')?.textContent.trim();
+  const label = root.querySelector('.d-choice-card__label').textContent.trim();
   const actions = root.querySelectorAll('.d-choice-card__end :is(a[href], button)');
   for (const action of actions) {
     const refs = `${action.getAttribute('aria-labelledby') ?? ''} ${action.getAttribute('aria-describedby') ?? ''}`;

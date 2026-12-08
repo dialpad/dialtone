@@ -335,7 +335,6 @@ const validationState = computed(() => getValidationState(formattedMessages.valu
 const isInvalid = computed(() => validationState.value === VALIDATION_MESSAGE_TYPES.CRITICAL);
 const hasVisibleMessages = computed(() => props.showMessages && formattedMessages.value.length > 0);
 
-// maxSelected only applies to multiple.
 const effectiveMax = computed(() => props.multiple ? props.maxSelected : undefined);
 
 // The group's own selection, so it works with or without v-model (as DtRadioGroup does). It starts from
@@ -867,10 +866,10 @@ watch(() => props.multiple, () => {
   }
 });
 
-// A keyed reorder changes which cards sit on the outside without changing the registrations or the size.
+// A keyed reorder changes which cards sit on the outside, and which checkbox is first, without changing the
+// registrations, the size or the selection.
 onUpdated(() => {
   computeCorners();
-  // A keyed reorder moves which checkbox is first without changing the selection.
   applyRequiredValidity();
   if (process.env.NODE_ENV !== 'production') validateCards();
 });
