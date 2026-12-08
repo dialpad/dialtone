@@ -3,7 +3,8 @@
  * (and every reference to it) is prefixed with the component's `uniqueID`.
  */
 const REFERENCE_PATTERN = /(clip-path|fill|stroke|filter|mask)="url\(#([^)]+)\)"/g;
-const ELEMENT_PATTERN = /(clipPath|linearGradient|radialGradient|filter|mask) id="([^"]+)"/g;
+// `id` may follow other attributes, but must sit inside the one opening tag (no `>` crossed).
+const ELEMENT_PATTERN = /(<(?:clipPath|linearGradient|radialGradient|filter|mask)(?:\s[^>]*?)?)\sid="([^"]+)"/g;
 
 function makeIdsUnique (content) {
   return content

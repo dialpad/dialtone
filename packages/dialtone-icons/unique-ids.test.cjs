@@ -28,6 +28,18 @@ test('filter and mask: definition and reference share the same prefix', () => {
   assert.ok(!/ id="d"| id="a"|url\(#[da]\)/.test(out));
 });
 
+test('mask: id after other attributes gets the same prefix as its reference', () => {
+  const out = makeIdsUnique('<mask x="10" id="m"></mask><g mask="url(#m)"/>');
+  assert.strictEqual(out, `<${EL('mask', 'm').replace(' :id', ' x="10" :id')}></mask><g ${REF('mask', 'm')}/>`);
+  assert.ok(!/ id="m"|url\(#m\)/.test(out));
+});
+
+test('leaves an id on other elements and lookalike tags alone', () => {
+  assert.strictEqual(makeIdsUnique('<path id="p"/>'), '<path id="p"/>');
+  assert.strictEqual(makeIdsUnique('<filterX id="a"/><mask-foo id="b"/>'), '<filterX id="a"/><mask-foo id="b"/>');
+  assert.strictEqual(makeIdsUnique('<mask x="1"><path id="p"/></mask>'), '<mask x="1"><path id="p"/></mask>');
+});
+
 test('leaves non-id values alone', () => {
   assert.strictEqual(makeIdsUnique('<path fill="#fff" stroke="none"/>'), '<path fill="#fff" stroke="none"/>');
 });
