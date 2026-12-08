@@ -151,10 +151,7 @@
       <dt-text tone="secondary">
         The row reserves room for the icons, so titles keep their width and the row stacks before a word would split.
       </dt-text>
-      <div
-        class="choice-card-story-icon-row"
-        :style="{ inlineSize: $attrs.rowWidth }"
-      >
+      <div :style="{ inlineSize: $attrs.rowWidth }">
         <dt-choice-card-group
           v-model="iconRowValue"
           legend="Notify me by"
