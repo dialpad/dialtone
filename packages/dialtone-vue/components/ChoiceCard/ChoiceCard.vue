@@ -147,8 +147,10 @@
       <dt-stack
         v-if="hasEnd"
         direction="row"
+        wrap
         gap="200"
         align="baseline"
+        justify="end"
         align-self="baseline"
         :class="['d-choice-card__end', endClass]"
         data-qa="dt-choice-card-end"

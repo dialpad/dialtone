@@ -207,7 +207,10 @@ each(range(250, 800, 50), {
 .d-choice-card__end {
   position: relative;
   z-index: 1;
-  flex: none;
+  // Lines up by its full width, so it wraps under the text as before; alone and still too wide,
+  // it shrinks and its items wrap inside the card, each line at the end edge.
+  flex: 0 1 auto;
+  min-inline-size: 0;
   // The one margin: only an auto margin moves end alone to the inline end when it wraps; justify on
   // __main would also move a start icon that wraps onto its own line, and no gap or padding can do either.
   margin-inline-start: auto;
