@@ -5,7 +5,7 @@ thumb: true
 description: Navigation for switching between related panels on one page.
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-tabs--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=2129-4760
-keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar"]
+keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs"]
 combinator: DtTabGroup
 ---
 
@@ -379,6 +379,249 @@ Set `orientation="vertical"` to stack tabs vertically alongside the panel.
 </dt-tab-group>
 ```
 
+## Overflow
+
+When the tabs don't fit their container, `overflow` sets what happens. Unset, the group behaves as it always has (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. Set `scroll` or `menu` to keep one row.
+
+Choose `scroll` first. Every tab stays in the tablist, so arrow keys, screen readers and the selected tab work as they do without overflow. Choose `menu` when the hidden tabs are rarely used and the row has to stay short, for example in a header. In a vertical column, prefer `scroll`.
+
+Both modes need a parent that sets the group's width (for a column, its height). The examples below sit in a 384px box. Try every setting in Storybook's [Overflow Playground](https://dialtone.dialpad.com/vue/?path=/story/components-tabs--overflow-playground).
+
+### Scroll
+
+One row that scrolls. Fades at the edges show there's more, and the selected tab scrolls into view.
+
+```vue demo
+<dt-box inline-size="600">
+  <dt-tab-group label="Workspace views" overflow="scroll" selected="scroll-panel-8">
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`scroll-tab-${i}`"
+        :key="view"
+        :panel-id="`scroll-panel-${i}`"
+      >
+        {{ view }}
+      </dt-tab>
+    </template>
+    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`scroll-panel-${i}`"
+        :key="view"
+        :tab-id="`scroll-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+```
+
+### More menu
+
+The tabs that fit stay in the row, in order; the rest go into a More menu at its end. A selected tab that doesn't fit in order is pinned last in the row. Too narrow for any tab beside it, More shows alone, labeled with the selected tab, and its menu lists every tab.
+
+```vue demo
+<dt-box inline-size="600">
+  <dt-tab-group label="Workspace views" overflow="menu" selected="menu-panel-8">
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`menu-tab-${i}`"
+        :key="view"
+        :panel-id="`menu-panel-${i}`"
+      >
+        {{ view }}
+      </dt-tab>
+    </template>
+    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`menu-panel-${i}`"
+        :key="view"
+        :tab-id="`menu-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+```
+
+`overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass` and `transition`. The group owns the rest.
+
+### Count and unread total on More
+
+Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count. Use the same badge type as the tabs' own counts.
+
+```vue demo
+<dt-box inline-size="600">
+  <dt-tab-group label="Inbox views" overflow="menu" selected="unread-panel-8">
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`unread-tab-${i}`"
+        :key="view"
+        :panel-id="`unread-panel-${i}`"
+      >
+        {{ view }}
+        <template v-if="overflowUnread[i] !== '0'" #trailing>
+          <dt-badge kind="count" :text="overflowUnread[i]" />
+        </template>
+      </dt-tab>
+    </template>
+    <template #overflow="{ count, hiddenTabs }">
+      <dt-tab-overflow :label="`More, ${count} hidden tabs, ${unreadTotal(hiddenTabs)} unread`">
+        <dt-stack as="span" direction="row" gap="50" align="center">
+          More
+          <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>
+          <dt-badge kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
+        </dt-stack>
+        <template #endIcon="{ iconSize }">
+          <dt-icon-chevron-down :size="iconSize" />
+        </template>
+      </dt-tab-overflow>
+    </template>
+    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`unread-panel-${i}`"
+        :key="view"
+        :tab-id="`unread-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+```
+
+### Icon-only More
+
+An icon-only More needs `label`, with the count in it.
+
+```vue demo
+<dt-box inline-size="600">
+  <dt-tab-group label="Call views" overflow="menu" selected="kebab-panel-8">
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`kebab-tab-${i}`"
+        :key="view"
+        :panel-id="`kebab-panel-${i}`"
+      >
+        {{ view }}
+      </dt-tab>
+    </template>
+    <template #overflow="{ count }">
+      <dt-tab-overflow :label="`More tabs, ${count} hidden`">
+        <template #startIcon="{ iconSize }">
+          <dt-icon-more-vertical :size="iconSize" />
+        </template>
+      </dt-tab-overflow>
+    </template>
+    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`kebab-panel-${i}`"
+        :key="view"
+        :tab-id="`kebab-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+```
+
+### Vertical
+
+A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height. The group here fills a box 320px high.
+
+```vue demo
+<dt-box block-size="500" inline-size="100p">
+  <dt-tab-group
+    label="Settings sections"
+    orientation="vertical"
+    overflow="scroll"
+    selected="column-panel-8"
+    class="d-h100p"
+  >
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`column-tab-${i}`"
+        :key="view"
+        :panel-id="`column-panel-${i}`"
+      >
+        {{ view }}
+      </dt-tab>
+    </template>
+    <dt-box border-width="200" border-color="subtle" inline-size="100p" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`column-panel-${i}`"
+        :key="view"
+        :tab-id="`column-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+```
+
+### Keyboard
+
+With `scroll`, the keyboard works as it does without overflow. With `menu`:
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| Arrow keys, `Home`, `End` | Tablist | Move between the tabs in the row (or column). The hidden tabs are in the menu. |
+| `Tab` | Tablist | Moves to More, after the tablist. |
+| `Enter`, `Space`, `Down` | More | Opens the menu on its first row. |
+| `Up` | More | Opens the menu on its last row. |
+| `Up`, `Down`, `Home`, `End` | Menu | Move between rows. A letter moves to the next row starting with it (A to Z). |
+| `Enter`, `Space` | Plain row | Selects the tab, closes the menu and focuses the tab. When More shows alone, focus returns to More. |
+| `Enter` | Link row (`href` or `to`) | Follows the link, as a click does. |
+| `Space` | Link row | Does nothing: Space doesn't follow links in Dialtone menus. |
+| `Escape` | Menu | Closes the menu and focuses More. |
+| `Tab` | Menu | Closes the menu and moves on. |
+
+`before-change` runs before a pick from the menu, as it does for a click on a tab. Prevent it and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move; rows in the menu select on `Enter`, `Space` or a click.
+
+### Tab content in menu rows
+
+A row shows the hidden tab's own slots, so a tab looks the same in the row and the menu.
+
+| On the tab | In its menu row |
+| --- | --- |
+| Default slot (the label) | Row text. An icon-only tab's `label` prop is its row text. |
+| `leading`, `startIcon`, `blockStartIcon` | Row start, in that order. Icons at size 200. |
+| `endIcon`, `blockEndIcon`, `trailing` | Row end, in that order. |
+| `href`, `to`, `target`, `rel`, `replace` | The row is a link to the same place. |
+| `disabled` | The row is disabled. |
+
+Keep tab slots presentational. A hidden tab's slots render again in its row when the menu first opens, and stay. Content with its own state or side effects runs twice; use `#overflowItem` instead, which replaces a row's content (it gets `tab`: `{ id, panelId, label, disabled }`) while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
+
+### Things to know
+
+- **Changing `overflow` at runtime** remounts the tabs' slot content.
+- **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
+- **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.
+- **Replacing a workaround:** if you keep tabs on one row with your own `nowrap` or scroll styles, remove them and set `overflow="scroll"`; the group then keeps the selected tab in view and the fades in step.
+
 ## Advanced Usages
 
 ### Automatic Mode
@@ -428,15 +671,25 @@ To create accessible tabs, be sure to implement the <a class="d-link" href="http
 <component-accessible-table component-name="tabs" />
 
 <script setup>
-  import { DtIconBoxSelect, DtIconInbox } from '@dialpad/dialtone-icons/vue';
+  import { ref } from 'vue';
+  import { DtIconBoxSelect, DtIconInbox, DtIconChevronDown, DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
   import ExampleTabs from "@exampleComponents/ExampleTabs.vue";
+
+  // The Overflow examples' tabs, and each tab's unread count.
+  const overflowViews = ref(['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log']);
+  const overflowUnread = ref(['3', '0', '0', '5', '0', '0', '2', '0', '4', '0']);
+
+  // The hidden tabs' unread total: each tab's id ends in its index.
+  function unreadTotal (hiddenTabs) {
+    return hiddenTabs.reduce((sum, tab) => sum + Number(overflowUnread.value[tab.id.split('-').pop()]), 0);
+  }
 </script>
 
 ## Vue API
 
 ### Tab Group
 
-<component-vue-api component-name="tabgroup" :also-import="['tab', 'tabpanel']" />
+<component-vue-api component-name="tabgroup" :also-import="['tab', 'tabpanel', 'taboverflow']" />
 
 ### Tab Panel
 
@@ -445,6 +698,12 @@ To create accessible tabs, be sure to implement the <a class="d-link" href="http
 ### Tab
 
 <component-vue-api component-name="tab" :show-import="false" />
+
+### Tab Overflow
+
+Your own More trigger, in DtTabGroup's `#overflow` slot with `overflow="menu"`.
+
+<component-vue-api component-name="taboverflow" :show-import="false" />
 
 ## Classes
 
