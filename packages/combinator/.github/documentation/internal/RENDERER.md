@@ -54,9 +54,14 @@ single preview and spec sheet use this behavior. See [slot configuration](CODE_P
 `DtcNode` reuses its component definition while the compiled template and
 `library` stay the same. When the target re-renders a slot, for example a scoped
 slot whose bindings change as a menu opens, Vue patches the slot's existing
-elements, so focus and component state inside the slot survive. The slot's data
-follows the `scope` prop rather than being copied once. A different set of scope
-keys, a new template or a new `library` object renders a new instance.
+elements, so focus and component state inside the slot survive. Every `DtcNode`
+render still re-renders the slot template with the current bindings, so the
+content matches a fresh mount. Each slot instance keeps its own copy of the
+bindings, starting from the current scope.
+
+A new instance, as before this change, comes from a new template, a new
+`library` object, a different set of scope keys, or an explicit preset
+selection or Reset: `DtcRenderer` keys each `DtcNode` by `resetGeneration`.
 
 ## Latent renderer menu
 

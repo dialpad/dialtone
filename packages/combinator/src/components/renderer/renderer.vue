@@ -15,7 +15,9 @@
       :key="name"
       #[name]="slotBindings"
     >
+      <!-- DtcNode patches its slot across re-renders; a preset selection or Reset starts it fresh. -->
       <dtc-node
+        :key="resetGeneration"
         :template="slot"
         :library="library"
         :scope="slotBindings"
