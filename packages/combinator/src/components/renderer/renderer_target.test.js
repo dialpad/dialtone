@@ -1,8 +1,12 @@
 import DtcRendererTarget from './renderer_target.vue';
+import DtcNode from '@/src/components/tools/node.vue';
+import dropdownVariants from '@/src/variants/variants_dropdown';
 
 import { expect } from 'vitest';
 import { defineComponent, h, markRaw, nextTick } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import { DtDropdown } from '@dialpad/dialtone-vue';
+import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 
 const RootClassFixture = markRaw(defineComponent({
   name: 'RootClassFixture',
@@ -217,5 +221,41 @@ describe('renderer_target.vue test', function () {
     expect(wrapper.find('[data-qa="fixture-root"]').classes()).toContain('d-w50p');
 
     wrapper.unmount();
+  });
+
+  // DtDropdown's default preset: its #anchor slot binds aria-expanded, so opening or closing the
+  // menu re-renders the slot. A new anchor button would drop the focus the menu returns to it.
+  it('keeps a re-rendered slot\'s elements and passes them the new slot props', async function () {
+    // One library object, as the renderer passes it: a new one is a new set of components.
+    const library = { DtIconChevronDown };
+    const wrapper = mount(DtcRendererTarget, {
+      attachTo: document.body,
+      props: {
+        component: markRaw(DtDropdown),
+        bindings: { open: false },
+        events: [],
+      },
+      slots: {
+        anchor: scope => h(DtcNode, {
+          template: dropdownVariants.default.slots.anchor.initialValue,
+          library,
+          scope,
+          scopeName: dropdownVariants.defaults.slots.anchor.scopeName,
+        }),
+      },
+    });
+    try {
+      await flushPromises();
+      const anchor = wrapper.get('[aria-haspopup]').element;
+      expect(anchor.getAttribute('aria-expanded')).toBe('false');
+
+      await wrapper.setProps({ bindings: { open: true } });
+      await flushPromises();
+
+      expect(wrapper.get('[aria-haspopup]').element).toBe(anchor);
+      expect(anchor.getAttribute('aria-expanded')).toBe('true');
+    } finally {
+      wrapper.unmount();
+    }
   });
 });

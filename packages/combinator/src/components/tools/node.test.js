@@ -80,6 +80,41 @@ describe('node.vue test', function () {
     });
   });
 
+  describe('When the scope changes but the template does not', function () {
+    let wrapper;
+
+    beforeEach(function () {
+      wrapper = mount(DtcNode, {
+        props: {
+          template: '<button data-qa="node-output">{{ count }} {{ slotProps.count }} {{ label }}</button>',
+          scope: { count: 1 },
+          scopeName: 'slotProps',
+        },
+      });
+    });
+
+    afterEach(function () {
+      wrapper.unmount();
+    });
+
+    // A target that re-renders a scoped slot passes a new scope object each time. Remounting the
+    // slot would drop focus from whatever the user was interacting with inside it.
+    it('Should keep the rendered element and show the new scope', async function () {
+      const button = wrapper.get('[data-qa="node-output"]').element;
+
+      await wrapper.setProps({ scope: { count: 2 } });
+
+      expect(wrapper.get('[data-qa="node-output"]').element).toBe(button);
+      expect(button.textContent.trim()).toBe('2 2');
+    });
+
+    it('Should show a key the scope did not have before', async function () {
+      await wrapper.setProps({ scope: { count: 2, label: 'New' } });
+
+      expect(wrapper.get('[data-qa="node-output"]').text()).toBe('2 2 New');
+    });
+  });
+
   describe('When the first template does not compile', function () {
     let wrapper;
     let warn;

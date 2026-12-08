@@ -1,5 +1,5 @@
 <script>
-import { compile, getCurrentInstance, h } from 'vue';
+import { compile, getCurrentInstance, h, reactive, watch } from 'vue';
 
 // Compiled slot templates keyed by template string: { render } or { error, warned }.
 // Never evicted: Vue's compile() caches every result itself, including the partial render
@@ -62,6 +62,21 @@ export default {
     const { appContext } = getCurrentInstance();
     // Last template that compiled: shown while the current one doesn't.
     let lastValidRender = null;
+    // Definition for lastValidRender and the current library. Reusing it lets Vue patch the
+    // slot's elements on a re-render; a new definition replaces them, losing focus and any
+    // state held inside the demo.
+    let definition = null;
+    // The slot's data. A reused definition's instance outlives one scope, so data follows
+    // the scope prop instead of copying it once.
+    const data = reactive({});
+
+    watch([() => props.scope, () => props.scopeName], ([scope, scopeName]) => {
+      const next = { ...scope, ...(scopeName ? { [scopeName]: scope } : {}) };
+      for (const key of Object.keys(data)) {
+        if (!Object.hasOwn(next, key)) delete data[key];
+      }
+      Object.assign(data, next);
+    }, { immediate: true });
 
     return () => {
       const entry = compileTemplate(props.template, appContext);
@@ -76,13 +91,12 @@ export default {
       }
       if (!lastValidRender) return null;
 
-      return h({
-        components: props.library,
-        data () {
-          return { ...props.scope, ...(props.scopeName ? { [props.scopeName]: props.scope } : {}) };
-        },
-        render: lastValidRender,
-      });
+      if (definition?.render !== lastValidRender || definition.components !== props.library) {
+        definition = { components: props.library, data: () => data, render: lastValidRender };
+      }
+      // Vue's instance proxy remembers a name it could not find, so a key the scope gains later
+      // would stay undefined. A different set of keys gets a new instance.
+      return h(definition, { key: Object.keys(data).sort().join() });
     };
   },
 };

@@ -51,6 +51,13 @@ bindings as data. An optional slot `scopeName` also exposes the complete binding
 object under that name; existing top-level variables remain available. Both the
 single preview and spec sheet use this behavior. See [slot configuration](CODE_PANEL.md#slots).
 
+`DtcNode` reuses its component definition while the compiled template and
+`library` stay the same. When the target re-renders a slot, for example a scoped
+slot whose bindings change as a menu opens, Vue patches the slot's existing
+elements, so focus and component state inside the slot survive. The slot's data
+follows the `scope` prop rather than being copied once. A different set of scope
+keys, a new template or a new `library` object renders a new instance.
+
 ## Latent renderer menu
 
 `renderer_menu.vue` and `renderer_button_bar.vue` still exist, and `renderer.vue`
