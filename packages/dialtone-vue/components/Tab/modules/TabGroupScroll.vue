@@ -81,6 +81,11 @@ let scrollbarStarted = false;
 // moving the row: a container setting up its own scrollbar (DtBox's scrollbar) shrinks it for a moment, which pulls
 // the position back to the start.
 let readerScrolled = false;
+// The tab the group last placed (the selected tab on arrival, the focused tab after a move), whether it was whole in
+// view, and the scroll position that left: the group's own scroll isn't the page moving the row.
+let placed = null;
+let placedWasInView = true;
+let ownPosition = null;
 
 /** Scroll the viewport, never the page, so the tab sits clear of the edge fades; see `reveal`. */
 function scrollViewportBy (delta) {
@@ -92,8 +97,14 @@ function scrollViewportBy (delta) {
  * Bring a tab into view with the smallest scroll that clears the scroll padding (the fade plus a peek).
  * A tab too wide for the padded box is centered, and one wider than the viewport aligns to its start.
  */
+function scrollPosition () {
+  const viewport = viewportEl.value;
+  return isVertical.value ? viewport.scrollTop : viewport.scrollLeft;
+}
+
 function reveal (tabEl) {
   readerScrolled = false;
+  if (tabEl) placed = tabEl;
   const viewport = viewportEl.value;
   if (viewport && tabEl) {
     const view = viewport.getBoundingClientRect();
@@ -117,6 +128,7 @@ function reveal (tabEl) {
     } else if (tabEnd > viewEnd - inset) {
       scrollViewportBy(tabEnd - (viewEnd - inset));
     }
+    ownPosition = scrollPosition();
   }
   updateState();
 }
@@ -133,23 +145,27 @@ function updateState () {
   fade.start = position >= 1;
   fade.end = max - position >= 1;
 
-  const selected = props.selectedTab();
-  if (selected) {
-    const view = viewport.getBoundingClientRect();
-    const tab = selected.getBoundingClientRect();
-    selectedWasInView = vertical
+  const view = viewport.getBoundingClientRect();
+  const inView = el => {
+    const tab = el.getBoundingClientRect();
+    return vertical
       ? tab.top >= view.top - 1 && tab.bottom <= view.bottom + 1
       : tab.left >= view.left - 1 && tab.right <= view.right + 1;
-  }
+  };
+  const selected = props.selectedTab();
+  if (selected) selectedWasInView = inView(selected);
+  if (placed?.isConnected) placedWasInView = inView(placed);
 }
 
 function onReaderInput () {
   readerScrolled = true;
 }
 
-// A scroll the reader didn't make keeps a visible selected tab visible; the reader's own scroll is left alone.
+// The group's own scroll and the reader's are left alone. Any other scroll (the page's layout moving the row) brings
+// back the tab the group last placed, if it was in view.
 function onScroll () {
-  if (!readerScrolled && selectedWasInView) reveal(props.selectedTab());
+  const own = ownPosition !== null && Math.abs(scrollPosition() - ownPosition) < 1;
+  if (!own && !readerScrolled && placedWasInView && placed?.isConnected) reveal(placed);
   else updateState();
 }
 

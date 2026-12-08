@@ -193,6 +193,7 @@ describe('DtTabGroup overflow Tests', () => {
       offset = 0;
       scrollBy = vi.fn(function ({ left }) { offset += left; });
       HTMLElement.prototype.scrollBy = scrollBy;
+      Object.defineProperty(HTMLElement.prototype, 'scrollLeft', { configurable: true, get: () => offset });
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
         if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: 300, top: 0, bottom: 40 };
         const index = ['dt-tab-1', 'dt-tab-2', 'dt-tab-3'].indexOf(this.id);
@@ -208,6 +209,8 @@ describe('DtTabGroup overflow Tests', () => {
 
     afterEach(() => {
       delete HTMLElement.prototype.scrollBy;
+      delete HTMLElement.prototype.scrollLeft;
+      vi.restoreAllMocks();
     });
 
     it('brings the selected tab back when the page\'s layout moves the row', async () => {
@@ -231,6 +234,66 @@ describe('DtTabGroup overflow Tests', () => {
       clampToStart(viewport);
 
       expect(scrollBy.mock.calls.length).toBe(1);
+    });
+  });
+
+  // Invariant: arrow-key focus reveals the focused tab whole, after any scroll source. jsdom has no layout: a 300px
+  // viewport with 48px scroll padding over three 100px tabs, 110px apart, scrolled by the viewport's own offset.
+  describe('Focus reveal', () => {
+    let offset;
+    let scrollBy;
+
+    beforeEach(() => {
+      offset = 0;
+      scrollBy = vi.fn(function ({ left }) { offset += left; });
+      HTMLElement.prototype.scrollBy = scrollBy;
+      Object.defineProperty(HTMLElement.prototype, 'scrollLeft', { configurable: true, get: () => offset });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: 300, top: 0, bottom: 40 };
+        const index = ['dt-tab-1', 'dt-tab-2', 'dt-tab-3'].indexOf(this.id);
+        const left = index * 110 - offset;
+        return index < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left, right: left + 100, top: 0, bottom: 40 };
+      });
+      const computed = window.getComputedStyle;
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+        const style = computed(el, pseudo);
+        if (el.dataset?.qa !== 'dt-tab-group-scroll-viewport') return style;
+        return { ...style, direction: 'ltr', scrollPaddingInlineStart: '48px', scrollPaddingBlockStart: '48px' };
+      });
+    });
+
+    afterEach(() => {
+      delete HTMLElement.prototype.scrollBy;
+      delete HTMLElement.prototype.scrollLeft;
+      vi.restoreAllMocks();
+    });
+
+    // Tab 2 is selected; Right moves focus to tab 3, which the group scrolls 68px into view, leaving tab 2 in view.
+    const arrowToTab3 = async () => {
+      mockProps = { overflow: 'scroll', selected: 'p2' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+      document.getElementById('dt-tab-2').focus();
+      await wrapper.find('[role="tablist"]').trigger('keydown.right');
+      return viewport;
+    };
+
+    it('keeps the focused tab in view after the scroll the group made for it', async () => {
+      const viewport = await arrowToTab3();
+
+      viewport.dispatchEvent(new Event('scroll'));
+
+      expect(offset).toBe(68);
+    });
+
+    it('brings the focused tab back when the page\'s layout moves the row', async () => {
+      const viewport = await arrowToTab3();
+      viewport.dispatchEvent(new Event('scroll'));
+
+      offset = 0;
+      viewport.dispatchEvent(new Event('scroll'));
+
+      expect(offset).toBe(68);
     });
   });
 
