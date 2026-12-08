@@ -77,9 +77,9 @@ Vue.use(DtTooltipDirective);
 
 A tooltip, also called an infotip or hint, displays information such as a button's function or an abbreviation's meaning on hover or keyboard focus.
 
-Wrap a disabled `DtButton` in a `<span>` with `tabindex="0"`. Use the wrapper as the anchor only while the button is disabled. Give it `role="button"`, an accessible name, and `aria-disabled="true"`. Each `DtTooltip` instance uses one anchor. Use the button itself as the anchor when enabled. Remount `DtTooltip` whenever the anchor changes.
+In the `DtTooltip` anchor slot, wrap a disabled `DtButton` in a `<span>` with `tabindex="0"`. Render the focusable wrapper only while the button is disabled. Give it `role="button"`, an accessible name, and `aria-disabled="true"`. Use the button itself as the slot anchor when enabled. Remount `DtTooltip` whenever the slot anchor changes.
 
-Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. A focusable wrapper lets the tooltip respond to hover and keyboard focus. When using a different anchor for each state, binding `:key="disabled"` on `DtTooltip` remounts it when the state changes.
+Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. A focusable wrapper lets the tooltip respond to hover and keyboard focus. Each `DtTooltip` instance uses one anchor. When switching elements in the anchor slot, bind `:key="disabled"` on `DtTooltip` to remount it when the state changes.
 
 The [disabled Button example](./button.md#disabled) applies `v-dt-tooltip` to the wrapper and uses the visible button text as the wrapper's accessible name. The inner button uses `disabled` and `aria-hidden="true"` because the wrapper already conveys the action's name and state.
 
