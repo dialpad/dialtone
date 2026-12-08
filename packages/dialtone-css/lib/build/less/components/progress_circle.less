@@ -17,6 +17,12 @@
   --progress-size: var(--dt-icon-size-500);
   --progress-color: var(--dt-color-border-bold);
   --progress-size-stroke: 3.25;
+  // Indeterminate spin direction; 1 is clockwise. RTL keeps clockwise for now.
+  // To mirror it, set -1 under &:where(:dir(rtl)).
+  --progress-circle-spin-dir: 1;
+  // One indeterminate turn, and DtLoader's pulse cadence for reduced motion
+  --progress-circle-duration: 1400ms;
+  --progress-circle-pulse-duration: 2500ms;
 
   block-size: var(--progress-size);
   inline-size: var(--progress-size);
@@ -33,11 +39,13 @@
   &--brand { --progress-color: var(--dt-color-border-brand); }
   &--critical { --progress-color: var(--dt-color-border-critical); }
   &--positive { --progress-color: var(--dt-color-border-positive); }
-  &--warning { --progress-color: var(--dt-color-border-warning); }
-  // AI fill gradient is an SVG <linearGradient> applied in the Vue component;
-  // the track intentionally keeps the default border color.
-  &--ai { --progress-color: var(--dt-color-border-bold); }
+  &--warning { --progress-color: var(--dt-color-border-warning-strong); }
   &--info { --progress-color: var(--dt-color-border-info); }
+
+  &--indeterminate {
+    --progress-circle-indeterminate-pulse: d-loader-pulse var(--progress-circle-pulse-duration) var(--ttf-in-out) infinite;
+    --progress-circle-fill-animation: d-progress-circle-spin var(--progress-circle-duration) linear infinite;
+  }
 }
 
 .d-progress-circle__bar {
@@ -48,8 +56,9 @@
 
 .d-progress-circle__shape {
   &--track {
-    transition: stroke-dasharray var(--td200) linear, stroke-dashoffset var(--td200) linear;
-    stroke: color-mix(in oklch, var(--progress-color) 25%, var(--dt-color-surface-primary));
+    transition: var(--progress-circle-transition, stroke-dasharray var(--td200) linear, stroke-dashoffset var(--td200) linear);
+    // Every kind shares the default track; only the fill takes the kind color
+    stroke: var(--dt-color-border-subtle);
     stroke-dasharray: var(--track-dasharray);
     stroke-dashoffset: var(--track-dashoffset);
     stroke-linecap: round;
@@ -58,11 +67,40 @@
   &--fill {
     transform: rotate(var(--fill-rotate));
     transform-origin: center;
-    transition: stroke-dashoffset var(--td200) linear;
-    stroke: var(--progress-color);
+    transition: var(--progress-circle-transition, stroke-dashoffset var(--td200) linear);
+    animation: var(--progress-circle-fill-animation, none);
+    // The ai kind sets --progress-circle-ai-stroke inline to its SVG gradient
+    stroke: var(--progress-circle-ai-stroke, var(--progress-color));
     stroke-dasharray: var(--stroke-dasharray);
     stroke-dashoffset: var(--fill-dashoffset);
     stroke-linecap: round;
+    rotate: var(--progress-circle-arc-start, 0deg);
+  }
+}
+
+@keyframes d-progress-circle-spin {
+  from { rotate: 0deg; }
+  to { rotate: calc(360deg * var(--progress-circle-spin-dir)); }
+}
+
+// Value changes jump instead of animating, like DtProgressBar. Indeterminate
+// doesn't spin: the arc rests at --progress-circle-arc-start, centred on
+// 12 o'clock so it can't read as a value that starts there, and pulses.
+@media (prefers-reduced-motion: reduce) {
+  .d-progress-circle { --progress-circle-transition: none; }
+
+  .d-progress-circle--indeterminate { --progress-circle-fill-animation: var(--progress-circle-indeterminate-pulse); }
+}
+
+@media (forced-colors: active) {
+  .d-progress-circle__shape--track {
+    stroke: GrayText;
+    forced-color-adjust: none;
+  }
+
+  .d-progress-circle__shape--fill {
+    stroke: Highlight;
+    forced-color-adjust: none;
   }
 }
 }

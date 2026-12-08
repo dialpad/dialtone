@@ -347,7 +347,7 @@ layout: Blank
     </dt-stack>
     <dt-stack direction="row" gap="200">
       <dt-stack v-for="k in ['default', 'brand', 'critical', 'positive', 'warning', 'info', 'ai']" :key="k" gap="100">
-        <dt-progress-circle :kind="k" :progress="66" :aria-label="`kind ${k}`" />
+        <dt-progress-circle :kind="k" :value="66" :aria-label="`kind ${k}`" />
       </dt-stack>
     </dt-stack>
     <div class="d-d-grid d-g-200 d-g-cols3">

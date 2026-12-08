@@ -41,6 +41,7 @@ import DtPagination from './variants_pagination.js';
 import DtPopover from './variants_popover.js';
 import DtPresence from './variants_presence.js';
 import DtProse from './variants_prose.js';
+import DtProgressBar from './variants_progress_bar.js';
 import DtProgressCircle from './variants_progress_circle.js';
 import DtRadio from './variants_radio.js';
 import DtRadioGroup from './variants_radio_group.js';
@@ -106,6 +107,7 @@ export default function variants () {
     DtPopover,
     DtPresence,
     DtProse,
+    DtProgressBar,
     DtProgressCircle,
     DtRadio,
     DtRadioGroup,

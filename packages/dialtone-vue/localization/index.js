@@ -41,8 +41,7 @@ const localeManagerStorageKey = 'user-locale';
  */
 export class DialtoneLocalization {
   /**
-   * @prop {import('@dialpad/i18n').UseI18N} i18n
-   * @private
+   * @param {string | null} [locale] The preferred locale, or the browser preference when omitted.
    */
   constructor (locale = null) {
     if (typeof DialtoneLocalization.instance === 'object') {
@@ -84,6 +83,7 @@ export class DialtoneLocalization {
     }
 
     DialtoneLocalization.instance = this;
+    /** @private */
     this.i18n = localeManager.useI18N(dialtoneNamespace);
 
     if (typeof window !== 'undefined') {

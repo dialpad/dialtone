@@ -1,7 +1,7 @@
 <template>
   <dt-progress-circle
     :aria-label="$attrs.ariaLabel"
-    :progress="$attrs.progress"
+    :value="$attrs.value"
   />
 </template>
 

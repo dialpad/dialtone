@@ -20,7 +20,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-11-17
+last_updated: 2026-11-29
 related_packages: [dialtone-vue]
 ---
 
@@ -213,12 +213,13 @@ Tests query these with `wrapper.find('[data-qa="dt-button"]')`.
 
 ## Prop Validation Warnings
 
-Some components validate prop combinations at runtime and log warnings. There is no shared validation framework — each component implements its own checks in `watch` or `mounted()`:
+Some components validate prop combinations at runtime and log warnings. There is no shared validation framework — most components implement their own checks in `watch` or `mounted()`:
 
 - DtButton: warns on `circle + link` conflict, invalid `kind + importance` combinations
 - DtBadge: errors on `type: 'ai'` with `kind: 'count'`, decoration with non-default type/kind
 - DtAvatar: errors when `imageSrc` is provided without `imageAlt`
 - DtTooltip: warns when both `enabled` and `show` props are set
 - DtSlider: warns (dev-only `console.info`) when range mode (array `modelValue`) has no `getValueText`, and when there's no accessible name from `label`, a non-empty `label` slot, `aria-label`, or `aria-labelledby`
+- DtProgressBar, DtProgressCircle: warn (dev-only `console.info`) when there's no non-blank `aria-label` or `aria-labelledby`, through the shared [`useAccessibleNameWarning`](../../../../dialtone-vue/common/composables/useAccessibleNameWarning.js) composable. It reads `aria-labelledby` from attrs, because a prop validator can't see a fallthrough attribute.
 
 Check each component's source and validators for invalid combinations; inspect its constants file when present.

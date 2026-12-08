@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadMap, matchChangedPaths } from '../../scripts/check-doc-review.mjs';
+import { findDeprecatedNames, selfTestDeprecatedNames } from './deprecated-names.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -156,6 +157,38 @@ const skills = {
       /A category folder with no key in the JSON crashes the build/,
     ],
     references: ['.agents/skills/pr-prep/references/specialists/icons.md'],
+  },
+  'style-work': {
+    resources: [
+      '.agents/resources/validation.md',
+      '.agents/resources/dialtone-lookup.md',
+      '.agents/resources/rules/css-utilities.md',
+      '.agents/resources/rules/design-tokens.md',
+      '.agents/resources/rules/logical-naming.md',
+    ],
+    patterns: [
+      /## 1\. Does It Already Exist\?/,
+      /Prefer a semantic token over a base one/,
+      /tokens-docs\.json/,
+      /constants\.cjs/,
+    ],
+    references: ['.agents/skills/pr-prep/references/specialists/css.md'],
+  },
+  'migration-work': {
+    resources: [
+      '.agents/resources/validation.md',
+      '.agents/resources/rules/logical-naming.md',
+      '.agents/resources/rules/vue-components.md',
+    ],
+    patterns: [
+      /### 1\. Is it breaking\?/,
+      /BREAKING CHANGE:/,
+      /only the person merging can keep it/,
+      /A second run changes nothing/,
+      /### 5\. Writing a migration script/,
+      /`MIGRATIONS` array/,
+    ],
+    references: ['.agents/skills/pr-prep/references/specialists/codemods.md'],
   },
 };
 
@@ -765,6 +798,11 @@ for (const testCase of completeCases) {
     `${testCase.id} expected jiraAction=${testCase.jiraAction}, got ${actualJira}`,
     failures,
   );
+}
+
+failures.push(...selfTestDeprecatedNames());
+for (const hit of findDeprecatedNames(repoRoot)) {
+  failures.push(`${hit.file}:${hit.line} shows a deprecated name as current: ${hit.why}`);
 }
 
 if (failures.length > 0) {

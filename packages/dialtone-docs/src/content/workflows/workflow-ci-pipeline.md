@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook, dialtone-react, parity-gate]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-11-17
+last_updated: 2026-12-01
 related_packages: [dialtone-vue, dialtone-react, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -41,7 +41,7 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 
 ### `unit_tests.yml`
 
-**Trigger:** Push to `staging` and pull requests touching Vue, CSS, tokens, icons, Combinator, query-core, CLI, MCP, documentation content/generators, generator tests, ESLint, shared retrieval fixtures, root `nx.json`/`package.json`/`pnpm-lock.yaml`, or the lookup workflow itself. Exact paths are listed in `unit_tests.yml`.
+**Trigger:** Push to `staging` and pull requests touching Vue, CSS, tokens, icons, Combinator, query-core, CLI, MCP, documentation content/generators, generator tests, ESLint, shared retrieval fixtures, root `nx.json`/`package.json`/`pnpm-lock.yaml`/`pnpm-workspace.yaml`, agent skills and rules, or the lookup workflow itself. Exact paths are listed in `unit_tests.yml`.
 
 **What it does:** A `changes` job (`dorny/paths-filter`) decides which test jobs run. Each job sets up the environment, then runs its commands:
 
@@ -52,11 +52,12 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 | `test-combinator` | `packages/combinator/**`                                                                                            | `pnpm nx run dialtone-combinator:test`                                                                                                                                                                |
 | `test-lint-plugins` | Lint packages, canonical migration guidance, its generator and this workflow | Guidance generation check and Stylelint package tests |
 | `test-cli`        | Lookup adapters, their source datasets/generators/tests, documentation pages, ESLint, and shared retrieval fixtures | Build CLI/MCP and their datasets; run query-core, CLI, AI docs and ESLint tests; run the component metadata generator suites, shared fixture/cache contracts, cross-adapter retrieval regressions, MCP query protocol contracts, MCP startup/shutdown and shared-core release selection, and existing documentation search scenarios |
-| `qualify-lookup-candidate` | Same paths as `test-cli` | Pack the umbrella runtime closure and both adapters from the PR, build every delivered example against those archives and probe the installed CLI/stdio MCP bundles (`qualify-release-examples.mjs --mode candidate`); uploads the receipt and reports |
+| `qualify-lookup-candidate` | Lookup and release code (`lookup_release`) on PRs; the `test-cli` paths on staging pushes | Pack the umbrella runtime closure and both adapters from the PR, build every delivered example against those archives and probe the installed CLI/stdio MCP bundles (`qualify-release-examples.mjs --mode candidate`); uploads the receipt and reports |
+| `test-agent-guidance` | Agent skills and rules (`.agents/**`, `.claude/**`, `.codex/**`, every `AGENTS.md` and `CLAUDE.md`), the shipped MCP skills and `client-rules.json`, `.coderabbit.yaml`, `scripts/check-doc-review.mjs` (the eval imports it) and this workflow | `node .agents/evals/run-skill-contract-evals.mjs`: skill structure, wrappers, rule parity, and no deprecated Dialtone names shown as current. No dependency install |
 
 The `test` job outputs a coverage report in JSON and HTML. Coverage thresholds enforced: 80% branches, 70% functions, 85% lines and statements. Build fails if thresholds are not met.
 
-The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-server`. It generates the component, token, utility, icon, and documentation data the tests consume. Changes to source content also run these suites, so a component, icon, CSS rule, or docs-page change can expose retrieval regressions on the same PR.
+The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-server`. It builds Vue as a dependency and runs its strict consumer declaration check. Changes to `pnpm-workspace.yaml` also route to this job so compiler overrides are checked. It generates the component, token, utility, icon, and documentation data the tests consume. Changes to source content also run these suites, so a component, icon, CSS rule, or docs-page change can expose retrieval regressions on the same PR.
 
 Directive MDX sources (`packages/dialtone-vue/directives/**/*.mdx`) also feed the corpus and route to `test-cli`. They run `docs_tests.yml` as well, which builds the corpus before testing extraction.
 
@@ -68,7 +69,11 @@ The shared fenced-demo parser (`fenced-demo-shared.js`) also feeds example gener
 
 Shared contracts run with `node --test scripts/retrieval/*.test.mjs`; `node scripts/retrieval/run.mjs` exercises query-core, CLI JSON and live MCP tool responses. The retrieval harness disables optional registry update-check I/O for deterministic lookup checks. Known retrieval failures carry a precise assertion, owning issue and removal condition; an unrelated failure or unexpected pass fails the job. These checks do not establish startup/network behavior or consumer build compatibility.
 
-The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also depends on its build, so startup and shutdown checks run against a built server. The release-path suite (`pnpm --dir packages/dialtone-mcp-server test:release-paths`) checks source selection, tool-versus-producer release severity and exclusion of release-bookkeeping notes for both adapters using the installed release implementation without publishing packages. Changes to their shared policy, `lookup-release.config.cjs`, route to this job on PRs and staging. The documentation app's manifest also routes here because it supplies the link generator's parser dependencies; both documentation manifests participate in the docs build hash.
+`qualify-lookup-candidate` runs on PRs that match the `lookup_release` filter and on staging pushes that match the `cli` filter (the `test-cli` paths). Other PRs skip it. The filter covers query-core, the CLI, the MCP server, the documentation dataset generators (`packages/dialtone-docs/src/generators/**`) and the helpers they import, the Vue metadata generator (`scripts/build-dialtone-vue-docs.mjs`) and its helpers, `scripts/lib/**`, the Combinator preset example generator, classifier, Vite config and shared `src/lib/**` code (not its variants), `scripts/retrieval/**`, `lookup-release.config.cjs`, `release.yml`, `publish-web.yml`, this workflow, `entry/**`, `gulpfile.cjs`, and root `package.json`, `pnpm-lock.yaml` and `nx.json`.
+
+A component, CSS, token, icon or docs PR still runs `test-cli`, which builds the lookup datasets and runs the retrieval regressions. When a PR skips the job, a change that breaks only a delivered example's consumer build against the packed archives, or the installed packed CLI/MCP delivery, first fails on a staging push that runs it. (Renaming an example ID the probe looks up by name still fails in the PR: the `test-cli` suites assert those IDs too.) Unit Tests runs on staging share one cancel-in-progress group. A later staging push can cancel a qualification run, and if that push doesn't match the `cli` filter, nothing replaces it until the next matching push. The lookup adapters and their runtime closure never publish unqualified: `publish-web.yml` qualifies them in release mode before publishing them.
+
+The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also depends on its build, so startup and shutdown checks run against a built server. The release-path suite (`pnpm --dir packages/dialtone-mcp-server test:release-paths`) checks source selection, tool-versus-producer release severity and exclusion of release-bookkeeping notes for both adapters using the installed release implementation without publishing packages. The skills suite (`pnpm --dir packages/dialtone-mcp-server test:skills`) checks the assistant skills the MCP package ships: frontmatter, the MCP tools they name, packed files and the `install-skill` command (copies, version stamps, the overwrite safeguards, and the built server running it). Changes to their shared policy, `lookup-release.config.cjs`, route to this job on PRs and staging. The documentation app's manifest also routes here because it supplies the link generator's parser dependencies; both documentation manifests participate in the docs build hash.
 
 ---
 

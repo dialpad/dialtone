@@ -6,6 +6,7 @@ on:
       - 'nx.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -34,6 +35,13 @@ on:
       - 'scripts/generate-migration-guidance.mjs'
       - '.agents/resources/rules/css-utilities.md'
       - '.claude/rules/css-utilities.md'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '**/AGENTS.md'
+      - '**/CLAUDE.md'
+      - '.coderabbit.yaml'
+      - 'scripts/check-doc-review.mjs'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
@@ -47,6 +55,7 @@ on:
       - 'nx.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
@@ -75,6 +84,13 @@ on:
       - 'scripts/generate-migration-guidance.mjs'
       - '.agents/resources/rules/css-utilities.md'
       - '.claude/rules/css-utilities.md'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '**/AGENTS.md'
+      - '**/CLAUDE.md'
+      - '.coderabbit.yaml'
+      - 'scripts/check-doc-review.mjs'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
@@ -101,7 +117,9 @@ jobs:
       figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
       combinator: ${{ steps.filter.outputs.combinator }}
       cli: ${{ steps.filter.outputs.cli }}
+      lookup_release: ${{ steps.filter.outputs.lookup_release }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
+      agent_guidance: ${{ steps.filter.outputs.agent_guidance }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -126,6 +144,7 @@ jobs:
               - 'nx.json'
               - 'package.json'
               - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               - 'packages/dialtone-query-core/**'
               - 'packages/dialtone-cli/**'
               - 'packages/dialtone-mcp-server/**'
@@ -157,12 +176,54 @@ jobs:
               - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
               - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
               - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
+            # Lookup adapters, the example, Vue metadata and documentation dataset generators (with the
+            # shared code they import) and the release machinery. PRs that match this run
+            # qualify-lookup-candidate. Combinator variants stay out: component PRs change them.
+            lookup_release:
+              - 'packages/dialtone-query-core/**'
+              - 'packages/dialtone-cli/**'
+              - 'packages/dialtone-mcp-server/**'
+              - 'packages/dialtone-docs/src/generators/**'
+              - 'packages/dialtone-docs/src/utils/**'
+              - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+              - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
+              - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
+              - 'scripts/lib/**'
+              - 'scripts/build-dialtone-vue-docs.mjs'
+              - 'common/utils/server.mjs'
+              - 'packages/combinator/scripts/generate-preset-examples.mjs'
+              - 'packages/combinator/scripts/classify-preset-example.mjs'
+              - 'packages/combinator/vite.config.js'
+              - 'packages/combinator/src/lib/**'
+              - 'scripts/retrieval/**'
+              - 'lookup-release.config.cjs'
+              - '.github/workflows/release.yml'
+              - '.github/workflows/publish-web.yml'
+              - '.github/workflows/unit_tests.yml'
+              - 'entry/**'
+              - 'gulpfile.cjs'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'nx.json'
             lint_plugins:
               - 'packages/eslint-plugin-dialtone/**'
               - 'packages/stylelint-plugin-dialtone/**'
               - 'packages/dialtone-css/lib/build/js/dialtone_migration_helper/**'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'scripts/generate-migration-guidance.mjs'
+              - '.github/workflows/unit_tests.yml'
+            # Agent skills, rules and review config the contract eval reads, and the eval's own imports.
+            agent_guidance:
+              - '.agents/**'
+              - '.claude/**'
+              - '.codex/**'
+              - '**/AGENTS.md'
+              - '**/CLAUDE.md'
+              - '.coderabbit.yaml'
+              - 'packages/dialtone-mcp-server/skills/**'
+              - 'packages/dialtone-mcp-server/client-rules.json'
+              - 'scripts/check-doc-review.mjs'
               - '.github/workflows/unit_tests.yml'
 
   test:
@@ -264,7 +325,7 @@ jobs:
           pnpm --dir packages/eslint-plugin-dialtone test
 
       - name: Test source-generated component metadata
-        run: node --test scripts/tests/vue-component-identity.test.mjs scripts/tests/vue-slot-bindings.test.mjs
+        run: node --test scripts/tests/vue-component-identity.test.mjs scripts/tests/vue-slot-bindings.test.mjs scripts/tests/vue-default-tags.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs
@@ -287,14 +348,18 @@ jobs:
       - name: Test shared-core release selection
         run: pnpm --dir packages/dialtone-mcp-server test:release-paths
 
+      - name: Test the shipped assistant skills
+        run: pnpm --dir packages/dialtone-mcp-server test:skills
+
       - name: Run existing documentation search scenarios
         run: node packages/dialtone-mcp-server/scripts/run-acceptance-scenarios.mjs
 
   # Packs the runtime closure and both adapters from this commit, qualifies every delivered example
-  # against the exact candidate archives and probes the installed CLI/stdio MCP bundles.
+  # against the exact candidate archives and probes the installed CLI/stdio MCP bundles. Runs for lookup
+  # and release changes and on staging pushes; other PRs rely on test-cli and the staging run.
   qualify-lookup-candidate:
     needs: changes
-    if: needs.changes.outputs.cli == 'true'
+    if: needs.changes.outputs.lookup_release == 'true' || (github.event_name == 'push' && needs.changes.outputs.cli == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -345,3 +410,24 @@ jobs:
 
       - name: Test Dialtone Stylelint rules
         run: pnpm --dir packages/stylelint-plugin-dialtone test
+
+  test-agent-guidance:
+    needs: changes
+    if: needs.changes.outputs.agent_guidance == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The eval uses only Node built-ins and git, so it needs no dependency install.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Run the skill contract eval and the deprecated-names check
+        run: node .agents/evals/run-skill-contract-evals.mjs

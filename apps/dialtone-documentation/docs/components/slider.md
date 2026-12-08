@@ -24,6 +24,7 @@ A slider is appropriate when the exact value is less important than the relative
 
 - When precise numeric input is required — use `DtInput` instead, or pair a slider with a companion input.
 - For a small set of discrete choices, use `DtRadio` or `DtSelectMenu` instead.
+- To show how far an operation has got, like an upload, use [DtProgressBar](/components/progress-bar.html) instead. DtSlider is an input: people set the value with a focusable thumb (`role="slider"`). DtProgressBar is output: the app reports the value, and it isn't focusable (`role="progressbar"`). Choose by who controls the value, and don't style one to look like the other.
 </template>
 
 </dialtone-usage>

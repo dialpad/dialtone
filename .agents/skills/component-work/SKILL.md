@@ -23,9 +23,9 @@ Modify Vue components while keeping tests, stories, docs, exports, and downstrea
 API shape, learned from review:
 
 - Paired props that only make sense together are one prop. Slider combined `showTicks` and `tickInterval`, as `inverted` and `fillOrigin` were before it.
-- Keep the old visual as an option instead of replacing it, and keep inherited defaults. The old spinner stayed as an option and kept its inherited colour default.
-- Removing an allowed value is a breaking change: keep it working (deprecated, still passing the validator), or add a `BREAKING CHANGE:` footer.
-- Changing a default is a breaking change too: keep the old default, or add a `BREAKING CHANGE:` footer.
+- Keep inherited defaults. When a change removes an option consumers can pick, keep the old one as an option: the old spinner stayed as an option and kept its inherited color default. An intentional visual refresh with a compatible API is not breaking (see [migration-work](../migration-work/SKILL.md)).
+- Removing an allowed value is a breaking change: keep it working (deprecated, still passing the validator), or add a `BREAKING CHANGE:` footer (see [migration-work](../migration-work/SKILL.md)).
+- Changing a default is a breaking change too: keep the old default, or add a `BREAKING CHANGE:` footer (see [migration-work](../migration-work/SKILL.md)).
 
 ## Required Context
 
@@ -45,7 +45,7 @@ API shape, learned from review:
 - Prop value arrays come from constants.
 - Use `validator`, never `validate`.
 - Prefer `data-qa` selectors in tests.
-- Use Dialtone tokens and utility classes; do not hardcode raw color, spacing, or typography values. Custom styles go in `packages/dialtone-css/` with `var(--dt-*)`.
+- Use Dialtone tokens and utility classes; do not hardcode raw color, spacing, or typography values. Custom styles go in `packages/dialtone-css/` with `var(--dt-*)`. To choose a token or class, or add one, follow `.agents/skills/style-work/SKILL.md`.
 - ARIA only where the role allows it, and the WAI-ARIA keyboard pattern for each interactive widget: `.agents/skills/pr-prep/references/specialists/keyboard-aria.md`.
 - One-class CSS specificity and layout tokens: `.agents/skills/pr-prep/references/specialists/css.md`.
 - Keep `packages/combinator/src/variants/variants_<component>.js` in sync with component API changes; follow [variant authoring](references/variants.md).

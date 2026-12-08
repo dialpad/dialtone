@@ -26,10 +26,10 @@ DtText is Dialtone's new typography primitive — the canonical way to apply tex
 1. Developer runs against a single file or subdirectory: `npx dialtone-migrate-typography --cwd ./src/components/callbar`.
 2. Applies only to that scope; reports stats for the subset.
 
-### Flow 3: /dt-migrate integration
+### Flow 3: Master tool integration
 
-1. Developer runs `/dt-migrate typography` in Claude Code (Dialtone project).
-2. The `/dt-migrate` skill looks up `typography` in the table, confirms target directory, and shells out to `npx dialtone-migrate-typography`.
+1. Developer runs `npx dialtone-migrate --only typography --dry-run` from the consumer project.
+2. The master tool finds `typography` in its `MIGRATIONS` registry and runs the script as a child process (see the migration-work skill).
 
 ## Scope
 
@@ -53,7 +53,7 @@ DtText is Dialtone's new typography primitive — the canonical way to apply tex
 - **Import injection notices:** per-file console output listing files that need `DtText` imported/registered (same pattern as flex-to-stack)
 - CLI flags: `--cwd <path>`, `--dry-run`, `--yes`, `--help`
 - `--remove-markers` mode to strip `<!-- dt-text-migrate: review -->` comments after manual review
-- Entry in the `/dt-migrate` skill table (`.claude/skills/dt-migrate.md`)
+- Entry in the `MIGRATIONS` registry (`packages/dialtone-css/lib/build/js/dialtone_migrate/index.mjs`)
 - Entry in `dialtone-migration-helper` config if applicable (check `dialtone_migration_helper` to confirm)
 
 ### Explicitly Out of Scope

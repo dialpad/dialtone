@@ -8,21 +8,25 @@ keywords: ["spinner", "loading", "progress", "d-loader", "DtLoader", "dt-loader"
 combinator: DtLoader
 ---
 
-## Loader vs Skeleton
+## Loader, skeleton or progress
 
-**Use Loader when:**
+**Use DtLoader when:**
 
 - You need a simple, generic loading indicator
-- Loading time is short or indeterminate
+- Loading time is short and the operation can't report progress
 - You want to indicate that a process is running without showing layout structure
 - You need a compact loading indicator for buttons, small components, or overlays
 
-**Use [Skeleton](/components/skeleton.html) when:**
+**Use [DtSkeleton](/components/skeleton.html) when:**
 
 - Content is expected to take more than a few hundred milliseconds to load on average
 - You want to show the approximate layout and structure of content being loaded
 - Loading complex lists, cards, or detailed content where users benefit from seeing the expected layout
 - You need to maintain visual hierarchy during loading states
+
+**Use [DtProgressBar](/components/progress-bar.html) or [DtProgressCircle](/components/progress-circle.html) when:**
+
+- The operation can report how far along it is, like an upload or an import. Start them `indeterminate` and set `value` when the first value arrives.
 
 ## Variants
 
@@ -39,6 +43,8 @@ The base loader should be the go-to loader for most of your needs. When in doubt
 ### Spinner
 
 The circular spinner from earlier versions of Dialtone. Use `kind="spinner"` only where a placement still needs it.
+
+For an operation that will report progress, use an indeterminate [DtProgressCircle](/components/progress-circle.html) instead. It can switch to a value without being replaced.
 
 ```vue demo
 <dt-loader kind="spinner"></dt-loader>
