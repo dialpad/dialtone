@@ -41,6 +41,23 @@ const ThreePanels = defineComponent({
   `,
 });
 
+// No user limits at all: only the built-in panel floor applies.
+const NoLimits = defineComponent({
+  name: 'NoLimits',
+  components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable">
+        <dt-resizable-panel id="a" initial-size="25p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="b" initial-size="50p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="c" initial-size="25p" />
+      </dt-resizable>
+    </div>
+  `,
+});
+
 let wrapper;
 
 function mountLayout (props = {}) {
@@ -168,5 +185,11 @@ describe('Keyboard resize on a later handle when the after panel reaches its max
     expect(seen[6]).toEqual({ a: 250, b: 450, c: 300 });
     expect(seen[8]).toEqual({ a: 250, b: 450, c: 300 });
     expect(seen.every(s => s.a === 250)).toBe(true);
+  });
+  it('End on handle 2 with no user limits leaves the last panel at the 10 px floor', async () => {
+    wrapper = mount(NoLimits, { attachTo: document.body });
+    await nextTick();
+    await key(1, 'End');
+    expect(sizes()).toEqual({ a: 250, b: 740, c: 10 });
   });
 });

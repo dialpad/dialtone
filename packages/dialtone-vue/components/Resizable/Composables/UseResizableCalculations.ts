@@ -67,13 +67,15 @@ export function useResizeHandling(containerSize?: () => number) {
     // The handle may only move within the range that keeps both panels inside
     // their limits. Clamping only the before panel let the after panel pass its
     // max, and the layout then handed the overflow to an earlier panel.
+    const beforeMin = Math.max(beforePanel.userMinSizePixels ?? 0, MIN_PANEL_SIZE_PX);
+    const afterMin = Math.max(afterPanel.userMinSizePixels ?? 0, MIN_PANEL_SIZE_PX);
     const lowest = Math.max(
-      beforeLeft + (beforePanel.userMinSizePixels ?? 0),
+      beforeLeft + beforeMin,
       afterPanel.userMaxSizePixels !== undefined ? afterEnd - afterPanel.userMaxSizePixels : -Infinity,
     );
     const highest = Math.min(
       beforePanel.userMaxSizePixels !== undefined ? beforeLeft + beforePanel.userMaxSizePixels : Infinity,
-      afterEnd - (afterPanel.userMinSizePixels ?? 0),
+      afterEnd - afterMin,
     );
 
     // Limits that cannot both hold (the group already overflows): no move,

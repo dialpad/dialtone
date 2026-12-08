@@ -254,17 +254,25 @@ function handlePointerDown (event) {
   // page from jumping to the handle.
   stopWatchingPointerUp?.();
   const { clientX, clientY } = event;
+  // Farthest the pointer got from the press. A drag that comes back to its
+  // start is still a drag, so the release point alone cannot decide.
+  let travel = 0;
+  const onPointerMove = (moveEvent) => {
+    travel = Math.max(travel, Math.hypot(moveEvent.clientX - clientX, moveEvent.clientY - clientY));
+  };
   const onPointerEnd = (endEvent) => {
     stopWatchingPointerUp?.();
     if (endEvent.type === 'pointercancel') return;
-    const moved = Math.hypot(endEvent.clientX - clientX, endEvent.clientY - clientY);
-    if (moved > CLICK_MOVE_TOLERANCE_PX) return;
+    onPointerMove(endEvent);
+    if (travel > CLICK_MOVE_TOLERANCE_PX) return;
     focusedByPointer.value = true;
     handleElement.value?.focus({ preventScroll: true });
   };
+  document.addEventListener('pointermove', onPointerMove);
   document.addEventListener('pointerup', onPointerEnd);
   document.addEventListener('pointercancel', onPointerEnd);
   stopWatchingPointerUp = () => {
+    document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerEnd);
     document.removeEventListener('pointercancel', onPointerEnd);
     stopWatchingPointerUp = null;

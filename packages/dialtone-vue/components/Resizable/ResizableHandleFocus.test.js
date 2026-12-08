@@ -104,6 +104,16 @@ describe('Clicking a resizable handle', () => {
     expect(document.activeElement).toBe(handleEl());
   });
 
+  it('does not focus the handle when a drag returns to where it started', async () => {
+    await mountLayout();
+    pointer('pointerdown', 400);
+    pointer('pointermove', 600);
+    pointer('pointermove', 400);
+    pointer('pointerup', 400);
+    await nextTick();
+    expect(document.activeElement).not.toBe(handleEl());
+  });
+
   it('still prevents the default pointerdown action (text selection)', async () => {
     await mountLayout();
     expect(pointer('pointerdown').defaultPrevented).toBe(true);
