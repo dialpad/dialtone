@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [vue-component, yeoman, generator, dialtone-vue, storybook, vitest, props, slots, events, jsdoc, constants]
 ai_summary: Current Vue component files, legacy generator limitations, source-owned API conventions, and export and build steps.
-last_updated: 2026-11-30
+last_updated: 2026-12-07
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -150,6 +150,8 @@ Use inline HTML comments in the template:
   <slot name="icon" :icon-size="iconSize" />
 </template>
 ```
+
+Keep each slot's description on the `@slot` line. The generator ends a slot description at the first line break, so a wrapped description is cut off in the API table, the CLI and the MCP server. Put only `@binding` lines below it; if the line runs past the length limit, put `<!-- eslint-disable-next-line max-len -->` above the comment.
 
 For slot props passed through `v-bind="attributes"`, document each public binding with `@binding` in the same `@slot` comment. The documentation generator merges these declarations by binding name with inferred bindings:
 
