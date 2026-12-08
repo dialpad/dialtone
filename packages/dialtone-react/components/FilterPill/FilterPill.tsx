@@ -351,8 +351,8 @@ export interface DtFilterPillProps extends NativeAttributes {
 
   /**
    * Controlled-only completed overlay visibility, after focus and scroll cleanup.
-   * For removal, keep the modal, anchor and scroll container unchanged until onOpened(false).
-   * Completion does not establish global scroll-lock ownership.
+   * Removing the pill while open or closing releases its scroll lock.
+   * To let it close visibly first, remove it after onOpened(false).
    */
   onOpened?: (opened: boolean) => void;
 
