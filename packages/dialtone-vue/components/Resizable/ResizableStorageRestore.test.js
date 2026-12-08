@@ -44,6 +44,18 @@ const Layout = defineComponent({
   `,
 });
 
+const LoneLayout = defineComponent({
+  name: 'RestoreLoneLayout',
+  components: { DtResizable, DtResizablePanel },
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable" storage-key="${KEY}">
+        <dt-resizable-panel id="a" initial-size="25p" />
+      </dt-resizable>
+    </div>
+  `,
+});
+
 const CollapsibleLayout = defineComponent({
   name: 'RestoreCollapsibleLayout',
   components: { DtResizable, DtResizablePanel, DtResizableHandle },
@@ -182,6 +194,25 @@ describe('Restoring a saved layout', () => {
     const restored = sizes();
     expectWithin(restored, { a: saved.a });
     expect(restored.a + restored.b).toBe(1000);
+  });
+
+  it('fills the group with a lone panel that has a saved share, and keeps the saved share', async () => {
+    await mountLayout();
+    api().resizePanel('a', 300);
+    await nextTick();
+    wrapper.unmount();
+    const savedShare = () => JSON.parse(localStorage.getItem(KEY)).find(p => p.id === 'a').manualTargetRatio;
+    expect(savedShare()).toBeCloseTo(0.3);
+
+    // Only a is shown: it fills the group, and its 30% share stays saved for the full layout.
+    wrapper = mount(LoneLayout, { attachTo: document.body });
+    await nextTick();
+    expect(sizes()).toEqual({ a: 1000 });
+    wrapper.unmount();
+    expect(savedShare()).toBeCloseTo(0.3);
+
+    await mountLayout();
+    expectWithin(sizes(), { a: 300 });
   });
 
   it('reopens a collapsed panel at its last share after a reload, the same as without a reload', async () => {
