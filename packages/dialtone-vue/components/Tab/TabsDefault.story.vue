@@ -57,48 +57,39 @@
         </dt-tab>
       </template>
 
-      <div
-        :class="{
-          'd-fc-neutral-white': $attrs.inverted,
-        }"
+      <!-- The docs site's placeholder panel; the default slot control replaces the placeholder text. Inverted, the box
+           takes the inverted palette, so its border and text read on the contrast background. -->
+      <dt-box
+        v-dt-mode:invert="Boolean($attrs.inverted)"
+        border-width="200"
+        border-color="subtle"
+        padding-block="800"
+        padding-inline="200"
+        class="d-bas-dashed"
       >
         <dt-tab-panel
-          id="2"
-          tab-id="1"
+          v-for="panel in panels"
+          :id="panel.id"
+          :key="panel.id"
+          :tab-id="panel.tabId"
         >
-          <p
-            v-if="defaultSlot"
-            v-html="defaultSlot"
-          />
-          <p v-else>
-            First Panel
-          </p>
+          <dt-text
+            v-if="$attrs.default"
+            as="div"
+          >
+            <span v-html="$attrs.default" />
+          </dt-text>
+          <dt-text
+            v-else
+            as="p"
+            variant="code-xs"
+            tone="muted"
+            align="center"
+          >
+            <strong>{{ panel.label }}</strong> tab content panel
+          </dt-text>
         </dt-tab-panel>
-        <dt-tab-panel
-          id="4"
-          tab-id="3"
-        >
-          <p
-            v-if="defaultSlot"
-            v-html="defaultSlot"
-          />
-          <p v-else>
-            Second Panel
-          </p>
-        </dt-tab-panel>
-        <dt-tab-panel
-          id="6"
-          tab-id="5"
-        >
-          <p
-            v-if="defaultSlot"
-            v-html="defaultSlot"
-          />
-          <p v-else>
-            Third Panel
-          </p>
-        </dt-tab-panel>
-      </div>
+      </dt-box>
     </dt-tab-group>
   </div>
 </template>
@@ -107,10 +98,22 @@
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
 import DtTabPanel from './TabPanel.vue';
+import { DtBox } from '../Box';
+import { DtText } from '../Text';
 
 export default {
   name: 'DtTabsDefault',
-  components: { DtTabGroup, DtTab, DtTabPanel },
+  components: { DtTabGroup, DtTab, DtTabPanel, DtBox, DtText },
+
+  data () {
+    return {
+      panels: [
+        { id: '2', tabId: '1', label: 'First' },
+        { id: '4', tabId: '3', label: 'Second' },
+        { id: '6', tabId: '5', label: 'Third' },
+      ],
+    };
+  },
 
   methods: {
     validateChange (event) {

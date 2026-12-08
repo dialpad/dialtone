@@ -202,7 +202,7 @@ export const OverflowScrollRightToLeft = {
   play: scrollPlay,
 };
 
-// overflow="menu": the default More, the trigger recipes, link tabs and the collapsed row.
+// overflow="menu": the default More, the trigger recipes and link tabs. More alone (collapsed) is in the playground.
 const menuExample = (canvasElement, name) => canvasElement.querySelector(`[data-qa="tabs-menu-${name}"]`);
 const visibleTabs = group => [...group.querySelectorAll('[role="tab"]')]
   .filter(tab => getComputedStyle(tab).visibility !== 'hidden');
@@ -247,39 +247,6 @@ export const OverflowMenu = {
     } finally {
       groupEl.style.inlineSize = '';
     }
-  },
-};
-
-// The menu left open, so the page's checks see it.
-export const OverflowMenuOpen = {
-  render: MenuTemplate,
-  args: {},
-  parameters: { controls: { include: ['size'] } },
-  play: async ({ canvasElement }) => {
-    await openMenuWith(menuExample(canvasElement, 'links'), '{ArrowDown}');
-  },
-};
-
-// Only More shows: its menu lists every tab as a single choice, the selected one checked.
-export const OverflowMenuCollapsedOpen = {
-  render: MenuTemplate,
-  args: { example: 'collapsed' },
-  parameters: {
-    controls: { include: ['size'] },
-    // Ten rows scroll inside the menu's height. DtDropdown's rows take focus from the arrow keys (tabindex -1),
-    // which scroll the list to each row; axe counts only Tab stops as keyboard access. The story's rules replace the
-    // preview's, so its color-contrast setting is repeated.
-    a11y: {
-      config: {
-        rules: [{ id: 'scrollable-region-focusable', enabled: false }, { id: 'color-contrast', reviewOnFail: true }],
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const group = menuExample(canvasElement, 'collapsed');
-    await openMenuWith(group, '{ArrowDown}');
-    const checked = canvasElement.ownerDocument.querySelector('[data-qa="dt-tab-overflow-item"][aria-checked="true"]');
-    expect(checked?.getAttribute('role')).toBe('menuitemradio');
   },
 };
 

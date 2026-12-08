@@ -97,8 +97,7 @@ import { buildTabs, selectedPanelId } from './TabsOverflowStoryConstants';
 const tabs = buildTabs({ count: 10, linkTabs: true, icons: true, counts: true });
 const farDown = selectedPanelId(tabs, 'far down');
 
-// 384px (--dt-layout-600) fits a few tabs beside More. The collapsed example's 128px (--dt-layout-200) fits More
-// with the selected tab's label, and no tab beside it.
+// 384px (--dt-layout-600) fits a few tabs beside More.
 const EXAMPLES = [
   { name: 'default', label: 'Workspace views', description: 'The default More, with the selected tab pinned last.', inlineSize: '600' },
   {
@@ -112,8 +111,6 @@ const EXAMPLES = [
   { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', inlineSize: '600', trigger: 'kebab' },
   { name: 'icons', label: 'Report views', description: 'A start icon in each tab.', inlineSize: '600', icons: true },
   { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', inlineSize: '600', links: true, spread: 'grow' },
-  // Only in the story that asks for it (Overflow Menu Collapsed Open).
-  { name: 'collapsed', label: 'Settings sections', description: 'Too narrow for any tab beside More.', inlineSize: '200', alone: true },
 ];
 
 export default {
@@ -122,10 +119,7 @@ export default {
   data () {
     return {
       tabs,
-      // A story can show one example (the `example` arg); otherwise every example but the ones kept for their own story.
-      examples: this.$attrs.example
-        ? EXAMPLES.filter(example => example.name === this.$attrs.example)
-        : EXAMPLES.filter(example => !example.alone),
+      examples: EXAMPLES,
 
       selected: Object.fromEntries(EXAMPLES.map(example => [example.name, `${example.name}-${farDown}`])),
     };
