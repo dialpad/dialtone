@@ -1,0 +1,26 @@
+apps/dialtone-documentation/docs/.vuepress/baseComponents/tokens/utilities.js
+  s_52be0803ad51f0::t_94f583effbaa12 80
+  s_52be0803ad51f0::t_8dab64732fc325 3,76,81
+apps/dialtone-documentation/docs/.vuepress/baseComponents/tokens/replacement-text.js
+  s_52be0803ad51f0::t_8dab64732fc325 1-14
+apps/dialtone-documentation/scripts/lib/transform-tokens.test.mjs
+  s_52be0803ad51f0::t_8dab64732fc325 19,34
+apps/dialtone-documentation/scripts/lib/transform-tokens.mjs
+  s_52be0803ad51f0::t_8dab64732fc325 14,22-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "298ea6b3c6f4e996a19a29e7994596f7b63d24cf",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
