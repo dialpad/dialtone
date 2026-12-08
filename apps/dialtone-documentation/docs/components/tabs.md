@@ -588,7 +588,7 @@ function unreadTotal (hiddenTabs) {
 
 ### Icon-only More
 
-An icon-only More needs `label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called.
+An icon-only More needs `label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called. The directive needs installing once in your app: `app.use(DtTooltipDirective)`.
 
 ```vue demo
 <dt-box inline-size="600">
@@ -819,8 +819,8 @@ A row shows the hidden tab's own slots, so a tab reads the same in the row and t
 
 | On the tab | In its menu row |
 | --- | --- |
-| Default slot (the label) | Row text. An icon-only tab's `label` prop is its row text. |
-| `label` prop | The row's accessible name. |
+| Default slot (the label) | Row text. An icon-only tab's name (below) is its row text. |
+| `label` prop, or an `aria-label` passed to the tab | The row's accessible name, as on the tab: a passed `aria-label` wins over `label`, and an empty one leaves the row named by its text. `hiddenTabs` and `#overflowItem` still give the `label` prop. |
 | `leading`, `startIcon`, `blockStartIcon` | Row start, in that order. Icons at size 200. |
 | `endIcon`, `blockEndIcon`, `trailing` | Row end, in that order. |
 | `blockStartIcon`, `blockEndIcon` | In line with the label, not above or below it. |
