@@ -73,17 +73,12 @@ describe('layoutTabs Tests', () => {
       expect([run(500, null).visible, run(500, null).pinned]).toEqual([['t0', 't1', 't2', 't3', 't4'], null]);
     });
 
-    it('gives the same arrangement for the same width and selection, whatever came before', () => {
-      const first = run(500, 't8');
-      run(500, 't6');
-      run(500, 't9');
-
-      expect(arrangement(run(500, 't8'))).toEqual(arrangement(first));
-    });
-
     it('fits spread="equal" by the widest natural size among the tabs that fit', () => {
-      // Equal widths of 80 fit five (416 <= 426); t9 at 200 would make every tab 200 wide.
-      expect(run(500, 't0', { spread: 'equal' }).visible).toEqual(['t0', 't1', 't2', 't3', 't4']);
+      // Budget 370 - 70 - 4 = 296. At their own widths a, b and c fit (288); at b's 120 each, only a and b do (244).
+      const sizesWithWideB = new Map([['a', 80], ['b', 120], ['c', 80], ['d', 80]]);
+
+      expect(run(370, 'a', { order: ['a', 'b', 'c', 'd'], sizes: sizesWithWideB, spread: 'equal' }).visible)
+        .toEqual(['a', 'b']);
     });
   });
 

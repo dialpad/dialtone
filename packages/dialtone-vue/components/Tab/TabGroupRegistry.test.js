@@ -229,9 +229,10 @@ describe('DtTabGroup tab registry Tests', () => {
       expect(focusedTabId()).toBe('dt-tab-3');
     });
 
+    // In menu mode the group looks tabs up by id among the hidden ones.
     it('selects a tab whose id is also a built-in object property name', async () => {
       mockSlots = { tabs: () => [tab('1'), tab('constructor')] };
-      mockProps = { selected: 'p1' };
+      mockProps = { selected: 'p1', overflow: 'menu' };
       updateWrapper();
 
       await tabEl('constructor').trigger('click');

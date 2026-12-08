@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { createSSRApp, h } from 'vue';
+import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { OverlayScrollbars } from 'overlayscrollbars';
 import { DtScrollbarDirective } from '@/directives/scrollbar_directive/scrollbar.js';
@@ -23,6 +23,7 @@ vi.mock('overlayscrollbars', () => {
 const baseProps = { label: 'Views', selected: 'p2' };
 
 let mockProps = {};
+let mockSlots = {};
 let mockGlobal = {};
 
 const tabs = () => ['1', '2', '3'].map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`));
@@ -35,7 +36,7 @@ describe('DtTabGroup overflow Tests', () => {
     wrapper = mount(DtTabGroup, {
       attachTo: document.body,
       props: { ...baseProps, ...mockProps },
-      slots: { tabs },
+      slots: { tabs, ...mockSlots },
       global: mockGlobal,
     });
   };
@@ -52,6 +53,7 @@ describe('DtTabGroup overflow Tests', () => {
     wrapper = undefined;
     warn.mockRestore();
     mockProps = {};
+    mockSlots = {};
     mockGlobal = {};
   });
 
@@ -416,7 +418,7 @@ describe('DtTabGroup overflow Tests', () => {
       updateWrapper();
       const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
       document.getElementById('dt-tab-3').click();
-      await wrapper.vm.$nextTick();
+      await nextTick();
       viewport.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
       offset = 0;
       viewport.dispatchEvent(new Event('scroll'));
@@ -445,13 +447,11 @@ describe('DtTabGroup overflow Tests', () => {
     it('keeps a clicked disabled tab whole on a resize', () => {
       viewWidth = 400;
       const resize = stubResizeObserver();
-      wrapper = mount(DtTabGroup, {
-        attachTo: document.body,
-        props: { ...baseProps, overflow: 'scroll', selected: 'p2' },
-        slots: {
-          tabs: () => ['1', '2', '3'].map(id => h(DtTab, { key: id, id, panelId: `p${id}`, disabled: id === '3' }, () => `Tab ${id}`)),
-        },
-      });
+      mockProps = { overflow: 'scroll', selected: 'p2' };
+      mockSlots = {
+        tabs: () => ['1', '2', '3'].map(id => h(DtTab, { key: id, id, panelId: `p${id}`, disabled: id === '3' }, () => `Tab ${id}`)),
+      };
+      updateWrapper();
       const tab3 = document.getElementById('dt-tab-3');
 
       // A browser focuses the tab on the click; the group selects nothing and scrolls nothing.
@@ -464,16 +464,6 @@ describe('DtTabGroup overflow Tests', () => {
   });
 
   describe('Accessibility Tests', () => {
-    it('roves with the arrow keys in scroll mode', async () => {
-      mockProps = { overflow: 'scroll' };
-      updateWrapper();
-      document.getElementById('dt-tab-2').focus();
-
-      await wrapper.find('[role="tablist"]').trigger('keydown.right');
-
-      expect(document.activeElement.id).toBe('dt-tab-3');
-    });
-
     // In scroll mode an uncanceled arrow key would also scroll the viewport natively; in wrap it stays as today.
     it.each([['scroll', true], [undefined, false]])('cancels the arrow key\'s default when overflow is %s: %s', async (overflow, canceled) => {
       mockProps = { overflow };

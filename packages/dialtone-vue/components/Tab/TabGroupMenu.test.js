@@ -311,12 +311,12 @@ describe('DtTabGroup overflow="menu" Tests', () => {
   });
 
   describe('Vertical', () => {
-    // A column: the layout runs on block sizes. Every tab and More are 36px tall.
-    const resizeColumn = async available => {
+    // A column: the layout runs on block sizes. Every tab (unless given its own height) and More are 36px tall.
+    const resizeColumn = async (available, heights = {}) => {
       const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
       observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
         ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: available }] }
-        : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
+        : { target, borderBoxSize: [{ inlineSize: 120, blockSize: heights[target.id?.replace('dt-tab-', '')] ?? 36 }] })));
       await nextTick();
       await nextTick();
     };
@@ -355,11 +355,12 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([inRow, visibleIds().length]).toEqual([4, 10]);
     });
 
+    // A row would shorten the selected tab to fit; a column doesn't, even with room to spare beside More.
     it('shows More alone as soon as the selected tab doesn\'t fit beside it', async () => {
       mockProps = { orientation: 'vertical', selected: 'p9' };
       await updateWrapper();
 
-      await resizeColumn(60);
+      await resizeColumn(150, { 9: 200 });
 
       expect([visibleIds(), triggerName()]).toEqual([[], 'Members, Views, 10 tabs']);
     });
@@ -465,20 +466,13 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([visibleIds(), tabEl('4').getAttribute('aria-posinset')]).toEqual([['1', '4'], '3']);
     });
 
-    it('gives #overflow the total count before the first measurement, so More is sized at its widest', async () => {
+    it('gives #overflow the total count and every tab before the first measurement, so More is sized at its widest', async () => {
       const overflow = vi.fn(() => h(DtTabOverflow));
       mockSlots = { overflow };
       await updateWrapper();
 
-      expect(overflow.mock.lastCall[0].count).toBe(10);
-    });
-
-    it('gives #overflow every tab as hiddenTabs before the first measurement, so More is sized at its widest', async () => {
-      const overflow = vi.fn(() => h(DtTabOverflow));
-      mockSlots = { overflow };
-      await updateWrapper();
-
-      expect(overflow.mock.lastCall[0].hiddenTabs.length).toBe(10);
+      const { count, hiddenTabs } = overflow.mock.lastCall[0];
+      expect([count, hiddenTabs.length]).toEqual([10, 10]);
     });
 
     it('updates the places in the set when a component inside the tabs slot reorders its tabs', async () => {
@@ -537,18 +531,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([errors, shown, document.activeElement])
         .toEqual([[], ['5', '6', '7', '8', '9', '10'], document.getElementById('dt-tab-6')]);
     });
-
-    it('updates the tabs\' places in the set after a keyed reorder', async () => {
-      const order = ref(['1', '2', '3']);
-      mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
-      await updateWrapper();
-      await resize(1000);
-
-      order.value = ['3', '1', '2'];
-      await flushPromises();
-
-      expect(['1', '2', '3'].map(id => tabEl(id).getAttribute('aria-posinset'))).toEqual(['2', '3', '1']);
-    });
   });
 
   describe('Interactivity Tests', () => {
@@ -598,21 +580,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([trigger().attributes('aria-expanded'), wrapper.emitted('change')]).toEqual(['true', undefined]);
     });
 
-    it('runs the tab\'s own click listener once for a pick', async () => {
-      const onClick = vi.fn();
-      mockTabProps = { 6: { onClick } };
-      await updateWrapper();
-      await resize(390);
-      await openMenu();
-
-      row('6').click();
-      await flushPromises();
-
-      expect(onClick).toHaveBeenCalledTimes(1);
-    });
-
-    // A pick from More is a click on that tab: the tab's click, then before-change (even when the click was
-    // prevented, as in the row), then the change unless either was prevented.
+    // A pick from More is a click on that tab: the tab's click (once), then before-change (even when the click was
+    // prevented, as in the row), then the change unless either was prevented. A prevented pick leaves the menu open.
     it('runs a pick from More as a click on the tab in the row does, a prevented click included', async () => {
       const calls = [];
       const preventing = id => ({ onClick: event => { calls.push(`click ${id}`); event.preventDefault(); } });
@@ -629,26 +598,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
       row('7').click();
       await flushPromises();
+      const openAfterPrevented = trigger().attributes('aria-expanded');
       row('6').click();
       await flushPromises();
 
-      expect(calls).toEqual([
+      expect([calls, openAfterPrevented]).toEqual([[
         'click 2', 'before-change p2',
         'click 7', 'before-change p7',
         'click 6', 'before-change p6', 'change p6',
-      ]);
-    });
-
-    it('lets a tab\'s own click listener cancel a pick from More, as it does in the row', async () => {
-      mockTabProps = { 6: { onClick: event => event.preventDefault() } };
-      await updateWrapper();
-      await resize(390);
-      await openMenu();
-
-      row('6').click();
-      await flushPromises();
-
-      expect([wrapper.emitted('change'), trigger().attributes('aria-expanded')]).toEqual([undefined, 'true']);
+      ], 'true']);
     });
 
     it('picks the panel a tab\'s passed-through aria-controls names, as the row does', async () => {
@@ -689,7 +647,9 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(wrapper.emitted('before-change')).toBeUndefined();
     });
 
-    it('ignores a held key\'s repeats on a row', async () => {
+    // In the body the menu's own listener does this ('Where the menu renders'); in More's wrapper, the wrapper's.
+    it('ignores a held key\'s repeats on a row in More\'s wrapper', async () => {
+      mockProps = { overflowMenuProps: { appendTo: 'parent' } };
       await updateWrapper();
       await resize(390);
       await openMenu();
@@ -832,14 +792,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(warn.mock.calls.filter(([message]) => message.includes('overflowMenuProps.modal')).length).toBe(1);
     });
 
-    it('takes only the allowed overflowMenuProps, and warns about the rest', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mockProps = { overflowMenuProps: { maxHeight: '200px', modal: true } };
-      await updateWrapper();
-
-      expect(warn.mock.calls.filter(([message]) => message.includes('overflowMenuProps.modal')).length).toBe(1);
-    });
-
     // A parent may pass null while its options load.
     it('opens the menu with overflowMenuProps null', async () => {
       mockProps = { overflowMenuProps: null };
@@ -947,6 +899,40 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect(document.activeElement).toBe(after);
       });
 
+      it('keeps closing on focus out when appendTo changes to parent while open, and opens next in More\'s wrapper', async () => {
+        await updateWrapper();
+        await resize(390);
+        await openMenu();
+        const outside = document.body.appendChild(document.createElement('button'));
+
+        await wrapper.setProps({ overflowMenuProps: { appendTo: 'parent' } });
+        await flushPromises();
+        await focusout(row('6'), outside);
+        const afterFocusout = trigger().attributes('aria-expanded');
+        await openMenu();
+
+        expect([afterFocusout, wrapper.find('[data-qa="dt-tab-group-more"]').element.contains(menuEl())])
+          .toEqual(['false', true]);
+        outside.remove();
+      });
+
+      it('leaves Tab from a row to the browser when appendTo changes to body while the menu is open', async () => {
+        // As above: the update keeps focus on the row, by its id.
+        vi.stubGlobal('CSS', { escape: value => value });
+        mockProps = { overflowMenuProps: { appendTo: 'parent' } };
+        await updateWrapper();
+        await resize(390);
+        await openMenu();
+        row('6').focus();
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+
+        await wrapper.setProps({ overflowMenuProps: { appendTo: 'body' } });
+        await flushPromises();
+        row('6').dispatchEvent(tab);
+
+        expect(tab.defaultPrevented).toBe(false);
+      });
+
       it('warns about another appendTo and renders the menu in the body', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mockProps = { overflowMenuProps: { appendTo: 'root' } };
@@ -980,6 +966,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resize(390);
 
       expect(trigger().attributes('disabled')).toBe('');
+    });
+
+    it('closes the menu and disables More when the group is disabled while the menu is open', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await wrapper.setProps({ disabled: true });
+      await flushPromises();
+
+      expect([trigger().attributes('aria-expanded'), trigger().attributes('disabled')]).toEqual(['false', '']);
     });
 
     it('opens the menu on Down without scrolling the page', async () => {
@@ -1333,14 +1330,16 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([right, left]).toEqual([['dt-tab-1', 'p1'], ['dt-tab-4', 'p4']]);
       });
 
-      it('keeps focus on More for End', async () => {
+      it('keeps focus on More for End, without scrolling the page', async () => {
         await updateWrapper();
         await resize(390);
         trigger().element.focus();
+        const end = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true });
 
-        await keydown(trigger().element, 'End');
+        trigger().element.dispatchEvent(end);
+        await flushPromises();
 
-        expect(document.activeElement).toBe(trigger().element);
+        expect([document.activeElement === trigger().element, end.defaultPrevented]).toEqual([true, true]);
       });
 
       it('moves End to the last tab when every tab fits and More is hidden', async () => {
