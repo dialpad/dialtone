@@ -29,8 +29,6 @@
 .d-choice-card-group {
   // Private: customize with the group's props (gap, itemMinInlineSize) and
   // Dialtone utility classes on the cards.
-  --choice-card-padding-block: var(--dt-spacing-150);
-  --choice-card-padding-inline: var(--dt-spacing-200);
   --choice-card-border-radius: var(--dt-inputs-size-radius-md);
   --choice-card-gap: var(--dt-spacing-150);
   --choice-card-title-typography: var(--dt-text-label-md);
@@ -131,8 +129,8 @@
   min-inline-size: 0;
   // The border sits inside the padding, so content keeps its place at any border width.
   padding:
-    calc(var(--choice-card-padding-block) - var(--choice-card-border-width))
-    calc(var(--choice-card-padding-inline) - var(--choice-card-border-width));
+    calc(var(--dt-spacing-150) - var(--choice-card-border-width))
+    calc(var(--dt-spacing-200) - var(--choice-card-border-width));
   color: var(--dt-color-foreground-primary);
   background-color: var(--choice-card-color-background);
   border: var(--choice-card-border-width) solid var(--choice-card-color-border);

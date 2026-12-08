@@ -433,13 +433,22 @@ function syncInputs () {
   }
 }
 
+// Values compare as strings, as they do once read back from the DOM.
+function findItem (value) {
+  return items.value.find(item => String(item.getValue()) === String(value));
+}
+
 function getCheckedInput () {
   return items.value.find(item => isSelected(item.getValue()))?.getInput() ?? null;
 }
 
+function orderedInputs () {
+  return orderedItems().map(item => item.getInput()).filter(Boolean);
+}
+
 // Focus the checked input, or the first enabled one when it can't take focus.
 function focusAvailableInput () {
-  const inputs = orderedItems().map(item => item.getInput()).filter(input => input?.isConnected && !input.disabled);
+  const inputs = orderedInputs().filter(input => input.isConnected && !input.disabled);
   (inputs.find(input => input.checked) ?? inputs[0])?.focus();
 }
 
@@ -464,6 +473,10 @@ function cloneValue (value) {
 watch(() => props.modelValue, value => {
   internalValue.value = cloneValue(value);
   if (isPristine) resetBaseline = cloneValue(value);
+  if (process.env.NODE_ENV !== 'production') {
+    validateModelType();
+    validateSelectedCard();
+  }
 }, { deep: true });
 
 // A user change: the parent can refuse it from before-change (a cancelable event, as on DtSegmentedControl,
@@ -555,7 +568,7 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
 // Multiple + required: native checkboxes can't express "at least one", so use custom validity.
 function applyRequiredValidity () {
   if (!props.multiple) return;
-  const inputs = orderedItems().map(item => item.getInput()).filter(Boolean);
+  const inputs = orderedInputs();
   const message = props.required && selectedValues.value.length === 0
     ? i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE')
     : '';
@@ -658,7 +671,7 @@ function validateModelType () {
 function validateSelectedCard () {
   if (props.multiple || items.value.length === 0) return;
   const [value] = selectedValues.value;
-  if (value === undefined || items.value.some(item => String(item.getValue()) === String(value))) return;
+  if (value === undefined || findItem(value)) return;
   warn(`v-model is "${value}" but no DtChoiceCard has that value, so no card shows as selected. The group keeps the value.`);
 }
 
@@ -683,13 +696,6 @@ function validateNameCollision () {
   }
 }
 
-watch(() => props.modelValue, () => {
-  if (process.env.NODE_ENV !== 'production') {
-    validateModelType();
-    validateSelectedCard();
-  }
-});
-
 // Nothing below the group moves when selection moves from one card with details to another.
 // In a horizontal or grid row, the row dipped to about halfway (one region shrinks while the
 // other grows): the closing card keeps the row's height. When the cards sit in different rows
@@ -701,8 +707,7 @@ const ROW_HOLD_FALLBACK_MS = 600;
 let rowHold = null;
 
 function itemElement (value) {
-  const item = items.value.find(registered => String(registered.getValue()) === String(value));
-  return item?.getElement() ?? null;
+  return findItem(value)?.getElement() ?? null;
 }
 
 function prefersReducedMotion () {
@@ -814,8 +819,10 @@ function setTokens (element, attribute, tokens) {
 
 function clearCorners () {
   items.value.forEach(item => {
-    item.getElement()?.removeAttribute('data-corner');
-    item.getElement()?.removeAttribute('data-edge');
+    const element = item.getElement();
+    if (!element) return;
+    setTokens(element, 'data-corner', []);
+    setTokens(element, 'data-edge', []);
   });
 }
 
@@ -850,9 +857,9 @@ function computeCorners () {
   });
 }
 
-// Rows and columns change with layout, columns, gap, direction and the items themselves.
-watch([items, isJoined, () => props.layout, () => props.columns, () => props.itemMinInlineSize],
-  () => nextTick(computeCorners));
+// Layout, columns, gap and item size re-render the group, and onUpdated recomputes the corners; cards can
+// register without a group render.
+watch(items, () => nextTick(computeCorners));
 
 watch(() => props.multiple, () => {
   if (process.env.NODE_ENV !== 'production') {
@@ -875,7 +882,13 @@ onMounted(() => {
   applyRequiredValidity();
   computeCorners();
   if (typeof ResizeObserver !== 'undefined' && itemsRef.value) {
-    itemsObserver = new ResizeObserver(computeCorners);
+    let observedWidth = null;
+    itemsObserver = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (!isJoined.value || width === observedWidth) return;
+      observedWidth = width;
+      computeCorners();
+    });
     itemsObserver.observe(itemsRef.value);
   }
 
