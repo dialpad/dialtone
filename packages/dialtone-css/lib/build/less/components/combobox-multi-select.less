@@ -20,7 +20,6 @@
   align-content: flex-start;
   align-items: center;
   padding-block: var(--combobox-multi-select-row-inset);
-  padding-inline-start: var(--dt-spacing-25);
 
   // The field takes the text box's size so the collapsed height below can be
   // worked out from the same padding and line height. Copied from the
@@ -40,6 +39,12 @@
     --input-typography: var(--dt-typography-inputs-xs);
 
     row-gap: var(--dt-spacing-25);
+  }
+
+  // .d-input__leading is display: contents, so it can't carry the inset itself.
+  // Without chips the placeholder lines up with a plain DtInput.
+  &:has(> .d-input__leading) {
+    padding-inline-start: var(--dt-spacing-25);
   }
 
   > .d-input__leading,
