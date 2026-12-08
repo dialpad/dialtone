@@ -318,7 +318,11 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
 
     const targetSize = beforePanel.userMinSizePixels ?? MIN_PANEL_SIZE_PX;
     const delta = targetSize - beforePanel.pixelSize;
-    if (delta === 0) return;
+    if (delta === 0) {
+      // Already at the boundary: nothing changes, but the key press is not silent.
+      onSizeAnnouncement?.(generateSizeAnnouncement(beforePanel, afterPanel));
+      return;
+    }
 
     const dir = delta > 0 ? 'increase' : 'decrease';
     processKeyboardResize(beforePanel, afterPanel, dir, Math.abs(delta));
@@ -335,7 +339,11 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
       ?? (containerSize.value - afterMin);
     const targetSize = Math.min(maxSize, containerSize.value - afterMin);
     const delta = targetSize - beforePanel.pixelSize;
-    if (delta === 0) return;
+    if (delta === 0) {
+      // Already at the boundary: nothing changes, but the key press is not silent.
+      onSizeAnnouncement?.(generateSizeAnnouncement(beforePanel, afterPanel));
+      return;
+    }
 
     const dir = delta > 0 ? 'increase' : 'decrease';
     processKeyboardResize(beforePanel, afterPanel, dir, Math.abs(delta));

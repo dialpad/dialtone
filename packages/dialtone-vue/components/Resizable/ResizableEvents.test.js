@@ -245,6 +245,28 @@ describe('Resizable events', () => {
       }
     });
 
+    it.each(['Home', 'End'])('%s already at its boundary still announces the current sizes and emits nothing', async (name) => {
+      vi.useFakeTimers();
+      try {
+        await mountLayout();
+        await key(name);
+        vi.advanceTimersByTime(2000);
+        const region = document.getElementById('d-resizable-announcements');
+        expect(region.textContent).toBe('');
+        const resizeEnds = events('resize-end').length;
+        const panelResizes = events('panel-resize').length;
+
+        await key(name);
+        vi.advanceTimersByTime(100);
+
+        expect(region.textContent).not.toBe('');
+        expect(events('resize-end')).toHaveLength(resizeEnds);
+        expect(events('panel-resize')).toHaveLength(panelResizes);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('handle reset by double-click with nothing to change emits no resize-end', async () => {
       await mountLayout();
       await wrapper.findAll('.d-resizable-handle')[0].trigger('dblclick');
