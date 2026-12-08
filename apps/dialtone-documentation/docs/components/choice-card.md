@@ -177,6 +177,7 @@ The title is the default slot or `label`; the description is `description`. The 
 `layout` is `vertical` (the default), `horizontal` or `grid`. A horizontal row stacks when a card would get narrower than `item-min-inline-size`; keep it to 4 cards. A grid fills up to `columns` columns and drops columns as it narrows.
 
 ```vue demo
+<!-- @class d-d-block -->
 <dt-choice-card-group v-model="layoutTemplate" layout="grid" :columns="3" legend="Start from a template">
   <dt-choice-card value="blank" label="Blank" description="Start with an empty page.">
     <template #blockStart><dt-icon-file size="500" /></template>
@@ -195,6 +196,7 @@ The title is the default slot or `label`; the description is `description`. The 
 `control-position="end"` moves the radio or checkbox to the inline end, after any `end` content, so the controls line up in one column. The Tab order doesn't change.
 
 ```vue demo
+<!-- @class d-d-block -->
 <dt-choice-card-group v-model="plan" control-position="end" layout="horizontal" legend="Choose a plan">
   <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
   <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
