@@ -130,103 +130,10 @@ describe('DialtoneLocalization Tests', () => {
     });
 
     it('switches the locale when another tab changes it in storage', () => {
-      window.localStorage.setItem(localeManagerStorageKey, 'fr-FR');
-      window.dispatchEvent(new StorageEvent('storage', {
-        key: localeManagerStorageKey,
-        newValue: 'fr-FR',
-        storageArea: window.localStorage,
-      }));
+      window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
 
       expect(localization.currentLocale).toBe('fr-FR');
       expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
-    });
-
-    describe('when another tab changes the locale', () => {
-      const dispatchStorageEvent = newValue => window.dispatchEvent(new StorageEvent('storage', {
-        key: localeManagerStorageKey,
-        newValue,
-        storageArea: window.localStorage,
-      }));
-
-      it('ends on the newest stored locale after two events in quick succession', () => {
-        // Both tabs have already saved by the time this tab handles the first event.
-        window.localStorage.setItem(localeManagerStorageKey, 'de-DE');
-
-        dispatchStorageEvent('fr-FR');
-
-        expect(localization.currentLocale).toBe('de-DE');
-        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('de-DE');
-
-        dispatchStorageEvent('de-DE');
-
-        expect(localization.currentLocale).toBe('de-DE');
-        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('de-DE');
-        expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Zum Schließen klicken');
-      });
-
-      it('does not save the locale back to storage', () => {
-        window.localStorage.setItem(localeManagerStorageKey, 'fr-FR');
-        const setItem = vi.spyOn(Storage.prototype, 'setItem');
-
-        dispatchStorageEvent('fr-FR');
-
-        expect(localization.currentLocale).toBe('fr-FR');
-        expect(localization.$t('DIALTONE_CLOSE_BUTTON')).toBe('Cliquez pour fermer');
-        expect(setItem).not.toHaveBeenCalled();
-      });
-
-      it('ignores events from other storage areas', () => {
-        try {
-          window.sessionStorage.setItem(localeManagerStorageKey, 'fr-FR');
-          window.dispatchEvent(new StorageEvent('storage', {
-            key: localeManagerStorageKey,
-            newValue: 'fr-FR',
-            storageArea: window.sessionStorage,
-          }));
-
-          expect(localization.currentLocale).toBe('en-US');
-
-          localization.currentLocale = 'fr-FR';
-
-          expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
-        } finally {
-          window.sessionStorage.removeItem(localeManagerStorageKey);
-        }
-      });
-
-      it('ignores events when the stored locale cannot be read', () => {
-        const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-          throw new DOMException('Storage is unavailable', 'SecurityError');
-        });
-
-        try {
-          dispatchStorageEvent('fr-FR');
-
-          expect(localization.currentLocale).toBe('en-US');
-        } finally {
-          getItem.mockRestore();
-        }
-
-        localization.currentLocale = 'fr-FR';
-
-        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
-      });
-
-      it('ignores events without a storage area', () => {
-        window.dispatchEvent(new StorageEvent('storage', { key: localeManagerStorageKey, newValue: 'fr-FR' }));
-
-        expect(localization.currentLocale).toBe('en-US');
-
-        localization.currentLocale = 'fr-FR';
-
-        expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
-      });
-    });
-
-    it('saves a switch made in this tab to storage', () => {
-      localization.currentLocale = 'fr-FR';
-
-      expect(window.localStorage.getItem(localeManagerStorageKey)).toBe('fr-FR');
     });
   });
 
