@@ -5,6 +5,7 @@ import DtDropdown from './Dropdown.vue';
 import DtDropdownDefaultTemplate from './DropdownDefault.story.vue';
 import DtDropdownControlledArrowsTemplate from './DropdownControlledArrows.story.vue';
 import DtDropdownMenuRolesTemplate from './DropdownMenuRoles.story.vue';
+import DtDropdownLinkRowsTemplate from './DropdownLinkRows.story.vue';
 import DtDropdownVariantsTemplate from './DropdownVariants.story.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
@@ -192,6 +193,7 @@ export const Variants = {
     ...Default.parameters,
     options: { showPanel: false },
     controls: { disable: true },
+    // The context-menu example's anchor is a plain div, which takes the popover's aria-expanded.
     a11y: {
       config: {
         rules: [
@@ -218,6 +220,19 @@ export const MenuRoles = {
     docs: {
       description: {
         story: 'ListItem defaults to ordinary list content. Menu actions explicitly use menuitem; persistent mutually exclusive menu choices explicitly use menuitemradio and consumer-owned selected state. Highlight moves focus without changing checked state. Listbox choices remain option.',
+      },
+    },
+  },
+};
+
+export const LinkRows = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownLinkRowsTemplate),
+  args: { visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    router: true,
+    docs: {
+      description: {
+        story: 'Menu rows that navigate. `to` renders a router link and `href` an anchor; Enter and a click follow the link once, and modified clicks are left to the browser. A disabled link row has no destination, so no mouse button opens it.',
       },
     },
   },

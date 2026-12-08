@@ -491,12 +491,24 @@ export default {
     },
 
     onMouseHighlight (e) {
-      const liElement = e.target.closest('li');
+      const liElement = this.getHoveredRow(e.target);
 
       if (liElement?.role && liElement.id && this.highlightId !== liElement.id) {
         this.setHighlightId(liElement.id);
         if (this._getListItemNodes()?.includes(liElement)) this.focusHoveredRow(liElement);
       }
+    },
+
+    // A DtListItem link row is an `a`, not an `li`. It counts only as one of the menu's navigable rows,
+    // so a link row the menu doesn't navigate keeps the `li` lookup and can't take the highlight from
+    // the focused row. Checked first, so list content inside a link row can't hide it.
+    getHoveredRow (target) {
+      const linkRow = target.closest('a.d-list-item');
+      // The highlighted row already passed the check; skip the menu scan while the pointer stays on it.
+      if (linkRow?.id && (linkRow.id === this.highlightId || this._getListItemNodes()?.includes(linkRow))) {
+        return linkRow;
+      }
+      return target.closest('li');
     },
 
     // A DtListItem disabled row takes the highlight but not focus, which would draw the keyboard

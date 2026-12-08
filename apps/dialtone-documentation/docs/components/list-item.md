@@ -5,7 +5,7 @@ status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-list-item--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=10732-69390
-keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item"]
+keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item", "link row", "menu link"]
 ---
 
 ```vue demo-only
@@ -77,13 +77,13 @@ Choose the role from the surrounding widget. A checkmark or `selected=true` neve
 | Persistent, mutually exclusive choice inside a Dropdown menu | `menuitemradio` | The consumer sets `selected`; it controls both the checkmark and `aria-checked`. |
 | Choice inside a listbox, such as Combobox | `option` | Preserve the parent widget's selection and keyboard contract. |
 
-Menu radios are menu choices, not native form radio inputs. Keep exactly one row selected when the menu represents one committed choice. Moving keyboard or mouse highlight does not change `aria-checked`; activation requests the consumer's update. The new role omits `aria-selected`; existing roles retain their current markup.
+Menu radios are menu choices, not native form radio inputs. Keep exactly one row selected when the menu represents one committed choice. Moving keyboard or mouse highlight does not change `aria-checked`; activation requests the consumer's update. Only `option` rows carry `aria-selected`, which follows the keyboard or mouse highlight; `menuitem` and `menuitemradio` rows don't, because those roles don't support it. The highlight looks the same for every role.
 
 Use [Dropdown's persistent-choice example](dropdown.md#persistent-menu-choices) for the menu parent, optional ListItemGroup heading, and selection handlers. Listbox choices remain `option`, even when only one value can be selected. See also the [Menu Roles story](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-roles).
 
 ## Disabled
 
-Set `disabled` on a row that can't be activated right now. The row renders `aria-disabled="true"` and the disabled style, and it doesn't emit `click` for pointer, Enter or Space, and cancels the native default, such as navigation for `element-type="a"`. It still emits `keydown`, `mousemove` and `mouseleave`, and stays focusable and reachable with the arrow keys, Home, End and typeahead, so keyboard and screen reader users can find it and learn why it's unavailable. This follows the WAI-ARIA Authoring Practices guidance on [focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols), which keeps disabled menu items focusable. Use it on interactive rows (`menuitem`, `menuitemradio` or `option`), where assistive technology announces the state.
+Set `disabled` on a row that can't be activated right now. The row renders `aria-disabled="true"` and the disabled style, and it doesn't emit `click` for pointer, Enter or Space, and cancels the native default. A disabled [link row](#links) renders without its destination, so no mouse button opens it. It still emits `keydown`, `mousemove` and `mouseleave`, and stays focusable and reachable with the arrow keys, Home, End and typeahead, so keyboard and screen reader users can find it and learn why it's unavailable. This follows the WAI-ARIA Authoring Practices guidance on [focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols), which keeps disabled menu items focusable. Use it on interactive rows (`menuitem`, `menuitemradio` or `option`), where assistive technology announces the state.
 
 Put the reason in the `subtitle` slot, hide that text from the row's name with `aria-hidden`, and point `aria-describedby` at it. Interactive rows take their name from their content, so without `aria-hidden` the reason would be repeated in the name; `aria-describedby` still reads it as the description.
 
@@ -113,6 +113,87 @@ The style comes from the `disabled` prop. A row that sets `aria-disabled` withou
 
 > [!WARNING] Parent-driven selection isn't gated
 > `disabled` stops only the row's own `click`. A parent that selects by highlighted index, such as DtCombobox on Enter, doesn't check it, so that parent must skip unavailable rows itself.
+
+## Links
+
+Set `href` or `to` to make the row navigate. `href` renders an `<a>`, with `target` and `rel` when you set them. `to` renders a vue-router link and takes precedence over `href`; `replace` applies to it, and `target` and `rel` don't. These props mirror [DtButton's link props](button.md#navigation). Without vue-router installed, a `to` row renders without a destination and warns in development.
+
+In a [Dropdown](dropdown.md) menu, give link rows `role="menuitem"` (or `menuitemradio`) and close the menu from `@click`:
+
+```vue demo
+<dt-dropdown>
+  <template #anchor="anchorAttrs">
+    <dt-button
+      :aria-expanded="anchorAttrs['aria-expanded']"
+      :aria-controls="anchorAttrs['aria-controls']"
+      :aria-haspopup="anchorAttrs['aria-haspopup']"
+    >
+      Help
+    </dt-button>
+  </template>
+  <template #list="{ close }">
+    <dt-list-item
+      role="menuitem"
+      navigation-type="arrow-keys"
+      href="https://dialtone.dialpad.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      @click="close"
+    >
+      Dialtone documentation
+    </dt-list-item>
+    <dt-list-item
+      role="menuitem"
+      navigation-type="arrow-keys"
+      href="https://github.com/dialpad/dialtone"
+      target="_blank"
+      rel="noopener noreferrer"
+      @click="close"
+    >
+      Dialtone on GitHub
+    </dt-list-item>
+    <dt-list-item
+      role="menuitem"
+      navigation-type="arrow-keys"
+      href="https://dialtone.dialpad.com/dialtone/whats-new/"
+      disabled
+      aria-describedby="list-item-links-release-notes-reason"
+    >
+      Release notes
+      <template #subtitle>
+        <span
+          id="list-item-links-release-notes-reason"
+          aria-hidden="true"
+        >Available after the next release</span>
+      </template>
+    </dt-list-item>
+  </template>
+</dt-dropdown>
+```
+
+For client-side navigation, use `to` with a route location:
+
+```vue code-only
+<dt-list-item
+  role="menuitem"
+  navigation-type="arrow-keys"
+  :to="{ name: 'settings' }"
+  @click="close"
+>
+  Settings
+</dt-list-item>
+```
+
+How a link row behaves:
+
+- Enter and a click follow the link once and emit one `click`. Space emits `click` without navigating, as it does on any other row.
+- `click` emits before a `to` row navigates, so calling `preventDefault()` in the handler cancels the navigation. Navigation also relies on the Enter keydown reaching the browser uncanceled: a parent that cancels Enter as it bubbles up from the row stops the link from opening, and no `click` emits.
+- Clicks with a modifier key (Cmd, Ctrl, Shift or Alt) and middle clicks are left to the browser, such as opening the link in a new tab.
+- A `to` row gets `aria-current="page"` and the router's exact-active class when its route is the current one, and the router's active class when the current route is it or one nested under it.
+- With the default `listitem` role, a link row renders no role, so assistive technology announces a link; disabled, it has no destination, so it renders `role="link"`. In an ordinary list, put each link row inside an `li`.
+- Don't put buttons, links or other interactive content inside a link row: an interactive element can't contain another one.
+- Links aren't supported in [Combobox](combobox.md) lists, where `option` rows are chosen from the input.
+- The row's link styling sits in a cascade layer, so an app's unlayered `a` styles (for example a global `a:visited` color) still apply to it, as they do to DtButton's link.
 
 ## Variants
 

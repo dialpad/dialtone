@@ -6,8 +6,9 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 const RouteView = { render: () => null };
 
-export function createTestRouter () {
+export function createTestRouter (options = {}) {
   return createRouter({
+    ...options,
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: RouteView },
@@ -44,10 +45,14 @@ async function waitForNextMillisecond () {
   }
 }
 
-export async function dispatchClick (element, init = {}) {
-  const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+export async function dispatchMouseEvent (element, type, init = {}) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
   await waitForNextMillisecond();
   element.dispatchEvent(event);
   await flushPromises();
   return event;
+}
+
+export function dispatchClick (element, init = {}) {
+  return dispatchMouseEvent(element, 'click', init);
 }

@@ -299,6 +299,8 @@ DtButton can render as an `<a>` or `<router-link>` for cases where you need butt
 - **Linking to an external site?** Use `href`. Renders `<a>` for standard browser navigation.
 - **Triggering an action?** Use neither. Renders `<button>` (default).
 
+A disabled `to` or `href` button renders without its destination, so no left, middle or modified click navigates, and its `click` and `auxclick` listeners don't run. It looks the same as a disabled `<button>` with the same props.
+
 ### href
 
 Pass `href` to render as an `<a>` element. Use `target="_blank"` and `rel="noopener noreferrer"` for external links.
@@ -342,7 +344,7 @@ import { DtIconExternalLink } from '@dialpad/dialtone-icons/vue';
 
 ### to
 
-Pass `to` to render as `<router-link>` for internal client-side SPA navigation. Use `replace` to navigate without adding a history entry.
+Pass `to` to render as `<router-link>` for internal client-side SPA navigation. Use `replace` to navigate without adding a history entry. `to` requires vue-router: without it, DtButton renders an `<a>` without a destination and warns in development.
 
 ```vue demo
 <dt-button to="/" kind="default" :size="100">
@@ -872,7 +874,7 @@ We provide the following branded buttons for log-in and sign-up workflows.
   - Pressing the `Enter` or `Space` key should trigger the action.
   - Pressing the `Tab` key moves focus to the next focusable element.
   - Pressing the `Shift+Tab` key moves focus to the previous focusable element.
-- When using DtButton with `href` or `to`, the component automatically handles Spacebar activation and disabled state (`aria-disabled`, `tabindex="-1"`). Navigating elements keep their native link role — `role="button"` is not added because the element navigates rather than performing an in-page action.
+- When using DtButton with `href` or `to`, the component handles Spacebar activation. A disabled `href` or `to` button drops its destination and sets `aria-disabled="true"` and `tabindex="-1"`; a disabled `to` button also states `role="link"`, because an anchor without `href` has no link role. `role="button"` isn't added, because the element navigates rather than performing an in-page action.
 
 ## Vue API
 

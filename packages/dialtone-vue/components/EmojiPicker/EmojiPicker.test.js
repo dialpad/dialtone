@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { isProxy, nextTick } from 'vue';
+import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { DialtoneLocalization } from '@/localization';
 import DtEmojiPicker from './EmojiPicker.vue';
 
@@ -430,6 +431,27 @@ describe('DtEmojiPicker Tests', () => {
 
         expect(wrapper.find('[data-qa="filtered-emojis"]').exists()).toBe(true);
       });
+
+      it('Search results should not be reactive proxies', async () => {
+        const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
+
+        await searchInput.setValue('tube');
+
+        // wait for the debounced search to narrow the results down
+        await vi.waitFor(() => {
+          expect(wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length)
+            .toBeLessThan(50);
+        });
+
+        const firstResult = wrapper.find('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]');
+
+        await firstResult.trigger('click');
+
+        const payload = wrapper.emitted('selected-emoji').at(-1)[0];
+
+        expect(Array.isArray(payload.keywords)).toBe(true);
+        expect(isProxy(payload.keywords)).toBe(false);
+      });
     });
 
     it('Should describe the emoji when is hovered', async () => {
@@ -470,6 +492,53 @@ describe('DtEmojiPicker Tests', () => {
         expect(wrapper.emitted('skin-tone')).toBeTruthy();
         expect(wrapper.emitted('skin-tone')[0]).toEqual(['MediumLight']);
       });
+    });
+  });
+
+  describe('Shared emoji lists', () => {
+    const firstGroupLabels = (picker) => picker
+      .findAll('[data-qa="dt-emoji-picker-group"]')[0]
+      .findAll('[data-qa="dt-emoji-picker-emoji"]')
+      .map(button => button.attributes('aria-label'));
+
+    it('Two pickers keep their own Recently used emojis', async () => {
+      const recentA = MOCK_RECENTLY_USED_EMOJIS.slice(0, 2);
+      const recentB = MOCK_RECENTLY_USED_EMOJIS.slice(2, 5);
+      const pickerA = mount(DtEmojiPicker, {
+        props: { ...baseProps, recentlyUsedEmojis: recentA },
+        attachTo: document.body,
+      });
+      let pickerB;
+
+      try {
+        pickerB = mount(DtEmojiPicker, {
+          props: { ...baseProps, recentlyUsedEmojis: recentB },
+          attachTo: document.body,
+        });
+
+        // force the first picker to re-render after the second one mounted
+        await pickerA.setProps({ skinTone: 'MediumLight' });
+
+        expect(firstGroupLabels(pickerA)).toEqual(recentA.map(e => e.name));
+        expect(firstGroupLabels(pickerB)).toEqual(recentB.map(e => e.name));
+      } finally {
+        pickerA.unmount();
+        pickerB?.unmount();
+      }
+    });
+
+    it('The package export stays untouched', () => {
+      const picker = mount(DtEmojiPicker, {
+        props: { ...baseProps },
+        attachTo: document.body,
+      });
+
+      try {
+        expect(Object.keys(emojisGrouped)).not.toContain('Recently used');
+        expect(Object.keys(emojisGrouped)).not.toContain('Custom');
+      } finally {
+        picker.unmount();
+      }
     });
   });
 
