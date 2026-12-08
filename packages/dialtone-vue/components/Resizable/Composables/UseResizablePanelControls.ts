@@ -5,6 +5,7 @@
  * Receives resizeHandler from Integration layer (single instance pattern).
  */
 
+import { watch } from 'vue';
 import type { Ref } from 'vue';
 import { DEFAULT_PANEL_SIZE } from '../ResizableConstants';
 import type {
@@ -153,6 +154,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       state.manualTargets.set(p.id, p.manualTargetSize);
     });
     preCollapseStates.set(panel.id, state);
+    pendingExpandSizes.delete(panel.id);
 
     updateSavedPanel(panel.id, { collapsed: true, autoCollapsed: source === 'system' });
 
@@ -164,9 +166,27 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     });
   }
 
+  // Sizes requested while the container measured 0 (hidden). A ratio cannot be
+  // stored without a container size, so the request waits here and is turned
+  // into a ratio when the container is measured.
+  const pendingExpandSizes = new Map<string, number>();
+
+  watch(containerSize, size => {
+    if (size <= 0 || pendingExpandSizes.size === 0) return;
+    pendingExpandSizes.forEach((requested, id) => {
+      const target = panels.value.find(p => p.id === id);
+      if (!target || target.collapsed) return;
+      const pixels = Math.round(applyPanelPixelConstraints(target, requested, size));
+      updateSavedPanel(id, { pixelSize: pixels, manualTargetRatio: pixels / size });
+    });
+    pendingExpandSizes.clear();
+  });
+
   function executeExpandAtSize(panel: ResizablePanelState, size: number): void {
     const constrainedSize = Math.round(applyPanelPixelConstraints(panel, size, containerSize.value));
     const cSize = containerSize.value;
+    if (cSize > 0) pendingExpandSizes.delete(panel.id);
+    else pendingExpandSizes.set(panel.id, size);
     updateSavedPanel(panel.id, {
       pixelSize: constrainedSize,
       manualTargetRatio: cSize > 0 ? constrainedSize / cSize : undefined,
