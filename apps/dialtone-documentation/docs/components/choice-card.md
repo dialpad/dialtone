@@ -124,18 +124,18 @@ The title is the default slot or `label`; the description is `description`. The 
   <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
     <template #start><dt-icon-user size="300" /></template>
     <template #blockEnd>One seat</template>
-    <template #end><dt-text variant="label-sm" strength="bold">$8</dt-text></template>
+    <template #end><dt-text variant="label-sm" strength="semibold">$8</dt-text></template>
   </dt-choice-card>
   <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
     <template #start><dt-icon-users size="300" /></template>
     <template #labelEnd><dt-badge text="Recommended" /></template>
     <template #blockEnd>Up to 20 seats</template>
-    <template #end><dt-text variant="label-sm" strength="bold">$12</dt-text></template>
+    <template #end><dt-text variant="label-sm" strength="semibold">$12</dt-text></template>
   </dt-choice-card>
   <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
     <template #start><dt-icon-users size="300" /></template>
     <template #blockEnd>Unlimited seats</template>
-    <template #end><dt-text variant="label-sm" strength="bold">$20</dt-text></template>
+    <template #end><dt-text variant="label-sm" strength="semibold">$20</dt-text></template>
   </dt-choice-card>
 </dt-choice-card-group>
 ```

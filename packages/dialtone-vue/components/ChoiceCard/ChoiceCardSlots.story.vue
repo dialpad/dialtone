@@ -40,7 +40,7 @@
           <template #end>
             <dt-text
               variant="label-sm"
-              strength="bold"
+              strength="semibold"
             >
               {{ option.price }}
             </dt-text>

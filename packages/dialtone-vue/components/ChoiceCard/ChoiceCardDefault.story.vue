@@ -57,7 +57,7 @@
         >
           <dt-text
             variant="label-sm"
-            strength="bold"
+            strength="semibold"
           >
             {{ channel.price }}
           </dt-text>
