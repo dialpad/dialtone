@@ -1,0 +1,19 @@
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_ac2ee22e1814c8::t_e9fcdb811157f7 143-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa3e62e7d99f71a461700a3241030042d10f886c",
+  "prompts": {},
+  "sessions": {
+    "s_ac2ee22e1814c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac74cf34-6b79-47f7-a58c-152513dd6cf7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

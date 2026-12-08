@@ -1,0 +1,21 @@
+apps/dialtone-documentation/docs/components/list-item.md
+  s_9817d17d4b0c42::t_32d6b3d757260f 183,186
+packages/dialtone-vue/components/ListItem/ListItem.stories.js
+  s_9817d17d4b0c42::t_54b3a70d3ad942 250-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f942ffb1e6805976d272d7092844b953ca0d730e",
+  "prompts": {},
+  "sessions": {
+    "s_9817d17d4b0c42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e55c0c10-13c5-430b-a0cc-69dd6b615a86",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
