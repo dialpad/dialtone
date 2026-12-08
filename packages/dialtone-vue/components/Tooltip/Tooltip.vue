@@ -53,7 +53,7 @@ import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
 import { flushPromises, getUniqueString, hasSlotContent, warnIfUnmounted, returnFirstEl } from '@/common/utils';
-import { HTML_ELEMENT_TYPE } from '@/common/constants';
+import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import {
   createTippy,
   getAnchor,
@@ -395,6 +395,7 @@ export default {
     },
 
     internalShow (value) {
+      this.toggleEscapeListener(value);
       if (!this.tip || !this.anchor) return;
 
       if (value) {
@@ -419,6 +420,8 @@ export default {
     }
 
     this.tip = createTippy(this.anchor, this.initOptions());
+    // The open watcher can set internalShow before the internalShow watcher exists.
+    this.toggleEscapeListener(this.internalShow);
     if (this.externalAnchor || this.externalAnchorElement) {
       await flushPromises();
       this.addExternalAnchorEventListeners();
@@ -427,6 +430,7 @@ export default {
   },
 
   beforeUnmount () {
+    this.toggleEscapeListener(false);
     (this.externalAnchor || this.externalAnchorElement) && this.removeExternalAnchorEventListeners();
 
     if (this.anchor?._tippy) {
@@ -485,11 +489,44 @@ export default {
     },
 
     onLeaveAnchor (e) {
-      if (e.type === 'keydown' && e.code !== 'Escape') return;
+      if (e.type === 'keydown' && e.code !== EVENT_KEYNAMES.escape) return;
+      // same IME exception as the document handler: a composing Escape belongs to the input method
+      if (e.type === 'keydown' && (e.isComposing || e.keyCode === 229)) return;
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
       this.triggerHide();
+    },
+
+    // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
+    // the anchor's document in the capture phase, so it runs before element-level handlers. It only
+    // marks the key as handled (preventDefault); it does not stop it. Components that check
+    // defaultPrevented (DtModal) keep their state on this press. Others still see the key.
+    toggleEscapeListener (on) {
+      this.stopListeningForEscape?.();
+      this.stopListeningForEscape = null;
+      if (!on) return;
+      const doc = this.anchor?.ownerDocument ?? document;
+      const keydown = (e) => this.onDocumentKeydown(e);
+      doc.addEventListener('keydown', keydown, true);
+      this.stopListeningForEscape = () => doc.removeEventListener('keydown', keydown, true);
+    },
+
+    onDocumentKeydown (e) {
+      // during IME composition Escape belongs to the input method; WebKit reports it as keyCode 229
+      if (e.key !== EVENT_KEYNAMES.escape || e.isComposing || e.keyCode === 229) return;
+      // empty content cancels the show but leaves internalShow true; let the key through
+      if (!this.tip?.state.isVisible) return;
+      if (this.open === null) {
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
+        this.internalShow = false;
+      } else {
+        this.$emit('update:open', false);
+        // one Escape per opening: a parent that keeps the tooltip open must not trap later ones
+        this.toggleEscapeListener(false);
+      }
+      e.preventDefault();
     },
 
     triggerHide () {
