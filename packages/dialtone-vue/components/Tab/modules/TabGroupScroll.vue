@@ -208,6 +208,11 @@ onMounted(() => {
     rootEl.value?.addEventListener(type, onReaderInput, { passive: true, capture: true });
   }
 
+  // Without ResizeObserver (as in the menu), nothing reports the first measurement: only a size change is layout.
+  if (typeof ResizeObserver === 'undefined') {
+    measured = true;
+    return;
+  }
   resizeObserver = new ResizeObserver(onResize);
   if (viewportEl.value) resizeObserver.observe(viewportEl.value);
   const tablist = viewportEl.value?.firstElementChild;

@@ -84,6 +84,14 @@ describe('DtTabGroup overflow Tests', () => {
         .toEqual([`class=${classes}`, 'role=tablist', 'aria-label=Views', `aria-orientation=${orientation}`]);
     });
 
+    it('mounts scroll mode where ResizeObserver doesn\'t exist', () => {
+      vi.stubGlobal('ResizeObserver', undefined);
+      mockProps = { overflow: 'scroll' };
+
+      expect(() => updateWrapper()).not.toThrow();
+      vi.unstubAllGlobals();
+    });
+
     it('renders the tablist inside a scroll host and viewport when overflow is scroll', () => {
       mockProps = { overflow: 'scroll' };
       updateWrapper();
