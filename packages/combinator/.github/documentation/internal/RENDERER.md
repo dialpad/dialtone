@@ -46,22 +46,30 @@ See [USAGE](../USAGE.md#selecting-a-preset) for comparison semantics and
 `DtcRenderer` filters empty slot values before rendering and passes each
 non-empty slot to `DtcNode` with the current slot bindings as scope.
 
-`DtcNode` compiles each slot template as a Vue component with the current slot
-bindings as data. An optional slot `scopeName` also exposes the complete binding
-object under that name; existing top-level variables remain available. Both the
-single preview and spec sheet use this behavior. See [slot configuration](CODE_PANEL.md#slots).
+`DtcNode` compiles each slot template as a Vue component whose template names
+resolve to the current slot bindings. An optional slot `scopeName` also exposes
+the complete binding object under that name; existing top-level variables remain
+available. Both the single preview and spec sheet use this behavior. See
+[slot configuration](CODE_PANEL.md#slots).
 
-`DtcNode` reuses its component definition while the compiled template and
-`library` stay the same. When the target re-renders a slot, for example a scoped
-slot whose bindings change as a menu opens, Vue patches the slot's existing
-elements, so focus and component state inside the slot survive. Every `DtcNode`
-render still re-renders the slot template with the current bindings, so the
-content matches a fresh mount. Each slot instance keeps its own copy of the
-bindings, starting from the current scope.
+### When slot content is rebuilt
 
-A new instance, as before this change, comes from a new template, a new
-`library` object, a different set of scope keys, or an explicit preset
-selection or Reset: `DtcRenderer` keys each `DtcNode` by `resetGeneration`.
+A Combinator control edit rebuilds the slot content: an option-bar or code-panel
+edit, a preset selection, or Reset. `DtcCombinator` counts these in a slot
+generation, and `DtcRenderer` keys each `DtcNode` by it. `update:*` write-backs
+from the demo don't count.
+
+A re-render the demo causes itself patches the slot's existing elements instead,
+so focus and component state inside the slot survive. Examples: a tab click, a
+menu opening or closing, a changing count, a write-back. `DtcNode` keeps its
+component definition while the compiled template and `library` object stay the
+same, and re-renders the slot template with the current bindings each time. A
+library component nested in the slot updates by Vue's normal rules, so it re-reads
+a value only when its props or reactive data change.
+
+A new template, a new `library` object or a different set of scope keys also
+renders a new instance. Each instance keeps its own copy of the bindings,
+starting from the current scope.
 
 ## Latent renderer menu
 

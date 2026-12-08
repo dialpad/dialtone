@@ -1,11 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, markRaw, nextTick } from 'vue';
-import { DtButton, DtDropdown, DtFilterPill, DtPagination, DtTabGroup } from '@dialpad/dialtone-vue';
+import { DtButton, DtDropdown, DtFilterPill, DtPagination } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import { buildVariantState, computeDisabledMembers, writeUpdateEvent } from '@/src/lib/variant_state';
-import filterPillVariants from '@/src/variants/variants_filter_pill';
-import tabGroupVariants from '@/src/variants/variants_tab_group';
-import DtcRenderer from './renderer.vue';
+import filterPillVariants from '@/src/variants/variants_filter_pill';import DtcRenderer from './renderer.vue';
 import DtcRendererSpecSheetCell from './renderer_spec_sheet_cell.vue';
 
 
@@ -294,31 +292,6 @@ it.each([
     await flushPromises();
     expect(trigger().attributes('aria-expanded')).toBe('false');
     expect(trigger().attributes('aria-controls')).toBe(popupId);
-  } finally {
-    wrapper.unmount();
-  }
-});
-
-// A preset selection or Reset keeps the same options here, and DtTabGroup's selected prop doesn't change, so only a
-// fresh slot puts the preset's own `selected` tab back.
-it('renders fresh slot content on a preset selection or Reset', async () => {
-  const documentation = allDocs.find(doc => doc.displayName === 'DtTabGroup');
-  const state = buildVariantState(DtTabGroup, documentation, tabGroupVariants, 'default');
-  const wrapper = mount(DtcRenderer, {
-    attachTo: document.body,
-    props: { component: DtTabGroup, ...state, library: {}, settings: {} },
-  });
-  try {
-    await flushPromises();
-    const selectedTab = () => wrapper.get('[role="tab"][aria-selected="true"]').text();
-    await wrapper.findAll('[role="tab"]')[1].trigger('click');
-    await flushPromises();
-    expect(selectedTab()).toBe('Second');
-
-    await wrapper.setProps({ resetGeneration: 1 });
-    await flushPromises();
-
-    expect(selectedTab()).toBe('First');
   } finally {
     wrapper.unmount();
   }

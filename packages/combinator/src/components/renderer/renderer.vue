@@ -15,9 +15,9 @@
       :key="name"
       #[name]="slotBindings"
     >
-      <!-- DtcNode patches its slot across re-renders; a preset selection or Reset starts it fresh. -->
+      <!-- DtcNode patches its slot across re-renders; a control edit or preset selection starts it fresh. -->
       <dtc-node
-        :key="resetGeneration"
+        :key="slotGeneration"
         :template="slot"
         :library="library"
         :scope="slotBindings"
@@ -76,6 +76,14 @@ const props = defineProps({
     default: () => new Set(),
   },
   resetGeneration: {
+    type: Number,
+    default: 0,
+  },
+  /**
+   * Changes on each Combinator control edit and preset selection, which rebuild the slot content.
+   * Re-renders the demo causes itself keep patching it.
+   */
+  slotGeneration: {
     type: Number,
     default: 0,
   },
