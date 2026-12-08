@@ -285,9 +285,9 @@ each(range(250, 800, 50), {
   overflow: var(--choice-card-details-overflow, visible);
 }
 
-// The space above the details.
+// The space above the details, and a third of it below.
 .d-choice-card__details-content {
-  padding-block-start: var(--choice-card-gap);
+  padding-block: var(--choice-card-gap) calc(var(--choice-card-gap) / 3);
 }
 
 .d-choice-card-group--control-end {
