@@ -185,6 +185,8 @@ const hiddenTabs = computed(() => {
   const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
   return tabs.map(tabRecord);
 });
+// The row's height lock: the tallest tab measured, so a tall tab moving into More doesn't make the row jump. It's
+// measured, not a per-size value: tab heights vary with icons, slot content and zoom.
 const lockStyle = computed(() => (rowLock.value && !isVertical.value
   ? { minBlockSize: `calc(${rowLock.value}px + var(--tablist-padding-bottom))` }
   : undefined));
