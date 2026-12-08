@@ -183,9 +183,14 @@ function onScroll () {
   else updateState();
 }
 
-// A resize keeps a visible selected tab visible, and leaves one the reader scrolled away alone.
+// A resize keeps the focused tab whole while focus is in the tablist, so focus never ends up under a fade. Otherwise it
+// keeps a visible selected tab visible, and leaves one the reader scrolled away alone.
 function onResize () {
-  if (selectedWasInView) reveal(props.selectedTab());
+  const tablist = viewportEl.value?.firstElementChild;
+  const active = tablist?.getRootNode?.().activeElement;
+  const focusedTab = active && tablist.contains(active) ? active.closest('[role="tab"]') : null;
+  if (focusedTab) reveal(focusedTab);
+  else if (selectedWasInView) reveal(props.selectedTab());
   else updateState();
   measured = true;
 }

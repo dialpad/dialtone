@@ -326,14 +326,16 @@ describe('DtTabGroup overflow Tests', () => {
   describe('Focus reveal', () => {
     let offset;
     let scrollBy;
+    let viewWidth;
 
     beforeEach(() => {
       offset = 0;
+      viewWidth = 300;
       scrollBy = vi.fn(function ({ left }) { offset += left; });
       HTMLElement.prototype.scrollBy = scrollBy;
       Object.defineProperty(HTMLElement.prototype, 'scrollLeft', { configurable: true, get: () => offset });
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-        if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: 300, top: 0, bottom: 40 };
+        if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: viewWidth, top: 0, bottom: 40 };
         const index = ['dt-tab-1', 'dt-tab-2', 'dt-tab-3'].indexOf(this.id);
         const left = index * 110 - offset;
         return index < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left, right: left + 100, top: 0, bottom: 40 };
@@ -350,6 +352,7 @@ describe('DtTabGroup overflow Tests', () => {
       delete HTMLElement.prototype.scrollBy;
       delete HTMLElement.prototype.scrollLeft;
       vi.restoreAllMocks();
+      vi.unstubAllGlobals();
     });
 
     // Tab 2 is selected; Right moves focus to tab 3, which the group scrolls 68px into view, leaving tab 2 in view.
@@ -380,6 +383,25 @@ describe('DtTabGroup overflow Tests', () => {
       viewport.dispatchEvent(new Event('scroll'));
 
       expect(offset).toBe(68);
+    });
+
+    // A narrower viewport cuts off focused tab 3 while selected tab 2 stays in view: focus wins.
+    it('keeps the focused tab whole when the viewport narrows', async () => {
+      const observers = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { this.callback = callback; observers.push(this); }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+      const viewport = await arrowToTab3();
+      viewport.dispatchEvent(new Event('scroll'));
+
+      viewWidth = 200;
+      observers.forEach(observer => observer.callback([]));
+
+      // Tab 3 spans 220 to 320 unscrolled: whole in a 200px viewport with 48px of padding from an offset of 168.
+      expect(offset).toBe(168);
     });
   });
 
