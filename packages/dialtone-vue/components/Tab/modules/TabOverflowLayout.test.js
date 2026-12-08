@@ -21,6 +21,17 @@ const arrangement = ({ visible, menu, overflow, pinned, collapsed, truncate }) =
 
 describe('layoutTabs Tests', () => {
   describe('Presentation Tests', () => {
+    it('shortens a lone tab that doesn\'t fit, without a More that would have nothing in it', () => {
+      const lone = layoutTabs({
+        order: ['t0'], sizes: new Map([['t0', 300]]), available: 180, gap: GAP, reserve: RESERVE, band: BAND, floor: FLOOR,
+        selected: 't0',
+      });
+
+      expect(arrangement(lone)).toEqual({
+        visible: ['t0'], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 180,
+      });
+    });
+
     it('shows every tab and no More when everything fits', () => {
       expect(arrangement(run(total))).toEqual({
         visible: order, menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,

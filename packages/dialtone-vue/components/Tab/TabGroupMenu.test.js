@@ -126,6 +126,18 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       ]).toEqual([['1', '2', '3', '4', '5'], 'More, 5 hidden tabs', 1]);
     });
 
+    it('shows no More beside a lone tab too long for the row', async () => {
+      mockSlots = { tabs: () => [h(DtTab, { key: 1, id: '1', panelId: 'p1' }, () => 'A very long only tab')] };
+      await updateWrapper();
+
+      await resize(180, { 1: 300 });
+
+      expect([
+        wrapper.find('[data-qa="dt-tab-group-more"]').classes('d-tablist__head-more--hidden'),
+        tabEl('1').classList.contains('d-tablist__item--overflow-truncated'),
+      ]).toEqual([true, true]);
+    });
+
     it('names More with the hidden count, in one run', async () => {
       await updateWrapper();
 

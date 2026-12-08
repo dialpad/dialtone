@@ -47,6 +47,15 @@ export function layoutTabs ({
   const others = order.filter(id => id !== selectedId);
   const selectedSize = selectedId ? sizeOf(selectedId) : 0;
 
+  // A lone tab: More would have nothing in it, so the tab takes the whole row, shortened if it can be.
+  if (!others.length) {
+    return {
+      visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false,
+      truncate: selectedId && canTruncate ? available : 0,
+      memo: { overflow: false, count: order.length, context },
+    };
+  }
+
   // How many tabs, in written order, fit beside the selected one. Stops at the first that doesn't fit, so a long
   // tab is never skipped for a later short one.
   const countFitting = room => {
