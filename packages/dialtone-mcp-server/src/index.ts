@@ -1,5 +1,7 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
+import { fileURLToPath } from "node:url";
 import { registerQueryTools, ROUTING_INSTRUCTIONS } from "./query-tools.js";
 import { installSkill } from "./install-skill.js";
 import pkg from '../package.json' with { type: 'json' };
@@ -22,6 +24,12 @@ async function checkVersion(signal: AbortSignal) {
   try {
     const packageName = pkg.name;
     const currentVersion = pkg.version;
+
+    // A prerelease (test or next channel) is ahead of or beside latest by design; comparing would only mislead.
+    if (currentVersion.includes('-')) {
+      console.error(`✓ Dialtone MCP Server v${currentVersion} (prerelease build)`);
+      return;
+    }
 
     const response = await fetch(`https://registry.npmjs.org/${packageName}/latest`, { signal });
     if (!response.ok) return;
@@ -62,113 +70,122 @@ async function main() {
   const compoundProperties = buildCompoundPropertiesSet(utilityClasses);
   console.error(`[INIT] Built compound properties set: ${compoundProperties.size} properties`);
 
-  // Create server instance
-  const server = new McpServer({
-    name: "dialtone-mcp-server",
-    version: pkg.version,
-  }, {
-    instructions: ROUTING_INSTRUCTIONS,
-    capabilities: {
-      resources: {},
-      tools: {},
-    },
-  });
+  // Serve the shipped use-dialtone skill (Skills extension). Resolves from build/index.js (or src/) to the
+  // package's skills folder, the same one install-skill copies from. Lookups must not depend on it: if the
+  // folder cannot be read, say so and serve without the skill.
+  let skills: Awaited<ReturnType<typeof loadSkills>> | undefined;
+  try {
+    skills = await loadSkills(fileURLToPath(new URL('../skills', import.meta.url)), {
+      onWarning: warning => console.error(`[SKILLS] ${warning.path}: ${warning.message}`),
+    });
+  } catch (error) {
+    console.error(`[SKILLS] not served: ${error instanceof Error ? error.message : String(error)}`);
+  }
 
-  // Register resources
-  server.resource("utility-classes", "dialtone://utility-classes", {
-    name: "Dialtone Utility Classes",
-    description: "Complete documentation of Dialtone CSS utility classes",
-    mimeType: "application/json",
-  }, async () => {
-    return {
-      _meta: sourceMeta("utilityClasses"),
-      contents: [{
-        uri: "dialtone://utility-classes",
-        mimeType: "application/json",
-        text: JSON.stringify(utilityClasses, null, 2)
-      }]
-    };
-  });
+  // One server per connection: the stdio entry picks the protocol era from the opening exchange.
+  const createServer = () => {
+    const server = new McpServer({
+      name: "dialtone-mcp-server",
+      version: pkg.version,
+    }, {
+      instructions: ROUTING_INSTRUCTIONS,
+      capabilities: {
+        resources: {},
+        tools: {},
+      },
+    });
 
-  server.resource("tokens", "dialtone://tokens", {
-    name: "Dialtone Design Tokens",
-    description: "Complete documentation of Dialtone design tokens",
-    mimeType: "application/json",
-  }, async () => {
-    return {
-      _meta: sourceMeta("tokens"),
-      contents: [{
-        uri: "dialtone://tokens",
-        mimeType: "application/json",
-        text: JSON.stringify(tokens, null, 2)
-      }]
-    };
-  });
+    // Register resources
+    server.registerResource("Dialtone Utility Classes", "dialtone://utility-classes", {
+      description: "Complete documentation of Dialtone CSS utility classes",
+      mimeType: "application/json",
+    }, async () => {
+      return {
+        _meta: sourceMeta("utilityClasses"),
+        contents: [{
+          uri: "dialtone://utility-classes",
+          mimeType: "application/json",
+          text: JSON.stringify(utilityClasses, null, 2)
+        }]
+      };
+    });
 
-  server.resource("components", "dialtone://components", {
-    name: "Dialtone Vue Components",
-    description: "Complete documentation of Dialtone Vue components",
-    mimeType: "application/json",
-  }, async () => {
-    return {
-      _meta: sourceMeta("components"),
-      contents: [{
-        uri: "dialtone://components",
-        mimeType: "application/json",
-        text: JSON.stringify(components, null, 2)
-      }]
-    };
-  });
+    server.registerResource("Dialtone Design Tokens", "dialtone://tokens", {
+      description: "Complete documentation of Dialtone design tokens",
+      mimeType: "application/json",
+    }, async () => {
+      return {
+        _meta: sourceMeta("tokens"),
+        contents: [{
+          uri: "dialtone://tokens",
+          mimeType: "application/json",
+          text: JSON.stringify(tokens, null, 2)
+        }]
+      };
+    });
 
-  server.resource("icons", "dialtone://icons", {
-    name: "Dialtone Icons",
-    description: "Complete documentation of Dialtone icon library",
-    mimeType: "application/json",
-  }, async () => {
-    return {
-      _meta: sourceMeta("icons"),
-      contents: [{
-        uri: "dialtone://icons",
-        mimeType: "application/json",
-        text: JSON.stringify(icons, null, 2)
-      }]
-    };
-  });
+    server.registerResource("Dialtone Vue Components", "dialtone://components", {
+      description: "Complete documentation of Dialtone Vue components",
+      mimeType: "application/json",
+    }, async () => {
+      return {
+        _meta: sourceMeta("components"),
+        contents: [{
+          uri: "dialtone://components",
+          mimeType: "application/json",
+          text: JSON.stringify(components, null, 2)
+        }]
+      };
+    });
 
-  server.resource("documentation", "dialtone://documentation", {
-    name: "Dialtone Documentation",
-    description: "Bundled public docs site corpus — sections of usage prose, recipes, accessibility, migrations, and design principles",
-    mimeType: "application/json",
-  }, async () => {
-    return {
-      _meta: sourceMeta("documentation"),
-      contents: [{
-        uri: "dialtone://documentation",
-        mimeType: "application/json",
-        text: JSON.stringify(documentation)
-      }]
-    };
-  });
+    server.registerResource("Dialtone Icons", "dialtone://icons", {
+      description: "Complete documentation of Dialtone icon library",
+      mimeType: "application/json",
+    }, async () => {
+      return {
+        _meta: sourceMeta("icons"),
+        contents: [{
+          uri: "dialtone://icons",
+          mimeType: "application/json",
+          text: JSON.stringify(icons, null, 2)
+        }]
+      };
+    });
 
-  server.resource("client-rules", "dialtone://client-rules", {
-    name: "Dialtone Client Rules",
-    description: "Bundled guidelines and rules for AI clients when working with Dialtone",
-    mimeType: "application/json",
-  }, async () => {
-    return {
-      contents: [{
-        uri: "dialtone://client-rules",
-        mimeType: "application/json",
-        text: JSON.stringify(clientRules, null, 2)
-      }]
-    };
-  });
+    server.registerResource("Dialtone Documentation", "dialtone://documentation", {
+      description: "Bundled public docs site corpus — sections of usage prose, recipes, accessibility, migrations, and design principles",
+      mimeType: "application/json",
+    }, async () => {
+      return {
+        _meta: sourceMeta("documentation"),
+        contents: [{
+          uri: "dialtone://documentation",
+          mimeType: "application/json",
+          text: JSON.stringify(documentation)
+        }]
+      };
+    });
 
-  registerQueryTools(server, context);
+    server.registerResource("Dialtone Client Rules", "dialtone://client-rules", {
+      description: "Bundled guidelines and rules for AI clients when working with Dialtone",
+      mimeType: "application/json",
+    }, async () => {
+      return {
+        contents: [{
+          uri: "dialtone://client-rules",
+          mimeType: "application/json",
+          text: JSON.stringify(clientRules, null, 2)
+        }]
+      };
+    });
+
+    registerQueryTools(server, context);
+    skills?.attach(server);
+    return server;
+  };
 
   // Start the server
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  const connection = serveStdio(createServer, { onerror: error => console.error(error) });
 
   console.error("Dialtone MCP Server running on stdio");
 
@@ -188,7 +205,7 @@ async function main() {
     updateController.abort();
     let exitCode = 0;
     try {
-      await server.close();
+      await connection.close();
     } catch (error) {
       console.error(error);
       exitCode = 1;
@@ -199,8 +216,6 @@ async function main() {
     ));
     process.exit(exitCode);
   };
-  // Also exit if the transport closes before any shutdown trigger.
-  server.server.onclose = () => void shutdown();
   process.stdin.once('end', shutdown);
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);

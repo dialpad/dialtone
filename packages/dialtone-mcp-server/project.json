@@ -31,7 +31,7 @@
       "dependsOn": ["build"],
       "options": {
         "cwd": "{projectRoot}",
-        "command": "node --test tests/startup.test.mjs"
+        "command": "node --test tests/startup.test.mjs tests/served-skill.test.mjs"
       }
     },
     "start": {

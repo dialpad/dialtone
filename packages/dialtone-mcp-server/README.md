@@ -30,6 +30,8 @@ For ongoing assistant use, add the `use-dialtone` skill to the project (see [Ski
 
 The package ships the `use-dialtone` skill in `skills/use-dialtone/`. It tells an assistant to look Dialtone up before writing UI code, to prefer existing components, utilities and tokens, and to say when a lookup failed. Claude Code reads project skills from `.claude/skills/` and Codex from `.agents/skills/`.
 
+The server also serves the same skill over MCP (the Skills extension), always the version that ships with the running server. Clients that load MCP skills pick it up with no project setup; Claude Code lists it as `/<server name>:use-dialtone` where MCP skills are enabled (an admin switch on Team and Enterprise plans). Codex, `claude -p`, CI and the Agent SDK do not load served skills, so keep using `install-skill` there. The server needs Node 20 or later.
+
 Run this from the directory where you start your assistant:
 
 ```bash

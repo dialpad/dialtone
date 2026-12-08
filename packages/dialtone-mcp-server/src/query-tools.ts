@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import type { ProjectData, ResolvedData } from '@dialpad/dialtone-query-core/node';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-} from '@modelcontextprotocol/sdk/types.js';
+import type { ListToolsResult, McpServer } from '@modelcontextprotocol/server';
 import {
   componentDocumentation,
   searchUtilityClasses,
@@ -577,10 +573,11 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
   }
 }
 export function registerQueryTools(server: McpServer, context: ProjectData) {
-  server.server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: queryToolDefinitions(),
+  server.server.setRequestHandler('tools/list', async () => ({
+    // The hand-written JSON Schemas are the published contract; the SDK type models them more narrowly.
+    tools: queryToolDefinitions() as unknown as ListToolsResult['tools'],
   }));
-  server.server.setRequestHandler(CallToolRequestSchema, async (request) =>
+  server.server.setRequestHandler('tools/call', async (request) =>
     executeQueryTool(request.params.name, request.params.arguments, context),
   );
 }

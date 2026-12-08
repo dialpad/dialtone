@@ -9,7 +9,7 @@ export default {
     format: 'es',
     banner: '#!/usr/bin/env node',
   },
-  external: ['@modelcontextprotocol/sdk/server/mcp.js', '@modelcontextprotocol/sdk/server/stdio.js'],
+  external: [/^@modelcontextprotocol\/server(\/|$)/],
   plugins: [
     nodeResolve(),
     json(),
