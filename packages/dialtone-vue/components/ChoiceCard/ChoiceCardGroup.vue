@@ -437,12 +437,17 @@ function getCheckedInput () {
   return items.value.find(item => isSelected(item.getValue()))?.getInput() ?? null;
 }
 
-// A card that held focus is going away: once it's gone, focus the checked input, or the first enabled one.
+// Focus the checked input, or the first enabled one when it can't take focus.
+function focusAvailableInput () {
+  const inputs = orderedItems().map(item => item.getInput()).filter(input => input?.isConnected && !input.disabled);
+  (inputs.find(input => input.checked) ?? inputs[0])?.focus();
+}
+
+// A card that held focus is going away: once it's gone, put focus back in the group.
 function restoreFocus () {
   nextTick(() => {
     if (rootRef.value?.contains(document.activeElement)) return;
-    const inputs = orderedItems().map(item => item.getInput()).filter(input => input?.isConnected && !input.disabled);
-    (inputs.find(input => input.checked) ?? inputs[0])?.focus();
+    focusAvailableInput();
   });
 }
 
@@ -540,6 +545,7 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
   messagesId: computed(() => hasVisibleMessages.value ? messagesId : undefined),
   isSelected,
   getCheckedInput,
+  focusAvailableInput,
   restoreFocus,
   select,
   register,

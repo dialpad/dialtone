@@ -419,6 +419,7 @@ function onDetailsBeforeLeave (el) {
 function recoverFocus () {
   const target = (!multiple.value && group?.getCheckedInput()) || inputRef.value;
   if (target && !target.disabled) target.focus();
+  else group?.focusAvailableInput();
 }
 
 const registration = {
