@@ -1,6 +1,12 @@
-import { CLICK_MOVE_TOLERANCE_PX, MIN_PANEL_SIZE_PX } from '../ResizableConstants';
+import { MIN_PANEL_SIZE_PX } from '../ResizableConstants';
 import type { ResizablePanelState } from '../ResizableConstants';
 import { clampSize } from './ConstraintResolver';
+
+/**
+ * Pointer travel (px) up to which a press-release still counts as a click, not a drag.
+ * Kept here, not in ResizableConstants, so it does not join the package's public exports.
+ */
+export const CLICK_MOVE_TOLERANCE_PX = 3;
 
 // ============================================================================
 // RESIZE HANDLING
@@ -86,16 +92,19 @@ export function useResizeHandling(containerSize?: () => number) {
     // that cannot both hold (the group already overflows) and a handle that
     // already sits outside its range (for example beside an open 0 px panel):
     // a click's small wobble must not clamp the handle into the range.
-    // A pointer drag (pointerTravelPx given) is held until the pointer has
-    // traveled past the click tolerance, then clamps normally. A key step
-    // (no pointerTravelPx) only commits when it moves back toward the range.
+    // A pointer drag (pointerTravelPx given) is held, in range or not, until
+    // the pointer has traveled past the click tolerance, then clamps normally:
+    // the handle treats that press as a click, so it must not also resize.
+    // A key step (no pointerTravelPx) only commits when it moves back toward
+    // the range.
     const isOutsideRange = currentPosition > highest || currentPosition < lowest;
     const holdMove =
       pointerTravelPx !== undefined
         ? pointerTravelPx <= CLICK_MOVE_TOLERANCE_PX
-        : (currentPosition > highest && rawCursorPosition >= currentPosition) ||
-          (currentPosition < lowest && rawCursorPosition <= currentPosition);
-    if (lowest > highest || (isOutsideRange && holdMove)) {
+        : isOutsideRange &&
+          ((currentPosition > highest && rawCursorPosition >= currentPosition) ||
+            (currentPosition < lowest && rawCursorPosition <= currentPosition));
+    if (lowest > highest || holdMove) {
       return {
         constrainedCursorPosition: currentPosition,
         beforePanelSize: beforePanel.pixelSize || 0,

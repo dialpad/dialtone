@@ -37,7 +37,8 @@
 
 <script setup>
 import { computed, inject, onMounted, onUnmounted, ref, watch, getCurrentInstance } from 'vue';
-import { CLICK_MOVE_TOLERANCE_PX, RESIZABLE_CONTEXT_KEY, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from './ResizableConstants';
+import { RESIZABLE_CONTEXT_KEY, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from './ResizableConstants';
+import { CLICK_MOVE_TOLERANCE_PX } from './Composables/UseResizableCalculations';
 import { pixelsToPercentage } from './ResizableUtils';
 import { useResizableKeyboard } from './Composables/UseResizableKeyboard';
 
@@ -284,6 +285,11 @@ function handlePointerDown (event) {
   // Farthest the pointer got from the press. A drag that comes back to its
   // start is still a drag, so the release point alone cannot decide.
   let travel = 0;
+  // Escape cancels the drag; the release that follows must not focus the handle.
+  let canceled = false;
+  const onEscape = (keyEvent) => {
+    if (keyEvent.key === 'Escape') canceled = true;
+  };
   const onPointerMove = (moveEvent) => {
     travel = Math.max(travel, Math.hypot(moveEvent.clientX - clientX, moveEvent.clientY - clientY));
   };
@@ -291,17 +297,21 @@ function handlePointerDown (event) {
     stopWatchingPointerUp?.();
     if (endEvent.type === 'pointercancel') return;
     onPointerMove(endEvent);
-    if (travel > CLICK_MOVE_TOLERANCE_PX) return;
+    if (canceled || travel > CLICK_MOVE_TOLERANCE_PX) return;
+    // The parent can disable the handle while the pointer is down.
+    if (isDisabled.value) return;
     focusedByPointer.value = true;
     handleElement.value?.focus({ preventScroll: true });
   };
   document.addEventListener('pointermove', onPointerMove);
   document.addEventListener('pointerup', onPointerEnd);
   document.addEventListener('pointercancel', onPointerEnd);
+  document.addEventListener('keydown', onEscape);
   stopWatchingPointerUp = () => {
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerEnd);
     document.removeEventListener('pointercancel', onPointerEnd);
+    document.removeEventListener('keydown', onEscape);
     pointerIsDown.value = false;
     stopWatchingPointerUp = null;
   };
@@ -323,6 +333,8 @@ function handleDoubleClick () {
 }
 
 function handleKeyDown (event) {
+  // A handle can be disabled while it holds focus (or between pointerdown and pointerup).
+  if (isDisabled.value) return;
   // commitDrag overwrites any size a key step sets mid-drag.
   if (pointerIsDown.value) return;
   focusedByPointer.value = false;

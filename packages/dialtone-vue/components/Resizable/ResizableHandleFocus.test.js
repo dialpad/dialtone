@@ -244,4 +244,76 @@ describe('Clicking a resizable handle', () => {
     await nextTick();
     expect(handle.classes()).not.toContain('d-resizable-handle--pointer-focus');
   });
+
+  it('does not focus the handle when Escape cancels a press that stayed inside the click tolerance', async () => {
+    await mountLayout();
+    const field = wrapper.find('#field').element;
+    field.focus();
+
+    pointer('pointerdown', 400);
+    pointer('pointermove', 402);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    pointer('pointerup', 402);
+    await nextTick();
+
+    expect(document.activeElement).toBe(field);
+    expect(sizes()).toEqual({ a: 400, b: 600 });
+  });
+
+  it('does not focus the handle when it is disabled between pointerdown and pointerup', async () => {
+    await mountLayout();
+    const field = wrapper.find('#field').element;
+    field.focus();
+
+    pointer('pointerdown', 400);
+    await wrapper.setProps({ disabled: true });
+    pointer('pointerup', 400);
+    await nextTick();
+
+    expect(document.activeElement).toBe(field);
+    expect(wrapper.find('.d-resizable-handle').classes()).not.toContain('d-resizable-handle--pointer-focus');
+  });
+
+  it('ignores arrow keys on a handle that was focused and then disabled', async () => {
+    await mountLayout();
+    handleEl().focus();
+    await wrapper.setProps({ disabled: true });
+
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    handleEl().dispatchEvent(event);
+    await nextTick();
+
+    expect(sizes()).toEqual({ a: 400, b: 600 });
+  });
+
+  it('keeps the sizes when a press moves 2 px inside the tolerance and is released there', async () => {
+    await mountLayout();
+    pointer('pointerdown', 400);
+    pointer('pointermove', 402);
+    pointer('pointerup', 402);
+    await nextTick();
+
+    expect(sizes()).toEqual({ a: 400, b: 600 });
+  });
+
+  it('commits at the pointer position once a small drag passes the tolerance', async () => {
+    await mountLayout();
+    pointer('pointerdown', 400);
+    pointer('pointermove', 404);
+    pointer('pointerup', 404);
+    await nextTick();
+
+    expect(sizes()).toEqual({ a: 404, b: 596 });
+  });
+
+  it('commits a drag that returns near its start after passing the tolerance', async () => {
+    await mountLayout();
+    pointer('pointerdown', 400);
+    pointer('pointermove', 450);
+    pointer('pointermove', 402);
+    pointer('pointerup', 402);
+    await nextTick();
+
+    expect(sizes()).toEqual({ a: 402, b: 598 });
+  });
 });
