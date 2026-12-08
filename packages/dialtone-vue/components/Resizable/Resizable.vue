@@ -143,6 +143,11 @@ const registerPanel = (config) => group.registerPanel(config);
 const unregisterPanel = (id) => group.unregisterPanel(id);
 const saveToStorage = (panels) => group.saveCurrentLayout(panels);
 
+// A reset recomputes the layout after clearing saved state, so the sizes it
+// first sets are not always the ones that stay. While this is set, resets
+// report nothing; resetPanels reports from the final layout instead.
+let holdResizeEvents = false;
+
 const {
   commitPanelSize,
   resizePanel,
@@ -153,27 +158,45 @@ const {
   panels: group.syncedPanels,
   containerSize: group.containerSize,
   containerRef,
-  onPanelResize: (panelId, size, source) => emit('panel-resize', panelId, size, source),
+  onPanelResize: (panelId, size, source) => {
+    if (!holdResizeEvents) emit('panel-resize', panelId, size, source);
+  },
   onPanelCollapse: (panelId, collapsed) => emit('panel-collapse', panelId, collapsed),
   updateSavedPanel: (panelId, updates) => group.updateSavedPanel(panelId, updates),
 });
 
 // Returns true when the reset changed any panel size, so callers can skip
-// resize-end for a reset that moved nothing.
+// resize-end for a reset that moved nothing. panel-resize is sent once per panel
+// whose size moved, with the size the layout keeps after the reset.
 function resetPanels (beforePanelId, afterPanelId, behavior = 'all') {
-  const sizeOf = () => group.syncedPanels.value.map(p => `${Math.round(p.pixelSize)}${p.collapsed ? 'c' : ''}`).join(',');
-  const sizesBefore = sizeOf();
-  originalResetPanels(beforePanelId, afterPanelId, behavior);
+  const snapshot = () => new Map(group.syncedPanels.value.map(
+    p => [p.id, { size: Math.round(p.pixelSize), collapsed: !!p.collapsed }],
+  ));
+  const before = snapshot();
 
-  if (behavior === 'all') {
-    group.syncedPanels.value.forEach(p => group.updateSavedPanel(p.id, { manualTargetRatio: undefined }));
-    group.clearSavedState();
-  } else {
-    if (beforePanelId) group.updateSavedPanel(beforePanelId, { manualTargetRatio: undefined });
-    if (afterPanelId) group.updateSavedPanel(afterPanelId, { manualTargetRatio: undefined });
+  holdResizeEvents = true;
+  try {
+    originalResetPanels(beforePanelId, afterPanelId, behavior);
+
+    if (behavior === 'all') {
+      group.syncedPanels.value.forEach(p => group.updateSavedPanel(p.id, { manualTargetRatio: undefined }));
+      group.clearSavedState();
+    } else {
+      if (beforePanelId) group.updateSavedPanel(beforePanelId, { manualTargetRatio: undefined });
+      if (afterPanelId) group.updateSavedPanel(afterPanelId, { manualTargetRatio: undefined });
+    }
+  } finally {
+    holdResizeEvents = false;
   }
 
-  return sizeOf() !== sizesBefore;
+  let changed = false;
+  for (const panel of group.syncedPanels.value) {
+    const previous = before.get(panel.id);
+    const size = Math.round(panel.pixelSize);
+    if (!previous || previous.size !== size || previous.collapsed !== !!panel.collapsed) changed = true;
+    if (previous && previous.size !== size) emit('panel-resize', panel.id, size, 'reset');
+  }
+  return changed;
 }
 
 function processAutoCollapse () {
@@ -229,11 +252,23 @@ function stopResize () { drag.cancelDrag(); }
 function savePanelsToStorage () { saveToStorage(group.syncedPanels.value); }
 function emitPanelResize (panelId, size, source = 'api') { emit('panel-resize', panelId, size, source); }
 
+// processAutoCollapse collapses one panel per call, and the panels watcher
+// would collapse the next one later. Repeat it here, up to once per panel, so
+// the sizes sent with resize-end show every collapse the gesture caused.
+function settleAutoCollapse () {
+  const collapsedKey = () => group.syncedPanels.value.map(p => (p.collapsed ? '1' : '0')).join('');
+  for (let pass = 0; pass <= group.syncedPanels.value.length; pass++) {
+    const before = collapsedKey();
+    processAutoCollapse();
+    if (collapsedKey() === before) return;
+  }
+}
+
 // Runs after every gesture. Auto-collapse goes first so sizes show the final
 // layout. It is safe to repeat (the panels watcher also runs it): it only
 // collapses panels that are still open and expands ones that are still collapsed.
 function emitResizeEnd (handleId) {
-  processAutoCollapse();
+  settleAutoCollapse();
   const sizes = Object.fromEntries(group.syncedPanels.value.map(p => [p.id, Math.round(p.pixelSize)]));
   emit('resize-end', handleId, sizes);
 }

@@ -360,7 +360,7 @@ Listen to size changes with `@panel-resize` and `@resize-end`:
 | `resize-start` | `(handleId)` | When a drag begins. |
 | `panel-collapse` | `(panelId, collapsed)` | When a panel collapses or expands. |
 
-Collapse and expand report through `panel-collapse`, not `panel-resize`. Listeners that only take the first argument keep working. `resize-end` also fires for key steps and handle resets, not only for drags, so debounce it if you write to a server.
+Collapse and expand report through `panel-collapse`, not `panel-resize`. A reset of all panels (`resetPanels()` with its default, or a handle with `reset-behavior="all"`) clears saved state, so a collapsed panel opens again without a `panel-collapse` event; its new size arrives through `panel-resize` with source `reset`. Listeners that only take the first argument keep working. `resize-end` also fires for key steps and handle resets, not only for drags, so debounce it if you write to a server.
 
 ## Accessibility
 
