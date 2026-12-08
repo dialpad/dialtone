@@ -106,7 +106,7 @@ const props = defineProps({
   focusTab: { type: Function, required: true },
 });
 
-const emit = defineEmits(['layout']);
+const emit = defineEmits(['layout', 'home']);
 
 // The open menu fits the viewport: a non-modal DtPopover doesn't clamp its own height.
 const DEFAULT_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
@@ -613,8 +613,15 @@ function afterPick (tab, key) {
 // More is the end of the row's arrow cycle (DtTabGroup's navigate): on More, the next arrow (Right) goes to the row's
 // first tab, the previous one (Left; Up in a column) to its last. In written order, as the row's own arrows go, in
 // RTL too. Runs in capture, before DtDropdown opens the menu on a column's Up. Returns true when it handled the key.
+// Home on More is Home in the row (DtTabGroup's, with its activation); End stays on More, the cycle's end.
 function onTriggerArrow (event) {
   if (open.value || !layout.overflow || layout.collapsed || !triggerButton()?.contains(event.target)) return false;
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Home') emit('home');
+    return true;
+  }
   const previous = isVertical.value ? 'ArrowUp' : 'ArrowLeft';
   const next = isVertical.value ? null : 'ArrowRight';
   if (event.key !== previous && event.key !== next) return false;

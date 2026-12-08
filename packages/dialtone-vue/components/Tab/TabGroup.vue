@@ -93,6 +93,7 @@
       :pick="pickFromMenu"
       :focus-tab="focusTabInstance"
       @layout="onMenuLayout"
+      @home="onHomeButton"
     >
       <template #default="{ collapsed }">
         <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->

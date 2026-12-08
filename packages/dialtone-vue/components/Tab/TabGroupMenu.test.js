@@ -957,6 +957,27 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([document.activeElement === trigger().element, wrapper.emitted('change')]).toEqual([true, undefined]);
       });
 
+      it('moves Home on More to the first tab, selecting it as Home on a tab does with automatic activation', async () => {
+        mockProps = { activationMode: 'auto', selected: 'p9' };
+        await updateWrapper();
+        await resize(390);
+        trigger().element.focus();
+
+        await keydown(trigger().element, 'Home');
+
+        expect([document.activeElement.id, wrapper.emitted('change')?.at(-1)?.[0]?.selected]).toEqual(['dt-tab-1', 'p1']);
+      });
+
+      it('keeps focus on More for End', async () => {
+        await updateWrapper();
+        await resize(390);
+        trigger().element.focus();
+
+        await keydown(trigger().element, 'End');
+
+        expect(document.activeElement).toBe(trigger().element);
+      });
+
       it('moves End to the last tab when every tab fits and More is hidden', async () => {
         await updateWrapper();
         await resize(900);
