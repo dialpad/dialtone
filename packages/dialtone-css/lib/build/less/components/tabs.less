@@ -568,6 +568,8 @@
             overflow: hidden;
             white-space: nowrap;
             text-overflow: ellipsis;
+            //  The label's own text sets its direction, so text in another script than the page ends in the ellipsis.
+            unicode-bidi: plaintext;
         }
     }
 }
@@ -679,6 +681,11 @@
     :where(.d-tablist__head-more) {
         flex: 0 1 auto;
         min-inline-size: 0;
+
+        //  The menu's root, a flex item: without this it keeps the label's full width.
+        > :where(*) {
+            min-inline-size: 0;
+        }
     }
 
     :where(.d-tablist__more) {
@@ -690,6 +697,8 @@
             overflow: hidden;
             white-space: nowrap;
             text-overflow: ellipsis;
+            //  The label's own text sets its direction, so text in another script than the page ends in the ellipsis.
+            unicode-bidi: plaintext;
         }
     }
 }
