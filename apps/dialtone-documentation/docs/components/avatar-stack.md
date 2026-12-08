@@ -148,7 +148,7 @@ The space between avatars is transparent, so the stack works on any background. 
 
 Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. The event's second argument is the items that aren't shown. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
 
-To anchor a [DtPopover](/components/popover.md) to the button, pass the popover's anchor `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open.
+To anchor a [DtPopover](/components/popover.md) to the button, pass the popover's anchor `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change.
 
 ```vue demo
 <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
@@ -169,17 +169,17 @@ To anchor a [DtPopover](/components/popover.md) to the button, pass the popover'
 </dt-popover>
 <!-- @code -->
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { DtAvatarStack, DtPopover, DtStack } from '@dialpad/dialtone/vue';
 
-const participants = [
+const participants = ref([
   { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
   { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
   { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
   { id: 'u4', name: 'Priya Raman', seed: 'u4' },
   { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
   { id: 'u6', name: 'Sam Patel', seed: 'u6' },
-];
+]);
 
 const isPopoverOpen = ref(false);
 const hiddenPeople = ref([]);
@@ -188,6 +188,12 @@ function showHiddenPeople (event, hiddenItems) {
   hiddenPeople.value = hiddenItems;
   isPopoverOpen.value = !isPopoverOpen.value;
 }
+
+// The list is a snapshot from the click: close and clear it when the items change.
+watch(participants, () => {
+  isPopoverOpen.value = false;
+  hiddenPeople.value = [];
+}, { deep: true });
 </script>
 
 <template>
