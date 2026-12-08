@@ -609,17 +609,22 @@ A pick from the menu runs as a click on the tab in the row does: the tab's own `
 
 ### Tab content in menu rows
 
-A row shows the hidden tab's own slots, so a tab looks the same in the row and the menu.
+A row shows the hidden tab's own slots, so a tab reads the same in the row and the menu. A few things don't carry over.
 
 | On the tab | In its menu row |
 | --- | --- |
 | Default slot (the label) | Row text. An icon-only tab's `label` prop is its row text. |
+| `label` prop | The row's accessible name. |
 | `leading`, `startIcon`, `blockStartIcon` | Row start, in that order. Icons at size 200. |
 | `endIcon`, `blockEndIcon`, `trailing` | Row end, in that order. |
+| `blockStartIcon`, `blockEndIcon` | In line with the label, not above or below it. |
 | `href` (with `target`, `rel`) or `to` (with `replace`) | The row is a link to the same place. |
 | `disabled` | The row is disabled. |
+| `tab-class`, `label-class`, `leading-class`, `trailing-class`, `block-start-icon-class`, `block-end-icon-class` | Not applied. Style row content with `#overflowItem` and `overflow-item-class`. |
+| `@click` | Called with the row's click or key event. |
+| `@focus` | Not called: the row is a different element. |
 
-Keep tab slots presentational. A hidden tab's slots render again in its row when the menu first opens, and stay. Content with its own state or side effects runs twice; use `#overflowItem` instead, which replaces a row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop) while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
+Keep tab slots presentational. A hidden tab's slots render again in its menu row: when the menu first opens, and again each time the tab moves back into the menu. Content with its own state or side effects runs each time. For such tabs, use `#overflowItem`: it replaces the row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop), so the tab's own slot content isn't run again, while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
 
 ### Things to know
 
