@@ -686,9 +686,8 @@ export default {
       return this.getTabChildren().map(item => byElement.get(item.context)).filter(Boolean);
     },
 
-    onMenuLayout ({ visible, menu, truncate, selected }) {
+    onMenuLayout ({ order, visible, menu, truncate, selected }) {
       const hidden = Object.fromEntries(menu.map(id => [id, true]));
-      const order = this.isMenu ? this.getMenuTabs().map(tab => tab.id) : [];
       const positions = Object.fromEntries(order.map((id, i) => [id, { posinset: i + 1, setsize: order.length }]));
       const context = this.overflowContext;
       const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);

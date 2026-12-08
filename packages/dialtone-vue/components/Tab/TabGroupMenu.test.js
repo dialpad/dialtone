@@ -114,6 +114,18 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(visibleIds()).toEqual(['1', '2', '3', '9']);
     });
 
+    it('leaves a tab the consumer hides out of the layout, and keeps one tab stop', async () => {
+      await updateWrapper();
+
+      await resize(390, { 3: 0 });
+
+      expect([
+        visibleIds(),
+        triggerName(),
+        wrapper.findAll('[data-qa="dt-tab"]').filter(tab => tab.attributes('tabindex') === '0').length,
+      ]).toEqual([['1', '2', '3', '4', '5'], 'More, 5 hidden tabs', 1]);
+    });
+
     it('names More with the hidden count, in one run', async () => {
       await updateWrapper();
 

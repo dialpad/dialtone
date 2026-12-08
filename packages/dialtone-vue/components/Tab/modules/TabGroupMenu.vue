@@ -292,7 +292,13 @@ function onResize (entries) {
     const record = observedEls.get(entry.target);
     if (!record) continue;
     const tabBox = record.tabEl === entry.target ? box : null;
-    if (tabBox && axisSize(tabBox) === 0) continue; // a group mounted while hidden keeps its last real sizes
+    // A tab with no box (hidden by the consumer, or the whole group hidden) is left out of the layout until it has one.
+    if (tabBox && axisSize(tabBox) === 0) {
+      sizes.set(record.id, 0);
+      blockSizes.delete(record.id);
+      continue;
+    }
+    if (!tabBox && sizes.get(record.id) === 0) continue;
     const grownOrShortened = !isVertical.value && (props.spread !== 'none' || record.id === truncatedId);
     if (grownOrShortened) sizes.set(record.id, naturalSize(record.tabEl));
     else if (tabBox) sizes.set(record.id, axisSize(tabBox));
@@ -310,9 +316,11 @@ function selectedTabId (tabs = props.getTabs()) {
 
 /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
 function apply () {
-  const tabs = props.getTabs();
+  const allTabs = props.getTabs();
+  if (!(available > 0) || allTabs.some(tab => !sizes.has(tab.id))) return;
+  // The tabs with a box: one the consumer hides is neither in the row nor in the menu.
+  const tabs = allTabs.filter(tab => sizes.get(tab.id) > 0);
   const order = tabs.map(tab => tab.id);
-  if (!(available > 0) || order.some(id => !sizes.has(id))) return;
   const tablist = headEl.value?.firstElementChild;
   gap = tablist ? parseFloat(getComputedStyle(tablist)[isVertical.value ? 'rowGap' : 'columnGap']) || 0 : 0;
 
@@ -350,7 +358,7 @@ function apply () {
   if (changed) Object.assign(layout, next);
   pending.value = false;
   syncTrigger(tabs, selected);
-  if (changed) emit('layout', { visible: result.visible, menu: result.menu, truncate: result.truncate, selected });
+  if (changed) emit('layout', { order, visible: result.visible, menu: result.menu, truncate: result.truncate, selected });
   if (focus.tab || focus.row || focus.trigger || (open.value && !result.overflow)) {
     nextTick(() => followFocus(focus, result, tabs));
   }
