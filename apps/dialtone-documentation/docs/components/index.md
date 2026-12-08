@@ -32,7 +32,7 @@ next:
         </DtStack>
       </DtBox>
       <DtStack>
-        <dt-text as="h3" kind="headline" size="200">DtChoiceCardGroup</dt-text>
+        <dt-text as="h3" kind="headline" size="200">DtChoiceCard</dt-text>
         <dt-text as="p" kind="body" size="200" wrap="pretty">Form field for choosing one or more options that each need explaining.</dt-text>
       </DtStack>
     </DtStack>
