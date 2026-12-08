@@ -535,6 +535,47 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    // Catches a kebab-case copy in chipProps winning because Vue applies it after ours.
+    it('should keep showClose when chipProps sets it in both spellings', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: { showClose: false, 'show-close': false } };
+      await remount();
+      expect(wrapper.findComponent(DtChip).props('showClose')).toBe(true);
+    });
+
+    it('should merge a kebab-case label-class from chipProps', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: { 'label-class': 'my-label' } };
+      await remount();
+      expect(wrapper.findComponent(DtChip).props('labelClass')).toContain('my-label');
+    });
+
+    it('should render chips when chipProps is null', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: null };
+      await remount();
+      expect(chips.length).toBe(1);
+    });
+
+    // Catches one aria-labelledby naming every chip the same.
+    it('should not give every chip the aria-labelledby from chipProps', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { 'aria-labelledby': 'shared' } };
+      await remount();
+      expect(document.querySelectorAll('[aria-labelledby="shared"]').length).toBe(0);
+    });
+
+    // Catches the slot's remove callback skipping the disabled check DtChip does for its own button.
+    it('should not emit remove from the chip slot while disabled', async () => {
+      let remove;
+      props = { ...baseProps, selectedItems: ['Ann'], disabled: true };
+      slots = {
+        chip: (slotProps) => {
+          remove = slotProps.remove;
+          return h(DtChip, slotProps.chipProps, () => slotProps.item);
+        },
+      };
+      await remount();
+      remove();
+      expect(wrapper.emitted('remove')).toBeUndefined();
+    });
+
     it('should merge a class from chipProps with the combobox chip class', async () => {
       props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { class: 'my-chip' } };
       await remount();

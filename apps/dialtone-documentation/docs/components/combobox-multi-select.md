@@ -149,7 +149,7 @@ Adds validation for max selection. Make sure to provide the following props:
 
 ## Chip customization
 
-Each selected item shows as a DtChip. Use `chipProps` to pass DtChip props to every chip, or the `chip` slot to draw a different chip per item. `chipProps` accepts any DtChip prop except `id` and `ariaLabel`: each chip is named by its item. The combobox keeps control of removal, keyboard movement, `interactive`, `showClose`, `size`, `disabled` and the remove button label.
+Each selected item shows as a DtChip. Use `chipProps` to pass DtChip props to every chip, or the `chip` slot to draw a different chip per item. `chipProps` accepts any DtChip prop except `id` and `ariaLabel`, and drops an `aria-labelledby` attribute: each chip is named by its item. The combobox keeps control of removal, keyboard movement, `interactive`, `showClose`, `size`, `disabled` and the remove button label.
 
 Selected items are always chips. DtBadge is not supported here: a badge shows a status and has no remove button.
 

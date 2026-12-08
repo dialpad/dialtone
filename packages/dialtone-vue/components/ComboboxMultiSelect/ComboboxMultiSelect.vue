@@ -39,7 +39,7 @@
               @binding {number} size The chip size that matches the field size.
               @binding {boolean} disabled Whether the combobox is disabled.
               @binding {string} removeLabel The remove button's accessible name for this item.
-              @binding {function} remove Removes the item.
+              @binding {function} remove Removes the item. Does nothing while the combobox is disabled.
             -->
             <slot
               name="chip"
@@ -139,7 +139,7 @@
 
 <script>
 /* eslint-disable max-lines */
-import { mergeProps } from 'vue';
+import { camelize, mergeProps } from 'vue';
 import DtComboboxWithPopover from '@/components/ComboboxWithPopover/ComboboxWithPopover.vue';
 import DtInput from '@/components/Input/Input.vue';
 import DtChip from '@/components/Chip/Chip.vue';
@@ -372,9 +372,9 @@ export default {
 
     /**
      * Props applied to every selected item's DtChip, for example `{ variant: 'people' }`.
-     * Accepts any DtChip prop except `id` and `ariaLabel`. The combobox keeps control of `interactive`,
-     * `showClose`, `size`, `disabled` and the remove button label. Not applied to chips
-     * rendered through the chip slot.
+     * Accepts any DtChip prop except `id` and `ariaLabel`, and drops an `aria-labelledby` attribute.
+     * The combobox keeps control of `interactive`, `showClose`, `size`, `disabled` and the remove
+     * button label. Not applied to chips rendered through the chip slot.
      */
     chipProps: {
       type: Object,
@@ -541,13 +541,15 @@ export default {
       return this.selectedItems?.length > 0 ? '' : this.placeholder;
     },
 
-    // An id or aria-label would repeat on every chip, so they are left out: each chip
+    // An id or accessible name would repeat on every chip, so they are left out: each chip
     // is named by its item.
     sharedChipProps () {
       const rest = { ...this.chipProps };
       delete rest.id;
       delete rest.ariaLabel;
       delete rest['aria-label'];
+      delete rest.ariaLabelledby;
+      delete rest['aria-labelledby'];
       return rest;
     },
 
@@ -727,8 +729,14 @@ export default {
 
     // The default chip: chipProps first, so class, style and listeners merge and ours win.
     getDefaultChipBindings (item) {
-      const bindings = mergeProps(this.sharedChipProps, this.getChipBindings(item));
-      bindings.labelClass = [this.chipProps.labelClass, 'd-chip__label--focus-always'];
+      const own = this.getChipBindings(item);
+      const bindings = mergeProps(this.sharedChipProps, own);
+      // Vue applies a prop's spellings in key order, so a kebab-case copy could override ours.
+      for (const key of Object.keys(bindings)) {
+        if (key.includes('-') && camelize(key) in own) delete bindings[key];
+      }
+      const labelClass = this.chipProps?.labelClass ?? this.chipProps?.['label-class'];
+      bindings.labelClass = [labelClass, 'd-chip__label--focus-always'];
       return bindings;
     },
 
@@ -746,6 +754,7 @@ export default {
     },
 
     onChipRemove (item) {
+      if (this.disabled) return;
       this.$emit('remove', item);
       this.$refs.input?.focus();
     },
