@@ -87,6 +87,8 @@ const props = defineProps({
   orientation: { type: String, default: 'horizontal' },
   // The registered DtTab instances inside the tablist, in written order.
   getTabs: { type: Function, required: true },
+  // Changes when a tab joins or leaves: the registry itself isn't reactive.
+  registryVersion: { type: Number, default: 0 },
   // The selected tab's panel id.
   selectedPanelId: { type: String, default: '' },
   spread: { type: String, default: 'none' },
@@ -162,7 +164,11 @@ let heldKey = null;
 // Enter was pressed on a link row: the browser's click that follows is a keyboard pick.
 let enterOnLinkRow = false;
 
-const tabsById = () => new Map(props.getTabs().map(tab => [tab.id, tab]));
+// Reads the registry version, so computeds over the tabs follow re-created tab instances.
+const tabsById = () => {
+  void props.registryVersion;
+  return new Map(props.getTabs().map(tab => [tab.id, tab]));
+};
 const menuTabs = computed(() => {
   const byId = tabsById();
   return layout.menu.map(id => byId.get(id)).filter(Boolean);

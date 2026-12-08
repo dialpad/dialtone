@@ -347,6 +347,30 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(tabEl('4').getAttribute('aria-posinset')).toBe('1');
     });
 
+    it('acts for the tab mounted now when tabs are re-created under the same ids', async () => {
+      const version = ref(1);
+      const clicks = [];
+      mockSlots = {
+        tabs: () => LABELS.map((label, i) => h(DtTab, {
+          key: `${version.value}-${i + 1}`,
+          id: `${i + 1}`,
+          panelId: `p${i + 1}`,
+          onClick: () => clicks.push(`v${version.value}-${i + 1}`),
+        }, () => label)),
+      };
+      await updateWrapper();
+      await resize(390);
+      version.value = 2;
+      await flushPromises();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+
+      expect([clicks, document.activeElement]).toEqual([['v2-6'], document.getElementById('dt-tab-6')]);
+    });
+
     it('updates the tabs\' places in the set after a keyed reorder', async () => {
       const order = ref(['1', '2', '3']);
       mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };

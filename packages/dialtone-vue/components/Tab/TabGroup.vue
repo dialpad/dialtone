@@ -81,6 +81,7 @@
       ref="menu"
       :orientation="orientation"
       :get-tabs="getMenuTabs"
+      :registry-version="menuRegistryVersion"
       :selected-panel-id="provideObj.selected"
       :spread="spread"
       :size="size"
@@ -453,6 +454,8 @@ export default {
       // Read by DtTab in overflow="menu" only. Kept out of provideObj, which `change` emits.
       overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: null }),
       menuVisible: [],
+      // Bumped when a tab joins or leaves in overflow="menu", so the menu's rows follow re-created tab instances.
+      menuRegistryVersion: 0,
 
       tabItems: [],
       TAB_LIST_SIZE_MODIFIERS,
@@ -638,7 +641,7 @@ export default {
 
     registerTab (tab) {
       this.registeredTabs.push(tab);
-      if (this.isMenu) this.$nextTick(() => this.$refs.menu?.refresh());
+      if (this.isMenu) this.onMenuRegistryChange();
     },
 
     // An unmounted tab whose element is still in the document is leaving through a transition. Like today's
@@ -649,7 +652,12 @@ export default {
         return;
       }
       this.registeredTabs = this.registeredTabs.filter(registered => registered !== tab);
-      if (this.isMenu) this.$nextTick(() => this.$refs.menu?.refresh());
+      if (this.isMenu) this.onMenuRegistryChange();
+    },
+
+    onMenuRegistryChange () {
+      this.menuRegistryVersion += 1;
+      this.$nextTick(() => this.$refs.menu?.refresh());
     },
 
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
