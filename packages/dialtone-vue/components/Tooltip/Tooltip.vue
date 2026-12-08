@@ -52,7 +52,7 @@ import {
   TOOLTIP_MAX_LEAVE_DELAY_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
-import { claimTooltip, releaseTooltip, startTooltipWait } from './TooltipRegistry.js';
+import { claimTooltip, claimTooltipIfFree, releaseTooltip, startTooltipWait } from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
@@ -438,8 +438,13 @@ export default {
         if (open !== null && this.enabled) {
           this.internalShow = open;
         }
-        // The app can take or give up control while the tooltip shows.
-        this.syncOneOpenAtATime();
+        if (open !== null) {
+          // The app took control: it no longer counts as the one tooltip the user opened.
+          releaseTooltip(this.closeNow);
+        } else if (this.internalShow && !claimTooltipIfFree(this.closeNow)) {
+          // The app gave up control while it shows: close it rather than the tooltip the user opened since.
+          this.closeNow();
+        }
       },
 
       immediate: true,

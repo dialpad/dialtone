@@ -1007,6 +1007,23 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Copied')).toBe(true);
   });
 
+  it('should not take over from the open tooltip when the app gives up control', async () => {
+    const copy = mountTooltip('Copied');
+    const hold = mountTooltip('Hold');
+    await hover(copy);
+    await copy.setProps({ open: true });
+    await flushPromises();
+    await anchorOf(copy).trigger('mouseleave');
+    await hover(hold);
+
+    // the app's "Copied" time is up while the pointer is on Hold
+    await copy.setProps({ open: null });
+    await flushPromises();
+
+    expect(isVisible('Hold')).toBe(true);
+    expect(isVisible('Copied')).toBe(false);
+  });
+
   it('should not close other tooltips when a controlled tooltip opens', async () => {
     const hint = mountTooltip('Onboarding hint', { open: false });
     const hold = mountTooltip('Hold');
