@@ -704,16 +704,24 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([clickEvent.defaultPrevented, wrapper.emitted('change')]).toEqual([true, undefined]);
     });
 
-    it('leaves a modified click on a link row to the browser: no selection, and the menu closes', async () => {
-      mockTabProps = { 6: { href: '#billing' } };
+    // As DtListItem's link rows: the browser opens the link elsewhere, and the group emits nothing, the tab's own
+    // @click included.
+    it('leaves a modified or middle click on a link row to the browser: nothing emitted, and the menu closes', async () => {
+      const clicks = [];
+      mockTabProps = { 6: { href: '#billing', onClick: () => clicks.push('click 6') } };
       await updateWrapper();
       await resize(390);
       await openMenu();
 
       row('6').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
       await flushPromises();
+      const afterModified = trigger().attributes('aria-expanded');
+      await openMenu();
+      row('6').dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+      await flushPromises();
 
-      expect([wrapper.emitted('before-change'), trigger().attributes('aria-expanded')]).toEqual([undefined, 'false']);
+      expect([clicks, wrapper.emitted('before-change'), wrapper.emitted('change'), afterModified,
+        trigger().attributes('aria-expanded')]).toEqual([[], undefined, undefined, 'false', 'false']);
     });
 
     it('navigates a router link row once for a click', async () => {

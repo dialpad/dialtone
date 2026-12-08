@@ -696,7 +696,7 @@ A row shows the hidden tab's own slots, so a tab reads the same in the row and t
 | `href` (with `target`, `rel`) or `to` (with `replace`) | The row is a link to the same place. |
 | `disabled` | The row is disabled. |
 | `tab-class`, `label-class`, `leading-class`, `trailing-class`, `block-start-icon-class`, `block-end-icon-class` | Not applied. Style row content with `#overflowItem` and `overflow-item-class`. |
-| `@click` | Called with the row's click or key event. |
+| `@click` | Called with the row's click or key event. Not called for a modified (Ctrl, Cmd, Shift, Alt) or middle click on a link row: the browser handles the link, and the group emits nothing. |
 | `@focus` | Not called: the row is a different element. |
 
 Keep tab slots presentational. A hidden tab's slots render again in its menu row: when the menu first opens, and again each time the tab moves back into the menu. Content with its own state or side effects runs each time. For such tabs, use `#overflowItem`: it replaces the row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop), so the tab's own slot content isn't run again, while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
