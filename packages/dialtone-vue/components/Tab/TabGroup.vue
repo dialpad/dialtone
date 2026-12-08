@@ -201,6 +201,7 @@ import { reactive, ref, warn } from 'vue';
 import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
 import DtTabGroupScroll from './modules/TabGroupScroll.vue';
 import DtTabGroupMenu from './modules/TabGroupMenu.vue';
+import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { ordinalSizeValidator } from '@/common/validators';
@@ -499,7 +500,7 @@ export default {
       const tabs = this.menuVisible.length ? this.getMenuTabs() : [];
       const focused = this.provideObj.focusedTabId;
       if (focused && visible.has(focused)) return focused;
-      const selected = tabs.find(tab => tab.panelId === this.provideObj.selected && visible.has(tab.id));
+      const selected = tabs.find(tab => tabPanelId(tab) === this.provideObj.selected && visible.has(tab.id));
       return selected?.id ?? this.menuVisible[0] ?? null;
     },
 
@@ -710,16 +711,17 @@ export default {
     // A pick from the More menu, in the row's order: the tab's own click listener, then before-change, then the
     // change; the listener or before-change cancels it by preventing default. Returns false when canceled.
     pickFromMenu (tab, event) {
-      if (tab.isDisabled) return false;
+      if (tabDisabled(tab)) return false;
+      const panelId = tabPanelId(tab);
       tab.$emit('click', event);
       if (event.defaultPrevented) return false;
       // Like a click on the selected tab in the row: no change, so nothing to ask before.
-      if (this.provideObj.selected === tab.panelId) return true;
-      this.$emit('before-change', event, { selected: tab.panelId });
+      if (this.provideObj.selected === panelId) return true;
+      this.$emit('before-change', event, { selected: panelId });
       if (event.defaultPrevented) return false;
       // No indicator slide: the picked tab joins the row where the layout puts it.
       this.indicator.cancel();
-      this.provideObj.selected = tab.panelId;
+      this.provideObj.selected = panelId;
       this.onChange();
       return true;
     },

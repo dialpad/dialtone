@@ -25,9 +25,24 @@ export function rowId (tabId) {
   return `dt-tab-overflow-row-${tabId}`;
 }
 
+// A tab as it renders, wherever it shows: a passed-through aria-controls or aria-disabled wins over the tab's props,
+// as it does for the row (DtTabGroup reads the rendered tab).
+const attr = (tab, name, camel) => tab.$attrs?.[name] ?? tab.$attrs?.[camel];
+
+/** The panel a tab controls. */
+export function tabPanelId (tab) {
+  const controls = attr(tab, 'aria-controls', 'ariaControls');
+  return typeof controls === 'string' ? controls.replace(/^dt-panel-/, '') : tab.panelId;
+}
+
+/** Whether a tab is disabled. */
+export function tabDisabled (tab) {
+  return Boolean(tab.isDisabled) || String(attr(tab, 'aria-disabled', 'ariaDisabled')) === 'true';
+}
+
 /** The record #overflow's hiddenTabs and #overflowItem's tab give consumers: plain data, no component instance. */
 export function tabRecord (tab) {
-  return { id: tab.id, panelId: tab.panelId, label: tab.label, disabled: tab.isDisabled };
+  return { id: tab.id, panelId: tabPanelId(tab), label: tab.label, disabled: tabDisabled(tab) };
 }
 
 // Whether rendered slot nodes have real content: a v-if'd slot renders only a comment.
@@ -88,7 +103,7 @@ export default {
       id: rowId(tab.id),
       role: this.role,
       navigationType: 'arrow-keys',
-      disabled: tab.isDisabled,
+      disabled: tabDisabled(tab),
       selected: this.role === 'menuitemradio' && this.checked,
       'aria-label': tab.label || undefined,
       'data-qa': 'dt-tab-overflow-item',

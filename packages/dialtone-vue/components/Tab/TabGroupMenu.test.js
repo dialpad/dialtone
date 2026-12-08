@@ -444,6 +444,30 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([wrapper.emitted('change'), trigger().attributes('aria-expanded')]).toEqual([undefined, 'true']);
     });
 
+    it('picks the panel a tab\'s passed-through aria-controls names, as the row does', async () => {
+      mockTabProps = { 6: { 'aria-controls': 'dt-panel-x6' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+
+      expect(wrapper.emitted('change')[0][0].selected).toBe('x6');
+    });
+
+    it('keeps a row inert when its tab passes aria-disabled', async () => {
+      mockTabProps = { 6: { 'aria-disabled': 'true' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+
+      expect([wrapper.emitted('before-change'), wrapper.emitted('change')]).toEqual([undefined, undefined]);
+    });
+
     it('ignores Enter, Space and clicks on a disabled row', async () => {
       mockTabProps = { 6: { disabled: true } };
       await updateWrapper();

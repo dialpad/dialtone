@@ -58,7 +58,7 @@
             :key="tab.id"
             :tab="tab"
             :role="layout.collapsed ? 'menuitemradio' : 'menuitem'"
-            :checked="tab.panelId === selectedPanelId"
+            :checked="tabPanelId(tab) === selectedPanelId"
             :item-slot="$slots.item"
             :item-class="itemClass"
             @select="event => onRowClick(tab, event)"
@@ -75,7 +75,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, rea
 import { DtDropdown } from '../../Dropdown';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
-import DtTabOverflowMenuRow, { readVisibleText, rowId, tabRecord } from './TabOverflowMenuRow';
+import DtTabOverflowMenuRow, { readVisibleText, rowId, tabDisabled, tabPanelId, tabRecord } from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More, decides which tabs
@@ -317,7 +317,7 @@ function onResize (entries) {
 // ------------------------------------------------------------------ the layout
 
 function selectedTabId (tabs = props.getTabs()) {
-  return tabs.find(tab => tab.panelId === props.selectedPanelId)?.id ?? null;
+  return tabs.find(tab => tabPanelId(tab) === props.selectedPanelId)?.id ?? null;
 }
 
 /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
@@ -559,7 +559,7 @@ function onRowKeydownCapture (event) {
   // A closing menu's rows don't act again.
   if (!open.value) return consume();
   const tab = tabsById().get(row.dataset.tabId);
-  if (!tab || event.repeat || tab.isDisabled || event.defaultPrevented) return consume();
+  if (!tab || event.repeat || tabDisabled(tab) || event.defaultPrevented) return consume();
   if (isLinkRow(row)) {
     if (event.key === ' ') consume();
     // Enter comes back as the link's click: its repeats are swallowed from there.
@@ -585,7 +585,7 @@ function onRowClick (tab, event) {
     event.preventDefault();
     return;
   }
-  if (tab.isDisabled) return;
+  if (tabDisabled(tab)) return;
   if (isLinkRow(row) && hasModifier(event)) {
     // The browser opens the link elsewhere; nothing is selected here.
     open.value = false;
