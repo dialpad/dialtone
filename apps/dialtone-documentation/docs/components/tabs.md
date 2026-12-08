@@ -504,7 +504,7 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
 
 ### Icon-only More
 
-An icon-only More needs `label`, with the count in it.
+An icon-only More needs `label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called.
 
 ```vue demo
 <dt-box inline-size="600">
@@ -520,7 +520,10 @@ An icon-only More needs `label`, with the count in it.
       </dt-tab>
     </template>
     <template #overflow="{ count }">
-      <dt-tab-overflow :label="`More tabs, ${count} hidden`">
+      <dt-tab-overflow
+        v-dt-tooltip="`More tabs, ${count} hidden`"
+        :label="`More tabs, ${count} hidden`"
+      >
         <template #startIcon="{ iconSize }">
           <dt-icon-more-vertical :size="iconSize" />
         </template>

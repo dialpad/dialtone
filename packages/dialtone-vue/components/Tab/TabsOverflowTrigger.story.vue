@@ -26,10 +26,11 @@
     </template>
   </dt-tab-overflow>
 
-  <!-- Icon only: the label names it, with the count. -->
+  <!-- Icon only: the label names it, with the count, and the tooltip shows that name to sighted readers. -->
   <dt-tab-overflow
     v-else-if="recipe === 'kebab'"
-    :label="`More tabs, ${count} hidden`"
+    v-dt-tooltip="kebabName"
+    :label="kebabName"
   >
     <template #startIcon="{ iconSize }">
       <dt-icon
@@ -74,6 +75,10 @@ export default {
     // With no unread, the trigger's own name ("More, 6 hidden tabs") says it all.
     combinedName () {
       return this.unread ? `More, ${this.count} hidden tabs, ${this.unread} unread` : undefined;
+    },
+
+    kebabName () {
+      return `More tabs, ${this.count} hidden`;
     },
 
     // Down in a row; toward the inline end in a column, where the menu opens.
