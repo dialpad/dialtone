@@ -14,7 +14,7 @@ const tab = (id, props = {}) => h(DtTab, { key: id, id, panelId: `p${id}`, ...pr
 const tabs = ids => ids.map(id => tab(id));
 
 // Renders its tabs from its own state, so changing that state re-renders this component but never the group.
-const createOwnTabs = (initial, render = ids => tabs(ids)) => {
+const createOwnTabs = (initial, render = tabs) => {
   const state = ref(initial);
   const component = { render: () => h('div', render(state.value)) };
   return { state, component };
@@ -22,7 +22,7 @@ const createOwnTabs = (initial, render = ids => tabs(ids)) => {
 
 // jsdom has no layout: give tab N a box at left N × 100, so the indicator has a distance to travel.
 const stubTabRects = () => vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-  const n = Number(this.id?.replace('dt-tab-', '')) || 0;
+  const n = Number(this.id.replace('dt-tab-', '')) || 0;
   return { left: n * 100, right: n * 100 + 90, top: 0, bottom: 30, width: 90, height: 30 };
 });
 
@@ -51,6 +51,8 @@ describe('DtTabGroup tab registry Tests', () => {
     mockGlobal = {};
     mockAttrs = {};
     vi.restoreAllMocks();
+    // jsdom has no animate: the indicator tests stub it.
+    delete HTMLElement.prototype.animate;
   });
 
   describe('Interactivity Tests', () => {
@@ -125,48 +127,40 @@ describe('DtTabGroup tab registry Tests', () => {
       HTMLElement.prototype.animate = animate;
       const querySelector = vi.spyOn(Element.prototype, 'querySelector');
       const querySelectorAll = vi.spyOn(Element.prototype, 'querySelectorAll');
-      try {
-        updateWrapper();
-        tabEl('2').element.focus();
-        await tabList.trigger('keydown.right');
-        await tabList.trigger('keydown.left');
-        await tabList.trigger('keydown.home');
-        await tabList.trigger('keydown.end');
-        await tabEl('1').trigger('click');
-        await wrapper.setProps({ selected: 'p3' });
+      updateWrapper();
+      tabEl('2').element.focus();
+      await tabList.trigger('keydown.right');
+      await tabList.trigger('keydown.left');
+      await tabList.trigger('keydown.home');
+      await tabList.trigger('keydown.end');
+      await tabEl('1').trigger('click');
+      await wrapper.setProps({ selected: 'p3' });
 
-        const tablistQueries = [...querySelector.mock.contexts, ...querySelectorAll.mock.contexts]
-          .filter(context => context === tabList.element);
-        // The click ran the indicator, which used to find the old tab with a tablist query.
-        expect([tablistQueries, animate.mock.calls.length > 0]).toEqual([[], true]);
-      } finally {
-        delete HTMLElement.prototype.animate;
-      }
+      const tablistQueries = [...querySelector.mock.contexts, ...querySelectorAll.mock.contexts]
+        .filter(context => context === tabList.element);
+      // The click ran the indicator, which used to find the old tab with a tablist query.
+      expect([tablistQueries, animate.mock.calls.length > 0]).toEqual([[], true]);
     });
 
     it('starts the indicator from a selected tab that is still leaving', async () => {
       stubTabRects();
       const animate = vi.fn(() => ({ cancel: vi.fn() }));
       HTMLElement.prototype.animate = animate;
-      try {
-        const { state, component } = createOwnTabs(true, show => [
-          tab('1'),
-          h(Transition, { name: 'leave' }, () => (show ? tab('2') : null)),
-          tab('3'),
-        ]);
-        mockSlots = { tabs: component };
-        mockGlobal = { stubs: { transition: false } };
-        updateWrapper();
+      const { state, component } = createOwnTabs(true, show => [
+        tab('1'),
+        h(Transition, { name: 'leave' }, () => (show ? tab('2') : null)),
+        tab('3'),
+      ]);
+      mockSlots = { tabs: component };
+      mockGlobal = { stubs: { transition: false } };
+      updateWrapper();
 
-        state.value = false;
-        await nextTick();
-        await tabEl('3').trigger('click');
+      state.value = false;
+      await nextTick();
+      await tabEl('3').trigger('click');
 
-        const indicator = animate.mock.calls.find(([frames]) => frames[0].translate);
-        expect(indicator[0][0].translate).toBe('-100px 0');
-      } finally {
-        delete HTMLElement.prototype.animate;
-      }
+      const indicator = animate.mock.calls.find(([frames]) => frames[0].translate);
+      expect(indicator[0][0].translate).toBe('-100px 0');
     });
 
     it('roves in DOM order after a reorder that doesn\'t re-render the group', async () => {

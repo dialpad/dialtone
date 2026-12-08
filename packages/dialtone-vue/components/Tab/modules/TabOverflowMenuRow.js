@@ -32,7 +32,7 @@ export function rowId (tabId) {
 
 // A tab as it renders, wherever it shows: a passed-through aria-controls or aria-disabled wins over the tab's props,
 // as it does for the row (DtTabGroup reads the rendered tab).
-const attr = (tab, name, camel) => tab.$attrs?.[name] ?? tab.$attrs?.[camel];
+const attr = (tab, name, camel) => tab.$attrs[name] ?? tab.$attrs[camel];
 
 /** The panel a tab controls. */
 export function tabPanelId (tab) {

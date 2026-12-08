@@ -140,7 +140,7 @@ const trigger = reactive({
   collapsedName: '',
   // When only More shows, the default trigger shows the selected tab's label.
   collapsedText: '',
-  // ...and the selected tab itself, whose start icon the default trigger shows too (Francis: "Show the tab's icon too").
+  // ...and the selected tab itself, whose start icon the default trigger shows too.
   collapsedTab: null,
   pending: true,
   toggle: () => { if (!props.disabled) open.value = !open.value; },
@@ -226,10 +226,10 @@ const fallbackPlacements = computed(() => {
 const axisSize = box => (isVertical.value ? box.blockSize : box.inlineSize);
 
 function readTokens () {
-  const style = headEl.value && getComputedStyle(headEl.value);
-  band = parseFloat(style?.getPropertyValue('--tablist-overflow-band')) || FALLBACK_BAND;
-  floor = parseFloat(style?.getPropertyValue('--tablist-overflow-floor')) || FALLBACK_FLOOR;
-  columnMenuOffset.value = parseFloat(style?.getPropertyValue('--tablist-overflow-menu-offset')) || FALLBACK_MENU_OFFSET;
+  const style = getComputedStyle(headEl.value);
+  band = parseFloat(style.getPropertyValue('--tablist-overflow-band')) || FALLBACK_BAND;
+  floor = parseFloat(style.getPropertyValue('--tablist-overflow-floor')) || FALLBACK_FLOOR;
+  columnMenuOffset.value = parseFloat(style.getPropertyValue('--tablist-overflow-menu-offset')) || FALLBACK_MENU_OFFSET;
 }
 
 // Observes each tab's root, and with spread its content too, whose size can change while a grown tab's box doesn't.
@@ -239,7 +239,6 @@ function observeTabs (tabs = props.getTabs()) {
   const current = new Map();
   for (const tab of tabs) {
     const el = tab.$el;
-    if (el?.nodeType !== Node.ELEMENT_NODE) continue;
     const targets = props.spread !== 'none' && !isVertical.value ? [el, ...el.children] : [el];
     for (const target of targets) current.set(target, { id: tab.id, tabEl: el });
   }
@@ -387,7 +386,7 @@ function apply (allTabs = props.getTabs()) {
     truncate: result.truncate,
   };
   // The order is part of it: a reorder that keeps the same arrangement still moves the tabs' places in the set.
-  const changed = JSON.stringify(next) !== JSON.stringify({ ...layout });
+  const changed = JSON.stringify(next) !== JSON.stringify(layout);
   if (changed) Object.assign(layout, next);
   pending.value = false;
   syncTrigger(tabs, selected);
@@ -411,7 +410,7 @@ function syncTrigger (tabs, selected) {
   if (layout.collapsed) {
     const selectedTab = tabs.find(tab => tab.id === selected);
     const text = selectedTab
-      ? (selectedTab.label || readVisibleText(selectedTab.$el?.querySelector?.('.d-btn__label') ?? selectedTab.$el))
+      ? (selectedTab.label || readVisibleText(selectedTab.$el.querySelector('.d-btn__label') ?? selectedTab.$el))
       : i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT');
     // A group with no label gets the name without it, not an empty field.
     const key = props.groupLabel ? 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME' : 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME_UNLABELED';
@@ -480,7 +479,7 @@ function focusTrigger () {
 function focusRow (id) {
   const row = menuEl()?.querySelector(`#${CSS.escape(rowId(id))}`);
   if (!row) return;
-  dropdownRef.value?.setHighlightId?.(row.id);
+  dropdownRef.value.setHighlightId(row.id);
   row.focus({ preventScroll: true });
   row.scrollIntoView?.({ block: 'nearest' });
 }
@@ -534,8 +533,8 @@ watch(open, value => {
 watch(() => props.disabled, value => {
   trigger.disabled = value;
   if (value) open.value = false;
-}, { immediate: true });
-watch(() => props.size, value => { trigger.size = value; }, { immediate: true });
+});
+watch(() => props.size, value => { trigger.size = value; });
 // More's reserve holds within one size and orientation; a new one measures More afresh, at the total count.
 watch(() => [props.size, props.orientation], () => {
   reserveStale = true;

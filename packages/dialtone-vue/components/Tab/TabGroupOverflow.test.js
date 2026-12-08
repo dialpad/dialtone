@@ -247,6 +247,8 @@ describe('DtTabGroup overflow Tests', () => {
     };
     const measure = () => observers.forEach(observer => observer.callback([]));
 
+    beforeEach(stubLayout);
+
     afterEach(() => {
       delete HTMLElement.prototype.scrollBy;
       delete HTMLElement.prototype.scrollLeft;
@@ -254,8 +256,7 @@ describe('DtTabGroup overflow Tests', () => {
       vi.unstubAllGlobals();
     });
 
-    it('brings the selected tab back when the row is moved before its first measurement', async () => {
-      stubLayout();
+    it('brings the selected tab back when the row is moved before its first measurement', () => {
       stubObserver();
       mockProps = { overflow: 'scroll', selected: 'p3' };
       updateWrapper();
@@ -267,8 +268,7 @@ describe('DtTabGroup overflow Tests', () => {
       expect([scrollBy.mock.calls.length, offset > 0]).toEqual([2, true]);
     });
 
-    it('brings the selected tab back when the page\'s layout moves the row', async () => {
-      stubLayout();
+    it('brings the selected tab back when the page\'s layout moves the row', () => {
       mockProps = { overflow: 'scroll', selected: 'p3' };
       updateWrapper();
       const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
@@ -278,8 +278,7 @@ describe('DtTabGroup overflow Tests', () => {
       expect([scrollBy.mock.calls.length, offset > 0]).toEqual([2, true]);
     });
 
-    it('leaves the row where page code sets its scroll position', async () => {
-      stubLayout();
+    it('leaves the row where page code sets its scroll position', () => {
       stubObserver();
       mockProps = { overflow: 'scroll', selected: 'p3' };
       updateWrapper();
@@ -291,8 +290,7 @@ describe('DtTabGroup overflow Tests', () => {
       expect([scrollBy.mock.calls.length, offset]).toEqual([1, 0]);
     });
 
-    it('leaves the row where scrollIntoView on another tab puts it', async () => {
-      stubLayout();
+    it('leaves the row where scrollIntoView on another tab puts it', () => {
       stubObserver();
       mockProps = { overflow: 'scroll', selected: 'p3' };
       updateWrapper();
@@ -308,8 +306,7 @@ describe('DtTabGroup overflow Tests', () => {
       expect([scrollBy.mock.calls.length, offset]).toEqual([1, 250]);
     });
 
-    it('leaves the row where the reader scrolled it', async () => {
-      stubLayout();
+    it('leaves the row where the reader scrolled it', () => {
       mockProps = { overflow: 'scroll', selected: 'p3' };
       updateWrapper();
       const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
@@ -433,7 +430,7 @@ describe('DtTabGroup overflow Tests', () => {
     // Focus can land on a tab that's already whole without the group scrolling: page code focusing it, Shift+Tab back
     // to it, a click on a disabled tab. In a 400px viewport tab 3 (220 to 320) is whole; narrowed to 280 it isn't, and
     // it's whole again from an offset of 88.
-    it('keeps a tab whole on a resize when focus landed on it without a scroll', async () => {
+    it('keeps a tab whole on a resize when focus landed on it without a scroll', () => {
       viewWidth = 400;
       const resize = stubResizeObserver();
       mockProps = { overflow: 'scroll', selected: 'p2' };
@@ -445,7 +442,7 @@ describe('DtTabGroup overflow Tests', () => {
       expect(offset).toBe(88);
     });
 
-    it('keeps a clicked disabled tab whole on a resize', async () => {
+    it('keeps a clicked disabled tab whole on a resize', () => {
       viewWidth = 400;
       const resize = stubResizeObserver();
       wrapper = mount(DtTabGroup, {

@@ -241,8 +241,8 @@ export default {
   },
 
   beforeUnmount () {
-    this.resizeObserver?.disconnect();
-    this.$refs.container?.$el.removeEventListener('scroll', this.updateReadout, { capture: true });
+    this.resizeObserver.disconnect();
+    this.$refs.container.$el.removeEventListener('scroll', this.updateReadout, { capture: true });
   },
 
   methods: {

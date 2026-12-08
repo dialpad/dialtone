@@ -22,10 +22,7 @@ const arrangement = ({ visible, menu, overflow, pinned, collapsed, truncate }) =
 describe('layoutTabs Tests', () => {
   describe('Presentation Tests', () => {
     it('shortens a lone tab that doesn\'t fit, without a More that would have nothing in it', () => {
-      const lone = layoutTabs({
-        order: ['t0'], sizes: new Map([['t0', 300]]), available: 180, gap: GAP, reserve: RESERVE, band: BAND, floor: FLOOR,
-        selected: 't0',
-      });
+      const lone = run(180, 't0', { order: ['t0'], sizes: new Map([['t0', 300]]) });
 
       expect(arrangement(lone)).toEqual({
         visible: ['t0'], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 180,
@@ -62,10 +59,11 @@ describe('layoutTabs Tests', () => {
     });
 
     it('never skips a long tab to fit a later short one', () => {
-      const result = layoutTabs({
+      const result = run(300, 'a', {
         order: ['a', 'long', 'b', 'c'],
         sizes: new Map([['a', 80], ['long', 300], ['b', 20], ['c', 20]]),
-        available: 300, gap: 0, reserve: 50, band: BAND, floor: FLOOR, selected: 'a',
+        gap: 0,
+        reserve: 50,
       });
 
       expect([result.visible, result.menu]).toEqual([['a'], ['long', 'b', 'c']]);

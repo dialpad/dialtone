@@ -83,6 +83,9 @@ describe('DtTabGroup overflow="menu" Tests', () => {
   };
 
   const tabEl = id => document.getElementById(`dt-tab-${id}`);
+  const tabStops = () => wrapper.findAll('[data-qa="dt-tab"]')
+    .filter(tab => tab.attributes('tabindex') === '0')
+    .map(tab => tab.attributes('id'));
   const visibleIds = () => wrapper.findAll('[data-qa="dt-tab"]')
     .filter(tab => !tab.classes('d-tablist__item--overflow-hidden'))
     .map(tab => tab.attributes('id').replace('dt-tab-', ''));
@@ -141,7 +144,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([
         visibleIds(),
         triggerName(),
-        wrapper.findAll('[data-qa="dt-tab"]').filter(tab => tab.attributes('tabindex') === '0').length,
+        tabStops().length,
       ]).toEqual([['1', '2', '3', '4', '5'], 'More, 5 hidden tabs', 1]);
     });
 
@@ -1097,7 +1100,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       more.click();
       await flushPromises();
       const menuId = more.getAttribute('aria-controls');
-      const row6 = (shadow.getElementById(menuId) ?? document.getElementById(menuId)).querySelector('[data-tab-id="6"]');
+      const row6 = shadow.getElementById(menuId).querySelector('[data-tab-id="6"]');
       row6.focus();
 
       // A pointer down on More moves focus there from the row, then the click lands.
@@ -1186,16 +1189,14 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await resize(390);
 
-      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
-        .toEqual(['dt-tab-1']);
+      expect(tabStops()).toEqual(['dt-tab-1']);
     });
 
     it('has one tab stop, the selected tab, before the first measurement', async () => {
       mockProps = { selected: 'p3' };
       await updateWrapper();
 
-      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
-        .toEqual(['dt-tab-3']);
+      expect(tabStops()).toEqual(['dt-tab-3']);
     });
 
     it('has one tab stop, the selected tab, when the mode switches back to menu before any measurement', async () => {
@@ -1206,8 +1207,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await wrapper.setProps({ overflow: 'menu' });
       await flushPromises();
 
-      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
-        .toEqual(['dt-tab-1']);
+      expect(tabStops()).toEqual(['dt-tab-1']);
     });
 
     it('makes the first enabled tab in the row the tab stop when no tab is selected', async () => {
@@ -1217,8 +1217,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await resize(390);
 
-      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
-        .toEqual(['dt-tab-2']);
+      expect(tabStops()).toEqual(['dt-tab-2']);
     });
 
     it('keeps one tab stop when a tab is given a tabIndex', async () => {
@@ -1227,13 +1226,11 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await resize(800);
 
-      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
-        .toEqual(['dt-tab-1']);
+      expect(tabStops()).toEqual(['dt-tab-1']);
     });
 
     describe('Arrow keys and More', () => {
       const arrow = key => wrapper.find('[role="tablist"]').trigger(`keydown.${key}`);
-      const focusedTabStops = () => wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').length;
 
       it('moves Right from the last tab in the row to More, and Right on More to the first tab', async () => {
         await updateWrapper();
@@ -1363,7 +1360,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
         await arrow('right');
 
-        expect([document.activeElement === trigger().element, focusedTabStops()]).toEqual([true, 1]);
+        expect([document.activeElement === trigger().element, tabStops().length]).toEqual([true, 1]);
       });
 
       it('wraps within the row when every tab fits and More is hidden', async () => {
@@ -1389,17 +1386,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       });
     });
 
-    it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // The group rendered on the server, then hydrated in a container in the document.
+    const hydrate = async () => {
       const app = () => createSSRApp({ render: () => h(DtTabGroup, { ...baseProps }, { tabs }) })
         .use(DtFocustrapDirective);
       const html = await renderToString(app());
       const container = document.createElement('div');
       container.innerHTML = html;
       document.body.appendChild(container);
-
-      app().mount(container);
+      const client = app();
+      client.mount(container);
       await flushPromises();
+      return { html, container, client };
+    };
+
+    it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { html, container } = await hydrate();
 
       // DtPopover's own generated ids differ between server and client in any DtDropdown; that's not this group's.
       const mismatches = warn.mock.calls.filter(([message, ...rest]) => /hydration/i.test(message) &&
@@ -1413,15 +1416,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     // menu: More must still name and find its menu.
     it('names its menu with aria-controls after hydration', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const app = () => createSSRApp({ render: () => h(DtTabGroup, { ...baseProps }, { tabs }) })
-        .use(DtFocustrapDirective);
-      const html = await renderToString(app());
-      const container = document.createElement('div');
-      container.innerHTML = html;
-      document.body.appendChild(container);
-      const client = app();
-      client.mount(container);
-      await flushPromises();
+      const { container, client } = await hydrate();
       await resize(390);
 
       const more = container.querySelector('[data-qa="dt-tab-overflow"]');

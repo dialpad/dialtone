@@ -149,8 +149,8 @@ const scrollPlay = async ({ canvasElement }) => {
   try {
     for (const viewport of canvasElement.querySelectorAll('[data-qa="dt-tab-group-scroll-viewport"]')) {
       const vertical = viewport.querySelector('[role="tablist"]').getAttribute('aria-orientation') === 'vertical';
-      const rtl = !vertical && view.getComputedStyle(viewport).direction === 'rtl';
       const style = view.getComputedStyle(viewport);
+      const rtl = !vertical && style.direction === 'rtl';
       const inset = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart);
       const position = () => Math.abs(vertical ? viewport.scrollTop : viewport.scrollLeft);
       const max = () => (vertical
@@ -276,9 +276,9 @@ export const OverflowMenuClipped = {
     for (const name of ['body', 'parent', 'column']) {
       const box = canvasElement.querySelector(`[data-qa="tabs-clip-${name}"]`);
       await openMenuWith(box, '{ArrowDown}');
-      const menu = doc.getElementById(box.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-controls'));
-      await waitFor(() => expect(menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length).toBeGreaterThan(0));
-      const rows = menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length;
+      const menu = menuOf(box);
+      await waitFor(() => expect(menuRows(box).length).toBeGreaterThan(0));
+      const rows = menuRows(box).length;
       counts[name] = { inBox: box.contains(menu), rows, reachable: reachableRows(doc, menu).length };
       await userEvent.keyboard('{Escape}');
     }

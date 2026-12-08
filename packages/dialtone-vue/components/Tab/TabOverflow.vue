@@ -1,6 +1,6 @@
 <template>
   <dt-button
-    :class="['d-tablist__more']"
+    class="d-tablist__more"
     importance="clear"
     :kind="buttonKind"
     :size="buttonSize"

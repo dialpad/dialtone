@@ -560,16 +560,16 @@
 .d-tablist--overflow-menu {
     --tablist-border-opacity: 0;
 
-    //  Only More shows: the tablist leaves the row and the accessibility tree, but its tabs stay measurable.
-    &.d-tablist--overflow-collapsed {
-        .tablist-overflow-measurable-hidden();
-    }
-
     flex: 0 1 auto;
     flex-wrap: nowrap;
     min-inline-size: 0;
     //  clip, not hidden: the other axis stays visible, so the selected underline isn't cut.
     overflow: clip visible;
+
+    //  Only More shows: the tablist leaves the row and the accessibility tree, but its tabs stay measurable.
+    &.d-tablist--overflow-collapsed {
+        .tablist-overflow-measurable-hidden();
+    }
 
     &:where(.d-tablist--spread-grow, .d-tablist--spread-equal) {
         flex-grow: 1;

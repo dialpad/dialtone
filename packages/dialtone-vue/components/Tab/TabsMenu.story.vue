@@ -3,11 +3,11 @@
     gap="500"
     :dir="$attrs.rtl ? 'rtl' : undefined"
   >
-    <!-- Each example has a fixed width: More shows because the tabs don't fit in it. -->
+    <!-- Each example has a fixed width, 384px (--dt-layout-600): More shows because the tabs don't fit in it. -->
     <dt-box
       v-for="example in examples"
       :key="example.name"
-      :inline-size="example.inlineSize"
+      inline-size="600"
       :data-qa="`tabs-menu-${example.name}`"
     >
       <dt-stack gap="100">
@@ -97,20 +97,18 @@ import { buildTabs, selectedPanelId } from './TabsOverflowStoryConstants';
 const tabs = buildTabs({ count: 10, linkTabs: true, icons: true, counts: true });
 const farDown = selectedPanelId(tabs, 'far down');
 
-// 384px (--dt-layout-600) fits a few tabs beside More.
 const EXAMPLES = [
-  { name: 'default', label: 'Workspace views', description: 'The default More, with the selected tab pinned last.', inlineSize: '600' },
+  { name: 'default', label: 'Workspace views', description: 'The default More, with the selected tab pinned last.' },
   {
     name: 'combined',
     label: 'Inbox views',
     description: 'The hidden count as text, and the hidden tabs\' unread total as a badge.',
-    inlineSize: '600',
     trigger: 'combined',
     counts: true,
   },
-  { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', inlineSize: '600', trigger: 'kebab' },
-  { name: 'icons', label: 'Report views', description: 'A start icon in each tab.', inlineSize: '600', icons: true },
-  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', inlineSize: '600', links: true, spread: 'grow' },
+  { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', trigger: 'kebab' },
+  { name: 'icons', label: 'Report views', description: 'A start icon in each tab.', icons: true },
+  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', links: true, spread: 'grow' },
 ];
 
 export default {
@@ -120,7 +118,6 @@ export default {
     return {
       tabs,
       examples: EXAMPLES,
-
       selected: Object.fromEntries(EXAMPLES.map(example => [example.name, `${example.name}-${farDown}`])),
     };
   },

@@ -219,9 +219,9 @@ function onResize () {
 // already scrolled, and starting it at mount would show it for every arrival on a tab far down the row. Until then the
 // native scrollbar is hidden (d-tablist__scroll--overlay) and the edge fades say the row continues.
 function startScrollbar (event) {
-  if (scrollbarStarted || !hostEl.value || !hasScrollbar || event?.pointerType === 'touch') return;
+  if (scrollbarStarted || !hasScrollbar || event.pointerType === 'touch') return;
   scrollbarStarted = true;
-  scrollbarDirective.mounted?.(hostEl.value, scrollbarBinding);
+  scrollbarDirective.mounted(hostEl.value, scrollbarBinding);
 }
 
 // The reader's ways of scrolling the row, watched without handling them.
@@ -229,7 +229,6 @@ const READER_INPUTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'];
 
 function listenOnRoot () {
   const root = rootEl.value;
-  if (!root) return;
   for (const type of READER_INPUTS) root.addEventListener(type, onReaderInput, { passive: true, capture: true });
   // Not a reader input (focus isn't a scroll), and not the whole updateState, which would also take the row's size
   // that a pending layout scroll still compares against.
@@ -253,7 +252,6 @@ onMounted(() => {
 
 function stopListeningOnRoot () {
   const root = rootEl.value;
-  if (!root) return;
   for (const type of READER_INPUTS) root.removeEventListener(type, onReaderInput, { capture: true });
   root.removeEventListener('focusin', recordFocus);
 }
@@ -261,9 +259,7 @@ function stopListeningOnRoot () {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   stopListeningOnRoot();
-  if (scrollbarStarted && hostEl.value) {
-    scrollbarDirective?.unmounted?.(hostEl.value, scrollbarBinding);
-  }
+  if (scrollbarStarted) scrollbarDirective.unmounted?.(hostEl.value, scrollbarBinding);
 });
 
 defineExpose({ reveal });

@@ -1,7 +1,8 @@
 /* eslint-disable max-len */
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
 
-// The overflow presets' tabs and panels, built from one list.
+// The overflow presets' tabs and panels, built from one list. The panels use DtBox props; DtBox has no border-style
+// prop, so d-bas-dashed stays.
 const OVERFLOW_VIEWS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings',
   'Integrations', 'Members', 'Audit log', 'Templates', 'Workflows', 'Security', 'Archive', 'Exports', 'Notes',
   'Schedules', 'Devices', 'Contacts', 'Feedback'];
@@ -54,8 +55,7 @@ export default {
     },
   },
 
-  // One row that scrolls, with edge fades; the selected tab is far down the list. The panels use
-  // DtBox props; DtBox has no border-style prop, so d-bas-dashed stays.
+  // One row that scrolls, with edge fades; the selected tab is far down the list.
   'overflow: scroll': {
     props: {
       overflow: { initialValue: 'scroll' },
@@ -67,8 +67,7 @@ export default {
     },
   },
 
-  // The tabs that fit, then More with the rest; the selected tab is far down the list. The panels use
-  // DtBox props; DtBox has no border-style prop, so d-bas-dashed stays.
+  // The tabs that fit, then More with the rest; the selected tab is far down the list.
   'overflow: menu': {
     props: {
       overflow: { initialValue: 'menu' },
