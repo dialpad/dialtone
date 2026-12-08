@@ -254,8 +254,10 @@ export default {
     },
 
     /**
-     * Whether the tooltip waits before showing when the pointer moves over the anchor. Keyboard focus
-     * shows the tooltip at once and is not affected by this prop.
+     * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
+     * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
+     * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
+     * button or link does not show it.
      * @values true, false
      */
     delay: {

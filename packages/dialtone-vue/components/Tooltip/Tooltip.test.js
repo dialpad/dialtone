@@ -260,7 +260,8 @@ describe('DtTooltip tests', () => {
         let button;
 
         beforeEach(() => {
-          // replace the wrapper mounted by the outer beforeEach so it does not stay in the document
+          // unmount the wrapper from the outer beforeEach before mounting the replacement, so two
+          // tooltips never share document.body
           wrapper.unmount();
           vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
           mockProps = { open: null, delay: true };
