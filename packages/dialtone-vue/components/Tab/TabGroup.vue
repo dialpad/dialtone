@@ -924,9 +924,15 @@ export default {
       if (this.tabItems.length) this.selectFocusOnTab(0);
     },
 
+    // With More showing, End goes to More, the end of the arrow cycle, selecting nothing.
     onEndButton () {
       this.refreshTabItems();
-      if (this.tabItems.length) this.selectFocusOnTab(this.tabItems.length - 1);
+      if (!this.tabItems.length) return;
+      if (this.$refs.menu?.layout.overflow) {
+        this.$refs.menu.focusTrigger();
+        return;
+      }
+      this.selectFocusOnTab(this.tabItems.length - 1);
     },
 
   },

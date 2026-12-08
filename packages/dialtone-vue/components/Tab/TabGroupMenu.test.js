@@ -921,6 +921,27 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([document.activeElement === trigger().element, wrapper.emitted('change')]).toEqual([true, undefined]);
       });
 
+      it('moves End to More, selecting nothing, with automatic activation', async () => {
+        mockProps = { activationMode: 'auto' };
+        await updateWrapper();
+        await resize(390);
+        tabEl('2').focus();
+
+        await arrow('end');
+
+        expect([document.activeElement === trigger().element, wrapper.emitted('change')]).toEqual([true, undefined]);
+      });
+
+      it('moves End to the last tab when every tab fits and More is hidden', async () => {
+        await updateWrapper();
+        await resize(900);
+        tabEl('2').focus();
+
+        await arrow('end');
+
+        expect(document.activeElement.id).toBe('dt-tab-10');
+      });
+
       it('keeps one tab stop in the row while focus is on More', async () => {
         await updateWrapper();
         await resize(390);

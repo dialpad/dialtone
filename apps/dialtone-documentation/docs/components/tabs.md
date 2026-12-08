@@ -591,7 +591,8 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 | Key | Where | What it does |
 | --- | --- | --- |
 | Arrow keys | Tablist | Move between the tabs in the row (or column), then to More: past the last tab, or before the first, focus goes to More. The hidden tabs are in the menu. |
-| `Home`, `End` | Tablist | Move to the first or last tab in the row (or column). |
+| `Home` | Tablist | Moves to the first tab in the row (or column). |
+| `End` | Tablist | Moves to More. When every tab fits and More is hidden, moves to the last tab. |
 | `Tab` | Tablist | Moves to More, after the tablist. |
 | `Right` | More, in a row | Moves to the first tab in the row. |
 | `Left` | More, in a row | Moves to the last tab in the row. |
@@ -605,7 +606,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move, and an arrow onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
+A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
 
 ### Tab content in menu rows
 
