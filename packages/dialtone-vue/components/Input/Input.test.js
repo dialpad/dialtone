@@ -287,11 +287,35 @@ describe('DtInput tests', () => {
         await wrapper.find('[data-qa="leading-content"]').trigger('focusout', { relatedTarget: document.body });
         expect(wrapper.emitted('blur')).toHaveLength(1);
       });
+
+      describe('When the leading content is a button', () => {
+        beforeEach(() => {
+          mockSlots = { leading: '<button type="button" data-qa="leading-content">chip</button>' };
+
+          updateWrapper();
+        });
+
+        it('should keep the text box as the label\'s control', () => {
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        it('should use the id the consumer gives the input', () => {
+          mockAttrs = { id: 'consumer-input-id' };
+          updateWrapper();
+
+          expect(nativeInput.attributes('id')).toBe('consumer-input-id');
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+      });
     });
 
     describe('When no leading content is provided', () => {
       it('should not render the leading wrapper', () => {
         expect(wrapper.find('[data-qa="dt-input-leading"]').exists()).toBe(false);
+      });
+
+      it('should leave the label without a for attribute', () => {
+        expect(labelWrapper.attributes('for')).toBeUndefined();
       });
     });
 
