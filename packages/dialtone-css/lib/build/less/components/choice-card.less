@@ -181,11 +181,21 @@ each(range(250, 800, 50), {
   min-inline-size: 0;
 }
 
+// The click target takes the card's corners, whatever sets them (the default
+// radius, a joined group's outer corners, a radius utility on the card): every
+// box between the card and the label inherits them. None of them paints.
+.d-choice-card__main,
+.d-choice-card__content,
+.d-choice-card__title {
+  border-radius: inherit;
+}
+
 .d-choice-card__label {
   overflow-wrap: break-word;
+  border-radius: inherit;
   cursor: inherit;
 
-  // Whole-card click target.
+  // Whole-card click target, the card's border box and corners.
   &::after {
     position: absolute;
     inset: calc(var(--choice-card-border-width) * -1);
@@ -374,11 +384,13 @@ each(range(250, 800, 50), {
 //      outlined button, selected the base outlined button. Focus has no action
 //      token and keeps DtInput's; disabled derives from these, as DtButton's does.
 //  ----------------------------------------------------------------------------
-.d-choice-card--interactive:hover {
+// Only where a click selects: not over details (it sits above the click target)
+// or a control in end, which take their own clicks.
+.d-choice-card--interactive:hover:not(:has(.d-choice-card__details:hover, .d-choice-card__end :where(a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]):hover)) {
   --choice-card-color-background: var(--choice-card-color-background-hover);
 }
 
-.d-choice-card--interactive:active {
+.d-choice-card--interactive:active:not(:has(.d-choice-card__details:hover, .d-choice-card__end :where(a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]):hover)) {
   --choice-card-color-background: var(--choice-card-color-background-active);
 }
 
@@ -427,8 +439,10 @@ each(range(250, 800, 50), {
 }
 
 // Unchecked controls on an invalid card take the critical border. :where keeps
-// this at one class; it follows radio-checkbox, so it wins the tie.
-.d-choice-card--invalid :where(.d-choice-card__input:not(:checked)) {
+// this at one class; it follows radio-checkbox, so it wins the tie. A blocked
+// control (disabled styling, no [disabled]) keeps its disabled look, as a
+// disabled one does.
+.d-choice-card--invalid :where(.d-choice-card__input:not(:checked, .d-checkbox--disabled, .d-radio--disabled)) {
   --check-radio-color-border: var(--dt-color-border-critical);
 }
 
