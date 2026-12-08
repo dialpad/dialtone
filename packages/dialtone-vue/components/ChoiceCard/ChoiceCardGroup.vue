@@ -1,4 +1,5 @@
 <template>
+  <!-- A plain fieldset, not a DtStack: the cards render here so onUpdated runs on a reorder or late card. -->
   <fieldset
     ref="rootRef"
     data-qa="dt-choice-card-group"
