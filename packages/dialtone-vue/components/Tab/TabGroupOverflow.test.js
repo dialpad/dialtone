@@ -184,6 +184,56 @@ describe('DtTabGroup overflow Tests', () => {
     });
   });
 
+  // jsdom has no layout: a 300px viewport over three 100px tabs, scrolled by the viewport's own offset.
+  describe('Scroll position', () => {
+    let offset;
+    let scrollBy;
+
+    const stubLayout = () => {
+      offset = 0;
+      scrollBy = vi.fn(function ({ left }) { offset += left; });
+      HTMLElement.prototype.scrollBy = scrollBy;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: 300, top: 0, bottom: 40 };
+        const index = ['dt-tab-1', 'dt-tab-2', 'dt-tab-3'].indexOf(this.id);
+        const left = index * 250 - offset;
+        return index < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left, right: left + 100, top: 0, bottom: 40 };
+      });
+    };
+    // The page's layout moves the row back to its start (a container setting up its own scrollbar does).
+    const clampToStart = viewport => {
+      offset = 0;
+      viewport.dispatchEvent(new Event('scroll'));
+    };
+
+    afterEach(() => {
+      delete HTMLElement.prototype.scrollBy;
+    });
+
+    it('brings the selected tab back when the page\'s layout moves the row', async () => {
+      stubLayout();
+      mockProps = { overflow: 'scroll', selected: 'p3' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+
+      clampToStart(viewport);
+
+      expect([scrollBy.mock.calls.length, offset > 0]).toEqual([2, true]);
+    });
+
+    it('leaves the row where the reader scrolled it', async () => {
+      stubLayout();
+      mockProps = { overflow: 'scroll', selected: 'p3' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+
+      viewport.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      clampToStart(viewport);
+
+      expect(scrollBy.mock.calls.length).toBe(1);
+    });
+  });
+
   describe('Accessibility Tests', () => {
     it('roves with the arrow keys in scroll mode', async () => {
       mockProps = { overflow: 'scroll' };

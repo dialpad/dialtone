@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootEl"
     :class="[
       'd-tablist__scroll',
       hostClass,
@@ -24,7 +25,7 @@
         ref="viewportEl"
         class="d-tablist__scroll-viewport"
         data-qa="dt-tab-group-scroll-viewport"
-        @scroll.passive="updateState"
+        @scroll.passive="onScroll"
       >
         <slot />
       </div>
@@ -60,6 +61,7 @@ const props = defineProps({
   },
 });
 
+const rootEl = ref(null);
 const hostEl = ref(null);
 const viewportEl = ref(null);
 const fade = reactive({ start: false, end: false });
@@ -75,6 +77,10 @@ const scrollbarBinding = { value: { showScrollbar: 'move' }, oldValue: null, arg
 let resizeObserver = null;
 let selectedWasInView = true;
 let scrollbarStarted = false;
+// Whether the reader has scrolled the row since the group last placed it. A scroll without them is the page's layout
+// moving the row: a container setting up its own scrollbar (DtBox's scrollbar) shrinks it for a moment, which pulls
+// the position back to the start.
+let readerScrolled = false;
 
 /** Scroll the viewport, never the page, so the tab sits clear of the edge fades; see `reveal`. */
 function scrollViewportBy (delta) {
@@ -87,6 +93,7 @@ function scrollViewportBy (delta) {
  * A tab too wide for the padded box is centered, and one wider than the viewport aligns to its start.
  */
 function reveal (tabEl) {
+  readerScrolled = false;
   const viewport = viewportEl.value;
   if (viewport && tabEl) {
     const view = viewport.getBoundingClientRect();
@@ -136,6 +143,16 @@ function updateState () {
   }
 }
 
+function onReaderInput () {
+  readerScrolled = true;
+}
+
+// A scroll the reader didn't make keeps a visible selected tab visible; the reader's own scroll is left alone.
+function onScroll () {
+  if (!readerScrolled && selectedWasInView) reveal(props.selectedTab());
+  else updateState();
+}
+
 // A resize keeps a visible selected tab visible, and leaves one the reader scrolled away alone.
 function onResize () {
   if (selectedWasInView) reveal(props.selectedTab());
@@ -151,8 +168,14 @@ function startScrollbar (event) {
   scrollbarDirective.mounted?.(hostEl.value, scrollbarBinding);
 }
 
+// The reader's ways of scrolling the row, watched without handling them.
+const READER_INPUTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'];
+
 onMounted(() => {
   reveal(props.selectedTab());
+  for (const type of READER_INPUTS) {
+    rootEl.value?.addEventListener(type, onReaderInput, { passive: true, capture: true });
+  }
 
   resizeObserver = new ResizeObserver(onResize);
   if (viewportEl.value) resizeObserver.observe(viewportEl.value);
@@ -162,6 +185,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
+  for (const type of READER_INPUTS) rootEl.value?.removeEventListener(type, onReaderInput, { capture: true });
   if (scrollbarStarted && hostEl.value) {
     scrollbarDirective?.unmounted?.(hostEl.value, scrollbarBinding);
   }
