@@ -1,3 +1,16 @@
+# [1.20.0-beta.1](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.19.0...dialtone-mcp-server/v1.20.0-beta.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-3559 keep the last valid slot render while slot markup is invalid ([#1784](https://github.com/dialpad/dialtone/issues/1784)) ([712960a](https://github.com/dialpad/dialtone/commit/712960a3044706377c18c4872663540849f422e6))
+* **Dialtone Mcp Server:** NO-JIRA stop advertising tools listChanged and make the no-skills test run on Node 20 ([f833d4b](https://github.com/dialpad/dialtone/commit/f833d4b95cc8d5f7c2333cbdf1e0274d927fb515))
+
+
+### Features
+
+* **Dialtone Mcp Server:** NO-JIRA move to the MCP 2.x SDK and serve the use-dialtone skill ([5804f14](https://github.com/dialpad/dialtone/commit/5804f149415728c9d8ce64fb38ed2e5eeeeea3c2))
+
 # [1.19.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.18.0...dialtone-mcp-server/v1.19.0) (2026-12-08)
 
 
