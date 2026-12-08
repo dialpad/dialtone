@@ -198,8 +198,7 @@ See also [wai aria practices 1.1](https://www.w3.org/TR/wai-aria-practices-1.1/#
 ### Anchor
 
 The anchor element that activates the tooltip should be fully accessible by keyboard. The easiest way to do this is by
-using an element like an `DtButton` that is already accessible. When pressing the `ESC` key in a focused tooltip,
-tooltip will be closed.
+using an element like an `DtButton` that is already accessible.
 
 There are some required ARIA attributes for the anchor element (such as `aria-hidden` set based on `open`).
 To make this as straightforward as possible, these ARIA attributes are passed
@@ -210,6 +209,16 @@ with the correct values as the `attrs` to the anchor slot. Applying them is as s
 Due to the different contexts in which a tooltip can be used, focus management and
 keyboard shortcut `ESC` is provided.
 You are encouraged to consult the ARIA documentation for the particular role.
+
+Pressing `Esc` closes a visible tooltip wherever focus is. The tooltip marks the key press as handled
+(`preventDefault`) but does not stop it, so other `Esc` handlers on the page still run on the same press.
+Components that check for a handled key, like `DtModal`, keep their state on that first press and close on the next
+one. Handlers that do not check, such as those in `DtCombobox` and `DtPopover`, close on the same press.
+While an input method is composing text, `Esc` is left alone.
+
+With the `open` prop, the parent decides: `Esc` is a request, sent as `update:open` with `false` once per opening, and
+the tooltip stays as the parent leaves it. If the parent closes it, `update:open` with `false` is emitted again when
+the hide completes, as for every controlled close.
 
 The tooltip fades in and out. When the operating system asks for reduced motion, it appears and disappears without the fade.
 
