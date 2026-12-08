@@ -1,6 +1,28 @@
 /* eslint-disable max-len */
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
 
+// The overflow presets' tabs and panels, built from one list (the 'overflow: scroll' and 'overflow: menu' presets
+// spell the same markup out).
+const OVERFLOW_VIEWS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings',
+  'Integrations', 'Members', 'Audit log', 'Templates', 'Workflows', 'Security', 'Archive', 'Exports', 'Notes',
+  'Schedules', 'Devices', 'Contacts', 'Feedback'];
+const overflowTabs = (trailing = () => '') => OVERFLOW_VIEWS
+  .map((view, i) => `<dt-tab id="tab-${i + 1}" panel-id="panel-${i + 1}">${view}${trailing(i + 1)}</dt-tab>`)
+  .join('\n');
+const overflowPanels = (boxAttributes = '') => [
+  `<dt-box border-width="200" border-color="subtle"${boxAttributes} padding-block="800" padding-inline="200" class="d-bas-dashed">`,
+  ...OVERFLOW_VIEWS.map((view, i) => `<dt-tab-panel id="panel-${i + 1}" tab-id="tab-${i + 1}">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>${view}</strong> tab content panel </dt-text>\n</dt-tab-panel>`),
+  '</dt-box>',
+].join('\n');
+
+// Unread counts for 'overflow: menu, with counts', by tab id.
+const UNREAD = { 'tab-1': 3, 'tab-4': 5, 'tab-7': 2, 'tab-9': 4, 'tab-15': 6, 'tab-19': 2 };
+const unreadBadge = n => (UNREAD[`tab-${n}`]
+  ? `\n  <template #trailing><dt-box as="span" padding-inline-end="100"><dt-badge kind="count" text="${UNREAD[`tab-${n}`]}" /></dt-box></template>\n`
+  : '');
+// The hidden tabs' unread total, inline: the Combinator's slot template has the slot's bindings and no script.
+const UNREAD_TOTAL = `hiddenTabs.reduce((sum, tab) => sum + (${JSON.stringify(UNREAD).replaceAll('"', '\'')}[tab.id] || 0), 0)`;
+
 export default {
   exclusions: [
     {
@@ -64,6 +86,47 @@ export default {
       default: {
         initialValue: '<dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">\n<dt-tab-panel id="panel-1" tab-id="tab-1">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Overview</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-2" tab-id="tab-2">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Activity</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-3" tab-id="tab-3">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Reports</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-4" tab-id="tab-4">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Recordings</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-5" tab-id="tab-5">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Analytics</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-6" tab-id="tab-6">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Billing</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-7" tab-id="tab-7">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Settings</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-8" tab-id="tab-8">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Integrations</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-9" tab-id="tab-9">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Members</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-10" tab-id="tab-10">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Audit log</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-11" tab-id="tab-11">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Templates</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-12" tab-id="tab-12">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Workflows</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-13" tab-id="tab-13">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Security</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-14" tab-id="tab-14">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Archive</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-15" tab-id="tab-15">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Exports</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-16" tab-id="tab-16">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Notes</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-17" tab-id="tab-17">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Schedules</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-18" tab-id="tab-18">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Devices</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-19" tab-id="tab-19">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Contacts</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-20" tab-id="tab-20">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>Feedback</strong> tab content panel </dt-text>\n</dt-tab-panel>\n</dt-box>',
       },
+    },
+  },
+
+  // A column with More at its bottom; the menu opens beside it. A column needs a height: d-h-500 (320px) fits the
+  // preview.
+  'overflow: menu, vertical': {
+    attributes: {
+      class: { initialValue: 'd-h-500' },
+    },
+    props: {
+      overflow: { initialValue: 'menu' },
+      orientation: { initialValue: 'vertical' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels(' inline-size="100p"') },
+    },
+  },
+
+  // Tabs with unread counts, and a custom More that shows how many tabs it holds and their unread total. The numbers
+  // are aria-hidden; More's label says them.
+  'overflow: menu, with counts': {
+    props: {
+      overflow: { initialValue: 'menu' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs(unreadBadge) },
+      overflow: {
+        initialValue: [
+          `<dt-tab-overflow :label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'">`,
+          '  More <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>',
+          '  <template #trailing="{ iconSize }">',
+          `    <dt-badge v-if="${UNREAD_TOTAL}" kind="count" aria-hidden="true" :text="String(${UNREAD_TOTAL})" />`,
+          '    <dt-icon-chevron-down :size="iconSize" />',
+          '  </template>',
+          '</dt-tab-overflow>',
+        ].join('\n'),
+      },
+      default: { initialValue: overflowPanels() },
     },
   },
 
