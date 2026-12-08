@@ -237,6 +237,7 @@ describe('buildRecords — edge cases', () => {
     expect(record.content).toContain('Give the wrapper a Tab stop only while disabled');
     expect(record.content).toContain('tabindex="0", role="button", an accessible name matching the action');
     expect(record.content).toContain('remove those attributes so the button is the only Tab stop');
+    expect(record.content).toContain('remove aria-hidden="true" from it before moving focus to it');
     expect(record.content).toContain('For tooltips needed in both states, anchor to the keyboard focus target');
     expect(record.content).toContain('DtTooltip binds its anchor on mount. Replace the instance if the anchor changes');
     expect(record.content).toContain('move focus to the new target only if the previous one held it');

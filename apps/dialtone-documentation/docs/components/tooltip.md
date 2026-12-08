@@ -83,7 +83,7 @@ For tooltips needed in both states, anchor to the keyboard focus target. `DtTool
 
 When the button changes state, move focus to the new target only if the previous one held it.
 
-While the button is disabled, give the wrapper `tabindex="0"`, `role="button"`, an accessible name matching the action, and `aria-disabled="true"`. If the wrapper stays rendered when the button is enabled, remove those attributes so the button is the only Tab stop.
+While the button is disabled, give the wrapper `tabindex="0"`, `role="button"`, an accessible name matching the action, and `aria-disabled="true"`. If the wrapper stays rendered when the button is enabled, remove those attributes so the button is the only Tab stop. When enabling the button, remove `aria-hidden="true"` from it before moving focus to it.
 
 Use the button's native `disabled` attribute to prevent activation. Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. A focusable wrapper lets the tooltip respond to hover and keyboard focus. For keyboard focus, `DtTooltip` checks `:focus-visible` on the anchor itself.
 
