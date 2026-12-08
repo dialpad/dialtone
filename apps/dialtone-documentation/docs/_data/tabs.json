@@ -109,8 +109,8 @@
     },
     {
       "item": "role=\"menu\"",
-      "applies": ".d-tablist__menu",
-      "description": "The More menu, named by More."
+      "applies": ".d-popover__dialog",
+      "description": "The More menu, named by More. It holds the id More's aria-controls points at; .d-tablist__menu is the list inside it."
     },
     {
       "item": "role=\"menuitem\"",

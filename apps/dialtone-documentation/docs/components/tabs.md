@@ -457,7 +457,7 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
 
 ### Count and unread total on More
 
-Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. Use the same badge type as the tabs' own counts.
+Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. `label` is the tab's `label` prop, empty for a tab named by its text: look tabs up by `id` or `panelId` in your own data. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Use the same badge type as the tabs' own counts.
 
 ```vue demo
 <dt-box inline-size="600">
@@ -476,11 +476,11 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
       </dt-tab>
     </template>
     <template #overflow="{ count, hiddenTabs }">
-      <dt-tab-overflow :label="`More, ${count} hidden tabs, ${unreadTotal(hiddenTabs)} unread`">
+      <dt-tab-overflow :label="`More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`">
         <dt-stack as="span" direction="row" gap="50" align="center">
           More
           <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>
-          <dt-badge kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
+          <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
         </dt-stack>
         <template #endIcon="{ iconSize }">
           <dt-icon-chevron-down :size="iconSize" />
@@ -610,10 +610,10 @@ A row shows the hidden tab's own slots, so a tab looks the same in the row and t
 | Default slot (the label) | Row text. An icon-only tab's `label` prop is its row text. |
 | `leading`, `startIcon`, `blockStartIcon` | Row start, in that order. Icons at size 200. |
 | `endIcon`, `blockEndIcon`, `trailing` | Row end, in that order. |
-| `href`, `to`, `target`, `rel`, `replace` | The row is a link to the same place. |
+| `href` (with `target`, `rel`) or `to` (with `replace`) | The row is a link to the same place. |
 | `disabled` | The row is disabled. |
 
-Keep tab slots presentational. A hidden tab's slots render again in its row when the menu first opens, and stay. Content with its own state or side effects runs twice; use `#overflowItem` instead, which replaces a row's content (it gets `tab`: `{ id, panelId, label, disabled }`) while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
+Keep tab slots presentational. A hidden tab's slots render again in its row when the menu first opens, and stay. Content with its own state or side effects runs twice; use `#overflowItem` instead, which replaces a row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop) while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
 
 ### Things to know
 

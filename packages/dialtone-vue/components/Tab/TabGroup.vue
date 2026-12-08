@@ -133,8 +133,9 @@
           @slot Your own More trigger, for overflow="menu": one DtTabOverflow. Leave it out for "More" with a chevron.
           @binding {number} count How many tabs are in the menu.
           @binding {boolean} open Whether the menu is open.
-          @binding {object[]} hiddenTabs The tabs in the menu, in written order: { id, panelId, label, disabled }. While
-            More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
+          @binding {object[]} hiddenTabs The tabs in the menu, in written order: { id, panelId, label, disabled }, where
+            label is the tab's label prop (empty for a tab named by its text). While More is hidden, count and
+            hiddenTabs cover every tab, so More is measured at its widest.
         -->
         <slot
           name="overflow"
@@ -166,7 +167,8 @@
         <!--
           @slot What a More menu row shows, instead of the tab's own slots.
           The row keeps its role, focus, link and activation.
-          @binding {object} tab The row's tab: { id, panelId, label, disabled }.
+          @binding {object} tab The row's tab: { id, panelId, label, disabled }, where label is the tab's label prop
+            (empty for a tab named by its text).
         -->
         <slot
           name="overflowItem"

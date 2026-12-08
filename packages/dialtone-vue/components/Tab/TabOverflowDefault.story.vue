@@ -81,6 +81,8 @@ const tabs = buildTabs({ count: 10 });
 export default {
   name: 'DtTabOverflowDefault',
   components: { DtTabGroup, DtTab, DtTabOverflow, DtBox, DtIcon, DtTabsStoryPanels },
+  // The args are read through $attrs; none of them belongs on the box.
+  inheritAttrs: false,
   data () {
     return {
       tabs,

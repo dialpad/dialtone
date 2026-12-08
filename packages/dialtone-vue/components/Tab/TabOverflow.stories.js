@@ -1,6 +1,8 @@
 import DtTabOverflow from './TabOverflow.vue';
 import DtTabOverflowDefaultTemplate from './TabOverflowDefault.story.vue';
-import { createTemplateFromVueFile } from '@/common/storybook_utils';
+import { createTemplateFromVueFile, getIconNames } from '@/common/storybook_utils';
+
+const iconsList = getIconNames();
 
 // Default Prop Values: the icon slots take a Dialtone icon name.
 export const argsData = {
@@ -8,6 +10,7 @@ export const argsData = {
 };
 
 const slot = summary => ({ control: 'text', table: { category: 'slots', type: { summary } } });
+const iconSlot = { control: 'select', options: iconsList, table: { category: 'slots', type: { summary: 'VNode' } } };
 const classProp = {
   control: 'text',
   table: { category: 'props', type: { summary: 'string | array | object' } },
@@ -29,10 +32,10 @@ export const argTypesData = {
 
   // Slots
   default: slot('VNode'),
-  startIcon: slot('icon name'),
-  endIcon: slot('icon name'),
-  blockStartIcon: slot('icon name'),
-  blockEndIcon: slot('icon name'),
+  startIcon: iconSlot,
+  endIcon: iconSlot,
+  blockStartIcon: iconSlot,
+  blockEndIcon: iconSlot,
   leading: slot('VNode'),
   trailing: slot('VNode'),
 };
