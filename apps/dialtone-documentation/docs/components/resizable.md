@@ -184,20 +184,25 @@ Call `resizePanel(id, pixels)` from a template ref or the default slot to set a 
 - The move stops where either panel reaches its min or max size, so the panel can end up smaller or larger than asked.
 - Other panels keep their size. When no neighbor can move, nothing changes.
 - A panel alone in the group keeps filling it.
-- Both panels keep their new share as the container resizes, and it is saved with `storage-key`.
+- Both panels keep their new share as the container resizes, and `storage-key` saves their new sizes.
 
 ```vue code-only
-<dt-resizable ref="layout">
-  <dt-resizable-panel id="content">Content</dt-resizable-panel>
-  <dt-resizable-handle />
-  <dt-resizable-panel id="side" initial-size="25p" user-min-size="10p">Side panel</dt-resizable-panel>
-</dt-resizable>
-
 <script setup>
+import { ref } from 'vue';
+
 const layout = ref(null);
 // Content gives the side panel the extra space.
 const widenSidePanel = () => layout.value.resizePanel('side', 400);
 </script>
+
+<template>
+  <dt-button @click="widenSidePanel">Widen side panel</dt-button>
+  <dt-resizable ref="layout">
+    <dt-resizable-panel id="content">Content</dt-resizable-panel>
+    <dt-resizable-handle />
+    <dt-resizable-panel id="side" initial-size="25p" user-min-size="10p">Side panel</dt-resizable-panel>
+  </dt-resizable>
+</template>
 ```
 
 ## Collapsing panels
