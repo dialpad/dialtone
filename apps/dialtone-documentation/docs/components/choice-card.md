@@ -205,7 +205,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 
 ### Disabled
 
-`disabled` on a card disables it; say why in its description. An `end` action stays usable, so a card can offer a way to make itself available. `disabled` on the group disables everything inside it, including fields and buttons in `end` and `details`.
+`disabled` on a card disables it; say why in its description. An `end` action stays usable, so a card can offer a way to make itself available. `disabled` on the group renders a disabled `fieldset`: every card, and every field and button in `end` and `details`, is disabled. A link stays active, so use the slot's `disabled` binding to leave it out.
 
 ```vue demo
 <dt-choice-card-group v-model="queueChannels" multiple legend="Which channels should this queue answer?">

@@ -19,6 +19,12 @@ export default {
       when: { layout: v => v !== 'grid' },
       disable: { props: ['columns'] },
     },
+    {
+      // multiple changes the shape of modelValue, so a lone toggle would leave the wrong one. Switch modes
+      // with the presets, which set both.
+      when: { multiple: () => true },
+      disable: { props: ['multiple'] },
+    },
   ],
 
   default: {
