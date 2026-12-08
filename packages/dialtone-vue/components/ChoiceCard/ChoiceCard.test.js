@@ -20,6 +20,7 @@ describe('DtChoiceCard Tests', () => {
 
   const card = index => wrapper.findAll('[data-qa="dt-choice-card"]')[index];
   const input = index => card(index).find('[data-qa="dt-choice-card-input"]');
+  const describedBy = index => input(index).attributes('aria-describedby')?.split(' ') ?? [];
   const warnings = () => warnSpy.mock.calls.map(([message]) => message);
 
   beforeEach(() => {
@@ -153,23 +154,93 @@ describe('DtChoiceCard Tests', () => {
       expect(label.text()).toBe('Starter');
     });
 
-    it('describes the input with the description, then labelEnd, then blockEnd, then the group\'s messages', () => {
+    it('describes the input with the description, then labelEnd, blockEnd, end, then the group\'s messages', async () => {
       updateWrapper(`
         <dt-choice-card-group v-model="plan" legend="Choose a plan" :messages="[{ message: 'Choose a plan', type: 'critical' }]">
           <dt-choice-card value="team" label="Team" description="Billed monthly.">
             <template #labelEnd>Recommended</template>
-            <template #blockEnd>$12 per seat</template>
+            <template #blockEnd>Up to 20 seats</template>
+            <template #end><span>$12</span></template>
           </dt-choice-card>
           <dt-choice-card value="business" label="Business" />
         </dt-choice-card-group>`, { plan: null });
+      // The card checks what end holds once it's in the DOM.
+      await nextTick();
 
       const id = selector => wrapper.find(selector).attributes('id');
       expect(input(0).attributes('aria-describedby').split(' ')).toEqual([
         id('[data-qa="dt-choice-card-description"]'),
         id('[data-qa="dt-choice-card-label-end"]'),
         id('[data-qa="dt-choice-card-block-end"]'),
+        id('[data-qa="dt-choice-card-end"]'),
         id('[data-qa="dt-choice-card-group-messages"]'),
       ]);
+    });
+
+    it('leaves end out of the description when it holds an action, alone or beside a value', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter" description="For one person.">
+            <template #end="{ labelId }"><button type="button" :aria-describedby="labelId">Preview</button></template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" description="Shared inboxes.">
+            <template #end="{ labelId }"><span>$12</span><a href="#team" :aria-describedby="labelId">Compare</a></template>
+          </dt-choice-card>
+        </dt-choice-card-group>`, { plan: null });
+
+      await nextTick();
+      const descriptionIds = index => input(index).attributes('aria-describedby').split(' ');
+      expect(descriptionIds(0)).toEqual([card(0).find('[data-qa="dt-choice-card-description"]').attributes('id')]);
+      expect(descriptionIds(1)).toEqual([card(1).find('[data-qa="dt-choice-card-description"]').attributes('id')]);
+    });
+
+    it('updates the description when end content changes between a value and an action', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template #end="{ labelId }">
+              <button v-if="editable" type="button" :aria-describedby="labelId">Edit</button>
+              <span v-else>$8</span>
+            </template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null, editable: false });
+      await nextTick();
+      const endId = card(0).find('[data-qa="dt-choice-card-end"]').attributes('id');
+
+      expect(describedBy(0)).toEqual([endId]);
+
+      wrapper.vm.editable = true;
+      await nextTick();
+      await nextTick();
+      expect(describedBy(0)).toEqual([]);
+
+      wrapper.vm.editable = false;
+      await nextTick();
+      await nextTick();
+      expect(describedBy(0)).toEqual([endId]);
+    });
+
+    it('describes a scoped end slot from what it renders for the card\'s state', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan" legend="Choose a plan">
+          <dt-choice-card value="starter" label="Starter">
+            <template #end="{ checked, labelId }">
+              <button v-if="checked" type="button" :aria-describedby="labelId">Change seats</button>
+              <span v-else>From $8</span>
+            </template>
+          </dt-choice-card>
+          <dt-choice-card value="team" label="Team" />
+        </dt-choice-card-group>`, { plan: null });
+      await nextTick();
+      const endId = card(0).find('[data-qa="dt-choice-card-end"]').attributes('id');
+
+      expect(describedBy(0)).toEqual([endId]);
+
+      await input(0).trigger('click');
+      await nextTick();
+      await nextTick();
+      expect(describedBy(0)).toEqual([]);
     });
 
     it('names its details region after the option, as a group', () => {

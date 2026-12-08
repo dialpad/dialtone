@@ -146,6 +146,7 @@
       </dt-stack>
       <dt-stack
         v-if="hasEnd"
+        :id="endId"
         direction="row"
         wrap
         gap="200"
@@ -156,7 +157,7 @@
         data-qa="dt-choice-card-end"
       >
         <!-- eslint-disable-next-line max-len -->
-        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button; two or more items sit in a row, 16px apart, so keep one value in one element. May be interactive. Name the option an action belongs to, for example with :aria-describedby="labelId".
+        <!-- @slot Trailing content on the inline-end side (aka right): a value, link or button; two or more items sit in a row, 16px apart, so keep one value in one element. Announced with the description only when it holds nothing focusable. May be interactive. Name the option an action belongs to, for example with :aria-describedby="labelId".
           @binding {string} labelId the id of the card's label
           @binding {boolean} checked whether the card is selected
           @binding {boolean} disabled whether the card is disabled
@@ -211,6 +212,7 @@ import {
   onBeforeUnmount,
   onBeforeUpdate,
   onMounted,
+  onUpdated,
   ref,
   useAttrs,
   useSlots,
@@ -352,6 +354,7 @@ const resolvedInputId = () => attrs.id || inputId;
 const descriptionId = `${uid}-description`;
 const labelEndId = `${uid}-label-end`;
 const blockEndId = `${uid}-block-end`;
+const endId = `${uid}-end`;
 const labelId = `${uid}-label`;
 
 const multiple = computed(() => !!group?.multiple);
@@ -382,12 +385,25 @@ const hasEnd = computed(() => hasSlot('end', slotProps.value));
 const hasDescription = computed(() => hasSlot('description') || !!props.description);
 const showDetails = computed(() => isChecked.value && hasSlot('details', slotProps.value));
 
+// end joins the description when nothing in it takes focus (a price, a status); an action is read on its own,
+// so end with one stays out, values beside it included. Only the DOM shows what end holds (a component may
+// render a button), so it's checked after each render; the server render leaves end out.
+const endDescribes = ref(false);
+function checkEnd () {
+  const end = rootRef.value?.querySelector('.d-choice-card__end');
+  endDescribes.value = Boolean(end) && !end.querySelector(FOCUSABLE_SELECTOR);
+}
+onMounted(checkEnd);
+onUpdated(checkEnd);
+
 // The card's own descriptions, then the group's messages, then any the consumer passes. Read on each render:
-// $attrs isn't reactive in a computed.
+// $attrs isn't reactive in a computed. end's slot is called here, not through the hasEnd computed, so the card
+// renders again, and checks end, whenever what the slot renders changes.
 const describedBy = () => [
   hasDescription.value ? descriptionId : null,
   hasLabelEnd.value ? labelEndId : null,
   hasBlockEnd.value ? blockEndId : null,
+  hasSlot('end', slotProps.value) && endDescribes.value ? endId : null,
   group?.messagesId,
   attrs['aria-describedby'],
 ].filter(Boolean).join(' ') || undefined;
@@ -466,6 +482,8 @@ const registration = {
 const warn = message => console.warn(`[Dialtone] DtChoiceCard: ${message}`);
 
 const INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+// Anything that takes focus, contenteditable included.
+const FOCUSABLE_SELECTOR = `${INTERACTIVE_SELECTOR}, [contenteditable]:not([contenteditable="false"])`;
 
 function validateUsage () {
   if (!group) {
@@ -487,7 +505,7 @@ function validateUsage () {
 // A focusable element inside it would be a Tab stop with no name.
 function validateControlIndicator (root) {
   const indicator = root.querySelector('.d-choice-card__control-indicator');
-  if (indicator?.querySelector(`${INTERACTIVE_SELECTOR}, [contenteditable]:not([contenteditable="false"])`)) {
+  if (indicator?.querySelector(FOCUSABLE_SELECTOR)) {
     warn('the controlIndicator slot has focusable content. It is hidden decoration; the native input is the control. Remove links, buttons, inputs and tabindex from it.');
   }
 }

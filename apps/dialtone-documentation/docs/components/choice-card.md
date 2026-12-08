@@ -81,7 +81,7 @@ Beside the title (the default slot or `label`) and `description`, a card has:
 - `start`: an icon, avatar or logo on the inline-start side (aka left), centred on the title's first line.
 - `labelEnd`: short status after the title, like a badge. Announced as part of the description, not the name.
 - `blockEnd`: a short line under the description, like a price.
-- `end`: a value or an action on the inline-end side (aka right); two or more items sit in a row, 16px apart, with no wrapper needed. Each element or run of text is an item, so keep one value in one element, such as `<dt-text>$8/mo</dt-text>`. On a narrow card it wraps under the text and keeps the inline-end edge; for a line under the description, use `blockEnd`. It's the only place, with `details`, where links and buttons go.
+- `end`: a value or an action on the inline-end side (aka right); two or more items sit in a row, 16px apart, with no wrapper needed. Each element or run of text is an item, so keep one value in one element, such as `<dt-text>$8/mo</dt-text>`. On a narrow card it wraps under the text and keeps the inline-end edge; for a line under the description, use `blockEnd`. Content with no link, button or field, such as a price, is announced with the option's description. With an action in it, `end` isn't, so a price beside a button is not: put that price in `labelEnd` or `blockEnd`. It's the only place, with `details`, where links and buttons go.
 - `blockStart`: full-width content above the title row, like a template thumbnail.
 - `details`: shown only while the card is selected. See [Details](#details).
 
@@ -307,7 +307,7 @@ In development, the console warns about combinations that don't work, like a sin
 ## Accessibility
 
 - The group is a `fieldset` named by its `legend`. With `:show-label="false"` the legend is hidden visually and stays the group's name; use it only when a heading or tab already asks the question.
-- Each card's title is the accessible name. The description, `labelEnd` and `blockEnd` are announced as the description, in that order, followed by the group's messages.
+- Each card's title is the accessible name. The description, `labelEnd`, `blockEnd` and `end` are announced as the description, in that order, followed by the group's messages. `end` joins only when it holds no link, button, field or other focusable element; an action there is its own Tab stop, read on its own. The card checks after each update, so `end` content that changes is covered.
 - **Single mode keyboard:** Tab enters at the chosen card (or the first), the arrow keys move and select, following the DOM order (in RTL, Right Arrow moves to the visually right card, as browsers do for native radios), and Tab leaves.
 - **Multiple mode keyboard:** every checkbox is a Tab stop, and Space toggles it.
 - Keyboard focus recolours the card's border with DtInput's focus colour and adds an inset ring, 3px in all, drawn inside the card. It differs from the 2px selected border by thickness as well as colour.
