@@ -78,7 +78,7 @@ Scoped slot provides: { panels, direction, isResizing, resizePanel, collapsePane
 
   // Events
   'panel-resize': {
-    description: 'Emitted when a panel is resized. Payload: (panelId, size)',
+    description: 'Emitted for every committed size change. Payload: (panelId, size, source), where source is \'drag\', \'keyboard\', \'api\' or \'reset\'',
     table: {
       type: { summary: 'event' },
     },
@@ -96,7 +96,7 @@ Scoped slot provides: { panels, direction, isResizing, resizePanel, collapsePane
     },
   },
   'resize-end': {
-    description: 'Emitted when a resize drag ends. Payload: (handleId)',
+    description: 'Emitted after every user gesture on a handle that changed sizes: drag end, each key step, or a handle reset. Payload: (handleId, sizes), where sizes maps every panel id to its size in px after the change',
     table: {
       type: { summary: 'event' },
     },
