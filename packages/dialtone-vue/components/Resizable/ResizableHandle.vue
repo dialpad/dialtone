@@ -101,7 +101,7 @@ function resolveDomNeighbors () {
 
   let before = null;
   let after = null;
-  for (const panelEl of group.querySelectorAll('[data-panel-id]')) {
+  for (const panelEl of group.querySelectorAll('.d-resizable-panel[data-panel-id]')) {
     if (panelEl.closest('.d-resizable') !== group) continue;
 
     const position = panelEl.compareDocumentPosition(el);

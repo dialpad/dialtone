@@ -81,6 +81,23 @@ const Wrapped = defineComponent({
   `,
 });
 
+// A panel whose own content carries a data-panel-id that is not a panel.
+const StrayPanelId = defineComponent({
+  name: 'StrayPanelId',
+  components,
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable">
+        <dt-resizable-panel id="p1" initial-size="50p" user-min-size="5p">
+          <div data-panel-id="content" />
+        </dt-resizable-panel>
+        <dt-resizable-handle />
+        <dt-resizable-panel id="p2" initial-size="50p" user-min-size="5p" />
+      </dt-resizable>
+    </div>
+  `,
+});
+
 // The Feed pattern: conversation | handle (v-if) | sidebar (v-if) | handle (v-if) | right menu (v-if)
 const LateMount = defineComponent({
   name: 'LateMount',
@@ -176,6 +193,13 @@ describe('Automatic handle pairing', () => {
       wrapper = mount(Wrapped, { attachTo: document.body });
       await nextTick();
       await expectEveryHandleResizesItsNeighbors();
+    });
+
+    it('ignores a data-panel-id inside a panel that is not a panel', async () => {
+      wrapper = mount(StrayPanelId, { attachTo: document.body });
+      await nextTick();
+
+      expect(domHandleIds()).toEqual(['p1:p2']);
     });
 
     it('pairs the root handles of a group whose panel holds a nested group', async () => {
