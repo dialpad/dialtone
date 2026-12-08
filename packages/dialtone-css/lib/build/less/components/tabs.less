@@ -710,8 +710,12 @@
 
 //  Forced colors: a highlighted or focused row's background and focus ring both vanish, so it gets an outline.
 @media (forced-colors: active) {
-    //  The head's divider is a background, which forced colors turn into Canvas: it keeps a system line color.
-    .d-tablist__head::after {
+    //  The head's and the scroll row's dividers are backgrounds, which forced colors turn into Canvas: they keep a
+    //  system line color, inverted too (whose own rules outrank the plain ones, so they're listed).
+    .d-tablist__head::after,
+    .d-tablist__head:has(> .d-tablist--inverted)::after,
+    .d-tablist__scroll::after,
+    .d-tablist__scroll--inverted::after {
         background-color: CanvasText;
         forced-color-adjust: none;
     }
