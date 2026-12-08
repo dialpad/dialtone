@@ -61,7 +61,7 @@
             :checked="tabPanelId(tab) === selectedPanelId"
             :item-slot="$slots.item"
             :item-class="itemClass"
-            @select="event => onRowClick(tab, event)"
+            @select="event => onRowClick(tab.id, event)"
           />
         </template>
       </dt-dropdown>
@@ -87,8 +87,6 @@ const props = defineProps({
   orientation: { type: String, default: 'horizontal' },
   // The registered DtTab instances inside the tablist, in written order.
   getTabs: { type: Function, required: true },
-  // Changes when a tab joins or leaves: the registry itself isn't reactive.
-  registryVersion: { type: Number, default: 0 },
   // The selected tab's panel id.
   selectedPanelId: { type: String, default: '' },
   spread: { type: String, default: 'none' },
@@ -169,12 +167,18 @@ let heldKey = null;
 // Enter was pressed on a link row: the browser's click that follows is a keyboard pick.
 let enterOnLinkRow = false;
 
-// Reads the registry version, so computeds over the tabs follow re-created tab instances.
-const tabsById = () => {
-  void props.registryVersion;
-  return new Map(props.getTabs().map(tab => [tab.id, tab]));
-};
+// The registry isn't reactive: a parent that re-creates the tabs on each render would re-render the group on every
+// registration, and loop. A row acting (click, Enter, Space, the focus after a pick) reads its tab here, from the tabs
+// mounted now.
+const tabsById = () => new Map(props.getTabs().map(tab => [tab.id, tab]));
+// Bumped by the group when a tab joins or leaves (registryChanged). Read only by the rows and hiddenTabs, which render
+// in DtDropdown's slots: a bump re-renders them, never the tablist, so the tabs aren't re-created by it.
+const registryVersion = ref(0);
+function registryChanged () {
+  registryVersion.value += 1;
+}
 const menuTabs = computed(() => {
+  void registryVersion.value;
   const byId = tabsById();
   return layout.menu.map(id => byId.get(id)).filter(Boolean);
 });
@@ -182,6 +186,7 @@ const menuTabs = computed(() => {
 // that shows something about them is measured at its widest.
 const hiddenTabs = computed(() => {
   if (layout.overflow) return menuTabs.value.map(tabRecord);
+  void registryVersion.value;
   const byId = tabsById();
   const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
   return tabs.map(tabRecord);
@@ -390,7 +395,7 @@ function apply () {
   syncTrigger(tabs, selected);
   if (changed) emit('layout', { order, visible: result.visible, menu: result.menu, truncate: result.truncate, selected });
   if (focus.tab || focus.row || focus.trigger || (open.value && !result.overflow)) {
-    nextTick(() => followFocus(focus, result, tabs));
+    nextTick(() => followFocus(focus, result));
   }
 }
 
@@ -455,9 +460,9 @@ function focusRow (id) {
   row.scrollIntoView?.({ block: 'nearest' });
 }
 
-function followFocus (focus, result, tabs) {
+function followFocus (focus, result) {
   const visible = new Set(result.visible);
-  const byId = new Map(tabs.map(tab => [tab.id, tab]));
+  const byId = tabsById();
   if (open.value && !result.overflow) open.value = false;
 
   if (focus.row) {
@@ -649,10 +654,10 @@ function releaseHeldKey () {
   heldKey = null;
 }
 
-function afterPick (tab, key) {
+function afterPick (id, key) {
   open.value = false;
   if (key) swallowRepeats(key);
-  nextTick(() => (layout.collapsed ? focusTrigger() : props.focusTab(tab)));
+  nextTick(() => (layout.collapsed ? focusTrigger() : props.focusTab(tabsById().get(id))));
 }
 
 // Enter and Space on a row reach the group before DtListItem, so each input has one path. Enter on a link row is the
@@ -705,10 +710,11 @@ function onRowKeydownCapture (event) {
   event.stopPropagation();
   if (!props.pick(tab, event)) return;
   event.preventDefault();
-  afterPick(tab, event.key);
+  afterPick(tab.id, event.key);
 }
 
-function onRowClick (tab, event) {
+function onRowClick (id, event) {
+  const tab = tabsById().get(id);
   const row = event.currentTarget;
   const fromEnter = enterOnLinkRow;
   enterOnLinkRow = false;
@@ -717,7 +723,7 @@ function onRowClick (tab, event) {
     event.preventDefault();
     return;
   }
-  if (tabDisabled(tab)) return;
+  if (!tab || tabDisabled(tab)) return;
   if (isLinkRow(row) && hasModifier(event)) {
     // The browser opens the link elsewhere; nothing is selected here.
     open.value = false;
@@ -728,7 +734,7 @@ function onRowClick (tab, event) {
     event.preventDefault(); // stops the link, native or router, too
     return;
   }
-  afterPick(tab, fromEnter ? 'Enter' : null);
+  afterPick(id, fromEnter ? 'Enter' : null);
 }
 
 // A middle click opens a link row elsewhere; nothing is selected here.
@@ -770,5 +776,5 @@ onBeforeUnmount(() => {
   stopListeningOnMenu();
 });
 
-defineExpose({ refresh, focusTrigger, layout });
+defineExpose({ refresh, focusTrigger, layout, registryChanged });
 </script>

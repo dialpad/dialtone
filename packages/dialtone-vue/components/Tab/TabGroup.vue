@@ -81,7 +81,6 @@
       ref="menu"
       :orientation="orientation"
       :get-tabs="getMenuTabs"
-      :registry-version="menuRegistryVersion"
       :selected-panel-id="provideObj.selected"
       :spread="spread"
       :size="size"
@@ -463,8 +462,6 @@ export default {
       overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: undefined }),
       menuLaidOut: false,
       menuVisible: [],
-      // Bumped when a tab joins or leaves in overflow="menu", so the menu's rows follow re-created tab instances.
-      menuRegistryVersion: 0,
 
       tabItems: [],
       TAB_LIST_SIZE_MODIFIERS,
@@ -685,8 +682,11 @@ export default {
       if (this.isMenu) this.onMenuRegistryChange();
     },
 
+    // The registry isn't reactive, and nothing the group renders reads it: a parent that re-creates the tabs on each
+    // render (a new component definition per render) would otherwise re-render the group on every registration, and
+    // loop. Only the menu's rows follow it.
     onMenuRegistryChange () {
-      this.menuRegistryVersion += 1;
+      this.$refs.menu?.registryChanged();
       this.$nextTick(() => this.$refs.menu?.refresh());
     },
 

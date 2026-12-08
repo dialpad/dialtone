@@ -497,6 +497,25 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([clicks, document.activeElement]).toEqual([['v2-6'], document.getElementById('dt-tab-6')]);
     });
 
+    it('settles, and acts for the tab mounted now, when the parent re-creates the tabs on each render', async () => {
+      const errors = [];
+      vi.spyOn(console, 'error').mockImplementation(error => errors.push(String(error)));
+      vi.spyOn(console, 'warn').mockImplementation(warning => errors.push(String(warning)));
+      // A new component definition on each call, as a renderer that compiles its template per render does: the tabs
+      // remount whenever the group renders.
+      mockSlots = { tabs: () => h({ render: tabs }) };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const shown = rows().map(r => r.dataset.tabId);
+
+      row('6').click();
+      await flushPromises();
+
+      expect([errors, shown, document.activeElement])
+        .toEqual([[], ['5', '6', '7', '8', '9', '10'], document.getElementById('dt-tab-6')]);
+    });
+
     it('updates the tabs\' places in the set after a keyed reorder', async () => {
       const order = ref(['1', '2', '3']);
       mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
