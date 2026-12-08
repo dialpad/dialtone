@@ -208,22 +208,28 @@
               />
             </template>
             <template #end="{ labelId }">
-              <dt-text variant="label-sm">
-                <dt-link
-                  href="#topic-settings"
+              <dt-stack
+                direction="row"
+                gap="200"
+                align="baseline"
+              >
+                <dt-text variant="label-sm">
+                  <dt-link
+                    href="#topic-settings"
+                    :aria-describedby="labelId"
+                  >
+                    Settings
+                  </dt-link>
+                </dt-text>
+                <dt-button
+                  kind="muted"
+                  importance="outlined"
+                  size="200"
                   :aria-describedby="labelId"
                 >
-                  Settings
-                </dt-link>
-              </dt-text>
-              <dt-button
-                kind="muted"
-                importance="outlined"
-                size="200"
-                :aria-describedby="labelId"
-              >
-                Preview
-              </dt-button>
+                  Preview
+                </dt-button>
+              </dt-stack>
             </template>
           </dt-choice-card>
         </dt-choice-card-group>
