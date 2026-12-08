@@ -875,6 +875,22 @@ describe('DtText', () => {
       unmount();
     });
 
+    it('still slides where ResizeObserver does not exist', async () => {
+      vi.stubGlobal('ResizeObserver', undefined);
+      const { viewport, button, offset, unmount } = mountSlide({ slide: true });
+
+      dispatch(button, new Event('pointerenter'));
+      await advance(500);
+
+      expect(viewport).toHaveClass('d-text__slide--moving');
+      expect(offset()).toBe('200px');
+
+      dispatch(button, new Event('pointerleave'));
+      await nextTick();
+      expect(offset()).toBe('');
+      unmount();
+    });
+
     it('rests at the end as soon as the transition ends', async () => {
       const { viewport, button, unmount } = mountSlide({ slide: true });
 
