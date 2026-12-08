@@ -21,7 +21,6 @@
       <!-- eslint-disable vuejs-accessibility/click-events-have-key-events -->
       <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
       <span
-        ref="inputSlotWrapper"
         class="d-combobox-multi-select__input-wrapper"
         @focusin="handleInputFocusIn"
         @focusout="handleInputFocusOut"
@@ -719,10 +718,6 @@ export default {
     getLastChipButton () {
       const chipButtons = this.getChipButtons();
       return chipButtons && chipButtons[chipButtons.length - 1];
-    },
-
-    getInput () {
-      return this.$refs.input?.$refs.input;
     },
 
     onChipKeyDown (event) {

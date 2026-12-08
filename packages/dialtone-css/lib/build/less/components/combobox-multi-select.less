@@ -1,14 +1,16 @@
 @layer dialtone.components {
 .d-combobox-multi-select__chip {
-  z-index: var(--zi-base1);
   max-inline-size: calc(var(--dt-layout-100-percent) - var(--dt-spacing-50));
   margin-inline: var(--dt-spacing-25);
 }
 
 //  DtInput's box. Chips and the text box share one wrapping row, so the text
 //  always starts after the last chip, in either text direction.
-//  These rules sit at (0,2,0) on purpose: they override DtInput's own
-//  `.d-input__wrapper .d-input` rule and the variables DtInput sets on the box.
+//  Specificity only ties here, so import order decides: the field's own
+//  declarations (0,1,0) tie `.d-input__wrapper { padding: 0; overflow-block: auto }`
+//  and `> .d-input` (0,2,0) ties DtInput's `.d-input__wrapper .d-input`. Both win
+//  because components/input is imported before this file in dialtone.less.
+//  The `:has()` size blocks (0,2,0) beat the variables `.d-input__wrapper` sets.
 .d-combobox-multi-select__field {
   // Space above and below each chip row. The text box cancels it with a
   // negative margin, so a field with no chips keeps DtInput's own height.
@@ -89,7 +91,6 @@
 }
 
 .d-combobox-multi-select__input-wrapper {
-  position: relative;
   display: block;
 }
 
