@@ -168,6 +168,24 @@ describe('useIndicatorAnimation', () => {
       expect(tab.animate).not.toHaveBeenCalled();
     });
 
+    it('animates tabs of different heights that share a row when checkRowOverlap is set', () => {
+      tab.getBoundingClientRect = () => rect(100, 30, 100, 20);
+      setup().result.current.animate({ ...options(tab, rect(0, 0, 100, 80)), checkRowOverlap: true });
+      expect(tab.animate).toHaveBeenCalledTimes(2);
+    });
+
+    it('skips the same pair without checkRowOverlap, as the cross-axis threshold is exceeded', () => {
+      tab.getBoundingClientRect = () => rect(100, 30, 100, 20);
+      setup().result.current.animate(options(tab, rect(0, 0, 100, 80)));
+      expect(tab.animate).not.toHaveBeenCalled();
+    });
+
+    it('skips rows that only touch when checkRowOverlap is set', () => {
+      tab.getBoundingClientRect = () => rect(100, 40, 100, 40);
+      setup().result.current.animate({ ...options(tab, rect(0, 0, 100, 40)), checkRowOverlap: true });
+      expect(tab.animate).not.toHaveBeenCalled();
+    });
+
     it('skips an element that has not moved', () => {
       tab.getBoundingClientRect = () => rect(0, 0, 100, 40);
       setup().result.current.animate(options(tab, rect(0, 0, 100, 40)));

@@ -182,6 +182,7 @@ export function DtTabGroup ({
   ...attrs
 }: DtTabGroupProps) {
   const [tabList, setTabList] = useState<HTMLDivElement | null>(null);
+  const hasHorizontalUnderline = orientation === 'horizontal' && !outlined && kind !== 'muted';
   const indicator = useIndicatorAnimation(tabList, '--tab-indicator-duration', '--tab-indicator-easing');
 
   // The displayed panel: the `selected` prop, a tab mounted `selected`, or the user's choice, whichever came last.
@@ -219,6 +220,8 @@ export function DtTabGroup ({
     if (!pending) return;
     pendingAnimation.current = null;
     const { old, newEl } = pending;
+    // The new tab can be gone by the time the selection commits (a changed tab list).
+    if (!tabList?.contains(newEl)) return;
 
     let hideProps: Keyframe = { backgroundColor: 'transparent' };
     let indicatorExtra: Keyframe = {};
@@ -233,7 +236,15 @@ export function DtTabGroup ({
       pseudoElement = '::before';
     }
 
-    indicator.animate({ oldRect: old.rect, newEl, orientation, hideProps, indicatorExtra, pseudoElement });
+    indicator.animate({
+      oldRect: old.rect,
+      newEl,
+      orientation,
+      checkRowOverlap: orientation === 'horizontal',
+      hideProps,
+      indicatorExtra,
+      pseudoElement,
+    });
   });
 
   const emitChange = (item: TabItem) => {
@@ -364,7 +375,10 @@ export function DtTabGroup ({
             modifierOf(TAB_LIST_SIZE_MODIFIERS, String(size)),
             modifierOf(TAB_ORIENTATION_MODIFIERS, orientation),
             orientation !== 'vertical' && modifierOf(TAB_SPREAD_MODIFIERS, spread),
-            { [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless },
+            {
+              'd-tablist--horizontal-underline': hasHorizontalUnderline,
+              [TAB_LIST_IMPORTANCE_MODIFIERS.borderless]: borderless,
+            },
             tabListClass ?? tabsClass,
             childClassName,
           )}
