@@ -668,7 +668,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 | `Home` | Tablist, More | Moves to the first tab in the row (or column). |
 | `End` | Tablist, More | Moves to More, or stays there. When every tab fits and More is hidden, moves to the last tab. |
 | Arrow keys, `End` | Tablist, disabled group | More can't take focus: the arrows go round the row, and `End` moves to the last tab. |
-| `Tab` | Tablist | Moves to More, after the tablist. |
+| `Tab` | Tablist | Moves to More, after the tablist. In a disabled group, More can't take focus: moves past the row. |
 | `Right` | More, in a row | Moves to the first tab in the row. |
 | `Left` | More, in a row | Moves to the last tab in the row. |
 | `Up` | More, in a column | Moves to the last tab in the column. |
