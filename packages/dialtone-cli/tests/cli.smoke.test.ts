@@ -211,7 +211,8 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(exact.status).toBe(0);
     const records = JSON.parse(exact.stdout);
     expect(records).toHaveLength(1);
-    expect(records[0].content).toContain('<span v-dt-tooltip="`Tooltip example`" tabindex="0">');
+    expect(records[0].content).toContain('aria-label="Place Call (with tooltip)"');
+    expect(records[0].content).toContain('aria-disabled="true"');
     expect(records[0].content).toContain('app.use(DtTooltipDirective)');
     const unknown = run(['docs', '--id', 'examples/unknown']);
     expect(unknown.status).toBe(1);

@@ -151,7 +151,7 @@ This style's use should be rare. When in doubt, use the [default button style](#
 
 Use the `disabled` attribute to prevent activation and remove the button from keyboard navigation. Use `d-btn--disabled` when you need disabled styling and control over where keyboard focus goes. When using the class, set `aria-disabled="true"` and prevent activation in JavaScript.
 
-In the tooltip example below, the wrapper receives keyboard focus and `tabindex="-1"` takes the button out of the tab order.
+In the tooltip example below, the wrapper receives keyboard focus and exposes the action's name and disabled state. The inner button uses `disabled` to prevent activation and `aria-hidden="true"` so assistive technology presents the action once.
 
 <!-- @example {"id":"examples/button-disabled-tooltip"} -->
 
@@ -162,9 +162,15 @@ In the tooltip example below, the wrapper receives keyboard focus and `tabindex=
 >
   <!-- disabled attribute -->
   <dt-button disabled>Place Call (disabled attribute)</dt-button>
-  <!-- disabled class -->
-  <span v-dt-tooltip="`Tooltip example`" tabindex="0">
-    <dt-button class="d-btn--disabled" aria-disabled="true" tabindex="-1">Place Call (disabled class)</dt-button>
+  <!-- disabled button with a tooltip -->
+  <span
+    v-dt-tooltip="`Tooltip example`"
+    role="button"
+    aria-label="Place Call (with tooltip)"
+    aria-disabled="true"
+    tabindex="0"
+  >
+    <dt-button disabled aria-hidden="true">Place Call (with tooltip)</dt-button>
   </span>
 </dt-stack>
 ```

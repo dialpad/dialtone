@@ -235,8 +235,11 @@ describe('buildRecords — edge cases', () => {
     expect(record.content).toContain('Wrap a disabled DtButton in a `<span>`');
     expect(record.content).toContain('browsers may suppress mouse events');
     expect(record.content).toContain('respond to hover and keyboard focus');
-    expect(record.content).toContain('on the wrapper only while the button is disabled');
-    expect(record.content).toContain('anchor it to the button so it opens on keyboard focus');
+    expect(record.content).toContain('Use the wrapper as the anchor only while the button is disabled');
+    expect(record.content).toContain('role="button", an accessible name, and aria-disabled="true"');
+    expect(record.content).toContain('Use the button itself as the anchor when enabled');
+    expect(record.content).toContain('Remount DtTooltip whenever the anchor changes');
+    expect(record.content).toContain(':key="disabled"');
     expect(record.content).not.toContain('<dt-tooltip');
     expect(record.filePath).toBe('apps/dialtone-documentation/docs/components/tooltip.md');
     expect(record.frontmatter.storybook).toContain('components-tooltip');
