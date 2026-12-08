@@ -114,30 +114,10 @@ export const Default = {
   args: {},
 };
 
-const variants = scenario(DtChoiceCardVariantsTemplate, {}, {
+export const Variants = scenario(DtChoiceCardVariantsTemplate, {}, {
   dir: argTypesData.dir,
   controlPosition: argTypesData.controlPosition,
 });
-
-// Contrast fails the a11y run here (it's review-only elsewhere), so links on the selected fill stay
-// at AA. Text on a disabled or blocked card is exempt (an inactive control), but axe can't tell
-// that of a card's description, so those are left out.
-export const Variants = {
-  ...variants,
-  parameters: {
-    ...variants.parameters,
-    a11y: {
-      config: { rules: [{ id: 'color-contrast', reviewOnFail: false }] },
-      context: {
-        include: [['#storybook-root']],
-        exclude: [
-          ['.d-choice-card--disabled [data-qa="dt-choice-card-description"]'],
-          ['.d-choice-card--blocked [data-qa="dt-choice-card-description"]'],
-        ],
-      },
-    },
-  },
-};
 
 export const Slots = scenario(DtChoiceCardSlotsTemplate, {}, {
   dir: argTypesData.dir,
