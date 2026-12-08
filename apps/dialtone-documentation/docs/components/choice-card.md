@@ -205,7 +205,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 
 ### Disabled
 
-`disabled` on a card disables it; say why in its description. An `end` action stays usable, so a card can offer a way to make itself available. `disabled` on the group renders a disabled `fieldset`: every card, and every field and button in `end` and `details`, is disabled. A link stays active, so use the slot's `disabled` binding to leave it out.
+`disabled` on a card disables it; say why in its description. An `end` action stays usable, so a card can offer a way to make itself available. `disabled` on the group renders a disabled `fieldset`: every card, and every field and button in `end` and `details`, is disabled. A link stays active, so leave it out while the group is disabled, for example `v-if="!saving"` with the same flag you pass to `disabled`. The slot's `disabled` binding is true for a disabled card too, so don't use it to hide a card's own "make available" link.
 
 ```vue demo
 <dt-choice-card-group v-model="queueChannels" multiple legend="Which channels should this queue answer?">
@@ -248,6 +248,37 @@ In multiple mode, `max-selected` caps how many cards can be chosen. At the cap, 
 </dt-choice-card-group>
 ```
 
+### Confirming a change
+
+`before-change` lets you check a change first. Here, moving to Starter is refused at once and asks in a modal; the selection changes only when the person confirms. Moving between the other plans goes through.
+
+```vue demo
+<dt-choice-card-group
+  v-model="confirmedPlan"
+  legend="Change your plan"
+  @before-change="(event) => {
+    if (event.detail.value !== 'starter') return;
+    event.preventDefault();
+    downgradeOpen = true;
+  }"
+>
+  <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+</dt-choice-card-group>
+<dt-modal
+  :open="downgradeOpen"
+  header-text="Downgrade to Starter?"
+  copy="Starter has no shared inboxes or reporting."
+  @update:open="downgradeOpen = $event"
+>
+  <template #footer>
+    <dt-button kind="muted" importance="clear" @click="downgradeOpen = false">Cancel</dt-button>
+    <dt-button importance="primary" @click="confirmedPlan = 'starter'; downgradeOpen = false">Downgrade</dt-button>
+  </template>
+</dt-modal>
+```
+
 ## Content
 
 - Order options by how likely people are to pick them, then from simplest to most complex. Not alphabetically: the order doesn't survive translation.
@@ -260,8 +291,8 @@ In multiple mode, `max-selected` caps how many cards can be chosen. At the cap, 
 ## Forms
 
 - **With or without `v-model`.** Without `v-model` the group keeps its own selection, starting from `model-value` if you pass one, and submits it with its form; `required` and reset work the same. With `v-model`, the parent's value wins whenever it changes.
-- **Refusing a change.** To check a change first, such as confirming before a downgrade, listen for `before-change`: it fires before the selection changes, with the new value in `event.detail.value`. Call `event.preventDefault()` and the selection stays as it was, with no `update:modelValue`. A form reset doesn't fire it.
-- **Attributes.** As on DtRadio, attributes and listeners on a DtChoiceCard, like `id`, `data-qa`, `autofocus` or `@focus`, go to its input; `class` and `style` go to the card. The group owns the input's `name`, `type` and state, so those are ignored.
+- **Refusing a change.** To check a person's change first, such as confirming before a downgrade, listen for `before-change`. It fires before the selection changes, with the new value in `event.detail.value` (in multiple mode, the whole new array). Call `event.preventDefault()` and the selection stays as it was, with no `update:modelValue`. The listener runs synchronously: to confirm in a dialog, refuse the change, then set `v-model` once the person confirms, as in [Confirming a change](#confirming-a-change). In single mode the arrow keys select as they move, so each step fires `before-change`; confirm only the changes that need it, such as a downgrade, or confirm when the step is submitted. A form reset and a change to `v-model` don't fire it.
+- **Attributes.** As on DtRadio, attributes and listeners on a DtChoiceCard, like `id`, `data-qa`, `autofocus` or `@focus`, go to its input; `class` and `style` go to the card. An `aria-describedby` is added after the card's own descriptions. The group owns the input's `name`, `type` and state, so those are ignored. A `@change` on a card is the input's native event: it runs before `before-change`, even for a change that's refused. For the selection, listen to `update:modelValue` on the group.
 - **Names.** Give each question its own `name`; one is generated when you don't. Two groups sharing a name in one form become one native radio group, and the browser clears one behind its `v-model`.
 - **Submission.** Multiple mode submits one entry per chosen card, so read it with `FormData.getAll(name)`.
 - **`v-model` and `FormData`.** A disabled card isn't submitted. A chosen card that becomes disabled stays in `v-model` but leaves the form data. For a JavaScript submit, `v-model` is the truth; for a native form post, the form data is.
@@ -302,4 +333,6 @@ const destination = ref('address');
 const queueChannels = ref(['calls']);
 const requiredPlan = ref(null);
 const topics = ref(['releases']);
+const confirmedPlan = ref('team');
+const downgradeOpen = ref(false);
 </script>
