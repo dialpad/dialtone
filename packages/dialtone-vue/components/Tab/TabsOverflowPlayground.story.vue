@@ -12,17 +12,21 @@
       >
         Container
       </dt-text>
-      <dt-button
-        v-for="preset in presets"
-        :key="preset.name"
-        size="xs"
-        importance="outlined"
-        kind="muted"
-        :active="activePreset === preset.name"
-        @click="applyPreset(preset)"
+      <!-- Tracked by name, not size: Narrow and the 400% zoom preset share a size. -->
+      <dt-segmented-control
+        v-model="activePreset"
+        size="100"
+        aria-label="Container"
+        @change="applyPreset"
       >
-        {{ preset.name }}
-      </dt-button>
+        <dt-segmented-control-item
+          v-for="preset in presets"
+          :key="preset.name"
+          :value="preset.name"
+        >
+          {{ preset.name }}
+        </dt-segmented-control-item>
+      </dt-segmented-control>
       <dt-text
         variant="body-sm"
         tone="tertiary"
@@ -144,7 +148,7 @@ import { DtTabGroup, DtTab } from './';
 import { DtBox } from '../Box';
 import { DtStack } from '../Stack';
 import { DtText } from '../Text';
-import { DtButton } from '../Button';
+import { DtSegmentedControl, DtSegmentedControlItem } from '../SegmentedControl';
 import { DtIcon } from '../Icon';
 import { DtBadge } from '../Badge';
 import DtTabsOverflowTrigger from './TabsOverflowTrigger.story.vue';
@@ -163,7 +167,17 @@ const PRESETS = [
 export default {
   name: 'DtTabsOverflowPlayground',
   components: {
-    DtTabGroup, DtTab, DtBox, DtStack, DtText, DtButton, DtIcon, DtBadge, DtTabsOverflowTrigger, DtTabsStoryPanels,
+    DtTabGroup,
+    DtTab,
+    DtBox,
+    DtStack,
+    DtText,
+    DtSegmentedControl,
+    DtSegmentedControlItem,
+    DtIcon,
+    DtBadge,
+    DtTabsOverflowTrigger,
+    DtTabsStoryPanels,
   },
 
   inheritAttrs: false,
@@ -246,8 +260,8 @@ export default {
   },
 
   methods: {
-    applyPreset (preset) {
-      this.activePreset = preset.name;
+    applyPreset (name) {
+      const preset = PRESETS.find(p => p.name === name);
       this.size = { inlineSize: preset.inlineSize, blockSize: preset.blockSize };
     },
 
