@@ -421,10 +421,13 @@ function focusTrigger () {
   triggerButton()?.focus({ preventScroll: true });
 }
 
+// Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
 function focusRow (id) {
   const row = moreEl.value?.querySelector(`#${CSS.escape(rowId(id))}`);
-  row?.focus({ preventScroll: true });
-  row?.scrollIntoView?.({ block: 'nearest' });
+  if (!row) return;
+  dropdownRef.value?.setHighlightId?.(row.id);
+  row.focus({ preventScroll: true });
+  row.scrollIntoView?.({ block: 'nearest' });
 }
 
 function followFocus (focus, result, tabs) {
