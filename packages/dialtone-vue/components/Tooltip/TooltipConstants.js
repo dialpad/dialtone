@@ -9,9 +9,11 @@ export const TOOLTIP_DIRECTIONS = [
 
 export const TOOLTIP_DELAY_MS = 300;
 
-// Fade time passed to tippy as `duration`. Tippy's own default is 300 ms in and 250 ms out. The
-// value lives in the component and is not read from CSS; the CSS-only .d-tooltip--show and
-// .d-tooltip--hide classes use a separate 200 ms.
+// Fade time in ms that the component gives tippy as `duration`; under reduced motion it gives 0
+// instead (see fadeDuration in Tooltip.vue). 180 was first set to match a fade rule in
+// dialtone-globals.less that no longer exists, so no token or CSS value backs it today. Tippy's own
+// default is 300 ms in and 250 ms out; the CSS-only .d-tooltip--show and .d-tooltip--hide classes
+// use a separate 200 ms.
 export const TOOLTIP_FADE_MS = 180;
 
 export const TOOLTIP_KIND_MODIFIERS = {
