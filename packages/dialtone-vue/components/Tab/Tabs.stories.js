@@ -188,7 +188,7 @@ const scrollPlay = async ({ canvasElement }) => {
 
 // overflow="scroll": a row, a row in a flex parent, and a column beside a full-width panel, each arriving on a tab
 // far down.
-export const Scroll = {
+export const OverflowScroll = {
   render: ScrollTemplate,
   args: {},
   parameters: { controls: { include: ['size', 'spread'] } },
@@ -196,7 +196,7 @@ export const Scroll = {
 };
 
 // The same, right to left.
-export const ScrollRightToLeft = {
+export const OverflowScrollRightToLeft = {
   render: ScrollTemplate,
   args: { rtl: true },
   parameters: { controls: { include: ['size', 'spread'] } },
@@ -216,7 +216,7 @@ const openMenuWith = async (group, key) => {
   await waitFor(() => expect(group.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-expanded')).toBe('true'));
 };
 
-export const Menu = {
+export const OverflowMenu = {
   render: MenuTemplate,
   args: {},
   parameters: { controls: { include: ['size'] } },
@@ -249,7 +249,7 @@ export const Menu = {
 };
 
 // The menu left open, so the page's checks see it.
-export const MenuOpen = {
+export const OverflowMenuOpen = {
   render: MenuTemplate,
   args: {},
   parameters: { controls: { include: ['size'] } },
@@ -259,7 +259,7 @@ export const MenuOpen = {
 };
 
 // Only More shows: its menu lists every tab as a single choice, the selected one checked.
-export const MenuCollapsedOpen = {
+export const OverflowMenuCollapsedOpen = {
   render: MenuTemplate,
   args: {},
   parameters: {
@@ -298,14 +298,14 @@ const menuVerticalPlay = async ({ canvasElement }) => {
   expect(rtl ? menu.right <= more.left + 1 : menu.left >= more.right - 1).toBe(true);
 };
 
-export const MenuVertical = {
+export const OverflowMenuVertical = {
   render: MenuVerticalTemplate,
   args: {},
   parameters: { controls: { include: ['size'] } },
   play: menuVerticalPlay,
 };
 
-export const MenuVerticalRightToLeft = {
+export const OverflowMenuVerticalRightToLeft = {
   render: MenuVerticalTemplate,
   args: { rtl: true },
   parameters: { controls: { include: ['size'] } },
