@@ -1,3 +1,20 @@
+# [1.12.0](https://github.com/dialpad/dialtone/compare/combinator/v1.11.0...combinator/v1.12.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Button, Dialtone Css:** DLT-3998 disabled href/to buttons look disabled and never navigate; fix to without vue-router ([#1787](https://github.com/dialpad/dialtone/issues/1787)) ([4d7f538](https://github.com/dialpad/dialtone/commit/4d7f53876526e478b54d53ef53f39b31ca403061))
+
+
+### Documentation
+
+* DLT-3987 fix Storybook links, stale agent docs and shipped "later" notes ([#1776](https://github.com/dialpad/dialtone/issues/1776)) ([3cbb95b](https://github.com/dialpad/dialtone/commit/3cbb95b78e084a719f1789b1fb4165d109f2214b))
+
+
+### Features
+
+* **Combinator:** DLT-3715 add shareable playground preset URLs ([#1518](https://github.com/dialpad/dialtone/issues/1518)) ([be55051](https://github.com/dialpad/dialtone/commit/be55051f72d88d22a692df51536a402d33490f07))
+
 # [1.11.0](https://github.com/dialpad/dialtone/compare/combinator/v1.10.0...combinator/v1.11.0) (2026-12-02)
 
 
