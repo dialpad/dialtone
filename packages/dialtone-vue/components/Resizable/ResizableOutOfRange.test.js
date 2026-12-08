@@ -46,7 +46,11 @@ function sizes () {
 /** Dispatch a pointer event; pointerdown goes to the handle, the rest to the document like a real drag. */
 function pointer (type, x) {
   const target = type === 'pointerdown' ? handleEl() : document;
-  target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: 200, button: 0, bubbles: true, cancelable: true }));
+  // A move during a drag has the primary button held.
+  const buttons = type === 'pointermove' ? 1 : 0;
+  target.dispatchEvent(new MouseEvent(type, {
+    clientX: x, clientY: 200, button: 0, buttons, bubbles: true, cancelable: true,
+  }));
 }
 
 describe('Resizable handle beside a closed panel', () => {

@@ -51,10 +51,13 @@ async function mountLayout (props = {}) {
   await nextTick();
 }
 
-/** Dispatch a pointer event; pointerdown goes to the handle, the rest to the document like a real drag. */
-function pointer (type, x = 400, y = 200, button = 0) {
+/**
+ * Dispatch a pointer event; pointerdown goes to the handle, the rest to the document like a real drag.
+ * A move during a drag has the primary button held (buttons 1), as a real one does.
+ */
+function pointer (type, x = 400, y = 200, button = 0, buttons = type === 'pointermove' ? 1 : 0) {
   const target = type === 'pointerdown' ? handleEl() : document;
-  const event = new MouseEvent(type, { clientX: x, clientY: y, button, bubbles: true, cancelable: true });
+  const event = new MouseEvent(type, { clientX: x, clientY: y, button, buttons, bubbles: true, cancelable: true });
   target.dispatchEvent(event);
   return event;
 }
@@ -315,5 +318,63 @@ describe('Clicking a resizable handle', () => {
     await nextTick();
 
     expect(sizes()).toEqual({ a: 402, b: 598 });
+  });
+
+  describe('when the pointer release never arrives', () => {
+    const arrowRight = () => handleEl().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    );
+
+    it('accepts keys again after a pointer move with no button held', async () => {
+      await mountLayout();
+      handleEl().focus();
+      pointer('pointerdown', 400);
+      pointer('pointermove', 400, 200, 0, 0);
+      await nextTick();
+
+      arrowRight();
+      await nextTick();
+      expect(sizes()).toEqual({ a: 408, b: 592 });
+    });
+
+    it('keeps ignoring keys while a pointer move still has the button held', async () => {
+      await mountLayout();
+      handleEl().focus();
+      pointer('pointerdown', 400);
+      pointer('pointermove', 400, 200, 0, 1);
+      await nextTick();
+
+      arrowRight();
+      await nextTick();
+      expect(sizes()).toEqual({ a: 400, b: 600 });
+
+      pointer('pointerup', 400);
+      await nextTick();
+    });
+
+    it('does not focus the handle or commit a drag when it recovers', async () => {
+      await mountLayout();
+      const field = wrapper.find('#field').element;
+      field.focus();
+      pointer('pointerdown', 400);
+      pointer('pointermove', 450, 200, 0, 0);
+      await nextTick();
+
+      expect(document.activeElement).toBe(field);
+      expect(sizes()).toEqual({ a: 400, b: 600 });
+      expect(wrapper.find('.d-resizable-handle').classes()).not.toContain('d-resizable-handle--active');
+      expect(document.body.style.cursor).toBe('');
+    });
+
+    it('handles a later click normally after recovering', async () => {
+      await mountLayout();
+      pointer('pointerdown', 400);
+      pointer('pointermove', 400, 200, 0, 0);
+      await nextTick();
+      expect(document.activeElement).not.toBe(handleEl());
+
+      await click();
+      expect(document.activeElement).toBe(handleEl());
+    });
   });
 });

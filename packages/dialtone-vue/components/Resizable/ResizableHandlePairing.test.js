@@ -152,7 +152,7 @@ async function dragHandle (handleEl, panelsBefore, beforeIndex, delta) {
   const x = ids.slice(0, beforeIndex + 1).reduce((sum, id) => sum + panelsBefore[id], 0);
   handleEl.dispatchEvent(new MouseEvent('pointerdown', { clientX: x, clientY: 200, bubbles: true, cancelable: true }));
   await nextTick();
-  document.dispatchEvent(new MouseEvent('pointermove', { clientX: x + delta, clientY: 200, bubbles: true }));
+  document.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: x + delta, clientY: 200, bubbles: true }));
   document.dispatchEvent(new MouseEvent('pointerup', { clientX: x + delta, clientY: 200, bubbles: true }));
   await nextTick();
 }

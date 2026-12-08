@@ -71,6 +71,7 @@ const directionRef = ctx?.direction ?? computed(() => 'row');
 const containerSizeRef = ctx?.containerSize ?? computed(() => 1000);
 const activeHandleId = ctx?.activeHandleId ?? computed(() => undefined);
 const startResize = ctx?.startResize ?? (() => {});
+const stopResize = ctx?.stopResize ?? (() => {});
 const resetPanels = ctx?.resetPanels ?? (() => {});
 const registerHandle = ctx?.registerHandle ?? (() => 0);
 const unregisterHandle = ctx?.unregisterHandle ?? (() => {});
@@ -290,13 +291,24 @@ function handlePointerDown (event) {
   const onEscape = (keyEvent) => {
     if (keyEvent.key === 'Escape') canceled = true;
   };
+  const trackTravel = (pointerEvent) => {
+    travel = Math.max(travel, Math.hypot(pointerEvent.clientX - clientX, pointerEvent.clientY - clientY));
+  };
   const onPointerMove = (moveEvent) => {
-    travel = Math.max(travel, Math.hypot(moveEvent.clientX - clientX, moveEvent.clientY - clientY));
+    // No button held means the release never reached the document (the pointer
+    // went up outside the window, or the browser dropped the event). End the
+    // press and the drag without focusing or committing, so keys work again.
+    if (moveEvent.buttons === 0) {
+      stopWatchingPointerUp?.();
+      stopResize();
+      return;
+    }
+    trackTravel(moveEvent);
   };
   const onPointerEnd = (endEvent) => {
     stopWatchingPointerUp?.();
     if (endEvent.type === 'pointercancel') return;
-    onPointerMove(endEvent);
+    trackTravel(endEvent);
     if (canceled || travel > CLICK_MOVE_TOLERANCE_PX) return;
     // The parent can disable the handle while the pointer is down.
     if (isDisabled.value) return;
