@@ -495,20 +495,10 @@ describe('DtChoiceCardGroup Tests', () => {
         });
       });
 
-      it('clears the requirement once a card is selected in multiple mode', async () => {
-        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
-
-        inputs()[2].element.click();
-        await nextTick();
-        await nextTick();
-
-        expect(form().checkValidity()).toBe(true);
-      });
-
       it.each([
         ['adding the first card', [], 0, true],
         ['removing the last card', ['starter'], 0, false],
-      ])('has up-to-date validity when update:modelValue fires, %s', async (_, plans, index, expected) => {
+      ])('has up-to-date validity when update:modelValue fires and after, %s', async (_, plans, index, expected) => {
         const seen = [];
         updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans" @update:model-value="check">${PLANS}</dt-choice-card-group>`), {
           plans,
@@ -519,6 +509,8 @@ describe('DtChoiceCardGroup Tests', () => {
         inputs()[index].element.click();
 
         expect(seen).toEqual([expected]);
+        await settle();
+        expect(form().checkValidity()).toBe(expected);
       });
 
       it('moves the requirement when the cards are reordered', async () => {
