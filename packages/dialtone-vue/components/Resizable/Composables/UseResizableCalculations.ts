@@ -78,11 +78,19 @@ export function useResizeHandling(containerSize?: () => number) {
       afterEnd - afterMin,
     );
 
-    // Limits that cannot both hold (the group already overflows): no move,
-    // so nothing is committed, saved or announced.
-    if (lowest > highest) {
+    const currentPosition = beforeLeft + (beforePanel.pixelSize || 0);
+
+    // No move, so nothing is committed, saved or announced. This covers limits
+    // that cannot both hold (the group already overflows) and a handle that
+    // already sits outside its range (for example beside an open 0 px panel):
+    // there only a move back toward the range may commit, or a click's small
+    // wobble or a key step would clamp the handle into the range.
+    const movesAwayFromRange =
+      (currentPosition > highest && rawCursorPosition >= currentPosition) ||
+      (currentPosition < lowest && rawCursorPosition <= currentPosition);
+    if (lowest > highest || movesAwayFromRange) {
       return {
-        constrainedCursorPosition: beforeLeft + (beforePanel.pixelSize || 0),
+        constrainedCursorPosition: currentPosition,
         beforePanelSize: beforePanel.pixelSize || 0,
         afterPanelSize: afterPanel.pixelSize || 0,
         isValidResize: false,
