@@ -175,7 +175,7 @@ Set `:resizable="false"` to fix a panel at its `initial-size`. Fixed panels cann
 
 ## Resizing a panel from code
 
-Call `resizePanel(id, pixels)` from a template ref or the default slot to set a panel's size. It works like dragging one of the panel's handles: the space comes from, or goes to, one neighbor. That is the next open panel, or the previous one when the next can't move. Collapsed panels are skipped.
+Call `resizePanel(id, pixels)` from a template ref or the default slot to set a panel's size. It works like dragging one of the panel's handles: the space comes from, or goes to, one neighbor. That is the next open panel, or the previous one when the next can't move. Collapsed and fixed panels are skipped, so a fixed panel between two panels keeps its size.
 
 - The move stops where either panel reaches its min or max size, so the panel can end up smaller or larger than asked.
 - Other panels keep their size. When no neighbor can move, nothing changes.

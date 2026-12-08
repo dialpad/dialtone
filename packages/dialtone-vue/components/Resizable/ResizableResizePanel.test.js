@@ -198,6 +198,41 @@ describe('resizePanel takes space only from the neighbor across the handle', () 
     expect(sizes()).toEqual({ z: before.z, a: before.a + 75, b: 0, c: before.c - 75 });
   });
 
+  it('passes over a fixed panel between two flexible panels and trades with the next flexible one', async () => {
+    const group = `
+      <dt-resizable-panel id="sidebar" initial-size="25p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="rail" initial-size="50" :resizable="false" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="main" />
+    `;
+    const resizable = mountGroup(group);
+    await settle();
+    resizable.resizePanel('main', 600);
+    await settle();
+    expect(sizes()).toEqual({ sidebar: 368, rail: 32, main: 600 });
+
+    wrapper.unmount();
+    const second = mountGroup(group);
+    await settle();
+    second.resizePanel('sidebar', 400);
+    await settle();
+    expect(sizes()).toEqual({ sidebar: 400, rail: 32, main: 568 });
+  });
+
+  it('changes nothing next to a fixed panel when no flexible panel lies beyond it', async () => {
+    const resizable = mountGroup(`
+      <dt-resizable-panel id="sidebar" initial-size="25p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="rail" initial-size="50" :resizable="false" />
+    `);
+    await settle();
+    const before = sizes();
+    resizable.resizePanel('sidebar', 400);
+    await settle();
+    expect(sizes()).toEqual(before);
+  });
+
   it('leaves a lone panel alone because no panel can give or take the space', async () => {
     const resizable = mountGroup('<dt-resizable-panel id="only" />');
     await settle();

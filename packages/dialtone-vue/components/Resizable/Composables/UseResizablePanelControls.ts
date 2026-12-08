@@ -320,16 +320,16 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   // ---- Programmatic Resize ----
 
   /**
-   * The open panel on the other side of a handle from the panel at `index`,
-   * searching in one direction. Collapsed panels take no space, so the search
-   * passes them; a fixed panel or the end of the group ends it.
+   * The flexible open panel nearest the panel at `index`, searching in one
+   * direction. Collapsed panels take no space and fixed panels keep their size,
+   * so the search passes both; the end of the group ends it.
    */
   function findOpenPanel(index: number, step: 1 | -1): ResizablePanelState | undefined {
     const list = panels.value;
     for (let i = index + step; i >= 0 && i < list.length; i += step) {
       const candidate = list[i];
-      if (candidate.collapsed) continue;
-      return candidate.resizable === false ? undefined : candidate;
+      if (candidate.collapsed || candidate.resizable === false) continue;
+      return candidate;
     }
     return undefined;
   }
@@ -378,7 +378,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
    * where either panel reaches a limit. No other panel gives or takes the
    * difference, so a panel nobody sized never opens or shrinks because of it.
    *
-   * The neighbor is the next open panel; when that one cannot move at all (or
+   * The neighbor is the next flexible open panel; when that one cannot move at all (or
    * there is none, as for the last panel), the previous one. A partial move
    * never spills over to the other side. When neither can move, nothing
    * changes.
