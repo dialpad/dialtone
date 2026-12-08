@@ -66,6 +66,7 @@ import {
   getCurrentInstance,
   nextTick,
   onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   onUpdated,
   provide,
@@ -353,13 +354,19 @@ const selectedKeys = computed(() => new Set(selectedValues.value.map(String)));
 const maxReached = computed(() => effectiveMax.value !== undefined &&
   selectedValues.value.length >= effectiveMax.value);
 
-const hasLegend = computed(() => hasSlotContent(slots.legend) || !!props.legend);
+// Slots aren't reactive, and the parent can add or drop one after mount (a v-if on its template): every
+// update bumps this, so the presence checks run again on each render.
+const slotsVersion = ref(0);
+onBeforeUpdate(() => { slotsVersion.value++; });
+const hasSlot = name => slotsVersion.value >= 0 && hasSlotContent(slots[name]);
+
+const hasLegend = computed(() => hasSlot('legend') || !!props.legend);
 // Leading space: the hint follows the description text in the same line.
 const maxHint = computed(() => effectiveMax.value !== undefined
   ? ` ${i18n.$t('DIALTONE_CHOICE_CARD_GROUP_MAX_HINT', { count: effectiveMax.value })}`
   : '');
 const hasDescription = computed(() =>
-  hasSlotContent(slots.description) || !!props.description || !!maxHint.value);
+  hasSlot('description') || !!props.description || !!maxHint.value);
 
 const groupDescribedBy = computed(() => [
   hasDescription.value ? descriptionId : null,

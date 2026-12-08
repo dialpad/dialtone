@@ -126,6 +126,23 @@ describe('DtChoiceCardGroup Tests', () => {
       expect(wrapper.find('[data-qa="dt-choice-card-group-legend"]').classes()).toContain('d-vi-visible-sr');
     });
 
+    it('names and describes the group with legend and description slots that appear after mount', async () => {
+      updateWrapper(`
+        <dt-choice-card-group v-model="plan">
+          <template v-if="withText" #legend>Choose a plan</template>
+          <template v-if="withText" #description>You can change it later.</template>
+          ${PLANS}
+        </dt-choice-card-group>`, { plan: null, withText: false });
+
+      wrapper.vm.withText = true;
+      await nextTick();
+
+      const description = wrapper.find('[data-qa="dt-choice-card-group-description"]');
+      expect(wrapper.find('[data-qa="dt-choice-card-group-legend"]').text()).toBe('Choose a plan');
+      expect(description.exists()).toBe(true);
+      expect(wrapper.find('[data-qa="dt-choice-card-group"]').attributes('aria-describedby')).toBe(description.attributes('id'));
+    });
+
     it('describes the group with its description and its messages', () => {
       updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" description="Billed monthly." :messages="[{ message: 'Choose a plan', type: 'critical' }]">${PLANS}</dt-choice-card-group>`, { plan: null });
 
