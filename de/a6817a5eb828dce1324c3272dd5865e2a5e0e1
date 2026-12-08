@@ -1,0 +1,52 @@
+.agents/README.md
+  s_d3946d279b5f87::t_935bd454f18b73 24
+  s_d3946d279b5f87::t_b8eefda8166da4 41-53
+.agents/resources/rules/design-tokens.md
+  s_d3946d279b5f87::t_2297e4e1405f75 21
+  s_d3946d279b5f87::t_3b8eb99fc8d4de 15
+.claude/skills/style-work/SKILL.md
+  s_d3946d279b5f87::t_2b497bf1f071e6 3
+.agents/skills/component-work/SKILL.md
+  s_d3946d279b5f87::t_97326e6606e0b4 47
+.agents/skills/style-work/SKILL.md
+  s_d3946d279b5f87::t_893fc6d60f2c51 64
+  s_d3946d279b5f87::t_89b9a9633df16d 52
+  s_d3946d279b5f87::t_86c005f9666f4f 56
+  s_d3946d279b5f87::t_a0ce3568739d5a 28-29
+  s_d3946d279b5f87::t_8ea6df1cde06d7 76,81
+  s_d3946d279b5f87::t_0c60c50e31ccf9 3,10
+  s_d3946d279b5f87::t_5261c5614b5404 37-39
+  s_d3946d279b5f87::t_2f9f9a2467418a 22-23,62
+  s_d3946d279b5f87::t_1b129c733a7e95 43,48,54,82-83
+.claude/rules/css-utilities.md
+  s_d3946d279b5f87::t_e2e3a0987f5702 16,46
+  s_d3946d279b5f87::t_f7eae9c181e25a 61
+.claude/rules/design-tokens.md
+  s_d3946d279b5f87::t_b1eb0e9db1366b 12-13,16,22,55
+  s_d3946d279b5f87::t_fdebe017e15721 10-11,20
+.agents/resources/rule-map.md
+  s_d3946d279b5f87::t_99b8de68e8097e 45
+.agents/resources/rules/css-utilities.md
+  s_d3946d279b5f87::t_84f2a7f96d8bb1 22
+.coderabbit.yaml
+  s_d3946d279b5f87::t_261eb73092d196 84,87,127,131-132,143,155-158
+  s_d3946d279b5f87::t_4fa044002f4512 85-86,126,140-142
+.agents/skills/pr-prep/references/specialists/css.md
+  s_d3946d279b5f87::t_9a4edb0fb3c0f0 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dea6817a5eb828dce1324c3272dd5865e2a5e0e1",
+  "prompts": {},
+  "sessions": {
+    "s_d3946d279b5f87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e21d218e-29c4-4356-b7b6-064f1e579a98",
+        "model": "unknown"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
