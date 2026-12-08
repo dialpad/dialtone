@@ -228,6 +228,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(trigger().text()).toContain('6 more');
     });
 
+    it('gives More\'s slots the icon size of the legacy default size, as for 300', async () => {
+      const endIcon = vi.fn(() => 'x');
+      mockProps = { size: 'default' };
+      mockSlots = { overflow: () => h(DtTabOverflow, null, { endIcon }) };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(endIcon.mock.lastCall[0].iconSize).toBe('300');
+    });
+
     it('names More alone for the selected tab\'s label, without its badge', async () => {
       mockProps = { selected: 'p9' };
       mockSlots = {

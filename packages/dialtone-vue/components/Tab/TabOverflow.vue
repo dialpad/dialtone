@@ -229,7 +229,8 @@ const open = computed(() => Boolean(trigger?.open));
 // As an unselected tab of the same group (DtTab's buttonKind and buttonSize).
 const buttonKind = computed(() => (groupContext?.outlined && groupContext.kind !== 'muted' ? 'default' : 'muted'));
 const buttonSize = computed(() => (trigger?.size === 'default' ? undefined : trigger?.size));
-const iconSize = computed(() => BUTTON_ICON_SIZES[String(trigger?.size ?? 300)]);
+// The legacy `default` size is 300.
+const iconSize = computed(() => BUTTON_ICON_SIZES[String(buttonSize.value ?? 300)]);
 const slotProps = computed(() => ({ iconSize: iconSize.value, count: count.value, open: open.value }));
 // "More", or when only More shows, the selected tab's label.
 const defaultText = computed(() => trigger?.collapsedText || i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT'));
