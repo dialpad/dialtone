@@ -304,9 +304,9 @@ Whenever a panel opens, closes or the container resizes, the layout engine hands
 
 - **Fixed panels** (`resizable="false"`) keep their size.
 - **Panels the user has resized** (by dragging, with the keyboard, or with `resizePanel()`) keep their share of the group, so they scale with the container.
-- **Untouched panels** split what is left, in proportion to their current sizes (initial sizes on first layout), within their min and max limits. When every untouched panel is at its max and space is left, the last one takes the rest and can exceed its max.
+- **Untouched panels** split what is left, in proportion to their current sizes (initial sizes on first layout), within their min and max limits. A panel held at a limit is set aside, and the space it gives up or takes goes to the other untouched panels in equal parts, not in proportion. When every untouched panel is held at a limit (a min or a max) and space is left, the last one takes the rest and can exceed its max.
 - **On collapse**, the shares of hand-resized panels are cleared so the remaining open panels fill the room the collapsed panel gave up.
-- **On expand**, the sizes from before the collapse come back, unless the panel was collapsed automatically and the container has changed by more than 10% since. A panel that was collapsed opens at its last share if it had one, otherwise at its `initial-size`. This holds before and after a reload.
+- **On expand**, the sizes from before the collapse come back, unless the panel was collapsed automatically and the container has changed by more than 10% since. A panel that was collapsed opens at its last share if it had one, otherwise at its `initial-size`. The sizes from before a collapse are kept in memory only, so after a reload expanding a panel that was saved collapsed does not bring back the other panels' earlier sizes.
 
 > The `space-allocation-strategy` prop (`proportional`, `preserve-manual`) has been deprecated. It has never changed the layout; it is still accepted, logs a warning in development, and will be removed in the next major version. Remove it from your templates.
 

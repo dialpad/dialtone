@@ -44,7 +44,7 @@ Panels get space in this order, whenever a panel opens, closes or the container 
 
 - Fixed panels (`resizable="false"`) keep their size.
 - Panels the user has resized (drag, keyboard, `resizePanel()`) keep their share of the group.
-- Panels nobody has sized split the rest, in proportion to their current sizes (initial sizes on first layout).
+- Panels nobody has sized split the rest, in proportion to their current sizes (initial sizes on first layout). A panel held at its min or max is set aside, and the space it gives up or takes goes to the others in equal parts.
 - When a panel collapses, the hand-resized shares are cleared so the remaining panels fill the room.
 - When it expands again, the sizes from before the collapse come back.
 
