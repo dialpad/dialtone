@@ -196,6 +196,11 @@ DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME =
   [one] {$text}, {$groupLabel}, {$count} tab
   *[other] {$text}, {$groupLabel}, {$count} tabs
         }
+DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME_UNLABELED =
+  { $count ->
+  [one] {$text}, {$count} tab
+  *[other] {$text}, {$count} tabs
+        }
 
 DIALTONE_TOOLTIP_WITHOUT_ARROW_BOTTOM_LABEL = Without Arrow Bottom
 DIALTONE_TOOLTIP_WITHOUT_ARROW_LABEL = Without Arrow

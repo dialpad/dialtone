@@ -410,7 +410,9 @@ function syncTrigger (tabs, selected) {
       ? (selectedTab.label || readVisibleText(selectedTab.$el?.querySelector?.('.d-btn__label') ?? selectedTab.$el))
       : i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT');
     // Fluent wraps each placeholder in bidi isolation marks; the name is one plain run.
-    trigger.collapsedName = i18n.$t('DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME', {
+    // A group with no label gets the name without it, not an empty field.
+    const key = props.groupLabel ? 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME' : 'DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME_UNLABELED';
+    trigger.collapsedName = i18n.$t(key, {
       text, groupLabel: props.groupLabel, count: tabs.length,
     }).replace(/[\u2068\u2069]/g, '');
     trigger.collapsedText = selectedTab ? text : '';

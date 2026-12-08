@@ -176,6 +176,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([[], true, 'Members, Views, 10 tabs']);
     });
 
+    it('names More alone without an empty field when the group has no label', async () => {
+      mockProps = { selected: 'p9', label: '' };
+      await updateWrapper();
+
+      await resize(100);
+
+      expect(triggerName()).toBe('Members, 10 tabs');
+    });
+
     it('gives #overflow the hidden count, the open state and the hidden tabs', async () => {
       const overflow = vi.fn(() => h(DtTabOverflow, { label: 'More tabs' }));
       mockSlots = { overflow };
