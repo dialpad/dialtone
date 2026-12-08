@@ -1,32 +1,24 @@
 <template>
-  <!-- The hidden count as text, with the hidden tabs' unread total as a badge of the tabs' own type. The badge is in
-       the text, so the chevron stays last. -->
+  <!-- The hidden count as text, with the hidden tabs' unread total as a badge of the tabs' own type. The badge and the
+       chevron share #trailing, where a tab keeps its own count badge, so More keeps a tab's height and padding. -->
   <dt-tab-overflow
     v-if="recipe === 'combined'"
     :label="combinedName"
   >
-    <dt-stack
+    More <dt-text
       as="span"
-      direction="row"
-      gap="50"
-      align="center"
+      tone="tertiary"
+      aria-hidden="true"
     >
-      More
-      <dt-text
-        as="span"
-        tone="tertiary"
-        aria-hidden="true"
-      >
-        {{ count > 9 ? '9+' : count }}
-      </dt-text>
+      {{ count > 9 ? '9+' : count }}
+    </dt-text>
+    <template #trailing="{ iconSize }">
       <dt-badge
         v-if="unread"
         kind="count"
         aria-hidden="true"
         :text="String(unread)"
       />
-    </dt-stack>
-    <template #endIcon="{ iconSize }">
       <dt-icon
         :name="chevron"
         :size="iconSize"
@@ -52,13 +44,12 @@
 import { DtTabOverflow } from './';
 import { DtBadge } from '../Badge';
 import { DtIcon } from '../Icon';
-import { DtStack } from '../Stack';
 import { DtText } from '../Text';
 
 // The overflow stories' More trigger recipes, for DtTabGroup's #overflow slot.
 export default {
   name: 'DtTabsOverflowTrigger',
-  components: { DtTabOverflow, DtBadge, DtIcon, DtStack, DtText },
+  components: { DtTabOverflow, DtBadge, DtIcon, DtText },
   props: {
     // 'combined' or 'kebab'.
     recipe: { type: String, required: true },

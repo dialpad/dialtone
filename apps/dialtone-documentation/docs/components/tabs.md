@@ -457,7 +457,7 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
 
 ### Count and unread total on More
 
-Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. `label` is the tab's `label` prop, empty for a tab named by its text: look tabs up by `id` or `panelId` in your own data. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Use the same badge type as the tabs' own counts.
+Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can show what's hidden. `label` is the tab's `label` prop, empty for a tab named by its text: look tabs up by `id` or `panelId` in your own data. Mark visible numbers `aria-hidden="true"` and put them in `label`: More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Use the same badge type as the tabs' own counts, and put the badge in `#trailing`, as a tab does, with the chevron after it: More then keeps a tab's height and padding.
 
 ```vue demo
 <dt-box inline-size="600">
@@ -477,12 +477,9 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
     </template>
     <template #overflow="{ count, hiddenTabs }">
       <dt-tab-overflow :label="`More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`">
-        <dt-stack as="span" direction="row" gap="50" align="center">
-          More
-          <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>
+        More <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>
+        <template #trailing="{ iconSize }">
           <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
-        </dt-stack>
-        <template #endIcon="{ iconSize }">
           <dt-icon-chevron-down :size="iconSize" />
         </template>
       </dt-tab-overflow>

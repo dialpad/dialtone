@@ -595,6 +595,12 @@
     //  Instant state changes, like the tabs beside it.
     transition: none;
 
+    //  A badge and a chevron in #trailing sit as far apart as a tab's label and its badge: DtButton's gap plus the
+    //  trailing region's own start margin.
+    > :where(.d-btn__trailing) {
+        gap: calc(var(--button-gap) + var(--dt-spacing-25));
+    }
+
     //  Visually hidden, as d-vi-visible-sr, on one line.
     &-name {
         position: absolute;
