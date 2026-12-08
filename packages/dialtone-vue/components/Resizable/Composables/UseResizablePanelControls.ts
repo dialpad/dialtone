@@ -267,6 +267,10 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   function commitPanelSize(panelId: string, pixels: number): void {
     const rounded = Math.round(pixels);
     const cSize = containerSize.value;
+    // A size committed now is newer than one still waiting for the container, so
+    // it replaces the waiting size instead of being overwritten by it later.
+    if (cSize > 0) pendingExpandSizes.delete(panelId);
+    else if (pendingExpandSizes.has(panelId)) pendingExpandSizes.set(panelId, rounded);
     const ratio = cSize > 0 ? rounded / cSize : undefined;
     updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio });
   }

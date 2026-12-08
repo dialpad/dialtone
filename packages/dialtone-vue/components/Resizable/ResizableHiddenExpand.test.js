@@ -151,4 +151,15 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     expect(result.c).toBe(300);
     expect(result.a + result.b + result.c).toBe(1000);
   });
+
+  it('keeps a later resizePanel over the size requested while hidden', async () => {
+    await mountAt(0);
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    api().resizePanel('c', 400);
+    await nextTick();
+    await measure(1000);
+    expect(sizes().c).toBe(400);
+    expect(sizes().a + sizes().b + sizes().c).toBe(1000);
+  });
 });
