@@ -283,6 +283,13 @@ describe('DtInput tests', () => {
         expect(leading.element.nextElementSibling).toBe(nativeInput.element);
       });
 
+      it('should apply leadingClass to the leading wrapper', async () => {
+        await wrapper.setProps({ leadingClass: 'custom-leading-class' });
+        const leading = wrapper.find('[data-qa="dt-input-leading"]');
+        expect(leading.classes()).toContain('d-input__leading');
+        expect(leading.classes()).toContain('custom-leading-class');
+      });
+
       it('should emit blur when focus leaves the input from the leading content', async () => {
         await wrapper.find('[data-qa="leading-content"]').trigger('focusout', { relatedTarget: document.body });
         expect(wrapper.emitted('blur')).toHaveLength(1);

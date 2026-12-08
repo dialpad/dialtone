@@ -80,7 +80,7 @@
         </span>
         <span
           v-if="hasSlotContent($slots.leading)"
-          class="d-input__leading"
+          :class="['d-input__leading', leadingClass]"
           data-qa="dt-input-leading"
           @focusout="onBlur"
         >
@@ -374,6 +374,14 @@ export default {
      * Used to customize the end icon container
      */
     endIconClass: {
+      type: [String, Array, Object],
+      default: '',
+    },
+
+    /**
+     * Used to customize the leading container
+     */
+    leadingClass: {
       type: [String, Array, Object],
       default: '',
     },
