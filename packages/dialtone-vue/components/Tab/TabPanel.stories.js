@@ -21,7 +21,9 @@ export default {
 export const TabPanel = {
   render: (args, { argTypes }) => ({
     components: { DtTabPanel },
-    props: Object.keys(argTypes),
+    // Props only: an event's argType (DtTab's `focus`) bound as a prop would land on the button as `el.focus`,
+    // which Storybook's focus wrapper shares across every element in the page.
+    props: Object.keys(argTypes).filter(name => argTypes[name].table?.category !== 'events'),
     provide: {
       groupContext: {
         selected: '1',
