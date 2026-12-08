@@ -500,7 +500,7 @@ export default {
     },
 
     // In overflow="menu", the one tab Tab reaches: the focused tab if it's still in the row, else the selected one,
-    // else the first.
+    // else the first enabled one, else the first.
     menuTabStopId () {
       if (!this.menuLaidOut) return undefined;
       const visible = new Set(this.menuVisible);
@@ -508,7 +508,9 @@ export default {
       const focused = this.provideObj.focusedTabId;
       if (focused && visible.has(focused)) return focused;
       const selected = tabs.find(tab => tabPanelId(tab) === this.provideObj.selected && visible.has(tab.id));
-      return selected?.id ?? this.menuVisible[0] ?? null;
+      if (selected) return selected.id;
+      const byId = new Map(tabs.map(tab => [tab.id, tab]));
+      return this.menuVisible.find(id => byId.has(id) && !tabDisabled(byId.get(id))) ?? this.menuVisible[0] ?? null;
     },
 
     scrollHostClass () {
@@ -619,8 +621,10 @@ export default {
       handler (isMenu) {
         this.overflowContext.menu = isMenu;
         if (isMenu) return;
-        Object.assign(this.overflowContext, { hidden: {}, positions: {}, truncate: null });
+        // Back to menu later, the tab stop follows the usual rule until the new menu's first layout.
+        Object.assign(this.overflowContext, { hidden: {}, positions: {}, truncate: null, tabStopId: undefined });
         this.menuVisible = [];
+        this.menuLaidOut = false;
       },
     },
 

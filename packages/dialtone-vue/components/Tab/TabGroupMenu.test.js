@@ -1072,6 +1072,29 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual(['dt-tab-3']);
     });
 
+    it('has one tab stop, the selected tab, when the mode switches back to menu before any measurement', async () => {
+      await updateWrapper();
+      await resize(390);
+
+      await wrapper.setProps({ overflow: 'wrap' });
+      await wrapper.setProps({ overflow: 'menu' });
+      await flushPromises();
+
+      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
+        .toEqual(['dt-tab-1']);
+    });
+
+    it('makes the first enabled tab in the row the tab stop when no tab is selected', async () => {
+      mockProps = { selected: '' };
+      mockTabProps = { 1: { disabled: true } };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id')))
+        .toEqual(['dt-tab-2']);
+    });
+
     it('keeps one tab stop when a tab is given a tabIndex', async () => {
       mockTabProps = { 3: { tabIndex: 0 } };
       await updateWrapper();
