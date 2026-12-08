@@ -725,6 +725,73 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    describe('When the combobox sits inside a tabindex container', () => {
+      let container;
+      let showListSpy;
+      let mousedown;
+
+      beforeEach(async () => {
+        wrapper.unmount();
+        // A popover dialog or an app region such as <main tabindex="-1"> looks like this.
+        container = document.createElement('div');
+        container.setAttribute('tabindex', '-1');
+        document.body.appendChild(container);
+        wrapper = mount(DtComboboxMultiSelect, {
+          props: { ...baseProps, showList: null, selectedItems: ['item1', 'item2'] },
+          global: { stubs: { transition: false } },
+          attachTo: container,
+        });
+        _setChildWrappers();
+        field = wrapper.find('.d-input__wrapper');
+        showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        field.element.dispatchEvent(mousedown);
+        await field.trigger('click');
+      });
+
+      // The outer afterEach unmounts the wrapper.
+      afterEach(() => {
+        container.remove();
+      });
+
+      it('keeps focus in place on mousedown', () => {
+        expect(mousedown.defaultPrevented).toBe(true);
+      });
+
+      it('focuses the text box', () => {
+        expect(document.activeElement).toBe(input.element);
+      });
+
+      it('opens the list', () => {
+        expect(showListSpy).toHaveBeenCalled();
+      });
+    });
+
+    describe('When the component is disabled and the field is clicked', () => {
+      let showListSpy;
+      let mousedown;
+
+      beforeEach(async () => {
+        await wrapper.setProps({ showList: null, disabled: true });
+        showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        field.element.dispatchEvent(mousedown);
+        await field.trigger('click');
+      });
+
+      it('does not take over mousedown', () => {
+        expect(mousedown.defaultPrevented).toBe(false);
+      });
+
+      it('does not focus the text box', () => {
+        expect(document.activeElement).not.toBe(input.element);
+      });
+
+      it('does not open the list', () => {
+        expect(showListSpy).not.toHaveBeenCalled();
+      });
+    });
+
     describe('When the label text is clicked', () => {
       let mousedown;
 
