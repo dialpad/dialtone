@@ -198,6 +198,7 @@ import {
   TAB_SPREAD_MODIFIERS,
   TAB_OVERFLOWS,
   TAB_OVERFLOW_MENU_PROPS,
+  TAB_OVERFLOW_MENU_APPEND_TO,
 } from './TabsConstants';
 import { reactive, ref, warn } from 'vue';
 import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
@@ -391,7 +392,9 @@ export default {
     /**
      * For overflow="menu": how the More menu looks and where it opens. Takes DtDropdown's maxHeight, maxWidth,
      * placement, fallbackPlacements (DtDropdown's physical placement names), padding, listClass and transition;
-     * the group owns the rest, and any other key is ignored with a warning.
+     * the group owns the rest, and any other key is ignored with a warning. appendTo: 'body' renders the menu in the
+     * page's body instead of More's wrapper, so a container that clips (overflow hidden or auto, a card, a dialog)
+     * doesn't cut it off; the menu then follows the page's content in the reading order, not More.
      */
     overflowMenuProps: {
       type: Object,
@@ -492,6 +495,7 @@ export default {
     allowedOverflowMenuProps () {
       const allowed = {};
       for (const [key, value] of Object.entries(this.overflowMenuProps)) {
+        if (key === 'appendTo' && value !== TAB_OVERFLOW_MENU_APPEND_TO) continue;
         if (TAB_OVERFLOW_MENU_PROPS.includes(key)) allowed[key] = value;
       }
       return allowed;
@@ -530,7 +534,13 @@ export default {
         // Not in data: it needn't be reactive. The immediate watcher runs before created.
         this.warnedMenuProps ??= new Set();
         for (const key of Object.keys(value ?? {})) {
-          if (TAB_OVERFLOW_MENU_PROPS.includes(key) || this.warnedMenuProps.has(key)) continue;
+          if (this.warnedMenuProps.has(key)) continue;
+          if (key === 'appendTo' && value.appendTo !== TAB_OVERFLOW_MENU_APPEND_TO) {
+            this.warnedMenuProps.add(key);
+            warn(`DtTabGroup: overflowMenuProps.appendTo takes only '${TAB_OVERFLOW_MENU_APPEND_TO}' and is ignored.`);
+            continue;
+          }
+          if (TAB_OVERFLOW_MENU_PROPS.includes(key)) continue;
           this.warnedMenuProps.add(key);
           warn(`DtTabGroup: overflowMenuProps.${key} isn't supported and is ignored.`);
         }

@@ -9,6 +9,7 @@ import DtTabsScrollTemplate from './TabsScroll.story.vue';
 import DtTabsOverflowPlaygroundTemplate from './TabsOverflowPlayground.story.vue';
 import DtTabsMenuTemplate from './TabsMenu.story.vue';
 import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
+import DtTabsMenuClippedTemplate from './TabsMenuClipped.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
 import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
 
@@ -115,6 +116,11 @@ const MenuVerticalTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   DtTabsMenuVerticalTemplate,
+);
+const MenuClippedTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuClippedTemplate,
 );
 const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
@@ -247,6 +253,38 @@ export const OverflowMenu = {
     } finally {
       groupEl.style.inlineSize = '';
     }
+  },
+};
+
+// A group in a box that clips, twice: the menu in More's wrapper is cut off by the box; with overflowMenuProps
+// appendTo 'body' it shows whole. The play opens each menu, checks which rows a pointer reaches, and closes it.
+const reachableRows = (doc, menu) => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => {
+  const r = row.getBoundingClientRect();
+  return row.contains(doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+});
+export const OverflowMenuClipped = {
+  render: MenuClippedTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    const counts = {};
+    for (const name of ['wrapper', 'body', 'column']) {
+      const box = canvasElement.querySelector(`[data-qa="tabs-clip-${name}"]`);
+      await openMenuWith(box, '{ArrowDown}');
+      const menu = doc.getElementById(box.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-controls'));
+      await waitFor(() => expect(menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length).toBeGreaterThan(0));
+      const rows = menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length;
+      counts[name] = { inBox: box.contains(menu), rows, reachable: reachableRows(doc, menu).length };
+      await userEvent.keyboard('{Escape}');
+    }
+    // In the wrapper the box clips the menu; in the body every row is in reach.
+    expect(counts.wrapper.inBox).toBe(true);
+    expect(counts.wrapper.reachable).toBeLessThan(counts.wrapper.rows);
+    expect(counts.body.inBox).toBe(false);
+    expect(counts.body.reachable).toBe(counts.body.rows);
+    expect(counts.column.inBox).toBe(false);
+    expect(counts.column.reachable).toBe(counts.column.rows);
   },
 };
 

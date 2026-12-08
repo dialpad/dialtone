@@ -781,6 +781,99 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect(warn.mock.calls.filter(([message]) => message.includes('overflowMenuProps.modal')).length).toBe(1);
     });
+
+    // Opt-in: in a container that clips (overflow hidden or auto, a card, a dialog), the menu shows whole in the body.
+    describe('With the menu appended to the body', () => {
+      const menuEl = () => document.getElementById(trigger().attributes('aria-controls'));
+      const focusout = (el, relatedTarget) => {
+        el.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget }));
+        return flushPromises();
+      };
+
+      it('keeps the menu in More\'s wrapper by default', async () => {
+        await updateWrapper();
+        await resize(390);
+
+        await openMenu();
+
+        expect(wrapper.find('[data-qa="dt-tab-group-more"]').element.contains(menuEl())).toBe(true);
+      });
+
+      it('renders the menu outside the group with appendTo body', async () => {
+        mockProps = { overflowMenuProps: { appendTo: 'body' } };
+        await updateWrapper();
+        await resize(390);
+
+        await openMenu();
+
+        expect([wrapper.element.contains(menuEl()), document.body.contains(menuEl())]).toEqual([false, true]);
+      });
+
+      it('picks a row with Enter, and ignores a held key\'s repeats as in the wrapper', async () => {
+        mockProps = { overflowMenuProps: { appendTo: 'body' } };
+        await updateWrapper();
+        await resize(390);
+        await openMenu();
+
+        await keydown(row('5'), 'Enter', { repeat: true });
+        await keydown(row('6'), 'Enter');
+
+        expect(wrapper.emitted('change')?.map(([event]) => event.selected)).toEqual(['p6']);
+      });
+
+      it('stays open when focus moves from More into the menu', async () => {
+        mockProps = { overflowMenuProps: { appendTo: 'body' } };
+        await updateWrapper();
+        await resize(390);
+        await openMenu();
+
+        await focusout(trigger().element, row('6'));
+
+        expect(trigger().attributes('aria-expanded')).toBe('true');
+      });
+
+      it('closes when focus leaves the menu and More', async () => {
+        mockProps = { overflowMenuProps: { appendTo: 'body' } };
+        await updateWrapper();
+        await resize(390);
+        await openMenu();
+        const outside = document.body.appendChild(document.createElement('button'));
+
+        await focusout(row('6'), outside);
+
+        expect(trigger().attributes('aria-expanded')).toBe('false');
+        outside.remove();
+      });
+
+      it('moves Tab from the menu to what follows More, and Shift+Tab to More', async () => {
+        mockProps = { overflowMenuProps: { appendTo: 'body' } };
+        await updateWrapper();
+        await resize(390);
+        const after = wrapper.element.appendChild(document.createElement('button'));
+        await openMenu();
+        row('6').focus();
+
+        await keydown(row('6'), 'Tab');
+        const onTab = document.activeElement;
+        await openMenu();
+        row('6').focus();
+        await keydown(row('6'), 'Tab', { shiftKey: true });
+
+        expect([onTab === after, document.activeElement === trigger().element]).toEqual([true, true]);
+      });
+
+      it('warns about another appendTo and keeps the menu in More\'s wrapper', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockProps = { overflowMenuProps: { appendTo: 'parent' } };
+        await updateWrapper();
+        await resize(390);
+
+        await openMenu();
+
+        expect([warn.mock.calls.some(([message]) => message.includes('overflowMenuProps.appendTo')),
+          wrapper.find('[data-qa="dt-tab-group-more"]').element.contains(menuEl())]).toEqual([true, true]);
+      });
+    });
   });
 
   describe('Accessibility Tests', () => {

@@ -28,7 +28,7 @@
         ref="dropdownRef"
         :open="open"
         :modal="false"
-        :append-to="moreEl || 'parent'"
+        :append-to="inBody ? 'body' : (moreEl || 'parent')"
         :placement="placement"
         :fallback-placements="fallbackPlacements"
         :max-height="menuProps.maxHeight ?? DEFAULT_MAX_HEIGHT"
@@ -427,11 +427,15 @@ function syncTrigger (tabs, selected) {
 // ------------------------------------------------------------------ focus follows the item
 
 const triggerButton = () => moreEl.value?.querySelector('[data-qa="dt-tab-overflow"]');
+// overflowMenuProps.appendTo 'body' (TabGroup passes no other value): the menu renders in the body, not the wrapper.
+const inBody = computed(() => props.menuProps.appendTo === 'body');
+// The menu (role menu), in More's wrapper or in the body.
+const menuEl = () => (typeof document === 'undefined' ? null : document.getElementById(menuId));
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
 
 function whereFocusIs (tabs) {
   const active = typeof document !== 'undefined' ? document.activeElement : null;
-  if (!active || !headEl.value?.contains(active)) return {};
+  if (!active || (!headEl.value?.contains(active) && !menuEl()?.contains(active))) return {};
   if (isRow(active) && !open.value) return { trigger: true };
   if (isRow(active)) return { row: active.dataset.tabId, rowIndex: layout.menu.indexOf(active.dataset.tabId) };
   if (moreEl.value?.contains(active)) return { trigger: true };
@@ -444,7 +448,7 @@ function focusTrigger () {
 
 // Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
 function focusRow (id) {
-  const row = moreEl.value?.querySelector(`#${CSS.escape(rowId(id))}`);
+  const row = menuEl()?.querySelector(`#${CSS.escape(rowId(id))}`);
   if (!row) return;
   dropdownRef.value?.setHighlightId?.(row.id);
   row.focus({ preventScroll: true });
@@ -537,7 +541,7 @@ function onOpened (isOpen) {
     nextTick(() => dropdownRef.value?.onEndKey());
   }
   openedWithUp = false;
-  if (!isOpen && headEl.value?.querySelector('[role="menu"]')?.contains(document.activeElement)) focusTrigger();
+  if (!isOpen && menuEl()?.contains(document.activeElement)) focusTrigger();
 }
 
 function onMenuKeydown (event) {
@@ -553,14 +557,55 @@ function onMenuKeydown (event) {
     focusTrigger();
     open.value = false;
   } else if (event.key === 'Tab') {
-    // Non-modal: focus moves on by itself.
     open.value = false;
+    // Non-modal: in More's wrapper focus moves on by itself. In the body, the page's next stop would follow the
+    // menu at the end of the page: Tab goes on from More, as in the wrapper, and Shift+Tab to More.
+    if (!inBody.value || !inMenu) return;
+    event.preventDefault();
+    if (event.shiftKey) focusTrigger();
+    else focusAfterMore();
   }
 }
 
-function onMoreFocusout (event) {
-  if (open.value && event.relatedTarget && !moreEl.value?.contains(event.relatedTarget)) open.value = false;
+// The first element after More in the page's tab order that takes focus (one that's hidden doesn't).
+const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function focusAfterMore () {
+  const more = moreEl.value;
+  const menu = menuEl();
+  for (const el of document.querySelectorAll(TABBABLE)) {
+    if (!more || more.contains(el) || menu?.contains(el) || el.tabIndex < 0) continue;
+    if (!(more.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    el.focus();
+    if (document.activeElement === el) return;
+  }
+  focusTrigger();
 }
+
+function onMoreFocusout (event) {
+  const to = event.relatedTarget;
+  if (open.value && to && !moreEl.value?.contains(to) && !menuEl()?.contains(to)) open.value = false;
+}
+
+// In the body, the menu's rows are outside More's wrapper, whose listeners handle them otherwise: the menu gets them.
+let listenedMenu = null;
+function listenOnMenu () {
+  const menu = inBody.value ? menuEl() : null;
+  if (menu === listenedMenu) return;
+  stopListeningOnMenu();
+  if (!menu) return;
+  menu.addEventListener('keydown', onRowKeydownCapture, true);
+  menu.addEventListener('auxclick', onRowAuxclick);
+  menu.addEventListener('focusout', onMoreFocusout);
+  listenedMenu = menu;
+}
+function stopListeningOnMenu () {
+  listenedMenu?.removeEventListener('keydown', onRowKeydownCapture, true);
+  listenedMenu?.removeEventListener('auxclick', onRowAuxclick);
+  listenedMenu?.removeEventListener('focusout', onMoreFocusout);
+  listenedMenu = null;
+}
+watch([open, inBody], () => nextTick(listenOnMenu), { flush: 'post' });
 
 onUpdated(() => {
   // The tabs slot renders here, so a keyed reorder or a new tab set updates this component, not the group.
@@ -722,6 +767,7 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   mutationObserver?.disconnect();
   releaseHeldKey();
+  stopListeningOnMenu();
 });
 
 defineExpose({ refresh, focusTrigger, layout });
