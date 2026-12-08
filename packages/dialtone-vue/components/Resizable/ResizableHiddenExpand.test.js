@@ -86,6 +86,9 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     await measure(1000);
     expect(sizes().c).toBe(300);
     expect(sizes().a + sizes().b).toBe(700);
+    // The siblings keep their 25p : 50p proportion, not an equal split.
+    expect(sizes().a).toBe(233);
+    expect(sizes().b).toBe(467);
   });
 
   it('keeps the requested size through a hide and show', async () => {
@@ -105,5 +108,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     await measure(2000);
     expect(sizes().c).toBe(300);
     expect(sizes().a + sizes().b).toBe(1700);
+    expect(sizes().a).toBe(567);
+    expect(sizes().b).toBe(1133);
   });
 });

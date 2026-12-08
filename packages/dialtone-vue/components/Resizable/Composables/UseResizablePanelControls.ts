@@ -195,9 +195,11 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     });
     // The siblings' hand-sized shares would add up to more than the room left
     // beside the expanded panel. Clear them so the siblings share the rest by
-    // their current sizes, the same as when a panel collapses.
+    // their current sizes, the same as when a panel collapses. A sibling with no
+    // share has nothing to clear, and writing to it would save a zero size while
+    // the container is hidden.
     panels.value.forEach(p => {
-      if (p.id !== panel.id && !p.collapsed) {
+      if (p.id !== panel.id && !p.collapsed && p.manualTargetRatio !== undefined) {
         updateSavedPanel(p.id, { manualTargetRatio: undefined });
       }
     });
