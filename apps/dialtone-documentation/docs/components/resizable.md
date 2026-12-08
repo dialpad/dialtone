@@ -304,7 +304,7 @@ Whenever a panel opens, closes or the container resizes, the layout engine hands
 
 - **Fixed panels** (`resizable="false"`) keep their size.
 - **Panels the user has resized** (by dragging, with the keyboard, or with `resizePanel()`) keep their share of the group, so they scale with the container.
-- **Untouched panels** split what is left, in proportion to their current sizes (initial sizes on first layout), within their min and max limits.
+- **Untouched panels** split what is left, in proportion to their current sizes (initial sizes on first layout), within their min and max limits. When every untouched panel is at its max and space is left, the last one takes the rest and can exceed its max.
 - **On collapse**, the shares of hand-resized panels are cleared so the remaining open panels fill the room the collapsed panel gave up.
 - **On expand**, the sizes from before the collapse come back, unless the panel was collapsed automatically and the container has changed by more than 10% since. A panel that was collapsed opens at its last share if it had one, otherwise at its `initial-size`. This holds before and after a reload.
 
