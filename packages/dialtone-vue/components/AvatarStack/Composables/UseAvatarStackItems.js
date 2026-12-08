@@ -53,7 +53,7 @@ export function useAvatarStackItems (props, emit) {
     return {
       avatarClass: [AVATAR_STACK_AVATAR_CLASS, { 'd-avatar-stack__avatar--first': index === 0 }],
       canvasClass: ['d-avatar-stack__canvas', cutClass],
-      // DtAvatar's size class, so the item has the avatar's size for the hover strip.
+      // DtAvatar's size class, so the item has the avatar's size, which drives the overlap margin, the translation, the cut-out width and the hover strip.
       itemClass: AVATAR_SIZE_MODIFIERS[Number(props.size)],
       style,
     };

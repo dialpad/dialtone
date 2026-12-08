@@ -98,7 +98,7 @@ describe('DtAvatarStack Tests', () => {
       expect(root().element.style.getPropertyValue('--avatar-stack-z-raised')).toBe('5');
     });
 
-    it('gives every item, the tile included, the avatar size class, for the hover strip', () => {
+    it('gives every item, the tile included, the avatar size class, which sizes the overlap, the translation, the cut-out and the hover strip',() => {
       mockProps = { size: 400, total: 10 };
       updateWrapper();
       [...items(), tileItem()].forEach((item) => expect(item.classes()).toContain('d-avatar--size-400'));

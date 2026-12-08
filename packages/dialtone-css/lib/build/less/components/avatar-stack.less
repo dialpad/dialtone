@@ -81,9 +81,15 @@
   //  Vue also gives it DtAvatar's size class, so --avatar-size-shape is declared
   //  here too and the spacing below computes on the item; the avatar inherits it.
   //  ------------------------------------------------------------------------
+  //  Size 300 is DtAvatar's default, declared on its root and not in its size
+  //  class, so the item has its own, and takes nothing from outside the stack.
+  //  The :where() keeps it at (0,0,0), so DtAvatar's size classes win at any size.
+  :where(&__item) {
+    --avatar-size-shape: var(--dt-spacing-400);
+  }
+
   &__item {
-    // Size 300 is DtAvatar's default, declared on its root and not in the size class, so it needs the fallback.
-    --avatar-stack-size: var(--avatar-size-shape, var(--dt-spacing-400));
+    --avatar-stack-size: var(--avatar-size-shape);
     --avatar-stack-overlap: calc(var(--avatar-stack-size) * var(--avatar-stack-overlap-ratio));
     --avatar-stack-gap: calc(var(--avatar-stack-size) * var(--avatar-stack-gap-ratio));
     --avatar-stack-spread-distance: calc(var(--avatar-stack-size) * (var(--avatar-stack-overlap-ratio) - var(--avatar-stack-expanded-ratio)));

@@ -243,7 +243,7 @@ Set `interactive` to make every avatar a button, for example to open each person
 
 To render avatars yourself, for example to show a device as an icon or to use your app's own avatar component, use the `#avatar` slot. It gets the `item`, its `index` and `avatarProps`.
 
-The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the stack is `interactive`, the button's name and click handler. The slot is for device icons, agent glyphs and app wrappers. Don't put badges, tooltips or other controls in it. In development, the stack warns when an avatar didn't get `avatarProps`, and when something in a stack that isn't `interactive` can be focused.
+The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the stack is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges, tooltips or other controls in it. In development, the stack warns when an avatar didn't get `avatarProps`, and when something in a stack that isn't `interactive` can be focused.
 
 ```vue demo
 <dt-avatar-stack :items="callMembers" label="On the call" size="400">

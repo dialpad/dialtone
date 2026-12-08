@@ -22,8 +22,9 @@
       :aria-hidden="itemsHidden"
       data-qa="dt-avatar-stack-item"
     >
+      <!-- eslint-disable max-len -->
       <!--
-        @slot Renders one avatar; bind avatarProps onto a DtAvatar, or a wrapper that forwards them to one.
+        @slot Renders one avatar; bind avatarProps onto a DtAvatar, or a wrapper that forwards them to one. Only the DtAvatar the avatarProps are bound to takes clicks and hover.
         @binding {object} item The item.
         @binding {number} index Its index in items.
         @binding {object} avatar-props Size and classes for the avatar, plus the button props when interactive.
@@ -42,6 +43,7 @@
           :seed="entry.item?.seed"
         />
       </slot>
+      <!-- eslint-enable max-len -->
     </component>
     <component
       :is="itemTag"
