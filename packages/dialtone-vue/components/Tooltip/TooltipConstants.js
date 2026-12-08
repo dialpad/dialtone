@@ -13,6 +13,9 @@ export const TOOLTIP_DELAY_MS = 300;
 // pointer can cross the gap between them and rest on the bubble (WCAG 1.4.13, hoverable).
 export const TOOLTIP_LEAVE_DELAY_MS = 100;
 
+// Largest delay setTimeout accepts; a larger value runs the timer at once.
+export const TOOLTIP_MAX_LEAVE_DELAY_MS = 2147483647;
+
 export const TOOLTIP_KIND_MODIFIERS = {
   hover: `d-tooltip--hover`,
   show: `d-tooltip--show`,

@@ -52,9 +52,7 @@ export const DtTooltipDirective = {
                  */
                 delay: tooltipProps.delay !== undefined ? tooltipProps.delay : (process.env.NODE_ENV !== 'test'),
                 // undefined falls back to the component default
-                leaveDelay: tooltipProps.leaveDelay !== undefined
-                  ? tooltipProps.leaveDelay
-                  : (process.env.NODE_ENV === 'test' ? 0 : undefined),
+                leaveDelay: tooltipProps.leaveDelay ?? (process.env.NODE_ENV === 'test' ? 0 : undefined),
                 externalAnchorElement: anchorElement,
               });
             }),

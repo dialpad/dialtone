@@ -49,6 +49,7 @@ import {
   TOOLTIP_STICKY_VALUES,
   TOOLTIP_DELAY_MS,
   TOOLTIP_LEAVE_DELAY_MS,
+  TOOLTIP_MAX_LEAVE_DELAY_MS,
 } from './TooltipConstants.js';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -267,15 +268,15 @@ export default {
      * The leave delay in milliseconds before the tooltip is hidden after the pointer leaves the
      * anchor or the tooltip. It gives the pointer time to cross the gap and rest on the tooltip.
      * Setting `delay` to false does not skip it. Keyboard focus loss and Escape hide the tooltip at once, and
-     * a controlled tooltip (`open` set) ignores it. Must be a finite number of 0 or more; other values
-     * would hide the tooltip at once.
+     * a controlled tooltip (`open` set) ignores it. Use a number from 0 to 2147483647. Null, NaN, a
+     * negative number or a larger one is ignored and the 100 ms default is used instead.
      * @type number
      * @default 100
      */
     leaveDelay: {
       type: Number,
       default: TOOLTIP_LEAVE_DELAY_MS,
-      validator: (value) => Number.isFinite(value) && value >= 0,
+      validator: (value) => Number.isFinite(value) && value >= 0 && value <= TOOLTIP_MAX_LEAVE_DELAY_MS,
     },
 
     /**
@@ -344,6 +345,13 @@ export default {
   },
 
   computed: {
+    // Vue skips the prop validator for null, and setTimeout runs at once for NaN, negative or
+    // oversized values, so guard here where the timer is set.
+    leaveDelayMs () {
+      const ms = this.leaveDelay === null ? NaN : Number(this.leaveDelay);
+      return Number.isFinite(ms) && ms >= 0 && ms <= TOOLTIP_MAX_LEAVE_DELAY_MS ? ms : TOOLTIP_LEAVE_DELAY_MS;
+    },
+
 
     tippyArrow () {
       return this.showArrow ? TOOLTIP_ARROW_SVG : false;
@@ -558,7 +566,7 @@ export default {
       this.outTimer = setTimeout(() => {
         this.outTimer = null;
         this.triggerHide();
-      }, this.leaveDelay);
+      }, this.leaveDelayMs);
     },
 
     clearHideTimer () {

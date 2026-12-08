@@ -342,12 +342,40 @@ describe('DtTooltip tests', () => {
         });
       });
 
-      describe('When leaveDelay is not a finite number of 0 or more', () => {
-        it('should be rejected by the prop validator', () => {
+      describe('When leaveDelay is not a number from 0 to 2147483647', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+
+        it('should be flagged by the prop validator (Vue never calls it for null)', () => {
           const { validator } = DtTooltip.props.leaveDelay;
 
-          expect([-1, NaN, Infinity, null].some(validator)).toBe(false);
-          expect([0, 100, 500].every(validator)).toBe(true);
+          expect([-1, NaN, Infinity, 2147483648].some(validator)).toBe(false);
+          expect([0, 100, 2147483647].every(validator)).toBe(true);
+        });
+
+        describe.each([null, NaN, -1, 2147483648])('with %s', (leaveDelay) => {
+          beforeEach(async () => {
+            mockProps = { open: null, leaveDelay };
+            updateWrapper();
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            await anchor.trigger('mouseenter');
+            await anchor.trigger('mouseleave');
+          });
+
+          afterEach(() => {
+            vi.useRealTimers();
+          });
+
+          it('should keep the tooltip open for the default 100 ms', async () => {
+            await vi.advanceTimersByTimeAsync(99);
+
+            expect(isVisible()).toBe(true);
+          });
+
+          it('should hide the tooltip after the default 100 ms', async () => {
+            await vi.advanceTimersByTimeAsync(100);
+
+            expect(isVisible()).toBe(false);
+          });
         });
       });
 
