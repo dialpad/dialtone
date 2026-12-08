@@ -200,9 +200,16 @@ See also [wai aria practices 1.1](https://www.w3.org/TR/wai-aria-practices-1.1/#
 The anchor element that activates the tooltip should be fully accessible by keyboard. The easiest way to do this is by
 using an element like an `DtButton` that is already accessible.
 
-There are some required ARIA attributes for the anchor element (such as `aria-hidden` set based on `open`).
-To make this as straightforward as possible, these ARIA attributes are passed
-with the correct values as the `attrs` to the anchor slot. Applying them is as simple as using `v-bind`.
+While the tooltip shows, DtTooltip sets `aria-describedby` on the anchor, so screen readers read the tooltip as the
+anchor's description. It is a description, not a name: an icon-only anchor still needs its own `aria-label`.
+
+The pointer can move from the anchor onto the tooltip, and the tooltip stays open while the pointer is on it.
+This lets people who zoom in read the whole message.
+
+After the pointer leaves the anchor or the tooltip, it stays open for `leaveDelay` milliseconds (default 100) so the
+pointer can cross the gap between them. Use a number from 0 to 2147483647. Null, NaN, a negative number or a larger
+one is ignored and the default of 100 is used instead. The `delay` prop does not skip it. Pressing `ESC` or moving
+focus away still closes the tooltip at once, and a controlled tooltip (`open` set) ignores it.
 
 ### Focus & Keyboard
 
@@ -221,6 +228,8 @@ While an input method is composing text, `Esc` is left alone.
 With the `open` prop, the parent decides: `Esc` is a request, sent as `update:open` with `false` once per opening, and
 the tooltip stays as the parent leaves it. If the parent closes it, `update:open` with `false` is emitted again when
 the hide completes, as for every controlled close.
+
+The tooltip fades in and out. When the operating system asks for reduced motion, it appears and disappears without the fade.
 
 <component-accessible-table component-name="tooltip" />
 

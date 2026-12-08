@@ -271,14 +271,202 @@ describe('DtTooltip tests', () => {
         });
       });
 
-      describe('When mouseleave tooltip', () => {
-        it('should hide tooltip', async () => {
+      describe('When the pointer leaves the anchor', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+
+        beforeEach(async () => {
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
           await anchor.trigger('mouseenter');
           await anchor.trigger('mouseleave');
-          await flushPromises();
-          tippyContent = document.body.querySelector('.tippy-content');
+        });
 
-          expect(tippyContent.getAttribute('data-state')).not.toBe('visible');
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should keep the tooltip open for the default 100 ms leave delay', async () => {
+          await vi.advanceTimersByTimeAsync(99);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide the tooltip after the default 100 ms leave delay', async () => {
+          await vi.advanceTimersByTimeAsync(100);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should stay open while the pointer rests on the tooltip', async () => {
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+          await vi.advanceTimersByTimeAsync(500);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide after the pointer leaves the tooltip', async () => {
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave'));
+          await vi.advanceTimersByTimeAsync(100);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should stay open when the pointer returns to the anchor', async () => {
+          await anchor.trigger('mouseenter');
+          await vi.advanceTimersByTimeAsync(500);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should keep focus where it is when the tooltip is clicked', () => {
+          const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+          wrapper.vm.tip.popper.querySelector('.d-tooltip').dispatchEvent(press);
+
+          expect(press.defaultPrevented).toBe(true);
+        });
+
+        it('should hide at once on Escape during the leave delay', async () => {
+          await anchor.trigger('keydown', { code: 'Escape', key: 'Escape' });
+          await flushPromises();
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When leaveDelay is set', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+
+        const leaveAnchor = async (leaveDelay) => {
+          mockProps = { open: null, leaveDelay };
+          updateWrapper();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          await anchor.trigger('mouseenter');
+          await anchor.trigger('mouseleave');
+        };
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should hide at once when it is 0', async () => {
+          await leaveAnchor(0);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should keep the tooltip open for the whole time when it is 500', async () => {
+          await leaveAnchor(500);
+          await vi.advanceTimersByTimeAsync(499);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide the tooltip when the time is up when it is 500', async () => {
+          await leaveAnchor(500);
+          await vi.advanceTimersByTimeAsync(500);
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When the tooltip is appended to the anchor parent', () => {
+        // the bubble is not under document.body here, so ask tippy instead of the page
+        const isVisible = () => wrapper.vm.tip.state.isVisible;
+        let button;
+
+        beforeEach(async () => {
+          wrapper.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, appendTo: 'parent' };
+          updateWrapper();
+          button = wrapper.find('[data-qa="dt-button"]').element;
+          await anchor.trigger('mouseenter');
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should be shown inside the anchor wrapper, so moving back never re-enters it', () => {
+          expect(isVisible()).toBe(true);
+          expect(anchor.element.contains(wrapper.vm.tip.popper)).toBe(true);
+        });
+
+        it('should stay open when the pointer moves from the tooltip back onto the anchor', async () => {
+          expect(isVisible()).toBe(true);
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: button }));
+          await vi.advanceTimersByTimeAsync(500);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should still hide when the pointer moves from the tooltip to somewhere else', async () => {
+          expect(isVisible()).toBe(true);
+          wrapper.vm.tip.popper.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.body }));
+          await vi.advanceTimersByTimeAsync(100);
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When leaveDelay is not a number from 0 to 2147483647', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+
+        it('should be flagged by the prop validator (Vue never calls it for null)', () => {
+          const { validator } = DtTooltip.props.leaveDelay;
+
+          expect([-1, NaN, Infinity, 2147483648].some(validator)).toBe(false);
+          expect([0, 100, 2147483647].every(validator)).toBe(true);
+        });
+
+        describe.each([null, NaN, -1, 2147483648])('with %s', (leaveDelay) => {
+          beforeEach(async () => {
+            mockProps = { open: null, leaveDelay };
+            updateWrapper();
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            await anchor.trigger('mouseenter');
+            await anchor.trigger('mouseleave');
+          });
+
+          afterEach(() => {
+            vi.useRealTimers();
+          });
+
+          it('should keep the tooltip open for the default 100 ms', async () => {
+            await vi.advanceTimersByTimeAsync(99);
+
+            expect(isVisible()).toBe(true);
+          });
+
+          it('should hide the tooltip after the default 100 ms', async () => {
+            await vi.advanceTimersByTimeAsync(100);
+
+            expect(isVisible()).toBe(false);
+          });
+        });
+      });
+
+      describe('When the tooltip is controlled', () => {
+        it('should let the pointer through to what is under it', async () => {
+          mockProps = { open: true };
+          updateWrapper();
+          await flushPromises();
+
+          expect(wrapper.vm.tip.popper.style.pointerEvents).toBe('none');
+        });
+      });
+
+      describe('When the tooltip is shown', () => {
+        it('should describe the anchor and not mark it expanded', async () => {
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+          const button = wrapper.find('[data-qa="dt-button"]').element;
+          const describedBy = button.getAttribute('aria-describedby');
+
+          expect(describedBy).toBeTruthy();
+          expect(document.getElementById(describedBy).textContent).toContain('Test message');
+          expect(button.hasAttribute('aria-expanded')).toBe(false);
         });
       });
 
@@ -570,6 +758,59 @@ describe('DtTooltip tests', () => {
         // Default tooltip z-index should be 400
         expect(tooltipZIndex).toBe(400);
       });
+    });
+  });
+
+  describe('Reduced motion', () => {
+    let motionQuery;
+
+    beforeEach(() => {
+      motionQuery = {
+        matches: true,
+        addEventListener: (type, handler) => { motionQuery.handler = handler; },
+        removeEventListener: () => {},
+      };
+      vi.stubGlobal('matchMedia', vi.fn(() => motionQuery));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const showThenHide = async () => {
+      mockProps = { open: true };
+      updateWrapper();
+      await flushPromises();
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+    };
+
+    it('should remove the tooltip at once when the OS asks for reduced motion', async () => {
+      await showThenHide();
+
+      expect(document.body.querySelector('.tippy-box')).toBeNull();
+      expect(wrapper.emitted('shown')?.at(-1)).toEqual([false]);
+    });
+
+    it('should keep the fade when the OS does not ask for reduced motion', async () => {
+      motionQuery.matches = false;
+      await showThenHide();
+
+      // the fade-out is still waiting for transitionend
+      expect(document.body.querySelector('.tippy-box')).not.toBeNull();
+    });
+
+    it('should follow a change to the OS setting while mounted', async () => {
+      motionQuery.matches = false;
+      mockProps = { open: true };
+      updateWrapper();
+      await flushPromises();
+      motionQuery.handler({ matches: true });
+      await flushPromises();
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+
+      expect(document.body.querySelector('.tippy-box')).toBeNull();
     });
   });
 
