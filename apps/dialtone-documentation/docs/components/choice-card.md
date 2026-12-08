@@ -201,6 +201,8 @@ The `details` slot renders only while its card is selected, for follow-up fields
 
 Selecting with the arrow keys opens and closes details on the way, so keep them short. A whole sub-form belongs on the next step.
 
+Details clip their content only while they open or close, so fields' focus rings show in full. Make content wrap to the card's width: a long unbroken string, such as a URL or a token, can overflow the card. Put it in a field, or let it break with `d-wb-break-all`.
+
 Selecting a card doesn't move focus: Tab goes into its details next, after any action in `end`. Don't move focus from your app when the selection changes; arrowing through the options would jump into their fields, and screen-reader users would lose their place.
 
 ### Disabled
