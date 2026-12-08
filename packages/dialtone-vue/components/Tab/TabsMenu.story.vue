@@ -22,6 +22,7 @@
           overflow="menu"
           :label="example.label"
           :size="$attrs.size"
+          :spread="example.spread"
           :selected="selected[example.name]"
           @change="event => { selected[example.name] = event.selected; $attrs.onChange?.(event); }"
         >
@@ -104,7 +105,7 @@ const EXAMPLES = [
   },
   { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', inlineSize: '600', trigger: 'kebab' },
   { name: 'icons', label: 'Report views', description: 'A start icon in each tab.', inlineSize: '600', icons: true },
-  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', inlineSize: '600', links: true },
+  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', inlineSize: '600', links: true, spread: 'grow' },
   { name: 'collapsed', label: 'Settings sections', description: 'Too narrow for any tab beside More.', inlineSize: '200' },
 ];
 

@@ -71,7 +71,7 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
 import { DtDropdown } from '../../Dropdown';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
@@ -141,6 +141,8 @@ const trigger = reactive({
   collapsedName: '',
   // When only More shows, the default trigger shows the selected tab's label.
   collapsedText: '',
+  // ...and the selected tab itself, whose start icon the default trigger shows too (Francis: "Show the tab's icon too").
+  collapsedTab: null,
   pending: true,
   toggle: () => { if (!props.disabled) open.value = !open.value; },
 });
@@ -397,9 +399,11 @@ function syncTrigger (tabs, selected) {
       text, groupLabel: props.groupLabel, count: tabs.length,
     }).replace(/[\u2068\u2069]/g, '');
     trigger.collapsedText = selectedTab ? text : '';
+    trigger.collapsedTab = selectedTab ? markRaw(selectedTab) : null;
   } else {
     trigger.collapsedName = '';
     trigger.collapsedText = '';
+    trigger.collapsedTab = null;
   }
 }
 

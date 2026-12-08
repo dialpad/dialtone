@@ -422,7 +422,7 @@ One row that scrolls. Fades at the edges show there's more, and the selected tab
 
 ### More menu
 
-The tabs that fit stay in the row, in order; the rest go into a More menu at its end. A selected tab that doesn't fit in order is pinned last in the row. Too narrow for any tab beside it, More shows alone, labeled with the selected tab, and its menu lists every tab.
+The tabs that fit stay in the row, in order; the rest go into a More menu at its end. A selected tab that doesn't fit in order is pinned last in the row. Too narrow for any tab beside it, More shows alone, with the selected tab's icon and label, and its menu lists every tab.
 
 ```vue demo
 <dt-box inline-size="600">

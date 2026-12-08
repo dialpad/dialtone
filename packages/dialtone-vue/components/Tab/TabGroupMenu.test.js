@@ -239,6 +239,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(endIcon.mock.lastCall[0].iconSize).toBe('300');
     });
 
+    it('shows the selected tab\'s start icon on More alone, with the same name', async () => {
+      mockProps = { selected: 'p9' };
+      mockSlots = {
+        tabs: () => LABELS.map((label, i) => h(DtTab, { key: i + 1, id: `${i + 1}`, panelId: `p${i + 1}` }, {
+          default: () => label,
+          startIcon: () => h('svg', { 'data-qa': `tab-icon-${i + 1}` }),
+        })),
+      };
+      await updateWrapper();
+
+      await resize(100);
+
+      expect([trigger().find('[data-qa="tab-icon-9"]').exists(), triggerName()]).toEqual([true, 'Members, Views, 10 tabs']);
+    });
+
     it('names More alone for the selected tab\'s label, without its badge', async () => {
       mockProps = { selected: 'p9' };
       mockSlots = {

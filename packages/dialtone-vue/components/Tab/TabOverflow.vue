@@ -36,7 +36,7 @@
       />
     </template>
     <template
-      v-if="$slots.startIcon"
+      v-if="$slots.startIcon || hasCollapsedIcon"
       #startIcon
     >
       <!--
@@ -48,7 +48,9 @@
       <slot
         name="startIcon"
         v-bind="slotProps"
-      />
+      >
+        <collapsed-icon />
+      </slot>
     </template>
     <template
       v-if="$slots.endIcon"
@@ -232,6 +234,15 @@ const buttonSize = computed(() => (trigger?.size === 'default' ? undefined : tri
 // The legacy `default` size is 300.
 const iconSize = computed(() => BUTTON_ICON_SIZES[String(buttonSize.value ?? 300)]);
 const slotProps = computed(() => ({ iconSize: iconSize.value, count: count.value, open: open.value }));
+// When only More shows, the default trigger shows the selected tab's start icon too (decorative: the name is the
+// same), as the tab does.
+const collapsedIconSlot = computed(() => {
+  const tab = slots.default ? null : trigger?.collapsedTab;
+  return tab?.$slots.startIcon ?? tab?.$slots.icon ?? null;
+});
+const hasCollapsedIcon = computed(() => Boolean(collapsedIconSlot.value));
+const CollapsedIcon = () => collapsedIconSlot.value?.({ iconSize: iconSize.value });
+
 // "More", or when only More shows, the selected tab's label.
 const defaultText = computed(() => trigger?.collapsedText || i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT'));
 

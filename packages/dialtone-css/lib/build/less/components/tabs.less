@@ -738,6 +738,11 @@
     :where(.d-tablist__more) {
         max-inline-size: 100%;
 
+        //  The selected tab's icon keeps its size; the label ellipsizes first.
+        > :where(.d-btn__icon) {
+            flex-shrink: 0;
+        }
+
         > :where(.d-btn__label) {
             display: block;
             min-inline-size: 0;
