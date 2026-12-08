@@ -97,6 +97,33 @@ describe('collapsePanel(id, false, { size })', () => {
     expect(Math.abs(open.a / open.b - closed.a / closed.b)).toBeLessThan(0.02);
   });
 
+  it('keeps the total at the container when a sibling was resized while c was closed (a 800 first)', async () => {
+    await mountLayout();
+    await collapse();
+    api().resizePanel('a', 800);
+    await nextTick();
+
+    await expand({ size: 300 });
+
+    const open = sizes();
+    expect(open.c).toBe(300);
+    expect(open.a + open.b).toBe(700);
+  });
+
+  it('keeps the total at the container when both siblings hold a 0.4 and 0.6 share', async () => {
+    await mountLayout();
+    await collapse();
+    api().resizePanel('a', 400);
+    api().resizePanel('b', 600);
+    await nextTick();
+
+    await expand({ size: 300 });
+
+    const open = sizes();
+    expect(open.c).toBe(300);
+    expect(open.a + open.b).toBe(700);
+  });
+
   it('clamps a size above the panel maximum (40p = 400)', async () => {
     await mountLayout();
     await collapse();

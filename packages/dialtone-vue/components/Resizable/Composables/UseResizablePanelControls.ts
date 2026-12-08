@@ -173,6 +173,14 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       collapsed: false,
       autoCollapsed: undefined,
     });
+    // The siblings' hand-sized shares would add up to more than the room left
+    // beside the expanded panel. Clear them so the siblings share the rest by
+    // their current sizes, the same as when a panel collapses.
+    panels.value.forEach(p => {
+      if (p.id !== panel.id && !p.collapsed) {
+        updateSavedPanel(p.id, { manualTargetRatio: undefined });
+      }
+    });
     // An explicit size replaces the snapshot taken at collapse.
     preCollapseStates.delete(panel.id);
   }
