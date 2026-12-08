@@ -175,6 +175,9 @@ export const DEFAULT_PANEL_SIZE = '50p';
 /** Minimum panel size in pixels below which a resize is rejected. */
 export const MIN_PANEL_SIZE_PX = 10;
 
+/** Pointer travel (px) up to which a press-release still counts as a click, not a drag. */
+export const CLICK_MOVE_TOLERANCE_PX = 3;
+
 /** Centers the 4px handle over the panel boundary. */
 export const RESIZABLE_HANDLE_CENTER_OFFSET_PX = 2;
 
@@ -227,7 +230,7 @@ export interface ResizableContext {
   offsetContentStyles: ComputedRef<Record<string, string>>;
 
   // Operations
-  startResize: (handleId: string) => void;
+  startResize: (handleId: string, startPoint?: { x: number; y: number }) => void;
   resetPanels: (
     beforePanelId?: string,
     afterPanelId?: string,

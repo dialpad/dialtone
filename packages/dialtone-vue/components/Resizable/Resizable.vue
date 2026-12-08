@@ -219,7 +219,7 @@ const drag = useResizableDrag({
   },
 });
 
-function startResize (handleId) { drag.startDrag(handleId); }
+function startResize (handleId, startPoint) { drag.startDrag(handleId, startPoint); }
 function stopResize () { drag.cancelDrag(); }
 function savePanelsToStorage () { saveToStorage(group.syncedPanels.value); }
 function emitPanelResize (panelId, size) { emit('panel-resize', panelId, size); }
@@ -247,7 +247,7 @@ provide(RESIZABLE_CONTEXT_KEY, {
   activeHandleId: computed(() => activeHandleId.value),
   isInitializing: computed(() => isInitializing.value),
   messages: props.messages,
-  startResize: (handleId) => startResize(handleId),
+  startResize: (handleId, startPoint) => startResize(handleId, startPoint),
   resetPanels,
   registerHandle,
   unregisterHandle,

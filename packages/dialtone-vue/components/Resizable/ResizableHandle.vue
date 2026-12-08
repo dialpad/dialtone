@@ -37,7 +37,7 @@
 
 <script setup>
 import { computed, inject, onMounted, onUnmounted, ref, getCurrentInstance } from 'vue';
-import { RESIZABLE_CONTEXT_KEY, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from './ResizableConstants';
+import { CLICK_MOVE_TOLERANCE_PX, RESIZABLE_CONTEXT_KEY, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from './ResizableConstants';
 import { pixelsToPercentage } from './ResizableUtils';
 import { useResizableKeyboard } from './Composables/UseResizableKeyboard';
 
@@ -236,10 +236,6 @@ onUnmounted(() => {
 
 // ── Event handlers ───────────────────────────────────────────────────────────
 
-// Pointer travel (px) up to which a press-release still counts as a click.
-// The drag composable has no threshold of its own.
-const CLICK_MOVE_TOLERANCE_PX = 3;
-
 // True from pointerdown until the pointer is released or cancelled. Keys are
 // ignored while it is set, and it clears on release even when Escape cancelled
 // the drag first (a cancelled drag never reports its end to the group).
@@ -284,7 +280,7 @@ function handlePointerDown (event) {
   };
   pointerIsDown.value = true;
 
-  startResize(handleId.value);
+  startResize(handleId.value, { x: clientX, y: clientY });
 }
 
 function handleDoubleClick () {

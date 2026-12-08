@@ -1,7 +1,8 @@
 /**
  * A handle beside an open 0 px panel sits past the range its limits allow.
  * A click on it (with or without a small pointer wobble) and a key step must
- * leave the panel closed: only a move back toward the range may commit.
+ * leave the panel closed. A pointer drag commits only after the pointer has
+ * traveled past the click tolerance; from then on it clamps normally.
  */
 
 import { mount } from '@vue/test-utils';
@@ -76,6 +77,31 @@ describe('Resizable handle beside a closed panel', () => {
     pointer('pointerup', 1000);
     await nextTick();
     expect(sizes()).toEqual({ content: 1000, side: 0 });
+  });
+
+  it.each([999, 997])('keeps 1000 / 0 when the pointer moves from 1000 to %i and is released', async (x) => {
+    pointer('pointerdown', 1000);
+    pointer('pointermove', x);
+    pointer('pointerup', x);
+    await nextTick();
+    expect(sizes()).toEqual({ content: 1000, side: 0 });
+  });
+
+  it.each([998, 996])('keeps 1000 / 0 on a still click at %i', async (x) => {
+    pointer('pointerdown', x);
+    pointer('pointermove', x);
+    pointer('pointerup', x);
+    await nextTick();
+    expect(sizes()).toEqual({ content: 1000, side: 0 });
+  });
+
+  it('clamps to 990 / 10 when a real drag goes out to 700 and back to 1000', async () => {
+    pointer('pointerdown', 1000);
+    pointer('pointermove', 700);
+    pointer('pointermove', 1000);
+    pointer('pointerup', 1000);
+    await nextTick();
+    expect(sizes()).toEqual({ content: 990, side: 10 });
   });
 
   it('keeps 1000 / 0 when ArrowRight is pressed on the handle', async () => {
