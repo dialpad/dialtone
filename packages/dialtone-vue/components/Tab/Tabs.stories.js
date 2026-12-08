@@ -140,7 +140,6 @@ const scrollPlay = async ({ canvasElement }) => {
   // A page that can scroll, scrolled a little, so the checks can tell if the keyboard moves it.
   doc.body.style.minBlockSize = '200vh';
   view.scrollTo(0, 10);
-  const pageScroll = [view.scrollX, view.scrollY];
   try {
     for (const viewport of canvasElement.querySelectorAll('[data-qa="dt-tab-group-scroll-viewport"]')) {
       const vertical = viewport.querySelector('[role="tablist"]').getAttribute('aria-orientation') === 'vertical';
@@ -172,7 +171,9 @@ const scrollPlay = async ({ canvasElement }) => {
       const selected = viewport.querySelector('[aria-selected="true"]');
       await waitFor(() => expect(clearOfFades(selected)).toBe(true));
 
+      // Focusing may bring the row into view; the keyboard move after it mustn't move the page.
       selected.focus();
+      const pageScroll = [view.scrollX, view.scrollY];
       await userEvent.keyboard(vertical ? '{ArrowDown}' : (rtl ? '{ArrowLeft}' : '{ArrowRight}'));
       const focused = doc.activeElement;
       expect(focused).not.toBe(selected);
@@ -185,7 +186,8 @@ const scrollPlay = async ({ canvasElement }) => {
   }
 };
 
-// overflow="scroll": a row, a row in a flex parent, and a column beside long text, each arriving on a tab far down.
+// overflow="scroll": a row, a row in a flex parent, and a column beside a full-width panel, each arriving on a tab
+// far down.
 export const Scroll = {
   render: ScrollTemplate,
   args: {},
@@ -263,8 +265,13 @@ export const MenuCollapsedOpen = {
   parameters: {
     controls: { include: ['size'] },
     // Ten rows scroll inside the menu's height. DtDropdown's rows take focus from the arrow keys (tabindex -1),
-    // which scroll the list to each row; axe counts only Tab stops as keyboard access.
-    a11y: { config: { rules: [{ id: 'scrollable-region-focusable', enabled: false }] } },
+    // which scroll the list to each row; axe counts only Tab stops as keyboard access. The story's rules replace the
+    // preview's, so its color-contrast setting is repeated.
+    a11y: {
+      config: {
+        rules: [{ id: 'scrollable-region-focusable', enabled: false }, { id: 'color-contrast', reviewOnFail: true }],
+      },
+    },
   },
   play: async ({ canvasElement }) => {
     const group = menuExample(canvasElement, 'collapsed');
@@ -335,9 +342,9 @@ export const OverflowPlayground = {
     icons: { control: 'boolean', description: 'A start icon in each tab.' },
     counts: { control: 'boolean', description: 'A count badge in some tabs.' },
     trigger: {
-      options: ['default', 'count', 'kebab', 'unread'],
+      options: ['default', 'combined', 'kebab'],
       control: { type: 'select' },
-      description: 'For overflow="menu": the default More, the hidden count as text, an icon-only More, or the hidden tabs\' unread total.',
+      description: 'For overflow="menu": the default More, the hidden count as text with the hidden tabs\' unread total, or an icon-only More.',
     },
   },
   parameters: { options: { showPanel: true } },

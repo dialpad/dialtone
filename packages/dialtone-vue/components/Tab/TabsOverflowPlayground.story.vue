@@ -3,9 +3,16 @@
     <dt-stack
       direction="row"
       gap="200"
-      class="d-ai-center d-fw-wrap"
+      align="center"
+      wrap
     >
-      <span class="d-fc-tertiary d-fs-100">Container</span>
+      <dt-text
+        kind="body"
+        size="100"
+        tone="tertiary"
+      >
+        Container
+      </dt-text>
       <dt-button
         v-for="preset in presets"
         :key="preset.name"
@@ -17,12 +24,23 @@
       >
         {{ preset.name }}
       </dt-button>
-      <span class="d-fc-tertiary d-fs-100">or drag the box's corner.</span>
+      <dt-text
+        kind="body"
+        size="100"
+        tone="tertiary"
+      >
+        or drag the box's corner.
+      </dt-text>
     </dt-stack>
 
-    <div
+    <!-- Its size is a style, not a DtBox prop: dragging the corner (resize) writes the box's inline size. -->
+    <dt-box
       ref="container"
-      class="d-ba d-bc-default d-bar-200 d-p-200"
+      border-width="100"
+      border-color="default"
+      border-radius="200"
+      padding="200"
+      overflow="hidden"
       :style="containerStyle"
       :dir="$attrs.rtl ? 'rtl' : undefined"
       data-qa="tabs-overflow-playground-container"
@@ -70,117 +88,89 @@
           </dt-tab>
         </template>
         <template
-          v-if="$attrs.trigger === 'count'"
-          #overflow="{ count }"
-        >
-          <dt-tab-overflow>
-            More <span
-              class="d-fc-tertiary"
-              aria-hidden="true"
-            >{{ count > 9 ? '9+' : count }}</span>
-            <template #endIcon="{ iconSize }">
-              <dt-icon
-                name="chevron-down"
-                :size="iconSize"
-              />
-            </template>
-          </dt-tab-overflow>
-        </template>
-        <template
-          v-else-if="$attrs.trigger === 'kebab'"
-          #overflow="{ count }"
-        >
-          <dt-tab-overflow :label="`More tabs, ${count} hidden`">
-            <template #startIcon="{ iconSize }">
-              <dt-icon
-                name="more-horizontal"
-                :size="iconSize"
-              />
-            </template>
-          </dt-tab-overflow>
-        </template>
-        <template
-          v-else-if="$attrs.trigger === 'unread'"
+          v-if="$attrs.trigger !== 'default'"
           #overflow="{ count, hiddenTabs }"
         >
-          <dt-tab-overflow :label="unreadName(count, hiddenTabs)">
-            More
-            <template
-              v-if="unread(hiddenTabs)"
-              #trailing
-            >
-              <dt-badge
-                kind="count"
-                type="bulletin"
-                aria-hidden="true"
-                :text="String(unread(hiddenTabs))"
-              />
-            </template>
-            <template #endIcon="{ iconSize }">
-              <dt-icon
-                name="chevron-down"
-                :size="iconSize"
-              />
-            </template>
-          </dt-tab-overflow>
+          <dt-tabs-overflow-trigger
+            :recipe="$attrs.trigger"
+            :count="count"
+            :hidden-tabs="hiddenTabs"
+            :tabs="tabs"
+            :vertical="$attrs.orientation === 'vertical'"
+            :rtl="Boolean($attrs.rtl)"
+          />
         </template>
-        <dt-tab-panel
-          v-for="tab in tabs"
-          :id="tab.panelId"
-          :key="tab.id"
-          :tab-id="tab.id"
-        >
-          <p class="d-p-200">
-            {{ tab.label }}
-          </p>
-        </dt-tab-panel>
+        <dt-tabs-story-panels :tabs="tabs" />
       </dt-tab-group>
-    </div>
+    </dt-box>
 
-    <dl
-      class="d-d-flex d-fd-column d-g-50 d-fs-100"
+    <dt-stack
+      as="dl"
+      gap="50"
       data-qa="tabs-overflow-playground-readout"
     >
-      <div
+      <dt-stack
         v-for="row in readoutRows"
         :key="row.term"
-        class="d-d-flex d-g-100"
+        direction="row"
+        gap="100"
       >
-        <dt class="d-fc-tertiary">
-          {{ row.term }}
+        <dt>
+          <dt-text
+            kind="body"
+            size="100"
+            tone="tertiary"
+          >
+            {{ row.term }}
+          </dt-text>
         </dt>
-        <dd>{{ row.value }}</dd>
-      </div>
-    </dl>
+        <dd>
+          <dt-text
+            kind="body"
+            size="100"
+          >
+            {{ row.value }}
+          </dt-text>
+        </dd>
+      </dt-stack>
+    </dt-stack>
   </dt-stack>
 </template>
 
 <script>
-import { DtTabGroup, DtTab, DtTabPanel, DtTabOverflow } from './';
+import { DtTabGroup, DtTab } from './';
+import { DtBox } from '../Box';
 import { DtStack } from '../Stack';
+import { DtText } from '../Text';
 import { DtButton } from '../Button';
 import { DtIcon } from '../Icon';
 import { DtBadge } from '../Badge';
+import DtTabsOverflowTrigger from './TabsOverflowTrigger.story.vue';
+import DtTabsStoryPanels from './TabsStoryPanels.story.vue';
 import { buildTabs, selectedPanelId } from './TabsOverflowStoryConstants';
 
 // The readout is story code: it reads the rendered DOM, so it shows what a person sees, not the group's internals.
+// Layout steps: 320 × 256, 576 × 320 and 960 × 384.
 const PRESETS = [
-  { name: 'Narrow', inlineSize: '320px', blockSize: '256px' },
-  { name: 'Medium', inlineSize: '560px', blockSize: '320px' },
-  { name: 'Wide', inlineSize: '960px', blockSize: '400px' },
-  { name: '320 × 256 (400% zoom)', inlineSize: '320px', blockSize: '256px' },
+  { name: 'Narrow', inlineSize: 'var(--dt-layout-500)', blockSize: 'var(--dt-layout-400)' },
+  { name: 'Medium', inlineSize: 'var(--dt-layout-900)', blockSize: 'var(--dt-layout-500)' },
+  { name: 'Wide', inlineSize: 'var(--dt-layout-1500)', blockSize: 'var(--dt-layout-600)' },
+  { name: '320 × 256 (400% zoom)', inlineSize: 'var(--dt-layout-500)', blockSize: 'var(--dt-layout-400)' },
 ];
 
 export default {
   name: 'DtTabsOverflowPlayground',
-  components: { DtTabGroup, DtTab, DtTabPanel, DtTabOverflow, DtStack, DtButton, DtIcon, DtBadge },
+  components: {
+    DtTabGroup, DtTab, DtBox, DtStack, DtText, DtButton, DtIcon, DtBadge, DtTabsOverflowTrigger, DtTabsStoryPanels,
+  },
+
   inheritAttrs: false,
 
   data () {
     return {
       presets: PRESETS,
       activePreset: 'Medium',
-      size: { inlineSize: '560px', blockSize: '320px' },
+      size: { inlineSize: PRESETS[1].inlineSize, blockSize: PRESETS[1].blockSize },
       selected: '',
       readout: { mode: '', selected: '', visible: '', hidden: '', pinned: '' },
     };
@@ -215,7 +205,6 @@ export default {
       return {
         ...this.size,
         resize: 'both',
-        overflow: 'hidden',
         boxSizing: 'border-box',
       };
     },
@@ -240,8 +229,8 @@ export default {
 
   mounted () {
     this.resizeObserver = new ResizeObserver(() => this.updateReadout());
-    this.resizeObserver.observe(this.$refs.container);
-    this.$refs.container.addEventListener('scroll', this.updateReadout, { capture: true, passive: true });
+    this.resizeObserver.observe(this.$refs.container.$el);
+    this.$refs.container.$el.addEventListener('scroll', this.updateReadout, { capture: true, passive: true });
     this.updateReadout();
   },
 
@@ -251,7 +240,7 @@ export default {
 
   beforeUnmount () {
     this.resizeObserver?.disconnect();
-    this.$refs.container?.removeEventListener('scroll', this.updateReadout, { capture: true });
+    this.$refs.container?.$el.removeEventListener('scroll', this.updateReadout, { capture: true });
   },
 
   methods: {
@@ -260,24 +249,13 @@ export default {
       this.size = { inlineSize: preset.inlineSize, blockSize: preset.blockSize };
     },
 
-    // The unread total of the hidden tabs, from the story's own tab data.
-    unread (hiddenTabs) {
-      const ids = new Set(hiddenTabs.map(tab => tab.id));
-      return this.tabs.filter(tab => ids.has(tab.id)).reduce((sum, tab) => sum + Number(tab.count || 0), 0);
-    },
-
-    unreadName (count, hiddenTabs) {
-      const unread = this.unread(hiddenTabs);
-      return unread ? `More, ${count} hidden tabs, ${unread} unread` : undefined;
-    },
-
     onChange (event) {
       this.selected = event.selected;
       this.$attrs.onChange?.(event);
     },
 
     updateReadout () {
-      const container = this.$refs.container;
+      const container = this.$refs.container?.$el;
       if (!container) return;
       const tablist = container.querySelector('[role="tablist"]');
       const tabEls = tablist ? [...tablist.querySelectorAll('[role="tab"]')] : [];

@@ -3,154 +3,121 @@
     gap="500"
     :dir="$attrs.rtl ? 'rtl' : undefined"
   >
-    <div
+    <!-- Each example has a fixed width: More shows because the tabs don't fit in it. -->
+    <dt-box
       v-for="example in examples"
       :key="example.name"
-      :class="example.containerClass"
+      :inline-size="example.inlineSize"
       :data-qa="`tabs-menu-${example.name}`"
     >
-      <p class="d-fc-tertiary d-fs-100 d-pbe-100">
-        {{ example.description }}
-      </p>
-      <dt-tab-group
-        overflow="menu"
-        :label="example.label"
-        :size="$attrs.size"
-        :selected="selected[example.name]"
-        @change="event => { selected[example.name] = event.selected; $attrs.onChange?.(event); }"
-      >
-        <template #tabs>
-          <dt-tab
-            v-for="tab in tabs"
-            :id="`${example.name}-${tab.id}`"
-            :key="tab.id"
-            :panel-id="`${example.name}-${tab.panelId}`"
-            :href="example.links ? tab.href : undefined"
+      <dt-stack gap="100">
+        <dt-text
+          as="p"
+          kind="body"
+          size="100"
+          tone="tertiary"
+        >
+          {{ example.description }}
+        </dt-text>
+        <dt-tab-group
+          overflow="menu"
+          :label="example.label"
+          :size="$attrs.size"
+          :selected="selected[example.name]"
+          @change="event => { selected[example.name] = event.selected; $attrs.onChange?.(event); }"
+        >
+          <template #tabs>
+            <dt-tab
+              v-for="tab in tabs"
+              :id="`${example.name}-${tab.id}`"
+              :key="tab.id"
+              :panel-id="`${example.name}-${tab.panelId}`"
+              :href="example.links ? tab.href : undefined"
+            >
+              <template
+                v-if="example.icons"
+                #startIcon="{ iconSize }"
+              >
+                <dt-icon
+                  :name="tab.icon"
+                  :size="iconSize"
+                />
+              </template>
+              {{ tab.label }}
+              <template
+                v-if="example.counts && tab.count"
+                #trailing
+              >
+                <dt-badge
+                  kind="count"
+                  :text="tab.count"
+                />
+              </template>
+            </dt-tab>
+          </template>
+          <template
+            v-if="example.trigger"
+            #overflow="{ count, hiddenTabs }"
           >
-            {{ tab.label }}
-            <template
-              v-if="example.counts && tab.count"
-              #trailing
-            >
-              <dt-badge
-                kind="count"
-                :text="tab.count"
-              />
-            </template>
-          </dt-tab>
-        </template>
-        <template
-          v-if="example.trigger === 'count'"
-          #overflow="{ count }"
-        >
-          <dt-tab-overflow>
-            More <span
-              class="d-fc-tertiary"
-              aria-hidden="true"
-            >{{ count > 9 ? '9+' : count }}</span>
-            <template #endIcon="{ iconSize }">
-              <dt-icon
-                name="chevron-down"
-                :size="iconSize"
-              />
-            </template>
-          </dt-tab-overflow>
-        </template>
-        <template
-          v-else-if="example.trigger === 'kebab'"
-          #overflow="{ count }"
-        >
-          <dt-tab-overflow :label="`More tabs, ${count} hidden`">
-            <template #startIcon="{ iconSize }">
-              <dt-icon
-                name="more-horizontal"
-                :size="iconSize"
-              />
-            </template>
-          </dt-tab-overflow>
-        </template>
-        <template
-          v-else-if="example.trigger === 'unread'"
-          #overflow="{ count, hiddenTabs }"
-        >
-          <dt-tab-overflow :label="unreadName(count, hiddenTabs)">
-            More
-            <template
-              v-if="unread(hiddenTabs)"
-              #trailing
-            >
-              <dt-badge
-                kind="count"
-                type="bulletin"
-                aria-hidden="true"
-                :text="String(unread(hiddenTabs))"
-              />
-            </template>
-            <template #endIcon="{ iconSize }">
-              <dt-icon
-                name="chevron-down"
-                :size="iconSize"
-              />
-            </template>
-          </dt-tab-overflow>
-        </template>
-        <dt-tab-panel
-          v-for="tab in tabs"
-          :id="`${example.name}-${tab.panelId}`"
-          :key="tab.id"
-          :tab-id="`${example.name}-${tab.id}`"
-        >
-          <p class="d-pbs-100">
-            {{ tab.label }}
-          </p>
-        </dt-tab-panel>
-      </dt-tab-group>
-    </div>
+            <dt-tabs-overflow-trigger
+              :recipe="example.trigger"
+              :count="count"
+              :hidden-tabs="hiddenTabs"
+              :tabs="tabs"
+              :prefix="`${example.name}-`"
+            />
+          </template>
+          <dt-tabs-story-panels
+            :tabs="tabs"
+            :prefix="`${example.name}-`"
+          />
+        </dt-tab-group>
+      </dt-stack>
+    </dt-box>
   </dt-stack>
 </template>
 
 <script>
-import { DtTabGroup, DtTab, DtTabPanel, DtTabOverflow } from './';
+import { DtTabGroup, DtTab } from './';
+import { DtBox } from '../Box';
 import { DtStack } from '../Stack';
+import { DtText } from '../Text';
 import { DtIcon } from '../Icon';
 import { DtBadge } from '../Badge';
+import DtTabsOverflowTrigger from './TabsOverflowTrigger.story.vue';
+import DtTabsStoryPanels from './TabsStoryPanels.story.vue';
 import { buildTabs, selectedPanelId } from './TabsOverflowStoryConstants';
 
-const tabs = buildTabs({ count: 10, linkTabs: true, counts: true });
+const tabs = buildTabs({ count: 10, linkTabs: true, icons: true, counts: true });
 const farDown = selectedPanelId(tabs, 'far down');
 
-// Each example's container sets the row's width: More shows only when the tabs don't fit.
+// 384px (--dt-layout-600) fits a few tabs beside More. The collapsed example's 128px (--dt-layout-200) fits More
+// with the selected tab's label, and no tab beside it.
 const EXAMPLES = [
-  { name: 'default', label: 'Workspace views', description: 'The default More, with the selected tab pinned last.', containerClass: 'd-wmx-600' },
-  { name: 'count', label: 'Report views', description: 'The hidden count as text.', containerClass: 'd-wmx-600', trigger: 'count' },
-  { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', containerClass: 'd-wmx-500', trigger: 'kebab' },
-  { name: 'unread', label: 'Inbox views', description: 'The hidden tabs\' unread total on More.', containerClass: 'd-wmx-600', trigger: 'unread', counts: true },
-  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', containerClass: 'd-wmx-600', links: true },
-  { name: 'collapsed', label: 'Settings sections', description: 'Too narrow for any tab beside More.', containerClass: 'd-wmx-100' },
+  { name: 'default', label: 'Workspace views', description: 'The default More, with the selected tab pinned last.', inlineSize: '600' },
+  {
+    name: 'combined',
+    label: 'Inbox views',
+    description: 'The hidden count as text, and the hidden tabs\' unread total as a badge.',
+    inlineSize: '600',
+    trigger: 'combined',
+    counts: true,
+  },
+  { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', inlineSize: '600', trigger: 'kebab' },
+  { name: 'icons', label: 'Report views', description: 'A start icon in each tab.', inlineSize: '600', icons: true },
+  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', inlineSize: '600', links: true },
+  { name: 'collapsed', label: 'Settings sections', description: 'Too narrow for any tab beside More.', inlineSize: '200' },
 ];
 
 export default {
   name: 'DtTabsMenu',
-  components: { DtTabGroup, DtTab, DtTabPanel, DtTabOverflow, DtStack, DtIcon, DtBadge },
+  components: { DtTabGroup, DtTab, DtBox, DtStack, DtText, DtIcon, DtBadge, DtTabsOverflowTrigger, DtTabsStoryPanels },
   data () {
     return {
       tabs,
       examples: EXAMPLES,
       selected: Object.fromEntries(EXAMPLES.map(example => [example.name, `${example.name}-${farDown}`])),
     };
-  },
-
-  methods: {
-    // The unread total of the hidden tabs, from the story's own data.
-    unread (hiddenTabs) {
-      const ids = new Set(hiddenTabs.map(tab => tab.id.split('-').slice(1).join('-')));
-      return this.tabs.filter(tab => ids.has(tab.id)).reduce((sum, tab) => sum + Number(tab.count || 0), 0);
-    },
-
-    unreadName (count, hiddenTabs) {
-      const unread = this.unread(hiddenTabs);
-      return unread ? `More, ${count} hidden tabs, ${unread} unread` : undefined;
-    },
   },
 };
 </script>
