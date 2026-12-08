@@ -131,13 +131,13 @@
         </div>
       </template>
       <template #overflow="{ count, open, hiddenTabs }">
+        <!-- docgen keeps one line per @slot and @binding. -->
+        <!-- eslint-disable max-len -->
         <!--
           @slot Your own More trigger, for overflow="menu": one DtTabOverflow. Leave it out for "More" with a chevron.
           @binding {number} count How many tabs are in the menu.
           @binding {boolean} open Whether the menu is open.
-          @binding {object[]} hiddenTabs The tabs in the menu, in written order: { id, panelId, label, disabled }, where
-            label is the tab's label prop (empty for a tab named by its text). While More is hidden, count and
-            hiddenTabs cover every tab, so More is measured at its widest.
+          @binding {object[]} hiddenTabs The tabs in the menu, in written order, as { id, panelId, label, disabled }; label is the tab's label prop, empty for a tab named by its text. While More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
         -->
         <slot
           name="overflow"
@@ -161,21 +161,22 @@
             </template>
           </dt-tab-overflow>
         </slot>
+        <!-- eslint-enable max-len -->
       </template>
       <template
         v-if="$slots.overflowItem"
         #item="{ tab }"
       >
+        <!-- eslint-disable max-len -->
         <!--
-          @slot What a More menu row shows, instead of the tab's own slots.
-          The row keeps its role, focus, link and activation.
-          @binding {object} tab The row's tab: { id, panelId, label, disabled }, where label is the tab's label prop
-            (empty for a tab named by its text).
+          @slot What a More menu row shows, instead of the tab's own slots. The row keeps its role, focus, link and activation.
+          @binding {object} tab The row's tab, as { id, panelId, label, disabled }; label is the tab's label prop, empty for a tab named by its text.
         -->
         <slot
           name="overflowItem"
           :tab="tab"
         />
+        <!-- eslint-enable max-len -->
       </template>
     </dt-tab-group-menu>
     <!-- @slot Default slot for Panel -->
@@ -208,7 +209,8 @@ import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimatio
 import { ordinalSizeValidator } from '@/common/validators';
 
 /**
- * Tabs allow users to navigation between grouped content in different views while within the same page context.
+ * The tablist and its panels: selection, keyboard, and what happens when the tabs don't fit (`overflow`: `scroll` or
+ * `menu`).
  * @see https://dialtone.dialpad.com/components/tabs.html
  */
 export default {
