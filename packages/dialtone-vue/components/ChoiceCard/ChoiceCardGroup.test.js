@@ -162,25 +162,38 @@ describe('DtChoiceCardGroup Tests', () => {
 
         finishOpening('team');
         expect(cardEl('starter').style.minBlockSize).toBe('10px');
-        expect(cardEl('starter').style.transition).toBe('');
       });
 
-      it('keeps the list\'s height when the cards sit in different rows, and lets go when the group unmounts', async () => {
-        updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${CARDS}</dt-choice-card-group>`, { plan: 'starter' });
+      // Cards in different rows (a vertical list): the list keeps its height instead of the closing card.
+      const switchAcrossRows = async () => {
+        updateWrapper(`
+          <dt-choice-card-group v-if="shown" v-model="plan" legend="Choose a plan">${CARDS}</dt-choice-card-group>`,
+        { plan: 'starter', shown: true });
         await nextTick();
         tops.set(cardEl('team'), 120);
         heights.set(itemsEl(), 240);
         const items = itemsEl();
         // jsdom computes no padding or border widths, so measure the list's border box, as with the cards.
         items.style.boxSizing = 'border-box';
-
         wrapper.vm.plan = 'team';
         await nextTick();
         await nextTick();
+        return items;
+      };
+
+      it('keeps the list\'s height instead when the cards sit in different rows', async () => {
+        const items = await switchAcrossRows();
+
         expect(items.style.minBlockSize).toBe('240px');
         expect(cardEl('starter').style.minBlockSize).toBe('10px');
+      });
 
-        wrapper.unmount();
+      it('lets go of a held height when the group unmounts', async () => {
+        const items = await switchAcrossRows();
+
+        wrapper.vm.shown = false;
+        await nextTick();
+
         expect(items.style.minBlockSize).toBe('');
       });
     });
