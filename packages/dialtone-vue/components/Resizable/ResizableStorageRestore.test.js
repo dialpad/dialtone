@@ -56,6 +56,23 @@ const LoneLayout = defineComponent({
   `,
 });
 
+const PairLayout = defineComponent({
+  name: 'RestorePairLayout',
+  components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  props: { withMenu: { type: Boolean, default: false } },
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable" storage-key="${KEY}-pair">
+        <dt-resizable-panel v-if="withMenu" id="menu" initial-size="20p" user-min-size="5p" />
+        <dt-resizable-handle v-if="withMenu" />
+        <dt-resizable-panel id="conv" initial-size="70p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="side" initial-size="30p" />
+      </dt-resizable>
+    </div>
+  `,
+});
+
 const CollapsibleLayout = defineComponent({
   name: 'RestoreCollapsibleLayout',
   components: { DtResizable, DtResizablePanel, DtResizableHandle },
@@ -238,5 +255,61 @@ describe('Restoring a saved layout', () => {
     await nextTick();
 
     expect(sizes().c).toBe(withoutReload);
+  });
+
+  describe('saved shares and the panels that are shown', () => {
+    async function mountPair (props = {}) {
+      wrapper = mount(PairLayout, { props, attachTo: document.body });
+      await nextTick();
+    }
+
+    async function saveConvAndSideAfterThreeSteps () {
+      await mountPair();
+      const handle = wrapper.findAll('.d-resizable-handle')[0];
+      handle.element.focus();
+      await handle.trigger('focus');
+      for (let i = 0; i < 3; i++) {
+        await handle.trigger('keydown', { key: 'ArrowLeft' });
+        await nextTick();
+      }
+      const saved = sizes();
+      wrapper.unmount();
+      return saved;
+    }
+
+    it('restores saved sizes when the shown panels are the saved ones', async () => {
+      const saved = await saveConvAndSideAfterThreeSteps();
+      expect(saved).toEqual({ conv: 676, side: 324 });
+
+      await mountPair();
+      expectWithin(sizes(), { conv: 676, side: 324 });
+    });
+
+    it('fits the group when a panel that was not saved is shown first (menu 50 + 676 + 324 would be 1050)', async () => {
+      const saved = await saveConvAndSideAfterThreeSteps();
+      expect(saved).toEqual({ conv: 676, side: 324 });
+
+      await mountPair({ withMenu: true });
+      const restored = sizes();
+      // menu 20% = 200 and the saved sizes as weights: 200 : 676 : 324 over 1000 px.
+      expectWithin(restored, { menu: 167, conv: 563, side: 270 }, 2);
+      expect(restored.menu + restored.conv + restored.side).toBe(1000);
+    });
+
+    it('fits the group after a reload when two saved shares add up to more than the group', async () => {
+      await mountPair();
+      api().resizePanel('conv', 600);
+      await nextTick();
+      api().resizePanel('side', 600);
+      await nextTick();
+      wrapper.unmount();
+      const saved = JSON.parse(localStorage.getItem(`${KEY}-pair`));
+      expect(saved.map(p => p.manualTargetRatio)).toEqual([0.6, 0.6]);
+
+      await mountPair();
+      const restored = sizes();
+      expect(restored.conv + restored.side).toBe(1000);
+      expectWithin(restored, { conv: 500, side: 500 });
+    });
   });
 });

@@ -203,6 +203,43 @@ function buildSavedIndex(
 // ============================================================================
 
 /**
+ * Saved shares are used only while the open panels fit the group with them.
+ *
+ * Each share is saved without knowing the others (resizePanel limits every
+ * panel on its own), and a panel that was never saved, such as a menu opened
+ * later by the app, still needs its minimum. So the space the open panels
+ * would reserve is added up: shared panels at their share (within their user
+ * limits), fixed panels at their size, every other open panel at its minimum.
+ * A saved panel that is not shown yet (a delayed one) reserves nothing until
+ * it mounts, and then restores at its share. If the total passes the group
+ * (within 1 px of rounding), the shares are dropped and the saved pixel sizes
+ * act as proportional weights, which always fit.
+ */
+function canUseSavedShares(
+  panels: ResizablePanelConfig[],
+  containerSize: number,
+  savedIndex: Map<string, SavedPanelData> | undefined
+): boolean {
+  if (!savedIndex || containerSize <= 0) return true;
+
+  let reserved = 0;
+  for (const config of panels) {
+    const saved = savedIndex.get(config.id);
+    if (resolveCollapsed(config, saved)) continue;
+
+    const constraints = calculateConstraintHierarchy(config, containerSize);
+    if (config.resizable === false) {
+      reserved += clampToConstraints(resolveRawSize(config, containerSize, saved), constraints).clamped;
+    } else if (saved?.manualTargetRatio !== undefined) {
+      reserved += clampToConstraints(saved.manualTargetRatio * containerSize, constraints, 'user').clamped;
+    } else {
+      reserved += clampToConstraints(0, constraints).clamped;
+    }
+  }
+  return reserved <= containerSize + 1;
+}
+
+/**
  * Step 1: Build working panels with constraints and raw sizes.
  */
 function buildWorkingPanels(
@@ -210,13 +247,15 @@ function buildWorkingPanels(
   containerSize: number,
   savedIndex: Map<string, SavedPanelData> | undefined
 ): WorkingPanel[] {
+  const useSavedShares = canUseSavedShares(panels, containerSize, savedIndex);
+
   return panels.map(config => {
     const constraints = calculateConstraintHierarchy(config, containerSize);
     const savedPanel = savedIndex?.get(config.id);
     const collapsed = resolveCollapsed(config, savedPanel);
     const isFixed = config.resizable === false;
 
-    const savedRatio = savedPanel?.manualTargetRatio;
+    const savedRatio = useSavedShares ? savedPanel?.manualTargetRatio : undefined;
 
     let rawWidth: number;
     if (collapsed) {
