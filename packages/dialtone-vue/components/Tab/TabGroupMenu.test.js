@@ -927,6 +927,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([onTab === after, document.activeElement === trigger().element]).toEqual([true, true]);
       });
 
+      // DtPopover places the menu as it opens; a change to appendTo while it's open waits for the next open.
+      it('keeps Tab from a row going on from More when appendTo changes to parent while the menu is open', async () => {
+        // The update keeps focus on the row, by its id; jsdom has no CSS.escape, and the ids need no escaping.
+        vi.stubGlobal('CSS', { escape: value => value });
+        await updateWrapper();
+        await resize(390);
+        const after = wrapper.element.appendChild(document.createElement('button'));
+        await openMenu();
+        row('6').focus();
+
+        await wrapper.setProps({ overflowMenuProps: { appendTo: 'parent' } });
+        await flushPromises();
+        await keydown(row('6'), 'Tab');
+
+        expect(document.activeElement).toBe(after);
+      });
+
       it('warns about another appendTo and renders the menu in the body', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mockProps = { overflowMenuProps: { appendTo: 'root' } };
