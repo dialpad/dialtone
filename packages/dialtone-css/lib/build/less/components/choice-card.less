@@ -213,7 +213,13 @@
   gap: var(--dt-spacing-50);
   align-items: baseline;
   align-self: baseline;
+  // Static content, like a price, is part of the card's click target; only controls take their own clicks.
+  pointer-events: none;
+}
+
+.d-choice-card__end :where(a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]) {
   cursor: auto;
+  pointer-events: auto;
 }
 
 // Full-width content above the title row. Centred both ways by default;
