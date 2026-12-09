@@ -94,7 +94,7 @@ describe('DtChoiceCardGroup Tests', () => {
     it('moves the outer corners of joined cards when they are reordered', async () => {
       // jsdom has no layout: stack the cards by their place among their siblings.
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-        const index = this.classList.contains('d-choice-card') ? [...this.parentElement.children].indexOf(this) : 0;
+        const index = this.dataset.qa === 'dt-choice-card' ? [...this.parentElement.children].indexOf(this) : 0;
         const top = index * 50;
         return { top, bottom: top + 48, left: 0, right: 100, width: 100, height: 48, x: 0, y: top };
       });
