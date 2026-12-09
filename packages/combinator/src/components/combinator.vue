@@ -340,9 +340,10 @@ let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
 let followsPresetProp = false;
 const _forceReset = ref(0);
-// Counts control edits (option bar, code panel) and preset selections. DtcRenderer keys the demo's
-// slot content by it, so these rebuild the slots; a re-render the demo causes itself, including an
-// update:* write-back, only patches them and keeps focus and state inside the slot.
+// Counts control edits (option bar, code panel) that change a prop or attribute value, and preset
+// selections. DtcRenderer keys the demo's slot content by it, so these rebuild the slots. Anything
+// else only patches them and keeps focus and state inside the slot: a re-render the demo causes
+// itself (including an update:* write-back), or a slot-template edit, which DtcNode renders itself.
 const _slotGeneration = ref(0);
 
 const isFullScreen = computed({
@@ -497,13 +498,16 @@ const settings = computedModel(
 watch(() => settings.value.root.theme, clearTokenCache);
 
 /**
- * Applies an edit from a Combinator control (option bar or code panel) and rebuilds the demo's slots.
+ * Applies an edit from a Combinator control (option bar or code panel). Rebuilds the demo's slots
+ * only when a prop or attribute value changed: a slot draft that doesn't compile keeps its last
+ * valid render, and re-picking the current value changes nothing, as before.
  *
  * @param {Function} e - Writes the edit into the options model.
  */
 function onControlEdit(e) {
+  const previous = componentValues;
   options.value = e;
-  _slotGeneration.value++;
+  if (!areOptionValuesEqual(previous, componentValues)) _slotGeneration.value++;
 }
 
 /**

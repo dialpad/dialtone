@@ -15,7 +15,6 @@
       :key="name"
       #[name]="slotBindings"
     >
-      <!-- DtcNode patches its slot across re-renders; a control edit or preset selection starts it fresh. -->
       <dtc-node
         :key="slotGeneration"
         :template="slot"
@@ -80,8 +79,8 @@ const props = defineProps({
     default: 0,
   },
   /**
-   * Changes on each Combinator control edit and preset selection, which rebuild the slot content.
-   * Re-renders the demo causes itself keep patching it.
+   * Keys each slot's DtcNode. It changes when a Combinator control edit changes a prop or attribute
+   * value, and on each preset selection, which rebuild the slot content. Other re-renders patch it.
    */
   slotGeneration: {
     type: Number,

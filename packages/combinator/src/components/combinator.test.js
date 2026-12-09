@@ -4,11 +4,13 @@ import { expect } from 'vitest';
 import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { defineComponent, markRaw, nextTick } from 'vue';
 import { getSupportedComponents } from '@/src/lib/test/utils_test';
-import { DtButton, DtCard, DtFilterPill, DtInput, DtTabGroup, DtToggle } from '@dialpad/dialtone-vue';
+import { DtButton, DtCard, DtDropdown, DtFilterPill, DtInput, DtTabGroup, DtToggle } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import variants from '@/src/variants/variants';
 import filterPillVariants from '@/src/variants/variants_filter_pill';
 import tabGroupVariants from '@/src/variants/variants_tab_group';
+import buttonVariants from '@/src/variants/variants_button';
+import dropdownVariants from '@/src/variants/variants_dropdown';
 
 const documentation = allDocs;
 const buttonDoc = allDocs.find(d => d.displayName === 'DtButton');
@@ -220,6 +222,57 @@ describe('combinator.vue test', function () {
           await flushPromises();
 
           expect(selectedTab(wrapper).text()).toBe('First');
+        } finally {
+          wrapper.unmount();
+        }
+      });
+    });
+
+    describe('control edits that change no prop or attribute value', function () {
+      const previewButton = wrapper => wrapper.get('.dialtone-playground__component [data-qa="dt-button"]');
+
+      it('keeps the last valid render while a slot draft doesn\'t compile', async function () {
+        const wrapper = mountCombinator({
+          component: markRaw(DtButton),
+          documentation: buttonDoc,
+          variants: buttonVariants,
+        });
+        try {
+          await flushPromises();
+          const slotInput = control(wrapper, 'default').get('textarea');
+          await slotInput.setValue('Place call <span>Hi</span>');
+          await flushPromises();
+
+          // Backspacing, as someone editing the slot would.
+          for (const draft of ['Place call <span>Hi</spa', 'Place call <span>Hi</sp']) {
+            await slotInput.setValue(draft);
+            await flushPromises();
+          }
+
+          expect(previewButton(wrapper).text()).toBe('Place call Hi');
+        } finally {
+          wrapper.unmount();
+        }
+      });
+
+      it('keeps the slot\'s elements when the current Placement is picked again', async function () {
+        const wrapper = mountCombinator({
+          component: markRaw(DtDropdown),
+          documentation: allDocs.find(d => d.displayName === 'DtDropdown'),
+          variants: dropdownVariants,
+        });
+        try {
+          await flushPromises();
+          const anchor = previewButton(wrapper).element;
+          const placement = control(wrapper, 'placement');
+          await placement.get('button').trigger('click');
+          await flushPromises();
+
+          await placement.findAllComponents({ name: 'DtListItem' })
+            .find(item => item.classes('d-bgc-moderate-opaque')).trigger('click');
+          await flushPromises();
+
+          expect(previewButton(wrapper).element).toBe(anchor);
         } finally {
           wrapper.unmount();
         }

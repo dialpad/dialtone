@@ -54,10 +54,14 @@ available. Both the single preview and spec sheet use this behavior. See
 
 ### When slot content is rebuilt
 
-A Combinator control edit rebuilds the slot content: an option-bar or code-panel
-edit, a preset selection, or Reset. `DtcCombinator` counts these in a slot
-generation, and `DtcRenderer` keys each `DtcNode` by it. `update:*` write-backs
-from the demo don't count.
+A Combinator control edit that changes a prop or attribute value rebuilds the
+slot content, and so does every preset selection and Reset. `DtcCombinator`
+counts these in a slot generation, and `DtcRenderer` keys each `DtcNode` by it.
+`onControlEdit` compares the prop and attribute values from before and after
+the edit, so an edit that changes none of them doesn't count. A slot-template
+edit is one: `DtcNode` renders the new template itself, and keeps the last
+valid render while a draft doesn't compile. Re-picking the current value is
+another. `update:*` write-backs from the demo don't count either.
 
 A re-render the demo causes itself patches the slot's existing elements instead,
 so focus and component state inside the slot survive. Examples: a tab click, a
