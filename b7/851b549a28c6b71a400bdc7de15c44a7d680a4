@@ -1,0 +1,19 @@
+packages/dialtone-css/lib/build/less/components/progress_circle.less
+  s_ae33630cf205de::t_1a8c3d968bdb25 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7851b549a28c6b71a400bdc7de15c44a7d680a4",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

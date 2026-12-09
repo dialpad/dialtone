@@ -1,0 +1,30 @@
+packages/combinator/src/components/renderer/renderer_slot_compile.test.js
+  s_6c62761eb0a01b::t_817228c08f567f 1-90
+packages/combinator/src/components/tools/node.test.js
+  s_6c62761eb0a01b::t_954c0d5b105a52 4,7-11,13-102
+packages/combinator/src/components/tools/node.vue
+  s_6c62761eb0a01b::t_36233891bfc760 2-39,61-86
+apps/dialtone-documentation/docs/.vuepress/config.js
+  h_65afbd07a56b87 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "712960a3044706377c18c4872663540849f422e6",
+  "prompts": {},
+  "humans": {
+    "h_65afbd07a56b87": {
+      "author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  },
+  "sessions": {
+    "s_6c62761eb0a01b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e178961-499e-46bb-be9e-5182b80f9d73",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+docs/plans/future/ai-discoverability.md
+  s_420dba2b0c9c0e::t_abcba920ed4283 268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d46032debdb323d70570049f3a4eb1c0e9e012e0",
+  "prompts": {},
+  "sessions": {
+    "s_420dba2b0c9c0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "10beeb10-d430-4be2-87ba-8fcec47911a8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+packages/combinator/src/control_drift.js
+  s_f2c1efe13e9658::t_1ecc984bcc8617 192,224
+  s_f2c1efe13e9658::t_04501b24492cad 143-145
+  s_f2c1efe13e9658::t_fdd34a4f2eb79c 195-196
+  s_f2c1efe13e9658::t_fe3e34971bbcf5 230,232-237
+  s_f2c1efe13e9658::t_65f896921c41f5 32,114,117,119,179,181
+packages/combinator/src/control_drift.test.js
+  s_f2c1efe13e9658::t_06d7c7614be348 214-218,240
+  s_f2c1efe13e9658::t_fdd34a4f2eb79c 112-116,232-234
+  s_f2c1efe13e9658::t_e17ffe9c900be8 86-96
+  s_f2c1efe13e9658::t_cbc1030603db98 105-111,117-119
+  s_f2c1efe13e9658::t_2ecf096aa20f26 223-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c7d086f423ce353ed704584ec786f4b8c572c37",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
