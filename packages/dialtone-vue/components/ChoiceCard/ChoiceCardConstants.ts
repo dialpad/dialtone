@@ -1,10 +1,10 @@
-import { DT_STACK_GAP } from '../Stack/StackConstants';
 import { DT_BOX_LAYOUT_VALUES } from '../Box/BoxConstants';
 
 export const DT_CHOICE_CARD_GROUP_CONTEXT = Symbol('DtChoiceCardGroupContext');
 
-// Same values as DtStack's gap and DtBox's minInlineSize.
-export const CHOICE_CARD_GAPS = DT_STACK_GAP;
+// DtStack's gap stops, capped at 200 (16px).
+export const CHOICE_CARD_GAPS = ['0', '1', '25', '50', '75', '100', '125', '150', '175', '200'];
+// Same values as DtBox's minInlineSize.
 export const CHOICE_CARD_ITEM_MIN_INLINE_SIZES = DT_BOX_LAYOUT_VALUES;
 
 export const CHOICE_CARD_CONTROL_POSITIONS = ['start', 'end'];

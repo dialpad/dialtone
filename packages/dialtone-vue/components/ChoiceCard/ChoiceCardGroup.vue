@@ -198,7 +198,7 @@ const props = defineProps({
    * Space between cards. `0` joins the cards: they touch, neighboring borders collapse to one line, and
    * only the group's outer corners stay rounded. Use this prop rather than a gap utility class:
    * the horizontal layout uses it to work out when cards wrap.
-   * @values 0, 1, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 525, 550, 600, 650, 700, 750, 800
+   * @values 0, 1, 25, 50, 75, 100, 125, 150, 175, 200
    * @default '100'
    */
   gap: {

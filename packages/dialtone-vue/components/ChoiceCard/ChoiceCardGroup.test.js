@@ -75,7 +75,7 @@ describe('DtChoiceCardGroup Tests', () => {
     it.each([
       ['by default', '', ['d-choice-card-group--gap-100', 'd-choice-card-group--item-min-is-250']],
       ['for gap 0 and minimum width 0', 'gap="0" item-min-inline-size="0"', ['d-choice-card-group--gap-0', 'd-choice-card-group--item-min-is-0']],
-      ['for other stops', 'gap="300" item-min-inline-size="50p"', ['d-choice-card-group--gap-300', 'd-choice-card-group--item-min-is-50p']],
+      ['for other stops', 'gap="200" item-min-inline-size="50p"', ['d-choice-card-group--gap-200', 'd-choice-card-group--item-min-is-50p']],
     ])('sets gap and minimum card width with modifier classes %s', (_, attrs, expected) => {
       updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan" layout="grid" ${attrs}>${PLANS}</dt-choice-card-group>`, { plan: null });
 
@@ -766,6 +766,12 @@ describe('DtChoiceCardGroup Tests', () => {
       updateWrapper(`<dt-choice-card-group v-model="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`, { plan: null });
 
       expect(warnings()).toEqual([]);
+    });
+
+    it('accepts a gap up to 200 and rejects a larger one', () => {
+      const { validator } = DtChoiceCardGroup.props.gap;
+
+      expect(['0', '1', '200', '250', '300', '800'].map(validator)).toEqual([true, true, true, false, false, false]);
     });
 
     it.each([

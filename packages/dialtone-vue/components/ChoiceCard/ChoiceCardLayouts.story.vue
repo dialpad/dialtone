@@ -114,7 +114,7 @@
         v-model="customValue"
         legend="Radius, padding and gap"
         layout="horizontal"
-        gap="300"
+        gap="200"
         item-min-inline-size="300"
       >
         <dt-choice-card

@@ -54,15 +54,10 @@
 //      min width, so the title column never gets narrower than it would
 //      without an icon; otherwise a long word split mid-word.
 //  ----------------------------------------------------------------------------
-// gap: DtStack's spacing stops.
+// gap: DtStack's spacing stops up to 200 (16px), the group's largest gap.
 .d-choice-card-group--gap-1 { --choice-card-group-gap: var(--dt-spacing-1); }
-.d-choice-card-group--gap-525 { --choice-card-group-gap: var(--dt-spacing-525); }
 
 each(range(0, 200, 25), {
-  .d-choice-card-group--gap-@{value} { --choice-card-group-gap: ~"var(--dt-spacing-@{value})"; }
-});
-
-each(range(250, 800, 50), {
   .d-choice-card-group--gap-@{value} { --choice-card-group-gap: ~"var(--dt-spacing-@{value})"; }
 });
 
