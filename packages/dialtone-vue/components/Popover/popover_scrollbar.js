@@ -5,8 +5,8 @@
 // A local directive on the content element: it is mounted when DtLazyShow first renders the content and stays
 // mounted across closes, so the scrollbar is created once and kept. The binding value is null when the prop is
 // off, or { entered, isOpen, create, hasStylesheet, onCreated, onStylesheetMissing, info } from DtPopover:
-// `entered` from the end of the enter transition (Vue's after-enter) until the popover closes, and `isOpen` read
-// live. `create` and `hasStylesheet` come from DtScrollbarDirective's install; this module never imports
+// `entered` from the end of an enter transition (Vue's after-enter) until a leave transition starts, so a close and
+// reopen in one task keeps it, and `isOpen` read live. `create` and `hasStylesheet` come from DtScrollbarDirective's install; this module never imports
 // OverlayScrollbars.
 
 // The focused element, through open shadow roots.
@@ -182,11 +182,9 @@ function sync (el, value) {
     state.failed = true;
     return;
   }
-  if (!value.entered) {
-    // A missing stylesheet is looked for again on the next open, not on every update of this one.
-    state.stylesheetMissing = false;
-    return cancelPending(state);
-  }
+  // A missing stylesheet is looked for again on the next open, not on every update of this one.
+  if (!value.isOpen()) state.stylesheetMissing = false;
+  if (!value.entered) return cancelPending(state);
   if (!state.pending && !state.stopWatching && !state.stylesheetMissing) schedule(el, state);
 }
 

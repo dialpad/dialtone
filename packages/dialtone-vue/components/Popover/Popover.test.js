@@ -1766,6 +1766,36 @@ describe('DtPopover Tests', () => {
       });
     });
 
+    // While the prop is on, the native scrollbar is hidden from the start: the Dialtone one must follow even when no
+    // new enter transition comes.
+    describe('When the popover stays shown without a new enter transition', () => {
+      it('should create it when the prop turns on while the popover is open', async () => {
+        const adapter = mountWithScrollbar({ scrollbar: false });
+        overflow();
+        await enter();
+        await scrollbarWrapper.setProps({ scrollbar: true });
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      // v-show sees no change after a close and reopen in one task, so there's no enter transition to wait for.
+      it('should still create it after a close and reopen in one task', async () => {
+        const adapter = mountWithScrollbar({ open: null });
+        const anchor = scrollbarWrapper.find('[data-qa="dt-button"]').element;
+        anchor.click();
+        await enter();
+        anchor.click();
+        anchor.click();
+        await runFrames(0);
+        content().element.append(document.createElement('div'));
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+    });
+
     // Invariant: content that starts to overflow after the popover opened creates it.
     describe('When the content starts to overflow after opening', () => {
       it('should create it when a child added later makes the content overflow', async () => {

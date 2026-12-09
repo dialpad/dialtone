@@ -706,7 +706,7 @@ export default {
       // Set in mounted(), so the server render and hydration agree.
       scrollbarSupported: false,
       scrollbarCreated: false,
-      // From the end of the enter transition until the popover closes.
+      // From the end of the enter transition until the leave transition starts.
       scrollbarEntered: false,
       // The stylesheet was missing when this open looked for it; looked for again on the next open.
       scrollbarStylesheetMissing: false,
@@ -770,9 +770,15 @@ export default {
         },
 
         'after-enter': () => {
-          // Vue's after-enter waits for every property the enter transition moves.
-          if (this.scrollbar && this.isOpen) this.scrollbarEntered = true;
+          // Vue's after-enter waits for every property the enter transition moves. Recorded whether or not the
+          // scrollbar prop is on, so a prop turned on while open still creates it.
+          if (this.isOpen) this.scrollbarEntered = true;
           this.onEnterTransitionComplete();
+        },
+
+        // Cleared when the content actually starts to hide: a close and reopen in one task leaves it shown.
+        'before-leave': () => {
+          this.scrollbarEntered = false;
         },
       };
     },
@@ -861,7 +867,6 @@ export default {
         handler (isOpen) {
           this.visibilityGeneration++;
           if (isOpen) this.scrollbarStylesheetMissing = false;
-          else this.scrollbarEntered = false;
           if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
         },
       },
