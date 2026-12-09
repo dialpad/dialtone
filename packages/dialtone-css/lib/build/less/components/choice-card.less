@@ -299,8 +299,13 @@ each(range(0, 200, 25), {
   overflow: var(--choice-card-details-overflow, visible);
 }
 
+// A fieldset (its disabled state keeps the fields out of the form): drop the browser's own box.
 .d-choice-card__details-content {
+  min-inline-size: 0;
+  margin: 0;
   padding-block: var(--choice-card-gap) calc(var(--choice-card-gap) / 3);
+  padding-inline: 0;
+  border: 0;
 }
 
 //  ============================================================================

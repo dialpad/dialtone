@@ -179,14 +179,20 @@
     >
       <div
         v-if="showDetails"
-        ref="detailsRef"
         class="d-choice-card__details"
         role="group"
         :aria-labelledby="labelId"
         data-qa="dt-choice-card-details"
       >
         <div class="d-choice-card__details-clip">
-          <div :class="['d-choice-card__details-content', detailsClass]">
+          <!-- A fieldset so its disabled state can keep every field inside out of the form; presentation
+               keeps the labelled region above as the only group. -->
+          <fieldset
+            ref="detailsFieldsRef"
+            role="presentation"
+            :class="['d-choice-card__details-content', detailsClass]"
+            :disabled="!isEligible"
+          >
             <!--
               @slot Follow-up content shown only while the card is selected. May hold fields, links and buttons.
               @binding {string} labelId the id of the card's label
@@ -197,7 +203,7 @@
               name="details"
               v-bind="slotProps"
             />
-          </div>
+          </fieldset>
         </div>
       </div>
     </transition>
@@ -454,33 +460,24 @@ function onChange (event) {
   group?.select(props.value, event.target.checked);
 }
 
-const DETAILS_FIELDS = 'input, select, textarea, button';
-const detailsRef = ref(null);
-let releasedFields = [];
-
-// The details fields submit only while the card's own choice does: selected and not disabled. When the card
-// stops being selected, they leave the form before the group emits the new value, although the region only
-// closes on the next render; while a selected card is disabled, its open details leave the form with it.
-// Eligible again, the card gets back the fields it disabled. The details element is watched too, so the
-// rule also holds where details render on a card that's already ineligible (selected and disabled at mount).
-watch([() => isChecked.value && !isDisabled.value, detailsRef], ([eligible, details]) => {
-  if (!eligible && details) {
-    const fields = [...details.querySelectorAll(DETAILS_FIELDS)].filter(field => !field.disabled);
-    fields.forEach(field => { field.disabled = true; });
-    releasedFields = [...releasedFields, ...fields];
-  } else if (eligible) {
-    releasedFields.forEach(field => { field.disabled = false; });
-    releasedFields = [];
-  }
+// The details fields submit only while the card's own choice does: selected and not disabled. They sit in a
+// fieldset that's disabled otherwise, so the browser keeps every field inside out of the form, including
+// fields that render later, and never touches a field's own disabled state. The template binding applies on
+// the next render; this watcher applies it at once, so a card that stops being selected has its fields out of
+// the form before the group emits the new value.
+const isEligible = computed(() => isChecked.value && !isDisabled.value);
+const detailsFieldsRef = ref(null);
+watch(isEligible, eligible => {
+  if (detailsFieldsRef.value) detailsFieldsRef.value.disabled = !eligible;
 }, { flush: 'sync' });
 
 // A closing details region stays in the DOM while it animates. Take it out of the form and the Tab
 // order at once, and if it held focus, put focus back on a control that's still there once it's gone.
 function onDetailsBeforeLeave (el) {
   const hadFocus = el.contains(document.activeElement);
-  releasedFields = [];
   el.inert = true;
-  el.querySelectorAll(DETAILS_FIELDS).forEach(field => { field.disabled = true; });
+  const fields = el.querySelector(':scope > .d-choice-card__details-clip > .d-choice-card__details-content');
+  if (fields) fields.disabled = true;
   if (hadFocus) nextTick(() => recoverFocus(el));
 }
 

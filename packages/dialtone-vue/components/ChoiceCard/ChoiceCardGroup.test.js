@@ -496,6 +496,43 @@ describe('DtChoiceCardGroup Tests', () => {
         expect([atMount, [...new FormData(form()).keys()]]).toEqual([[], ['plan', 'seats']]);
       });
 
+      it('keeps a details field added while the card is disabled out of the form', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled">
+              <template #details>
+                <input name="seats" value="5">
+                <input v-if="withNotes" name="notes" value="Billing contact">
+              </template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter', starterDisabled: true, withNotes: false });
+        await nextTick();
+
+        wrapper.vm.withNotes = true;
+        await nextTick();
+
+        expect([...new FormData(form()).keys()]).toEqual([]);
+      });
+
+      it('keeps a details field the app disabled while the card was disabled', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled">
+              <template #details><input name="seats" value="5" :disabled="seatsDisabled"></template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter', starterDisabled: true, seatsDisabled: false });
+        await nextTick();
+
+        wrapper.vm.seatsDisabled = true;
+        await nextTick();
+        wrapper.vm.starterDisabled = false;
+        await nextTick();
+
+        expect([...new FormData(form()).keys()]).toEqual(['plan']);
+      });
+
       it('gives the details fields back when the choice returns before the details close', async () => {
         updateWrapper(inForm(`
           <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">

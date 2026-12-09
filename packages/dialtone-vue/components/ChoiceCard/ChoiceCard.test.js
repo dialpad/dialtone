@@ -412,7 +412,8 @@ describe('DtChoiceCard Tests', () => {
         await nextTick();
         const closing = card(0).find('[data-qa="dt-choice-card-details"]');
 
-        expect([closing.element.inert, wrapper.find('[data-qa="starter-field"]').element.disabled]).toEqual([true, true]);
+        // Disabled through the region's fieldset, which leaves the field's own disabled state alone.
+        expect([closing.element.inert, wrapper.find('[data-qa="starter-field"]').element.matches(':disabled')]).toEqual([true, true]);
       });
     });
 
