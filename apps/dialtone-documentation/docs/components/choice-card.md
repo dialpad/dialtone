@@ -112,27 +112,59 @@ A disabled card says why in its description. An action in `end` stays usable, li
 ## Slots
 
 ```vue demo
-<!-- @wrapper -->
-<dt-box inline-size="100p">
-  <dt-choice-card-group v-model="tier" legend="Choose a plan">
-    <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
-      <template #start><dt-icon-user size="300" /></template>
-      <template #blockEnd>One seat</template>
-      <template #end><dt-text variant="label-sm" strength="medium">$8</dt-text></template>
-    </dt-choice-card>
-    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
-      <template #start><dt-icon-users size="300" /></template>
-      <template #labelEnd><dt-badge text="Recommended" /></template>
-      <template #blockEnd>Up to 20 seats</template>
-      <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
-    </dt-choice-card>
-    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
-      <template #start><dt-icon-users size="300" /></template>
-      <template #blockEnd>Unlimited seats</template>
-      <template #end><dt-text variant="label-sm" strength="medium">$20</dt-text></template>
-    </dt-choice-card>
-  </dt-choice-card-group>
+<dt-box inline-size="100p" :data-slot-highlight="highlightedSlot">
+  <dt-stack gap="400">
+    <dt-box overflow="auto" @mouseover="previewSlot" @mouseleave="endSlotPreview" @focusin="previewSlot" @focusout="endSlotPreview">
+      <dt-segmented-control v-model="pickedSlot" :size="100" activation-mode="manual" aria-label="Highlight a slot">
+        <dt-segmented-control-item value="none" class="d-fl-shrink0">None</dt-segmented-control-item>
+        <dt-segmented-control-item value="controlIndicator" class="d-fl-shrink0">controlIndicator</dt-segmented-control-item>
+        <dt-segmented-control-item value="start" class="d-fl-shrink0">start</dt-segmented-control-item>
+        <dt-segmented-control-item value="label" class="d-fl-shrink0">label (default)</dt-segmented-control-item>
+        <dt-segmented-control-item value="labelEnd" class="d-fl-shrink0">labelEnd</dt-segmented-control-item>
+        <dt-segmented-control-item value="description" class="d-fl-shrink0">description</dt-segmented-control-item>
+        <dt-segmented-control-item value="blockEnd" class="d-fl-shrink0">blockEnd</dt-segmented-control-item>
+        <dt-segmented-control-item value="end" class="d-fl-shrink0">end</dt-segmented-control-item>
+      </dt-segmented-control>
+    </dt-box>
+    <dt-choice-card-group v-model="tier" legend="Choose a plan">
+      <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
+        <template #start><dt-icon-user size="300" /></template>
+        <template #blockEnd>One seat</template>
+        <template #end><dt-text variant="label-sm" strength="medium">$8</dt-text></template>
+      </dt-choice-card>
+      <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
+        <template #start><dt-icon-users size="300" /></template>
+        <template #labelEnd><dt-badge text="Recommended" /></template>
+        <template #blockEnd>Up to 20 seats</template>
+        <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
+      </dt-choice-card>
+      <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
+        <template #start><dt-icon-users size="300" /></template>
+        <template #blockEnd>Unlimited seats</template>
+        <template #end><dt-text variant="label-sm" strength="medium">$20</dt-text></template>
+      </dt-choice-card>
+    </dt-choice-card-group>
+  </dt-stack>
 </dt-box>
+<!-- @code -->
+<dt-choice-card-group v-model="tier" legend="Choose a plan">
+  <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
+    <template #start><dt-icon-user size="300" /></template>
+    <template #blockEnd>One seat</template>
+    <template #end><dt-text variant="label-sm" strength="medium">$8</dt-text></template>
+  </dt-choice-card>
+  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
+    <template #start><dt-icon-users size="300" /></template>
+    <template #labelEnd><dt-badge text="Recommended" /></template>
+    <template #blockEnd>Up to 20 seats</template>
+    <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
+  </dt-choice-card>
+  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
+    <template #start><dt-icon-users size="300" /></template>
+    <template #blockEnd>Unlimited seats</template>
+    <template #end><dt-text variant="label-sm" strength="medium">$20</dt-text></template>
+  </dt-choice-card>
+</dt-choice-card-group>
 ```
 
 | Slot | For | Screen readers |
@@ -367,7 +399,7 @@ The cards are native radios or checkboxes in a `fieldset`, named by its `legend`
 <component-vue-api component-name="choiceCard" />
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   DtIconCheckCircle,
   DtIconCircle,
@@ -389,4 +421,29 @@ const requiredPlan = ref(null);
 const topics = ref(['releases']);
 const confirmedPlan = ref('team');
 const downgradeOpen = ref(false);
+
+// Slots demo: hovering or focusing a picker item previews its slot; choosing it pins it.
+const pickedSlot = ref('none');
+const hoveredSlot = ref(null);
+const highlightedSlot = computed(() => hoveredSlot.value ?? pickedSlot.value);
+const previewSlot = (event) => {
+  const value = event.target.closest('[data-value]')?.dataset.value;
+  if (value) hoveredSlot.value = value;
+};
+const endSlotPreview = () => {
+  hoveredSlot.value = null;
+};
 </script>
+
+<style scoped>
+/* This demo leaves controlIndicator empty, so the default radio, which the slot replaces, shows where it renders. */
+[data-slot-highlight="controlIndicator"] :deep([data-qa="dt-choice-card-input"]),
+[data-slot-highlight="start"] :deep([data-qa="dt-choice-card-start"]),
+[data-slot-highlight="label"] :deep([data-qa="dt-choice-card-label"]),
+[data-slot-highlight="labelEnd"] :deep([data-qa="dt-choice-card-label-end"]),
+[data-slot-highlight="description"] :deep([data-qa="dt-choice-card-description"]),
+[data-slot-highlight="blockEnd"] :deep([data-qa="dt-choice-card-block-end"]),
+[data-slot-highlight="end"] :deep([data-qa="dt-choice-card-end"]) {
+  outline: 2px solid var(--dt-color-border-focus);
+}
+</style>
