@@ -161,24 +161,27 @@ describe('createSelfViewportScrollbar', () => {
     });
   });
 
+  // A stylesheet found once is remembered for its root (the document or a shadow root), so the two tests use
+  // different roots and give the same results in either order. jsdom doesn't apply styles inside a shadow root, so
+  // the found case uses the document.
   describe('Stylesheet Tests', () => {
-    let style;
-
-    afterEach(() => {
-      style?.remove();
-      style = null;
-    });
-
     it('should report the stylesheet missing when nothing positions the bars', () => {
-      expect(hasScrollbarStylesheet(el)).toBe(false);
+      const host = document.createElement('div');
+      document.body.append(host);
+      const shadowEl = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).append(shadowEl);
+
+      expect(hasScrollbarStylesheet(shadowEl)).toBe(false);
+      host.remove();
     });
 
     it('should find the stylesheet where the element renders', () => {
-      style = document.createElement('style');
+      const style = document.createElement('style');
       style.textContent = '.os-scrollbar { position: absolute; }';
       document.head.append(style);
 
       expect(hasScrollbarStylesheet(el)).toBe(true);
+      style.remove();
     });
   });
 
