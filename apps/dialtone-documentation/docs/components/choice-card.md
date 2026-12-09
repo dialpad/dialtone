@@ -10,29 +10,26 @@ combinator: DtChoiceCardGroup
 
 ## Usage
 
-Choice cards ask one question whose options each need a sentence, a status, a price or an image before someone can choose. Each option is a bordered card, and the whole card selects it. Use `DtChoiceCardGroup` with a `DtChoiceCard` for each option. Single mode renders native radios; `multiple` renders native checkboxes.
+Choice Cards ask one question whose options may need a container treatement with strong visual affordance, and could provide additional content in a variety of slots. Each option presents as a bordered card, with a wide actionable surface area. Multiple or Single selection are available.
 
-Start with [DtRadioGroup](radio-group.md) or [DtCheckboxGroup](checkbox-group.md): they're the default for plain options, and a DtRadio or DtCheckbox `description` covers a one-line hint. Use choice cards when options need more room than that, usually for the main question on a step, like a plan or a setup path.
-
-It's a form field, not a selectable [DtCard](card.md): it has a legend, a `name` and validation, and submits and resets with its form.
+In principle, this provides an alternate to [DtRadioGroup](radio-group.md) and [DtCheckboxGroup](checkbox-group.md): those are the default for plain options. Use choice cards when options need more room than that, usually for the main question on a step, like a plan or a setup path.
 
 <dialtone-usage>
 <template #do>
 
 - Use for 2 to 6 options, or up to 8 with `multiple`.
-- Give each card a short title and one sentence that says how it differs.
-- Use for the main question on a step.
-- Put actions in `end` and follow-up fields in `details`.
+- Give each card a short label and complementary sentence.
+- Actions within a Choice Card go in the `end` slot, withfollow-up fields in the `details` slot.
 - Keep `details` to one to three fields.
 
 </template>
 <template #dont>
 
-- Don't use for more options. Use [DtSelectMenu](select-menu.md) or [DtCombobox](combobox.md).
+- Don't use for options beyond 8. Consider [DtSelectMenu](select-menu.md) or [DtCombobox](combobox.md).
 - Don't use for options a label explains on its own. Use a radio or checkbox group.
 - Don't ask several choice-card questions on one step. Ask the rest with radio groups.
-- Don't put links, buttons or fields in any other slot.
-- Don't put a whole sub-form in `details`. It belongs on the next step.
+- Avoid links, buttons or fields in any other slot.
+- Avoid building out a whole sub-form in `details`. It belongs on the next step.
 
 </template>
 </dialtone-usage>
@@ -57,9 +54,7 @@ It's a form field, not a selectable [DtCard](card.md): it has a legend, a `name`
 - Write titles in sentence case, short and parallel, with no trailing punctuation. The description adds what the title doesn't.
 - Order options by how likely people are to pick them, not alphabetically: that order doesn't survive translation.
 - Preselect only a safe, reversible option, or nothing. Never preselect anything about payment, privacy or security.
-- Put a price in `end` and a billing note in `blockEnd`.
-- Say in the card why it's disabled, not only in a tooltip.
-- Put a "Compare plans" link in the group description, not in a card.
+- Say in the card why it's disabled, not only with a tooltip.
 
 ## Variants
 
@@ -68,11 +63,14 @@ It's a form field, not a selectable [DtCard](card.md): it has a legend, a `name`
 The default. `v-model` holds the chosen card's `value`, or `null`.
 
 ```vue demo
-<dt-choice-card-group v-model="plan" legend="Choose a plan">
-  <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
-  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="plan" legend="Choose a plan">
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ### Multiple
@@ -80,11 +78,13 @@ The default. `v-model` holds the chosen card's `value`, or `null`.
 `multiple` renders checkboxes, and `v-model` holds an array of the chosen values, in card order. It's fixed for the life of the group.
 
 ```vue demo
-<dt-choice-card-group v-model="channels" multiple legend="Notify me by">
-  <dt-choice-card value="email" label="Email" description="A summary in your inbox." />
-  <dt-choice-card value="sms" label="Text message" description="Short alerts on your phone." />
-  <dt-choice-card value="push" label="Push notification" description="On the desktop and mobile apps." />
-</dt-choice-card-group>
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="channels" multiple legend="Notify me by">
+    <dt-choice-card value="email" label="Email" description="A summary in your inbox." />
+    <dt-choice-card value="sms" label="Text message" description="Short alerts on your phone." />
+    <dt-choice-card value="push" label="Push notification" description="On the desktop and mobile apps." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ### Disabled
@@ -92,15 +92,17 @@ The default. `v-model` holds the chosen card's `value`, or `null`.
 A disabled card says why in its description. An action in `end` stays usable, like a link to set the option up.
 
 ```vue demo
-<dt-choice-card-group v-model="queueChannels" multiple legend="Which channels should this queue answer?">
-  <dt-choice-card value="calls" label="Calls" description="Incoming phone calls." />
-  <dt-choice-card value="email" label="Email" description="Connect an inbox first." disabled>
-    <template #end="{ labelId }">
-      <dt-text variant="label-sm"><dt-link href="#connect-an-inbox" :aria-describedby="labelId">Connect</dt-link></dt-text>
-    </template>
-  </dt-choice-card>
-  <dt-choice-card value="chat" label="Chat" description="Messages from your website." />
-</dt-choice-card-group>
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="queueChannels" multiple legend="Which channels should this queue answer?">
+    <dt-choice-card value="calls" label="Calls" description="Incoming phone calls." />
+    <dt-choice-card value="email" label="Email" description="Connect an inbox first." disabled>
+      <template #end="{ labelId }">
+        <dt-text variant="label-sm"><dt-link href="#connect-an-inbox" :aria-describedby="labelId">Connect</dt-link></dt-text>
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="chat" label="Chat" description="Messages from your website." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 `disabled` on the group renders a disabled `fieldset`, which disables every card and every field and button inside. Links stay active, so leave them out while the group is disabled, and keep the legend to text.
@@ -120,24 +122,27 @@ The title is the default slot or `label`; the description is `description`. The 
 | `controlIndicator` | Your own look for the radio or checkbox | Skipped: the native input stays the control |
 
 ```vue demo
-<dt-choice-card-group v-model="tier" legend="Choose a plan">
-  <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
-    <template #start><dt-icon-user size="300" /></template>
-    <template #blockEnd>One seat</template>
-    <template #end><dt-text variant="label-sm" strength="semibold">$8</dt-text></template>
-  </dt-choice-card>
-  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
-    <template #start><dt-icon-users size="300" /></template>
-    <template #labelEnd><dt-badge text="Recommended" /></template>
-    <template #blockEnd>Up to 20 seats</template>
-    <template #end><dt-text variant="label-sm" strength="semibold">$12</dt-text></template>
-  </dt-choice-card>
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
-    <template #start><dt-icon-users size="300" /></template>
-    <template #blockEnd>Unlimited seats</template>
-    <template #end><dt-text variant="label-sm" strength="semibold">$20</dt-text></template>
-  </dt-choice-card>
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="tier" legend="Choose a plan">
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
+      <template #start><dt-icon-user size="300" /></template>
+      <template #blockEnd>One seat</template>
+      <template #end><dt-text variant="label-sm" strength="medium">$8</dt-text></template>
+    </dt-choice-card>
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
+      <template #start><dt-icon-users size="300" /></template>
+      <template #labelEnd><dt-badge text="Recommended" /></template>
+      <template #blockEnd>Up to 20 seats</template>
+      <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
+    </dt-choice-card>
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
+      <template #start><dt-icon-users size="300" /></template>
+      <template #blockEnd>Unlimited seats</template>
+      <template #end><dt-text variant="label-sm" strength="medium">$20</dt-text></template>
+    </dt-choice-card>
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 - Only `end` and `details` take links, buttons or fields. The rest of the card is its label, where a control would select the card.
@@ -150,26 +155,29 @@ The title is the default slot or `label`; the description is `description`. The 
 `controlIndicator` replaces the look of the radio or checkbox, often with an icon. Its bindings are `checked`, `disabled`, `blocked` and `multiple`. Show checked and unchecked by shape, not color alone, and put nothing focusable in it.
 
 ```vue demo
-<dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
-  <dt-choice-card value="light" label="Light" description="Dark text on a light background.">
-    <template #controlIndicator="{ checked }">
-      <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
-      <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
-    </template>
-  </dt-choice-card>
-  <dt-choice-card value="dark" label="Dark" description="Light text on a dark background.">
-    <template #controlIndicator="{ checked }">
-      <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
-      <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
-    </template>
-  </dt-choice-card>
-  <dt-choice-card value="system" label="System" description="Follows your device setting.">
-    <template #controlIndicator="{ checked }">
-      <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
-      <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
-    </template>
-  </dt-choice-card>
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
+    <dt-choice-card value="light" label="Light" description="Dark text on a light background.">
+      <template #controlIndicator="{ checked }">
+        <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
+        <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="dark" label="Dark" description="Light text on a dark background.">
+      <template #controlIndicator="{ checked }">
+        <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
+        <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="system" label="System" description="Follows your device setting.">
+      <template #controlIndicator="{ checked }">
+        <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
+        <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
+      </template>
+    </dt-choice-card>
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ## Layout
@@ -177,18 +185,20 @@ The title is the default slot or `label`; the description is `description`. The 
 `layout` is `vertical` (the default), `horizontal` or `grid`. A horizontal row stacks when a card would get narrower than `item-min-inline-size`; keep it to 4 cards. A grid fills up to `columns` columns and drops columns as it narrows.
 
 ```vue demo
-<!-- @class d-d-block -->
-<dt-choice-card-group v-model="layoutTemplate" layout="grid" :columns="3" legend="Start from a template">
-  <dt-choice-card value="blank" label="Blank" description="Start with an empty page.">
-    <template #blockStart><dt-icon-file size="500" /></template>
-  </dt-choice-card>
-  <dt-choice-card value="columns" label="Two columns" description="A sidebar and a main area.">
-    <template #blockStart><dt-icon-layout size="500" /></template>
-  </dt-choice-card>
-  <dt-choice-card value="dashboard" label="Dashboard" description="A grid of summary cards.">
-    <template #blockStart><dt-icon-layout-grid size="500" /></template>
-  </dt-choice-card>
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="layoutTemplate" layout="grid" :columns="3" legend="Start from a template">
+    <dt-choice-card value="blank" label="Blank" description="Start with an empty page.">
+      <template #blockStart><dt-icon-file size="500" /></template>
+    </dt-choice-card>
+    <dt-choice-card value="columns" label="Two columns" description="A sidebar and a main area.">
+      <template #blockStart><dt-icon-layout size="500" /></template>
+    </dt-choice-card>
+    <dt-choice-card value="dashboard" label="Dashboard" description="A grid of summary cards.">
+      <template #blockStart><dt-icon-layout-grid size="500" /></template>
+    </dt-choice-card>
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ### Control position
@@ -196,12 +206,14 @@ The title is the default slot or `label`; the description is `description`. The 
 `control-position="end"` moves the radio or checkbox to the inline end, after any `end` content, so the controls line up in one column. The Tab order doesn't change.
 
 ```vue demo
-<!-- @class d-d-block -->
-<dt-choice-card-group v-model="plan" control-position="end" layout="horizontal" legend="Choose a plan">
-  <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
-  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="plan" control-position="end" layout="horizontal" legend="Choose a plan">
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ### Joined
@@ -209,11 +221,13 @@ The title is the default slot or `label`; the description is `description`. The 
 `gap="0"` joins the cards into one block with shared borders and rounded outer corners. To change a card's radius or padding, use a utility class like `d-bar-0` or `d-p-300`. The border color can't change: a different border reads as a different state.
 
 ```vue demo
-<dt-choice-card-group v-model="plan" gap="0" legend="Choose a plan">
-  <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
-  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
-</dt-choice-card-group>
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="plan" gap="0" legend="Choose a plan">
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ## Details
@@ -221,15 +235,18 @@ The title is the default slot or `label`; the description is `description`. The 
 `details` shows only while its card is selected, for follow-up fields about that option. It opens like [DtCollapsible](collapsible.md), and a horizontal row keeps its height as the selection moves, so nothing below it shifts.
 
 ```vue demo
-<dt-choice-card-group v-model="destination" legend="Where should replies go?">
-  <dt-choice-card value="inbox" label="Shared inbox" description="Everyone on the team sees replies." />
-  <dt-choice-card value="address" label="Another address" description="Forward replies outside the team.">
-    <template #details>
-      <dt-input label="Email address" type="email" size="200" />
-    </template>
-  </dt-choice-card>
-  <dt-choice-card value="sender" label="The sender only" description="Replies go back to whoever wrote in." />
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="destination" legend="Where should replies go?">
+    <dt-choice-card value="inbox" label="Shared inbox" description="Everyone on the team sees replies." />
+    <dt-choice-card value="address" label="Another address" description="Forward replies outside the team.">
+      <template #details>
+        <dt-input label="Email address" type="email" size="200" />
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="sender" label="The sender only" description="Replies go back to whoever wrote in." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 Selecting a card doesn't move focus: Tab goes into its details next, after any action in `end`. Don't move focus yourself, or arrowing through the options jumps into their fields. Closing details can't be focused or submitted. Make content wrap; break a long URL with `d-wb-break-all`.
@@ -239,16 +256,19 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 `required` means one choice in single mode and at least one in multiple mode. `messages` shows the group's validation messages, and a critical one marks every card invalid. Word it as the action: "Choose a plan".
 
 ```vue demo
-<dt-choice-card-group
-  v-model="requiredPlan"
-  required
-  legend="Choose a plan"
-  :messages="[{ message: 'Choose a plan', type: 'critical' }]"
->
-  <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
-  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
-</dt-choice-card-group>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group
+    v-model="requiredPlan"
+    required
+    legend="Choose a plan"
+    :messages="[{ message: 'Choose a plan', type: 'critical' }]"
+  >
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ### Maximum selections
@@ -256,11 +276,13 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 `max-selected` caps a multiple group. At the cap, the other cards can't be selected but stay focusable, deselecting still works, and the group description adds "Choose up to 2."
 
 ```vue demo
-<dt-choice-card-group v-model="topics" multiple :max-selected="2" legend="Pick topics for your digest">
-  <dt-choice-card value="releases" label="Releases" description="New versions and what changed." />
-  <dt-choice-card value="incidents" label="Incidents" description="Outages and their follow-ups." />
-  <dt-choice-card value="design" label="Design reviews" description="Critiques and decisions." />
-</dt-choice-card-group>
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="topics" multiple :max-selected="2" legend="Pick topics for your digest">
+    <dt-choice-card value="releases" label="Releases" description="New versions and what changed." />
+    <dt-choice-card value="incidents" label="Incidents" description="Outages and their follow-ups." />
+    <dt-choice-card value="design" label="Design reviews" description="Critiques and decisions." />
+  </dt-choice-card-group>
+</dt-box>
 ```
 
 ## Forms
@@ -278,30 +300,33 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 `before-change` fires before the selection changes, with the new value in `event.detail.value`. Call `event.preventDefault()` to keep the old one. The listener is synchronous, so refuse first, then set `v-model` once the person confirms. Here, moving to Starter asks first.
 
 ```vue demo
-<dt-choice-card-group
-  v-model="confirmedPlan"
-  legend="Change your plan"
-  @before-change="(event) => {
-    if (event.detail.value !== 'starter') return;
-    event.preventDefault();
-    downgradeOpen = true;
-  }"
->
-  <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
-  <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
-</dt-choice-card-group>
-<dt-modal
-  :open="downgradeOpen"
-  header-text="Downgrade to Starter?"
-  copy="Starter has no shared inboxes or reporting."
-  @update:open="downgradeOpen = $event"
->
-  <template #footer>
-    <dt-button kind="muted" importance="clear" @click="downgradeOpen = false">Cancel</dt-button>
-    <dt-button importance="primary" @click="confirmedPlan = 'starter'; downgradeOpen = false">Downgrade</dt-button>
-  </template>
-</dt-modal>
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group
+    v-model="confirmedPlan"
+    legend="Change your plan"
+    @before-change="(event) => {
+      if (event.detail.value !== 'starter') return;
+      event.preventDefault();
+      downgradeOpen = true;
+    }"
+  >
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+  </dt-choice-card-group>
+  <dt-modal
+    :open="downgradeOpen"
+    header-text="Downgrade to Starter?"
+    copy="Starter has no shared inboxes or reporting."
+    @update:open="downgradeOpen = $event"
+  >
+    <template #footer>
+      <dt-button kind="muted" importance="clear" @click="downgradeOpen = false">Cancel</dt-button>
+      <dt-button importance="primary" @click="confirmedPlan = 'starter'; downgradeOpen = false">Downgrade</dt-button>
+    </template>
+  </dt-modal>
+</dt-box>
 ```
 
 Arrow keys select as they move, so each step fires `before-change`: confirm only the changes that need it. A reset or a `v-model` change doesn't fire it.
