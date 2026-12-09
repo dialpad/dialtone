@@ -1,9 +1,9 @@
 //
 //  DIALTONE
-//  COMPONENTS: AVATAR STACK
+//  COMPONENTS: AVATAR GROUP
 //
 //  Overlapping DtAvatars with a "+N" tile. For further documentation,
-//  visit https://dialtone.dialpad.com/components/avatar-stack.html
+//  visit https://dialtone.dialpad.com/components/avatar-group.html
 //
 //  TABLE OF CONTENTS
 //  • @PROPERTY REGISTRATIONS
@@ -14,33 +14,33 @@
 //
 //  @@  @PROPERTY REGISTRATIONS
 //  ----------------------------------------------------------------------------
-//  How far the stack has spread, from 0 (together) to 1 (spread). Registered so
+//  How far the group has spread, from 0 (together) to 1 (spread). Registered so
 //  it can transition: the translation and the cut-out both compute from it, so
-//  they move together while the stack spreads.
-@property --avatar-stack-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
+//  they move together while the group spreads.
+@property --avatar-group-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 //  The notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
-//  --avatar-stack-cut-side and --avatar-stack-cut-corner-x pick the side the
+//  --avatar-group-cut-side and --avatar-group-cut-corner-x pick the side the
 //  notch is on and where its corner circles are centred.
-@avatar-stack-notch-strip: ~"linear-gradient(to var(--avatar-stack-cut-side), transparent, #000 var(--avatar-stack-cut-edge-fade)) var(--avatar-stack-cut-side) center / var(--avatar-stack-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-stack-cut-strip-overlap)) no-repeat";
-@avatar-stack-notch-corner-start: ~"radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) var(--avatar-border-radius), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent)";
-@avatar-stack-notch-corner-end: ~"radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent)";
-@avatar-stack-notch-past-corners: ~"linear-gradient(#000 0 0) var(--avatar-stack-cut-side) / max(var(--dt-spacing-0), calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius))) 100% no-repeat";
-@avatar-stack-notch: ~"@{avatar-stack-notch-strip}, @{avatar-stack-notch-corner-start}, @{avatar-stack-notch-corner-end}, @{avatar-stack-notch-past-corners}";
+@avatar-group-notch-strip: ~"linear-gradient(to var(--avatar-group-cut-side), transparent, #000 var(--avatar-group-cut-edge-fade)) var(--avatar-group-cut-side) center / var(--avatar-group-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
+@avatar-group-notch-corner-start: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(--avatar-group-cut-corner-x) var(--avatar-border-radius), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
+@avatar-group-notch-corner-end: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(--avatar-group-cut-corner-x) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
+@avatar-group-notch-past-corners: ~"linear-gradient(#000 0 0) var(--avatar-group-cut-side) / max(var(--dt-spacing-0), calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius))) 100% no-repeat";
+@avatar-group-notch: ~"@{avatar-group-notch-strip}, @{avatar-group-notch-corner-start}, @{avatar-group-notch-corner-end}, @{avatar-group-notch-past-corners}";
 
 //  ============================================================================
 //  $   BASE STYLE
 //  ----------------------------------------------------------------------------
 @layer dialtone.components {
-.d-avatar-stack {
-  // Overlap as a fraction of the avatar size; it sets the stack's layout, which
+.d-avatar-group {
+  // Overlap as a fraction of the avatar size; it sets the group's layout, which
   // never changes. Spread, the overlap turns into a gap as wide as the cut-out's
   // (the expanded ratio is that overlap), so the cut-out has closed by then.
-  --avatar-stack-overlap-ratio: 0.25;
-  --avatar-stack-gap-ratio: calc(3 / 32);
-  --avatar-stack-expanded-ratio: calc(var(--avatar-stack-gap-ratio) * -1);
-  --avatar-stack-spread: 0;
+  --avatar-group-overlap-ratio: 0.25;
+  --avatar-group-gap-ratio: calc(3 / 32);
+  --avatar-group-expanded-ratio: calc(var(--avatar-group-gap-ratio) * -1);
+  --avatar-group-spread: 0;
 
   position: relative;
   display: inline-flex;
@@ -51,18 +51,18 @@
   isolation: isolate;
 
   &--compact {
-    --avatar-stack-overlap-ratio: 0.375;
+    --avatar-group-overlap-ratio: 0.375;
   }
 
-  //  Spreading moves each avatar by a translation (see __avatar), so the stack's
+  //  Spreading moves each avatar by a translation (see __avatar), so the group's
   //  box keeps its collapsed size and nothing around it moves. Vue doesn't set the
-  //  class when interactive is, so a stack with button avatars never spreads.
+  //  class when interactive is, so a group with button avatars never spreads.
   &--expand-on-hover {
-    transition: --avatar-stack-spread var(--td200) var(--ttf-in-out);
+    transition: --avatar-group-spread var(--td200) var(--ttf-in-out);
 
     &:hover,
     &:focus-within {
-      --avatar-stack-spread: 1;
+      --avatar-group-spread: 1;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -71,31 +71,31 @@
   }
 
   //  --  ITEM
-  //  One per avatar and for the tile. Vue sets --avatar-stack-item-index (0 for
+  //  One per avatar and for the tile. Vue sets --avatar-group-item-index (0 for
   //  the first avatar, then 1, 2... and the tile's is the number of avatars). The
   //  last item is in front: items paint in DOM order.
   //  Vue also gives it DtAvatar's size class, so --avatar-size-shape is declared
   //  here too and the spacing below computes on the item; the avatar inherits it.
   //  ------------------------------------------------------------------------
   //  Size 300 is DtAvatar's default, declared on its root and not in its size
-  //  class, so the item has its own, and takes nothing from outside the stack.
+  //  class, so the item has its own, and takes nothing from outside the group.
   //  The :where() keeps it at (0,0,0), so DtAvatar's size classes win at any size.
   :where(&__item) {
     --avatar-size-shape: var(--dt-spacing-400);
   }
 
   &__item {
-    --avatar-stack-size: var(--avatar-size-shape);
-    --avatar-stack-overlap: calc(var(--avatar-stack-size) * var(--avatar-stack-overlap-ratio));
-    --avatar-stack-gap: calc(var(--avatar-stack-size) * var(--avatar-stack-gap-ratio));
-    --avatar-stack-spread-distance: calc(var(--avatar-stack-size) * (var(--avatar-stack-overlap-ratio) - var(--avatar-stack-expanded-ratio)));
+    --avatar-group-size: var(--avatar-size-shape);
+    --avatar-group-overlap: calc(var(--avatar-group-size) * var(--avatar-group-overlap-ratio));
+    --avatar-group-gap: calc(var(--avatar-group-size) * var(--avatar-group-gap-ratio));
+    --avatar-group-spread-distance: calc(var(--avatar-group-size) * (var(--avatar-group-overlap-ratio) - var(--avatar-group-expanded-ratio)));
     // How far each item has moved from the one before it so far.
-    --avatar-stack-shift: calc(var(--avatar-stack-spread-distance) * var(--avatar-stack-spread));
-    --avatar-stack-direction: 1;
+    --avatar-group-shift: calc(var(--avatar-group-spread-distance) * var(--avatar-group-spread));
+    --avatar-group-direction: 1;
     // How far the avatar has moved from where its item lays it out, toward the inline end...
-    --avatar-stack-travel: calc(var(--avatar-stack-item-index, 0) * var(--avatar-stack-shift));
+    --avatar-group-travel: calc(var(--avatar-group-item-index, 0) * var(--avatar-group-shift));
     // ...and the same as a physical translation, which flips in RTL.
-    --avatar-stack-offset: calc(var(--avatar-stack-direction) * var(--avatar-stack-travel));
+    --avatar-group-offset: calc(var(--avatar-group-direction) * var(--avatar-group-travel));
 
     position: relative;
     // The item's box stays where the avatar was laid out, so spread, it would sit
@@ -103,21 +103,21 @@
     pointer-events: none;
 
     &:where(:dir(rtl)) {
-      --avatar-stack-direction: -1;
+      --avatar-group-direction: -1;
     }
 
     // Keep a focused avatar's ring above its neighbours, and raise a hovered
     // avatar the same way. Only a button's avatar is hovered (.d-avatar--clickable
-    // is what interactive adds), so only an interactive stack changes on hover.
+    // is what interactive adds), so only an interactive group changes on hover.
     // The :where() keeps the hover at (0,1,0), like the mask rule below.
     &:focus-within,
     &:where(:has(.d-avatar--clickable:hover)) {
-      z-index: var(--avatar-stack-z-raised);
+      z-index: var(--avatar-group-z-raised);
     }
 
     //  While spread, this strip covers the gap before the avatar, so the pointer
-    //  moving across the gap is still over the stack. Transforms don't move the
-    //  stack's box, so nothing else would be there. It is on the item, not in the
+    //  moving across the gap is still over the group. Transforms don't move the
+    //  group's box, so nothing else would be there. It is on the item, not in the
     //  avatar's button, so a click in the gap hits no button: the "+N" button is the
     //  only one that can spread, since interactive avatars never do. Its inline-end edge
     //  is the avatar's inline-start edge: the item's edge, plus the overlap the
@@ -127,8 +127,8 @@
     &::before {
       position: absolute;
       inset-block: var(--dt-spacing-0);
-      inset-inline-end: calc(var(--dt-layout-100-percent) + var(--avatar-stack-overlap) - var(--avatar-stack-travel));
-      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-stack-shift) - var(--avatar-stack-overlap)) * min(var(--avatar-stack-item-index, 0), 1))";
+      inset-inline-end: calc(var(--dt-layout-100-percent) + var(--avatar-group-overlap) - var(--avatar-group-travel));
+      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-group-shift) - var(--avatar-group-overlap)) * min(var(--avatar-group-item-index, 0), 1))";
       content: '';
       pointer-events: auto;
     }
@@ -144,8 +144,8 @@
   &__avatar {
     inline-size: auto;
     pointer-events: auto;
-    margin-inline-start: calc(var(--avatar-stack-overlap) * -1);
-    translate: var(--avatar-stack-offset);
+    margin-inline-start: calc(var(--avatar-group-overlap) * -1);
+    translate: var(--avatar-group-offset);
 
     &--first {
       margin-inline-start: var(--dt-spacing-0);
@@ -157,26 +157,26 @@
   //  corner position are custom properties, so RTL only has to swap them.
   &__canvas {
     // The overlap that is left, as the avatars spread: it closes to the gap's width.
-    --avatar-stack-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-stack-overlap) - var(--avatar-stack-shift) + var(--avatar-stack-gap)));
-    --avatar-stack-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-stack-gap));
+    --avatar-group-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-group-overlap) - var(--avatar-group-shift) + var(--avatar-group-gap)));
+    --avatar-group-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-group-gap));
     // Half a pixel, so the cut is about as sharp as a border-radius edge; no spacing token is that small.
     /* stylelint-disable-next-line meowtec/no-px */
-    --avatar-stack-cut-edge-fade: 0.5px;
+    --avatar-group-cut-edge-fade: 0.5px;
     // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
-    --avatar-stack-cut-strip-overlap: var(--dt-spacing-1);
-    --avatar-stack-cut-side: right;
-    --avatar-stack-cut-corner-x: calc(100% - var(--avatar-stack-cut-width) + var(--avatar-stack-cut-radius));
+    --avatar-group-cut-strip-overlap: var(--dt-spacing-1);
+    --avatar-group-cut-side: right;
+    --avatar-group-cut-corner-x: calc(100% - var(--avatar-group-cut-width) + var(--avatar-group-cut-radius));
 
     &:where(:dir(rtl)) {
-      --avatar-stack-cut-side: left;
-      --avatar-stack-cut-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
+      --avatar-group-cut-side: left;
+      --avatar-group-cut-corner-x: calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius));
     }
   }
 
   //  Covered on the inline-end side by the next item. The first layer is the whole
   //  canvas and the notch's layers are subtracted from it.
   &__canvas--cut-end {
-    mask: linear-gradient(#000 0 0), @avatar-stack-notch;
+    mask: linear-gradient(#000 0 0), @avatar-group-notch;
     mask-composite: subtract, add, add, add, add;
   }
 
@@ -184,7 +184,7 @@
   //  or is hovered, it shows whole, in front of its neighbours: the item is raised
   //  above, so only the mask goes. Once raised, it covers part of its neighbour, so
   //  the pointer stays on it until it leaves the avatar's whole circle: moving along
-  //  the stack raises one avatar at a time. The :where() keeps this at (0,1,0), like
+  //  the group raises one avatar at a time. The :where() keeps this at (0,1,0), like
   //  the rule above, and it wins by coming after it.
   :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active, :hover))) &__canvas--cut-end {
     mask: none;
@@ -221,21 +221,21 @@
   &__overflow {
     // The text size the avatar sets its initials in. The tile's own small text at
     // 100 and 150 is set below, as it is the text the count uses there.
-    --avatar-stack-initials-size: var(--avatar-size-text);
+    --avatar-group-initials-size: var(--avatar-size-text);
 
     display: flex;
     flex-grow: 1;
     align-items: center;
     justify-content: center;
     block-size: var(--dt-layout-100-percent);
-    padding-inline: ~"max(calc(var(--avatar-border-radius) / 2), calc(var(--avatar-size-shape) / 2 - var(--avatar-stack-initials-size) * 0.92))";
+    padding-inline: ~"max(calc(var(--avatar-border-radius) / 2), calc(var(--avatar-size-shape) / 2 - var(--avatar-group-initials-size) * 0.92))";
     font-size: var(--avatar-size-text);
     line-height: var(--dt-font-line-height-100);
     white-space: nowrap;
     user-select: none;
 
     :where(.d-avatar--size-100, .d-avatar--xs, .d-avatar--size-150) & {
-      --avatar-stack-initials-size: calc(var(--dt-font-size-100) * 0.75);
+      --avatar-group-initials-size: calc(var(--dt-font-size-100) * 0.75);
     }
 
     &--small-text {

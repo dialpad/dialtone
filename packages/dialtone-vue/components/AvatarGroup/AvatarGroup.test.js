@@ -4,7 +4,7 @@ import { LocaleManager, RawBundleSource, MemoryStorageWrapper } from '@dialpad/i
 import { DialtoneLocalization } from '@/localization';
 import enUS from '@/localization/en-US.ftl?raw';
 import { DtAvatar } from '@/components/Avatar';
-import DtAvatarStack from './AvatarStack.vue';
+import DtAvatarGroup from './AvatarGroup.vue';
 
 // @dialpad/i18n wraps each placeable in Unicode isolation marks.
 const fsi = (text) => `⁨${text}⁩`;
@@ -34,12 +34,12 @@ let mockProps = {};
 let mockAttrs = {};
 let mockSlots = {};
 
-describe('DtAvatarStack Tests', () => {
+describe('DtAvatarGroup Tests', () => {
   let wrapper;
   let warnSpy;
 
   const updateWrapper = () => {
-    wrapper = mount(DtAvatarStack, {
+    wrapper = mount(DtAvatarGroup, {
       props: { ...baseProps, items: people(3), ...mockProps },
       attrs: { ...baseAttrs, ...mockAttrs },
       slots: { ...mockSlots },
@@ -47,14 +47,14 @@ describe('DtAvatarStack Tests', () => {
     });
   };
 
-  const root = () => wrapper.find('[data-qa="dt-avatar-stack"]');
-  const items = () => wrapper.findAll('[data-qa="dt-avatar-stack-item"]');
+  const root = () => wrapper.find('[data-qa="dt-avatar-group"]');
+  const items = () => wrapper.findAll('[data-qa="dt-avatar-group-item"]');
   const avatars = () => wrapper.findAll('[data-qa="dt-avatar"]');
-  const tile = () => wrapper.find('[data-qa="dt-avatar-stack-overflow"]');
-  const tileItem = () => wrapper.find('[data-qa="dt-avatar-stack-overflow-item"]');
-  const tileText = () => wrapper.find('[data-qa="dt-avatar-stack-overflow-text"]');
-  const srText = () => wrapper.find('[data-qa="dt-avatar-stack-sr-text"]');
-  const srMore = () => wrapper.find('[data-qa="dt-avatar-stack-sr-more"]');
+  const tile = () => wrapper.find('[data-qa="dt-avatar-group-overflow"]');
+  const tileItem = () => wrapper.find('[data-qa="dt-avatar-group-overflow-item"]');
+  const tileText = () => wrapper.find('[data-qa="dt-avatar-group-overflow-text"]');
+  const srText = () => wrapper.find('[data-qa="dt-avatar-group-sr-text"]');
+  const srMore = () => wrapper.find('[data-qa="dt-avatar-group-sr-more"]');
   const canvasOf = (avatar) => avatar.element.firstElementChild;
   const warned = (text) => warnSpy.mock.calls.some(([message]) => String(message).includes(text));
 
@@ -80,22 +80,22 @@ describe('DtAvatarStack Tests', () => {
     });
 
     it('binds attrs to the root', () => {
-      mockAttrs = { class: 'my-stack', 'data-test': 'x' };
+      mockAttrs = { class: 'my-group', 'data-test': 'x' };
       updateWrapper();
-      expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-stack', 'my-stack']));
+      expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-group', 'my-group']));
       expect(root().attributes('data-test')).toBe('x');
     });
 
     it('sets the spacing and expand classes on the root', () => {
       mockProps = { spacing: 'compact', expandOnHover: true };
       updateWrapper();
-      expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-stack--compact', 'd-avatar-stack--expand-on-hover']));
+      expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-group--compact', 'd-avatar-group--expand-on-hover']));
     });
 
     it('sets the z-index a focused item is raised to above every other item', () => {
       mockProps = { total: 10 };
       updateWrapper();
-      expect(root().element.style.getPropertyValue('--avatar-stack-z-raised')).toBe('5');
+      expect(root().element.style.getPropertyValue('--avatar-group-z-raised')).toBe('5');
     });
 
     it('gives every item, the tile included, the avatar size class, which sizes the overlap, the translation, the cut-out and the hover strip', () => {
@@ -194,12 +194,12 @@ describe('DtAvatarStack Tests', () => {
         { case: 'a string', avatarClass: 'my-avatar', expected: ['my-avatar'] },
         { case: 'an object', avatarClass: { 'my-avatar': true, 'not-this': false }, expected: ['my-avatar'] },
         { case: 'an array', avatarClass: ['my-avatar', 'other-avatar'], expected: ['my-avatar', 'other-avatar'] },
-      ])('adds avatarClass as $case to every avatar, with the stack\'s class', ({ avatarClass, expected }) => {
+      ])('adds avatarClass as $case to every avatar, with the group\'s class', ({ avatarClass, expected }) => {
         mockProps = { avatarClass };
         updateWrapper();
         expect(avatars()).toHaveLength(3);
         avatars().forEach((avatar) => {
-          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', ...expected]));
+          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-group__avatar', ...expected]));
           expect(avatar.classes()).not.toContain('not-this');
         });
       });
@@ -210,9 +210,9 @@ describe('DtAvatarStack Tests', () => {
         expect(avatars()).toHaveLength(3);
         const base = ['d-avatar', 'd-avatar--size-300'];
         const expected = [
-          [...base, 'd-avatar-stack__avatar', 'd-avatar-stack__avatar--first'],
-          [...base, 'd-avatar-stack__avatar'],
-          [...base, 'd-avatar-stack__avatar'],
+          [...base, 'd-avatar-group__avatar', 'd-avatar-group__avatar--first'],
+          [...base, 'd-avatar-group__avatar'],
+          [...base, 'd-avatar-group__avatar'],
         ];
         avatars().forEach((avatar, i) => {
           expect([...avatar.classes()].sort()).toEqual([...expected[i]].sort());
@@ -227,7 +227,7 @@ describe('DtAvatarStack Tests', () => {
         updateWrapper();
         expect(avatars()).toHaveLength(3);
         avatars().forEach((avatar) => {
-          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', 'my-avatar']));
+          expect(avatar.classes()).toEqual(expect.arrayContaining(['d-avatar-group__avatar', 'my-avatar']));
         });
       });
 
@@ -241,7 +241,7 @@ describe('DtAvatarStack Tests', () => {
         expect(wrapper.find('[data-qa="dt-presence"]').exists()).toBe(false);
       });
 
-      it('applies the stack size to every avatar', () => {
+      it('applies the group size to every avatar', () => {
         mockProps = { size: 400 };
         updateWrapper();
         avatars().forEach((avatar) => expect(avatar.classes()).toContain('d-avatar--size-400'));
@@ -339,7 +339,7 @@ describe('DtAvatarStack Tests', () => {
         mockProps = { size, total: 10 };
         updateWrapper();
         expect(tileText().text()).toBe('+7');
-        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(true);
+        expect(tileText().element.parentElement.classList.contains('d-avatar-group__overflow--small-text')).toBe(true);
       });
 
       it.each([
@@ -359,10 +359,10 @@ describe('DtAvatarStack Tests', () => {
       it('marks the tile, and not the avatars, so only the tile grows to fit its count', () => {
         mockProps = { total: 10 };
         updateWrapper();
-        expect(canvasOf(tile()).classList).toContain('d-avatar-stack__tile-canvas');
+        expect(canvasOf(tile()).classList).toContain('d-avatar-group__tile-canvas');
         expect(avatars()).toHaveLength(3);
         avatars().forEach((avatar) => {
-          expect(canvasOf(avatar).classList).not.toContain('d-avatar-stack__tile-canvas');
+          expect(canvasOf(avatar).classList).not.toContain('d-avatar-group__tile-canvas');
         });
       });
 
@@ -376,7 +376,7 @@ describe('DtAvatarStack Tests', () => {
         mockProps = { items: people(3), max: 0, size };
         updateWrapper();
         expect(tileText().text()).toBe('3');
-        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(true);
+        expect(tileText().element.parentElement.classList.contains('d-avatar-group__overflow--small-text')).toBe(true);
       });
 
       it('shows the count at size 200', () => {
@@ -385,7 +385,7 @@ describe('DtAvatarStack Tests', () => {
         expect(tileText().text()).toBe('+7');
       });
 
-      it('uses the stack size for the tile', () => {
+      it('uses the group size for the tile', () => {
         mockProps = { size: 500, total: 10 };
         updateWrapper();
         expect(tile().classes()).toContain('d-avatar--size-500');
@@ -397,7 +397,7 @@ describe('DtAvatarStack Tests', () => {
       ])('uses smaller text from 3 digits ($total people → $small)', ({ total, small }) => {
         mockProps = { total };
         updateWrapper();
-        expect(tileText().element.parentElement.classList.contains('d-avatar-stack__overflow--small-text')).toBe(small);
+        expect(tileText().element.parentElement.classList.contains('d-avatar-group__overflow--small-text')).toBe(small);
       });
 
       it('hides the visible "+N" from screen readers', () => {
@@ -409,7 +409,7 @@ describe('DtAvatarStack Tests', () => {
       it('isolates the visible count as left to right, so "+9" keeps its plus first in RTL', () => {
         mockProps = { total: 12 };
         updateWrapper();
-        const count = wrapper.find('[data-qa="dt-avatar-stack-overflow-count"]');
+        const count = wrapper.find('[data-qa="dt-avatar-group-overflow-count"]');
         expect(count.text()).toBe('+9');
         expect(count.attributes('dir')).toBe('ltr');
         expect(tileText().attributes('dir')).toBeUndefined();
@@ -419,7 +419,7 @@ describe('DtAvatarStack Tests', () => {
       it('isolates the compact count as left to right', () => {
         mockProps = { total: 1253 };
         updateWrapper();
-        const count = wrapper.find('[data-qa="dt-avatar-stack-overflow-count"]');
+        const count = wrapper.find('[data-qa="dt-avatar-group-overflow-count"]');
         expect(count.text()).toBe('+1.2K');
         expect(count.attributes('dir')).toBe('ltr');
       });
@@ -429,7 +429,7 @@ describe('DtAvatarStack Tests', () => {
         mockProps = { total: 12 };
         updateWrapper();
         expect(tileText().text()).toBe('custom');
-        expect(wrapper.find('[data-qa="dt-avatar-stack-overflow-count"]').exists()).toBe(false);
+        expect(wrapper.find('[data-qa="dt-avatar-group-overflow-count"]').exists()).toBe(false);
       });
 
       it('replaces the content with the overflow slot, scoped with hiddenItems, hiddenCount and total', () => {
@@ -451,8 +451,8 @@ describe('DtAvatarStack Tests', () => {
 
       // The cut-out classes on each visual item's canvas, such as 'cut-end'.
       const cutsOf = (visual) => visual.map((avatar) => [...canvasOf(avatar).classList]
-        .filter((name) => name.startsWith('d-avatar-stack__canvas--cut-'))
-        .map((name) => name.replace('d-avatar-stack__canvas--', '')));
+        .filter((name) => name.startsWith('d-avatar-group__canvas--cut-'))
+        .map((name) => name.replace('d-avatar-group__canvas--', '')));
 
       it('puts the last item in front: each earlier item is cut on its inline-end side, and the tile is never cut', () => {
         updateWrapper();
@@ -462,7 +462,7 @@ describe('DtAvatarStack Tests', () => {
       it('leaves paint order to the DOM: no item sets a z-index of its own', () => {
         updateWrapper();
         [...items(), tileItem()].forEach((item) => {
-          expect(item.element.style.getPropertyValue('--avatar-stack-item-z')).toBe('');
+          expect(item.element.style.getPropertyValue('--avatar-group-item-z')).toBe('');
         });
       });
 
@@ -484,7 +484,7 @@ describe('DtAvatarStack Tests', () => {
       });
 
       describe('Item index, which the spread moves each item by', () => {
-        const indexesOf = (elements) => elements.map((item) => item.element.style.getPropertyValue('--avatar-stack-item-index'));
+        const indexesOf = (elements) => elements.map((item) => item.element.style.getPropertyValue('--avatar-group-item-index'));
 
         it('counts each avatar from 0, then the tile', () => {
           updateWrapper();
@@ -507,9 +507,9 @@ describe('DtAvatarStack Tests', () => {
       it('removes the overlap from the first avatar only', () => {
         updateWrapper();
         const visual = [...avatars(), tile()];
-        expect(visual.map((avatar) => avatar.classes().includes('d-avatar-stack__avatar--first')))
+        expect(visual.map((avatar) => avatar.classes().includes('d-avatar-group__avatar--first')))
           .toEqual([true, false, false, false]);
-        visual.forEach((avatar) => expect(avatar.classes()).toContain('d-avatar-stack__avatar'));
+        visual.forEach((avatar) => expect(avatar.classes()).toContain('d-avatar-group__avatar'));
       });
     });
 
@@ -529,16 +529,16 @@ describe('DtAvatarStack Tests', () => {
         expect(scopes[1].avatarProps.size).toBe(400);
       });
 
-      it('gives a wrapper that forwards avatarProps the stack\'s classes and size', () => {
+      it('gives a wrapper that forwards avatarProps the group\'s classes and size', () => {
         const contacts = [{ id: 'c1', displayName: 'Ada Lovelace' }, { id: 'c2', displayName: 'Alan Turing' }];
         mockProps = { items: contacts, itemName: (contact) => contact.displayName, size: 400 };
         mockSlots = { avatar: ({ item, avatarProps }) => h(ContactAvatar, { contact: item, ...avatarProps }) };
         updateWrapper();
         expect(wrapper.findAll('[data-qa="contact-avatar"]')).toHaveLength(2);
         const [first, second] = avatars();
-        expect(first.classes()).toEqual(expect.arrayContaining(['d-avatar-stack__avatar', 'd-avatar-stack__avatar--first', 'd-avatar--size-400']));
-        expect(canvasOf(first).classList).toContain('d-avatar-stack__canvas--cut-end');
-        expect(canvasOf(second).classList).not.toContain('d-avatar-stack__canvas--cut-end');
+        expect(first.classes()).toEqual(expect.arrayContaining(['d-avatar-group__avatar', 'd-avatar-group__avatar--first', 'd-avatar--size-400']));
+        expect(canvasOf(first).classList).toContain('d-avatar-group__canvas--cut-end');
+        expect(canvasOf(second).classList).not.toContain('d-avatar-group__canvas--cut-end');
         expect(root().attributes('aria-label')).toBe(labelled('Ada Lovelace and Alan Turing'));
         expect(warned('avatarProps')).toBe(false);
       });
@@ -567,13 +567,13 @@ describe('DtAvatarStack Tests', () => {
         expect(warned('An avatar didn\'t get avatarProps')).toBe(true);
       });
 
-      it('warns in development about something focusable in a stack that is not interactive', () => {
+      it('warns in development about something focusable in a group that is not interactive', () => {
         mockSlots = { avatar: ({ avatarProps }) => [h(DtAvatar, avatarProps), h('button', 'Badge')] };
         updateWrapper();
         expect(warned('An avatar has something focusable in it')).toBe(true);
       });
 
-      it('does not warn about focusable avatars when the stack is interactive', () => {
+      it('does not warn about focusable avatars when the group is interactive', () => {
         mockProps = { interactive: true, size: 400 };
         mockSlots = { avatar: ({ avatarProps }) => h(DtAvatar, avatarProps) };
         updateWrapper();
@@ -660,17 +660,17 @@ describe('DtAvatarStack Tests', () => {
           const manager = new LocaleManager({
             bundleSource: new RawBundleSource({
               resources: RawBundleSource.builtResources([
-                ['en-US', 'avatar-stack-test', enUS],
-                ['es-LA', 'avatar-stack-test', 'TEST_ONLY_MESSAGE = Fixture without DtAvatarStack keys'],
+                ['en-US', 'avatar-group-test', enUS],
+                ['es-LA', 'avatar-group-test', 'TEST_ONLY_MESSAGE = Fixture without DtAvatarGroup keys'],
               ]),
             }),
             allowedLocales: ['en-US', 'es-LA'],
             fallbackLocale: 'en-US',
             preferredLocale: 'es-LA',
-            namespaces: ['avatar-stack-test'],
+            namespaces: ['avatar-group-test'],
             storageWrapper: new MemoryStorageWrapper(),
           });
-          localization.i18n = manager.useI18N('avatar-stack-test');
+          localization.i18n = manager.useI18N('avatar-group-test');
           vi.spyOn(DialtoneLocalization.prototype, 'currentLocale', 'get').mockReturnValue('es-LA');
         });
 
@@ -773,7 +773,7 @@ describe('DtAvatarStack Tests', () => {
       expect(wrapper.emitted('overflow-click')).toBeUndefined();
     });
 
-    it('does not emit avatar-click when the stack is not interactive', async () => {
+    it('does not emit avatar-click when the group is not interactive', async () => {
       await avatars()[0].trigger('click');
       expect(wrapper.emitted('avatar-click')).toBeUndefined();
     });
@@ -893,10 +893,10 @@ describe('DtAvatarStack Tests', () => {
     });
 
     describe('interactive with expandOnHover', () => {
-      const expandClass = 'd-avatar-stack--expand-on-hover';
+      const expandClass = 'd-avatar-group--expand-on-hover';
       const warnedAboutBoth = () => warnSpy.mock.calls.filter(([message]) => String(message).includes('interactive and expandOnHover'));
 
-      it('lets interactive win: the avatars are buttons that emit avatar-click, and the stack does not expand', async () => {
+      it('lets interactive win: the avatars are buttons that emit avatar-click, and the group does not expand', async () => {
         mockProps = { interactive: true, expandOnHover: true, size: 400, total: 10 };
         updateWrapper();
         expect(avatars().map((avatar) => avatar.element.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON']);
@@ -974,7 +974,7 @@ describe('DtAvatarStack Tests', () => {
       mockProps = { animate: true, total: 10 };
       updateWrapper();
       expect(root().element.tagName).toBe('DIV');
-      expect(root().classes()).toContain('d-avatar-stack');
+      expect(root().classes()).toContain('d-avatar-group');
       expect(root().attributes('role')).toBe('img');
       expect(items()).toHaveLength(3);
     });
@@ -993,7 +993,7 @@ describe('DtAvatarStack Tests', () => {
       expect(tileText().text()).toBe('+4');
       const leaving = items().slice(1);
       leaving.forEach((item) => {
-        expect(item.classes()).toContain('d-avatar-stack__item--leave-active');
+        expect(item.classes()).toContain('d-avatar-group__item--leave-active');
         expect(item.element.style.getPropertyValue('inset-inline-start')).toBe('0px');
       });
       await vi.waitFor(() => expect(items()).toHaveLength(1));
@@ -1005,7 +1005,7 @@ describe('DtAvatarStack Tests', () => {
       updateWrapper();
       const [first, , third] = items().map((item) => item.element);
       await wrapper.setProps({ items: [list[0], list[2]] });
-      const leaving = items().filter((item) => item.classes().includes('d-avatar-stack__item--leave-active'));
+      const leaving = items().filter((item) => item.classes().includes('d-avatar-group__item--leave-active'));
       expect(leaving).toHaveLength(1);
       expect(leaving[0].text()).toBe('P2');
       await vi.waitFor(() => expect(items()).toHaveLength(2));
@@ -1015,7 +1015,7 @@ describe('DtAvatarStack Tests', () => {
     it('does not animate the first render', () => {
       mockProps = { animate: true };
       updateWrapper();
-      items().forEach((item) => expect(item.classes()).not.toContain('d-avatar-stack__item--enter-active'));
+      items().forEach((item) => expect(item.classes()).not.toContain('d-avatar-group__item--enter-active'));
     });
   });
 });

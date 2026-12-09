@@ -4,7 +4,7 @@
       <h2>Sizes</h2>
       <p>The tile widens when its count is wider than an avatar.</p>
       <dt-stack gap="300">
-        <dt-avatar-stack
+        <dt-avatar-group
           v-for="size in sizes"
           :key="size"
           :items="people.slice(0, 5)"
@@ -18,7 +18,7 @@
     <section>
       <h2>Spacing</h2>
       <dt-stack gap="300">
-        <dt-avatar-stack
+        <dt-avatar-group
           v-for="spacing in spacings"
           :key="spacing"
           :items="peopleWithoutPhotos.slice(0, 5)"
@@ -33,17 +33,17 @@
       <h2>Counts</h2>
       <dt-stack gap="300">
         <!-- Only 3 of 42 people are loaded -->
-        <dt-avatar-stack
+        <dt-avatar-group
           :items="peopleWithoutPhotos.slice(0, 3)"
           :total="42"
           label="Partial list of 42"
         />
         <!-- Four items and max 3: the fourth shows instead of "+1" -->
-        <dt-avatar-stack
+        <dt-avatar-group
           :items="peopleWithoutPhotos.slice(0, 4)"
           label="Four people, no +1"
         />
-        <dt-avatar-stack
+        <dt-avatar-group
           :items="peopleWithoutPhotos.slice(0, 3)"
           :total="1253"
           label="Compact count"
@@ -61,7 +61,7 @@
           @update:open="isPopoverOpen = $event"
         >
           <template #anchor="{ attrs }">
-            <dt-avatar-stack
+            <dt-avatar-group
               :items="peopleWithoutPhotos"
               label="Participants"
               overflow-interactive
@@ -84,7 +84,7 @@
             </dt-stack>
           </template>
         </dt-popover>
-        <dt-avatar-stack
+        <dt-avatar-group
           :items="peopleWithoutPhotos.slice(0, 3)"
           :size="400"
           :total="12"
@@ -103,7 +103,7 @@
           data-dt-mode="dark"
           class="d-bgc-primary d-p-300"
         >
-          <dt-avatar-stack
+          <dt-avatar-group
             :items="peopleWithoutPhotos.slice(0, 5)"
             :total="12"
             label="Participants on dark"
@@ -111,7 +111,7 @@
         </div>
         <!-- The gap between avatars is transparent, so the gradient shows through it -->
         <div class="d-bgg-to-r d-bgg-from-magenta-400 d-bgg-to-purple-600 d-p-300">
-          <dt-avatar-stack
+          <dt-avatar-group
             :items="people.slice(0, 5)"
             :size="500"
             :total="12"
@@ -124,13 +124,13 @@
     <section dir="rtl">
       <h2>RTL</h2>
       <dt-stack gap="300">
-        <dt-avatar-stack
+        <dt-avatar-group
           :items="peopleWithoutPhotos.slice(0, 5)"
           :size="400"
           :total="12"
           label="Participants, right to left"
         />
-        <dt-avatar-stack
+        <dt-avatar-group
           v-for="spacing in spacings"
           :key="spacing"
           :items="peopleWithoutPhotos.slice(0, 3)"
@@ -147,18 +147,18 @@
 <script>
 import { DtPopover } from '@/components/Popover';
 import { DtStack } from '@/components/Stack';
-import DtAvatarStack from './AvatarStack.vue';
-import { AVATAR_STACK_SIZES, AVATAR_STACK_SPACING } from './AvatarStackConstants';
+import DtAvatarGroup from './AvatarGroup.vue';
+import { AVATAR_GROUP_SIZES, AVATAR_GROUP_SPACING } from './AvatarGroupConstants';
 
 export default {
-  name: 'DtAvatarStackVariants',
-  components: { DtAvatarStack, DtPopover, DtStack },
+  name: 'DtAvatarGroupVariants',
+  components: { DtAvatarGroup, DtPopover, DtStack },
   inheritAttrs: false,
 
   data () {
     return {
-      sizes: AVATAR_STACK_SIZES,
-      spacings: AVATAR_STACK_SPACING,
+      sizes: AVATAR_GROUP_SIZES,
+      spacings: AVATAR_GROUP_SPACING,
       isPopoverOpen: false,
       hiddenPeople: [],
       clicked: '',

@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, markRaw, nextTick } from 'vue';
-import { DtAvatarStack, DtButton, DtDropdown, DtFilterPill, DtPagination } from '@dialpad/dialtone-vue';
+import { DtAvatarGroup, DtButton, DtDropdown, DtFilterPill, DtPagination } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import { buildVariantState, computeDisabledMembers, writeUpdateEvent } from '@/src/lib/variant_state';
-import avatarStackVariants from '@/src/variants/variants_avatar_stack';
+import avatarGroupVariants from '@/src/variants/variants_avatar_group';
 import filterPillVariants from '@/src/variants/variants_filter_pill';
 import DtcRenderer from './renderer.vue';
 import DtcRendererSpecSheetCell from './renderer_spec_sheet_cell.vue';
@@ -241,12 +241,12 @@ it('keeps the preview on the canonical page after an invalid total recovers', as
 });
 
 // The default preset is also the component-wall thumbnail, so it must show avatars, not just the tile.
-it('renders the Avatar Stack default preset as avatars and a "+N" tile', async () => {
-  const documentation = allDocs.find(doc => doc.displayName === 'DtAvatarStack');
-  const state = buildVariantState(DtAvatarStack, documentation, avatarStackVariants, 'default');
+it('renders the Avatar Group default preset as avatars and a "+N" tile', async () => {
+  const documentation = allDocs.find(doc => doc.displayName === 'DtAvatarGroup');
+  const state = buildVariantState(DtAvatarGroup, documentation, avatarGroupVariants, 'default');
   const wrapper = mount(DtcRenderer, {
     props: {
-      component: markRaw(DtAvatarStack),
+      component: markRaw(DtAvatarGroup),
       ...state,
       library: {},
       settings: {},
@@ -260,8 +260,8 @@ it('renders the Avatar Stack default preset as avatars and a "+N" tile', async (
     // The first sample person has a photo; the others show initials.
     expect(avatars[0].find('[data-qa="dt-avatar-image"]').attributes('src')).toBe('/assets/images/person.png');
     expect(avatars.slice(1).map(avatar => avatar.text())).toEqual(['GO', 'MC']);
-    expect(wrapper.get('[data-qa="dt-avatar-stack-overflow-text"]').text()).toBe('+9');
-    expect(wrapper.get('[data-qa="dt-avatar-stack"]').attributes('aria-label'))
+    expect(wrapper.get('[data-qa="dt-avatar-group-overflow-text"]').text()).toBe('+9');
+    expect(wrapper.get('[data-qa="dt-avatar-group"]').attributes('aria-label'))
       .toContain('Daniel Parker, Grace Okafor, Marcus Chen');
   } finally {
     wrapper.unmount();

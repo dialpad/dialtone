@@ -1,7 +1,7 @@
 import {
-  AVATAR_STACK_COMPACT_FROM,
-  AVATAR_STACK_DEFAULT_MAX,
-} from './AvatarStackConstants';
+  AVATAR_GROUP_COMPACT_FROM,
+  AVATAR_GROUP_DEFAULT_MAX,
+} from './AvatarGroupConstants';
 
 export const isCount = (value) => Number.isInteger(value) && value >= 0;
 
@@ -20,8 +20,8 @@ export function indexKey (index) {
  * The counting rules: how many avatars show, and how many the tile counts.
  * Invalid max/total fall back to their defaults so they never reach a formatter.
  */
-export function resolveAvatarStackCounts ({ itemCount, max, total }) {
-  const safeMax = isCount(max) ? max : AVATAR_STACK_DEFAULT_MAX;
+export function resolveAvatarGroupCounts ({ itemCount, max, total }) {
+  const safeMax = isCount(max) ? max : AVATAR_GROUP_DEFAULT_MAX;
   const safeTotal = isCount(total) ? total : undefined;
   const totalBelowItems = safeTotal !== undefined && safeTotal < itemCount;
   const resolvedTotal = safeTotal === undefined || totalBelowItems ? itemCount : safeTotal;
@@ -45,7 +45,7 @@ const compactCount = new Intl.NumberFormat('en', { notation: 'compact', maximumS
  * rounded down so it never claims more people than there are: 1250 → "1.2K".
  */
 export function formatOverflowCount (count) {
-  if (count < AVATAR_STACK_COMPACT_FROM) return String(count);
+  if (count < AVATAR_GROUP_COMPACT_FROM) return String(count);
   const step = 10 ** (String(count).length - 2);
   return compactCount.format(Math.floor(count / step) * step);
 }

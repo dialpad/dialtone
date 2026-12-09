@@ -28,7 +28,7 @@
         Shuffle
       </dt-button>
     </dt-stack>
-    <dt-avatar-stack
+    <dt-avatar-group
       :items="joined"
       animate
       :size="$attrs.size"
@@ -41,11 +41,11 @@
 <script>
 import { DtButton } from '@/components/Button';
 import { DtStack } from '@/components/Stack';
-import DtAvatarStack from './AvatarStack.vue';
+import DtAvatarGroup from './AvatarGroup.vue';
 
 export default {
-  name: 'DtAvatarStackLive',
-  components: { DtAvatarStack, DtButton, DtStack },
+  name: 'DtAvatarGroupLive',
+  components: { DtAvatarGroup, DtButton, DtStack },
   inheritAttrs: false,
 
   data () {

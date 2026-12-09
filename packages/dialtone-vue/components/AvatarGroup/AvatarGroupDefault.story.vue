@@ -1,5 +1,5 @@
 <template>
-  <dt-avatar-stack
+  <dt-avatar-group
     :items="shownItems"
     :size="$attrs.size"
     :max="$attrs.max"
@@ -18,11 +18,11 @@
 </template>
 
 <script>
-import DtAvatarStack from './AvatarStack.vue';
+import DtAvatarGroup from './AvatarGroup.vue';
 
 export default {
-  name: 'DtAvatarStackDefault',
-  components: { DtAvatarStack },
+  name: 'DtAvatarGroupDefault',
+  components: { DtAvatarGroup },
   inheritAttrs: false,
 
   computed: {

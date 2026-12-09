@@ -1,30 +1,30 @@
 import {
-  AVATAR_STACK_AVATAR_CLASS,
-  AVATAR_STACK_CUT_END_CLASS,
-  AVATAR_STACK_SMALL_TEXT_FROM,
-  AVATAR_STACK_SMALL_TEXT_SIZES,
-  AVATAR_STACK_TILE_CANVAS_CLASS,
-} from '../AvatarStackConstants';
+  AVATAR_GROUP_AVATAR_CLASS,
+  AVATAR_GROUP_CUT_END_CLASS,
+  AVATAR_GROUP_SMALL_TEXT_FROM,
+  AVATAR_GROUP_SMALL_TEXT_SIZES,
+  AVATAR_GROUP_TILE_CANVAS_CLASS,
+} from '../AvatarGroupConstants';
 import { AVATAR_SIZE_MODIFIERS } from '@/components/Avatar/AvatarConstants';
 import { formatOverflowCount } from '../Utils';
 
 /**
- * Layout and props for what DtAvatarStack renders: one entry per shown item,
+ * Layout and props for what DtAvatarGroup renders: one entry per shown item,
  * and the "+N" tile last.
  */
-export function useAvatarStackItems (props, emit) {
+export function useAvatarGroupItems (props, emit) {
   // Overlap, cut-out and spread for each visible item, the tile included. The last
   // item is in front: each other item is covered at its inline-end side by the next
   // one, so it gets the cut-out class, and DOM order already paints later items on top.
   // Covered state is computed here rather than with sibling selectors.
   // index counts from the first avatar; the tile's index is the number of avatars shown.
-  // The CSS spreads each item by its index (--avatar-stack-item-index).
+  // The CSS spreads each item by its index (--avatar-group-item-index).
   function itemLayout ({ index, shown, hasTile }) {
     const count = shown + (hasTile ? 1 : 0);
-    const style = { '--avatar-stack-item-index': index };
+    const style = { '--avatar-group-item-index': index };
     return {
-      avatarClass: [AVATAR_STACK_AVATAR_CLASS, { 'd-avatar-stack__avatar--first': index === 0 }],
-      canvasClass: ['d-avatar-stack__canvas', index < count - 1 ? AVATAR_STACK_CUT_END_CLASS : null],
+      avatarClass: [AVATAR_GROUP_AVATAR_CLASS, { 'd-avatar-group__avatar--first': index === 0 }],
+      canvasClass: ['d-avatar-group__canvas', index < count - 1 ? AVATAR_GROUP_CUT_END_CLASS : null],
       // DtAvatar's size class, so the item has the avatar's size, which drives the overlap margin, the translation, the cut-out width and the hover strip.
       itemClass: AVATAR_SIZE_MODIFIERS[Number(props.size)],
       style,
@@ -45,7 +45,7 @@ export function useAvatarStackItems (props, emit) {
     return {
       ...own,
       interactive: true,
-      // An unnamed button gets no aria-label rather than an empty one; the stack warns.
+      // An unnamed button gets no aria-label rather than an empty one; the group warns.
       'aria-label': name || undefined,
       onClick: (event) => emit('avatar-click', item, index, event),
     };
@@ -79,22 +79,22 @@ export function useAvatarStackItems (props, emit) {
     const shown = visualCount - 1;
     const layout = itemLayout({ index: shown, shown, hasTile: true });
     const isButton = props.overflowInteractive;
-    const smallText = AVATAR_STACK_SMALL_TEXT_SIZES.includes(Number(props.size)) ||
-      hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM;
+    const smallText = AVATAR_GROUP_SMALL_TEXT_SIZES.includes(Number(props.size)) ||
+      hiddenCount >= AVATAR_GROUP_SMALL_TEXT_FROM;
     return {
       itemClass: layout.itemClass,
       style: layout.style,
       avatarClass: layout.avatarClass,
-      canvasClass: [layout.canvasClass, AVATAR_STACK_TILE_CANVAS_CLASS],
+      canvasClass: [layout.canvasClass, AVATAR_GROUP_TILE_CANVAS_CLASS],
       interactive: isButton,
       saysMore: structure === 'list' && !isButton,
       text: overflowText(hiddenCount, plain),
       iconClass: [
-        'd-avatar-stack__overflow',
+        'd-avatar-group__overflow',
         'd-bgc-moderate',
         'd-fc-secondary',
         'd-fw-bold',
-        { 'd-avatar-stack__overflow--small-text': smallText },
+        { 'd-avatar-group__overflow--small-text': smallText },
       ],
     };
   }

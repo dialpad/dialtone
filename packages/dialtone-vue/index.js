@@ -8,7 +8,7 @@ export * from './common/emoji';
 
 // Components
 export * from './components/Avatar';
-export * from './components/AvatarStack';
+export * from './components/AvatarGroup';
 export * from './components/Badge';
 export * from './components/Banner';
 export * from './components/Box';

@@ -4,23 +4,23 @@
     :is="rootTag"
     v-if="counts.total > 0"
     v-bind="rootAttrs()"
-    data-qa="dt-avatar-stack"
+    data-qa="dt-avatar-group"
   >
     <span
       v-if="hasSrText"
       :key="SR_TEXT_KEY"
       class="d-vi-visible-sr"
-      data-qa="dt-avatar-stack-sr-text"
+      data-qa="dt-avatar-group-sr-text"
     >{{ text.textSentence(entries) }}</span>
     <component
       :is="itemTag"
       v-for="entry in entries"
       :key="entry.key"
       :ref="(el) => setItemElement(entry.key, el)"
-      :class="['d-avatar-stack__item', entry.itemClass]"
+      :class="['d-avatar-group__item', entry.itemClass]"
       :style="entry.style"
       :aria-hidden="itemsHidden"
-      data-qa="dt-avatar-stack-item"
+      data-qa="dt-avatar-group-item"
     >
       <!--
         @slot One avatar. Bind avatarProps to one DtAvatar; nothing else focusable. Only it takes clicks and hover.
@@ -47,9 +47,9 @@
       :is="itemTag"
       v-if="tile"
       :key="OVERFLOW_KEY"
-      :class="['d-avatar-stack__item', tile.itemClass]"
+      :class="['d-avatar-group__item', tile.itemClass]"
       :style="tile.style"
-      data-qa="dt-avatar-stack-overflow-item"
+      data-qa="dt-avatar-group-overflow-item"
     >
       <dt-avatar
         v-bind="tile.interactive ? overflowButtonAttrs : undefined"
@@ -60,14 +60,14 @@
         :icon-class="tile.iconClass"
         :aria-label="tile.interactive ? text.overflowButtonName(counts.hiddenCount, plainTotal) : undefined"
         :aria-hidden="tile.saysMore ? 'true' : undefined"
-        data-qa="dt-avatar-stack-overflow"
+        data-qa="dt-avatar-group-overflow"
         @click="onOverflowClick"
       >
         <template #icon>
           <span
-            :class="['d-avatar-stack__overflow-content', overflowClass]"
+            :class="['d-avatar-group__overflow-content', overflowClass]"
             aria-hidden="true"
-            data-qa="dt-avatar-stack-overflow-text"
+            data-qa="dt-avatar-group-overflow-text"
           >
             <!--
               @slot Replaces the visible "+N", which reads left to right. Screen readers don't hear it.
@@ -82,7 +82,7 @@
               :total="counts.total"
             ><span
               dir="ltr"
-              data-qa="dt-avatar-stack-overflow-count"
+              data-qa="dt-avatar-group-overflow-count"
             >{{ tile.text }}</span></slot>
           </span>
         </template>
@@ -90,7 +90,7 @@
       <span
         v-if="tile.saysMore"
         class="d-vi-visible-sr"
-        data-qa="dt-avatar-stack-sr-more"
+        data-qa="dt-avatar-group-sr-more"
       >{{ plainTotal ? text.peopleText(counts.hiddenCount) : text.moreText(counts.hiddenCount) }}</span>
     </component>
   </component>
@@ -102,26 +102,26 @@ import { TransitionGroup, computed, onMounted, onUpdated, useAttrs, watchEffect 
 import { DtAvatar } from '@/components/Avatar';
 import { ordinalSizeValidator } from '@/common/validators';
 import {
-  AVATAR_STACK_DEFAULT_MAX,
-  AVATAR_STACK_DEFAULT_SIZE,
-  AVATAR_STACK_SIZES,
-  AVATAR_STACK_SPACING,
-} from './AvatarStackConstants';
-import { indexKey, isCount, resolveAvatarStackCounts, resolveItemName } from './Utils';
-import { useAvatarStackItems } from './Composables/UseAvatarStackItems';
-import { useAvatarStackText } from './Composables/UseAvatarStackText';
-import { isDevelopment, useAvatarStackWarnings } from './Composables/UseAvatarStackWarnings';
+  AVATAR_GROUP_DEFAULT_MAX,
+  AVATAR_GROUP_DEFAULT_SIZE,
+  AVATAR_GROUP_SIZES,
+  AVATAR_GROUP_SPACING,
+} from './AvatarGroupConstants';
+import { indexKey, isCount, resolveAvatarGroupCounts, resolveItemName } from './Utils';
+import { useAvatarGroupItems } from './Composables/UseAvatarGroupItems';
+import { useAvatarGroupText } from './Composables/UseAvatarGroupText';
+import { isDevelopment, useAvatarGroupWarnings } from './Composables/UseAvatarGroupWarnings';
 
 /**
  * Overlapping avatars with a "+N" tile for people who aren't shown.
  * Takes a list of items and renders a DtAvatar for each; it names the people for screen readers itself.
- * @see https://dialtone.dialpad.com/components/avatar-stack.html
+ * @see https://dialtone.dialpad.com/components/avatar-group.html
  */
-defineOptions({ name: 'DtAvatarStack', inheritAttrs: false });
+defineOptions({ name: 'DtAvatarGroup', inheritAttrs: false });
 
 const props = defineProps({
   /**
-   * The people, in the order to show them; the stack doesn't sort them.
+   * The people, in the order to show them; the group doesn't sort them.
    * Without an #avatar slot, each is rendered as a DtAvatar from
    * `{ id, name, imageSrc, seed }`, all optional but `name`.
    */
@@ -157,8 +157,8 @@ const props = defineProps({
    */
   size: {
     type: [String, Number],
-    default: AVATAR_STACK_DEFAULT_SIZE,
-    validator: ordinalSizeValidator(AVATAR_STACK_SIZES),
+    default: AVATAR_GROUP_DEFAULT_SIZE,
+    validator: ordinalSizeValidator(AVATAR_GROUP_SIZES),
   },
 
   /**
@@ -171,7 +171,7 @@ const props = defineProps({
    */
   max: {
     type: Number,
-    default: AVATAR_STACK_DEFAULT_MAX,
+    default: AVATAR_GROUP_DEFAULT_MAX,
     validator: isCount,
   },
 
@@ -201,12 +201,12 @@ const props = defineProps({
   spacing: {
     type: String,
     default: 'default',
-    validator: (value) => AVATAR_STACK_SPACING.includes(value),
+    validator: (value) => AVATAR_GROUP_SPACING.includes(value),
   },
 
   /**
    * Makes every shown avatar a button named by itemName, which emits avatar-click.
-   * The stack becomes a list named by label. A hovered or focused avatar is raised
+   * The group becomes a list named by label. A hovered or focused avatar is raised
    * in front of its neighbours, whole. It wins over expandOnHover, which is ignored
    * (and warns in development), since buttons can't spread apart.
    * @values true, false
@@ -227,9 +227,9 @@ const props = defineProps({
   },
 
   /**
-   * Spreads the avatars apart on hover, and when focus is inside the stack. The first avatar
-   * stays put and the others move toward the inline end (aka right), so the spread stack can
-   * overflow its box there. The spread doesn't change the layout: the stack keeps its size and
+   * Spreads the avatars apart on hover, and when focus is inside the group. The first avatar
+   * stays put and the others move toward the inline end (aka right), so the spread group can
+   * overflow its box there. The spread doesn't change the layout: the group keeps its size and
    * nothing around it moves, so leave room for the avatars. With reduced motion, it spreads at once.
    * Ignored when interactive is set. It works with overflowInteractive: the "+N" button stays
    * clickable while the avatars are spread.
@@ -261,7 +261,7 @@ const props = defineProps({
   },
 
   /**
-   * Additional class(es) for every person's avatar, after the stack's own, but not for the "+N" tile (use `overflowClass` to style the tile's content). Reaches the default DtAvatars and any #avatar content that binds avatarProps.
+   * Additional class(es) for every person's avatar, after the group's own, but not for the "+N" tile (use `overflowClass` to style the tile's content). Reaches the default DtAvatars and any #avatar content that binds avatarProps.
    */
   avatarClass: {
     type: [String, Array, Object],
@@ -301,19 +301,19 @@ const SR_TEXT_KEY = Symbol('sr-text');
 const OVERFLOW_KEY = Symbol('overflow');
 
 const ENTER_LEAVE_CLASSES = {
-  enterFromClass: 'd-avatar-stack__item--enter-from',
-  enterActiveClass: 'd-avatar-stack__item--enter-active',
-  leaveActiveClass: 'd-avatar-stack__item--leave-active',
-  leaveToClass: 'd-avatar-stack__item--leave-to',
-  moveClass: 'd-avatar-stack__item--move',
+  enterFromClass: 'd-avatar-group__item--enter-from',
+  enterActiveClass: 'd-avatar-group__item--enter-active',
+  leaveActiveClass: 'd-avatar-group__item--leave-active',
+  leaveToClass: 'd-avatar-group__item--leave-to',
+  moveClass: 'd-avatar-group__item--move',
 };
 
 const attrs = useAttrs();
-const text = useAvatarStackText(props);
-const { buildEntries, buildTile } = useAvatarStackItems(props, emit);
-const warnings = useAvatarStackWarnings(props);
+const text = useAvatarGroupText(props);
+const { buildEntries, buildTile } = useAvatarGroupItems(props, emit);
+const warnings = useAvatarGroupWarnings(props);
 
-const counts = computed(() => resolveAvatarStackCounts({
+const counts = computed(() => resolveAvatarGroupCounts({
   itemCount: props.items.length,
   max: props.max,
   total: props.total,
@@ -384,15 +384,15 @@ function rootAttrs () {
     ...attrs,
     ...semantics,
     class: [
-      'd-avatar-stack',
+      'd-avatar-group',
       {
-        'd-avatar-stack--compact': props.spacing === 'compact',
-        'd-avatar-stack--expand-on-hover': expands.value,
+        'd-avatar-group--compact': props.spacing === 'compact',
+        'd-avatar-group--expand-on-hover': expands.value,
       },
       attrs.class,
     ],
     // A focused item is raised above every other item.
-    style: [{ '--avatar-stack-z-raised': visualCount.value + 1 }, attrs.style],
+    style: [{ '--avatar-group-z-raised': visualCount.value + 1 }, attrs.style],
   };
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';

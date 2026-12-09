@@ -15,10 +15,10 @@ import { DtAvatar } from '@/components/Avatar';
 
 /**
  * Story-only example of an app's own avatar component: it takes the app's
- * contact record and forwards the stack's avatarProps to a DtAvatar.
+ * contact record and forwards the group's avatarProps to a DtAvatar.
  */
 export default {
-  name: 'DtAvatarStackContactAvatar',
+  name: 'DtAvatarGroupContactAvatar',
   components: { DtAvatar },
   inheritAttrs: false,
 

@@ -1,5 +1,5 @@
 import { DialtoneLocalization } from '@/localization';
-import { AVATAR_STACK_COMPACT_FROM } from '../AvatarStackConstants';
+import { AVATAR_GROUP_COMPACT_FROM } from '../AvatarGroupConstants';
 import { formatOverflowCount, getListFormat } from '../Utils';
 
 const namesOf = (entries) => entries.filter((entry) => entry.name).map((entry) => entry.name);
@@ -9,15 +9,15 @@ const namesOf = (entries) => entries.filter((entry) => entry.name).map((entry) =
  * Intl.ListFormat in the current locale, read on every call (that is, during render).
  * `entries` are the shown items, each with the name itemName gave it ('' if none).
  */
-export function useAvatarStackText (props) {
+export function useAvatarGroupText (props) {
   const i18n = new DialtoneLocalization();
 
   const formatList = (items) => getListFormat(i18n.currentLocale).format(items);
   // count is passed as a number so Fluent can select the plural.
-  const moreText = (count) => i18n.$t('DIALTONE_AVATAR_STACK_MORE', { count });
-  const peopleText = (count) => i18n.$t('DIALTONE_AVATAR_STACK_PEOPLE', { count });
+  const moreText = (count) => i18n.$t('DIALTONE_AVATAR_GROUP_MORE', { count });
+  const peopleText = (count) => i18n.$t('DIALTONE_AVATAR_GROUP_PEOPLE', { count });
   const withLabel = (names) => (props.label
-    ? i18n.$t('DIALTONE_AVATAR_STACK_LABEL', { label: props.label, names })
+    ? i18n.$t('DIALTONE_AVATAR_GROUP_LABEL', { label: props.label, names })
     : names);
 
   // A: the label, the names shown, then the exact remainder (unnamed items included).
@@ -40,7 +40,7 @@ export function useAvatarStackText (props) {
   // a string (it falls to [other]), so the button's name contains its visible text.
   // plain: no avatar is shown, so the tile stands for everyone: "12 people", not "12 more".
   function overflowButtonName (hiddenCount, plain = false) {
-    const count = hiddenCount < AVATAR_STACK_COMPACT_FROM ? hiddenCount : formatOverflowCount(hiddenCount);
+    const count = hiddenCount < AVATAR_GROUP_COMPACT_FROM ? hiddenCount : formatOverflowCount(hiddenCount);
     return plain ? peopleText(count) : moreText(count);
   }
 

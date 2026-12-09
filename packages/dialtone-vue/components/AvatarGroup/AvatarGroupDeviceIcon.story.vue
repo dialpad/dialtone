@@ -1,10 +1,10 @@
 <template>
   <dt-stack gap="300">
     <p>
-      The #avatar slot shows a device as an icon avatar. The stack still names it,
+      The #avatar slot shows a device as an icon avatar. The group still names it,
       by its item's name, as it does people.
     </p>
-    <dt-avatar-stack
+    <dt-avatar-group
       :items="participants"
       :size="$attrs.size"
       label="On the call"
@@ -27,7 +27,7 @@
           image-alt=""
         />
       </template>
-    </dt-avatar-stack>
+    </dt-avatar-group>
   </dt-stack>
 </template>
 
@@ -35,11 +35,11 @@
 import { DtIconDeskphone } from '@dialpad/dialtone-icons/vue';
 import { DtAvatar } from '@/components/Avatar';
 import { DtStack } from '@/components/Stack';
-import DtAvatarStack from './AvatarStack.vue';
+import DtAvatarGroup from './AvatarGroup.vue';
 
 export default {
-  name: 'DtAvatarStackDeviceIcon',
-  components: { DtAvatar, DtAvatarStack, DtIconDeskphone, DtStack },
+  name: 'DtAvatarGroupDeviceIcon',
+  components: { DtAvatar, DtAvatarGroup, DtIconDeskphone, DtStack },
   inheritAttrs: false,
 
   computed: {

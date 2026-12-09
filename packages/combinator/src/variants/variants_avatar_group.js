@@ -1,4 +1,4 @@
-// Sample people in the item shape DtAvatarStack renders by default. Two have a photo.
+// Sample people in the item shape DtAvatarGroup renders by default. Two have a photo.
 const PEOPLE = [
   { id: 'p1', name: 'Daniel Parker', seed: 'p1', imageSrc: '/assets/images/person.png' },
   { id: 'p2', name: 'Grace Okafor', seed: 'p2' },
@@ -13,7 +13,7 @@ const people = (count) => PEOPLE.slice(0, count).map((person) => ({ ...person })
 export default {
   defaults: {
     props: {
-      // The stack's sizes are DtAvatar's.
+      // The group's sizes are DtAvatar's.
       size: { tokenCategory: 'component-size:avatar' },
       max: { slider: { min: 0, max: 5, step: 1 } },
       spacing: { searchKeywords: ['overlap', 'density'] },

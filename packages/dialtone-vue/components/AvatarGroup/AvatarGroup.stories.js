@@ -2,16 +2,16 @@ import { action } from 'storybook/actions';
 import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import avatar1 from '@/common/assets/avatar1.png';
 import avatar2 from '@/common/assets/avatar2.png';
-import DtAvatarStack from './AvatarStack.vue';
-import { AVATAR_STACK_SIZES, AVATAR_STACK_SPACING } from './AvatarStackConstants';
-import DtAvatarStackDefaultTemplate from './AvatarStackDefault.story.vue';
-import DtAvatarStackVariantsTemplate from './AvatarStackVariants.story.vue';
-import DtAvatarStackLiveTemplate from './AvatarStackLive.story.vue';
-import DtAvatarStackExpandTemplate from './AvatarStackExpand.story.vue';
-import DtAvatarStackCustomAvatarTemplate from './AvatarStackCustomAvatar.story.vue';
-import DtAvatarStackDeviceIconTemplate from './AvatarStackDeviceIcon.story.vue';
+import DtAvatarGroup from './AvatarGroup.vue';
+import { AVATAR_GROUP_SIZES, AVATAR_GROUP_SPACING } from './AvatarGroupConstants';
+import DtAvatarGroupDefaultTemplate from './AvatarGroupDefault.story.vue';
+import DtAvatarGroupVariantsTemplate from './AvatarGroupVariants.story.vue';
+import DtAvatarGroupLiveTemplate from './AvatarGroupLive.story.vue';
+import DtAvatarGroupExpandTemplate from './AvatarGroupExpand.story.vue';
+import DtAvatarGroupCustomAvatarTemplate from './AvatarGroupCustomAvatar.story.vue';
+import DtAvatarGroupDeviceIconTemplate from './AvatarGroupDeviceIcon.story.vue';
 
-// Story-only people, in the item shape the stack renders by default. Two have photos.
+// Story-only people, in the item shape the group renders by default. Two have photos.
 const PEOPLE = [
   { id: 'u1', name: 'Jaqueline Nackos', seed: 'u1', imageSrc: avatar2 },
   { id: 'u2', name: 'Marcus Chen', seed: 'u2' },
@@ -57,7 +57,7 @@ export const argTypesData = {
   },
   size: {
     control: { type: 'select' },
-    options: AVATAR_STACK_SIZES,
+    options: AVATAR_GROUP_SIZES,
     table: { category: 'props', type: { summary: 'string | number' } },
   },
   max: {
@@ -74,7 +74,7 @@ export const argTypesData = {
   },
   spacing: {
     control: { type: 'select' },
-    options: AVATAR_STACK_SPACING,
+    options: AVATAR_GROUP_SPACING,
     table: { category: 'props', type: { summary: 'string' } },
   },
   interactive: {
@@ -140,8 +140,8 @@ export const argTypesData = {
 
 // Story Collection
 export default {
-  title: 'Components/Avatar Stack',
-  component: DtAvatarStack,
+  title: 'Components/Avatar Group',
+  component: DtAvatarGroup,
   args: argsData,
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
@@ -149,22 +149,22 @@ export default {
 
 // Templates
 const DefaultTemplate = (args, { argTypes }) =>
-  createTemplateFromVueFile(args, argTypes, DtAvatarStackDefaultTemplate);
+  createTemplateFromVueFile(args, argTypes, DtAvatarGroupDefaultTemplate);
 
 const VariantsTemplate = (args, { argTypes }) =>
-  createTemplateFromVueFile(args, argTypes, DtAvatarStackVariantsTemplate);
+  createTemplateFromVueFile(args, argTypes, DtAvatarGroupVariantsTemplate);
 
 const LiveTemplate = (args, { argTypes }) =>
-  createTemplateFromVueFile(args, argTypes, DtAvatarStackLiveTemplate);
+  createTemplateFromVueFile(args, argTypes, DtAvatarGroupLiveTemplate);
 
 const ExpandTemplate = (args, { argTypes }) =>
-  createTemplateFromVueFile(args, argTypes, DtAvatarStackExpandTemplate);
+  createTemplateFromVueFile(args, argTypes, DtAvatarGroupExpandTemplate);
 
 const CustomAvatarTemplate = (args, { argTypes }) =>
-  createTemplateFromVueFile(args, argTypes, DtAvatarStackCustomAvatarTemplate);
+  createTemplateFromVueFile(args, argTypes, DtAvatarGroupCustomAvatarTemplate);
 
 const DeviceIconTemplate = (args, { argTypes }) =>
-  createTemplateFromVueFile(args, argTypes, DtAvatarStackDeviceIconTemplate);
+  createTemplateFromVueFile(args, argTypes, DtAvatarGroupDeviceIconTemplate);
 
 // Stories
 export const Default = {

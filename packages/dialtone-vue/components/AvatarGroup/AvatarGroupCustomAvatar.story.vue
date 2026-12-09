@@ -4,7 +4,7 @@
       The #avatar slot renders each contact with the app's own avatar component,
       which forwards avatarProps to its DtAvatar. The last contact is deactivated.
     </p>
-    <dt-avatar-stack
+    <dt-avatar-group
       :items="contacts"
       :item-key="contactKey"
       :item-name="contactName"
@@ -20,22 +20,22 @@
           v-bind="avatarProps"
         />
       </template>
-    </dt-avatar-stack>
+    </dt-avatar-group>
   </dt-stack>
 </template>
 
 <script>
 import { DtStack } from '@/components/Stack';
-import DtAvatarStack from './AvatarStack.vue';
-import ContactAvatar from './AvatarStackContactAvatar.story.vue';
+import DtAvatarGroup from './AvatarGroup.vue';
+import ContactAvatar from './AvatarGroupContactAvatar.story.vue';
 
 export default {
-  name: 'DtAvatarStackCustomAvatar',
-  components: { ContactAvatar, DtAvatarStack, DtStack },
+  name: 'DtAvatarGroupCustomAvatar',
+  components: { ContactAvatar, DtAvatarGroup, DtStack },
   inheritAttrs: false,
 
   computed: {
-    // The app's contact records, in their own shape rather than the stack's.
+    // The app's contact records, in their own shape rather than the group's.
     contacts () {
       return this.$attrs.items.slice(0, 4).map((person, index) => ({
         userId: person.id,

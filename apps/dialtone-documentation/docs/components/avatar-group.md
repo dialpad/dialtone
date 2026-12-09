@@ -1,26 +1,26 @@
 ---
-title: Avatar Stack
+title: Avatar Group
 description: Overlapping avatars for showing who is in a group.
 status: new
 thumb: true
-storybook: https://dialtone.dialpad.com/vue/?path=/story/components-avatar-stack--default
-keywords: ["avatar group", "facepile", "face pile", "participants", "overflow count", "d-avatar-stack", "DtAvatarStack", "dt-avatar-stack"]
-combinator: DtAvatarStack
+storybook: https://dialtone.dialpad.com/vue/?path=/story/components-avatar-group--default
+keywords: ["avatar group", "facepile", "face pile", "participants", "overflow count", "d-avatar-group", "DtAvatarGroup", "dt-avatar-group"]
+combinator: DtAvatarGroup
 ---
 
 ## Usage
 
-Use `DtAvatarStack` to show some of the people in a group, such as the participants of a call, as overlapping [DtAvatar](/components/avatar.md)s. Pass the people as `items`; the stack renders an avatar for each. When there are more people than `max`, a "+N" tile counts the rest.
+Use `DtAvatarGroup` to show some of the people in a call, a team or a channel, as overlapping [DtAvatar](/components/avatar.md)s. Pass the people as `items`; the group renders an avatar for each. When there are more people than `max`, a "+N" tile counts the rest.
 
-- Items show in the order you give them; the stack doesn't sort them.
-- Set `label` to say who the people are, such as "Participants". The stack uses it to name the group for screen readers.
-- The stack sets the size of every avatar. It never shows presence, a group count or an overlay.
+- Items show in the order you give them; the group doesn't sort them.
+- Set `label` to say who the people are, such as "Participants". The group uses it to name itself for screen readers.
+- The group sets the size of every avatar. It never shows presence, a group count or an overlay.
 
 ```vue demo
-<dt-avatar-stack :items="participants.slice(0, 5)" label="Participants" />
+<dt-avatar-group :items="participants.slice(0, 5)" label="Participants" />
 <!-- @code -->
 <script setup>
-import { DtAvatarStack } from '@dialpad/dialtone/vue';
+import { DtAvatarGroup } from '@dialpad/dialtone/vue';
 
 const participants = [
   { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },
@@ -32,7 +32,7 @@ const participants = [
 </script>
 
 <template>
-  <dt-avatar-stack :items="participants" label="Participants" />
+  <dt-avatar-group :items="participants" label="Participants" />
 </template>
 ```
 
@@ -40,15 +40,15 @@ const participants = [
 
 By default, each item is rendered as a `DtAvatar` from these fields:
 
-- `id`: a unique key for the person. Without one, the stack keys items by their position.
+- `id`: a unique key for the person. Without one, the group keys items by their position.
 - `name`: the person's name. Screen readers hear it, and the avatar shows its initials.
-- `imageSrc` (optional): a photo. The stack names the person itself, so the image's `alt` is always empty.
+- `imageSrc` (optional): a photo. The group names the person itself, so the image's `alt` is always empty.
 - `seed` (optional): passed to `DtAvatar`'s `seed`, so the same person always gets the same color.
 
-If your items have another shape, tell the stack how to read them with `item-key` and `item-name`. `item-key` returns a unique key for an item, and gets the item and its index. `item-name` returns the name screen readers hear. The stack uses no other field as a name.
+If your items have another shape, tell the group how to read them with `item-key` and `item-name`. `item-key` returns a unique key for an item, and gets the item and its index. `item-name` returns the name screen readers hear. The group uses no other field as a name.
 
 ```vue code-only
-<dt-avatar-stack
+<dt-avatar-group
   :items="contacts"
   :item-key="contact => contact.userId"
   :item-name="contact => contact.displayName"
@@ -56,7 +56,7 @@ If your items have another shape, tell the stack how to read them with `item-key
 />
 ```
 
-In development, the stack warns about two items with the same key, and about items without a name.
+In development, the group warns about two items with the same key, and about items without a name.
 
 ## Variants and Examples
 
@@ -69,8 +69,8 @@ When `items` has only some of the people, pass the real number as `total`. The t
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack :items="participants.slice(0, 4)" label="Participants" />
-  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" :total="137" />
+  <dt-avatar-group :items="participants.slice(0, 4)" label="Participants" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" :total="137" />
 </dt-stack>
 ```
 
@@ -81,18 +81,18 @@ With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and t
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack :items="participants.slice(0, 3)" label="Attendees" :total="1256" />
-  <dt-avatar-stack :items="participants.slice(0, 3)" label="Attendees" size="150" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Attendees" :total="1256" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Attendees" size="150" :total="12" />
 </dt-stack>
 ```
 
 ### Sizes
 
-The stack takes DtAvatar's sizes from 100 to 600, and applies its size to every avatar and to the tile.
+The group takes DtAvatar's sizes from 100 to 600, and applies its size to every avatar and to the tile.
 
 ```vue demo
 <dt-stack gap="300">
-  <dt-avatar-stack
+  <dt-avatar-group
     v-for="size in sizes"
     :key="size"
     :items="participants.slice(0, 3)"
@@ -102,7 +102,7 @@ The stack takes DtAvatar's sizes from 100 to 600, and applies its size to every 
   />
 </dt-stack>
 <!-- @code -->
-<dt-avatar-stack :items="participants" size="{size}" label="Participants" :total="12" />
+<dt-avatar-group :items="participants" size="{size}" label="Participants" :total="12" />
 ```
 
 ### Spacing
@@ -112,17 +112,17 @@ Avatars overlap by 25% of their size. Set `spacing="compact"` to overlap them by
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" :total="12" />
-  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" spacing="compact" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" spacing="compact" :total="12" />
 </dt-stack>
 ```
 
-The last avatar is in front, and the "+N" tile is in front of it. The space between avatars is transparent, so the stack works on any background. For a dark stack on a light page, wrap it in an element with `data-dt-mode="dark"`.
+The last avatar is in front, and the "+N" tile is in front of it. The space between avatars is transparent, so the group works on any background. For a dark group on a light page, wrap it in an element with `data-dt-mode="dark"`.
 
 ```vue demo
 <!-- @wrapper -->
 <div data-dt-mode="dark" class="d-bgc-primary d-p-300 d-bar-400">
-  <dt-avatar-stack :items="participants.slice(1, 4)" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(1, 4)" label="Participants" :total="12" />
 </div>
 ```
 
@@ -135,7 +135,7 @@ To anchor a [DtPopover](/components/popover.md) to the button, pass the popover'
 ```vue demo
 <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
   <template #anchor="{ attrs }">
-    <dt-avatar-stack
+    <dt-avatar-group
       :items="participants"
       label="Participants"
       overflow-interactive
@@ -152,7 +152,7 @@ To anchor a [DtPopover](/components/popover.md) to the button, pass the popover'
 <!-- @code -->
 <script setup>
 import { ref, watch } from 'vue';
-import { DtAvatarStack, DtPopover, DtStack } from '@dialpad/dialtone/vue';
+import { DtAvatarGroup, DtPopover, DtStack } from '@dialpad/dialtone/vue';
 
 const participants = ref([
   { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
@@ -181,7 +181,7 @@ watch(participants, () => {
 <template>
   <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
     <template #anchor="{ attrs }">
-      <dt-avatar-stack
+      <dt-avatar-group
         :items="participants"
         label="Participants"
         overflow-interactive
@@ -198,15 +198,15 @@ watch(participants, () => {
 </template>
 ```
 
-The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `hiddenCount` and `total`. Screen readers don't hear it: the stack says the count itself.
+The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `hiddenCount` and `total`. Screen readers don't hear it: the group says the count itself.
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The stack then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the stack warns once. Hovering or focusing an avatar raises it in front of its neighbours, whole, so the one you're about to click is the one you see.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Hovering or focusing an avatar raises it in front of its neighbours, whole, so the one you're about to click is the one you see.
 
 ```vue demo
 <dt-stack gap="300">
-  <dt-avatar-stack
+  <dt-avatar-group
     :items="participants.slice(0, 3)"
     label="Participants"
     size="400"
@@ -217,7 +217,7 @@ Set `interactive` to make every avatar a button, for example to open each person
   <dt-text>Last opened: {{ lastOpened || 'nobody yet' }}</dt-text>
 </dt-stack>
 <!-- @code -->
-<dt-avatar-stack
+<dt-avatar-group
   :items="participants"
   label="Participants"
   size="400"
@@ -231,10 +231,10 @@ Set `interactive` to make every avatar a button, for example to open each person
 
 To render avatars yourself, for example to show a device as an icon or to use your app's own avatar component, use the `#avatar` slot. It gets the `item`, its `index` and `avatarProps`.
 
-The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the stack is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges, tooltips or other controls in it. In development, the stack warns when an avatar didn't get `avatarProps`, and when something in a stack that isn't `interactive` can be focused.
+The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges, tooltips or other controls in it. In development, the group warns when an avatar didn't get `avatarProps`, and when something in a group that isn't `interactive` can be focused.
 
 ```vue demo
-<dt-avatar-stack :items="callMembers" label="On the call" size="400">
+<dt-avatar-group :items="callMembers" label="On the call" size="400">
   <template #avatar="{ item, avatarProps }">
     <dt-avatar v-if="item.device" v-bind="avatarProps">
       <template #icon>
@@ -243,10 +243,10 @@ The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper
     </dt-avatar>
     <dt-avatar v-else v-bind="avatarProps" :full-name="item.name" :seed="item.id" />
   </template>
-</dt-avatar-stack>
+</dt-avatar-group>
 ```
 
-The stack names each person by `item-name` whatever the slot renders, so the device above is still named "Conference room phone".
+The group names each person by `item-name` whatever the slot renders, so the device above is still named "Conference room phone".
 
 A wrapper component forwards `avatarProps` by binding its attributes to the `DtAvatar` inside it:
 
@@ -270,8 +270,8 @@ defineProps({ contact: { type: Object, required: true } });
   />
 </template>
 
-<!-- Using it in a stack -->
-<dt-avatar-stack
+<!-- Using it in a group -->
+<dt-avatar-group
   :items="contacts"
   :item-key="contact => contact.userId"
   :item-name="contact => contact.displayName"
@@ -280,23 +280,23 @@ defineProps({ contact: { type: Object, required: true } });
   <template #avatar="{ item, avatarProps }">
     <contact-avatar :contact="item" v-bind="avatarProps" />
   </template>
-</dt-avatar-stack>
+</dt-avatar-group>
 ```
 
 ### Expand on hover
 
-Set `expand-on-hover` to spread the avatars apart while the pointer is over the stack, and while focus is inside it. A stack with nothing focusable in it spreads on hover only.
+Set `expand-on-hover` to spread the avatars apart while the pointer is over the group, and while focus is inside it. A group with nothing focusable in it spreads on hover only.
 
-The first avatar stays where it is and the others move toward the inline end (aka right), so the spread stack can overflow its box there. The spread doesn't change the layout: the stack keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the stack spreads at once.
+The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once.
 
 ```vue demo
-<dt-avatar-stack :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />
+<dt-avatar-group :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />
 ```
 
-`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. In development, the stack warns once. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a stack can spread and still open a list of everyone.
+`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. In development, the group warns once. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a group can spread and still open a list of everyone.
 
 ```vue demo
-<dt-avatar-stack
+<dt-avatar-group
   :items="participants.slice(0, 4)"
   label="Participants"
   size="400"
@@ -308,7 +308,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The stack follows each person by `item-key`. The first render and changes to the count aren't animated. With reduced motion, avatars only fade.
+Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. With reduced motion, avatars only fade.
 
 ```vue demo
 <dt-stack gap="400">
@@ -316,31 +316,31 @@ Set `animate` to fade and scale avatars in as people join and out as they leave,
     <dt-button size="300" :disabled="joined.length === participants.length" @click="join">Join</dt-button>
     <dt-button size="300" importance="outlined" :disabled="!joined.length" @click="leave">Leave</dt-button>
   </dt-stack>
-  <dt-avatar-stack :items="joined" label="Participants" size="400" :max="4" animate />
+  <dt-avatar-group :items="joined" label="Participants" size="400" :max="4" animate />
 </dt-stack>
 <!-- @code -->
-<dt-avatar-stack :items="participants" label="Participants" size="400" :max="4" animate />
+<dt-avatar-group :items="participants" label="Participants" size="400" :max="4" animate />
 ```
 
 ## Accessibility
 
-DtAvatar is silent by design, since an avatar next to a visible name only repeats it. A stack usually has no names next to it, so `DtAvatarStack` names its people itself.
+DtAvatar is silent by design, since an avatar next to a visible name only repeats it. A group usually has no names next to it, so `DtAvatarGroup` names its people itself.
 
-Screen readers hear the `label`, the names of the avatars shown, then how many more people there are, such as "Participants: Daniel Parker, Grace Okafor, Marcus Chen, and 134 more". The stack never reads out everyone in a long list.
+Screen readers hear the `label`, the names of the avatars shown, then how many more people there are, such as "Participants: Daniel Parker, Grace Okafor, Marcus Chen, and 134 more". The group never reads out everyone in a long list.
 
-Names come from `item-name` only. An item without a name is counted with the people who aren't shown, so the number screen readers hear can be higher than the visible "+N". In development, the stack warns about unnamed items and a missing `label`.
+Names come from `item-name` only. An item without a name is counted with the people who aren't shown, so the number screen readers hear can be higher than the visible "+N". In development, the group warns about unnamed items and a missing `label`.
 
-How the stack is built depends on what can be focused in it:
+How the group is built depends on what can be focused in it:
 
-- **Nothing focusable:** the stack is a single image named by the whole sentence.
+- **Nothing focusable:** the group is a single image named by the whole sentence.
 - **Only the "+N" button:** screen readers hear the label and names, then the button, named after the people it stands for, such as "134 more". From 1,000 the name uses the same compact form as the tile, such as "1.2K more", so it matches what's on screen. With no avatars shown, the button is named "12 people" instead, and "1.2K people" from 1,000.
-- **`interactive`:** the stack is a list named by `label`, with one item per avatar. Each avatar is a button named by `item-name`; give every item a name, since a button needs one. The tile is the last item, read as "134 more" (or "12 people" with no avatars shown), or the "+N" button. Focusable avatars stay in their visual order.
+- **`interactive`:** the group is a list named by `label`, with one item per avatar. Each avatar is a button named by `item-name`; give every item a name, since a button needs one. The tile is the last item, read as "134 more" (or "12 people" with no avatars shown), or the "+N" button. Focusable avatars stay in their visual order.
 
-The stack isn't a live region: changes to who is shown aren't announced.
+The group isn't a live region: changes to who is shown aren't announced.
 
-Overlap covers part of each avatar, so `interactive` and `overflow-interactive` need a size of 300 or larger with default spacing, or 400 or larger with compact spacing. The stack warns in development when it's smaller.
+Overlap covers part of each avatar, so `interactive` and `overflow-interactive` need a size of 300 or larger with default spacing, or 400 or larger with compact spacing. The group warns in development when it's smaller.
 
-The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocalization`. If your app changes locale only through `@dialpad/i18n`, a stack can keep the previous locale's punctuation until it next renders.
+The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocalization`. If your app changes locale only through `@dialpad/i18n`, a group can keep the previous locale's punctuation until it next renders.
 
 <script setup>
 import { ref } from 'vue';
@@ -387,4 +387,4 @@ function leave () {
 
 ## Vue API
 
-<component-vue-api component-name="avatarStack" />
+<component-vue-api component-name="avatarGroup" />
