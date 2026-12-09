@@ -20,7 +20,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-04
+last_updated: 2026-12-09
 related_packages: [dialtone-vue]
 ---
 
@@ -193,6 +193,25 @@ inject: {
   groupContext: { default: {} },
   setGroupValue: { default: () => () => {} },
 }
+```
+
+### App-wide defaults
+
+A component can let an app set a default once, with each instance's prop still winning. DtDropdown's `scrollbar` is the pattern: the app provides `true` under an exported `Symbol.for` key, the component injects it with an off default, and the prop's own default is `undefined` so "not set" (follow the app) differs from an explicit `false` (opt out):
+
+```javascript
+// The app: app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
+inject: {
+  appScrollbarDefault: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: false },
+},
+props: {
+  scrollbar: { type: Boolean, default: undefined },
+},
+computed: {
+  popoverScrollbar () {
+    return this.scrollbar ?? this.appScrollbarDefault === true;
+  },
+},
 ```
 
 ## Teleport and Floating Elements

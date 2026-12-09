@@ -125,6 +125,50 @@ Set `openOnContext=true` to open the menu on right-click (context menu) and disa
 </dt-dropdown>
 ```
 
+### With the Dialtone Scrollbar
+
+Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) when a menu has more items than fit, so people can see there are more below, also where the system hides scrollbars until you scroll. The menu's own markup doesn't change: there's no wrapper element. The scrollbar is created just after the menu first opens and fades in, so opening costs the same as without it.
+
+```vue demo
+<dt-dropdown navigation-type="arrow-keys" scrollbar max-height="160px">
+  <template #anchor="anchorAttrs">
+    <dt-button
+      :aria-expanded="anchorAttrs['aria-expanded']"
+      :aria-controls="anchorAttrs['aria-controls']"
+      :aria-haspopup="anchorAttrs['aria-haspopup']"
+    >
+      Click to open
+    </dt-button>
+  </template>
+  <template #list="{ close }">
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Copy link</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Rename</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Move to folder</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Duplicate</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Archive</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Share</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Download</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Print</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Pin to top</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Mark as unread</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Mute notifications</dt-list-item>
+    <dt-list-item role="menuitem" navigation-type="arrow-keys" @click="close">Report</dt-list-item>
+  </template>
+</dt-dropdown>
+```
+
+The app needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage). Without either, or in a browser without scroll-driven animations, the menu keeps its native scrollbar.
+
+To turn it on for every DtDropdown in an app, provide the default once. A dropdown that sets `:scrollbar="false"` opts out. Dropdowns inside other components, such as the menu of a DtSplitButton or a DtFilterPill, follow the app default.
+
+```javascript
+import { DtScrollbarDirective, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from "@dialpad/dialtone/vue3";
+import "overlayscrollbars/overlayscrollbars.css";
+
+app.use(DtScrollbarDirective);
+app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
+```
+
 ## Content Mode
 
 Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.

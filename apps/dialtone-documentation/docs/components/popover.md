@@ -287,6 +287,21 @@ const e = new Event('dt-popover-close');
 window.dispatchEvent(e);
 ```
 
+### Scrollbar
+
+Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) on the content region when it overflows. There's no wrapper element: the content region scrolls itself, and the scrollbar is created just after the popover first opens and fades in. It needs the same setup as the scrollbar directive; without it the native scrollbar stays. Creating it moves the content's children out and back once, so an `iframe` in the content reloads. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) passes its own `scrollbar` prop and the app default through.
+
+```vue code-only
+<dt-popover scrollbar max-height="320px">
+  <template #anchor="{ attrs }">
+    <dt-button v-bind="attrs">Open</dt-button>
+  </template>
+  <template #content>
+    <dt-text as="p">Long content that overflows the popover.</dt-text>
+  </template>
+</dt-popover>
+```
+
 ## Content Mode
 
 Popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.

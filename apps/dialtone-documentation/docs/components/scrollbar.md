@@ -142,6 +142,18 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 | `offset.inlineEnd` | `number \| string` | `undefined` | Insets vertical scrollbar from the inline-end (aka right) edge |
 | `blockClasses` | `string` | `undefined` | CSS classes to apply to the vertical scrollbar |
 | `inlineClasses` | `string` | `undefined` | CSS classes to apply to the horizontal scrollbar |
+| `viewport` | `'child' \| 'self'` | `'child'` | Which element scrolls. `'child'`: the element's only child. `'self'`: the element itself, with no wrapper; see [Self Viewport](#self-viewport). Read when the directive mounts |
+
+### Self Viewport
+
+With `viewport: 'self'`, the element the directive is on is the one that scrolls, and its children stay exactly as they are. Use it on an element that already scrolls (`overflow: auto` and a height limit) when a wrapper would break its structure, as in a menu. The two scrollbars are added as its last children, are hidden from assistive technology, and stay in place as the element scrolls. A wheel over a scrollbar scrolls the element as the browser would. In a browser without scroll-driven animations the element keeps its native scrollbar. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) and [DtPopover](/components/popover.md#scrollbar) use it through their `scrollbar` prop.
+
+```vue code-only
+<ul v-dt-scrollbar="{ viewport: 'self', showScrollbar: 'always' }" class="d-hmx-1000 d-of-auto">
+  <li>Item 1</li>
+  <li>Item 2</li>
+</ul>
+```
 
 ### Offset Option
 
@@ -331,7 +343,7 @@ The added elements are:
 - The horizontal scrollbar
 - The vertical scrollbar
 
-This can make it challenging to use with components that rely on event listeners or may even render it unusable.
+This can make it challenging to use with components that rely on event listeners or may even render it unusable. With [`viewport: 'self'`](#self-viewport), only the two scrollbars are added.
 
 <script setup>
   const items = [
