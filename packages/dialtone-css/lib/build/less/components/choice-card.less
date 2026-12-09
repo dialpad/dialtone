@@ -21,6 +21,13 @@
 //
 //  ============================================================================
 
+// Selector fragments used more than once. The card shows keyboard focus when
+// its own input has it (the child chain skips a card nested in details); the
+// end controls take their own clicks.
+@choice-card-focus-path: ~"> .d-choice-card__control > .d-choice-card__input:focus-visible";
+@choice-card-focused: ~":has(@{choice-card-focus-path})";
+@choice-card-end-controls: ~"a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]";
+
 @layer dialtone.components {
 
 //  ============================================================================
@@ -43,13 +50,19 @@
   border: 0;
 }
 
+.d-choice-card-group--control-end {
+  --choice-card-control-order: 10;
+  --choice-card-details-indent: 0;
+}
+
 //  ============================================================================
 //  $   LAYOUT
-//      One grid. The gap and item-min-is classes above set the gap and the
+//      One grid. The gap and item-min-is classes below set the gap and the
 //      min width; the group sets the count and columns on __items.
-//      Horizontal uses an all-or-nothing track size: every card in one row while each would be at least the min
-//      width, otherwise one column. (A container query can't read the count
-//      or the min width, so the threshold is computed in the track size.)
+//      Horizontal uses an all-or-nothing track size: every card in one row
+//      while each would be at least the min width, otherwise one column. (A
+//      container query can't read the count or the min width, so the
+//      threshold is computed in the track size.)
 //      When any card has start content, cards get room for it on top of the
 //      min width, so the title column never gets narrower than it would
 //      without an icon; otherwise a long word split mid-word.
@@ -122,8 +135,7 @@ each(range(0, 200, 25), {
 //  $   CARD
 //  ----------------------------------------------------------------------------
 .d-choice-card {
-  // State colours; the STATES section changes these, never the properties below.
-  // They follow DtButton's action tokens: an unselected card is a muted outlined button.
+  // State colours (see STATES); the states change these, never the properties below.
   --choice-card-color-border: var(--dt-action-color-border-muted-outlined-default);
   --choice-card-color-background: var(--dt-action-color-background-muted-default);
   --choice-card-color-background-hover: var(--dt-action-color-background-muted-hover);
@@ -183,16 +195,15 @@ each(range(0, 200, 25), {
 // box between the card and the label inherits them. None of them paints.
 .d-choice-card__main,
 .d-choice-card__content,
-.d-choice-card__title {
+.d-choice-card__title,
+.d-choice-card__label {
   border-radius: inherit;
 }
 
 .d-choice-card__label {
   overflow-wrap: break-word;
-  border-radius: inherit;
   cursor: inherit;
 
-  // Whole-card click target, the card's border box and corners.
   &::after {
     position: absolute;
     inset: calc(var(--choice-card-border-width) * -1);
@@ -225,7 +236,7 @@ each(range(0, 200, 25), {
   pointer-events: none;
 }
 
-.d-choice-card__end :where(a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]) {
+.d-choice-card__end :where(@{choice-card-end-controls}) {
   pointer-events: auto;
 }
 
@@ -233,12 +244,11 @@ each(range(0, 200, 25), {
 // content set to the full width (an image at 100%) still fills the row.
 .d-choice-card__block-start {
   display: flex;
-  flex: none;
-  flex-basis: 100%;
+  flex: 0 0 100%;
   align-items: center;
   justify-content: center;
   order: -1;
-  // The card has no row gap (see CARD), so the row carries its own space.
+  // No card row gap (see CARD).
   padding-block-end: var(--choice-card-gap);
   color: var(--dt-color-foreground-secondary);
 
@@ -255,7 +265,8 @@ each(range(0, 200, 25), {
 //      animates. All of its spacing sits on __details-content, inside the
 //      clip, so a collapsed region is 0px tall and nothing jumps when it
 //      mounts or unmounts. The clip clips only while the region opens or
-//      closes; at rest, focus rings on fields at its edges paint in full.
+//      closes (--animating, which Vue's <transition> always sets alongside
+//      --collapsed); at rest, focus rings on fields at its edges paint in full.
 //  ----------------------------------------------------------------------------
 .d-choice-card__details {
   position: relative;
@@ -271,8 +282,6 @@ each(range(0, 200, 25), {
 }
 
 .d-choice-card__details--collapsed {
-  --choice-card-details-overflow: clip;
-
   grid-template-rows: 0fr;
 }
 
@@ -290,13 +299,8 @@ each(range(0, 200, 25), {
   overflow: var(--choice-card-details-overflow, visible);
 }
 
-// The space above the details, and a third of it below.
 .d-choice-card__details-content {
   padding-block: var(--choice-card-gap) calc(var(--choice-card-gap) / 3);
-}
-
-.d-choice-card-group--control-end {
-  --choice-card-details-indent: 0;
 }
 
 //  ============================================================================
@@ -327,37 +331,15 @@ each(range(0, 200, 25), {
 
 // An inner block-start or inline-start side is cleared: the neighbour's line shows through it.
 // A selected or focused card keeps all four sides, drawn over its neighbours (see below).
-.d-choice-card-group--joined .d-choice-card:not(
-  [data-edge~='block-start'],
-  .d-choice-card--selected,
-  :has(> .d-choice-card__control > .d-choice-card__input:focus-visible)
-) {
-  --choice-card-color-border-block-start: transparent;
-}
+each(block-start inline-start, {
+  .d-choice-card-group--joined .d-choice-card:not([data-edge~='@{value}'], .d-choice-card--selected, @{choice-card-focused}) {
+    --choice-card-color-border-@{value}: transparent;
+  }
+});
 
-.d-choice-card-group--joined .d-choice-card:not(
-  [data-edge~='inline-start'],
-  .d-choice-card--selected,
-  :has(> .d-choice-card__control > .d-choice-card__input:focus-visible)
-) {
-  --choice-card-color-border-inline-start: transparent;
-}
-
-.d-choice-card[data-corner~='start-start'] {
-  border-start-start-radius: var(--choice-card-border-radius);
-}
-
-.d-choice-card[data-corner~='start-end'] {
-  border-start-end-radius: var(--choice-card-border-radius);
-}
-
-.d-choice-card[data-corner~='end-start'] {
-  border-end-start-radius: var(--choice-card-border-radius);
-}
-
-.d-choice-card[data-corner~='end-end'] {
-  border-end-end-radius: var(--choice-card-border-radius);
-}
+each(start-start start-end end-start end-end, {
+  .d-choice-card[data-corner~='@{value}'] { border-@{value}-radius: var(--choice-card-border-radius); }
+});
 
 // A hovered, pressed or selected card draws its full border over its
 // neighbours; a focused card draws its focus border above them all.
@@ -365,7 +347,7 @@ each(range(0, 200, 25), {
   z-index: 1;
 }
 
-.d-choice-card-group--joined .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
+.d-choice-card-group--joined .d-choice-card@{choice-card-focused} {
   z-index: 2;
 }
 
@@ -380,12 +362,15 @@ each(range(0, 200, 25), {
 //      token and keeps DtInput's; disabled derives from these, as DtButton's does.
 //  ----------------------------------------------------------------------------
 // Only where a click selects: not over details (it sits above the click target)
-// or a control in end, which take their own clicks.
-.d-choice-card--interactive:hover:not(:has(.d-choice-card__details:hover, .d-choice-card__end :where(a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]):hover)) {
+// or a control in end, which take their own clicks. Not while the card shows
+// focus either: the hover fills would take the focus border under 3:1.
+@choice-card-hover-guard: ~":not(:has(.d-choice-card__details:hover, .d-choice-card__end :where(@{choice-card-end-controls}):hover, @{choice-card-focus-path}))";
+
+.d-choice-card--interactive:hover@{choice-card-hover-guard} {
   --choice-card-color-background: var(--choice-card-color-background-hover);
 }
 
-.d-choice-card--interactive:active:not(:has(.d-choice-card__details:hover, .d-choice-card__end :where(a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]):hover)) {
+.d-choice-card--interactive:active@{choice-card-hover-guard} {
   --choice-card-color-background: var(--choice-card-color-background-active);
 }
 
@@ -416,17 +401,9 @@ each(range(0, 200, 25), {
 // paints outside the card (a parent's overflow can't clip it). The inset ring matches the
 // selected border's, 2px in all, so focus and selection differ by colour only, and a
 // focused selected card shows the focus colour at the same width. The card keeps its fill.
-.d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
+.d-choice-card@{choice-card-focused} {
   --choice-card-color-border: var(--dt-inputs-color-border-focus);
   --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-100) var(--dt-inputs-color-border-focus);
-  // While it shows focus, hover keeps the resting fill: the hover fills would take the focus border under 3:1.
-  --choice-card-color-background-hover: var(--dt-action-color-background-muted-default);
-  --choice-card-color-background-active: var(--dt-action-color-background-muted-default);
-}
-
-.d-choice-card--selected:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
-  --choice-card-color-background-hover: var(--dt-action-color-background-base-hover);
-  --choice-card-color-background-active: var(--dt-action-color-background-base-hover);
 }
 
 .d-choice-card--invalid {
@@ -450,41 +427,24 @@ each(range(0, 200, 25), {
 .d-choice-card--disabled,
 .d-choice-card--blocked {
   --choice-card-disabled-chroma: .08;
-  --choice-card-color-border: color-mix(
-    in oklch,
-    oklch(from var(--dt-action-color-border-muted-outlined-default) l calc(c - var(--choice-card-disabled-chroma)) h) 60%,
-    transparent
-  );
-  --choice-card-color-background: color-mix(
-    in oklch,
-    oklch(from var(--dt-action-color-background-muted-default) l calc(c - var(--choice-card-disabled-chroma)) h) 65%,
-    transparent
-  );
+  --choice-card-color-border: oklch(from var(--dt-action-color-border-muted-outlined-default) l calc(c - var(--choice-card-disabled-chroma)) h / calc(alpha * .6));
+  --choice-card-color-background: oklch(from var(--dt-action-color-background-muted-default) l calc(c - var(--choice-card-disabled-chroma)) h / calc(alpha * .65));
+  --choice-card-indicator-color: var(--dt-color-foreground-disabled);
 
   color: var(--dt-color-foreground-disabled);
   cursor: not-allowed;
 }
 
 .d-choice-card--disabled.d-choice-card--selected {
-  --choice-card-color-border: color-mix(
-    in oklch,
-    oklch(from var(--dt-action-color-border-base-outlined-default) l calc(c - var(--choice-card-disabled-chroma)) h) 40%,
-    transparent
-  );
-  --choice-card-color-background: color-mix(
-    in oklch,
-    oklch(from var(--dt-action-color-background-base-hover) l calc(c - var(--choice-card-disabled-chroma)) h) 65%,
-    transparent
-  );
+  --choice-card-color-border: oklch(from var(--dt-action-color-border-base-outlined-default) l calc(c - var(--choice-card-disabled-chroma)) h / calc(alpha * .4));
+  --choice-card-color-background: oklch(from var(--dt-action-color-background-base-hover) l calc(c - var(--choice-card-disabled-chroma)) h / calc(alpha * .65));
 }
 
 // A blocked input isn't :disabled (it stays focusable), so DtCheckbox's hover border would
 // still apply; keep it as it is at rest, like a disabled checkbox. :where keeps this at one
-// class; it follows radio-checkbox, so it wins the tie.
+// class; it follows radio-checkbox, so it wins the tie. Its cursor comes from the card.
 .d-choice-card--blocked :where(.d-choice-card__input) {
   --check-radio-color-border-hover: var(--check-radio-color-border);
-
-  cursor: not-allowed;
 }
 
 //  ============================================================================
@@ -498,6 +458,7 @@ each(range(0, 200, 25), {
   flex: none;
   align-items: center;
   align-self: baseline;
+  order: var(--choice-card-control-order, 0);
   block-size: 1lh;
   font: var(--choice-card-title-typography);
 }
@@ -508,10 +469,6 @@ each(range(0, 200, 25), {
 .d-choice-card__start::before {
   align-self: flex-start;
   content: '\200b';
-}
-
-.d-choice-card-group--control-end .d-choice-card__control {
-  order: 10;
 }
 
 .d-choice-card__input {
@@ -528,12 +485,7 @@ each(range(0, 200, 25), {
   align-items: center;
   justify-content: center;
   min-inline-size: var(--dt-layout-25);
-  color: var(--dt-color-foreground-secondary);
-}
-
-.d-choice-card--disabled .d-choice-card__control-indicator,
-.d-choice-card--blocked .d-choice-card__control-indicator {
-  color: var(--dt-color-foreground-disabled);
+  color: var(--choice-card-indicator-color, var(--dt-color-foreground-secondary));
 }
 
 // The card draws the focus ring; the small control doesn't. The :checked forms
@@ -588,25 +540,23 @@ each(range(0, 200, 25), {
   // Forced colours drop the inset ring, so focus is an outline drawn inside the
   // card's border, still within its box, with a gap that keeps it apart from a
   // selected card's thicker border.
-  .d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible) {
+  .d-choice-card@{choice-card-focused} {
     outline: var(--dt-size-border-200) solid Highlight;
     outline-offset: calc((var(--dt-size-border-200) * 2 + var(--dt-spacing-25)) * -1);
   }
 
   .d-choice-card--disabled,
   .d-choice-card--blocked {
+    --choice-card-indicator-color: GrayText;
+
     color: GrayText;
     border-color: GrayText;
   }
 
   // The title, description and block-end line are DtText, which sets its own
   // colour; forced colours turn that into CanvasText, so the card's own text
-  // needs GrayText here too. The indicator sets its own colour the same way.
-  // Consumer DtText elsewhere in the card keeps its own colour.
-  .d-choice-card--disabled :where(.d-choice-card__label > .d-text, .d-choice-card__description, .d-choice-card__block-end),
-  .d-choice-card--blocked :where(.d-choice-card__label > .d-text, .d-choice-card__description, .d-choice-card__block-end),
-  .d-choice-card--disabled .d-choice-card__control-indicator,
-  .d-choice-card--blocked .d-choice-card__control-indicator {
+  // needs GrayText here too. Consumer DtText elsewhere in the card keeps its own colour.
+  :is(.d-choice-card--disabled, .d-choice-card--blocked) :where(.d-choice-card__label > .d-text, .d-choice-card__description, .d-choice-card__block-end) {
     color: GrayText;
   }
 }
