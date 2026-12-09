@@ -247,8 +247,13 @@ const drag = useResizableDrag({
   },
 });
 
-function startResize (handleId) { drag.startDrag(handleId); }
-function stopResize () { drag.cancelDrag(); }
+function startResize (handleId, startPoint) { drag.startDrag(handleId, startPoint); }
+// Ends a drag without committing it. cancelDrag does not touch the active state.
+function stopResize () {
+  drag.cancelDrag();
+  isResizing.value = false;
+  activeHandleId.value = undefined;
+}
 function savePanelsToStorage () { saveToStorage(group.syncedPanels.value); }
 function emitPanelResize (panelId, size, source = 'api') { emit('panel-resize', panelId, size, source); }
 
@@ -296,7 +301,8 @@ provide(RESIZABLE_CONTEXT_KEY, {
   activeHandleId: computed(() => activeHandleId.value),
   isInitializing: computed(() => isInitializing.value),
   messages: props.messages,
-  startResize: (handleId) => startResize(handleId),
+  startResize: (handleId, startPoint) => startResize(handleId, startPoint),
+  stopResize: () => stopResize(),
   resetPanels,
   registerHandle,
   unregisterHandle,

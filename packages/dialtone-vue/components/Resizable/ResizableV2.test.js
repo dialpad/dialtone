@@ -169,6 +169,40 @@ describe('V2 — Constraint enforcement', () => {
       expect(result.beforePanelSize).toBeLessThanOrEqual(600);
     });
 
+    it('stops the handle at the after panel max', () => {
+      const handler = useResizeHandling(() => 1000);
+      const before = makePanelState({ id: 'a', pixelSize: 500 });
+      const after = makePanelState({ id: 'b', pixelSize: 500, userMaxSizePixels: 500 });
+
+      // One step left past the after panel's max: nothing may move.
+      const result = handler.processResizeMove(492, before, after, 1000, undefined, [before, after], 0);
+      expect(result.constrainedCursorPosition).toBe(500);
+      expect(result.beforePanelSize).toBe(500);
+      expect(result.afterPanelSize).toBe(500);
+    });
+
+    it('lets the after panel grow up to its max and no further', () => {
+      const handler = useResizeHandling(() => 1000);
+      const before = makePanelState({ id: 'a', pixelSize: 540 });
+      const after = makePanelState({ id: 'b', pixelSize: 460, userMaxSizePixels: 500 });
+
+      const result = handler.processResizeMove(400, before, after, 1000, undefined, [before, after], 0);
+      expect(result.beforePanelSize).toBe(500);
+      expect(result.afterPanelSize).toBe(500);
+    });
+
+    it('does not move or commit when the two panels limits cannot both hold', () => {
+      const handler = useResizeHandling(() => 1000);
+      // Minimums of 600 and 600 cannot fit in 1000.
+      const before = makePanelState({ id: 'a', pixelSize: 600, userMinSizePixels: 600 });
+      const after = makePanelState({ id: 'b', pixelSize: 600, userMinSizePixels: 600 });
+
+      const result = handler.processResizeMove(550, before, after, 1000, undefined, [before, after], 0);
+      expect(result.isValidResize).toBe(false);
+      expect(result.beforePanelSize).toBe(600);
+      expect(result.afterPanelSize).toBe(600);
+    });
+
     it('should prevent drag when panel is not resizable', () => {
       const handler = useResizeHandling(() => 1000);
       const before = makePanelState({ id: 'a', pixelSize: 300, resizable: false });
