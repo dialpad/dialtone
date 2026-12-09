@@ -1635,6 +1635,24 @@ describe('DtPopover Tests', () => {
       });
     });
 
+    // Invariant: a creation that throws leaves the popover native: no error escapes, focus stays, nothing is logged.
+    describe('When creating the scrollbar throws', () => {
+      it('should keep the native scrollbar and the focused row', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = makeAdapter();
+        adapter.create.mockImplementation(() => { throw new TypeError('unsupported keyframes'); });
+        mountWithScrollbar({}, { adapter });
+        overflow();
+        const row = content().find('[data-qa="row"]').element;
+        row.focus();
+        await runFrames(3);
+
+        expect(document.activeElement).toBe(row);
+        expect(content().classes()).not.toContain('d-scrollbar');
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
     describe('When the browser has no scroll-driven animations and the app never installed the directive', () => {
       it('should log nothing', async () => {
         vi.stubGlobal('ScrollTimeline', undefined);

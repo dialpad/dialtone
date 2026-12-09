@@ -118,11 +118,21 @@ function pinBars (el, os) {
     if (inlineMax > 0 || blockMax <= 0) return;
     const blockEnd = blockMax + 1;
     const timing = { timeline: block, fill: 'both', rangeStart: '0px', rangeEnd: `${blockEnd}px` };
-    animations = bars.map(bar => bar.animate({ transform: ['translateY(0px)', `translateY(${blockEnd}px)`] }, timing));
-    animations.push(scrollbarVertical.handle.animate(
-      { transform: ['translateY(0px)', `translateY(${thumbTravel * (blockEnd / blockMax)}px)`] }, timing,
-    ));
+    const pins = [
+      ...bars.map(bar => [bar, `translateY(${blockEnd}px)`]),
+      [scrollbarVertical.handle, `translateY(${thumbTravel * (blockEnd / blockMax)}px)`],
+    ];
+    // Kept as they're made, so a throw part-way (see createSelfViewportScrollbar) leaves none running.
+    pins.forEach(([target, end]) => animations.push(target.animate({ transform: ['translateY(0px)', end] }, timing)));
   };
+
+  const cancelAnimations = () => animations.forEach(animation => animation.cancel());
+  try {
+    apply();
+  } catch (error) {
+    cancelAnimations();
+    throw error;
+  }
 
   // Content that grows or shrinks (items added or removed, an image that loads, a font that swaps) changes the
   // range before OverlayScrollbars' own debounced update, and with its element events off (see below) it wouldn't
@@ -143,13 +153,12 @@ function pinBars (el, os) {
   });
   mutation.observe(el, { childList: true });
 
-  apply();
   os.on('updated', apply);
   return () => {
     resize?.disconnect();
     mutation.disconnect();
     os.off('updated', apply);
-    animations.forEach(animation => animation.cancel());
+    cancelAnimations();
   };
 }
 
@@ -204,18 +213,23 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
       clickScroll: reducedMotionQuery()?.matches ? 'instant' : true,
     },
   });
+  const cleanups = [];
+  const destroy = () => {
+    cleanups.forEach(cleanup => cleanup());
+    os.destroy();
+    el.removeAttribute('data-overlayscrollbars-initialize');
+  };
   const { scrollbarVertical, scrollbarHorizontal } = os.elements();
   const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
-  bars.forEach(bar => bar.setAttribute('aria-hidden', 'true'));
-  const cleanups = [followReducedMotion(os), passWheelThrough(el, bars), pinBars(el, os)];
-
-  return {
-    instance: os,
-    bars,
-    destroy () {
-      cleanups.forEach(cleanup => cleanup());
-      os.destroy();
-      el.removeAttribute('data-overlayscrollbars-initialize');
-    },
-  };
+  try {
+    bars.forEach(bar => bar.setAttribute('aria-hidden', 'true'));
+    cleanups.push(followReducedMotion(os));
+    cleanups.push(passWheelThrough(el, bars));
+    cleanups.push(pinBars(el, os));
+  } catch {
+    // An engine that has ScrollTimeline but rejects these animations: roll back to the native scrollbar.
+    destroy();
+    return null;
+  }
+  return { instance: os, bars, destroy };
 }

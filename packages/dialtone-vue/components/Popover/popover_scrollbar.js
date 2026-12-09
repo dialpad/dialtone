@@ -71,8 +71,18 @@ function create (el, state) {
     return;
   }
   let scrollbar = null;
-  keepingFocus(el, () => { scrollbar = value.create(el); });
-  if (!scrollbar) return;
+  keepingFocus(el, () => {
+    try {
+      scrollbar = value.create(el);
+    } catch {
+      // An engine that can't run it: the same as an unsupported one, the native scrollbar stays.
+      scrollbar = null;
+    }
+  });
+  if (!scrollbar) {
+    state.failed = true;
+    return;
+  }
   state.scrollbar = scrollbar;
   value.onCreated(true);
 }

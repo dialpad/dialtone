@@ -209,6 +209,20 @@ describe('createSelfViewportScrollbar', () => {
     });
   });
 
+  // Invariant: a creation that fails part-way (an engine with ScrollTimeline but partial support for these
+  // animations) leaves the element exactly native: no instance, bars or attributes.
+  describe('When setting up the scrollbar throws', () => {
+    it('should roll back to the native scrollbar', () => {
+      Element.prototype.animate = vi.fn(() => { throw new TypeError('unsupported keyframes'); });
+      const scrollbar = createSelfViewportScrollbar(el);
+
+      expect(scrollbar).toBeNull();
+      expect(bars()).toHaveLength(0);
+      expect(el.getAttributeNames().filter(name => name.startsWith('data-overlayscrollbars'))).toEqual([]);
+      expect(el.firstElementChild).toBe(list);
+    });
+  });
+
   describe('Cleanup Tests', () => {
     it('should leave no bars, attributes or animations behind on destroy', () => {
       const scrollbar = createSelfViewportScrollbar(el);
