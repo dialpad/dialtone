@@ -179,6 +179,7 @@
     >
       <div
         v-if="showDetails"
+        ref="detailsRef"
         class="d-choice-card__details"
         role="group"
         :aria-labelledby="labelId"
@@ -453,17 +454,39 @@ function onChange (event) {
   group?.select(props.value, event.target.checked);
 }
 
+const DETAILS_FIELDS = 'input, select, textarea, button';
+const detailsRef = ref(null);
+let releasedFields = [];
+
+// The form follows the selection at once: when this card stops being selected, its details fields leave the
+// form before the group emits the new value, although the region only closes on the next render. Selected
+// again before then, the card gets back the fields it disabled.
+watch(isChecked, checked => {
+  if (!checked && detailsRef.value) {
+    releasedFields = [...detailsRef.value.querySelectorAll(DETAILS_FIELDS)].filter(field => !field.disabled);
+    releasedFields.forEach(field => { field.disabled = true; });
+  } else if (checked) {
+    releasedFields.forEach(field => { field.disabled = false; });
+    releasedFields = [];
+  }
+}, { flush: 'sync' });
+
 // A closing details region stays in the DOM while it animates. Take it out of the form and the Tab
 // order at once, and if it held focus, put focus back on a control that's still there once it's gone.
 function onDetailsBeforeLeave (el) {
   const hadFocus = el.contains(document.activeElement);
+  releasedFields = [];
   el.inert = true;
-  el.querySelectorAll('input, select, textarea, button').forEach(field => { field.disabled = true; });
-  if (hadFocus) nextTick(recoverFocus);
+  el.querySelectorAll(DETAILS_FIELDS).forEach(field => { field.disabled = true; });
+  if (hadFocus) nextTick(() => recoverFocus(el));
 }
 
 // Single mode: the radio that's checked now, else this card's. Multiple mode: this card's checkbox.
-function recoverFocus () {
+// Unless the page has moved focus on by then: focus left in the closing region, or with nothing focused
+// (the body), comes back; focus anywhere else stays.
+function recoverFocus (region) {
+  const active = document.activeElement;
+  if (active && active !== document.body && !region.contains(active)) return;
   const target = (!multiple.value && group?.getCheckedInput()) || inputRef.value;
   if (target && !target.disabled) target.focus();
   else group?.focusAvailableInput();

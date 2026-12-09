@@ -310,6 +310,24 @@ describe('DtChoiceCard Tests', () => {
         expect(document.activeElement).toBe(input(1).element);
       });
 
+      it('leaves focus where the page moved it when the details close', async () => {
+        wrapper = mount({
+          components: { DtChoiceCardGroup, DtChoiceCard },
+          data: () => ({ plan: 'starter' }),
+          // The page moves focus itself once the selection changes.
+          watch: { plan: { handler () { this.$refs.next.focus(); }, flush: 'post' } },
+          template: `<div>${detailsTemplate(false)}<button ref="next" data-qa="next">Next</button></div>`,
+        }, { attachTo: document.body, global: { stubs: { transition: false } } });
+        wrapper.find('[data-qa="starter-field"]').element.focus();
+
+        wrapper.vm.plan = 'team';
+        await nextTick();
+        await nextTick();
+        await nextTick();
+
+        expect(document.activeElement).toBe(wrapper.find('[data-qa="next"]').element);
+      });
+
       it('moves focus to an enabled radio when the newly checked one is disabled', async () => {
         updateWithTransition(`
           <dt-choice-card-group v-model="plan" legend="Choose a plan">
@@ -346,6 +364,34 @@ describe('DtChoiceCard Tests', () => {
 
         expect(document.activeElement).toBe(input(0).element);
         expect(input(0).attributes('value')).toBe('team');
+      });
+
+      it('leaves focus where the page moved it when the focused card is removed', async () => {
+        wrapper = mount({
+          components: { DtChoiceCardGroup, DtChoiceCard },
+          data: () => ({ plan: 'starter', withStarter: true }),
+          // The page moves focus itself once the card is gone.
+          watch: { withStarter: { handler () { this.$refs.next.focus(); }, flush: 'post' } },
+          template: `
+            <div>
+              <dt-choice-card-group v-model="plan" legend="Choose a plan">
+                <dt-choice-card v-if="withStarter" value="starter" label="Starter">
+                  <template #details><input data-qa="starter-field"></template>
+                </dt-choice-card>
+                <dt-choice-card value="team" label="Team" />
+              </dt-choice-card-group>
+              <button ref="next" data-qa="next">Next</button>
+            </div>`,
+        }, { attachTo: document.body });
+        wrapper.find('[data-qa="starter-field"]').element.focus();
+
+        wrapper.vm.plan = 'team';
+        wrapper.vm.withStarter = false;
+        await nextTick();
+        await nextTick();
+        await nextTick();
+
+        expect(document.activeElement).toBe(wrapper.find('[data-qa="next"]').element);
       });
 
       it('moves focus to the closing card\'s own checkbox in multiple mode', async () => {

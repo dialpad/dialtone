@@ -449,10 +449,12 @@ function focusAvailableInput () {
   (inputs.find(input => input.checked) ?? inputs[0])?.focus();
 }
 
-// A card that held focus is going away: once it's gone, put focus back in the group.
+// A card that held focus is going away: once it's gone, put focus back in the group, unless something
+// already has it (the page may have moved it on). Focus left with the card leaves the body focused.
 function restoreFocus () {
   nextTick(() => {
-    if (rootRef.value?.contains(document.activeElement)) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
     focusAvailableInput();
   });
 }
@@ -462,6 +464,9 @@ function restoreFocus () {
 // echo, so from then on the baseline holds until a reset, which starts following the parent again.
 let resetBaseline = cloneValue(props.modelValue);
 let isPristine = true;
+// Counts values the parent sets that differ from the current one (not the v-model echo of a user change),
+// so a reset can tell when the parent set a newer value after the reset started.
+let parentUpdates = 0;
 
 function cloneValue (value) {
   return Array.isArray(value) ? [...value] : value;
@@ -475,6 +480,7 @@ function sameValues (a, b) {
 // An array edited in place is one (it's the same array, so value === old).
 watch(() => props.modelValue, (value, old) => {
   if (value !== old && sameValues(value, old)) return;
+  if (value !== internalValue.value && !sameValues(value, internalValue.value)) parentUpdates++;
   internalValue.value = cloneValue(value);
   if (isPristine) resetBaseline = cloneValue(value);
   if (process.env.NODE_ENV !== 'production') validateModelType();
@@ -570,27 +576,34 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
   unregister,
 }));
 
-// Multiple + required: native checkboxes can't express "at least one", so use custom validity. The group clears
-// only the messages it set, so a consumer's own validity on a checkbox stays.
-const inputsWithRequirement = new WeakSet();
+// Required means the form submits a choice: an enabled input of the group that's checked. v-model keeps the value
+// of a selected card that's removed or disabled, but the form doesn't submit it. Native validation can't say
+// "at least one" for checkboxes, and counts a disabled checked radio as an answer, so in those cases the group
+// sets custom validity on one enabled input. Single mode with no radio checked is left to native validation.
+// The group writes and clears only its own message: an input with a consumer's own validity keeps it, and the
+// group's message goes on the next enabled input instead.
+const requirementMessages = new WeakMap();
 function applyRequiredValidity () {
-  if (!props.multiple) return;
-  const inputs = orderedInputs();
-  const message = props.required && selectedValues.value.length === 0
-    ? i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE')
-    : '';
-  const firstEnabled = inputs.find(input => !input.disabled);
+  const inputs = orderedInputs().filter(input => input.isConnected);
+  const enabled = inputs.filter(input => !input.disabled);
+  const unanswered = props.required && !enabled.some(input => input.checked);
+  let message = '';
+  if (unanswered && props.multiple) message = i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE');
+  else if (unanswered && inputs.some(input => input.checked)) message = i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE');
+  const isOurs = input => input.validity.customError && input.validationMessage === requirementMessages.get(input);
+  const anchor = message ? enabled.find(input => !input.validity.customError || isOurs(input)) : null;
   inputs.forEach(input => {
-    if (input === firstEnabled && message) {
+    if (input === anchor) {
       input.setCustomValidity(message);
-      inputsWithRequirement.add(input);
-    } else if (inputsWithRequirement.delete(input)) {
-      input.setCustomValidity('');
+      requirementMessages.set(input, message);
+    } else if (requirementMessages.has(input)) {
+      if (isOurs(input)) input.setCustomValidity('');
+      requirementMessages.delete(input);
     }
   });
 }
 
-// The anchor is the first enabled checkbox, so disabling or enabling a card can move it.
+// Disabling, enabling, adding or removing a card can answer the requirement or move its anchor.
 // Applied after the update, once the inputs' disabled state is patched.
 watch(
   [selectedValues, () => props.required, () => props.disabled, items, () => items.value.map(item => item.isDisabled())],
@@ -600,11 +613,20 @@ watch(
 // Native form reset puts inputs back to their default (unchecked) state; restore the baseline instead.
 let ownerForm = null;
 function onFormReset (event) {
+  const updatesAtReset = parentUpdates;
   // Wait until every reset listener has run: a canceled reset changes nothing.
   // The reset algorithm also unchecks inputs after the event; re-sync once it's done.
   setTimeout(() => {
     if (event.defaultPrevented) return;
     isPristine = true;
+    // A value the parent set after the reset started (in its own reset handler, say) wins over the baseline,
+    // and becomes the baseline.
+    if (parentUpdates !== updatesAtReset) {
+      resetBaseline = cloneValue(internalValue.value);
+      syncInputs();
+      applyRequiredValidity();
+      return;
+    }
     // Not a user change: the form's own reset event is where a reset can be cancelled.
     // Multiple mode resets to an array, even when the group started from null.
     const value = props.multiple && !Array.isArray(resetBaseline) ? [] : cloneValue(resetBaseline);
@@ -743,8 +765,25 @@ function holdSize (el, height) {
   return `${height - extra}px`;
 }
 
+// The hold writes min-block-size and transition inline and remembers what it wrote. A value that differs
+// from that when the hold next touches the element is the consumer's (a style binding that changed during
+// the hold): it becomes the style to give back, so the hold never writes an older one over it.
+function writeHold (el, styles) {
+  Object.assign(el.style, styles);
+  rowHold.written.set(el, { minBlockSize: el.style.minBlockSize, transition: el.style.transition });
+}
+
+function adoptConsumerStyle (el) {
+  const written = rowHold.written.get(el);
+  if (!written) return;
+  const saved = rowHold.saved.get(el);
+  if (el.style.minBlockSize !== written.minBlockSize) saved.minBlockSize = el.style.minBlockSize;
+  if (el.style.transition !== written.transition) saved.transition = el.style.transition;
+}
+
 // Puts back the element's own inline min-block-size and transition (a consumer's style binding, say).
 function restoreHeldStyle (el) {
+  adoptConsumerStyle(el);
   const saved = rowHold.saved.get(el);
   el.style.minBlockSize = saved.minBlockSize;
   el.style.transition = saved.transition;
@@ -761,7 +800,8 @@ function settleRowHold (token) {
   if (!rowHold || rowHold.token !== token) return;
   const shrinking = [];
   rowHold.held.forEach((height, el) => {
-    el.style.minBlockSize = rowHold.saved.get(el).minBlockSize;
+    adoptConsumerStyle(el);
+    writeHold(el, { minBlockSize: rowHold.saved.get(el).minBlockSize });
     // Fractional heights: offsetHeight rounds and would let the content below creep by a fraction of a pixel.
     const natural = el.getBoundingClientRect().height;
     if (natural < height - 0.5) shrinking.push([el, height, natural]);
@@ -771,13 +811,13 @@ function settleRowHold (token) {
     return;
   }
   // The new details are shorter: shrink to them instead of snapping.
-  shrinking.forEach(([el, height]) => { el.style.minBlockSize = holdSize(el, height); });
+  shrinking.forEach(([el, height]) => writeHold(el, { minBlockSize: holdSize(el, height) }));
   // Commit the held height before turning the transition on.
   shrinking[0][0].getBoundingClientRect();
-  shrinking.forEach(([el, , natural]) => {
-    el.style.transition = 'min-block-size var(--td300) var(--ttf-out-quint)';
-    el.style.minBlockSize = holdSize(el, natural);
-  });
+  shrinking.forEach(([el, , natural]) => writeHold(el, {
+    transition: 'min-block-size var(--td300) var(--ttf-out-quint)',
+    minBlockSize: holdSize(el, natural),
+  }));
   rowHold.token = Symbol('settling');
   rowHold.timer = setTimeout(clearRowHold, ROW_HOLD_FALLBACK_MS);
 }
@@ -785,7 +825,7 @@ function settleRowHold (token) {
 function holdRow (heldEl, openingCard, height) {
   const opening = openingCard.querySelector('.d-choice-card__details');
   if (!opening) return;
-  if (!rowHold) rowHold = { held: new Map(), saved: new Map(), timer: null, token: null };
+  if (!rowHold) rowHold = { held: new Map(), saved: new Map(), written: new Map(), timer: null, token: null };
   if (!rowHold.saved.has(heldEl)) {
     rowHold.saved.set(heldEl, { minBlockSize: heldEl.style.minBlockSize, transition: heldEl.style.transition });
   }
@@ -793,8 +833,8 @@ function holdRow (heldEl, openingCard, height) {
   // A switch made mid-animation keeps the first height; never hold lower than that.
   rowHold.held.set(heldEl, Math.max(rowHold.held.get(heldEl) ?? 0, height));
   rowHold.held.forEach((h, el) => {
-    el.style.transition = rowHold.saved.get(el).transition;
-    el.style.minBlockSize = holdSize(el, h);
+    adoptConsumerStyle(el);
+    writeHold(el, { transition: rowHold.saved.get(el).transition, minBlockSize: holdSize(el, h) });
   });
   const token = Symbol('hold');
   rowHold.token = token;

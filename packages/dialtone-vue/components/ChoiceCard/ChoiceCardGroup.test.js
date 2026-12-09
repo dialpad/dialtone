@@ -164,6 +164,29 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(cardEl('starter').style.minBlockSize).toBe('10px');
       });
 
+      it('keeps a style the consumer changes while the row is held', async () => {
+        updateWrapper(`
+          <dt-choice-card-group v-model="plan" layout="horizontal" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" :style="starterStyle">
+              <template #details>Seats</template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" style="box-sizing: border-box">
+              <template #details>Seats</template>
+            </dt-choice-card>
+          </dt-choice-card-group>`, { plan: 'starter', starterStyle: 'min-block-size: 10px; box-sizing: border-box' });
+        await nextTick();
+        heights.set(cardEl('starter'), 200);
+        wrapper.vm.plan = 'team';
+        await nextTick();
+        await nextTick();
+
+        wrapper.vm.starterStyle = 'min-block-size: 30px; box-sizing: border-box';
+        await nextTick();
+        finishOpening('team');
+
+        expect(cardEl('starter').style.minBlockSize).toBe('30px');
+      });
+
       // Cards in different rows (a vertical list): the list keeps its height instead of the closing card.
       const switchAcrossRows = async () => {
         updateWrapper(`
@@ -418,6 +441,44 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(seen).toEqual([['before-change', ['starter']], ['update:modelValue', ['team']]]);
       });
 
+      // The closing details stay in the DOM until the next render; a listener that reads the form must not
+      // see the old choice's fields with the new choice.
+      it('leaves the old choice\'s details fields out of the form when it emits the new choice', async () => {
+        const seen = [];
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan" @update:model-value="after">
+            <dt-choice-card value="starter" label="Starter">
+              <template #details><input name="seats" value="5"></template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), {
+          plan: 'starter',
+          after: () => seen.push([...new FormData(document.querySelector('[data-qa="form"]')).keys()]),
+        });
+
+        inputs()[1].element.click();
+
+        expect(seen).toEqual([['plan']]);
+      });
+
+      it('gives the details fields back when the choice returns before the details close', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter">
+              <template #details><input name="seats" value="5"></template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter' });
+
+        // Away and back before the group renders.
+        inputs()[1].element.click();
+        inputs()[0].element.click();
+        await nextTick();
+        await nextTick();
+
+        expect([...new FormData(form()).keys()]).toEqual(['plan', 'seats']);
+      });
+
       it('keeps the selection without v-model when prevented', async () => {
         updateWrapper(`<dt-choice-card-group model-value="starter" legend="Choose a plan" @before-change="refuse">${PLANS}</dt-choice-card-group>`, { refuse });
 
@@ -543,6 +604,65 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
       });
 
+      // v-model keeps a selected card's value when the card goes away or is disabled, but the form won't submit it.
+      it('blocks the form when the only selected card is removed in a required multiple group', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">
+            <dt-choice-card v-if="withStarter" value="starter" label="Starter" />
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plans: ['starter'], withStarter: true });
+        await settle();
+
+        wrapper.vm.withStarter = false;
+        await settle();
+
+        expect([form().checkValidity(), wrapper.vm.plans]).toEqual([false, ['starter']]);
+      });
+
+      it('blocks the form when the only selected card is disabled in a required multiple group', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled" />
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plans: ['starter'], starterDisabled: false });
+        await settle();
+
+        wrapper.vm.starterDisabled = true;
+        await settle();
+
+        expect(form().checkValidity()).toBe(false);
+      });
+
+      it('blocks the form when the selected card is disabled in a required single group', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" required name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled" />
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter', starterDisabled: false });
+        await settle();
+
+        wrapper.vm.starterDisabled = true;
+        await settle();
+
+        expect([form().checkValidity(), inputs()[1].element.validationMessage]).toEqual([false, 'Choose an option.']);
+      });
+
+      it('lets a required single group submit once an enabled card is chosen after the selected one was disabled', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" required name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled" />
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter', starterDisabled: false });
+        await settle();
+        wrapper.vm.starterDisabled = true;
+        await settle();
+
+        inputs()[1].element.click();
+        await settle();
+
+        expect([form().checkValidity(), inputs().map(input => input.element.validationMessage)]).toEqual([true, ['', '']]);
+      });
+
       describe('When the first card\'s disabled state changes in a required multiple group', () => {
         const requiredGroup = inForm(`
           <dt-choice-card-group v-model="plans" multiple required legend="Choose plans">
@@ -647,6 +767,33 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(seen).toEqual([['team']]);
       });
 
+      it('keeps a consumer\'s own checkbox validity while the requirement comes and goes', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: ['team'] });
+        await settle();
+        inputs()[0].element.setCustomValidity('Ask an admin first.');
+
+        inputs()[1].element.click();
+        await settle();
+        const whileEmpty = inputs()[0].element.validationMessage;
+        inputs()[2].element.click();
+        await settle();
+
+        expect([whileEmpty, inputs()[0].element.validationMessage]).toEqual(['Ask an admin first.', 'Ask an admin first.']);
+        expect(form().checkValidity()).toBe(false);
+      });
+
+      it('still blocks an empty required group when the first checkbox has a consumer\'s own validity', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: ['team'] });
+        await settle();
+        inputs()[0].element.setCustomValidity('Ask an admin first.');
+        inputs()[1].element.click();
+        await settle();
+
+        inputs()[0].element.setCustomValidity('');
+
+        expect(form().checkValidity()).toBe(false);
+      });
+
       it('keeps a consumer\'s own checkbox validity', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
         await settle();
@@ -679,6 +826,19 @@ describe('DtChoiceCardGroup Tests', () => {
 
         expect(wrapper.vm.plan).toBe('team');
         expect(checkedStates()).toEqual([false, true, false]);
+      });
+
+      it('keeps a value the parent sets after a reset starts', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`), { plan: 'team' });
+        inputs()[0].element.click();
+        await nextTick();
+
+        form().reset();
+        wrapper.vm.plan = 'business';
+        await settle();
+
+        expect(wrapper.vm.plan).toBe('business');
+        expect(checkedStates()).toEqual([false, false, true]);
       });
 
       describe('When the reset baseline comes from the parent', () => {

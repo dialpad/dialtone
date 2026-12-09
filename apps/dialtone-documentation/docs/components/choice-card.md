@@ -378,8 +378,8 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 - `v-model` is optional. Without it, the group keeps its own selection and submits it with its form. With it, the parent's value wins whenever it changes.
 - Give each question its own `name`. Two groups that share one become one radio group.
 - Multiple mode submits one entry per chosen card: read it with `FormData.getAll(name)`. Disabled cards aren't submitted, though a chosen card that becomes disabled stays in `v-model`.
-- A chosen value whose card isn't rendered stays in `v-model` but isn't submitted.
-- A form reset restores the value from mount, or the parent's value if it arrives before anyone changes the selection.
+- A chosen value whose card isn't rendered stays in `v-model` but isn't submitted. Neither it nor a chosen card that's disabled answers `required`.
+- A form reset restores the value from mount, or the parent's value if it arrives before anyone changes the selection. A value the parent sets in its own reset handler wins.
 - As on DtRadio, attributes on a DtChoiceCard go to its input; `class` and `style` go to the card. Listen for the selection on the group with `update:modelValue`, not with `@change` on a card.
 - In development, the console warns about combinations that don't work, like duplicate values.
 
