@@ -46,7 +46,7 @@ It's possible to change any property of the tooltip with object syntax. Object s
 
 #### Content mode
 
-Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` modifier or object property to apply a color mode to the tooltip content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` modifier or object property to apply a color mode to the tooltip content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 <!-- @example {"key":"inverted"} -->
 
@@ -176,7 +176,7 @@ manually specify which position it will move to in what order you can do so via 
 
 ### Content mode
 
-Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` prop to apply a color mode to the tooltip content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` prop to apply a color mode to the tooltip content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <!-- @bg d-bgc-contrast -->

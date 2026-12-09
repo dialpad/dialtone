@@ -790,7 +790,7 @@ In a controlled dropdown, `headerContent` adds a heading. If you replace `conten
 
 ## Content Mode
 
-Filter Pill popover and dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Filter Pill popover and dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-filter-pill content-mode="invert" use-dropdown label="Inverted" :model-value="[{ name: 'Orange', active: true }, { name: 'Apple' }]" end-tooltip-text="Remove" />

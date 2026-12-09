@@ -42,7 +42,7 @@ In addition to the [Button component's](button.md) documentation:
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
   <dt-split-button end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -50,7 +50,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="outlined" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -58,7 +58,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="clear" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -74,7 +74,7 @@ In addition to the [Button component's](button.md) documentation:
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
   <dt-split-button kind="critical" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -82,7 +82,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="outlined" kind="critical" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -90,7 +90,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="clear" kind="critical" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -105,9 +105,9 @@ In addition to the [Button component's](button.md) documentation:
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-    <dt-split-button kind="positive" end-tooltip-text="More calling options"> Place Call </dt-split-button>
-    <dt-split-button importance="outlined" kind="positive" end-tooltip-text="More calling options"> Place Call </dt-split-button>
-    <dt-split-button importance="clear" kind="positive" end-tooltip-text="More calling options"> Place Call </dt-split-button>
+    <dt-split-button kind="positive" end-tooltip-text="More calling options"> Place call </dt-split-button>
+    <dt-split-button importance="outlined" kind="positive" end-tooltip-text="More calling options"> Place call </dt-split-button>
+    <dt-split-button importance="clear" kind="positive" end-tooltip-text="More calling options"> Place call </dt-split-button>
 </dt-stack>
 ```
 
@@ -116,8 +116,8 @@ In addition to the [Button component's](button.md) documentation:
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-    <dt-split-button importance="outlined" kind="muted" end-tooltip-text="More calling options"> Place Call </dt-split-button>
-    <dt-split-button importance="clear" kind="muted" end-tooltip-text="More calling options"> Place Call </dt-split-button>
+    <dt-split-button importance="outlined" kind="muted" end-tooltip-text="More calling options"> Place call </dt-split-button>
+    <dt-split-button importance="clear" kind="muted" end-tooltip-text="More calling options"> Place call </dt-split-button>
 </dt-stack>
 ```
 
@@ -152,7 +152,7 @@ Use `:show-divider="false"` to hide the vertical divider between the start and e
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
   <dt-split-button importance="clear" kind="muted" :show-divider="false" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -160,7 +160,7 @@ Use `:show-divider="false"` to hide the vertical divider between the start and e
     </template>
   </dt-split-button>
   <dt-split-button importance="clear" :show-divider="false" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -332,7 +332,7 @@ The `#leading` and `#trailing` slots are forwarded to the start button. Use `sta
     end-tooltip-text="More calling options"
     start-trailing-class="d-pie-100"
   >
-    Place Call
+    Place call
     <template #trailing>
       <dt-keyboard-shortcut shortcut="{cmd}+N" />
     </template>
@@ -342,7 +342,7 @@ The `#leading` and `#trailing` slots are forwarded to the start button. Use `sta
     end-tooltip-text="More calling options"
     start-leading-class="d-pis-100"
   >
-    Place Call
+    Place call
     <template #leading>
       <dt-badge kind="count" text="3" />
     </template>

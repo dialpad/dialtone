@@ -289,7 +289,7 @@ window.dispatchEvent(e);
 
 ## Content mode
 
-Popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-popover content-mode="invert" placement="bottom-start" dialogClass="d-w-350">

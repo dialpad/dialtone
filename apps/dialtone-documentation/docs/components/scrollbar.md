@@ -190,7 +190,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### Calc() expressions
+#### `calc()` expressions
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 'calc(100% - 64px)' } }">
@@ -245,7 +245,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-### ShowScrollbar validation
+### `showScrollbar` validation
 
 The `showScrollbar` property is validated to ensure only valid values are used. If an invalid value is provided, the directive will log an informational message and fall back to the default `'enter'` mode.
 
