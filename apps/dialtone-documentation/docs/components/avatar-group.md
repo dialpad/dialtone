@@ -236,7 +236,7 @@ Set `interactive` to make every avatar a button, for example to open each person
 
 To render avatars yourself, for example to show a device as an icon or to use your app's own avatar component, use the `#avatar` slot. It gets the `item`, its `index` and `avatarProps`.
 
-The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges, tooltips or other controls in it. In development, the group warns when an avatar didn't get `avatarProps`, and when something in a group that isn't `interactive` can be focused.
+The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges or other controls in it. A tooltip is fine when it comes from `v-dt-tooltip` on the `DtAvatar` itself, which adds no element (see [Tooltips](#tooltips)). In development, the group warns when an avatar didn't get `avatarProps`, and when something in a group that isn't `interactive` can be focused.
 
 ```vue demo
 <dt-avatar-group :items="callMembers" label="On the call" size="400">
@@ -287,6 +287,76 @@ defineProps({ contact: { type: Object, required: true } });
   </template>
 </dt-avatar-group>
 ```
+
+### Tooltips
+
+To show a name when the pointer is over an avatar, put `v-dt-tooltip` on the `DtAvatar` in the `#avatar` slot. The directive anchors the tooltip to the avatar itself, so the slot still renders one `DtAvatar` with `avatarProps`. For the "+N" tile, put it on the content of the `#overflow` slot, and list the hidden people from `hiddenItems` and `hiddenCount`: up to three names, then the rest as "and X others". `Intl.ListFormat` joins them, so the commas and the "and" follow the locale. `hiddenCount` also counts people who aren't in `items`, so they're part of X.
+
+Register the directive once with `app.use(DtTooltipDirective)`, as the [DtTooltip](/components/tooltip.md) page shows. The tile's tooltip shows over its count, so the content fills the tile with the classes below. The words "other" and "others" are English: translate them to follow your app's locale.
+
+```vue demo
+<dt-avatar-group :items="participants" label="Participants" size="400" :max="3" :total="12">
+  <template #avatar="{ item, avatarProps }">
+    <dt-avatar
+      v-bind="avatarProps"
+      v-dt-tooltip="item.name"
+      :full-name="item.name"
+      :seed="item.seed"
+    />
+  </template>
+  <template #overflow="{ hiddenItems, hiddenCount }">
+    <span
+      v-dt-tooltip="hiddenTooltip(hiddenItems, hiddenCount)"
+      dir="ltr"
+      class="d-h100p d-fl-grow1 d-d-flex d-ai-center d-jc-center"
+    >+{{ hiddenCount }}</span>
+  </template>
+</dt-avatar-group>
+<!-- @code -->
+<script setup>
+import { DtAvatar, DtAvatarGroup } from '@dialpad/dialtone/vue';
+
+const participants = [
+  { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+  { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+  { id: 'u6', name: 'Sam Patel', seed: 'u6' },
+  { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
+];
+
+// Up to three hidden names, then "and X others" for the rest.
+function hiddenTooltip (hiddenItems, hiddenCount) {
+  const names = hiddenItems.slice(0, 3).map(person => person.name);
+  const others = hiddenCount - names.length;
+  if (others > 0) names.push(`${others} ${others === 1 ? 'other' : 'others'}`);
+  return new Intl.ListFormat(undefined, { type: 'conjunction' }).format(names);
+}
+</script>
+
+<template>
+  <dt-avatar-group :items="participants" label="Participants" size="400" :max="3" :total="12">
+    <template #avatar="{ item, avatarProps }">
+      <dt-avatar
+        v-bind="avatarProps"
+        v-dt-tooltip="item.name"
+        :full-name="item.name"
+        :seed="item.seed"
+      />
+    </template>
+    <template #overflow="{ hiddenItems, hiddenCount }">
+      <span
+        v-dt-tooltip="hiddenTooltip(hiddenItems, hiddenCount)"
+        dir="ltr"
+        class="d-h100p d-fl-grow1 d-d-flex d-ai-center d-jc-center"
+      >+{{ hiddenCount }}</span>
+    </template>
+  </dt-avatar-group>
+</template>
+```
+
+Use this on a group that isn't `interactive` and has no `overflow-interactive`: the tooltips show on hover only, and keyboard users can't reach the avatars, since the group already gives screen readers every name. Don't use it with `interactive` or `overflow-interactive`. The directive adds `aria-describedby` to each avatar's button while its tooltip is open, and the tooltip repeats the name that button already has, so a screen reader hears "Jane Doe" twice. The "+N" tooltip is anchored to content inside its button, which gets no focus event, so it never opens from the keyboard.
 
 ### Expand on hover
 
@@ -361,6 +431,14 @@ const participants = [
   { id: 'u6', name: 'Sam Patel', seed: 'u6' },
   { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
 ];
+
+// Up to three hidden names, then "and X others" for the rest.
+function hiddenTooltip (hiddenItems, hiddenCount) {
+  const names = hiddenItems.slice(0, 3).map(person => person.name);
+  const others = hiddenCount - names.length;
+  if (others > 0) names.push(`${others} ${others === 1 ? 'other' : 'others'}`);
+  return new Intl.ListFormat(undefined, { type: 'conjunction' }).format(names);
+}
 
 const callMembers = [
   participants[1],
