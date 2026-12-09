@@ -526,7 +526,8 @@ export default {
       if (this.delay && this.inTimer === null && e.type !== 'focusin') {
         const noneOpenedSince = noneOpenedSinceNow();
         this.inTimer = setTimeout(() => {
-          if (noneOpenedSince()) this.triggerShow(e);
+          // the tooltip may have been disabled, or another opened, during the wait
+          if (this.enabled && noneOpenedSince()) this.triggerShow(e);
         }, TOOLTIP_DELAY_MS);
       } else {
         this.triggerShow(e);

@@ -1105,6 +1105,20 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Hold')).toBe(true);
   });
 
+  it('should not show a tooltip disabled during its delay, nor close the open one', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(hold);
+    await anchorOf(mute).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 100);
+
+    await mute.setProps({ enabled: false });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(isVisible('Hold')).toBe(true);
+    expect(isVisible('Mute')).toBe(false);
+  });
+
   it('should not close other tooltips when a controlled tooltip opens', async () => {
     const hint = mountTooltip('Onboarding hint', { open: false });
     const hold = mountTooltip('Hold');
