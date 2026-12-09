@@ -36,6 +36,8 @@ const tabs = () => LABELS.map((label, i) => h(DtTab, { key: i + 1, id: `${i + 1}
 describe('DtTabGroup overflow="menu" Tests', () => {
   let wrapper;
   let router;
+  // Aborted after each test, so a test's document listeners don't record a later test's events.
+  let listeners = new AbortController();
 
   const updateWrapper = async (attachTo = document.body) => {
     router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] });
@@ -110,6 +112,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
   afterEach(() => {
     // Mounted with attachTo, and the menu renders into the document.
     wrapper.unmount();
+    listeners.abort();
+    listeners = new AbortController();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     mockProps = {};
@@ -168,6 +172,34 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resize(400, {}, 50);
 
       expect(visibleIds()).toEqual(['1', '2', '3', '4']);
+    });
+
+    // Invariant: after a size or orientation change, no layout uses the old More reserve. While only More shows, its
+    // size says nothing about the reserve, so the group measures More again as on mount.
+    it('measures More afresh when the group\'s size changes while only More shows', async () => {
+      await updateWrapper();
+      // 80px tabs and a 125px More in 160px: the selected tab doesn't fit beside More, so More shows alone.
+      await resize(160, {}, 125);
+      const collapsedBefore = wrapper.find('[data-qa="dt-tab-group-menu"]').classes('d-tablist__head--collapsed');
+
+      await wrapper.setProps({ size: 100 });
+      await resize(160, {}, 50);
+
+      // A 50px More leaves room for the selected tab beside it.
+      expect([collapsedBefore, wrapper.find('[data-qa="dt-tab-group-menu"]').classes('d-tablist__head--collapsed'),
+        visibleIds()]).toEqual([true, false, ['1']]);
+    });
+
+    // Same invariant: More is measured for the new reserve as More, not still showing the selected tab's label from
+    // when it showed alone, which would size the reserve to that label.
+    it('shows More, not the selected tab\'s label, when it\'s measured again after a size change', async () => {
+      await updateWrapper();
+      await resize(160, {}, 125);
+      const textBefore = trigger().find('[aria-hidden="true"]').text();
+
+      await wrapper.setProps({ size: 100 });
+
+      expect([textBefore, trigger().find('[aria-hidden="true"]').text()]).toEqual(['Overview', 'More']);
     });
 
     it('names More with the hidden count, in one run', async () => {
@@ -484,10 +516,10 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       mockSlots = {
         tabs: () => [...tabs().slice(0, 5), h(DtTab, { key: 6, id: '6', panelId: 'p6', rel: 'noopener', href: '#billing' }, {
           default: () => 'Billing',
-          leading: () => h('i', 'leading'),
-          icon: () => h('i', 'icon'),
-          endIcon: () => h('i', 'end'),
-          trailing: () => h('i', 'trailing'),
+          leading: () => h('i', { 'data-qa': 'fixture-leading' }),
+          icon: () => h('i', { 'data-qa': 'fixture-icon' }),
+          endIcon: () => h('i', { 'data-qa': 'fixture-end' }),
+          trailing: () => h('i', { 'data-qa': 'fixture-trailing' }),
         })],
       };
       await updateWrapper();
@@ -495,8 +527,9 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await openMenu();
 
-      expect([[...row('6').querySelectorAll('i')].map(i => i.textContent), row('6').getAttribute('rel')])
-        .toEqual([['leading', 'icon', 'end', 'trailing'], 'noopener']);
+      const slots = [...row('6').querySelectorAll('[data-qa^="fixture-"]')].map(el => el.dataset.qa);
+      expect([slots, row('6').getAttribute('rel')])
+        .toEqual([['fixture-leading', 'fixture-icon', 'fixture-end', 'fixture-trailing'], 'noopener']);
     });
 
     it('updates a tab\'s place in the set when a reorder keeps the same row and menu', async () => {
@@ -533,6 +566,25 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await flushPromises();
 
       expect(tabEl('4').getAttribute('aria-posinset')).toBe('1');
+    });
+
+    // Invariant: a tab keeps its measured size when its id changes under the same element, and two mounted tabs that
+    // swap ids each keep their own. Nothing resizes, so no new measurement comes.
+    it('keeps each tab\'s measured size when two mounted tabs swap ids', async () => {
+      const ids = ref(['a', 'b', 'c', 'd']);
+      mockProps = { selected: 'pc' };
+      // Keyed by place: a swap renames the two mounted tabs instead of moving them.
+      mockSlots = { tabs: () => ids.value.map((id, i) => h(DtTab, { key: i, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
+      await updateWrapper();
+      // a 80, b 200, c 80, d 80: 440px of tabs in 350px, so More shows.
+      await resize(350, { b: 200 });
+
+      ids.value = ['b', 'a', 'c', 'd'];
+      await flushPromises();
+
+      // b (now the first element) is 80px and a is 200px: still 440px, so More still shows, and a is in the menu.
+      expect([visibleIds(), wrapper.find('[data-qa="dt-tab-group-more"]').classes('d-tablist__head-more--hidden')])
+        .toEqual([['b', 'c'], false]);
     });
 
     it('acts for the tab mounted now when tabs are re-created under the same ids', async () => {
@@ -727,6 +779,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(wrapper.emitted('before-change')).toBeUndefined();
     });
 
+    it('gives a link row the tab\'s destination, target, rel and referrer policy', async () => {
+      mockTabProps = { 6: { href: '#billing', target: '_blank', rel: 'noopener', referrerpolicy: 'no-referrer' } };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect(['href', 'target', 'rel', 'referrerpolicy'].map(name => row('6').getAttribute(name)))
+        .toEqual(['#billing', '_blank', 'noopener', 'no-referrer']);
+    });
+
     // Space follows no link in a Dialtone menu (DLT-3997); Enter and a click do.
     it('does nothing for Space on a link row', async () => {
       mockTabProps = { 6: { href: '#billing' } };
@@ -763,15 +826,18 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resize(390);
       await openMenu();
 
-      row('6').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+      const modified = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+      row('6').dispatchEvent(modified);
       await flushPromises();
       const afterModified = trigger().attributes('aria-expanded');
       await openMenu();
-      row('6').dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+      const middle = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+      row('6').dispatchEvent(middle);
       await flushPromises();
 
       expect([clicks, wrapper.emitted('before-change'), wrapper.emitted('change'), afterModified,
-        trigger().attributes('aria-expanded')]).toEqual([[], undefined, undefined, 'false', 'false']);
+        trigger().attributes('aria-expanded'), modified.defaultPrevented, middle.defaultPrevented])
+        .toEqual([[], undefined, undefined, 'false', 'false', false, false]);
     });
 
     it('navigates a router link row once for a click', async () => {
@@ -1055,6 +1121,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         await updateWrapper(); // for afterEach's unmount
       });
 
+      // Invariant: Tab from the open menu in the body goes to the first control after More in the composed tree's
+      // order, a control inside another shadow root (a web component after the group) included.
+      it('moves Tab from the menu to a control in a shadow root that follows More', async () => {
+        await updateWrapper();
+        await resize(390);
+        const host = wrapper.element.appendChild(document.createElement('div'));
+        const inShadow = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('button'));
+        wrapper.element.appendChild(document.createElement('button'));
+        await openMenu();
+        row('6').focus();
+
+        await keydown(row('6'), 'Tab');
+
+        expect([document.activeElement === host, host.shadowRoot.activeElement === inShadow]).toEqual([true, true]);
+      });
+
       it('moves Tab from the menu to a summary that follows More', async () => {
         await updateWrapper();
         await resize(390);
@@ -1151,7 +1233,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
       row('3').focus();
       const focused = [];
-      document.addEventListener('focusin', event => focused.push(event.target.dataset.qa));
+      document.addEventListener('focusin', event => focused.push(event.target.dataset.qa), { signal: listeners.signal });
 
       await keydown(row('3'), 'Enter');
 
@@ -1167,7 +1249,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       row('5').focus();
       // More is hidden now: a browser won't focus it, so focus must not go there on the way.
       const focused = [];
-      document.addEventListener('focusin', event => focused.push(event.target.id));
+      document.addEventListener('focusin', event => focused.push(event.target.id), { signal: listeners.signal });
 
       order.value = ['1', '2', '3', '4'];
       await flushPromises();
@@ -1555,12 +1637,13 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
     it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { html, container } = await hydrate();
+      const { html, container, client } = await hydrate();
 
       // DtPopover's own generated ids differ between server and client in any DtDropdown; that's not this group's.
       const mismatches = warn.mock.calls.filter(([message, ...rest]) => /hydration/i.test(message) &&
         !rest.some(arg => arg?.dataset?.qa?.startsWith('dt-popover') || /DtPopover|dt-popover/.test(String(arg?.outerHTML ?? ''))));
       expect([html.includes('d-tablist__head--pending'), mismatches]).toEqual([true, []]);
+      client.unmount();
       container.remove();
       await updateWrapper(); // for afterEach's unmount
     });

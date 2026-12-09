@@ -99,6 +99,8 @@
             :count="count"
             :hidden-tabs="hiddenTabs"
             :tabs="tabs"
+            :selected="selected"
+            group-label="Workspace views"
             :vertical="$attrs.orientation === 'vertical'"
             :rtl="Boolean($attrs.rtl)"
           />
@@ -239,9 +241,14 @@ export default {
   },
 
   mounted () {
+    const container = this.$refs.container.$el;
     this.resizeObserver = new ResizeObserver(() => this.updateReadout());
-    this.resizeObserver.observe(this.$refs.container.$el);
-    this.$refs.container.$el.addEventListener('scroll', this.updateReadout, { capture: true, passive: true });
+    this.resizeObserver.observe(container);
+    // The group lays out in its own observer, which runs after this one once the group remounts (its key changes),
+    // and a mode change doesn't resize the container: read again when the layout changes the tabs' classes or styles.
+    this.mutationObserver = new MutationObserver(() => this.updateReadout());
+    this.mutationObserver.observe(container, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    container.addEventListener('scroll', this.updateReadout, { capture: true, passive: true });
     this.updateReadout();
   },
 
@@ -251,6 +258,7 @@ export default {
 
   beforeUnmount () {
     this.resizeObserver.disconnect();
+    this.mutationObserver.disconnect();
     this.$refs.container.$el.removeEventListener('scroll', this.updateReadout, { capture: true });
   },
 

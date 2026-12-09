@@ -31,14 +31,16 @@ describe('DtTabGroup tab registry Tests', () => {
   let tabList;
 
   const updateWrapper = () => {
+    // A test-only data-qa on the tablist, merged with any tablist props the test passes.
+    const tabListChildProps = { ...mockProps.tabListChildProps, 'data-qa': 'registry-tablist' };
     wrapper = mount(DtTabGroup, {
       attachTo: document.body,
-      props: { ...baseProps, ...mockProps },
+      props: { ...baseProps, ...mockProps, tabListChildProps },
       attrs: { ...mockAttrs },
       slots: { tabs: () => tabs(['1', '2', '3']), ...mockSlots },
       global: mockGlobal,
     });
-    tabList = wrapper.find('[role="tablist"]');
+    tabList = wrapper.find('[data-qa="registry-tablist"]');
   };
 
   const tabEl = id => wrapper.findAll('[data-qa="dt-tab"]').find(t => t.attributes('id') === `dt-tab-${id}`);

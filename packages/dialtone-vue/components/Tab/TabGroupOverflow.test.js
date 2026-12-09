@@ -43,7 +43,7 @@ describe('DtTabGroup overflow Tests', () => {
 
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    globalThis.CSS = { registerProperty: vi.fn() };
+    vi.stubGlobal('CSS', { registerProperty: vi.fn() });
     OverlayScrollbars.mockClear();
   });
 
@@ -52,6 +52,7 @@ describe('DtTabGroup overflow Tests', () => {
     wrapper?.unmount();
     wrapper = undefined;
     warn.mockRestore();
+    vi.unstubAllGlobals();
     mockProps = {};
     mockSlots = {};
     mockGlobal = {};
@@ -91,7 +92,6 @@ describe('DtTabGroup overflow Tests', () => {
       mockProps = { overflow: 'scroll' };
 
       expect(() => updateWrapper()).not.toThrow();
-      vi.unstubAllGlobals();
     });
 
     it('renders the tablist inside a scroll host and viewport when overflow is scroll', () => {
@@ -134,6 +134,21 @@ describe('DtTabGroup overflow Tests', () => {
       const [[{ target }, options]] = OverlayScrollbars.mock.calls;
       expect([startedAtMount, OverlayScrollbars.mock.calls.length, target, options.scrollbars.autoHide])
         .toEqual([0, 1, wrapper.find('[data-qa="dt-tab-group-scroll-host"]').element, 'move']);
+    });
+
+    // The directive throws before it builds the overlay, for example where CSS.registerProperty doesn't exist.
+    it('keeps the native scrollbar when the scrollbar directive fails to start', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.stubGlobal('CSS', {});
+      mockProps = { overflow: 'scroll' };
+      mockGlobal = { plugins: [DtScrollbarDirective] };
+      updateWrapper();
+      const host = wrapper.find('[data-qa="dt-tab-group-scroll"]');
+
+      await host.trigger('pointerenter');
+
+      expect([host.classes('d-tablist__scroll--overlay'), error.mock.calls.length]).toEqual([false, 1]);
+      error.mockRestore();
     });
 
     it('doesn\'t start the scrollbar on a touch', async () => {
@@ -484,9 +499,11 @@ describe('DtTabGroup overflow Tests', () => {
       container.innerHTML = html;
       document.body.appendChild(container);
 
-      app().mount(container);
+      const client = app();
+      client.mount(container);
 
       expect(warn.mock.calls.filter(([message]) => /hydration/i.test(message))).toEqual([]);
+      client.unmount();
       container.remove();
     });
   });

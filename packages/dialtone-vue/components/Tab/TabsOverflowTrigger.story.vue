@@ -56,6 +56,9 @@ export default {
     tabs: { type: Array, default: () => [] },
     // The story prefixes its tab ids: strips it to find the tab's data.
     prefix: { type: String, default: '' },
+    // The group's selected panel id and label: when More shows alone, its name starts with the selected tab.
+    selected: { type: String, default: '' },
+    groupLabel: { type: String, default: '' },
     vertical: { type: Boolean, default: false },
     rtl: { type: Boolean, default: false },
   },
@@ -67,12 +70,23 @@ export default {
       return this.tabs.filter(tab => ids.has(tab.id)).reduce((sum, tab) => sum + Number(tab.count || 0), 0);
     },
 
-    // With no unread, the trigger's own name ("More, 6 hidden tabs") says it all.
+    // When More shows alone, the hidden tabs include the selected one: its label, from the story's own data.
+    selectedLabel () {
+      const hidden = this.hiddenTabs.find(tab => tab.panelId === this.selected);
+      if (!hidden) return '';
+      return this.tabs.find(tab => tab.id === hidden.id.slice(this.prefix.length))?.label ?? '';
+    },
+
+    // With no unread, the trigger's own name ("More, 6 hidden tabs", or the selected tab's when More shows alone)
+    // says it all. Otherwise it follows that name, with the unread total.
     combinedName () {
-      return this.unread ? `More, ${this.count} hidden tabs, ${this.unread} unread` : undefined;
+      if (!this.unread) return undefined;
+      if (this.selectedLabel) return `${this.selectedLabel}, ${this.groupLabel}, ${this.count} tabs, ${this.unread} unread`;
+      return `More, ${this.count} hidden tabs, ${this.unread} unread`;
     },
 
     kebabName () {
+      if (this.selectedLabel) return `${this.selectedLabel}, ${this.groupLabel}, ${this.count} tabs`;
       return `More tabs, ${this.count} hidden`;
     },
 

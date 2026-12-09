@@ -5,7 +5,7 @@
       'd-tablist__scroll',
       hostClass,
       {
-        'd-tablist__scroll--overlay': hasScrollbar,
+        'd-tablist__scroll--overlay': overlay,
         'd-tablist__scroll--vertical': isVertical,
         'd-tablist__scroll--fade-start': fade.start,
         'd-tablist__scroll--fade-end': fade.end,
@@ -73,6 +73,8 @@ const scrollbarDirective = getCurrentInstance()?.appContext.directives['dt-scrol
 // Read once at setup: a plugin installed after the group mounts isn't picked up.
 const hasScrollbar = typeof scrollbarDirective?.mounted === 'function';
 const scrollbarBinding = { value: { showScrollbar: 'move' }, oldValue: null, arg: undefined, modifiers: {} };
+// The native scrollbar stays hidden for the overlay one, until the overlay fails to start.
+const overlay = ref(hasScrollbar);
 
 let resizeObserver = null;
 let selectedWasInView = true;
@@ -219,9 +221,14 @@ function onResize () {
 // already scrolled, and starting it at mount would show it for every arrival on a tab far down the row. Until then the
 // native scrollbar is hidden (d-tablist__scroll--overlay) and the edge fades say the row continues.
 function startScrollbar (event) {
-  if (scrollbarStarted || !hasScrollbar || event.pointerType === 'touch') return;
-  scrollbarStarted = true;
-  scrollbarDirective.mounted(hostEl.value, scrollbarBinding);
+  if (scrollbarStarted || !overlay.value || event.pointerType === 'touch') return;
+  try {
+    scrollbarDirective.mounted(hostEl.value, scrollbarBinding);
+    scrollbarStarted = true;
+  } catch (error) {
+    overlay.value = false;
+    console.error('DtTabGroup: the scrollbar directive failed to start; the row keeps its native scrollbar.', error);
+  }
 }
 
 // The reader's ways of scrolling the row, watched without handling them.

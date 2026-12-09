@@ -239,7 +239,8 @@ function readTokens () {
 }
 
 // Observes each tab's root, and with spread its content too, whose size can change while a grown tab's box doesn't.
-// A tab renamed under the same element keeps its measurement, under its new id.
+// A tab renamed under the same element keeps its measurement, under its new id. The renames read the sizes as they
+// were before any of them: two tabs that swap ids each keep their own.
 function observeTabs (tabs = props.getTabs()) {
   if (!resizeObserver) return;
   const current = new Map();
@@ -248,14 +249,16 @@ function observeTabs (tabs = props.getTabs()) {
     const targets = props.spread !== 'none' && !isVertical.value ? [el, ...el.children] : [el];
     for (const target of targets) current.set(target, { id: tab.id, tabEl: el });
   }
+  const sizesBefore = new Map(sizes);
+  const blockSizesBefore = new Map(blockSizes);
   for (const [target, { id }] of observedEls) {
     const now = current.get(target);
     if (!now) {
       resizeObserver.unobserve(target);
       observedEls.delete(target);
-    } else if (now.id !== id && target === now.tabEl && sizes.has(id)) {
-      sizes.set(now.id, sizes.get(id));
-      blockSizes.set(now.id, blockSizes.get(id));
+    } else if (now.id !== id && target === now.tabEl && sizesBefore.has(id)) {
+      sizes.set(now.id, sizesBefore.get(id));
+      blockSizes.set(now.id, blockSizesBefore.get(id));
     }
   }
   for (const [target, record] of current) {
@@ -577,8 +580,9 @@ watch(() => [props.size, props.orientation], () => {
   reserveStale = true;
   memo = null;
   trigger.count = props.getTabs().length;
-  // A column is measured with every tab in it, as on mount, so its width lock is its width without overflow.
-  if (isVertical.value) showEveryTab();
+  // A column is measured with every tab in it, as on mount, so its width lock is its width without overflow. So is a
+  // row where only More shows: More alone takes the row, so it can't be measured for the new reserve until it's back.
+  if (isVertical.value || layout.collapsed) showEveryTab();
 });
 
 // As on mount: every tab in the row (or column), and no layout until the observer measures it again. The cached sizes
@@ -600,7 +604,10 @@ function showEveryTab () {
   Object.assign(layout, {
     order, visible: order, menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
   });
-  emit('layout', { order, visible: order, menu: [], truncate: 0, selected: selectedTabId() });
+  // More follows the layout: from More alone, it's measured again as More, not at the selected tab's label.
+  const tabs = props.getTabs();
+  syncTrigger(tabs, selectedTabId(tabs));
+  emit('layout', { order, visible: order, menu: [], truncate: 0, selected: selectedTabId(tabs) });
 }
 
 function onUpdateOpen (value) {
@@ -643,16 +650,31 @@ function onMenuKeydown (event) {
 const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), summary, [contenteditable]:not([contenteditable="false"]), audio[controls], ' +
   'video[controls], iframe, [tabindex]:not([tabindex="-1"])';
+// The page's elements in the composed tree's order: an open shadow root's content (a web component after the group)
+// comes where its host is, before the host's own children, which it shows through its slots.
+function* composedElements (root) {
+  for (const el of root.children) {
+    yield el;
+    if (el.shadowRoot) yield* composedElements(el.shadowRoot);
+    yield* composedElements(el);
+  }
+}
+
 function focusAfterMore () {
   const more = moreEl.value;
   const menu = menuEl();
-  for (const el of document.querySelectorAll(TABBABLE)) {
+  let afterMore = false;
+  for (const el of more ? composedElements(document) : []) {
+    if (!afterMore) {
+      afterMore = el === more;
+      continue;
+    }
     // An explicit negative tabindex is no Tab stop. Without one, tabIndex can read -1 for an element that takes focus
     // (editable text; media with controls in WebKit): the focus check below decides.
-    if (!more || more.contains(el) || menu?.contains(el) || (el.hasAttribute('tabindex') && el.tabIndex < 0)) continue;
-    if (!(more.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    if (more.contains(el) || menu?.contains(el) || !el.matches(TABBABLE) ||
+      (el.hasAttribute('tabindex') && el.tabIndex < 0)) continue;
     el.focus();
-    if (document.activeElement === el) return;
+    if (el.getRootNode().activeElement === el) return;
   }
   focusTrigger();
 }

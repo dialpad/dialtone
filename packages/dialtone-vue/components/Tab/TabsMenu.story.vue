@@ -66,6 +66,8 @@
               :hidden-tabs="hiddenTabs"
               :tabs="tabs"
               :prefix="`${example.name}-`"
+              :selected="selected[example.name]"
+              :group-label="example.label"
             />
           </template>
           <dt-tabs-story-panels

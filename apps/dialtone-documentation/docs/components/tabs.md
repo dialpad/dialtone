@@ -420,7 +420,7 @@ One row that scrolls. Fades at the edges show there's more, and the selected tab
 </dt-box>
 <!-- @code -->
 <script setup>
-import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
 
 const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
 </script>
@@ -474,7 +474,7 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
 </dt-box>
 <!-- @code -->
 <script setup>
-import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
 
 const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
 </script>
@@ -499,11 +499,11 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 ### Unread total on More
 
-Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can reflect what's hidden, such as the hidden tabs' unread total. `label` is the tab's `label` prop, empty for a tab named by its text: look tabs up by `id` or `panelId` in your own data. Show the unread total as a badge and keep the number of hidden tabs out of sight: put both in `label` and mark the badge `aria-hidden="true"`, so More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Use the same badge type as the tabs' own counts, and put the badge in `#trailing`, as a tab does, with the chevron after it: More then keeps a tab's height and padding. Give More and each tab with a badge `trailing-class="d-pie-100"` for 8px after the badge or chevron.
+Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can reflect what's hidden, such as the hidden tabs' unread total. `label` is the tab's `label` prop, empty for a tab named by its text: look tabs up by `id` or `panelId` in your own data. Show the unread total as a badge and keep the number of hidden tabs out of sight: put both in `label` and mark the badge `aria-hidden="true"`, so More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Keep the selected tab with `selected` and `@change`, as this example does, and start More's name with it, as the default More does. Use the same badge type as the tabs' own counts, and put the badge in `#trailing`, as a tab does, with the chevron after it: More then keeps a tab's height and padding. Give More and each tab with a badge `trailing-class="d-pie-100"` for 8px after the badge or chevron.
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Inbox views" overflow="menu" selected="unread-panel-8">
+  <dt-tab-group label="Inbox views" overflow="menu" :selected="unreadSelected" @change="(event) => (unreadSelected = event.selected)">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -519,7 +519,7 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
       </dt-tab>
     </template>
     <template #overflow="{ count, hiddenTabs }">
-      <dt-tab-overflow :label="`More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`" trailing-class="d-pie-100">
+      <dt-tab-overflow :label="unreadMoreLabel(count, hiddenTabs)" trailing-class="d-pie-100">
         More
         <template #trailing="{ iconSize }">
           <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
@@ -543,21 +543,32 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
 </dt-box>
 <!-- @code -->
 <script setup>
-import { DtBadge, DtBox, DtTab, DtTabGroup, DtTabOverflow, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { ref } from 'vue';
+import { DtBadge, DtBox, DtTab, DtTabGroup, DtTabOverflow, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
 import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 
 const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
 // Unread counts by tab id.
 const unread = { 'tab-0': 3, 'tab-3': 5, 'tab-6': 2, 'tab-8': 4 };
+const selected = ref('panel-8');
 
 function unreadTotal (hiddenTabs) {
   return hiddenTabs.reduce((sum, tab) => sum + (unread[tab.id] ?? 0), 0);
+}
+
+// When More shows alone, the selected tab is among the hidden ones: name it first, as the default More does.
+function moreLabel (count, hiddenTabs) {
+  const current = hiddenTabs.find(tab => tab.panelId === selected.value);
+  if (current) {
+    return `${views[current.id.replace('tab-', '')]}, Inbox views, ${count} tabs, ${unreadTotal(hiddenTabs)} unread`;
+  }
+  return `More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`;
 }
 </script>
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Inbox views" overflow="menu" selected="panel-8">
+    <dt-tab-group label="Inbox views" overflow="menu" :selected="selected" @change="(event) => (selected = event.selected)">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`" trailing-class="d-pie-100">
           {{ view }}
@@ -567,7 +578,7 @@ function unreadTotal (hiddenTabs) {
         </dt-tab>
       </template>
       <template #overflow="{ count, hiddenTabs }">
-        <dt-tab-overflow :label="`More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`" trailing-class="d-pie-100">
+        <dt-tab-overflow :label="moreLabel(count, hiddenTabs)" trailing-class="d-pie-100">
           More
           <template #trailing="{ iconSize }">
             <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
@@ -589,7 +600,7 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Call views" overflow="menu" selected="kebab-panel-8">
+  <dt-tab-group label="Call views" overflow="menu" :selected="kebabSelected" @change="(event) => (kebabSelected = event.selected)">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -600,10 +611,10 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
         {{ view }}
       </dt-tab>
     </template>
-    <template #overflow="{ count }">
+    <template #overflow="{ count, hiddenTabs }">
       <dt-tab-overflow
-        v-dt-tooltip="`More tabs, ${count} hidden`"
-        :label="`More tabs, ${count} hidden`"
+        v-dt-tooltip="kebabMoreLabel(count, hiddenTabs)"
+        :label="kebabMoreLabel(count, hiddenTabs)"
       >
         <template #startIcon="{ iconSize }">
           <dt-icon-more-vertical :size="iconSize" />
@@ -627,22 +638,30 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
 <!-- @code -->
 <script setup>
 // v-dt-tooltip needs DtTooltipDirective installed once: app.use(DtTooltipDirective).
-import { DtBox, DtTab, DtTabGroup, DtTabOverflow, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { ref } from 'vue';
+import { DtBox, DtTab, DtTabGroup, DtTabOverflow, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
 import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 
 const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+const selected = ref('panel-8');
+
+// When More shows alone, the selected tab is among the hidden ones: name it first, as the default More does.
+function moreLabel (count, hiddenTabs) {
+  const current = hiddenTabs.find(tab => tab.panelId === selected.value);
+  return current ? `${views[current.id.replace('tab-', '')]}, Call views, ${count} tabs` : `More tabs, ${count} hidden`;
+}
 </script>
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Call views" overflow="menu" selected="panel-8">
+    <dt-tab-group label="Call views" overflow="menu" :selected="selected" @change="(event) => (selected = event.selected)">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
           {{ view }}
         </dt-tab>
       </template>
-      <template #overflow="{ count }">
-        <dt-tab-overflow v-dt-tooltip="`More tabs, ${count} hidden`" :label="`More tabs, ${count} hidden`">
+      <template #overflow="{ count, hiddenTabs }">
+        <dt-tab-overflow v-dt-tooltip="moreLabel(count, hiddenTabs)" :label="moreLabel(count, hiddenTabs)">
           <template #startIcon="{ iconSize }">
             <dt-icon-more-vertical :size="iconSize" />
           </template>
@@ -695,7 +714,7 @@ A column scrolls, or puts More at its bottom with the menu opening beside it. Gi
 </dt-box>
 <!-- @code -->
 <script setup>
-import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
 
 const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
 </script>
@@ -758,7 +777,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 </dt-box>
 <!-- @code -->
 <script setup>
-import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone-vue';
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
 
 const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
 </script>
@@ -827,12 +846,12 @@ A row shows the hidden tab's own slots, so a tab reads the same in the row and t
 | `@click` | Called with the row's click or key event. Not called for a modified (Ctrl, Cmd, Shift, Alt) or middle click on a link row: the browser handles the link, and the group emits nothing. |
 | `@focus` | Not called: the row is a different element. |
 
-Keep tab slots presentational. A hidden tab's slots render again in its menu row: when the menu first opens, and again each time the tab moves back into the menu. Content with its own state or side effects runs each time. For such tabs, use `#overflowItem`: it replaces the row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop), so the tab's own slot content isn't run again, while the group keeps the row's role, focus, link and activation. `overflow-item-class` styles that content; `overflow-class` styles More's container.
+Keep tab slots presentational. A hidden tab's slots render again in its menu row: when the menu first opens, and again each time the tab moves back into the menu. Content with its own state or side effects runs each time. For such tabs, use `#overflowItem`: it replaces the row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop), so the tab's own slot content isn't run again, while the group keeps the row's role, focus, link and activation. When More shows alone, the default More also renders the selected tab's start icon slot; give `#overflow` a DtTabOverflow with its own text or start icon to keep that slot from running there. `overflow-item-class` styles that content; `overflow-class` styles More's container.
 
 ### Things to know
 
 - **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu always stays next to More, even with `appendTo: 'body'`, so a container that clips inside the shadow root can cut it off.
-- **Styling the menu:** the menu renders in the page's body, so styles set on a wrapper around the tabs (CSS variables, fonts, colors) don't reach it beyond direction and light or dark mode. Style it with `overflowMenuProps`' `listClass`, or keep it next to More with `appendTo: 'parent'`.
+- **Styling the menu:** the menu renders in the page's body, so styles set on a wrapper around the tabs (CSS variables, fonts, colors) don't reach it beyond direction and color mode. Style it with `overflowMenuProps`' `listClass`, or keep it next to More with `appendTo: 'parent'`.
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
 - **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.
@@ -898,6 +917,24 @@ To create accessible tabs, be sure to implement the <a class="d-link" href="http
   // The hidden tabs' unread total: each tab's id ends in its index.
   function unreadTotal (hiddenTabs) {
     return hiddenTabs.reduce((sum, tab) => sum + Number(overflowUnread.value[tab.id.split('-').pop()]), 0);
+  }
+
+  // The custom More examples' selected tabs. When More shows alone, the selected tab is among the hidden ones, and
+  // More's name starts with it, as the default More's does.
+  const unreadSelected = ref('unread-panel-8');
+  const kebabSelected = ref('kebab-panel-8');
+  const selectedView = (hiddenTabs, selected) => {
+    const current = hiddenTabs.find(tab => tab.panelId === selected);
+    return current ? overflowViews.value[current.id.split('-').pop()] : '';
+  };
+  function unreadMoreLabel (count, hiddenTabs) {
+    const view = selectedView(hiddenTabs, unreadSelected.value);
+    if (view) return `${view}, Inbox views, ${count} tabs, ${unreadTotal(hiddenTabs)} unread`;
+    return `More, ${count} hidden ${count === 1 ? 'tab' : 'tabs'}, ${unreadTotal(hiddenTabs)} unread`;
+  }
+  function kebabMoreLabel (count, hiddenTabs) {
+    const view = selectedView(hiddenTabs, kebabSelected.value);
+    return view ? `${view}, Call views, ${count} tabs` : `More tabs, ${count} hidden`;
   }
 </script>
 
