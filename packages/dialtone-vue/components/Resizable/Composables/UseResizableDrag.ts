@@ -16,6 +16,7 @@ import { reactive, onUnmounted, type ComputedRef, type Ref } from 'vue';
 import type { ResizableDirection, ResizablePanelState } from '../ResizableConstants';
 import { RESIZABLE_HANDLE_CENTER_OFFSET_PX } from '../ResizableConstants';
 import type { ResizeHandler } from './UseResizableCalculations';
+import { isRowReversed } from '../ResizableDirection';
 
 // ============================================================================
 // TYPES
@@ -147,6 +148,7 @@ export function useResizableDrag(options: UseResizableDragOptions) {
   let originalAfterSize = 0;
   let beforePanelLeft = 0;
   let cachedContainerRect: DOMRect | null = null;
+  let isReversed = false;
 
   let boundPointerMove: ((e: PointerEvent) => void) | null = null;
   let boundPointerUp: ((e: PointerEvent) => void) | null = null;
@@ -191,6 +193,7 @@ export function useResizableDrag(options: UseResizableDragOptions) {
     originalAfterSize = 0;
     beforePanelLeft = 0;
     cachedContainerRect = null;
+    isReversed = false;
   }
 
   function locateDragElements(
@@ -241,6 +244,7 @@ export function useResizableDrag(options: UseResizableDragOptions) {
 
     beforePanelLeft = parseFloat(beforePanelEl.style.insetInlineStart || '0');
     cachedContainerRect = container.getBoundingClientRect();
+    isReversed = isRowReversed(container, direction.value);
 
     Object.assign(dragState, {
       isActive: true,
@@ -263,7 +267,8 @@ export function useResizableDrag(options: UseResizableDragOptions) {
     dir: ResizableDirection
   ): number {
     const rect = cachedContainerRect!;
-    return dir === 'row' ? event.clientX - rect.left : event.clientY - rect.top;
+    if (dir === 'row') return isReversed ? rect.right - event.clientX : event.clientX - rect.left;
+    return event.clientY - rect.top;
   }
 
   function isDragMoveReady(): boolean {

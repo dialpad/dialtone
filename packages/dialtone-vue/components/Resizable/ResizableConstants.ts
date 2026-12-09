@@ -7,21 +7,34 @@
  */
 import type { InjectionKey, ComputedRef, ComponentInternalInstance } from 'vue';
 import type { LayoutResult } from './Composables/ComputeLayout';
+import type { LAYOUT_SIZE_STOPS } from '../../common/constants/layout.js';
 
 // ─── Sizing Types ──────────────────────────────────────────────────────────
 
 /**
- * Resizable panels accept Dialtone layout tokens (numeric strings mapped to
- * `--dt-layout-*` pixel values, e.g. '500' → 320px) or percentage values with
- * a 'p' suffix (e.g. '50p' → 50% of the container).
+ * A size DtResizable accepts: a Dialtone layout token (numeric strings mapped
+ * to `--dt-layout-*` pixel values, e.g. '500' → 320px) or a percentage with a
+ * 'p' suffix (e.g. '25p' → 25% of the container).
  *
- * The accepted set matches DtBox's layout value surface so the same numeric
+ * The token set matches DtBox's layout value surface so the same numeric
  * label resolves to the same pixel size across DtResizable, DtBox, and the
- * `d-w-*` / `d-h-*` utility classes.
+ * `d-w-*` / `d-h-*` utility classes. Raw CSS lengths such as '320px' are not
+ * accepted (the few '*px' stops, e.g. '8px', are listed tokens).
  *
- * parseSizeToPixels() warns for unrecognized values.
+ * The type is for authoring help only. Values are still checked at runtime,
+ * so a plain `string` from JavaScript or a dynamic source still works.
  */
-export type ResizableSizeValue = string;
+export type ResizableSize = typeof LAYOUT_SIZE_STOPS[number] | `${number}p`;
+
+/**
+ * Type of every size prop and size config field. On Dialtone 10 it also
+ * accepts any string, so existing code that passes a plain `string` keeps
+ * compiling while editors still suggest the stops. Annotate values as
+ * `ResizableSize` to have them checked at build time. The next major version
+ * makes these props strict.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export type ResizableSizeValue = ResizableSize | (string & {});
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -147,10 +160,10 @@ export interface ResizableGroupState {
 }
 
 export interface ResizableEvents {
-  'panel-resize': (panelId: string, size: number) => void;
+  'panel-resize': (panelId: string, size: number, source: ResizeSource) => void;
   'panel-collapse': (panelId: string, collapsed: boolean) => void;
   'resize-start': (handleId: string) => void;
-  'resize-end': (handleId: string) => void;
+  'resize-end': (handleId: string, sizes: Record<string, number>) => void;
 }
 
 /**
@@ -179,6 +192,9 @@ export const MIN_PANEL_SIZE_PX = 10;
 export const RESIZABLE_HANDLE_CENTER_OFFSET_PX = 2;
 
 // ─── Storage Adapter ───────────────────────────────────────────────────────
+
+/** What caused a committed size change, reported as the third argument of panel-resize. */
+export type ResizeSource = 'drag' | 'keyboard' | 'api' | 'reset';
 
 /**
  * Interface for pluggable storage backends.
@@ -232,7 +248,7 @@ export interface ResizableContext {
     beforePanelId?: string,
     afterPanelId?: string,
     behavior?: 'both' | 'before' | 'after' | 'all',
-  ) => void;
+  ) => boolean;
   registerHandle: (instance: ComponentInternalInstance | null) => void;
   unregisterHandle: (instance: ComponentInternalInstance | null) => void;
   registerPanel: (config: ResizablePanelConfig) => void;
@@ -240,8 +256,10 @@ export interface ResizableContext {
   saveToStorage: () => void;
   announce: (message: string) => void;
   collapsePanel: (panelId: string, collapsed: boolean) => void;
-  emitPanelResize: (panelId: string, size: number) => void;
-  commitPanelSize: (panelId: string, pixels: number) => void;
+  emitPanelResize: (panelId: string, size: number, source?: ResizeSource) => void;
+  commitPanelSize: (panelId: string, pixels: number, source?: ResizeSource) => void;
+  /** Emit resize-end for a user gesture on a handle, with every panel's size after the change. */
+  emitResizeEnd: (handleId: string) => void;
   updateSavedPanel: (panelId: string, updates: Partial<ResizableStoragePanelData>) => void;
 }
 
