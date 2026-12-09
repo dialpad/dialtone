@@ -5,7 +5,7 @@ status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=10732-69099
-keywords: ["select","menu","picker","d-dropdown","DtDropdown","dt-dropdown"]
+keywords: ["select","menu","picker","d-dropdown","DtDropdown","dt-dropdown","scrollbar","overflow"]
 combinator: DtDropdown
 ---
 
@@ -159,12 +159,12 @@ Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) when 
 </dt-dropdown>
 ```
 
-The app needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage). Without either, or in a browser without scroll-driven animations, the menu keeps its native scrollbar.
+The app needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage). Without either, the menu keeps its native scrollbar and the console gets one note per app saying what's missing. In a browser without scroll-driven animations the menu keeps its native scrollbar silently.
 
 To turn it on for every DtDropdown in an app, provide the default once. A dropdown that sets `:scrollbar="false"` opts out. Dropdowns inside other components follow the app default too: the menu of a DtSplitButton, and of a DtFilterPill with `useDropdown`.
 
 ```javascript
-import { DtScrollbarDirective, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from "@dialpad/dialtone/vue3";
+import { DtScrollbarDirective, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from "@dialpad/dialtone/vue";
 import "overlayscrollbars/overlayscrollbars.css";
 
 app.use(DtScrollbarDirective);

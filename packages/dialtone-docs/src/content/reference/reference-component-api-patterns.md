@@ -195,9 +195,16 @@ inject: {
 }
 ```
 
-### App-wide defaults
+## App-wide defaults
 
-A component can let an app set a default once, with each instance's prop still winning. DtDropdown's `scrollbar` is the pattern: the app provides `true` under an exported `Symbol.for` key, the component injects it with an off default, and the prop's own default is `undefined` so "not set" (follow the app) differs from an explicit `false` (opt out):
+Only DtDropdown's `scrollbar` does this today: an app sets it once, and each dropdown's own prop still wins. Don't add an app-wide default to another component unless its ticket asks for one; most props should stay per instance.
+
+How DtDropdown does it:
+
+- The app provides `true` under `DROPDOWN_SCROLLBAR_DEFAULT_KEY`, a `Symbol.for(...)` key so it matches across the package's ES and CJS builds.
+- The component injects it with an off default, so an app that never provides it sees no change.
+- Only `true` turns it on; any other provided value is ignored, so a typo can't enable it.
+- The prop's own default is `undefined`, not `false`: "not set" (follow the app) has to differ from an explicit `false` (opt out). Resolve it with `??`, not `||`, so an explicit `false` isn't replaced by the app default.
 
 ```javascript
 // The app: app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);

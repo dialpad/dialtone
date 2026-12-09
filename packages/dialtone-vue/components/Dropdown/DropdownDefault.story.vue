@@ -7,6 +7,7 @@
     :padding="$attrs.padding"
     :modal="$attrs.modal"
     :max-height="$attrs.maxHeight"
+    :scrollbar="$attrs.scrollbar"
     :max-width="$attrs.maxWidth"
     :list-class="$attrs.listClass"
     :navigation-type="$attrs.navigationType"

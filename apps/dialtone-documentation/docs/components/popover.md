@@ -289,15 +289,21 @@ window.dispatchEvent(e);
 
 ### Scrollbar
 
-Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) on the content region when it overflows. There's no wrapper element: the content region scrolls itself, and the scrollbar is created just after the popover first opens and fades in. It needs the same setup as the scrollbar directive; without it the native scrollbar stays. Creating it moves the content's children out and back once, so an `iframe` in the content reloads. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) passes its own `scrollbar` prop and the app default through.
+Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) on the content region when it overflows. There's no wrapper element: the content region scrolls itself. The scrollbar is created just after the popover first opens and fades in, and only once the content overflows. It needs the same setup as the scrollbar directive; without it the native scrollbar stays, with one note per app in the console. In a browser without scroll-driven animations the native scrollbar stays silently. Creating or removing it moves the content's children out and back, so an `iframe` in the content reloads each time. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) passes its own `scrollbar` prop and the app default through.
 
 ```vue code-only
-<dt-popover scrollbar max-height="320px">
+<dt-popover scrollbar max-height="160px">
   <template #anchor="{ attrs }">
     <dt-button v-bind="attrs">Open</dt-button>
   </template>
   <template #content>
-    <dt-text as="p">Long content that overflows the popover.</dt-text>
+    <dt-stack gap="400">
+      <dt-text as="p">Popover content that is taller than the popover's max height.</dt-text>
+      <dt-text as="p">The Dialtone scrollbar shows once the popover has opened, so people can see there is more below.</dt-text>
+      <dt-text as="p">Scroll to read the rest.</dt-text>
+      <dt-text as="p">More content.</dt-text>
+      <dt-text as="p">The end.</dt-text>
+    </dt-stack>
   </template>
 </dt-popover>
 ```

@@ -25,7 +25,7 @@ Allows to add overlay scrollbars that will look the same for every browser. The 
 Import the directive and styling from dialtone
 
 ```javascript
-import { DtScrollbarDirective } from "@dialpad/dialtone/vue3";
+import { DtScrollbarDirective } from "@dialpad/dialtone/vue";
 
 // Import styling
 import "overlayscrollbars/overlayscrollbars.css";
@@ -40,6 +40,8 @@ app.use(DtScrollbarDirective);
 To add a custom overlay scrollbar to a scrollable region, apply the `v-dt-scrollbar` directive to the parent element of the desired region.
 This parent element should have one and only one child. In the case where there are siblings, the scrollable element should be wrapped inside a new `<div>` tag with the directive attached by adding `<div v-dt-scrollbar></div>` around the element.
 There is no need to explicitly add an `overflow` property. If the section overflows the available vertical space, a vertical scrollbar will be present. Similarly, if it exceeds the horizontal space, a horizontal scrollbar will appear.
+
+With `viewport: 'self'` there's no wrapper; see [Self Viewport](#self-viewport). For a DtDropdown or DtPopover menu, set their `scrollbar` prop instead of wrapping the list.
 
 ## Characteristics
 
@@ -146,7 +148,7 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 
 ### Self Viewport
 
-With `viewport: 'self'`, the element the directive is on is the one that scrolls, and its children stay exactly as they are. Use it on an element that already scrolls (`overflow: auto` and a height limit) when a wrapper would break its structure, as in a menu. The two scrollbars are added as its last children, are hidden from assistive technology, and stay in place as the element scrolls. A wheel over a scrollbar scrolls the element as the browser would. In a browser without scroll-driven animations the element keeps its native scrollbar. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) and [DtPopover](/components/popover.md#scrollbar) use it through their `scrollbar` prop.
+With `viewport: 'self'`, the element the directive is on is the one that scrolls. Its children aren't wrapped or changed, though creating and removing the scrollbar moves them out and back (an `iframe` among them reloads). Use it on an element that already scrolls (`overflow: auto` and a height limit) when a wrapper would break its structure, as in a menu; on a list, put it on the scrolling element around the list, as DtDropdown and DtPopover do. The two scrollbars are added as its last children, are hidden from assistive technology, and stay in place as the element scrolls. A wheel over a scrollbar scrolls the element as the browser would. Under reduced motion, a click on the track jumps to the clicked point instead of paging. In a browser without scroll-driven animations the element keeps its native scrollbar. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) and [DtPopover](/components/popover.md#scrollbar) use it through their `scrollbar` prop.
 
 ```vue code-only
 <div v-dt-scrollbar="{ viewport: 'self', showScrollbar: 'always' }" class="d-hmx-250 d-of-auto">

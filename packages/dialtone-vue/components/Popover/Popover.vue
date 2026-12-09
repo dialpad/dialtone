@@ -519,8 +519,8 @@ export default {
      * element. It's created just after the popover first opens and fades in, so opening costs the same as without
      * it, and it stays until the popover unmounts. Needs app.use(DtScrollbarDirective) and the
      * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
-     * animations, the native scrollbar stays. Creating it moves the content's children out and back once, so an
-     * iframe in the content reloads.
+     * animations, the native scrollbar stays. Creating or removing it moves the content's children out and back, so
+     * an iframe in the content reloads each time.
      * @values true, false
      */
     scrollbar: {
