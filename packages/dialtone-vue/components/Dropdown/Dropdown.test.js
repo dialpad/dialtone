@@ -129,16 +129,14 @@ describe('DtDropdown Tests', () => {
       });
 
       describe('When scrollbar is set', () => {
-        it('should turn the popover scrollbar on', () => {
-          mockProps = { scrollbar: true };
-          updateWrapper();
+        it('should turn the popover scrollbar on', async () => {
+          await wrapper.setProps({ scrollbar: true });
 
           expect(popover.props('scrollbar')).toBe(true);
         });
 
-        it('should treat a bare attribute as on', () => {
-          mockProps = { scrollbar: '' };
-          updateWrapper();
+        it('should treat a bare attribute as on', async () => {
+          await wrapper.setProps({ scrollbar: '' });
 
           expect(popover.props('scrollbar')).toBe(true);
         });
