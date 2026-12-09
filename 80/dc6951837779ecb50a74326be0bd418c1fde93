@@ -1,0 +1,53 @@
+packages/dialtone-react/common/owned_classes.ts
+  s_96bf10e7b435b2::t_29c0de15613580 1-32
+packages/dialtone-react/common/utils.test.ts
+  s_f72ee4a7e9285d::t_c094de68b6f91f 1-46
+packages/dialtone-react/common/utils.ts
+  s_96bf10e7b435b2::t_fe32701e2b919d 2,48-83
+packages/dialtone-react/components/Dropdown/Dropdown.tsx
+  s_f72ee4a7e9285d::t_7852a432582dce 53-55
+packages/dialtone-react/components/FilterPill/FilterPill.stories.tsx
+  s_f72ee4a7e9285d::t_2c264b6d2c7175 974-979,1008,1011,1022-1029,1045-1048
+packages/dialtone-react/components/FilterPill/FilterPill.tsx
+  s_f72ee4a7e9285d::t_055df940b3b323 354-355
+packages/dialtone-react/components/Modal/Modal.test.tsx
+  s_96bf10e7b435b2::t_72300bfe0c2099 5,7,408-501
+packages/dialtone-react/components/Modal/Modal.tsx
+  s_f72ee4a7e9285d::t_dfc0169049c374 20,253-256,282-283,285,312-315,318-319,323
+packages/dialtone-react/components/Popover/Popover.test.tsx
+  s_6ae25166713d81::t_db972fad6aede7 1057-1176,1178
+packages/dialtone-react/components/Popover/Popover.tsx
+  s_f72ee4a7e9285d::t_31e52cf2518f4e 21-22,87-88,299-303,444-452,709,715-719,765-766,783-786,791-792,904,909-914,917-918,922-923,925-930,932-935,997,999
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80dc6951837779ecb50a74326be0bd418c1fde93",
+  "prompts": {},
+  "sessions": {
+    "s_6ae25166713d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c9d8b7f6-0cc6-4e99-abbb-776c96992a6a",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_96bf10e7b435b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d160704-3214-41f5-b66b-3f2155f1f55c",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_f72ee4a7e9285d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "772988a6-8337-4e14-88e7-0ab131bee8e0",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

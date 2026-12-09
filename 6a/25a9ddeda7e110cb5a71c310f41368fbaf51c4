@@ -1,0 +1,91 @@
+.agents/skills/pr-complete/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 41-44
+scripts/lib/vue-slot-bindings.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 31-44
+scripts/tests/vue-slot-bindings.test.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 4,58-83
+.agents/resources/rules/css-utilities.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 7,22
+.agents/skills/pr-prep/references/specialists/codemods.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 5-6
+packages/dialtone-css/postcss/dialtone-docs.cjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 52-54,90-115,123-124,128,134,138,143-151,174,305-307
+packages/dialtone-query-core/README.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 53-54
+packages/dialtone-vue/components/Text/modules/slide.js
+  s_ae33630cf205de::t_6e5c4e68d2cccb 93-94,99
+packages/dialtone-query-core/src/tools/components.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 15,319-340,353,386,409,417-428
+packages/dialtone-css/postcss/migration-metadata.cjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 4-11,14-21,44,50
+packages/dialtone-mcp-server/scripts/query-tools.test.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 19-20,25-31
+  s_ae33630cf205de::t_f193139a3ede0d 32
+.agents/resources/rules/design-tokens.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 9,13-16,21
+.agents/skills/pr-prep/references/specialists/css.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 8
+scripts/build-dialtone-vue-docs.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 5
+  s_ae33630cf205de::t_9f03bc31aecde2 96-97
+packages/dialtone-css/postcss/dialtone-docs.test.cjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 93-157
+.agents/evals/run-skill-contract-evals.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 160-189
+.agents/README.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 24-25,42-53
+  s_ae33630cf205de::t_793304d619b794 54
+.agents/resources/agent-tooling-parity.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 94-95
+packages/dialtone-vue/components/Text/Text.test.js
+  s_ae33630cf205de::t_6e5c4e68d2cccb 850-865
+.coderabbit.yaml
+  s_ae33630cf205de::t_6e5c4e68d2cccb 84-87,126-127,131-132,140-143,155-158
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 11,47
+.claude/rules/design-tokens.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 10-13,16,20,22,26-27,35,42-48,55
+packages/dialtone-query-core/src/index.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 53
+packages/dialtone-query-core/tests/tools/components.test.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 163-183,299-328
+  s_ae33630cf205de::t_56eac1b2f28c56 329
+packages/dialtone-query-core/tests/tools/search-ranking.test.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 310-326
+.agents/skills/migration-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-108
+.agents/skills/pr-prep/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 103
+.agents/skills/style-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-97
+.agents/resources/rule-map.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 45,49
+.agents/skills/component-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 26-28,48
+.claude/rules/css-utilities.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 10,16,46,61
+.github/workflows/send-blog-communications.yml
+  s_ae33630cf205de::t_6e5c4e68d2cccb 70-74,77,79,81,84-86,126-128,134-136,143-145,165-166,168-169,172-173,176-177,221-222,224-225,228,230-231
+.claude/skills/style-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-6
+packages/dialtone-mcp-server/src/query-tools.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 18,439-440
+.claude/skills/migration-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6a25a9ddeda7e110cb5a71c310f41368fbaf51c4",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
