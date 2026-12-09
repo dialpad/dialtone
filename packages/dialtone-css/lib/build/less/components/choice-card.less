@@ -386,8 +386,6 @@ each(start-start start-end end-start end-end, {
   --choice-card-color-background: var(--dt-action-color-background-base-hover);
   --choice-card-color-background-hover: var(--dt-action-color-background-base-hover);
   --choice-card-color-background-active: var(--dt-action-color-background-base-hover);
-  // Reads as a 2px border without changing the card's size.
-  --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-100) var(--choice-card-color-border);
   // Links in end and details stay interactive on the selected fill, where the regular link
   // tones fall below 4.5:1 in light; each tone's hover stop passes.
   --dt-color-link-primary: var(--dt-color-link-primary-hover);
@@ -403,9 +401,9 @@ each(start-start start-end end-start end-end, {
 }
 
 // Keyboard focus recolours the card's own border with DtInput's focus colour, so nothing
-// paints outside the card (a parent's overflow can't clip it). The inset ring matches the
-// selected border's, 2px in all, so focus and selection differ by colour only, and a
-// focused selected card shows the focus colour at the same width. The card keeps its fill.
+// paints outside the card (a parent's overflow can't clip it). An inset ring makes it 2px in
+// all, thicker than the 1px selected border, so focus differs from selection by width as well
+// as colour, including on a selected card. The card keeps its fill.
 .d-choice-card@{choice-card-focused} {
   --choice-card-color-border: var(--dt-inputs-color-border-focus);
   --choice-card-box-shadow: inset 0 0 0 var(--dt-size-border-100) var(--dt-inputs-color-border-focus);
@@ -427,7 +425,7 @@ each(start-start start-end end-start end-end, {
 // colours: less chroma, then partly transparent (border 60%, as a muted button's; fill 65%). The
 // unselected fill stays transparent, so the control shows exactly as a disabled DtRadio or
 // DtCheckbox does on the same surface; a disabled fill under it would hide its edge. A selected
-// card keeps its border, ring and fill, reduced the same way (border 40%, as a base outlined
+// card keeps its border and fill, reduced the same way (border 40%, as a base outlined
 // button's), so it still reads as selected.
 .d-choice-card--disabled,
 .d-choice-card--blocked {
@@ -533,9 +531,9 @@ each(start-start start-end end-start end-end, {
     border-color: CanvasText;
   }
 
-  // Selected can't rely on the background or the inset ring (forced colours
-  // drop box-shadow), so it gets a thicker Highlight border. The outline stays
-  // free for focus, so a focused selected card shows both.
+  // Forced colours replace the selected fill and border colour, so selected
+  // gets a thicker Highlight border instead. The outline stays free for focus,
+  // so a focused selected card shows both.
   .d-choice-card--selected {
     --choice-card-border-width: var(--dt-size-border-200);
 
