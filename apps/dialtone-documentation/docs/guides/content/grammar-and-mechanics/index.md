@@ -107,7 +107,7 @@ Sentences should have a single focus. Remember that we aim for an 8th grade read
 
 ## Capitalization
 
-We use [sentence casing](#sentence-vs-title-casing) for all writing, including buttons, menus, and links, except for eyebrow headlines, which use all caps casing.
+We use [sentence casing](#sentence-vs-title-casing) for all writing, including buttons, menus, and links, with two exceptions: eyebrow headlines use all caps casing, and [job titles](#job-titles) next to a person’s name use title casing.
 
 ### Headings
 
