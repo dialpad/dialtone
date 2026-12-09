@@ -239,6 +239,74 @@ A disabled card says why in its description. An action in `end` stays usable, li
 </dt-box>
 ```
 
+### Combining slots
+
+Slots combine. Here `start` holds an icon in a tinted box, and `controlIndicator` draws a round indicator at the inline end (aka right) that fills with the brand color and shows a check when the card is selected. The indicator changes shape as well as color, so it doesn't rely on color alone.
+
+```vue demo
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="agentTasks" multiple layout="grid" :columns="2" control-position="end" legend="What should the agent do?">
+    <dt-choice-card value="questions" label="Answer questions" description="Answers customers' questions about your business using your website and other sources.">
+      <template #start>
+        <dt-box padding="200" border-radius="300" surface="moderate">
+          <dt-icon-help-circle size="400" />
+        </dt-box>
+      </template>
+      <template #controlIndicator="{ checked }">
+        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
+          <dt-stack>
+            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
+          </dt-stack>
+        </dt-box>
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="appointments" label="Book appointments" description="Checks availability and schedules appointments directly on your team's calendars.">
+      <template #start>
+        <dt-box padding="200" border-radius="300" surface="moderate">
+          <dt-icon-calendar-plus size="400" />
+        </dt-box>
+      </template>
+      <template #controlIndicator="{ checked }">
+        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
+          <dt-stack>
+            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
+          </dt-stack>
+        </dt-box>
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="details" label="Capture caller details" description="Captures who is calling, why, and key details from the conversation.">
+      <template #start>
+        <dt-box padding="200" border-radius="300" surface="moderate">
+          <dt-icon-user-plus size="400" />
+        </dt-box>
+      </template>
+      <template #controlIndicator="{ checked }">
+        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
+          <dt-stack>
+            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
+          </dt-stack>
+        </dt-box>
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="transfers" label="Transfer calls" description="Understands why customers are calling and connects them to the right person or team.">
+      <template #start>
+        <dt-box padding="200" border-radius="300" surface="moderate">
+          <dt-icon-transfer size="400" />
+        </dt-box>
+      </template>
+      <template #controlIndicator="{ checked }">
+        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
+          <dt-stack>
+            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
+          </dt-stack>
+        </dt-box>
+      </template>
+    </dt-choice-card>
+  </dt-choice-card-group>
+</dt-box>
+```
+
 ## Layout
 
 `layout` is `vertical` (the default), `horizontal` or `grid`. A horizontal row stacks when a card would get narrower than `item-min-inline-size`; keep it to 4 cards. A grid fills up to `columns` columns and drops columns as it narrows.
@@ -337,6 +405,45 @@ A disabled card says why in its description. An action in `end` stays usable, li
 ```
 
 Selecting a card doesn't move focus: Tab goes into its details next, after any action in `end`. Don't move focus yourself, or arrowing through the options jumps into their fields. Closing details can't be focused or submitted. Make content wrap; break a long URL with `d-wb-break-all`.
+
+### Nested choices
+
+`details` can hold a whole follow-up step: a read-only summary of what the choice sets up, then the questions that only matter for it, here two radio groups. Their fields belong to the card's choice, so they leave the form when another card is selected.
+
+```vue demo
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="answerLine" gap="0" legend="Where it answers">
+    <dt-choice-card value="main" label="Main line" description="The number most callers dial.">
+      <template #labelEnd>
+        <dt-badge text="Recommended" />
+      </template>
+      <template #details>
+        <dt-stack gap="300">
+          <dt-stack class="d-fw-wrap" direction="row" gap="200" align="center" justify="space-between">
+            <dt-stack direction="row" gap="200" align="center">
+              <dt-icon-building size="300" />
+              <dt-text>Singapore main line</dt-text>
+            </dt-stack>
+            <dt-text class="d-ws-nowrap" tone="tertiary">+65 6555 0100</dt-text>
+          </dt-stack>
+          <dt-radio-group v-model="openHours" name="open-hours" legend="During open hours">
+            <dt-radio value="every">Answer every call</dt-radio>
+            <dt-radio value="fallback">Answer when no agent is available</dt-radio>
+            <dt-radio value="voicemail">Keep voicemail (current setting)</dt-radio>
+          </dt-radio-group>
+          <dt-radio-group v-model="closedHours" name="closed-hours" legend="During closed hours">
+            <dt-radio value="every">Answer every call</dt-radio>
+            <dt-radio value="voicemail">Keep voicemail (current setting)</dt-radio>
+          </dt-radio-group>
+        </dt-stack>
+      </template>
+    </dt-choice-card>
+    <dt-choice-card value="department" label="Another department or contact center" description="Pick from your numbers." />
+    <dt-choice-card value="later" label="Skip for now" description="Create it without assigning a line." />
+  </dt-choice-card-group>
+</dt-box>
+```
 
 ## Validation
 
@@ -443,13 +550,19 @@ The cards are native radios or checkboxes in a `fieldset`, named by its `legend`
 import { computed, ref } from 'vue';
 import {
   DtIconBriefcase,
+  DtIconBuilding,
+  DtIconCalendarPlus,
+  DtIconCheck,
   DtIconCheckCircle,
   DtIconCircle,
   DtIconFile,
+  DtIconHelpCircle,
   DtIconLayout,
   DtIconLayoutGrid,
   DtIconRocket,
+  DtIconTransfer,
   DtIconUser,
+  DtIconUserPlus,
   DtIconUsers,
 } from '@dialpad/dialtone-icons/vue';
 
@@ -458,7 +571,11 @@ const channels = ref(['email']);
 const tier = ref('team');
 const theme = ref('light');
 const layoutTemplate = ref('blank');
+const agentTasks = ref(['appointments', 'details']);
 const destination = ref('address');
+const answerLine = ref('main');
+const openHours = ref('voicemail');
+const closedHours = ref('voicemail');
 const queueChannels = ref(['calls']);
 const requiredPlan = ref(null);
 const topics = ref(['releases']);
