@@ -72,9 +72,9 @@ The base button should be the go-to button for most of your needs. When in doubt
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-  <dt-button> Place call </dt-button>
-  <dt-button importance="outlined"> Place call </dt-button>
-  <dt-button importance="clear"> Place call </dt-button>
+  <dt-button> Place Call </dt-button>
+  <dt-button importance="outlined"> Place Call </dt-button>
+  <dt-button importance="clear"> Place Call </dt-button>
 </dt-stack>
 ```
 
@@ -85,9 +85,9 @@ The critical button style is used to communicate critical or destructive actions
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-  <dt-button kind="critical"> Place call </dt-button>
-  <dt-button kind="critical" importance="outlined"> Place call </dt-button>
-  <dt-button kind="critical" importance="clear"> Place call </dt-button>
+  <dt-button kind="critical"> Place Call </dt-button>
+  <dt-button kind="critical" importance="outlined"> Place Call </dt-button>
+  <dt-button kind="critical" importance="clear"> Place Call </dt-button>
 </dt-stack>
 ```
 
@@ -98,9 +98,9 @@ The positive button style is used to communicate positive, confirmatory, or succ
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-  <dt-button kind="positive">Place call</dt-button>
-  <dt-button kind="positive" importance="outlined">Place call</dt-button>
-  <dt-button kind="positive" importance="clear">Place call</dt-button>
+  <dt-button kind="positive">Place Call</dt-button>
+  <dt-button kind="positive" importance="outlined">Place Call</dt-button>
+  <dt-button kind="positive" importance="clear">Place Call</dt-button>
 </dt-stack>
 ```
 
@@ -113,8 +113,8 @@ This style's use should be rare. When in doubt, use the [default button style](#
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-  <dt-button kind="muted" importance="clear"> Place call </dt-button>
-  <dt-button kind="muted" importance="outlined"> Place call </dt-button>
+  <dt-button kind="muted" importance="clear"> Place Call </dt-button>
+  <dt-button kind="muted" importance="outlined"> Place Call </dt-button>
 </dt-stack>
 ```
 
@@ -125,28 +125,28 @@ This style's use should be rare. When in doubt, use the [default button style](#
   <dt-toggle v-model="isDisabled" :size="200" class="d-g-100 d-m-auto d-pbe-100">Disabled</dt-toggle>
   <dt-stack gap="100">
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button :disabled="isDisabled"> Place call </dt-button>
-      <dt-button :disabled="isDisabled" importance="outlined"> Place call </dt-button>
-      <dt-button :disabled="isDisabled" importance="clear"> Place call </dt-button>
+      <dt-button :disabled="isDisabled"> Place Call </dt-button>
+      <dt-button :disabled="isDisabled" importance="outlined"> Place Call </dt-button>
+      <dt-button :disabled="isDisabled" importance="clear"> Place Call </dt-button>
     </dt-stack>
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button :disabled="isDisabled" kind="critical"> Place call </dt-button>
-      <dt-button :disabled="isDisabled" kind="critical" importance="outlined"> Place call </dt-button>
-      <dt-button :disabled="isDisabled" kind="critical" importance="clear"> Place call </dt-button>
+      <dt-button :disabled="isDisabled" kind="critical"> Place Call </dt-button>
+      <dt-button :disabled="isDisabled" kind="critical" importance="outlined"> Place Call </dt-button>
+      <dt-button :disabled="isDisabled" kind="critical" importance="clear"> Place Call </dt-button>
     </dt-stack>
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button :disabled="isDisabled" kind="positive">Place call</dt-button>
-      <dt-button :disabled="isDisabled" kind="positive" importance="outlined">Place call</dt-button>
-      <dt-button :disabled="isDisabled" kind="positive" importance="clear">Place call</dt-button>
+      <dt-button :disabled="isDisabled" kind="positive">Place Call</dt-button>
+      <dt-button :disabled="isDisabled" kind="positive" importance="outlined">Place Call</dt-button>
+      <dt-button :disabled="isDisabled" kind="positive" importance="clear">Place Call</dt-button>
     </dt-stack>
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button :disabled="isDisabled" kind="muted" importance="clear"> Place call </dt-button>
-      <dt-button :disabled="isDisabled" kind="muted" importance="outlined"> Place call </dt-button>
+      <dt-button :disabled="isDisabled" kind="muted" importance="clear"> Place Call </dt-button>
+      <dt-button :disabled="isDisabled" kind="muted" importance="outlined"> Place Call </dt-button>
     </dt-stack>
   </dt-stack>
 </dt-stack>
 <!-- @code -->
-<dt-button disabled {props}>Place call</dt-button>
+<dt-button disabled {props}>Place Call</dt-button>
 ```
 
 Use the `disabled` attribute to prevent activation and remove the button from keyboard navigation. Use `d-btn--disabled` when you need disabled styling and control over where keyboard focus goes. When using the class, set `aria-disabled="true"` and prevent activation in JavaScript.
@@ -161,16 +161,16 @@ In the tooltip example below, the wrapper receives keyboard focus and exposes th
   :direction="{ 'default': 'column', 'md': 'row' }"
 >
   <!-- disabled attribute -->
-  <dt-button disabled>Place call (disabled attribute)</dt-button>
+  <dt-button disabled>Place Call (disabled attribute)</dt-button>
   <!-- disabled button with a tooltip -->
   <span
     v-dt-tooltip="`Tooltip example`"
     role="button"
-    aria-label="Place call (with tooltip)"
+    aria-label="Place Call (with tooltip)"
     aria-disabled="true"
     tabindex="0"
   >
-    <dt-button disabled aria-hidden="true">Place call (with tooltip)</dt-button>
+    <dt-button disabled aria-hidden="true">Place Call (with tooltip)</dt-button>
   </span>
 </dt-stack>
 ```
@@ -185,11 +185,11 @@ Buttons can be set to active state using the `active` prop or `.d-btn--active` D
   gap="100"
   :direction="{ 'default': 'column', 'md': 'row' }"
 >
-  <dt-button importance="clear" active>Place call</dt-button>
-  <dt-button active>Place call</dt-button>
-  <dt-button kind="critical" importance="clear" active>Place call</dt-button>
-  <dt-button kind="positive" importance="clear" active>Place call</dt-button>
-  <dt-button kind="muted" importance="clear" active>Place call</dt-button>
+  <dt-button importance="clear" active>Place Call</dt-button>
+  <dt-button active>Place Call</dt-button>
+  <dt-button kind="critical" importance="clear" active>Place Call</dt-button>
+  <dt-button kind="positive" importance="clear" active>Place Call</dt-button>
+  <dt-button kind="muted" importance="clear" active>Place Call</dt-button>
 </dt-stack>
 ```
 
@@ -203,12 +203,12 @@ Buttons can be styled to match the appearance of a [DtLink](link.md) in situatio
   gap="100"
   :direction="{ 'default': 'column', 'md': 'row' }"
 >
-  <dt-button link>Place call</dt-button>
-  <dt-button link linkKind="warning">Place call</dt-button>
-  <dt-button link linkKind="critical">Place call</dt-button>
-  <dt-button link linkKind="positive">Place call</dt-button>
-  <dt-button link linkKind="muted">Place call</dt-button>
-  <dt-button link disabled>Place call</dt-button>
+  <dt-button link>Place Call</dt-button>
+  <dt-button link linkKind="warning">Place Call</dt-button>
+  <dt-button link linkKind="critical">Place Call</dt-button>
+  <dt-button link linkKind="positive">Place Call</dt-button>
+  <dt-button link linkKind="muted">Place Call</dt-button>
+  <dt-button link disabled>Place Call</dt-button>
 </dt-stack>
 ```
 
@@ -222,8 +222,8 @@ This inverts the underline behavior. With `:link-underline="false"`, the link wi
   gap="100"
   :direction="{ 'default': 'column', 'md': 'row' }"
 >
-  <dt-button link :link-underline="false">Place call</dt-button>
-  <dt-button link linkKind="critical" :link-underline="false">Place call</dt-button>
+  <dt-button link :link-underline="false">Place Call</dt-button>
+  <dt-button link linkKind="critical" :link-underline="false">Place Call</dt-button>
 </dt-stack>
 ```
 
@@ -262,7 +262,7 @@ This inverts the underline behavior. With `:link-underline="false"`, the link wi
 The unstyled button removes all default Dialtone styling while preserving the semantic HTML `<button>` element and maintaining proper button behavior and accessibility.
 
 ```vue demo
-<dt-button kind="unstyled">Place call</dt-button>
+<dt-button kind="unstyled">Place Call</dt-button>
 ```
 
 ### Inverted
@@ -277,28 +277,28 @@ Use the [v-dt-mode directive](mode-island.html#inverting) in place of `kind="inv
   <dt-toggle v-model="isInverted" :size="200" class="d-g-100 d-m-auto d-pbe-100">Inverted</dt-toggle>
   <dt-stack gap="100">
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button v-dt-mode:invert="isInverted"> Place call </dt-button>
-      <dt-button v-dt-mode:invert="isInverted" importance="outlined"> Place call </dt-button>
-      <dt-button v-dt-mode:invert="isInverted" importance="clear"> Place call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted"> Place Call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" importance="outlined"> Place Call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" importance="clear"> Place Call </dt-button>
     </dt-stack>
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button v-dt-mode:invert="isInverted" kind="critical"> Place call </dt-button>
-      <dt-button v-dt-mode:invert="isInverted" kind="critical" importance="outlined"> Place call </dt-button>
-      <dt-button v-dt-mode:invert="isInverted" kind="critical" importance="clear"> Place call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="critical"> Place Call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="critical" importance="outlined"> Place Call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="critical" importance="clear"> Place Call </dt-button>
     </dt-stack>
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button v-dt-mode:invert="isInverted" kind="positive">Place call</dt-button>
-      <dt-button v-dt-mode:invert="isInverted" kind="positive" importance="outlined">Place call</dt-button>
-      <dt-button v-dt-mode:invert="isInverted" kind="positive" importance="clear">Place call</dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="positive">Place Call</dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="positive" importance="outlined">Place Call</dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="positive" importance="clear">Place Call</dt-button>
     </dt-stack>
     <dt-stack gap="100" :direction="{ 'default': 'column', 'md': 'row' }">
-      <dt-button v-dt-mode:invert="isInverted" kind="muted" importance="clear"> Place call </dt-button>
-      <dt-button v-dt-mode:invert="isInverted" kind="muted" importance="outlined"> Place call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="muted" importance="clear"> Place Call </dt-button>
+      <dt-button v-dt-mode:invert="isInverted" kind="muted" importance="outlined"> Place Call </dt-button>
     </dt-stack>
   </dt-stack>
 </dt-stack>
 <!-- @code -->
-<dt-button v-dt-mode:invert {props}>Place call</dt-button>
+<dt-button v-dt-mode:invert {props}>Place Call</dt-button>
 ```
 
 ## Navigation
@@ -711,7 +711,7 @@ The width of the button remains determined by the length of the label, which is 
     :direction="{ 'default': 'column', 'md': 'row' }"
   >
     <dt-stack direction="row" gap="100">
-      <dt-button :loading="loading"> Place call </dt-button>
+      <dt-button :loading="loading"> Place Call </dt-button>
       <dt-button v-dt-tooltip="`Tooltip`" :loading="loading">
         <template #startIcon>
           <dt-icon-phone
@@ -728,7 +728,7 @@ The width of the button remains determined by the length of the label, which is 
       </dt-button>
     </dt-stack>
     <dt-stack direction="row" gap="100">
-      <dt-button kind="muted" importance="outlined" :loading="loading"> Place call </dt-button>
+      <dt-button kind="muted" importance="outlined" :loading="loading"> Place Call </dt-button>
       <dt-button kind="muted" importance="outlined" v-dt-tooltip="`Tooltip`" :loading="loading">
         <template #startIcon>
           <dt-icon-phone
@@ -747,7 +747,7 @@ The width of the button remains determined by the length of the label, which is 
   </dt-stack>
 </dt-stack>
 <!-- @code -->
-<dt-button loading> Place call </dt-button>
+<dt-button loading> Place Call </dt-button>
 ```
 
 ### With label
