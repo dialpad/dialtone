@@ -206,7 +206,8 @@ const props = defineProps({
 
   /**
    * Makes every shown avatar a button named by itemName, which emits avatar-click.
-   * The stack becomes a list named by label.
+   * The stack becomes a list named by label. A hovered or focused avatar is raised
+   * in front of its neighbours, whole.
    * @values true, false
    */
   interactive: {

@@ -202,7 +202,7 @@ The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `h
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The stack then becomes a list with one item per avatar. Either every avatar is a button or none is.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The stack then becomes a list with one item per avatar. Either every avatar is a button or none is. Hovering or focusing an avatar raises it in front of its neighbours, whole, so the one you're about to click is the one you see.
 
 ```vue demo
 <dt-stack gap="300">
