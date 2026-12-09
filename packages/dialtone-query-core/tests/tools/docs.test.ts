@@ -11,7 +11,7 @@ const fixture: DocumentationRecord[] = [
     docTitle: 'Button',
     category: 'components',
     headingPath: ['Usage'],
-    content: 'A button conveys an action. Use DtButton kind="primary" for the main call to action. Use kind="critical" for destructive actions.',
+    content: 'A button conveys an action. Use DtButton importance="primary" for the main call to action. Use kind="critical" for destructive actions.',
     frontmatter: {
       title: 'Button',
       description: 'Interactive button component',
@@ -27,7 +27,7 @@ const fixture: DocumentationRecord[] = [
     docTitle: 'Button',
     category: 'components',
     headingPath: ['Variants'],
-    content: 'Variants include primary, critical, muted, and clear kinds. Loading spinner shown via loading prop.',
+    content: 'Button variants pair importance values such as primary and clear with kinds such as critical and muted. The loading prop shows a spinner.',
     frontmatter: {
       title: 'Button',
       description: 'Interactive button component',
@@ -43,7 +43,7 @@ const fixture: DocumentationRecord[] = [
     docTitle: 'Modal',
     category: 'components',
     headingPath: ['Usage'],
-    content: 'Modals disable underlying content. Clicking outside the modal does not close it by default. Users must explicitly dismiss via the close button.',
+    content: 'Modals disable underlying content. Clicking the backdrop closes the modal by default. Set close-on-click to false to require an explicit close action.',
     frontmatter: {
       title: 'Modal',
       description: 'Dialog that focuses user attention',
@@ -57,7 +57,7 @@ const fixture: DocumentationRecord[] = [
     docTitle: 'Accessibility and inclusive design',
     category: 'guides',
     headingPath: ['Tooltip and disabled elements'],
-    content: 'DtTooltip can be placed on a disabled DtButton by wrapping the button in a span, since disabled elements do not fire mouse events.',
+    content: 'A disabled DtButton can use a wrapper as the DtTooltip anchor.',
     frontmatter: {
       title: 'Accessibility',
       description: 'Guidance on building products for everyone',
@@ -308,7 +308,7 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
     },
     {
       id: 'TS-003',
-      query: "What's the difference between DtButton kind='primary' and kind='critical'?",
+      query: 'How do I set DtButton importance to primary and kind to critical?',
       allowlist: ['Button'],
     },
     {
@@ -318,13 +318,13 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
     },
     {
       id: 'TS-005',
-      query: "DtOldPopover is deprecated — what's the replacement?",
-      allowlist: ['Popover'],
+      query: 'How do I migrate DtPopover hideOnClick to closeOnClick?',
+      allowlist: ['Migrating Component Props, Events, and Slots'],
     },
     {
       id: 'TS-006',
-      query: "Which Dialtone component supports multi-select with avatars?",
-      allowlist: ['Combobox Multi-Select', 'Combobox'],
+      query: 'Which Dialtone component should I use for a multi-select user picker?',
+      allowlist: ['Combobox Multi-Select'],
     },
     {
       id: 'TS-007',
@@ -372,13 +372,8 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
     });
   }
 
-  test('OR logic: partial query match still returns results (migrate DtOldPopover)', () => {
-    // "migrate" does not appear verbatim in the corpus — only "migration" does.
-    // Under AND logic this returned 0 results.
-    // Under OR logic, "DtOldPopover" alone matches the Popover doc — so results are non-empty.
-    const { results } = searchDocumentation('migrate DtOldPopover', documentation);
-    expect(results.length).toBeGreaterThan(0);
-    const allTitles = results.map(r => (r.details as DocumentationRecord).docTitle);
-    expect(allTitles).toContain('Popover');
+  test('OR logic: an unmatched term still returns matching migration guidance', () => {
+    const { results } = searchDocumentation('hideOnClick xyzzy', documentation);
+    expect(results.map(r => (r.details as DocumentationRecord).docTitle)).toContain('Migrating Component Props, Events, and Slots');
   });
 });
