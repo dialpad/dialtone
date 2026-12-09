@@ -32,7 +32,9 @@ function composedContains (container, node) {
 
 // OverlayScrollbars re-appends the element's children when it initializes and destroys, which drops focus inside
 // a shadow root (it restores through document.activeElement, the host there). Give focus back without the
-// focus and focusin events a real focus move would send (a tooltip shown on focus would open).
+// focus and focusin events a real focus move would send (a tooltip shown on focus would open). The focused element
+// itself always stays focused, but capture-phase focus and blur listeners registered before the popover's still see
+// one blur-and-focus pair when the children move: OverlayScrollbars stops those events only on the element.
 // OverlayScrollbars 2.10 dependency: the re-append on init and destroy. Pinned by the focus test in Popover.test.js.
 function keepingFocus (el, run) {
   const root = el.getRootNode();
@@ -116,6 +118,19 @@ function stopWatching (state) {
   state.stopWatching = null;
 }
 
+// A task of its own for creating the scrollbar (one long task, tens of ms at 4x CPU throttling); its channel is
+// closed once used or cancelled. Returns a cancel function. (Background priority through scheduler.postTask was
+// tried: keys pressed during creation waited longer, not less, so a plain task it is.)
+function task (run) {
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => {
+    channel.port1.close();
+    run();
+  };
+  channel.port2.postMessage(null);
+  return () => channel.port1.close();
+}
+
 // Just after the first open's fade-in (the dialog's opacity transition) has ended, in a task of its own. Without
 // a transition, after the dialog's first frames. The timing is an argument so other timings can be added later.
 function schedule (el, state, timing = 'after-fade') {
@@ -123,16 +138,15 @@ function schedule (el, state, timing = 'after-fade') {
   let frame = null;
   let fallback = null;
   let cancelled = false;
+  let cancelTask = null;
   // Pending until the task has run, so a close before then still cancels it.
   const run = () => {
     if (cancelled) return;
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
+    cancelTask = task(() => {
       if (cancelled) return;
       state.pending = null;
       createWhenOverflowing(el, state);
-    };
-    channel.port2.postMessage(null);
+    });
   };
   const onFadeEnd = (event) => {
     if (event.target !== dialog || event.propertyName !== 'opacity') return;
@@ -158,6 +172,7 @@ function schedule (el, state, timing = 'after-fade') {
       cancelled = true;
       cancelAnimationFrame(frame);
       clearTimeout(fallback);
+      cancelTask?.();
       dialog.removeEventListener('transitionend', onFadeEnd);
     },
   };
