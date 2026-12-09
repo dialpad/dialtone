@@ -647,8 +647,6 @@ export default {
       if (this.open === null) this.internalShow = false;
     },
 
-    // Closes an uncontrolled tooltip and cancels its pending show and hide. Escape uses it, and so
-    // does the registry when another tooltip opens; it does not reopen when that one closes.
     // The bubble is on screen, not only asked to show: empty content can stop a show.
     isShowing () {
       return Boolean(this.internalShow && this.tip?.state.isVisible);
@@ -673,6 +671,8 @@ export default {
       if (!this.keepOnHandBack()) this.closeNow();
     },
 
+    // Closes an uncontrolled tooltip and cancels its pending show and hide. Escape uses it, and so
+    // does the registry when another tooltip opens; it does not reopen when that one closes.
     closeNow () {
       clearTimeout(this.inTimer);
       this.inTimer = null;
