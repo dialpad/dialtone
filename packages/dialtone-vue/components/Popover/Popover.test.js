@@ -1447,6 +1447,11 @@ describe('DtPopover Tests', () => {
       scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-enter');
       await runFrames(3);
     };
+    // The popover's leave transition ends (Vue's after-leave; the transition is stubbed here).
+    const leave = async () => {
+      scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await runFrames(0);
+    };
 
     beforeEach(() => {
       frames = [];
@@ -1704,10 +1709,31 @@ describe('DtPopover Tests', () => {
         expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
 
         await scrollbarWrapper.setProps({ open: false });
+        await leave();
         await scrollbarWrapper.setProps({ open: true });
         await enter();
 
         expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      // A close and reopen in one task isn't a new open: the content never hid, so the native scrollbar stays until a
+      // real one, and no scrollbar at all is never the result.
+      it('should keep the native scrollbar through a close and reopen in one task after the stylesheet arrives', async () => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = makeAdapter();
+        adapter.hasStylesheet.mockReturnValueOnce(false);
+        mountWithScrollbar({ open: null }, { adapter });
+        const anchor = scrollbarWrapper.find('[data-qa="dt-button"]').element;
+        anchor.click();
+        await nextTick();
+        overflow();
+        await enter();
+        anchor.click();
+        anchor.click();
+        await runFrames(3);
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+        expect(adapter.create).not.toHaveBeenCalled();
       });
     });
 

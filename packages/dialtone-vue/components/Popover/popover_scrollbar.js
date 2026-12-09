@@ -4,10 +4,11 @@
 //
 // A local directive on the content element: it is mounted when DtLazyShow first renders the content and stays
 // mounted across closes, so the scrollbar is created once and kept. The binding value is null when the prop is
-// off, or { entered, isOpen, create, hasStylesheet, onCreated, onStylesheetMissing, info } from DtPopover:
-// `entered` from the end of an enter transition (Vue's after-enter) until a leave transition starts, so a close and
-// reopen in one task keeps it, and `isOpen` read live. `create` and `hasStylesheet` come from DtScrollbarDirective's install; this module never imports
-// OverlayScrollbars.
+// off, or { entered, stylesheetMissing, isOpen, create, hasStylesheet, onCreated, onStylesheetMissing, info } from
+// DtPopover: `entered` from the end of an enter transition (Vue's after-enter) until a leave transition starts, so
+// a close and reopen in one task keeps it; `stylesheetMissing`, DtPopover's record of a failed stylesheet check,
+// until the content has hidden; and `isOpen` read live. `create` and `hasStylesheet` come from
+// DtScrollbarDirective's install; this module never imports OverlayScrollbars.
 
 // The focused element, through open shadow roots.
 function deepActiveElement (root) {
@@ -61,11 +62,10 @@ function create (el, state) {
   if (!canCreate(el, state)) return;
   const value = state.value;
   // Checked before each creation: creating moves the content's children (an iframe would reload) and, without the
-  // stylesheet, the bars would render as static blocks under the content. DtPopover drops the initialize attribute
-  // until its next open, when this looks again.
+  // stylesheet, the bars would render as static blocks under the content. DtPopover records it (its
+  // `stylesheetMissing`) and drops the initialize attribute until the content has hidden; the next open looks again.
   if (!value.hasStylesheet(el)) {
     value.info('the overlayscrollbars/overlayscrollbars.css stylesheet');
-    state.stylesheetMissing = true;
     value.onStylesheetMissing();
     return;
   }
@@ -184,10 +184,9 @@ function sync (el, value) {
     state.failed = true;
     return;
   }
-  // A missing stylesheet is looked for again on the next open, not on every update of this one.
-  if (!value.isOpen()) state.stylesheetMissing = false;
   if (!value.entered) return cancelPending(state);
-  if (!state.pending && !state.stopWatching && !state.stylesheetMissing) schedule(el, state);
+  // A missing stylesheet is looked for again on the next open, not on every update of this one.
+  if (!state.pending && !state.stopWatching && !value.stylesheetMissing) schedule(el, state);
 }
 
 export const popoverScrollbar = {

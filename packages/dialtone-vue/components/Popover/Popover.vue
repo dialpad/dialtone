@@ -708,7 +708,8 @@ export default {
       scrollbarCreated: false,
       // From the end of the enter transition until the leave transition starts.
       scrollbarEntered: false,
-      // The stylesheet was missing when this open looked for it; looked for again on the next open.
+      // The stylesheet was missing when the scrollbar looked for it. Cleared when the content has hidden (a close and
+      // reopen in one task doesn't hide it), so the next open looks again; until then the native scrollbar shows.
       scrollbarStylesheetMissing: false,
       // Only true once the leave transition (and any focus restoration in onLeaveTransitionComplete) has
       // finished, so aria-hidden is never applied while the dialog still holds focus or is still visible.
@@ -749,6 +750,7 @@ export default {
       if (!this.scrollbar || !this.scrollbarSupported) return null;
       return {
         entered: this.scrollbarEntered,
+        stylesheetMissing: this.scrollbarStylesheetMissing,
         // Read live: observers can run after a close and before Vue has rendered it.
         isOpen: () => this.isOpen,
         create: this.scrollbarAdapter?.create,
@@ -766,6 +768,9 @@ export default {
         },
 
         'after-leave': () => {
+          // After the fade-out rather than at its start, so the initialize attribute (which hides the native
+          // scrollbar) doesn't come back while the content is still visible.
+          this.scrollbarStylesheetMissing = false;
           this.onLeaveTransitionComplete();
         },
 
@@ -866,7 +871,6 @@ export default {
         flush: 'sync',
         handler (isOpen) {
           this.visibilityGeneration++;
-          if (isOpen) this.scrollbarStylesheetMissing = false;
           if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
         },
       },
