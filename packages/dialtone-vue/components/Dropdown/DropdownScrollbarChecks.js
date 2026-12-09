@@ -48,22 +48,51 @@ export async function wheelCheck ({ canvasElement }) {
   }
 }
 
-// Cut from 100 items to 10 after scrolling to the end, the menu's offset is clamped as a native menu's is.
+// Cut from 200 items to 20 after scrolling to the end, the menu still shows rows and its offset is clamped as a
+// native menu's is.
 export async function shrinkCheck ({ canvasElement }) {
   const view = canvasElement.ownerDocument.defaultView;
-  const scrollTopAfterShrink = async (mode) => {
+  const afterShrink = async (mode) => {
     const content = await openMenu(canvasElement, mode);
     content.scrollTop = content.scrollHeight;
-    // A frame for the bars to follow the scroll, as they have by the time someone filters the list.
+    // A filter comes at least a frame after the scroll that reached the end: by then the bars have followed it.
     await nextFrame(view);
     content.querySelector(`[data-qa="dropdown-scrollbar-check-${mode}-shrink"]`).click();
-    await waitFor(() => expect(content.querySelectorAll('[role="menuitem"]')).toHaveLength(11));
+    await waitFor(() => expect(content.querySelectorAll('[role="menuitem"]')).toHaveLength(21));
     await nextFrame(view);
-    const { scrollTop } = content;
+    const box = content.getBoundingClientRect();
+    const result = {
+      scrollTop: content.scrollTop,
+      maxScrollTop: content.scrollHeight - content.clientHeight,
+      rowInView: [...content.querySelectorAll('[role="menuitem"]')].some((row) => {
+        const rect = row.getBoundingClientRect();
+        return rect.bottom > box.top && rect.top < box.bottom;
+      }),
+    };
     await closeMenu(canvasElement, mode);
-    return scrollTop;
+    return result;
   };
-  const native = await scrollTopAfterShrink('native');
+  const native = await afterShrink('native');
+  const scrollbar = await afterShrink('scrollbar');
 
-  expect(await scrollTopAfterShrink('scrollbar')).toBe(native);
+  expect(scrollbar.rowInView).toBe(true);
+  // The same rows in the same box: the native menu's range is the content's own (the bars can stretch the
+  // scrollbar menu's scrollHeight past it).
+  expect(scrollbar.scrollTop).toBeLessThanOrEqual(native.maxScrollTop);
+  expect(scrollbar.scrollTop).toBe(native.scrollTop);
+}
+
+// The bars sit inside the menu, so an elastic overscroll past its ends, in either direction, would carry them: a
+// menu with the Dialtone scrollbar doesn't bounce, and one without it is unchanged.
+export async function overscrollCheck ({ canvasElement }) {
+  const overscroll = async (mode) => {
+    const content = await openMenu(canvasElement, mode);
+    const style = canvasElement.ownerDocument.defaultView.getComputedStyle(content);
+    const value = [style.overscrollBehaviorBlock, style.overscrollBehaviorInline];
+    await closeMenu(canvasElement, mode);
+    return value;
+  };
+
+  expect(await overscroll('scrollbar')).toEqual(['none', 'none']);
+  expect(await overscroll('native')).toEqual(['auto', 'auto']);
 }

@@ -20,6 +20,7 @@ module.exports = {
       // Browser checks: their play functions open and close menus, so a snapshot depends on when it's taken.
       'Components/Dropdown: Scrollbar Wheel Check',
       'Components/Dropdown: Scrollbar Shrink Check',
+      'Components/Dropdown: Scrollbar Overscroll Check',
       'Components/Emoji: Default',
       'Components/Emoji: Custom Emoji',
       'Components/Emoji Text Wrapper: Default',

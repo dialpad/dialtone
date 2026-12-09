@@ -127,7 +127,7 @@ Set `openOnContext=true` to open the menu on right-click (context menu) and disa
 
 ### With the Dialtone Scrollbar
 
-Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) when a menu has more items than fit, so people can see there are more below, also where the system hides scrollbars until you scroll. The menu's own markup doesn't change: there's no wrapper element. The scrollbar is created just after the menu first opens and fades in, so opening costs the same as without it.
+Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) when a menu has more items than fit, so people can see there are more below, also where the system hides scrollbars until you scroll. The menu's own markup doesn't change: there's no wrapper element. The scrollbar is created just after the menu first opens and fades in, so opening costs the same as without it. A menu with it doesn't bounce at its ends, so a wheel or swipe past its end in either direction doesn't scroll the page behind it.
 
 <!-- @example {"exclude":{"reason":"Needs app.use(DtScrollbarDirective) and the overlayscrollbars stylesheet, which generated example apps don't set up yet, so the copy would show the native scrollbar.","owner":"Dialtone documentation maintainers"}} -->
 

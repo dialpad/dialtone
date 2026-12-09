@@ -9,7 +9,7 @@ import DtDropdownLinkRowsTemplate from './DropdownLinkRows.story.vue';
 import DtDropdownVariantsTemplate from './DropdownVariants.story.vue';
 import DtDropdownScrollbarTemplate from './DropdownScrollbar.story.vue';
 import DtDropdownScrollbarChecksTemplate from './DropdownScrollbarChecks.story.vue';
-import { wheelCheck, shrinkCheck } from './DropdownScrollbarChecks';
+import { wheelCheck, shrinkCheck, overscrollCheck } from './DropdownScrollbarChecks';
 import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
 import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
@@ -274,6 +274,8 @@ const scrollbarCheck = play => ({
 export const ScrollbarWheelCheck = scrollbarCheck(wheelCheck);
 
 export const ScrollbarShrinkCheck = scrollbarCheck(shrinkCheck);
+
+export const ScrollbarOverscrollCheck = scrollbarCheck(overscrollCheck);
 
 export const ControlledArrows = {
   render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownControlledArrowsTemplate),

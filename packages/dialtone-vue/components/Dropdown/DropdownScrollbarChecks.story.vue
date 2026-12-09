@@ -22,9 +22,9 @@
           role="menuitem"
           navigation-type="arrow-keys"
           :data-qa="`dropdown-scrollbar-check-${mode}-shrink`"
-          @click="counts[mode] = 10"
+          @click="counts[mode] = 20"
         >
-          Show 10 items
+          Show 20 items
         </dt-list-item>
         <dt-list-item
           v-for="i in counts[mode]"
@@ -48,6 +48,6 @@ export default {
   name: 'DtDropdownScrollbarChecksStory',
   components: { DtDropdown, DtListItem, DtButton },
   inheritAttrs: false,
-  data: () => ({ counts: { scrollbar: 100, native: 100 } }),
+  data: () => ({ counts: { scrollbar: 200, native: 200 } }),
 };
 </script>
