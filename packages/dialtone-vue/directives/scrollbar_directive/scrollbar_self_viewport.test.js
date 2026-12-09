@@ -48,6 +48,13 @@ describe('createSelfViewportScrollbar', () => {
       expect(bars()).toHaveLength(2);
     });
 
+    // A wrapper viewport gets tabindex="-1" and takes focus on open; the element itself must not.
+    it('should make nothing new focusable', () => {
+      createSelfViewportScrollbar(el);
+
+      expect([el, ...el.querySelectorAll('*')].filter(node => node.hasAttribute('tabindex'))).toEqual([]);
+    });
+
     it('should leave the element native where scroll-driven animations are unsupported', () => {
       vi.stubGlobal('ScrollTimeline', undefined);
       const scrollbar = createSelfViewportScrollbar(el);
@@ -177,6 +184,30 @@ describe('createSelfViewportScrollbar', () => {
       expect(observed).toContain(added);
     });
 
+    // At exactly the scroll maximum an animation is in its after phase and leaves the compositor, so the handle
+    // drops out for a frame at the end: the range runs 1 px past the maximum, and the ends scale with it.
+    it('should end each pin 1 px past the scroll maximum', () => {
+      const callbacks = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { callbacks.push(callback); }
+        observe () {}
+        disconnect () {}
+      });
+      createSelfViewportScrollbar(el);
+      const track = el.querySelector('.os-scrollbar-vertical .os-scrollbar-track');
+      const handle = el.querySelector('.os-scrollbar-vertical .os-scrollbar-handle');
+      Object.defineProperty(track, 'clientHeight', { configurable: true, value: 100 });
+      Object.defineProperty(handle, 'offsetHeight', { configurable: true, value: 25 });
+      callbacks.forEach(callback => callback([]));
+      const latest = animations.slice(-3);
+
+      // scrollHeight 400 - clientHeight 100: a maximum of 300.
+      expect(latest.map(a => a.options.rangeEnd)).toEqual(['301px', '301px', '301px']);
+      expect(latest.slice(0, 2).map(a => a.keyframes.transform[1])).toEqual(['translateY(301px)', 'translateY(301px)']);
+      // The thumb travels 75 px over 300 px of scroll; over 301 px, 75.25.
+      expect(latest[2].keyframes.transform[1]).toBe('translateY(75.25px)');
+    });
+
     it('should move the thumb with the same block-axis timeline', () => {
       createSelfViewportScrollbar(el);
       const handle = el.querySelector('.os-scrollbar-vertical .os-scrollbar-handle');
@@ -224,6 +255,14 @@ describe('createSelfViewportScrollbar', () => {
   });
 
   describe('Cleanup Tests', () => {
+    it('should give the native scrollbar back on destroy', () => {
+      // DtPopover binds this from its first render; overlayscrollbars.css hides the native bar on it.
+      el.setAttribute('data-overlayscrollbars-initialize', '');
+      createSelfViewportScrollbar(el).destroy();
+
+      expect(el.hasAttribute('data-overlayscrollbars-initialize')).toBe(false);
+    });
+
     it('should leave no bars, attributes or animations behind on destroy', () => {
       const scrollbar = createSelfViewportScrollbar(el);
       scrollbar.destroy();
