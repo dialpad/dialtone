@@ -312,6 +312,19 @@
     }
   }
 
+  //  The #overflow slot's content can fill the tile, so a tooltip or popover anchored on
+  //  it lines up with the tile, as it does on an avatar. Without this, the wrapper is a
+  //  block flex item of DtAvatar's icon wrapper, which centres it, so it is only as tall
+  //  as its content, and a height: 100% inside it has nothing to resolve against.
+  //  Stretching makes its height definite. The default count is centred the same way.
+  &__overflow-content {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+  }
+
   //  ============================================================================
   //  $   MOTION
   //  ----------------------------------------------------------------------------

@@ -292,7 +292,9 @@ defineProps({ contact: { type: Object, required: true } });
 
 To show a name when the pointer is over an avatar, put `v-dt-tooltip` on the `DtAvatar` in the `#avatar` slot. The directive anchors the tooltip to the avatar itself, so the slot still renders one `DtAvatar` with `avatarProps`. For the "+N" tile, put it on the content of the `#overflow` slot, and list the hidden people from `hiddenItems` and `hiddenCount`: up to three names, then the rest as "and X others". `Intl.ListFormat` joins them, so the commas and the "and" follow the locale. `hiddenCount` also counts people who aren't in `items`, so they're part of X.
 
-Register the directive once with `app.use(DtTooltipDirective)`, as the [DtTooltip](/components/tooltip.md) page shows. The tile's tooltip shows over its count, so the content fills the tile with the classes below. The words "other" and "others" are English: translate them to follow your app's locale.
+Register the directive once with `app.use(DtTooltipDirective)`, as the [DtTooltip](/components/tooltip.md) page shows. The words "other" and "others" are English: translate them to follow your app's locale.
+
+The tile centres whatever you put in `#overflow` and gives it the tile's height to fill, so a tooltip on it opens above the tile, the same distance away as on an avatar. The element needs `d-h100p` to fill that height, as the example's span has, and `d-d-flex d-ai-center` to keep its text centred in it. Without `d-h100p` the element is only as tall as its text, and the tooltip sits lower than an avatar's. The tile's own padding (about 8px on each side at size 400) isn't part of that content, so hovering it doesn't open the tooltip.
 
 ```vue demo
 <dt-avatar-group :items="participants" label="Participants" size="400" :max="3" :total="12">
@@ -308,7 +310,7 @@ Register the directive once with `app.use(DtTooltipDirective)`, as the [DtToolti
     <span
       v-dt-tooltip="hiddenTooltip(hiddenItems, hiddenCount)"
       dir="ltr"
-      class="d-h100p d-fl-grow1 d-d-flex d-ai-center d-jc-center"
+      class="d-h100p d-d-flex d-ai-center"
     >+{{ hiddenCount }}</span>
   </template>
 </dt-avatar-group>
@@ -349,7 +351,7 @@ function hiddenTooltip (hiddenItems, hiddenCount) {
       <span
         v-dt-tooltip="hiddenTooltip(hiddenItems, hiddenCount)"
         dir="ltr"
-        class="d-h100p d-fl-grow1 d-d-flex d-ai-center d-jc-center"
+        class="d-h100p d-d-flex d-ai-center"
       >+{{ hiddenCount }}</span>
     </template>
   </dt-avatar-group>
