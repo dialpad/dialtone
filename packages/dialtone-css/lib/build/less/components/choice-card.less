@@ -26,7 +26,7 @@
 // end controls take their own clicks.
 @choice-card-focus-path: ~"> .d-choice-card__control > .d-choice-card__input:focus-visible";
 @choice-card-focused: ~":has(@{choice-card-focus-path})";
-@choice-card-end-controls: ~"a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]";
+@choice-card-end-controls: ~"a, button, input, select, textarea, label, summary, audio[controls], video[controls], iframe, [tabindex], [contenteditable]";
 
 @layer dialtone.components {
 
