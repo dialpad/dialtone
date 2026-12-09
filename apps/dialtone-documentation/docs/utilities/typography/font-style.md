@@ -23,7 +23,7 @@ Use `d-fs-italic` to change an element's font-style.
 <p class="d-fs-italic">The quick brown fox jumps over the lazy dog.</p>
 ```
 
-## No Italics
+## No italics
 
 Use `d-fs-none` to remove an element's font-style.
 

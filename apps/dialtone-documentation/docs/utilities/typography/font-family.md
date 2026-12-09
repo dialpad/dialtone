@@ -7,7 +7,7 @@ keywords: ["typeface", "sans serif", "monospace"]
 > [!WARNING] Use DtText over CSS Utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
-## Sans-Serif
+## Sans-serif
 
 Use `d-ff-sans` to apply a Sans-Serif font stack.
 
@@ -36,7 +36,7 @@ Dialtone supports select marketing fonts and weights. Use the following combinat
   import ClampedTableWrapper from '@baseComponents/ClampedTableWrapper.vue';
 </script>
 
-## CSS Variables
+## CSS variables
 
 <clamped-table-wrapper>
   <div>

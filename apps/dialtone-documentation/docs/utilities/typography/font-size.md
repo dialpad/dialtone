@@ -39,7 +39,7 @@ keywords: ['text size', 'type size', 'type scale']
   import ClampedTableWrapper from '@baseComponents/ClampedTableWrapper.vue';
 </script>
 
-## Classes by Platform
+## Classes by platform
 
 ### Product
 

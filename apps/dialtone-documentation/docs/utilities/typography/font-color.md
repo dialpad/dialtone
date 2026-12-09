@@ -57,7 +57,7 @@ Use `f:d-fc-{color}` to change an element's text color `:focus` and `:focus-with
 <dt-button kind="unstyled" class="d-fc-critical f:d-fc-positive">Focus me</dt-button>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-fc-{color}` to change an element's text color on `:focus-visible` state [only when focused by keyboard].
 
@@ -118,7 +118,7 @@ vueCode='
 </dt-stack>
 '/>
 
-## Changing Opacity
+## Changing opacity
 
 Use `d-fco{n}` to change an element's text color opacity. You can also change font color opacity on `:hover`, `:focus`,
 `:focus-visible` by using the respective `h:d-fco{n}`, `f:d-fco{n}`, `fv:d-fco{n}` prefixes.

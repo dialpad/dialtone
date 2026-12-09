@@ -7,7 +7,7 @@ keywords: ["top","right","bottom","left","inset","position offset","inset inline
 > [!WARNING] Use DtBox over CSS Utilities
 > Reach for [DtBox's](/components/box.html#positioning) logical inset props before considering coordinate utilities.
 
-## Positive Coordinates
+## Positive coordinates
 
 ### Examples
 
@@ -71,7 +71,7 @@ Use coordinate utilities when you need positioning on non-DtBox elements, respon
   </div>
 </div>
 
-## Negative Coordinates
+## Negative coordinates
 
 ### Examples
 

@@ -40,7 +40,7 @@ keywords: ["block", "inline", "flex", "grid", "none", "hidden"]
 </dt-stack>
 ```
 
-## Flex Display
+## Flex display
 
 > [!WARNING] Use DtStack in favor of Flex CSS Utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.

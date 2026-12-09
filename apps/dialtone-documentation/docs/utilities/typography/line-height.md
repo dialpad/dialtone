@@ -7,7 +7,7 @@ keywords: ["leading", "line spacing"]
 > [!WARNING] Use DtText over CSS Utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
-## Relative Line-Heights
+## Relative line-heights
 
 Use `d-lh-{n}` to change an element's line-height relatively. This means no unit is set with the line-height. Instead the line-height value is a multiple of the font-size.
 
@@ -44,7 +44,7 @@ Use `d-lh-{n}` to change an element's line-height relatively. This means no unit
 <p class="d-lh-{stop}">...</p>
 ```
 
-## Fixed Line-Heights
+## Fixed line-heights
 
 Use `d-lh{n}` to fix an element's line-height. This allows you to target a specific line-height based on the font-size. For example if a target 20px line-height is desired and the current font-size is 14px, apply `.d-lh6` to achieve this target (14px font-size + 6px = 20px target line-height).
 
@@ -113,7 +113,7 @@ Use `d-lh{n}` to fix an element's line-height. This allows you to target a speci
 <p class="d-lh{stop}">...</p>
 ```
 
-## CSS Variables
+## CSS variables
 
 <clamped-table-wrapper>
   <div>
