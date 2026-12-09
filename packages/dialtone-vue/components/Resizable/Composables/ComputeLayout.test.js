@@ -319,6 +319,68 @@ describe('computeLayout — proportional scaling', () => {
     expect(getPanel(r2, 'a').width).toBeCloseTo(600, 0);
   });
 
+  it('fills the container when every panel has a ratio and the last one is at its max', () => {
+    // Saved at 1000 px; the container then grows to 2000 and b stops at its 320 px max.
+    const result = computeLayout({
+      panels: [panel('a'), panel('b', { userMaxSize: '500' })],
+      containerSize: 2000,
+      savedState: [
+        { id: 'a', pixelSize: 680, manualTargetRatio: 0.68 },
+        { id: 'b', pixelSize: 320, manualTargetRatio: 0.32 },
+      ],
+    });
+    expect(getPanel(result, 'b').width).toBe(320);
+    expect(getPanel(result, 'a').width).toBe(1680);
+  });
+
+  describe('fill when every panel holds a share', () => {
+    const shares = (...ratios) => ratios.map((ratio, i) => ({
+      id: 'abc'[i], pixelSize: ratio * 1000, manualTargetRatio: ratio,
+    }));
+
+    it('stops the last panel at its max and gives the rest to the one before it', () => {
+      const result = computeLayout({
+        panels: [panel('a'), panel('b', { userMaxSize: '30p' })],
+        containerSize: 1000,
+        savedState: shares(0.2, 0.2),
+      });
+      expect(getPanel(result, 'b').width).toBe(300);
+      expect(getPanel(result, 'a').width).toBe(700);
+    });
+
+    it('gives the whole gap to the last panel when nobody has a max', () => {
+      const result = computeLayout({
+        panels: [panel('a'), panel('b')],
+        containerSize: 1000,
+        savedState: shares(0.2, 0.2),
+      });
+      expect(getPanel(result, 'b').width).toBe(800);
+      expect(getPanel(result, 'a').width).toBe(200);
+    });
+
+    it('fills from the last panel backwards, each up to its max', () => {
+      const result = computeLayout({
+        panels: [panel('a'), panel('b', { userMaxSize: '30p' }), panel('c', { userMaxSize: '30p' })],
+        containerSize: 1000,
+        savedState: shares(0.2, 0.2, 0.2),
+      });
+      expect(getPanel(result, 'c').width).toBe(300);
+      expect(getPanel(result, 'b').width).toBe(300);
+      expect(getPanel(result, 'a').width).toBe(400);
+    });
+
+    it('lets the last panel pass its max only when every panel is at its max', () => {
+      const result = computeLayout({
+        panels: [panel('a', { userMaxSize: '30p' }), panel('b', { userMaxSize: '30p' })],
+        containerSize: 1000,
+        savedState: shares(0.2, 0.2),
+      });
+      expect(getPanel(result, 'a').width).toBe(300);
+      expect(getPanel(result, 'b').width).toBe(700);
+      expect(totalWidth(result)).toBe(1000);
+    });
+  });
+
   it('fixed panel (resizable: false) does NOT scale with container', () => {
     const r1 = computeLayout({
       panels: [panel('fixed', { initialSize: '500', resizable: false }), panel('flex', { initialSize: '50p' })],
@@ -330,6 +392,21 @@ describe('computeLayout — proportional scaling', () => {
     });
     expect(getPanel(r1, 'fixed').width).toBe(320);
     expect(getPanel(r2, 'fixed').width).toBe(320);
+  });
+
+  it('sizes a panel that became fixed by its own size, not by the share saved while it was resizable', () => {
+    // a was saved as a 40% share when it could be resized; it is fixed at 200 now.
+    const result = computeLayout({
+      panels: [panel('a', { initialSize: '200', resizable: false }), panel('b')],
+      containerSize: 1000,
+      savedState: [
+        { id: 'a', pixelSize: 200, manualTargetRatio: 0.4 },
+        { id: 'b', pixelSize: 350, manualTargetRatio: 0.7 },
+      ],
+    });
+    expect(getPanel(result, 'a').width).toBe(200);
+    expect(getPanel(result, 'b').width).toBe(800);
+    expect(totalWidth(result)).toBe(1000);
   });
 });
 

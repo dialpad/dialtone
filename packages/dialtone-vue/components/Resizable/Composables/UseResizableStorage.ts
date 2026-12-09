@@ -16,7 +16,9 @@ function validateRequiredProperties(data: Record<string, unknown>): boolean {
 function validateOptionalProperties(data: Record<string, unknown>): boolean {
   return (
     (data.collapsed === undefined || typeof data.collapsed === 'boolean') &&
-    (data.autoCollapsed === undefined || typeof data.autoCollapsed === 'boolean')
+    (data.autoCollapsed === undefined || typeof data.autoCollapsed === 'boolean') &&
+    (data.manualTargetRatio === undefined
+      || (typeof data.manualTargetRatio === 'number' && isFinite(data.manualTargetRatio) && data.manualTargetRatio >= 0))
   );
 }
 
@@ -142,6 +144,9 @@ export function useResizableStorage(
       pixelSize: panel.pixelSize,
       collapsed: panel.collapsed,
       autoCollapsed: panel.autoCollapsed,
+      // Without the ratio a restored size is only a weight against the panels
+      // that were never saved, so it comes back a few pixels off.
+      manualTargetRatio: panel.manualTargetRatio,
     }));
 
     adapter.save(data);
