@@ -257,7 +257,7 @@ export const Scrollbar = {
   parameters: {
     docs: {
       description: {
-        story: 'A menu with more items than fit shows the Dialtone scrollbar, so people can see there are more below. It is created just after the menu first opens and fades in, and the menu\'s own DOM is unchanged. The app needs `app.use(DtScrollbarDirective)` and the `overlayscrollbars/overlayscrollbars.css` stylesheet. Turn `scrollbar` off to compare with the native scrollbar.',
+        story: 'A menu with more items than fit shows the Dialtone scrollbar, so people can see there are more below. It is created just after the menu first opens and fades in, with no wrapper element around the list; creating it can move the menu\'s children out and back, so an `iframe` in the menu can reload once. The app needs `app.use(DtScrollbarDirective)` and the `overlayscrollbars/overlayscrollbars.css` stylesheet. Turn `scrollbar` off to compare with the native scrollbar.',
       },
     },
   },
@@ -265,20 +265,35 @@ export const Scrollbar = {
 
 // Browser checks for the Dialtone scrollbar, played by the Storybook test runner in CI (see
 // DropdownScrollbarChecks.story.js, kept out of the published library like other story files); hidden from the
-// sidebar and the docs page.
-const scrollbarCheck = play => ({
-  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarChecksTemplate),
+// sidebar and the docs page. Each is a plain object: Storybook reads `tags` statically, so they can't come from a
+// shared factory.
+const scrollbarCheckRender = (args, { argTypes }) => (
+  createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarChecksTemplate)
+);
+
+export const ScrollbarWheelCheck = {
+  render: scrollbarCheckRender,
   tags: ['!dev', '!autodocs'],
-  play,
-});
+  play: wheelCheck,
+};
 
-export const ScrollbarWheelCheck = scrollbarCheck(wheelCheck);
+export const ScrollbarShrinkCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: shrinkCheck,
+};
 
-export const ScrollbarShrinkCheck = scrollbarCheck(shrinkCheck);
+export const ScrollbarOverscrollCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: overscrollCheck,
+};
 
-export const ScrollbarOverscrollCheck = scrollbarCheck(overscrollCheck);
-
-export const ScrollbarModalLockCheck = scrollbarCheck(modalLockCheck);
+export const ScrollbarModalLockCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: modalLockCheck,
+};
 
 export const ControlledArrows = {
   render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownControlledArrowsTemplate),
