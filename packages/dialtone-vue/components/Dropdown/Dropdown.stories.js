@@ -265,8 +265,8 @@ export const Scrollbar = {
 
 // Browser checks for the Dialtone scrollbar, played by the Storybook test runner in CI (see
 // DropdownScrollbarChecks.story.js, kept out of the published library like other story files); hidden from the
-// sidebar and the docs page. Each is a plain object: Storybook reads `tags` statically, so they can't come from a
-// shared factory.
+// sidebar, the docs page and Percy (their plays open and close menus, so a snapshot would depend on when it's
+// taken). Each is a plain object: Storybook reads `tags` statically, so they can't come from a shared factory.
 const scrollbarCheckRender = (args, { argTypes }) => (
   createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarChecksTemplate)
 );
@@ -275,24 +275,28 @@ export const ScrollbarWheelCheck = {
   render: scrollbarCheckRender,
   tags: ['!dev', '!autodocs'],
   play: wheelCheck,
+  parameters: { percy: { skip: true } },
 };
 
 export const ScrollbarShrinkCheck = {
   render: scrollbarCheckRender,
   tags: ['!dev', '!autodocs'],
   play: shrinkCheck,
+  parameters: { percy: { skip: true } },
 };
 
 export const ScrollbarOverscrollCheck = {
   render: scrollbarCheckRender,
   tags: ['!dev', '!autodocs'],
   play: overscrollCheck,
+  parameters: { percy: { skip: true } },
 };
 
 export const ScrollbarModalLockCheck = {
   render: scrollbarCheckRender,
   tags: ['!dev', '!autodocs'],
   play: modalLockCheck,
+  parameters: { percy: { skip: true } },
 };
 
 export const ControlledArrows = {
