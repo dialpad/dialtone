@@ -4,7 +4,7 @@ description: Utilities to control the spacing between columns, rows, or both.
 keywords: ["flexbox","flex gap","spacing","gutter"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
+> [!WARNING] Use DtStack in favor of flex CSS utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 Use `d-g-{stop}` to set gap using spacing token stops. The number references the spacing token (`d-g-100` = `--dt-spacing-100` = 8px). These classes work with both flex and grid layouts.
