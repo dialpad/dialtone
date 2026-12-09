@@ -1,0 +1,140 @@
+import { createSelfViewportScrollbar } from './scrollbar_self_viewport.js';
+
+// jsdom has no scroll-driven animations: a ScrollTimeline stand-in, and Element#animate recording its calls.
+class FakeScrollTimeline {
+  constructor ({ source, axis }) {
+    this.source = source;
+    this.axis = axis;
+  }
+}
+
+describe('createSelfViewportScrollbar', () => {
+  let el;
+  let list;
+  let animations;
+
+  const bars = () => [...el.children].filter(child => child.classList.contains('os-scrollbar'));
+
+  beforeEach(() => {
+    animations = [];
+    vi.stubGlobal('ScrollTimeline', FakeScrollTimeline);
+    Element.prototype.animate = vi.fn(function (keyframes, options) {
+      const animation = { target: this, keyframes, options, cancel: vi.fn() };
+      animations.push(animation);
+      return animation;
+    });
+    el = document.createElement('div');
+    el.setAttribute('data-qa', 'self-viewport');
+    // jsdom has no layout: a list taller than its scroller.
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 400 });
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 });
+    list = document.createElement('ul');
+    list.innerHTML = '<li>One</li><li>Two</li>';
+    el.append(list);
+    document.body.append(el);
+  });
+
+  afterEach(() => {
+    el.remove();
+    vi.unstubAllGlobals();
+    delete Element.prototype.animate;
+  });
+
+  describe('Presentation Tests', () => {
+    it('should use the element as its own viewport, with the bars as its direct children', () => {
+      createSelfViewportScrollbar(el);
+
+      expect(el.firstElementChild).toBe(list);
+      expect(bars()).toHaveLength(2);
+    });
+
+    it('should leave the element native where scroll-driven animations are unsupported', () => {
+      vi.stubGlobal('ScrollTimeline', undefined);
+      const scrollbar = createSelfViewportScrollbar(el);
+
+      expect(scrollbar).toBeNull();
+      expect(bars()).toHaveLength(0);
+    });
+  });
+
+  describe('Accessibility Tests', () => {
+    it('should hide both bars from assistive technology', () => {
+      createSelfViewportScrollbar(el);
+
+      expect(bars().map(bar => bar.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    });
+
+    it('should use instant track clicks under reduced motion', () => {
+      vi.stubGlobal('matchMedia', vi.fn(query => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })));
+      const scrollbar = createSelfViewportScrollbar(el);
+
+      expect(scrollbar.instance.options().scrollbars.clickScroll).toBe('instant');
+    });
+  });
+
+  describe('Interactivity Tests', () => {
+    // OverlayScrollbars cancels wheels over its bars and forwards only some; the browser should scroll instead.
+    it('should leave a wheel over its own bar to the browser', () => {
+      createSelfViewportScrollbar(el);
+      const track = el.querySelector('.os-scrollbar-vertical .os-scrollbar-track');
+      const wheel = new WheelEvent('wheel', { deltaY: 3, deltaMode: 1, bubbles: true, cancelable: true });
+      track.dispatchEvent(wheel);
+
+      expect(wheel.defaultPrevented).toBe(false);
+    });
+
+    // OverlayScrollbars moves bars inside the scroller in its scroll handler, a frame after the compositor has
+    // scrolled them with the content; a scroll-driven animation keeps them in place on the compositor instead.
+    it('should keep each bar in place with a block-axis scroll-driven animation on its transform', () => {
+      createSelfViewportScrollbar(el);
+      const pinned = animations.filter(a => a.keyframes.transform && a.options.timeline.axis === 'block');
+
+      expect(bars().every(bar => pinned.some(a => a.target === bar))).toBe(true);
+      expect(pinned.every(a => a.options.timeline.source === el)).toBe(true);
+    });
+
+    it('should keep each bar in place on the inline axis with the translate property', () => {
+      createSelfViewportScrollbar(el);
+      const pinned = animations.filter(a => a.keyframes.translate && a.options.timeline.axis === 'inline');
+
+      expect(bars().every(bar => pinned.some(a => a.target === bar))).toBe(true);
+    });
+
+    it('should move the thumb with the same block-axis timeline', () => {
+      createSelfViewportScrollbar(el);
+      const handle = el.querySelector('.os-scrollbar-vertical .os-scrollbar-handle');
+
+      expect(animations.some(a => a.target === handle && a.options.timeline.axis === 'block')).toBe(true);
+    });
+  });
+
+  describe('Cleanup Tests', () => {
+    it('should leave no bars, attributes or animations behind on destroy', () => {
+      const scrollbar = createSelfViewportScrollbar(el);
+      scrollbar.destroy();
+
+      expect(bars()).toHaveLength(0);
+      expect(el.getAttributeNames().filter(name => name.startsWith('data-overlayscrollbars'))).toEqual([]);
+      expect(animations.every(a => a.cancel.mock.calls.length === 1)).toBe(true);
+    });
+
+    // OverlayScrollbars 2.10 listens for image loads in the content and, on destroy, removes a listener only if
+    // its event fires again.
+    it('should remove the load listeners it added to images inside on destroy', () => {
+      const img = document.createElement('img');
+      list.append(img);
+      const added = vi.spyOn(img, 'addEventListener');
+      const removed = vi.spyOn(img, 'removeEventListener');
+      const scrollbar = createSelfViewportScrollbar(el);
+      scrollbar.destroy();
+      const loadAdds = added.mock.calls.filter(([type]) => type === 'load').length;
+      const loadRemoves = removed.mock.calls.filter(([type]) => type === 'load').length;
+
+      expect(loadRemoves).toBe(loadAdds);
+    });
+  });
+});

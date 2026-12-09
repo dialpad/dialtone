@@ -62,6 +62,28 @@
   }
 }
 
+// An element that is its own viewport (v-dt-scrollbar's `viewport: 'self'`, DtPopover's and DtDropdown's
+// `scrollbar` prop): its bars are its direct children. Bars of a child viewport sit beside the viewport, not in it,
+// so these rules leave every other v-dt-scrollbar as it was.
+.d-scrollbar[data-overlayscrollbars-viewport] > .os-scrollbar {
+  // Forced colors (Windows High Contrast) would draw the handle in the menu's own Canvas color.
+  @media (forced-colors: active) {
+    .os-scrollbar-handle {
+      &,
+      &:hover,
+      &:active {
+        forced-color-adjust: none;
+        background: CanvasText;
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 // put this class on html element to disable the scrollbar on body (useful for modals)
 .d-scrollbar-disabled {
   overflow: hidden !important;

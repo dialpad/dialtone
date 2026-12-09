@@ -94,10 +94,13 @@
         </popover-header-footer>
         <div
           ref="popover__content"
+          v-popover-scrollbar="scrollbarBinding"
           :data-qa="$attrs['data-qa'] ? `${$attrs['data-qa']}-content` : 'dt-popover-content'"
+          :data-overlayscrollbars-initialize="scrollbarActive ? '' : undefined"
           :class="[
             'd-popover__content',
             POPOVER_PADDING_CLASSES[padding],
+            contentScrollbarClass,
             contentClass,
           ]"
         >
@@ -155,6 +158,11 @@ import { createTippyPopover, getPopperOptions } from './TippyUtils';
 import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
 import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
+import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
+import { popoverScrollbar } from './popover_scrollbar';
+
+// Apps already told that the scrollbar prop is missing something, so the note appears once per app.
+const scrollbarNotified = new WeakSet();
 
 /**
  * A Popover displays a content overlay when its anchor element is activated.
@@ -172,7 +180,16 @@ export default {
     PopoverHeaderFooter,
   },
 
+  directives: {
+    popoverScrollbar,
+  },
+
   mixins: [ModalMixin, ModeMixin],
+
+  // Provided by DtScrollbarDirective's install; null when the app never installed it.
+  inject: {
+    scrollbarAdapter: { from: SCROLLBAR_ADAPTER_KEY, default: null },
+  },
 
   props: {
     /**
@@ -498,6 +515,20 @@ export default {
     },
 
     /**
+     * Shows the Dialtone scrollbar (v-dt-scrollbar) on the content region when it overflows, with no wrapper
+     * element. It's created just after the popover first opens and fades in, so opening costs the same as without
+     * it, and it stays until the popover unmounts. Needs app.use(DtScrollbarDirective) and the
+     * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
+     * animations, the native scrollbar stays. Creating it moves the content's children out and back once, so an
+     * iframe in the content reloads.
+     * @values true, false
+     */
+    scrollbar: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
      * Determines maximum width for the popover before overflow.
      * Possible units rem|px|%|em
      */
@@ -672,6 +703,9 @@ export default {
       isOutsideViewport: false,
       isOpen: false,
       visibilityGeneration: 0,
+      // Set in mounted(), so the server render and hydration agree.
+      scrollbarSupported: false,
+      scrollbarCreated: false,
       // Only true once the leave transition (and any focus restoration in onLeaveTransitionComplete) has
       // finished, so aria-hidden is never applied while the dialog still holds focus or is still visible.
       isDialogAriaHidden: true,
@@ -690,6 +724,26 @@ export default {
   },
 
   computed: {
+    // The prop is on, the app installed DtScrollbarDirective and the browser has scroll-driven animations.
+    scrollbarActive () {
+      return this.scrollbar && this.scrollbarSupported;
+    },
+
+    // Bound here rather than added by the scrollbar, so a re-render of the content's classes keeps it.
+    contentScrollbarClass () {
+      return this.scrollbarCreated ? 'd-scrollbar' : undefined;
+    },
+
+    scrollbarBinding () {
+      if (!this.scrollbarActive) return null;
+      return {
+        open: this.isOpen,
+        create: this.scrollbarAdapter.create,
+        onCreated: (created) => { this.scrollbarCreated = created; },
+        info: this.notifyScrollbar,
+      };
+    },
+
     popoverListeners () {
       return {
         keydown: event => {
@@ -783,6 +837,10 @@ export default {
       });
     },
 
+    scrollbar (scrollbar) {
+      if (scrollbar) this.checkScrollbarSetup();
+    },
+
     // Register before the immediate open watcher so initial open=true notifies and exposes the dialog.
     isOpen: [
       {
@@ -833,6 +891,9 @@ export default {
   mounted () {
     warnIfUnmounted(returnFirstEl(this.$el), this.$options.name);
 
+    this.scrollbarSupported = Boolean(this.scrollbarAdapter) && typeof ScrollTimeline !== 'undefined';
+    if (this.scrollbar) this.checkScrollbarSetup();
+
     this.popoverContentEl = returnFirstEl(this.$refs.content?.$el);
     this.updateAnchorEl();
 
@@ -867,6 +928,16 @@ export default {
    *     METHODS    *
    ******************/
   methods: {
+
+    checkScrollbarSetup () {
+      if (!this.scrollbarAdapter) this.notifyScrollbar('The scrollbar prop needs app.use(DtScrollbarDirective).');
+    },
+
+    notifyScrollbar (message) {
+      if (scrollbarNotified.has(this.$root)) return;
+      scrollbarNotified.add(this.$root);
+      console.info(`[DtPopover] ${message} Keeping the native scrollbar.`);
+    },
 
     getCloseButtonElement () {
       const closeButton = this.showCloseButton

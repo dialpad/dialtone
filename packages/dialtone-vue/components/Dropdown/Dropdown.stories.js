@@ -7,6 +7,7 @@ import DtDropdownControlledArrowsTemplate from './DropdownControlledArrows.story
 import DtDropdownMenuRolesTemplate from './DropdownMenuRoles.story.vue';
 import DtDropdownLinkRowsTemplate from './DropdownLinkRows.story.vue';
 import DtDropdownVariantsTemplate from './DropdownVariants.story.vue';
+import DtDropdownScrollbarTemplate from './DropdownScrollbar.story.vue';
 import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
 import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
@@ -111,6 +112,16 @@ export const argTypesData = {
     options: POPOVER_CONTENT_WIDTHS,
     control: {
       type: 'select',
+    },
+  },
+  scrollbar: {
+    table: {
+      category: 'props',
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else off)' },
+    },
+    control: {
+      type: 'boolean',
     },
   },
 
@@ -233,6 +244,18 @@ export const LinkRows = {
     docs: {
       description: {
         story: 'Menu rows that navigate. `to` renders a router link and `href` an anchor; Enter and a click follow the link once, and modified clicks are left to the browser. A disabled link row has no destination, so no mouse button opens it.',
+      },
+    },
+  },
+};
+
+export const Scrollbar = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarTemplate),
+  args: { scrollbar: true, visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    docs: {
+      description: {
+        story: 'A menu with more items than fit shows the Dialtone scrollbar, so people can see there are more below. It is created just after the menu first opens and fades in, and the menu\'s own DOM is unchanged. The app needs `app.use(DtScrollbarDirective)` and the `overlayscrollbars/overlayscrollbars.css` stylesheet. Turn `scrollbar` off to compare with the native scrollbar.',
       },
     },
   },
