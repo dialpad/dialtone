@@ -8,7 +8,7 @@ keywords: ["ui kits", "getting started", "choose a kit", "adoption", "product de
 
 Dialtone is a prerequesite for all UI Kits.See the Dialtone [Getting Started](/guides/getting-started/) guide for instructions on how to install and add Dialtone to your project.
 
-## 2. Choose a Kit
+## 2. Choose a kit
 
 Select the UI kit or kits you want to use. A list of all UI Kits can be found on the [Meet the Kits](/ui-kits/) page. A more full list of components can be found in the [GitHub Repository](https://github.com/dialpad/dialpad-uikits).
 
@@ -37,6 +37,6 @@ import { DtInputTextField } from '@dialpad/formkit/vue3'
 />
 ```
 
-## Next Steps
+## Next steps
 
 The [UI Kits storybooks](https://uikits.dialpad.com/chatkit) and [GitHub repository](https://github.com/dialpad/dialpad-uikits) have more detailed reference material for each component. If you are interested in adding a new or modifying an existing component within UI Kits, see [How to Contribute](/ui-kits/how-to-contribute/).

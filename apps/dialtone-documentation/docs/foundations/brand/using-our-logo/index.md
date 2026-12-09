@@ -6,7 +6,7 @@ download_url: /downloads/#icon
 keywords: ["logo usage","logo guidelines","brand guidelines"]
 ---
 
-## For Brand
+## For brand
 
 <dt-stack gap="600" class="d-mbs-600">
   <div class="d-d-grid d-g-600 d-g-cols1 md:d-g-cols2 d-ai-center">
@@ -77,7 +77,7 @@ keywords: ["logo usage","logo guidelines","brand guidelines"]
   </div>
 </dt-stack>
 
-## In Product
+## In product
 
 Choose the proper logo variant based on its context and theme.
 
@@ -87,7 +87,7 @@ Choose the proper logo variant based on its context and theme.
 
 <icons illustration kind="brand-logos" size="large"></icons>
 
-### Color Options
+### Color options
 
 Logos are available in a fixed set of color options to suit different backgrounds, contexts, and theme needs.
 

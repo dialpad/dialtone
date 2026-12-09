@@ -18,7 +18,7 @@ What we prioritize is semantic clarity, ensuring each color serves a distinct pu
  <svg-loader name="color-table" />
 </div>
 
-## Use Semantic Color Tokens
+## Use semantic color tokens
 
 Dialtone uses **semantic tokens** for color, representing a color's *purpose* in the UI. See our [See our design token list](https://dialtone.dialpad.com/tokens/) for descriptions guiding their application.
 
@@ -38,7 +38,7 @@ Color roles describe the purpose of how color is used. Each uses neutrals for ge
 
 We categorize color application by semantic roles such as: **text, surfaces, borders, and themes**. Each uses neutrals for general UI and status colors for impact.
 
-### Foreground Colors
+### Foreground colors
 
 Foreground colors are the visual language of our content, applied across all content considered to be "in the foreground", i.e. text and icons. You can utilize foreground tokens which can be found within the [tokens documentation here](https://dialtone.dialpad.com/tokens/).
 
@@ -110,9 +110,9 @@ View our [Chart Colors](../chart-colors/index.md) documentation for more informa
   </div>
 </div>
 
-## Best Practices
+## Best practices
 
-### Preserve Color Semantics
+### Preserve color semantics
 
 Use feedback colors consistently to maintain clear communication and avoid confusion.
 
@@ -129,7 +129,7 @@ Use feedback colors consistently to maintain clear communication and avoid confu
   </template>
 </dialtone-usage>
 
-### Semantics Over Base Values
+### Semantics over base values
 
 Embrace semantic tokens to separate color values from their contextual meaning, enhancing maintainability and clarity.
 
@@ -146,7 +146,7 @@ Embrace semantic tokens to separate color values from their contextual meaning, 
   </template>
 </dialtone-usage>
 
-### Prioritize Contrast
+### Prioritize contrast
 
 We primarily employ the APCA for precise contrast evaluation, ensuring readability for all users.
 

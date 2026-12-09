@@ -14,7 +14,7 @@ keywords:
 
 The Dialtone MCP Server lets compatible AI clients search Dialtone through Model Context Protocol (MCP) tools. Use the [Dialtone CLI](/guides/cli/) for direct terminal queries or shell scripts. MCP can select installed lookup data when configured with an explicit dependency root; otherwise it uses bundled data.
 
-## What It Does
+## What it does
 
 Search across:
 
@@ -24,7 +24,7 @@ Search across:
 - **Icons** - Find icons like `bell-ring`, `arrow-up`, `calendar-plus`
 - **Public documentation** - `search_documentation`: Search usage prose, recipes, accessibility rules, migration guides, and design principles. Use for "how-to" and "why" questions that go beyond component/token/icon lookups.
 
-### Smart Features
+### Smart features
 
 - **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance
 - **Recommends alternatives** - Suggests better patterns when discouraged classes are found
@@ -41,7 +41,7 @@ npm install --save-dev --save-exact @dialpad/dialtone-mcp-server
 
 Run this in the application package that will use the tool. The examples below use npm; other package managers need an equivalent checked launcher. A bare `dialtone-mcp-server` command is not guaranteed to resolve a project's local bin.
 
-### Project-Scoped (Recommended for Teams)
+### Project-scoped (recommended for teams)
 
 For Claude Code, merge this entry into `.mcp.json` at the project root:
 
@@ -60,7 +60,7 @@ Launch Claude Code from that project root. For an application under `apps/web`, 
 
 Commit the project configuration with the dependency manifest and lockfile. Approve the project/server through your existing trust and permission controls, then reconnect or restart the client. Preserve existing servers, allowlists and other settings.
 
-### User-Scoped (Personal Use)
+### User-scoped (personal use)
 
 For a dedicated personal installation, use an absolute installation directory:
 
@@ -132,9 +132,9 @@ Search replies remain Markdown, with actual source package versions, hashes and 
 
 Restart the server after changing configuration or dependencies. It captures one context at startup and does not watch installations for changes. This feature requires a server package version containing it; a source merge does not update an existing installed server. Check a component detail response after setup: its selected source should name the installed package/version, or explain the bundled fallback. A server version that predates this feature can ignore the new environment settings.
 
-## Search Tools
+## Search tools
 
-### Utility Classes
+### Utility classes
 
 **Tool:** `search_utility_classes`
 
@@ -158,7 +158,7 @@ Find CSS utility classes to style HTML elements. Use when your query mentions CS
 
 Readable Markdown results retain every available property and a usage example for each returned class, together with search notes and source provenance. A deprecated class's usage example shows its replacement, for example `Usage (replacement): <div class="d-mis-100">` for `d-ml8`, and is left out when the class has no single replacement class. Follow the text continuation call for more classes.
 
-### Design Tokens
+### Design tokens
 
 **Tool:** `search_tokens`
 
@@ -326,9 +326,9 @@ To find related guidance, call `get_documentation` with the selected ID and `pro
 
 Context uses reference `limit` 1–50 (default 20) and `offset` (default 0); follow its continuation. Content mode retains Unicode `textOffset`/`textLimit` pagination. A preset's synthetic provenance is not a documentation ID. References stay bundled/latest-qualified and do not prove installed API or CSS availability.
 
-## Usage Examples
+## Usage examples
 
-### Finding Styling Classes
+### Finding styling classes
 
 When working on a component and need specific styling:
 
@@ -338,7 +338,7 @@ Claude: [Uses search_utility_classes tool]
 Result: d-p-100 (padding: var(--dt-spacing-100) which equals 8px)
 ```
 
-### Discovering Components
+### Discovering components
 
 When building UI and unsure what components exist:
 
@@ -349,7 +349,7 @@ Result: Component descriptions, sampled props/events/slots, imports and detail r
 Claude: [Uses get_component for the selected DtButton API]
 ```
 
-### Looking Up Tokens
+### Looking up tokens
 
 When implementing designs and need exact token values:
 
@@ -361,7 +361,7 @@ Result: --dt-color-foreground-primary
         Available in: dp-light, dp-dark themes
 ```
 
-### Finding Icons
+### Finding icons
 
 When adding icons to your interface:
 
@@ -372,7 +372,7 @@ Result: bell, bell-ring, bell-off, bell-plus, bell-minus
         Import: import { IconBell } from '@dialpad/dialtone-icons/vue'
 ```
 
-## CLI or MCP Server
+## CLI or MCP server
 
 The MCP server and [Dialtone CLI](/guides/cli/) use the same Dialtone search engine. Choose the interface that fits the task:
 
@@ -383,7 +383,7 @@ You can install both. The MCP server handles tool calls from an AI client, while
 
 ## Configuration
 
-### Updating the Server
+### Updating the server
 
 Changes to the component, utility, token, icon and documentation sources bundled by the server are eligible for an MCP server release through the normal release process. A source change or documentation-site deployment does not update an installed server.
 
@@ -401,7 +401,7 @@ Restart the MCP server or reconnect/restart its client after package, configurat
 
 Replies identify installed or bundled sources and versions. Updating the server refreshes its bundled data; it does not update your application's Dialtone packages or verify runtime or example behavior. Bundled source and keyword changes reach an installed server only after package publication, an update and a server restart. Changes to data selected from your installed project can be loaded by restarting the server; those local changes do not require publishing or updating the MCP package. Local generation, builds and source merge do not publish bundled updates.
 
-### Managing Connections
+### Managing connections
 
 **List configured servers:**
 
@@ -421,7 +421,7 @@ claude mcp get dialtone
 claude mcp remove dialtone
 ```
 
-## Compatible Platforms
+## Compatible platforms
 
 The setup examples above cover Claude Code and Codex. Other clients need support for local stdio servers and their own executable, environment and permission configuration. Check connection and available tools in that client; this is not a compatibility certification for every MCP client. Yarn Plug'n'Play and Windows launcher variants have not been verified here.
 
@@ -429,7 +429,7 @@ Claude Desktop setup has not been verified here. Follow the [local MCP server se
 
 ## Troubleshooting
 
-### Server Not Connecting
+### Server not connecting
 
 **For Claude Code project configuration:**
 
@@ -462,18 +462,18 @@ Claude Desktop setup has not been verified here. Follow the [local MCP server se
 > [!WARNING] Important
 > For duplicate server names, Claude Code local configuration overrides project configuration, then user configuration. Inspect the selected registration with `claude mcp get dialtone`. Codex users should inspect their TOML entry and MCP status instead.
 
-### Version Shows Old After Updating
+### Version shows old after updating
 
 Restart the server or reconnect/restart its client after updating, then check the selected package/version. A new conversation may reuse a long-lived server process.
 
-### No Search Results
+### No search results
 
 - **Use keywords, not questions** - Try "button" instead of "What button components exist?"
 - **Try broader terms first** - Search "padding" before "padding left 16px"
 - **Check example queries** - Review the examples in each tool section above
 - **Verify installation** - Ensure the server is running: `claude mcp list`
 
-### Build Issues
+### Build issues
 
 If you're developing or testing locally:
 
@@ -490,7 +490,7 @@ If you're developing or testing locally:
 - **MCP Protocol** - [modelcontextprotocol.io](https://modelcontextprotocol.io)
 - **Report Issues** - [GitHub Issues](https://github.com/dialpad/dialtone/issues)
 
-## Next Steps
+## Next steps
 
 Now that you have the MCP server installed, explore these resources:
 
