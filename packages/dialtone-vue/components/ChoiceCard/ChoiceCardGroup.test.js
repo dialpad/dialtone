@@ -767,18 +767,62 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(seen).toEqual([['team']]);
       });
 
-      it('keeps a consumer\'s own checkbox validity while the requirement comes and goes', async () => {
-        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: ['team'] });
+      // In a required group the group owns the card inputs' custom validity; apps use `messages` for their errors.
+      it('puts its requirement in place of an app\'s messages on the cards of an empty required group', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">
+            <dt-choice-card value="starter" label="Starter" />
+            <dt-choice-card value="team" label="Team" />
+            <dt-choice-card value="business" label="Business" :disabled="businessDisabled" />
+          </dt-choice-card-group>`), { plans: [], businessDisabled: false });
         await settle();
-        inputs()[0].element.setCustomValidity('Ask an admin first.');
+        inputs().forEach(input => input.element.setCustomValidity('Ask an admin first.'));
 
-        inputs()[1].element.click();
+        wrapper.vm.businessDisabled = true;
         await settle();
-        const whileEmpty = inputs()[0].element.validationMessage;
-        inputs()[2].element.click();
+        wrapper.vm.businessDisabled = false;
         await settle();
 
-        expect([whileEmpty, inputs()[0].element.validationMessage]).toEqual(['Ask an admin first.', 'Ask an admin first.']);
+        expect(inputs().map(input => input.element.validationMessage)).toEqual(['Choose at least one option.', '', '']);
+        expect(form().checkValidity()).toBe(false);
+      });
+
+      // An outer fieldset bars the inputs from validation while their own disabled state stays false.
+      it('lets the form submit when a choice arrives while an outer fieldset is disabled', async () => {
+        updateWrapper(`
+          <form data-qa="form">
+            <fieldset :disabled="sectionDisabled">
+              <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">${PLANS}</dt-choice-card-group>
+            </fieldset>
+          </form>`, { plans: [], sectionDisabled: false });
+        await settle();
+
+        wrapper.vm.sectionDisabled = true;
+        await settle();
+        wrapper.vm.plans = ['team'];
+        await settle();
+        wrapper.vm.sectionDisabled = false;
+        await settle();
+
+        expect([form().checkValidity(), inputs().map(input => input.element.validationMessage)]).toEqual([true, ['', '', '']]);
+      });
+
+      it('blocks the form when the choice is cleared while an outer fieldset is disabled', async () => {
+        updateWrapper(`
+          <form data-qa="form">
+            <fieldset :disabled="sectionDisabled">
+              <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">${PLANS}</dt-choice-card-group>
+            </fieldset>
+          </form>`, { plans: ['team'], sectionDisabled: false });
+        await settle();
+
+        wrapper.vm.sectionDisabled = true;
+        await settle();
+        wrapper.vm.plans = [];
+        await settle();
+        wrapper.vm.sectionDisabled = false;
+        await settle();
+
         expect(form().checkValidity()).toBe(false);
       });
 
@@ -801,36 +845,7 @@ describe('DtChoiceCardGroup Tests', () => {
         expect([form().checkValidity(), inputs().map(input => input.element.validationMessage)]).toEqual([true, ['', '']]);
       });
 
-      it('keeps a consumer\'s message that replaced the group\'s one through a disable and re-enable', async () => {
-        updateWrapper(inForm(`
-          <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">
-            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled" />
-            <dt-choice-card value="team" label="Team" />
-          </dt-choice-card-group>`), { plans: [], starterDisabled: false });
-        await settle();
-        inputs()[0].element.setCustomValidity('Ask an admin first.');
-
-        wrapper.vm.starterDisabled = true;
-        await settle();
-        wrapper.vm.starterDisabled = false;
-        await settle();
-
-        expect(inputs()[0].element.validationMessage).toBe('Ask an admin first.');
-      });
-
-      it('still blocks an empty required group when the first checkbox has a consumer\'s own validity', async () => {
-        updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: ['team'] });
-        await settle();
-        inputs()[0].element.setCustomValidity('Ask an admin first.');
-        inputs()[1].element.click();
-        await settle();
-
-        inputs()[0].element.setCustomValidity('');
-
-        expect(form().checkValidity()).toBe(false);
-      });
-
-      it('keeps a consumer\'s own checkbox validity', async () => {
+      it('keeps a consumer\'s own checkbox validity in a group that isn\'t required', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: [] });
         await settle();
         inputs()[0].element.setCustomValidity('Ask an admin first.');

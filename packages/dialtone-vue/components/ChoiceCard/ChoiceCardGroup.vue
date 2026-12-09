@@ -580,10 +580,13 @@ provide(DT_CHOICE_CARD_GROUP_CONTEXT, reactive({
 // Required means the form submits a choice: an enabled input of the group that's checked. v-model keeps the value
 // of a selected card that's removed or disabled, but the form doesn't submit it. Native validation can't say
 // "at least one" for checkboxes, and counts a disabled checked radio as an answer, so in those cases the group
-// sets custom validity on one enabled input. Single mode with no radio checked is left to native validation.
-// The group writes and clears only its own message: an input with a consumer's own validity keeps it, and the
-// group's message goes on the next enabled input instead.
-const requirementMessages = new WeakMap();
+// sets custom validity on the first enabled input. Single mode with no radio checked is left to native validation.
+// In a required group the group alone owns the card inputs' custom validity: each pass writes its message on that
+// input and clears every other one, without reading anything back (a barred input, inside a disabled fieldset,
+// reports no message). Apps show their own errors with `messages`. In a group that isn't required, the group
+// only clears a message it wrote while it was required, so an app's validity there stays.
+// "Enabled" is the card's own state, not an outer fieldset's: that one is the parent's, and passes.
+const inputsWithRequirement = new WeakSet();
 function applyRequiredValidity () {
   const inputs = orderedInputs().filter(input => input.isConnected);
   const enabled = inputs.filter(input => !input.disabled);
@@ -591,19 +594,12 @@ function applyRequiredValidity () {
   let message = '';
   if (unanswered && props.multiple) message = i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE');
   else if (unanswered && inputs.some(input => input.checked)) message = i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE');
-  const isOurs = input => input.validity.customError && input.validationMessage === requirementMessages.get(input);
-  const anchor = message ? enabled.find(input => !input.validity.customError || isOurs(input)) : null;
+  const anchor = message ? enabled[0] : null;
   inputs.forEach(input => {
-    if (input === anchor) {
-      input.setCustomValidity(message);
-      requirementMessages.set(input, message);
-    } else if (requirementMessages.has(input) && !input.disabled) {
-      // A disabled input reports no validation message, so whether the message there is still the group's
-      // can't be read until it's enabled again. It's barred from validation meanwhile, so the record waits:
-      // on re-enable (the watcher below runs again) the group clears the message only if it's still its own.
-      if (isOurs(input)) input.setCustomValidity('');
-      requirementMessages.delete(input);
-    }
+    if (!props.required && !inputsWithRequirement.has(input)) return;
+    input.setCustomValidity(input === anchor ? message : '');
+    if (input === anchor) inputsWithRequirement.add(input);
+    else inputsWithRequirement.delete(input);
   });
 }
 

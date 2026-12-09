@@ -342,6 +342,8 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 
 `required` means one choice in single mode and at least one in multiple mode. `messages` shows the group's validation messages, and a critical one marks every card invalid. Word it as the action: "Choose a plan".
 
+`required` and the message the browser shows for it belong to the group: set `required` on DtChoiceCardGroup, not on a card. In a required group the group owns the card inputs' custom validity, so show your own errors with `messages` and don't call `setCustomValidity` on a card's input.
+
 ```vue demo
 <!-- @wrapper -->
 <dt-box inline-size="100p">
@@ -380,7 +382,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 - Multiple mode submits one entry per chosen card: read it with `FormData.getAll(name)`. Disabled cards aren't submitted, though a chosen card that becomes disabled stays in `v-model`.
 - A chosen value whose card isn't rendered stays in `v-model` but isn't submitted. Neither it nor a chosen card that's disabled answers `required`.
 - A form reset restores the value from mount, or the parent's value if it arrives before anyone changes the selection. The group restores it just after the reset, on a timer, and emits `update:modelValue` then: read the restored value in that listener, not right after `reset()`. A card picked, or a different value the parent sets, after the reset starts wins over it; a parent that sets the value that's already selected doesn't, and the reset's value applies.
-- As on DtRadio, attributes on a DtChoiceCard go to its input; `class` and `style` go to the card. Keep every card in the group's form; a card's own `form` attribute isn't supported. Listen for the selection on the group with `update:modelValue`, not with `@change` on a card.
+- As on DtRadio, attributes on a DtChoiceCard go to its input; `class` and `style` go to the card. The group sets the input's `name`, `type`, `required` and checked state, so set those on the group. Keep every card in the group's form; a card's own `form` attribute isn't supported. Listen for the selection on the group with `update:modelValue`, not with `@change` on a card.
 - `update:modelValue` reports the selection. The new choice's details render on the next update, so a listener that reads or submits the whole form, follow-up fields included, should `await nextTick()` first.
 - In development, the console warns about combinations that don't work, like duplicate values.
 
