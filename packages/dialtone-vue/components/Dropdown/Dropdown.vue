@@ -110,22 +110,6 @@ export default {
 
   props: {
     /**
-     * Shows the Dialtone scrollbar (v-dt-scrollbar) on the menu when its items overflow, so people can see there
-     * are more items. The menu keeps its DOM: no wrapper element. It's created just after the menu first opens and
-     * fades in, so opening costs the same as without it. Needs app.use(DtScrollbarDirective) and the
-     * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
-     * animations, the native scrollbar stays. Unset, it follows the app's default
-     * (`DROPDOWN_SCROLLBAR_DEFAULT_KEY`), which is off unless the app provides `true`; `false` opts out of it.
-     * @values true, false
-     * @default undefined
-     */
-    scrollbar: {
-      type: Boolean,
-      // undefined, not false: "not set" (follow the app default) has to differ from an explicit opt-out.
-      default: undefined,
-    },
-
-    /**
      * Applies a color mode to the positioned content element.
      * @values light, dark, invert
      * @default null
@@ -223,6 +207,22 @@ export default {
     maxWidth: {
       type: String,
       default: '',
+    },
+
+    /**
+     * Shows the Dialtone scrollbar (v-dt-scrollbar) on the menu when its items overflow, so people can see there
+     * are more items. The menu keeps its DOM: no wrapper element. It's created just after the menu first opens and
+     * fades in, so opening costs the same as without it. Needs app.use(DtScrollbarDirective) and the
+     * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
+     * animations, the native scrollbar stays. Unset, it follows the app's default
+     * (`DROPDOWN_SCROLLBAR_DEFAULT_KEY`), which is off unless the app provides `true`; `false` opts out of it.
+     * @values true, false
+     * @default undefined
+     */
+    scrollbar: {
+      type: Boolean,
+      // undefined, not false: "not set" (follow the app default) has to differ from an explicit opt-out.
+      default: undefined,
     },
 
     /**
