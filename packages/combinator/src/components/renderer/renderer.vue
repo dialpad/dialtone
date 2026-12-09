@@ -79,8 +79,8 @@ const props = defineProps({
     default: 0,
   },
   /**
-   * Keys each slot's DtcNode. It changes when a Combinator control edit changes a prop or attribute
-   * value, and on each preset selection, which rebuild the slot content. Other re-renders patch it.
+   * Keys each slot's DtcNode. It changes when an option-bar edit changes a prop or attribute value,
+   * and on each preset selection, which rebuild the slot content. Other re-renders patch it.
    */
   slotGeneration: {
     type: Number,

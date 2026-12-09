@@ -340,10 +340,11 @@ let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
 let followsPresetProp = false;
 const _forceReset = ref(0);
-// Counts control edits (option bar, code panel) that change a prop or attribute value, and preset
-// selections. DtcRenderer keys the demo's slot content by it, so these rebuild the slots. Anything
-// else only patches them and keeps focus and state inside the slot: a re-render the demo causes
-// itself (including an update:* write-back), or a slot-template edit, which DtcNode renders itself.
+// Counts option-bar edits that change a prop or attribute value, and preset selections (Reset
+// included). DtcRenderer keys each slot's DtcNode by it, so these rebuild the slots. Slot-template
+// edits don't count: DtcNode renders a new template itself and keeps the last valid render while a
+// draft doesn't compile. A re-render the demo causes itself, including an update:* write-back, only
+// patches the slots and keeps focus and state inside them.
 const _slotGeneration = ref(0);
 
 const isFullScreen = computed({
