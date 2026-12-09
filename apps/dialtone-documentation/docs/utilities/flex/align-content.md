@@ -7,7 +7,7 @@ keywords: ["flexbox", "cross axis", "flex wrap"]
 > [!WARNING] Use DtStack in favor of Flex CSS Utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
-## Flex Start
+## Flex start
 
 Use `d-ac-flex-start` to pack multiple rows against the start of the element's cross axis. This is the default value.
 
@@ -35,7 +35,7 @@ Use `d-ac-center` to pack rows along the center of the element's cross axis.
 </div>
 ```
 
-## Flex End
+## Flex end
 
 Use `d-ac-flex-end` to rack rows against the end of the element's main axis.
 
@@ -49,7 +49,7 @@ Use `d-ac-flex-end` to rack rows against the end of the element's main axis.
 </div>
 ```
 
-## Space Around
+## Space around
 
 Use `d-ac-space-around` to pack rows along the element's cross axis so that there is an equal amount of space on each side of the item. This effectively takes all available space, divides it for each row, placing half of alotted space on either side of the row. This is why the space appears doubled for interior rows versus end rows.
 
@@ -63,7 +63,7 @@ Use `d-ac-space-around` to pack rows along the element's cross axis so that ther
 </div>
 ```
 
-## Space Between
+## Space between
 
 Use `d-ac-space-between` to distribute rows along the element's cross axis so that there is an equal amount of space between each row without inserting any space between the first or last object.
 
@@ -77,7 +77,7 @@ Use `d-ac-space-between` to distribute rows along the element's cross axis so th
 </div>
 ```
 
-## Space Evenly
+## Space evenly
 
 Use `d-ac-space-evenly` to distribute rows along the element's cross axis so that there is an equal amount of space on each side of the rows, but unlike `d-ac-space-around` the space visually looks evenly distributed between objects.
 

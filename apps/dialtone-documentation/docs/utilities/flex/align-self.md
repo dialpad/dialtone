@@ -19,7 +19,7 @@ Use `d-as-stretch` to stretch an item along a parent's cross axis.
 </dt-stack>
 ```
 
-## Flex Start
+## Flex start
 
 Use `d-as-flex-start` to align an item to the start of the parent's cross axis.
 
@@ -43,7 +43,7 @@ Use `d-as-center` to align an item along the center of the parent's cross axis.
 </dt-stack>
 ```
 
-## Flex End
+## Flex end
 
 Use `d-as-flex-end` to align an item from the end of the parent's cross axis.
 

@@ -46,7 +46,7 @@ control the grow and shrink flex values separately with their own utility classe
   </div>
 </clamped-table-wrapper>
 
-## Flex Grow
+## Flex grow
 
 The `flex-grow` sets the flex container’s grow factor relative to the parent's main size. The default value is 0.
 
@@ -84,7 +84,7 @@ The `flex-grow` sets the flex container’s grow factor relative to the parent's
   </div>
 </clamped-table-wrapper>
 
-## Flex Shrink
+## Flex shrink
 
 The `flex-shrink` sets the flex container’s shrink factor relative to the parent's main size. The default value is 1.
 

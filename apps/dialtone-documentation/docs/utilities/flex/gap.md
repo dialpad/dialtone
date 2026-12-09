@@ -9,7 +9,7 @@ keywords: ["flexbox","flex gap","spacing","gutter"]
 
 Use `d-g-{stop}` to set gap using spacing token stops. The number references the spacing token (`d-g-100` = `--dt-spacing-100` = 8px). These classes work with both flex and grid layouts.
 
-## Adding Universal Row and Column Gaps
+## Adding universal row and column gaps
 
 Use `d-g-{stop}` to universally change the row and column gap space.
 
@@ -22,7 +22,7 @@ Use `d-g-{stop}` to universally change the row and column gap space.
 </dt-stack>
 ```
 
-## Row Gap
+## Row gap
 
 Use `d-rg-{stop}` to change the row gap space.
 
@@ -35,7 +35,7 @@ Use `d-rg-{stop}` to change the row gap space.
 </dt-stack>
 ```
 
-## Column Gap
+## Column gap
 
 Use `d-cg-{stop}` to change the column gap space.
 
@@ -48,7 +48,7 @@ Use `d-cg-{stop}` to change the column gap space.
 </dt-stack>
 ```
 
-## Independently Changing Row and Column Gaps
+## Independently changing row and column gaps
 
 ```vue demo
 <dt-stack direction="row" class="d-fl-col2 d-fw-wrap d-rg-400 d-cg-100 d-bar-400 d-w100p d-bgc-bold">

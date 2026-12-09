@@ -7,7 +7,7 @@ keywords: ["flexbox","flex direction","flex wrap","flex flow","row","column"]
 > [!WARNING] Use DtStack in favor of Flex CSS Utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
-## Flex Direction
+## Flex direction
 
 The `flex-direction` property declares a flex container’s main axis direction. The default value is row.
 
@@ -47,7 +47,7 @@ The `flex-direction` property declares a flex container’s main axis direction.
   </div>
 </clamped-table-wrapper>
 
-## Flex Wrap
+## Flex wrap
 
 The `flex-wrap` property declares a flex container’s wrapping status. The default value is nowrap.
 
@@ -82,7 +82,7 @@ The `flex-wrap` property declares a flex container’s wrapping status. The defa
   </div>
 </clamped-table-wrapper>
 
-## Flex Flow
+## Flex flow
 
 The `flex-flow` property is a shorthand property that sets allows you to quickly set the above `flex-direction` and `flex-wrap` properties. By default all flex containers are set to `row` and `nowrap`.
 

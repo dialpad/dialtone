@@ -35,7 +35,7 @@ Use `f:d-o{n}` to change an element's :focus and :focus-within state opacity.
 <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate f:d-o50">Focus me</dt-button>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-o{n}` to change an element's :focus-visible state opacity [only when focused by keyboard].
 

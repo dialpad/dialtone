@@ -7,7 +7,7 @@ keywords: ["flexbox", "main axis", "space between", "space around"]
 > [!WARNING] Use DtStack in favor of Flex CSS Utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
-## Flex Start
+## Flex start
 
 Use `d-jc-flex-start` to justify items against the start of the element's main axis. This is the default value.
 
@@ -31,7 +31,7 @@ Use `d-jc-center` to justify items along the center of the element's main axis.
 </dt-stack>
 ```
 
-## Flex End
+## Flex end
 
 Use `d-jc-flex-end` to justify items against the end of the element's main axis.
 
@@ -43,7 +43,7 @@ Use `d-jc-flex-end` to justify items against the end of the element's main axis.
 </dt-stack>
 ```
 
-## Space Around
+## Space around
 
 Use `d-jc-space-around` to justify items along the element's main axis so that there is an equal amount of space on each side of the item. This effectively takes all available space, divides it for each child element, placing half of available space on either side of the child. This is why the space appears doubled for interior objects versus end objects.
 
@@ -55,7 +55,7 @@ Use `d-jc-space-around` to justify items along the element's main axis so that t
 </dt-stack>
 ```
 
-## Space Between
+## Space between
 
 Use `d-jc-space-between` to justify items along the element's main axis so that there is an equal amount of space between each item without inserting any space between the first or last object.
 
@@ -67,7 +67,7 @@ Use `d-jc-space-between` to justify items along the element's main axis so that 
 </dt-stack>
 ```
 
-## Space Evenly
+## Space evenly
 
 Use `d-jc-space-evenly` to justify items along the element's main axis so that there is an equal amount of space on each side of the item, but unlike `d-jc-space-around` visually evenly spaces objects.
 
