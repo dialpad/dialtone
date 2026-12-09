@@ -51,15 +51,15 @@ function passWheelThrough (el, bars) {
 }
 
 // Bars inside the scroller scroll with the content on the compositor; OverlayScrollbars moves them back in its
-// scroll handler, a frame later, so they ride along and snap back. Scroll-driven animations keep them in place
-// on the compositor instead: `transform` on the block axis, the individual `translate` property on the inline
-// axis, and the thumb along its track. Their ranges end 1px past the scroll maximum, because at exactly the
-// maximum an animation is in its after phase and leaves the compositor.
+// scroll handler, a frame later, so they ride along and snap back. Scroll-driven animations on the block axis keep
+// them in place on the compositor instead: `transform` on each bar, and the thumb along its track. Their ranges
+// end 1px past the scroll maximum, because at exactly the maximum an animation is in its after phase and leaves
+// the compositor. Menus scroll vertically: while the content also overflows horizontally, the `transform` pin
+// would replace OverlayScrollbars' own transform, its X part included, so both axes are left to it then.
 function pinBars (el, os) {
   const { scrollbarVertical, scrollbarHorizontal } = os.elements();
   const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
   const block = new ScrollTimeline({ source: el, axis: 'block' });
-  const inline = new ScrollTimeline({ source: el, axis: 'inline' });
   let animations = [];
   let lastKey = '';
 
@@ -67,39 +67,66 @@ function pinBars (el, os) {
     const blockMax = el.scrollHeight - el.clientHeight;
     const inlineMax = el.scrollWidth - el.clientWidth;
     const thumbTravel = scrollbarVertical.track.clientHeight - scrollbarVertical.handle.offsetHeight;
-    const rtl = getComputedStyle(el).direction === 'rtl';
-    const key = [blockMax, inlineMax, thumbTravel, rtl].join(':');
+    const key = [blockMax, inlineMax > 0, thumbTravel].join(':');
     if (key === lastKey) return;
     lastKey = key;
     animations.forEach(animation => animation.cancel());
+    animations = [];
+    if (inlineMax > 0 || blockMax <= 0) return;
     const blockEnd = blockMax + 1;
-    const inlineEnd = (inlineMax + 1) * (rtl ? -1 : 1);
-    const blockTiming = { timeline: block, fill: 'both', rangeStart: '0px', rangeEnd: `${blockEnd}px` };
-    const inlineTiming = { timeline: inline, fill: 'both', rangeStart: '0px', rangeEnd: `${Math.abs(inlineEnd)}px` };
-    animations = bars.flatMap(bar => [
-      bar.animate({ transform: ['translateY(0px)', `translateY(${blockEnd}px)`] }, blockTiming),
-      bar.animate({ translate: ['0px 0px', `${inlineEnd}px 0px`] }, inlineTiming),
-    ]);
-    if (blockMax > 0) {
-      const handleEnd = thumbTravel * (blockEnd / blockMax);
-      animations.push(scrollbarVertical.handle.animate(
-        { transform: ['translateY(0px)', `translateY(${handleEnd}px)`] }, blockTiming,
-      ));
-    }
+    const timing = { timeline: block, fill: 'both', rangeStart: '0px', rangeEnd: `${blockEnd}px` };
+    animations = bars.map(bar => bar.animate({ transform: ['translateY(0px)', `translateY(${blockEnd}px)`] }, timing));
+    animations.push(scrollbarVertical.handle.animate(
+      { transform: ['translateY(0px)', `translateY(${thumbTravel * (blockEnd / blockMax)}px)`] }, timing,
+    ));
   };
+
+  // Content that grows or shrinks (items added or removed, an image that loads, a font that swaps) changes the
+  // range before OverlayScrollbars' own debounced update, and with its element events off (see below) it wouldn't
+  // notice an image load at all: update it, which re-applies the ranges through its `updated` event. Children
+  // added later are observed too.
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { os.update(); apply(); }) : null;
+  const observe = (node) => { if (node.nodeType === 1 && !bars.includes(node)) resize?.observe(node); };
+  [el, ...el.children].forEach(observe);
+  const mutation = new MutationObserver((records) => {
+    records.forEach(record => record.addedNodes.forEach(observe));
+    apply();
+  });
+  mutation.observe(el, { childList: true });
 
   apply();
   os.on('updated', apply);
-  // Content that grows or shrinks (items added or removed, an image that loads) changes the range before
-  // OverlayScrollbars' own debounced update, and with its element events off (see below) it wouldn't notice an
-  // image load at all: update it, which re-applies the ranges through its `updated` event.
-  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { os.update(); apply(); }) : null;
-  if (observer) [el, ...el.children].filter(child => !bars.includes(child)).forEach(child => observer.observe(child));
   return () => {
-    observer?.disconnect();
+    resize?.disconnect();
+    mutation.disconnect();
     os.off('updated', apply);
     animations.forEach(animation => animation.cancel());
   };
+}
+
+const stylesheetRoots = new WeakSet();
+
+/**
+ * Whether overlayscrollbars.css applies where `el` renders (its document, or its shadow root). Checked before
+ * creating: creating moves the element's children, and without the stylesheet the bars render as static blocks.
+ * A positive answer is cached per root.
+ * @param {HTMLElement} el
+ * @returns {boolean}
+ */
+export function hasScrollbarStylesheet (el) {
+  const root = el.getRootNode();
+  if (stylesheetRoots.has(root)) return true;
+  // The stylesheet positions every bar absolutely (except a bar that is a direct child of body), even when hidden.
+  const holder = document.createElement('div');
+  holder.style.display = 'none';
+  const probe = document.createElement('div');
+  probe.className = 'os-scrollbar';
+  holder.append(probe);
+  (root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? root : el.ownerDocument.body).append(holder);
+  const found = window.getComputedStyle(probe).position === 'absolute';
+  holder.remove();
+  if (found) stylesheetRoots.add(root);
+  return found;
 }
 
 /**

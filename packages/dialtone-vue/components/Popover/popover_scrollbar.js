@@ -4,12 +4,16 @@
 //
 // A local directive on the content element: it is mounted when DtLazyShow first renders the content and stays
 // mounted across closes, so the scrollbar is created once and kept. The binding value is null when the prop is
-// off, or { open, create, onCreated, info } from DtPopover. `create` is the self-viewport scrollbar that
-// DtScrollbarDirective's install provides; this module never imports OverlayScrollbars.
+// off, or { open, create, hasStylesheet, onCreated, info } from DtPopover. `create` and `hasStylesheet` come from
+// DtScrollbarDirective's install; this module never imports OverlayScrollbars.
 
-// The stylesheet positions the bars; without it they'd render as static blocks under the content.
-function stylesheetMissing (bars) {
-  return bars.some(bar => window.getComputedStyle(bar).position !== 'absolute');
+// The longest of the listed transitions (duration plus delay), in seconds: `transition-duration` can list one
+// entry per property, and the delays repeat when they're fewer.
+function longestTransition (style) {
+  const seconds = list => String(list || '0s').split(',').map(value => parseFloat(value) || 0);
+  const durations = seconds(style.transitionDuration);
+  const delays = seconds(style.transitionDelay);
+  return Math.max(0, ...durations.map((duration, i) => duration + delays[i % delays.length]));
 }
 
 // The focused element, through open shadow roots.
@@ -50,33 +54,50 @@ function overflows (el) {
   return el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
 }
 
+// Only for a popover that is still open: a close ends the cycle the creation was scheduled for.
+function canCreate (el, state) {
+  return Boolean(state.value?.open) && !state.scrollbar && !state.failed && el.isConnected;
+}
+
 function create (el, state) {
+  if (!canCreate(el, state)) return;
   const value = state.value;
-  if (!value || state.scrollbar || !el.isConnected) return;
-  let scrollbar = null;
-  keepingFocus(el, () => { scrollbar = value.create(el); });
-  if (!scrollbar) return;
-  if (stylesheetMissing(scrollbar.bars)) {
-    keepingFocus(el, () => scrollbar.destroy());
+  // Checked before creating: creating moves the content's children (an iframe would reload) and, without the
+  // stylesheet, the bars would render as static blocks under the content.
+  if (!value.hasStylesheet(el)) {
     value.info('The scrollbar prop needs the overlayscrollbars/overlayscrollbars.css stylesheet.');
     state.failed = true;
     return;
   }
+  let scrollbar = null;
+  keepingFocus(el, () => { scrollbar = value.create(el); });
+  if (!scrollbar) return;
   state.scrollbar = scrollbar;
   value.onCreated(true);
 }
 
-// Creates it now if the content overflows, or on the first resize that makes it overflow.
+// Creates it now if the content overflows, or on the first change that makes it overflow: a resize of the element
+// or of any child, or a child added (which at the height limit resizes neither).
 function createWhenOverflowing (el, state) {
+  if (!canCreate(el, state)) return;
   if (overflows(el)) return create(el, state);
-  if (typeof ResizeObserver !== 'function') return;
-  const observer = new ResizeObserver(() => {
+  const check = () => {
     if (!overflows(el)) return;
     stopWatching(state);
     create(el, state);
+  };
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null;
+  const observe = child => resize?.observe(child);
+  [el, ...el.children].forEach(observe);
+  const mutation = new MutationObserver((records) => {
+    records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) observe(node); }));
+    check();
   });
-  [el, ...el.children].forEach(child => observer.observe(child));
-  state.stopWatching = () => observer.disconnect();
+  mutation.observe(el, { childList: true });
+  state.stopWatching = () => {
+    resize?.disconnect();
+    mutation.disconnect();
+  };
 }
 
 function stopWatching (state) {
@@ -91,11 +112,15 @@ function schedule (el, state, timing = 'after-fade') {
   let frame = null;
   let fallback = null;
   let cancelled = false;
+  // Pending until the task has run, so a close before then still cancels it.
   const run = () => {
     if (cancelled) return;
-    state.pending = null;
     const channel = new MessageChannel();
-    channel.port1.onmessage = () => { if (!cancelled) createWhenOverflowing(el, state); };
+    channel.port1.onmessage = () => {
+      if (cancelled) return;
+      state.pending = null;
+      createWhenOverflowing(el, state);
+    };
     channel.port2.postMessage(null);
   };
   const onFadeEnd = (event) => {
@@ -107,8 +132,7 @@ function schedule (el, state, timing = 'after-fade') {
   if (timing === 'after-fade') {
     // The transition's enter classes are on the dialog by its first frame.
     frame = requestAnimationFrame(() => {
-      const style = window.getComputedStyle(dialog);
-      const seconds = parseFloat(style.transitionDuration) + parseFloat(style.transitionDelay || 0);
+      const seconds = longestTransition(window.getComputedStyle(dialog));
       if (seconds > 0) {
         dialog.addEventListener('transitionend', onFadeEnd);
         // A transition that's interrupted never ends: don't wait past its duration.

@@ -1,5 +1,5 @@
 import { OverlayScrollbars, ClickScrollPlugin } from 'overlayscrollbars';
-import { createSelfViewportScrollbar, registerScrollPercentProperty } from './scrollbar_self_viewport.js';
+import { createSelfViewportScrollbar, hasScrollbarStylesheet, registerScrollPercentProperty } from './scrollbar_self_viewport.js';
 import { SCROLLBAR_ADAPTER_KEY } from './scrollbar_adapter_key.js';
 
 const VALID_SHOW_SCROLLBAR = new Set(['always', 'enter', 'scroll', 'move']);
@@ -61,15 +61,23 @@ export const DtScrollbarDirective = {
     OverlayScrollbars.plugin(ClickScrollPlugin);
     const instances = new WeakMap();
     const selfViewports = new WeakMap();
+    let stylesheetNoted = false;
     // DtPopover's `scrollbar` prop creates the scrollbar through this, so components never import OverlayScrollbars.
-    app.provide(SCROLLBAR_ADAPTER_KEY, { create: createSelfViewportScrollbar });
+    app.provide(SCROLLBAR_ADAPTER_KEY, { create: createSelfViewportScrollbar, hasStylesheet: hasScrollbarStylesheet });
     app.directive('dt-scrollbar', {
       mounted (el, binding) {
         const autoHide = resolveShowScrollbar(binding.value, binding.arg);
         const noDelay = autoHide === 'never' || autoHide === 'leave'; // OS values, already resolved
 
         if (resolveViewport(binding.value) === 'self') {
-          // Unsupported browsers (no scroll-driven animations) keep the native scrollbar.
+          // Unsupported browsers (no scroll-driven animations) keep the native scrollbar, without a note.
+          if (typeof ScrollTimeline === 'undefined') return;
+          // Creating it moves the element's children; without the stylesheet the bars would be static blocks.
+          if (!hasScrollbarStylesheet(el)) {
+            if (!stylesheetNoted) console.info('[v-dt-scrollbar] viewport "self" needs the overlayscrollbars/overlayscrollbars.css stylesheet. Keeping the native scrollbar.');
+            stylesheetNoted = true;
+            return;
+          }
           const scrollbar = createSelfViewportScrollbar(el, { autoHide });
           if (!scrollbar) return;
           el.setAttribute('data-overlayscrollbars-initialize', true);

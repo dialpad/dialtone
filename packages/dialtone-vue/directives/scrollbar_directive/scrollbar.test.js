@@ -322,13 +322,20 @@ describe('DtScrollbarDirective Tests', () => {
     );
 
     describe('when viewport is self and scroll-driven animations are supported', () => {
+      let stylesheet;
+
       beforeEach(() => {
         vi.stubGlobal('ScrollTimeline', class {});
         Element.prototype.animate = vi.fn(() => ({ cancel: vi.fn() }));
+        // What overlayscrollbars.css does to a bar, and how the directive tells it's loaded.
+        stylesheet = document.createElement('style');
+        stylesheet.textContent = '.os-scrollbar { position: absolute; }';
+        document.head.append(stylesheet);
         mountWith(optsComponent, { opts: { viewport: 'self' } });
       });
 
       afterEach(() => {
+        stylesheet.remove();
         vi.unstubAllGlobals();
         delete Element.prototype.animate;
       });
@@ -338,6 +345,25 @@ describe('DtScrollbarDirective Tests', () => {
           { target: wrapper.element, elements: { viewport: wrapper.element } },
           expect.any(Object),
         );
+      });
+    });
+
+    // Creating it moves the element's children; without the stylesheet the bars would be static blocks.
+    describe('when viewport is self and the stylesheet is missing', () => {
+      beforeEach(() => {
+        vi.stubGlobal('ScrollTimeline', class {});
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWith(optsComponent, { opts: { viewport: 'self' } });
+      });
+
+      afterEach(() => {
+        console.info.mockRestore();
+        vi.unstubAllGlobals();
+      });
+
+      it('should leave the element native and say what is missing', () => {
+        expect(OverlayScrollbars).not.toHaveBeenCalled();
+        expect(console.info).toHaveBeenCalledWith(expect.stringContaining('overlayscrollbars.css'));
       });
     });
 

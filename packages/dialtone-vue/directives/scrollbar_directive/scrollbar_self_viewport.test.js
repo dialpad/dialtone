@@ -1,4 +1,4 @@
-import { createSelfViewportScrollbar } from './scrollbar_self_viewport.js';
+import { createSelfViewportScrollbar, hasScrollbarStylesheet } from './scrollbar_self_viewport.js';
 
 // jsdom has no scroll-driven animations: a ScrollTimeline stand-in, and Element#animate recording its calls.
 class FakeScrollTimeline {
@@ -97,11 +97,28 @@ describe('createSelfViewportScrollbar', () => {
       expect(pinned.every(a => a.options.timeline.source === el)).toBe(true);
     });
 
-    it('should keep each bar in place on the inline axis with the translate property', () => {
+    // Menus scroll vertically. With horizontal overflow the block pin would replace OverlayScrollbars' own
+    // transform, its X part included, so both axes are left to OverlayScrollbars there.
+    it('should leave both axes to OverlayScrollbars when the content overflows horizontally', () => {
+      Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 300 });
+      Object.defineProperty(el, 'clientWidth', { configurable: true, value: 200 });
       createSelfViewportScrollbar(el);
-      const pinned = animations.filter(a => a.keyframes.translate && a.options.timeline.axis === 'inline');
 
-      expect(bars().every(bar => pinned.some(a => a.target === bar))).toBe(true);
+      expect(animations).toHaveLength(0);
+    });
+
+    it('should follow a child added after creation', async () => {
+      const observed = [];
+      vi.stubGlobal('ResizeObserver', class {
+        observe (target) { observed.push(target); }
+        disconnect () {}
+      });
+      createSelfViewportScrollbar(el);
+      const added = document.createElement('li');
+      list.after(added);
+      await Promise.resolve();
+
+      expect(observed).toContain(added);
     });
 
     it('should move the thumb with the same block-axis timeline', () => {
@@ -109,6 +126,27 @@ describe('createSelfViewportScrollbar', () => {
       const handle = el.querySelector('.os-scrollbar-vertical .os-scrollbar-handle');
 
       expect(animations.some(a => a.target === handle && a.options.timeline.axis === 'block')).toBe(true);
+    });
+  });
+
+  describe('Stylesheet Tests', () => {
+    let style;
+
+    afterEach(() => {
+      style?.remove();
+      style = null;
+    });
+
+    it('should report the stylesheet missing when nothing positions the bars', () => {
+      expect(hasScrollbarStylesheet(el)).toBe(false);
+    });
+
+    it('should find the stylesheet where the element renders', () => {
+      style = document.createElement('style');
+      style.textContent = '.os-scrollbar { position: absolute; }';
+      document.head.append(style);
+
+      expect(hasScrollbarStylesheet(el)).toBe(true);
     });
   });
 

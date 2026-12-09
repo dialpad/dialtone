@@ -739,6 +739,7 @@ export default {
       return {
         open: this.isOpen,
         create: this.scrollbarAdapter.create,
+        hasStylesheet: this.scrollbarAdapter.hasStylesheet,
         onCreated: (created) => { this.scrollbarCreated = created; },
         info: this.notifyScrollbar,
       };
@@ -930,6 +931,8 @@ export default {
   methods: {
 
     checkScrollbarSetup () {
+      // A browser without scroll-driven animations keeps the native scrollbar whatever the setup: nothing to say.
+      if (typeof ScrollTimeline === 'undefined') return;
       if (!this.scrollbarAdapter) this.notifyScrollbar('The scrollbar prop needs app.use(DtScrollbarDirective).');
     },
 

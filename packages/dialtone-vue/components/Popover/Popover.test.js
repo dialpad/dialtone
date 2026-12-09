@@ -1400,12 +1400,12 @@ describe('DtPopover Tests', () => {
     let resizeCallbacks;
     let scrollbarWrapper;
 
-    const makeAdapter = ({ styled = true } = {}) => ({
+    const makeAdapter = ({ stylesheet = true } = {}) => ({
+      // Whether overlayscrollbars.css is loaded where the element renders.
+      hasStylesheet: vi.fn(() => stylesheet),
       create: vi.fn((el) => {
         const bar = document.createElement('div');
         bar.className = 'os-scrollbar';
-        // overlayscrollbars.css positions the bars; without the stylesheet they stay static.
-        if (styled) bar.style.position = 'absolute';
         el.append(bar);
         return { bars: [bar], destroy: vi.fn(() => bar.remove()) };
       }),
@@ -1621,15 +1621,68 @@ describe('DtPopover Tests', () => {
       });
     });
 
+    // Creating the scrollbar moves the content's children (an iframe would reload): without the stylesheet,
+    // nothing is created at all.
     describe('When the app has the directive but not its stylesheet', () => {
-      it('should remove the scrollbar again and say what is missing', async () => {
+      it('should keep the native scrollbar without creating it and say what is missing', async () => {
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-        const adapter = mountWithScrollbar({}, { adapter: makeAdapter({ styled: false }) });
+        const adapter = mountWithScrollbar({}, { adapter: makeAdapter({ stylesheet: false }) });
         overflow();
         await runFrames(3);
 
-        expect(adapter.create.mock.results[0].value.destroy).toHaveBeenCalledTimes(1);
+        expect(adapter.create).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(expect.stringContaining('overlayscrollbars.css'));
+      });
+    });
+
+    describe('When the browser has no scroll-driven animations and the app never installed the directive', () => {
+      it('should log nothing', async () => {
+        vi.stubGlobal('ScrollTimeline', undefined);
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWithScrollbar({}, { adapter: null });
+        await runFrames(3);
+
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the scheduling races the popover', () => {
+      // The creation task is posted when the fade ends; a close before it runs ends that open cycle.
+      it('should create nothing if the popover closes after creation is queued', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        dialog().style.transitionDuration = '0.18s';
+        await runFrames(1);
+        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
+        await scrollbarWrapper.setProps({ open: false });
+        await runFrames(0);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+
+      it('should wait for the longest of several transitions', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        dialog().style.transitionDuration = '0s, 0.18s';
+        await runFrames(3);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+
+        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should create it when a child added later makes the content overflow', async () => {
+        const adapter = mountWithScrollbar();
+        await runFrames(3);
+        // Already at its height limit: the element's own box doesn't change when a row is added.
+        content().element.append(document.createElement('div'));
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
       });
     });
   });
