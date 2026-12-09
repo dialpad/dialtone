@@ -633,7 +633,7 @@ Use the verb “switch” when it’s important for users to know what they’re
 <dialtone-usage>
 <template #do>
 
-<img alt="Picture shows a Switch Account button next to the current user's name" src="/assets/images/content/switch-accounts@2x.png" class="d-w100p" />
+<img alt="Picture shows a Switch account button next to the current user's name" src="/assets/images/content/switch-accounts@2x.png" class="d-w100p" />
 
 * Switch phone number
 * Switch account

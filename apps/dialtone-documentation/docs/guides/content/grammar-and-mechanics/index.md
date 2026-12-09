@@ -47,7 +47,7 @@ There are times when passive voice is permissible:
 
 Dialpad uses sentence casing for all writing, including headings, buttons, menus, and links.
 
-Sentence casing aligns with our more casual brand language.
+Sentence casing aligns with our casual brand language.
 
 When writing in sentence casing, capitalize the first word of the sentence and proper nouns only.
 
@@ -107,7 +107,7 @@ Sentences should have a single focus. Remember that we aim for an 8th grade read
 
 ## Capitalization
 
-We use [sentence casing](#sentence-vs-title-casing) for all writing, including buttons and menus, except for eyebrow headlines, which use all caps casing.
+We use [sentence casing](#sentence-vs-title-casing) for all writing, including buttons, menus, and links, except for eyebrow headlines, which use all caps casing.
 
 ### Headings
 
@@ -976,14 +976,14 @@ Don't use periods for:
 
 * **Placeholder example:** Search Dialpad
 * **Description example:** Mask your outbound phone number while keeping the call associated with your account. If you are sending a message, your number will not be masked.
-* **Button example:** Create Scorecard
+* **Button example:** Create scorecard
 
 </template>
 <template #dont>
 
 * **Placeholder example:** Search…
 * **Description example:** Mask your outbound phone number while keeping the call associated with your account
-* **Button example:** Create Scorecard.
+* **Button example:** Create scorecard.
 
 </template>
 </dialtone-usage>
