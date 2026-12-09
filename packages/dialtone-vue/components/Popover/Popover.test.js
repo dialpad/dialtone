@@ -1609,6 +1609,39 @@ describe('DtPopover Tests', () => {
       });
     });
 
+    describe('When the prop is on but the app never installed DtScrollbarDirective', () => {
+      it('should render the same content element as with the prop off', async () => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWithScrollbar({ scrollbar: false }, { adapter: null });
+        await runFrames(3);
+        const off = content().html();
+        scrollbarWrapper.unmount();
+        mountWithScrollbar({ scrollbar: true }, { adapter: null });
+        await runFrames(3);
+
+        expect(content().html()).toBe(off);
+      });
+
+      // One note for the whole app, naming what the reader set: DtDropdown's prop, DtPopover's, or the app default.
+      it('should say once per app what is missing, naming DtDropdown and the app default', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        scrollbarWrapper = mount({
+          components: { DtPopover },
+          template: `<div>
+            <dt-popover v-for="n in 2" :key="n" :id="'p' + n" open scrollbar>
+              <template #anchor="{ attrs }"><button v-bind="attrs">Open</button></template>
+              <template #content><p>Content</p></template>
+            </dt-popover>
+          </div>`,
+        }, { global: { plugins: [DtFocustrapDirective] }, attachTo: document.body });
+        await runFrames(3);
+
+        expect(info).toHaveBeenCalledTimes(1);
+        expect(info.mock.calls[0][0]).toMatch(/DtDropdown/);
+        expect(info.mock.calls[0][0]).toMatch(/DROPDOWN_SCROLLBAR_DEFAULT_KEY/);
+      });
+    });
+
     describe('When the app never installed DtScrollbarDirective', () => {
       it('should keep the native scrollbar and say what is missing', async () => {
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});

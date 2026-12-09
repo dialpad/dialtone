@@ -729,7 +729,7 @@ export default {
     // native scrollbar on it, so no classic gutter disappears when the Dialtone bar is created. Pinned by the
     // initialize-attribute tests in Popover.test.js and the Chromium classic-gutter check.
     scrollbarActive () {
-      return this.scrollbar && this.scrollbarSupported;
+      return this.scrollbar && this.scrollbarSupported && Boolean(this.scrollbarAdapter);
     },
 
     // Bound here rather than added by the scrollbar, so a re-render of the content's classes keeps it.
@@ -737,12 +737,14 @@ export default {
       return this.scrollbarCreated ? 'd-scrollbar' : undefined;
     },
 
+    // Null unless the prop is on in a browser with scroll-driven animations; without the directive's adapter, the
+    // local directive only says what's missing.
     scrollbarBinding () {
-      if (!this.scrollbarActive) return null;
+      if (!this.scrollbar || !this.scrollbarSupported) return null;
       return {
         open: this.isOpen,
-        create: this.scrollbarAdapter.create,
-        hasStylesheet: this.scrollbarAdapter.hasStylesheet,
+        create: this.scrollbarAdapter?.create,
+        hasStylesheet: this.scrollbarAdapter?.hasStylesheet,
         onCreated: (created) => { this.scrollbarCreated = created; },
         info: this.notifyScrollbar,
       };
@@ -841,10 +843,6 @@ export default {
       });
     },
 
-    scrollbar (scrollbar) {
-      if (scrollbar) this.checkScrollbarSetup();
-    },
-
     // Register before the immediate open watcher so initial open=true notifies and exposes the dialog.
     isOpen: [
       {
@@ -895,8 +893,8 @@ export default {
   mounted () {
     warnIfUnmounted(returnFirstEl(this.$el), this.$options.name);
 
-    this.scrollbarSupported = Boolean(this.scrollbarAdapter) && typeof ScrollTimeline !== 'undefined';
-    if (this.scrollbar) this.checkScrollbarSetup();
+    // A browser without scroll-driven animations keeps the native scrollbar, and nothing is said about the setup.
+    this.scrollbarSupported = typeof ScrollTimeline !== 'undefined';
 
     this.popoverContentEl = returnFirstEl(this.$refs.content?.$el);
     this.updateAnchorEl();
@@ -933,16 +931,12 @@ export default {
    ******************/
   methods: {
 
-    checkScrollbarSetup () {
-      // A browser without scroll-driven animations keeps the native scrollbar whatever the setup: nothing to say.
-      if (typeof ScrollTimeline === 'undefined') return;
-      if (!this.scrollbarAdapter) this.notifyScrollbar('The scrollbar prop needs app.use(DtScrollbarDirective).');
-    },
-
-    notifyScrollbar (message) {
+    // Names every way the reader may have turned it on: DtDropdown's prop, DtPopover's, or the app default.
+    notifyScrollbar (missing) {
       if (scrollbarNotified.has(this.$root)) return;
       scrollbarNotified.add(this.$root);
-      console.info(`[DtPopover] ${message} Keeping the native scrollbar.`);
+      console.info('[Dialtone] The scrollbar on DtDropdown or DtPopover (their `scrollbar` prop, or the ' +
+        `DROPDOWN_SCROLLBAR_DEFAULT_KEY app default) needs ${missing}. Keeping the native scrollbar.`);
     },
 
     getCloseButtonElement () {

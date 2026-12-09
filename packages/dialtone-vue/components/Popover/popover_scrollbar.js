@@ -66,7 +66,7 @@ function create (el, state) {
   // Checked before creating: creating moves the content's children (an iframe would reload) and, without the
   // stylesheet, the bars would render as static blocks under the content.
   if (!value.hasStylesheet(el)) {
-    value.info('The scrollbar prop needs the overlayscrollbars/overlayscrollbars.css stylesheet.');
+    value.info('the overlayscrollbars/overlayscrollbars.css stylesheet');
     state.failed = true;
     return;
   }
@@ -178,16 +178,22 @@ function destroy (el, state) {
   state.value?.onCreated(false);
 }
 
+// With the prop off, nothing is kept on the element: popovers that don't use the scrollbar carry no state for it.
 function sync (el, value) {
-  const state = el._dtPopoverScrollbar ?? (el._dtPopoverScrollbar = {});
   if (!value) {
-    destroy(el, state);
-    state.value = null;
-    state.failed = false;
+    if (el._dtPopoverScrollbar) destroy(el, el._dtPopoverScrollbar);
+    delete el._dtPopoverScrollbar;
     return;
   }
+  const state = el._dtPopoverScrollbar ?? (el._dtPopoverScrollbar = {});
   state.value = value;
   if (state.scrollbar || state.failed) return;
+  // The app never installed DtScrollbarDirective: say so once, keep the native scrollbar.
+  if (!value.create) {
+    value.info('app.use(DtScrollbarDirective)');
+    state.failed = true;
+    return;
+  }
   if (!value.open) return cancelPending(state);
   if (!state.pending && !state.stopWatching) schedule(el, state);
 }
@@ -201,7 +207,6 @@ export const popoverScrollbar = {
   },
   unmounted (el) {
     sync(el, null);
-    delete el._dtPopoverScrollbar;
   },
 };
 
