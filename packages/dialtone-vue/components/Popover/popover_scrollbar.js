@@ -23,12 +23,14 @@ function composedContains (container, node) {
   return false;
 }
 
-// OverlayScrollbars re-appends the element's children when it initializes and destroys, which drops focus inside
-// a shadow root (it restores through document.activeElement, the host there). Give focus back without the
-// focus and focusin events a real focus move would send (a tooltip shown on focus would open). The focused element
-// itself always stays focused, but capture-phase focus and blur listeners registered before the popover's still see
-// one blur-and-focus pair when the children move: OverlayScrollbars stops those events only on the element.
-// OverlayScrollbars 2.10 dependency: the re-append on init and destroy. Pinned by the focus test in Popover.test.js.
+// OverlayScrollbars re-appends the element's children when it initializes, which drops focus inside a shadow root
+// (it restores through document.activeElement, the host there). Give focus back without the focus and focusin
+// events a real focus move would send (a tooltip shown on focus would open). The focused element itself always
+// stays focused, but capture-phase focus and blur listeners registered before the popover's still see one
+// blur-and-focus pair when the children move: OverlayScrollbars stops those events only on the element. Destroy
+// moves none of them; it runs through here too, which then changes nothing.
+// OverlayScrollbars 2.10 dependency: the re-append on init. Pinned by the focus test in Popover.test.js and the
+// children test in scrollbar_self_viewport.test.js.
 function keepingFocus (el, run) {
   const root = el.getRootNode();
   const focused = deepActiveElement(root);

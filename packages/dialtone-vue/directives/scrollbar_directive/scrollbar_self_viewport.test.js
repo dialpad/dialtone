@@ -365,6 +365,24 @@ describe('createSelfViewportScrollbar', () => {
   });
 
   describe('Cleanup Tests', () => {
+    // Creating re-appends the element's children (an iframe among them reloads); removing it moves none.
+    it('should move the element\'s own children when created, and none when destroyed', async () => {
+      const moves = [];
+      const watch = new MutationObserver(records => records.forEach((record) => {
+        record.removedNodes.forEach((node) => { if (node === list) moves.push(node); });
+      }));
+      watch.observe(el, { childList: true });
+      const scrollbar = createSelfViewportScrollbar(el);
+      await Promise.resolve();
+      const created = moves.length;
+      scrollbar.destroy();
+      await Promise.resolve();
+      watch.disconnect();
+
+      expect(created).toBeGreaterThan(0);
+      expect(moves.length).toBe(created);
+    });
+
     it('should give the native scrollbar back on destroy', () => {
       // DtPopover binds this from its first render; overlayscrollbars.css hides the native bar on it.
       el.setAttribute('data-overlayscrollbars-initialize', '');

@@ -8,8 +8,8 @@ import { resolve } from 'node:path';
 // - bars inside the viewport get an inline `transform: translate(x, y)` from its scroll handler, and the thumb moves
 //   by `--os-scroll-percent` (pinBars);
 // - it keeps image `load` listeners after destroy unless `update.elementEvents` is null;
-// - it re-appends the element's children on init and destroy, restoring focus through document.activeElement
-//   (keepingFocus in components/Popover/popover_scrollbar.js);
+// - it re-appends the element's children on init (not on destroy, for an element that is its own viewport),
+//   restoring focus through document.activeElement (keepingFocus in components/Popover/popover_scrollbar.js);
 // - its stylesheet positions `.os-scrollbar` absolutely and hides the native scrollbar on
 //   `data-overlayscrollbars-initialize` (hasScrollbarStylesheet, DtPopover's initialize attribute).
 // Before moving off 2.10.0: get the unit tests and DtDropdown's Scrollbar Check stories that pin these green, and
