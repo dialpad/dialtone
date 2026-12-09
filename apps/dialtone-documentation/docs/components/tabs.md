@@ -827,7 +827,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu`:
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. With `activation-mode="auto"`, arrow keys in the row, and back from More, select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
+A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. Use one of these to veto a pick: native listeners on the tab's element, such as a capture-phase click listener, don't run for a menu row. With `activation-mode="auto"`, arrow keys in the row, and back from More, select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
 
 ### Tab content in menu rows
 
@@ -850,7 +850,7 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 
 ### Things to know
 
-- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu always stays next to More, even with `appendTo: 'body'`, so a container that clips inside the shadow root can cut it off.
+- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu always stays next to More, even with `appendTo: 'body'`, so a container that clips inside the shadow root can cut it off. From the menu in the body, Tab moves on from More, except in a group the parent page's app mounts inside an iframe: there Tab returns to More.
 - **Styling the menu:** the menu renders in the page's body, so styles set on a wrapper around the tabs (CSS variables, fonts, colors) don't reach it beyond direction and color mode. Style it with `overflowMenuProps`' `listClass`, or keep it next to More with `appendTo: 'parent'`.
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
