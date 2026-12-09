@@ -2,7 +2,9 @@
   <dt-stack gap="500">
     <section>
       <h2>Sizes</h2>
-      <p>The tile widens when its count is wider than an avatar.</p>
+      <p>
+        The tile widens when its count needs more room than the side space a regular avatar leaves around its initials.
+      </p>
       <dt-stack gap="300">
         <dt-avatar-group
           v-for="size in sizes"
