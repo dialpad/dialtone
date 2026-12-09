@@ -408,6 +408,8 @@ describe('DtScrollbarDirective Tests', () => {
         });
 
         expect(typeof adapter.create).toBe('function');
+        // DtPopover checks the stylesheet through it before creating.
+        expect(typeof adapter.hasStylesheet).toBe('function');
       });
     });
   });
