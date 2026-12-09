@@ -207,20 +207,36 @@
     }
   }
 
-  //  The count's padding sets when the tile starts to grow: a count up to
-  //  7/8 of the avatar's width keeps the tile square. The tile is last, so it is
-  //  never cut, and nothing else takes up its width.
+  //  The count's side padding sets when the tile starts to grow: a count that fits
+  //  between the paddings keeps the tile square. The tile is last, so it is never
+  //  cut, and nothing else takes up its width.
+  //  The padding is at least the side space a regular avatar leaves around two wide
+  //  letters ("MW", "WW") at the same size: half of what is left of its width after
+  //  the letters. Measured in Chromium, "MW" is 1.85em to 1.91em wide at sizes 250 to
+  //  600, and 0.92em is half of 1.84em, a hair under the narrowest, so the padding
+  //  is never less than the avatar's. It is 3.4px at 400, 5.6px at 500 and 11.8px at
+  //  600. From 300 down the letters leave about 1px or less (they overflow at 100
+  //  and 200), so the padding stops at half the corner radius, which it was before:
+  //  1px at 100 to 2px at 300.
   &__overflow {
+    // The text size the avatar sets its initials in. The tile's own small text at
+    // 100 and 150 is set below, as it is the text the count uses there.
+    --avatar-stack-initials-size: var(--avatar-size-text);
+
     display: flex;
     flex-grow: 1;
     align-items: center;
     justify-content: center;
     block-size: var(--dt-layout-100-percent);
-    padding-inline: calc(var(--avatar-border-radius) / 2);
+    padding-inline: ~"max(calc(var(--avatar-border-radius) / 2), calc(var(--avatar-size-shape) / 2 - var(--avatar-stack-initials-size) * 0.92))";
     font-size: var(--avatar-size-text);
     line-height: var(--dt-font-line-height-100);
     white-space: nowrap;
     user-select: none;
+
+    :where(.d-avatar--size-100, .d-avatar--xs, .d-avatar--size-150) & {
+      --avatar-stack-initials-size: calc(var(--dt-font-size-100) * 0.75);
+    }
 
     &--small-text {
       font-size: calc(var(--avatar-size-text) * 0.75);
