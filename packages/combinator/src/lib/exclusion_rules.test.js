@@ -179,6 +179,19 @@ describe('exclusion_rules', function () {
       expect(shouldDisable('overflowInteractive', 'props', exclusions, both)).toBe(false);
     });
 
+    it('should keep DtAvatarGroup overlap none and expandOnHover from being on together', function () {
+      const { exclusions } = variantsAvatarGroup;
+      expect(shouldDisable('expandOnHover', 'props', exclusions, { overlap: 'none' })).toBe(true);
+      expect(getDisabledValues('overlap', exclusions, { expandOnHover: true }).has('none')).toBe(true);
+      expect(getDisabledValues('overlap', exclusions, { expandOnHover: true }).has('compact')).toBe(false);
+      expect(shouldDisable('expandOnHover', 'props', exclusions, { overlap: 'compact' })).toBe(false);
+      expect(shouldDisable('expandOnHover', 'props', exclusions, { overlap: 'default' })).toBe(false);
+      expect(getDisabledValues('overlap', exclusions, { expandOnHover: false }).size).toBe(0);
+      expect(shouldDisable('interactive', 'props', exclusions, { overlap: 'none' })).toBe(false);
+      const both = { overlap: 'none', expandOnHover: true };
+      expect(shouldDisable('overflowInteractive', 'props', exclusions, both)).toBe(false);
+    });
+
     it.each([
       ['always', false],
       ['tooltip', true],

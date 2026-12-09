@@ -16,7 +16,7 @@ export default {
       // The group's sizes are DtAvatar's.
       size: { tokenCategory: 'component-size:avatar' },
       max: { slider: { min: 0, max: 5, step: 1 } },
-      spacing: { searchKeywords: ['overlap', 'density'] },
+      overlap: { searchKeywords: ['density', 'unstacked', 'no overlap', 'side by side'] },
       expandOnHover: { searchKeywords: ['spread', 'fan out'] },
       overflowInteractive: { searchKeywords: ['more button', 'popover'] },
       interactive: { searchKeywords: ['clickable avatars', 'profile'] },
@@ -29,6 +29,8 @@ export default {
   // interactive wins over expandOnHover: the component ignores expandOnHover (and warns
   // in development) when both are on, so each one disables the other's switch.
   // overflowInteractive works with either, so it has no rule.
+  // overlap none also ignores expandOnHover (the avatars don't overlap, so there is nothing
+  // to spread), so expandOnHover and overlap none disable each other the same way.
   exclusions: [
     {
       when: { interactive: true },
@@ -37,6 +39,11 @@ export default {
     {
       when: { expandOnHover: true },
       disable: { props: ['interactive'] },
+      disableValues: { props: { overlap: ['none'] } },
+    },
+    {
+      when: { overlap: 'none' },
+      disable: { props: ['expandOnHover'] },
     },
   ],
 
@@ -53,7 +60,16 @@ export default {
     props: {
       items: { initialValue: people(4) },
       label: { initialValue: 'Participants' },
-      spacing: { initialValue: 'compact' },
+      overlap: { initialValue: 'compact' },
+      total: { initialValue: 12 },
+    },
+  },
+
+  'no overlap': {
+    props: {
+      items: { initialValue: people(4) },
+      label: { initialValue: 'Participants' },
+      overlap: { initialValue: 'none' },
       total: { initialValue: 12 },
     },
   },

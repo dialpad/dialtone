@@ -64,6 +64,17 @@
     --avatar-group-overlap-ratio: 0.375;
   }
 
+  //  No overlap: the avatars sit side by side, as separate avatars would. The overlap
+  //  is negative: the avatar's margin, which pulls it back by the overlap, pushes it
+  //  away by a fifth of its size instead, so there is that gap between each avatar and
+  //  the next, the tile included. Nothing is covered, so Vue gives no item the cut-out
+  //  class, nothing is raised (z-index stays auto), and the group never spreads (Vue
+  //  doesn't set the expand-on-hover class), so the shift stays 0.
+  &--no-overlap {
+    --avatar-group-overlap-ratio: -0.2;
+    --avatar-group-z-raised: auto;
+  }
+
   //  Spreading moves each avatar by a translation (see __avatar), so the group's
   //  box keeps its collapsed size and nothing around it moves. Vue doesn't set the
   //  class when interactive is, so a group with button avatars never spreads.
@@ -132,13 +143,14 @@
     //  only one that can spread, since interactive avatars never do. Its inline-end edge
     //  is the avatar's inline-start edge: the item's edge, plus the overlap the
     //  avatar's margin pulls it back by, moved by the avatar's translation. Its
-    //  width is the gap that has opened (none until the overlap has closed), so
-    //  it never reaches past it, and nothing before the first avatar.
+    //  width is the gap that has opened (none until the overlap has closed; with no
+    //  overlap the group never spreads, so none), so it never reaches past it, and
+    //  nothing before the first avatar.
     &::before {
       position: absolute;
       inset-block: var(--dt-spacing-0);
       inset-inline-end: calc(var(--dt-layout-100-percent) + var(--avatar-group-overlap) - var(--avatar-group-travel));
-      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-group-shift) - var(--avatar-group-overlap)) * min(var(--avatar-group-item-index, 0), 1))";
+      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-group-shift) - max(var(--dt-spacing-0), var(--avatar-group-overlap))) * min(var(--avatar-group-item-index, 0), 1))";
       content: '';
       pointer-events: auto;
     }

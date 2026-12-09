@@ -5,7 +5,7 @@
     :max="$attrs.max"
     :total="$attrs.total"
     :label="$attrs.label"
-    :spacing="$attrs.spacing"
+    :overlap="$attrs.overlap"
     :interactive="$attrs.interactive"
     :animate="$attrs.animate"
     :expand-on-hover="$attrs.expandOnHover"

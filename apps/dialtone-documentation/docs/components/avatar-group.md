@@ -105,19 +105,20 @@ The group takes DtAvatar's sizes from 100 to 600, and applies its size to every 
 <dt-avatar-group :items="participants" size="{size}" label="Participants" :total="12" />
 ```
 
-### Spacing
+### Overlap
 
-Avatars overlap by 25% of their size. Set `spacing="compact"` to overlap them by 37.5%.
+Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by 37.5%, or `overlap="none"` to put them side by side, with a gap of about a fifth of their size between them, like separate avatars in a row. The "+N" tile follows the last avatar with the same gap.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
   <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" spacing="compact" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" overlap="compact" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" overlap="none" :total="12" />
 </dt-stack>
 ```
 
-The last avatar is in front, and the "+N" tile is in front of it.
+With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
 
 ### On a dark background
 
@@ -206,7 +207,7 @@ The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `h
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Hovering or focusing an avatar raises it in front of its neighbours, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Hovering or focusing an avatar raises it in front of its neighbours, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
 
 ```vue demo
 <dt-stack gap="300">
@@ -297,7 +298,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 <dt-avatar-group :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />
 ```
 
-`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. In development, the group warns once. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a group can spread and still open a list of everyone.
+`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. It is ignored with `overlap="none"` too, since the avatars don't overlap. In development, the group warns once in either case. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a group can spread and still open a list of everyone.
 
 ```vue demo
 <dt-avatar-group
@@ -342,7 +343,7 @@ How the group is built depends on what can be focused in it:
 
 The group isn't a live region: changes to who is shown aren't announced.
 
-Overlap covers part of each avatar, so `interactive` and `overflow-interactive` need a size of 300 or larger with default spacing, or 400 or larger with compact spacing. The group warns in development when it's smaller.
+Overlap covers part of each avatar, so `interactive` and `overflow-interactive` need a size of 300 or larger with the default overlap, or 400 or larger with `overlap="compact"`. With `overlap="none"` the whole avatar is the target, so they need a size of 200 or larger (24px, the smallest size at or above the 24px target size). The group warns in development when it's smaller.
 
 The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocalization`. If your app changes locale only through `@dialpad/i18n`, a group can keep the previous locale's punctuation until it next renders.
 

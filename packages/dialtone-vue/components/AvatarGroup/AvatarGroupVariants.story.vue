@@ -18,15 +18,18 @@
     </section>
 
     <section>
-      <h2>Spacing</h2>
+      <h2>Overlap</h2>
+      <p>
+        With none, the avatars sit side by side with a gap of about a fifth of their size.
+      </p>
       <dt-stack gap="300">
         <dt-avatar-group
-          v-for="spacing in spacings"
-          :key="spacing"
+          v-for="overlap in overlaps"
+          :key="overlap"
           :items="peopleWithoutPhotos.slice(0, 5)"
-          :spacing="spacing"
+          :overlap="overlap"
           :total="12"
-          :label="`Participants, ${spacing} spacing`"
+          :label="`Participants, ${overlap} overlap`"
         />
       </dt-stack>
     </section>
@@ -94,6 +97,17 @@
           interactive
           @avatar-click="clicked = $event.name"
         />
+        <!-- Without overlap nothing is covered, so a hovered or focused avatar isn't raised. -->
+        <dt-avatar-group
+          :items="peopleWithoutPhotos.slice(0, 3)"
+          :size="300"
+          :total="12"
+          label="Participants, no overlap"
+          overlap="none"
+          interactive
+          overflow-interactive
+          @avatar-click="clicked = $event.name"
+        />
         <p>Last clicked: {{ clicked || 'nobody yet' }}</p>
       </dt-stack>
     </section>
@@ -133,13 +147,13 @@
           label="Participants, right to left"
         />
         <dt-avatar-group
-          v-for="spacing in spacings"
-          :key="spacing"
+          v-for="overlap in overlaps"
+          :key="overlap"
           :items="peopleWithoutPhotos.slice(0, 3)"
-          :spacing="spacing"
+          :overlap="overlap"
           :size="400"
           :total="1203"
-          :label="`Participants, ${spacing} spacing, wide count, right to left`"
+          :label="`Participants, ${overlap} overlap, wide count, right to left`"
         />
       </dt-stack>
     </section>
@@ -150,7 +164,7 @@
 import { DtPopover } from '@/components/Popover';
 import { DtStack } from '@/components/Stack';
 import DtAvatarGroup from './AvatarGroup.vue';
-import { AVATAR_GROUP_SIZES, AVATAR_GROUP_SPACING } from './AvatarGroupConstants';
+import { AVATAR_GROUP_OVERLAP, AVATAR_GROUP_SIZES } from './AvatarGroupConstants';
 
 export default {
   name: 'DtAvatarGroupVariants',
@@ -160,7 +174,7 @@ export default {
   data () {
     return {
       sizes: AVATAR_GROUP_SIZES,
-      spacings: AVATAR_GROUP_SPACING,
+      overlaps: AVATAR_GROUP_OVERLAP,
       isPopoverOpen: false,
       hiddenPeople: [],
       clicked: '',

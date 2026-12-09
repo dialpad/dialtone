@@ -86,10 +86,55 @@ describe('DtAvatarGroup Tests', () => {
       expect(root().attributes('data-test')).toBe('x');
     });
 
-    it('sets the spacing and expand classes on the root', () => {
-      mockProps = { spacing: 'compact', expandOnHover: true };
+    it('sets the overlap and expand classes on the root', () => {
+      mockProps = { overlap: 'compact', expandOnHover: true };
       updateWrapper();
       expect(root().classes()).toEqual(expect.arrayContaining(['d-avatar-group--compact', 'd-avatar-group--expand-on-hover']));
+    });
+
+    describe('Overlap', () => {
+      const overlapClasses = () => root().classes().filter((name) => ['d-avatar-group--compact', 'd-avatar-group--no-overlap'].includes(name));
+
+      it.each([
+        { overlap: 'default', classes: [] },
+        { overlap: 'compact', classes: ['d-avatar-group--compact'] },
+        { overlap: 'none', classes: ['d-avatar-group--no-overlap'] },
+      ])('sets the modifier class for overlap $overlap: $classes', ({ overlap, classes }) => {
+        mockProps = { overlap, total: 10 };
+        updateWrapper();
+        expect(overlapClasses()).toEqual(classes);
+      });
+
+      it('defaults to default overlap, with no modifier class', () => {
+        expect(DtAvatarGroup.props.overlap.default).toBe('default');
+        expect(overlapClasses()).toEqual([]);
+      });
+
+      it('validates the overlap values', () => {
+        const { validator } = DtAvatarGroup.props.overlap;
+        ['default', 'compact', 'none'].forEach((value) => expect(validator(value)).toBe(true));
+        ['wide', 'tight', 'spacing', ''].forEach((value) => expect(validator(value)).toBe(false));
+      });
+
+      it('no longer has a spacing prop: it is not a prop, and it lands on the root as an attribute', () => {
+        expect(DtAvatarGroup.props.spacing).toBeUndefined();
+        mockAttrs = { spacing: 'compact' };
+        updateWrapper();
+        expect(overlapClasses()).toEqual([]);
+        expect(root().attributes('spacing')).toBe('compact');
+      });
+
+      it('sets no raise with overlap none: nothing is covered, so no item is raised above the others', () => {
+        mockProps = { overlap: 'none', total: 10 };
+        updateWrapper();
+        expect(root().element.style.getPropertyValue('--avatar-group-z-raised')).toBe('');
+      });
+
+      it.each(['default', 'compact'])('sets the raise with overlap %s', (overlap) => {
+        mockProps = { overlap, total: 10 };
+        updateWrapper();
+        expect(root().element.style.getPropertyValue('--avatar-group-z-raised')).toBe('5');
+      });
     });
 
     it('sets the z-index a focused item is raised to above every other item', () => {
@@ -464,6 +509,25 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(tile().exists()).toBe(false);
         expect(cutsOf(avatars())).toEqual([['cut-end'], ['cut-end'], []]);
+      });
+
+      it('cuts nothing with overlap none: no avatar and no tile gets a cut-out class', () => {
+        mockProps = { overlap: 'none', total: 10 };
+        updateWrapper();
+        expect(cutsOf([...avatars(), tile()])).toEqual([[], [], [], []]);
+        mockProps = { overlap: 'none', items: people(3) };
+        updateWrapper();
+        expect(cutsOf(avatars())).toEqual([[], [], []]);
+        mockProps = { overlap: 'none', interactive: true, overflowInteractive: true, size: 300, total: 10 };
+        updateWrapper();
+        expect(cutsOf([...avatars(), tile()])).toEqual([[], [], [], []]);
+      });
+
+      it('still gives every avatar its own canvas class and the first avatar its modifier with overlap none', () => {
+        mockProps = { overlap: 'none', total: 10 };
+        updateWrapper();
+        [...avatars(), tile()].forEach((avatar) => expect(canvasOf(avatar).classList).toContain('d-avatar-group__canvas'));
+        expect(avatars()[0].classes()).toContain('d-avatar-group__avatar--first');
       });
 
       it('cuts a single avatar before the tile, and nothing when the tile is alone', () => {
@@ -939,18 +1003,82 @@ describe('DtAvatarGroup Tests', () => {
       });
     });
 
+    describe('expandOnHover with overlap none', () => {
+      const expandClass = 'd-avatar-group--expand-on-hover';
+      const warnedAboutNone = () => warnSpy.mock.calls.filter(([message]) => String(message).includes('expandOnHover has no effect'));
+
+      it('does not expand, and warns once, saying why', async () => {
+        mockProps = { overlap: 'none', expandOnHover: true, total: 10 };
+        updateWrapper();
+        expect(root().classes()).not.toContain(expandClass);
+        expect(warnedAboutNone()).toHaveLength(1);
+        expect(warnedAboutNone()[0][0]).toBe('[DtAvatarGroup] expandOnHover has no effect with overlap="none": the avatars don\'t overlap.');
+        await wrapper.setProps({ label: 'Attendees' });
+        expect(warnedAboutNone()).toHaveLength(1);
+      });
+
+      it('warns when overlap changes to none, and expands again when it changes back', async () => {
+        mockProps = { expandOnHover: true, total: 10 };
+        updateWrapper();
+        expect(root().classes()).toContain(expandClass);
+        expect(warnedAboutNone()).toHaveLength(0);
+        await wrapper.setProps({ overlap: 'none' });
+        expect(root().classes()).not.toContain(expandClass);
+        expect(warnedAboutNone()).toHaveLength(1);
+        await wrapper.setProps({ overlap: 'compact' });
+        expect(root().classes()).toContain(expandClass);
+      });
+
+      it('does not warn with overlap none alone, and expands with the other overlaps', () => {
+        mockProps = { overlap: 'none', total: 10 };
+        updateWrapper();
+        expect(warnedAboutNone()).toHaveLength(0);
+        ['default', 'compact'].forEach((overlap) => {
+          mockProps = { overlap, expandOnHover: true, total: 10 };
+          updateWrapper();
+          expect(root().classes()).toContain(expandClass);
+          expect(warnedAboutNone()).toHaveLength(0);
+        });
+      });
+
+      it('keeps the "+N" button a button, and still ignores expandOnHover', async () => {
+        mockProps = { overlap: 'none', expandOnHover: true, overflowInteractive: true, total: 10, size: 300 };
+        updateWrapper();
+        expect(root().classes()).not.toContain(expandClass);
+        expect(tile().element.tagName).toBe('BUTTON');
+        await tile().trigger('click');
+        expect(wrapper.emitted('overflow-click')).toHaveLength(1);
+      });
+    });
+
     describe('Target size', () => {
       it.each([
-        { case: 'interactive at 250', size: 250, spacing: 'default', interactive: true, warns: true },
-        { case: 'interactive at 300', size: 300, spacing: 'default', interactive: true, warns: false },
-        { case: 'interactive at 300 compact', size: 300, spacing: 'compact', interactive: true, warns: true },
-        { case: 'interactive at 400 compact', size: 400, spacing: 'compact', interactive: true, warns: false },
-        { case: 'overflowInteractive at 200', size: 200, spacing: 'default', overflow: true, warns: true },
-        { case: 'nothing focusable at 100', size: 100, spacing: 'default', warns: false },
-      ])('warns for $case: $warns', ({ size, spacing, interactive, overflow, warns }) => {
-        mockProps = { size, spacing, total: 10, interactive: !!interactive, overflowInteractive: !!overflow };
+        { case: 'interactive at 250', size: 250, overlap: 'default', interactive: true, warns: true },
+        { case: 'interactive at 300', size: 300, overlap: 'default', interactive: true, warns: false },
+        { case: 'interactive at 300 compact', size: 300, overlap: 'compact', interactive: true, warns: true },
+        { case: 'interactive at 400 compact', size: 400, overlap: 'compact', interactive: true, warns: false },
+        { case: 'overflowInteractive at 200', size: 200, overlap: 'default', overflow: true, warns: true },
+        { case: 'nothing focusable at 100', size: 100, overlap: 'default', warns: false },
+        { case: 'interactive at 150 with no overlap (20px)', size: 150, overlap: 'none', interactive: true, warns: true },
+        { case: 'interactive at 200 with no overlap (24px)', size: 200, overlap: 'none', interactive: true, warns: false },
+        { case: 'interactive at 300 with no overlap', size: 300, overlap: 'none', interactive: true, warns: false },
+        { case: 'overflowInteractive at 150 with no overlap', size: 150, overlap: 'none', overflow: true, warns: true },
+        { case: 'overflowInteractive at 200 with no overlap', size: 200, overlap: 'none', overflow: true, warns: false },
+        { case: 'nothing focusable at 100 with no overlap', size: 100, overlap: 'none', warns: false },
+      ])('warns for $case: $warns', ({ size, overlap, interactive, overflow, warns }) => {
+        mockProps = { size, overlap, total: 10, interactive: !!interactive, overflowInteractive: !!overflow };
         updateWrapper();
         expect(warned('need size')).toBe(warns);
+      });
+
+      it.each([
+        { overlap: 'default', size: 250, text: 'interactive or overflowInteractive need size 300 or larger with overlap="default".' },
+        { overlap: 'compact', size: 300, text: 'interactive or overflowInteractive need size 400 or larger with overlap="compact".' },
+        { overlap: 'none', size: 150, text: 'interactive or overflowInteractive need size 200 or larger with overlap="none".' },
+      ])('names the size and the overlap: $overlap', ({ overlap, size, text }) => {
+        mockProps = { size, overlap, total: 10, interactive: true };
+        updateWrapper();
+        expect(warned(text)).toBe(true);
       });
     });
   });

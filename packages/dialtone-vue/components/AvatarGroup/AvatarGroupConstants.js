@@ -5,7 +5,8 @@ export const AVATAR_GROUP_DEFAULT_SIZE = 300;
 
 export const AVATAR_GROUP_DEFAULT_MAX = 3;
 
-export const AVATAR_GROUP_SPACING = ['default', 'compact'];
+// How much avatars overlap: 25% of their size, 37.5%, or not at all (side by side, with a gap).
+export const AVATAR_GROUP_OVERLAP = ['default', 'compact', 'none'];
 
 // At these sizes the tile always uses the small text, whatever its count.
 export const AVATAR_GROUP_SMALL_TEXT_SIZES = [100, 150];
@@ -17,10 +18,14 @@ export const AVATAR_GROUP_SMALL_TEXT_FROM = 100;
 export const AVATAR_GROUP_COMPACT_FROM = 1000;
 
 // Smallest size at which focusable avatars and the "+N" button keep a usable
-// target once overlapped, per spacing.
+// target, per overlap. Overlap covers part of each avatar, so default and compact
+// need more. With none the whole avatar is the target, so the limit is the 24px
+// target size: 200 is the smallest DtAvatar size at or above 24px (150 is 20px).
+// Update it if DtAvatar's sizes change.
 export const AVATAR_GROUP_MIN_INTERACTIVE_SIZE = {
   default: 300,
   compact: 400,
+  none: 200,
 };
 
 // Set on every avatar's DtAvatar root through avatarProps. The group also looks
@@ -37,7 +42,7 @@ export default {
   AVATAR_GROUP_SIZES,
   AVATAR_GROUP_DEFAULT_SIZE,
   AVATAR_GROUP_DEFAULT_MAX,
-  AVATAR_GROUP_SPACING,
+  AVATAR_GROUP_OVERLAP,
   AVATAR_GROUP_SMALL_TEXT_SIZES,
   AVATAR_GROUP_SMALL_TEXT_FROM,
   AVATAR_GROUP_COMPACT_FROM,

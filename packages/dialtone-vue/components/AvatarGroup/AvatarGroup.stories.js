@@ -3,7 +3,7 @@ import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import avatar1 from '@/common/assets/avatar1.png';
 import avatar2 from '@/common/assets/avatar2.png';
 import DtAvatarGroup from './AvatarGroup.vue';
-import { AVATAR_GROUP_SIZES, AVATAR_GROUP_SPACING } from './AvatarGroupConstants';
+import { AVATAR_GROUP_OVERLAP, AVATAR_GROUP_SIZES } from './AvatarGroupConstants';
 import DtAvatarGroupDefaultTemplate from './AvatarGroupDefault.story.vue';
 import DtAvatarGroupVariantsTemplate from './AvatarGroupVariants.story.vue';
 import DtAvatarGroupLiveTemplate from './AvatarGroupLive.story.vue';
@@ -29,7 +29,7 @@ export const argsData = {
   max: 3,
   total: 137,
   label: 'Participants',
-  spacing: 'default',
+  overlap: 'default',
   interactive: false,
   animate: false,
   expandOnHover: false,
@@ -72,9 +72,9 @@ export const argTypesData = {
     control: 'text',
     table: { category: 'props', type: { summary: 'string' } },
   },
-  spacing: {
+  overlap: {
     control: { type: 'select' },
-    options: AVATAR_GROUP_SPACING,
+    options: AVATAR_GROUP_OVERLAP,
     table: { category: 'props', type: { summary: 'string' } },
   },
   interactive: {

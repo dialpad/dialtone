@@ -31,9 +31,14 @@ export function useAvatarGroupWarnings (props) {
   }
 
   // Buttons can't spread apart, so interactive wins and the group stays together.
+  // Avatars that don't overlap have nothing to spread either.
   function warnAboutExpandOnHover () {
-    if (props.interactive && props.expandOnHover) {
+    if (!props.expandOnHover) return;
+    if (props.interactive) {
       warn('interactive and expandOnHover can\'t be combined: the avatars are buttons, so expandOnHover is ignored.');
+    }
+    if (props.overlap === 'none') {
+      warn('expandOnHover has no effect with overlap="none": the avatars don\'t overlap.');
     }
   }
 
@@ -48,11 +53,12 @@ export function useAvatarGroupWarnings (props) {
   }
 
   // Overlap covers part of each focusable avatar, so small sizes leave too small a target.
+  // With overlap none the whole avatar is the target, so only the 24px target size limits it.
   function warnAboutTargetSize () {
     if (!props.interactive && !props.overflowInteractive) return;
-    const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.spacing] ?? AVATAR_GROUP_MIN_INTERACTIVE_SIZE.default;
+    const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.overlap] ?? AVATAR_GROUP_MIN_INTERACTIVE_SIZE.default;
     if (Number(props.size) < minSize) {
-      warn(`interactive or overflowInteractive need size ${minSize} or larger with ${props.spacing} spacing.`);
+      warn(`interactive or overflowInteractive need size ${minSize} or larger with overlap="${props.overlap}".`);
     }
   }
 

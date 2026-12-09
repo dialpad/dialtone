@@ -16,6 +16,7 @@ export function useAvatarGroupItems (props, emit) {
   // Overlap, cut-out and spread for each visible item, the tile included. The last
   // item is in front: each other item is covered at its inline-end side by the next
   // one, so it gets the cut-out class, and DOM order already paints later items on top.
+  // With overlap none nothing is covered, so no item gets the class.
   // Covered state is computed here rather than with sibling selectors.
   // index counts from the first avatar; the tile's index is the number of avatars shown.
   // The CSS spreads each item by its index (--avatar-group-item-index).
@@ -24,7 +25,7 @@ export function useAvatarGroupItems (props, emit) {
     const style = { '--avatar-group-item-index': index };
     return {
       avatarClass: [AVATAR_GROUP_AVATAR_CLASS, { 'd-avatar-group__avatar--first': index === 0 }],
-      canvasClass: ['d-avatar-group__canvas', index < count - 1 ? AVATAR_GROUP_CUT_END_CLASS : null],
+      canvasClass: ['d-avatar-group__canvas', index < count - 1 && props.overlap !== 'none' ? AVATAR_GROUP_CUT_END_CLASS : null],
       // DtAvatar's size class, so the item has the avatar's size, which drives the overlap margin, the translation, the cut-out width and the hover strip.
       itemClass: AVATAR_SIZE_MODIFIERS[Number(props.size)],
       style,

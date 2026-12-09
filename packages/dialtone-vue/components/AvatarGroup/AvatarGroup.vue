@@ -105,7 +105,7 @@ import {
   AVATAR_GROUP_DEFAULT_MAX,
   AVATAR_GROUP_DEFAULT_SIZE,
   AVATAR_GROUP_SIZES,
-  AVATAR_GROUP_SPACING,
+  AVATAR_GROUP_OVERLAP,
 } from './AvatarGroupConstants';
 import { indexKey, isCount, resolveAvatarGroupCounts, resolveItemName } from './Utils';
 import { useAvatarGroupItems } from './Composables/UseAvatarGroupItems';
@@ -151,7 +151,8 @@ const props = defineProps({
 
   /**
    * Size of every avatar and of the "+N" tile.
-   * interactive or overflowInteractive need 300 or larger (400 when compact).
+   * interactive or overflowInteractive need 300 or larger (400 when overlap is compact,
+   * 200 when it is none).
    * @values 100, 150, 200, 250, 300, 400, 500, 600
    * @default 300
    */
@@ -195,13 +196,15 @@ const props = defineProps({
   },
 
   /**
-   * How much avatars overlap: 25% of their size by default, 37.5% when compact.
-   * @values default, compact
+   * How much avatars overlap: 25% of their size by default, 37.5% when compact. With none they
+   * don't overlap: they sit side by side with a gap of about a fifth of their size, as separate
+   * avatars would, and nothing is cut out or raised on hover or focus.
+   * @values default, compact, none
    */
-  spacing: {
+  overlap: {
     type: String,
     default: 'default',
-    validator: (value) => AVATAR_GROUP_SPACING.includes(value),
+    validator: (value) => AVATAR_GROUP_OVERLAP.includes(value),
   },
 
   /**
@@ -231,7 +234,8 @@ const props = defineProps({
    * stays put and the others move toward the inline end (aka right), so the spread group can
    * overflow its box there. The spread doesn't change the layout: the group keeps its size and
    * nothing around it moves, so leave room for the avatars. With reduced motion, it spreads at once.
-   * Ignored when interactive is set. It works with overflowInteractive: the "+N" button stays
+   * Ignored when interactive is set, or when overlap is none (the avatars don't overlap, so there is
+   * nothing to spread). It works with overflowInteractive: the "+N" button stays
    * clickable while the avatars are spread.
    * @values true, false
    */
@@ -324,8 +328,10 @@ const counts = computed(() => resolveAvatarGroupCounts({
 const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? indexKey(index)));
 
 // interactive wins: its avatars are buttons, which stay together. The "+N" button
-// (overflowInteractive) can still be spread with the rest.
-const expands = computed(() => props.expandOnHover && !props.interactive);
+// (overflowInteractive) can still be spread with the rest. Avatars that don't overlap
+// have nothing to spread, so none ignores expandOnHover too.
+const overlaps = computed(() => props.overlap !== 'none');
+const expands = computed(() => props.expandOnHover && !props.interactive && overlaps.value);
 const hasTile = computed(() => counts.value.hiddenCount > 0);
 // No avatar is shown, so the tile stands for everyone.
 const plainTotal = computed(() => hasTile.value && counts.value.shown === 0);
@@ -386,13 +392,14 @@ function rootAttrs () {
     class: [
       'd-avatar-group',
       {
-        'd-avatar-group--compact': props.spacing === 'compact',
+        'd-avatar-group--compact': props.overlap === 'compact',
+        'd-avatar-group--no-overlap': !overlaps.value,
         'd-avatar-group--expand-on-hover': expands.value,
       },
       attrs.class,
     ],
-    // A focused item is raised above every other item.
-    style: [{ '--avatar-group-z-raised': visualCount.value + 1 }, attrs.style],
+    // A focused item is raised above every other item. With no overlap, nothing is covered, so none is raised.
+    style: [overlaps.value ? { '--avatar-group-z-raised': visualCount.value + 1 } : null, attrs.style],
   };
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';
