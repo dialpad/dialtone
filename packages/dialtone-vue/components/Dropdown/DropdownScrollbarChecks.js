@@ -82,6 +82,26 @@ export async function shrinkCheck ({ canvasElement }) {
   expect(scrollbar.scrollTop).toBe(native.scrollTop);
 }
 
+// An app that runs OverlayScrollbars on body (as Dialtone's docs site does) gets `d-scrollbar-disabled` on html while
+// a modal menu locks the page: the page's bars hide, and the menu's own stay.
+export async function modalLockCheck ({ canvasElement }) {
+  const html = canvasElement.ownerDocument.documentElement;
+  // What OverlayScrollbars on body puts on html.
+  html.setAttribute('data-overlayscrollbars', '');
+  try {
+    const content = await openMenu(canvasElement, 'scrollbar');
+    const view = canvasElement.ownerDocument.defaultView;
+    const bar = content.querySelector('.os-scrollbar-vertical');
+
+    expect(html.classList.contains('d-scrollbar-disabled')).toBe(true);
+    expect(view.getComputedStyle(bar).display).not.toBe('none');
+    expect(bar.querySelector('.os-scrollbar-handle').getBoundingClientRect().height).toBeGreaterThan(0);
+  } finally {
+    await closeMenu(canvasElement, 'scrollbar');
+    html.removeAttribute('data-overlayscrollbars');
+  }
+}
+
 // The bars sit inside the menu, so an elastic overscroll past its ends, in either direction, would carry them: a
 // menu with the Dialtone scrollbar doesn't bounce, and one without it is unchanged.
 export async function overscrollCheck ({ canvasElement }) {

@@ -88,7 +88,10 @@
 .d-scrollbar-disabled {
   overflow: hidden !important;
 
-  & .os-scrollbar {
+  // The page's bars only. An element that is its own viewport (DtPopover's `scrollbar` prop, v-dt-scrollbar's
+  // `viewport: 'self'`) keeps its bars, its direct children: a modal menu locks the page behind it, not itself.
+  // (html is the viewport when OverlayScrollbars runs on body.)
+  & .os-scrollbar:where(:not([data-overlayscrollbars-viewport]:not(html) > *)) {
     display: none;
   }
 }

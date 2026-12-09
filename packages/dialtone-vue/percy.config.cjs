@@ -21,6 +21,7 @@ module.exports = {
       'Components/Dropdown: Scrollbar Wheel Check',
       'Components/Dropdown: Scrollbar Shrink Check',
       'Components/Dropdown: Scrollbar Overscroll Check',
+      'Components/Dropdown: Scrollbar Modal Lock Check',
       'Components/Emoji: Default',
       'Components/Emoji: Custom Emoji',
       'Components/Emoji Text Wrapper: Default',
