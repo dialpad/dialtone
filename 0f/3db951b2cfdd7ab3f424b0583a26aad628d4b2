@@ -1,0 +1,21 @@
+scripts/tests/vue-doc-checks.test.mjs
+  s_f2c1efe13e9658::t_471a51db8bdf5e 126-127,152,158
+packages/combinator/src/lib/control_emit.test.js
+  s_f2c1efe13e9658::t_5c0c854c1d3f90 5,15-16,24,27,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f3db951b2cfdd7ab3f424b0583a26aad628d4b2",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

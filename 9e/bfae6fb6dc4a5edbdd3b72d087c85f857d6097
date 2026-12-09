@@ -1,0 +1,131 @@
+CHANGELOG.json
+  s_eab97d20474eeb::t_b2813c65de3483 1
+CHANGELOG.md
+  s_eab97d20474eeb::t_efd8a39df263f5 1-44
+apps/dialtone-documentation/docs/.vuepress/baseComponents/CodeExampleTabs.vue
+  s_eab97d20474eeb::t_a9a6af9ba2119e 84,139-142
+apps/dialtone-documentation/docs/.vuepress/config.js
+  s_eab97d20474eeb::t_9b055beb3484f4 82
+apps/dialtone-documentation/docs/components/pagination.md
+  s_eab97d20474eeb::t_5b4def5e4a315f 23-57,70-75
+apps/dialtone-documentation/docs/components/resizable.md
+  s_eab97d20474eeb::t_a458283dbb58c5 343-364
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_eab97d20474eeb::t_832a31ca59073e 201,213-224
+package.json
+  s_eab97d20474eeb::t_c2d1de4fd0db1f 3
+packages/combinator/CHANGELOG.json
+  s_eab97d20474eeb::t_a449939ef69c04 1
+packages/combinator/CHANGELOG.md
+  s_eab97d20474eeb::t_1ddc07d9b062c2 1-17
+packages/combinator/package.json
+  s_eab97d20474eeb::t_9ca772916521a8 3
+packages/combinator/src/components/renderer/renderer_slot_compile.test.js
+  s_eab97d20474eeb::t_40cacf856fb777 1-90
+packages/combinator/src/components/tools/node.test.js
+  s_eab97d20474eeb::t_9822edf0c41977 4,7-11,13-102
+packages/combinator/src/components/tools/node.vue
+  s_eab97d20474eeb::t_587ace19d46079 2-39,61-86
+packages/dialtone-cli/CHANGELOG.json
+  s_eab97d20474eeb::t_b9d68728d2d2dd 1
+packages/dialtone-cli/CHANGELOG.md
+  s_eab97d20474eeb::t_7706b1c678876d 1-43
+packages/dialtone-cli/package.json
+  s_eab97d20474eeb::t_505a641fab6aff 3
+packages/dialtone-css/CHANGELOG.json
+  s_eab97d20474eeb::t_fd88c0a7256798 1
+packages/dialtone-css/CHANGELOG.md
+  s_eab97d20474eeb::t_b562b041f0cc6c 1-14
+packages/dialtone-css/lib/build/less/components/resizable.less
+  s_eab97d20474eeb::t_a6cf03d2f96d82 24-27,54-59
+packages/dialtone-css/package.json
+  s_eab97d20474eeb::t_23339f5bce6103 3
+packages/dialtone-icons/src/keywords-icons.json
+  s_eab97d20474eeb::t_089086d795feb6 357-361
+packages/dialtone-icons/src/svg/icons/brand/ai-transcript.svg
+  s_eab97d20474eeb::t_f6ce06e18e21f0 1-3
+packages/dialtone-mcp-server/CHANGELOG.json
+  s_eab97d20474eeb::t_df00a7e16665ed 1
+packages/dialtone-mcp-server/CHANGELOG.md
+  s_eab97d20474eeb::t_ba3a12311fb562 1-44
+packages/dialtone-mcp-server/package.json
+  s_eab97d20474eeb::t_c470015939839a 3
+packages/dialtone-vue/CHANGELOG.json
+  s_eab97d20474eeb::t_0fd51ef8643177 1
+packages/dialtone-vue/CHANGELOG.md
+  s_eab97d20474eeb::t_38c2d92720f71a 1-25
+packages/dialtone-vue/components/EmojiPicker/EmojiPicker.test.js
+  s_eab97d20474eeb::t_8c634b32839211 2-3,337-357,401-447
+packages/dialtone-vue/components/EmojiPicker/Modules/EmojiSelector.vue
+  s_eab97d20474eeb::t_ab26190b156ef8 44,110,311-328
+packages/dialtone-vue/components/Resizable/Composables/UseResizableDrag.ts
+  s_eab97d20474eeb::t_5df58ee877542a 19,154,201,254,277-278
+packages/dialtone-vue/components/Resizable/Composables/UseResizableKeyboard.ts
+  s_eab97d20474eeb::t_752d415748ea5b 8,126,128-132,264-273,293-294,333-337,354-358
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_eab97d20474eeb::t_fa8ffbe9f13a8b 14,59,202-203,208,216,244-245,253-255,293-295,302-303
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_eab97d20474eeb::t_0a3a3c1352ade6 89-99,106-107
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_eab97d20474eeb::t_3abd9fddc9b505 12,81,99,139-141,339-350
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_eab97d20474eeb::t_fa27600fe76c53 115,118,146-150,161-163,168-170,172-190,192-197,199,242-243,245,253-274,311
+packages/dialtone-vue/components/Resizable/ResizableConstants.ts
+  s_eab97d20474eeb::t_43b0cc3eab3e34 150,153,186-188,241,249-252
+packages/dialtone-vue/components/Resizable/ResizableDirection.ts
+  s_eab97d20474eeb::t_dd07948273c7bb 1-10
+packages/dialtone-vue/components/Resizable/ResizableEvents.test.js
+  s_eab97d20474eeb::t_d105f38c601ee0 1-304
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_eab97d20474eeb::t_0d8239816d55ac 39,79,90-118,124-126,128-129,232-233,237,240-242,254,257-258,322
+packages/dialtone-vue/components/Resizable/ResizableHandlePairing.test.js
+  s_eab97d20474eeb::t_6d1755d5e5ee7b 1-278
+packages/dialtone-vue/components/Resizable/ResizableResetEvents.test.js
+  s_eab97d20474eeb::t_fdd47dfa57ea06 1-180
+packages/dialtone-vue/components/Resizable/ResizableRtl.story.vue
+  s_eab97d20474eeb::t_54a2bbcf0739af 1-65
+packages/dialtone-vue/components/Resizable/ResizableRtl.test.js
+  s_eab97d20474eeb::t_23b9834efc4d9b 1-152
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_eab97d20474eeb::t_9bad09145edcaf 220-246,284-407,523-575
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_eab97d20474eeb::t_5059540c82dde0 51,57,319-321,348,363-368,409,433,435-436,445-446,505-507,514-544,549-560,631
+packages/dialtone-vue/components/Tooltip/TooltipConstants.js
+  s_eab97d20474eeb::t_e7fa67ac0342bb 12-18
+packages/dialtone-vue/package.json
+  s_eab97d20474eeb::t_658c4453518ebe 3
+packages/eslint-plugin-dialtone/CHANGELOG.json
+  s_eab97d20474eeb::t_0eb73771a69d16 1
+packages/eslint-plugin-dialtone/CHANGELOG.md
+  s_eab97d20474eeb::t_1404a261e18f68 1-8
+packages/eslint-plugin-dialtone/package.json
+  s_eab97d20474eeb::t_84ccbd6e6abe38 3
+packages/language-server/server/CHANGELOG.json
+  s_eab97d20474eeb::t_d160b2a6619402 1
+packages/language-server/server/CHANGELOG.md
+  s_eab97d20474eeb::t_444015d292ca6f 1-7
+packages/language-server/server/package.json
+  s_eab97d20474eeb::t_e61f5b059bc31f 3
+packages/stylelint-plugin-dialtone/CHANGELOG.json
+  s_eab97d20474eeb::t_3e57d08b553d14 1
+packages/stylelint-plugin-dialtone/CHANGELOG.md
+  s_eab97d20474eeb::t_ed4d9bb900d8b6 1-7
+packages/stylelint-plugin-dialtone/package.json
+  s_eab97d20474eeb::t_9d700db467ba6b 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9ebfae6fb6dc4a5edbdd3b72d087c85f857d6097",
+  "prompts": {},
+  "sessions": {
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
