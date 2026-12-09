@@ -68,12 +68,12 @@
 
   //  No overlap: the avatars sit side by side, as separate avatars would. The overlap
   //  is negative: the avatar's margin, which pulls it back by the overlap, pushes it
-  //  away by a fifth of its size instead, so there is that gap between each avatar and
-  //  the next, the tile included. Nothing is covered, so Vue gives no item the cut-out
-  //  class, nothing is raised (z-index stays auto), and the group never spreads (Vue
-  //  doesn't set the expand-on-hover class), so the shift stays 0.
+  //  away by an eighth of its size instead (4px at size 300), so there is that gap between
+  //  each avatar and the next, the tile included. Nothing is covered, so Vue gives no item
+  //  the cut-out class, nothing is raised (z-index stays auto), and the group never spreads
+  //  (Vue doesn't set the expand-on-hover class), so the shift stays 0.
   &--no-overlap {
-    --avatar-group-overlap-ratio: -0.2;
+    --avatar-group-overlap-ratio: -0.125;
     --avatar-group-z-raised: auto;
   }
 

@@ -198,7 +198,7 @@ const props = defineProps({
   /**
    * How much avatars overlap: 25% of their size by default, 37.5% when compact. A hovered avatar
    * is raised in front of its neighbours, whole, with a gap cut out of them on both sides. With none they
-   * don't overlap: they sit side by side with a gap of about a fifth of their size, as separate
+   * don't overlap: they sit side by side with a gap of an eighth of their size (4px at size 300), as separate
    * avatars would, and nothing is cut out or raised on hover or focus.
    * @values default, compact, none
    */
