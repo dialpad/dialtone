@@ -78,6 +78,7 @@ The default. `v-model` holds the chosen card's `value`, or `null`.
 `multiple` renders checkboxes, and `v-model` holds an array of the chosen values, in card order. It's fixed for the life of the group.
 
 ```vue demo
+<!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-choice-card-group v-model="channels" multiple legend="Notify me by">
     <dt-choice-card value="email" label="Email" description="A summary in your inbox." />
@@ -92,6 +93,7 @@ The default. `v-model` holds the chosen card's `value`, or `null`.
 A disabled card says why in its description. An action in `end` stays usable, like a link to set the option up.
 
 ```vue demo
+<!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-choice-card-group v-model="queueChannels" multiple legend="Which channels should this queue answer?">
     <dt-choice-card value="calls" label="Calls" description="Incoming phone calls." />
@@ -108,18 +110,6 @@ A disabled card says why in its description. An action in `end` stays usable, li
 `disabled` on the group renders a disabled `fieldset`, which disables every card and every field and button inside. Links stay active, so leave them out while the group is disabled, and keep the legend to text.
 
 ## Slots
-
-The title is the default slot or `label`; the description is `description`. The other slots are optional.
-
-| Slot | For | Screen readers |
-| --- | --- | --- |
-| `labelEnd` | A short status after the title, like a badge | Read in the description |
-| `blockEnd` | A short line under the description | Read in the description |
-| `end` | A value, like a price, or an action, like a link | Read in the description when it holds nothing focusable |
-| `start` | An icon, avatar or logo beside the title | Skipped, unless it has alt text |
-| `blockStart` | A full-width image above the title | Skipped, unless it has alt text |
-| `details` | Follow-up fields while the card is selected | Read after the card. See [Details](#details) |
-| `controlIndicator` | Your own look for the radio or checkbox | Skipped: the native input stays the control |
 
 ```vue demo
 <!-- @wrapper -->
@@ -145,7 +135,19 @@ The title is the default slot or `label`; the description is `description`. The 
 </dt-box>
 ```
 
-`controlIndicator`, `blockStart` and `details` have their own demos: [Custom control indicator](#custom-control-indicator), [Layout](#layout) and [Details](#details).
+| Slot | For | Screen readers |
+| --- | --- | --- |
+| default (or the `label` prop) | The title, in text only | The radio or checkbox's accessible name |
+| `description` (slot or prop) | Why you'd pick this option | Read in the description, first |
+| `labelEnd` | A short status after the title, like a badge | Read in the description |
+| `blockEnd` | A short line under the description | Read in the description |
+| `end` | A value, like a price, or an action, like a link | Read in the description when it holds nothing focusable |
+| `start` | An icon, avatar or logo beside the title | Skipped, unless it has alt text |
+| `blockStart` | A full-width image above the title | Skipped, unless it has alt text |
+| `details` | Follow-up fields while the card is selected | Read after the card. See [Details](#details) |
+| `controlIndicator` | Your own look for the radio or checkbox | Skipped: the native input stays the control |
+
+`controlIndicator`, `blockStart` and `details` have their own demos below: [Custom control indicator](#custom-control-indicator), [Layout](#layout) and [Details](#details).
 
 - Only `end` and `details` take links, buttons or fields. The rest of the card is its label, where a control would select the card.
 - Items in `end` sit in a row, 16px apart; keep one value in one element. On a narrow card they wrap under the text and keep the inline-end edge.
@@ -162,20 +164,20 @@ The title is the default slot or `label`; the description is `description`. The 
   <dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
     <dt-choice-card value="light" label="Light" description="Dark text on a light background.">
       <template #controlIndicator="{ checked }">
-        <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
-        <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
+        <dt-icon-check-circle v-if="checked" size="300" />
+        <dt-icon-circle v-else size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="dark" label="Dark" description="Light text on a dark background.">
       <template #controlIndicator="{ checked }">
-        <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
-        <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
+        <dt-icon-check-circle v-if="checked" size="300" />
+        <dt-icon-circle v-else size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="system" label="System" description="Follows your device setting.">
       <template #controlIndicator="{ checked }">
-        <dt-icon-check-circle size="300" :class="{ 'd-d-none': !checked }" />
-        <dt-icon-circle size="300" :class="{ 'd-d-none': checked }" />
+        <dt-icon-check-circle v-if="checked" size="300" />
+        <dt-icon-circle v-else size="300" />
       </template>
     </dt-choice-card>
   </dt-choice-card-group>
@@ -191,13 +193,25 @@ The title is the default slot or `label`; the description is `description`. The 
 <dt-box inline-size="100p">
   <dt-choice-card-group v-model="layoutTemplate" layout="grid" :columns="3" legend="Start from a template">
     <dt-choice-card value="blank" label="Blank" description="Start with an empty page.">
-      <template #blockStart><dt-icon-file size="500" /></template>
+      <template #blockStart>
+        <dt-box padding="200">
+          <dt-icon-file class="d-fc-muted" size="500" />
+        </dt-box>
+      </template>
     </dt-choice-card>
     <dt-choice-card value="columns" label="Two columns" description="A sidebar and a main area.">
-      <template #blockStart><dt-icon-layout size="500" /></template>
+      <template #blockStart>
+        <dt-box padding="200">
+          <dt-icon-layout class="d-fc-muted" size="500" />
+        </dt-box>
+      </template>
     </dt-choice-card>
     <dt-choice-card value="dashboard" label="Dashboard" description="A grid of summary cards.">
-      <template #blockStart><dt-icon-layout-grid size="500" /></template>
+      <template #blockStart>
+        <dt-box padding="200">
+          <dt-icon-layout-grid class="d-fc-muted" size="500" />
+        </dt-box>
+      </template>
     </dt-choice-card>
   </dt-choice-card-group>
 </dt-box>
@@ -223,6 +237,7 @@ The title is the default slot or `label`; the description is `description`. The 
 `gap="0"` joins the cards into one block with shared borders and rounded outer corners. To change a card's radius or padding, use a utility class like `d-bar-0` or `d-p-300`. The border color can't change: a different border reads as a different state.
 
 ```vue demo
+<!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-choice-card-group v-model="plan" gap="0" legend="Choose a plan">
     <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
@@ -278,6 +293,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
 `max-selected` caps a multiple group. At the cap, the other cards can't be selected but stay focusable, deselecting still works, and the group description adds "Choose up to 2."
 
 ```vue demo
+<!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-choice-card-group v-model="topics" multiple :max-selected="2" legend="Pick topics for your digest">
     <dt-choice-card value="releases" label="Releases" description="New versions and what changed." />
