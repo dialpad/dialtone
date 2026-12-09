@@ -1,3 +1,47 @@
+# [1.19.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.18.0...dialtone-mcp-server/v1.19.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Button, Dialtone Css:** DLT-3998 disabled href/to buttons look disabled and never navigate; fix to without vue-router ([#1787](https://github.com/dialpad/dialtone/issues/1787)) ([4d7f538](https://github.com/dialpad/dialtone/commit/4d7f53876526e478b54d53ef53f39b31ca403061))
+* **Button,split Button:** DLT-3960 move the stories and SplitButton internals to the logical icon slots ([#1755](https://github.com/dialpad/dialtone/issues/1755)) ([c45629c](https://github.com/dialpad/dialtone/commit/c45629caf49dca35cfad0007f7a77a294c340754))
+* **Dialtone Cli:** DLT-3959 show slot deprecation and its replacement in component output ([#1753](https://github.com/dialpad/dialtone/issues/1753)) ([f9414d4](https://github.com/dialpad/dialtone/commit/f9414d46742b172ed649efed3436b1684b967173))
+* **Dialtone Cli:** DLT-3974 show deprecation and discouraged notices for exact utility class lookups ([#1764](https://github.com/dialpad/dialtone/issues/1764)) ([7d9e09e](https://github.com/dialpad/dialtone/commit/7d9e09e00584727a7116d419d7c02dace4d6c4e9))
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-3986 run migrations and link-rendering options through dialtone-migrate ([#1777](https://github.com/dialpad/dialtone/issues/1777)) ([b999a19](https://github.com/dialpad/dialtone/commit/b999a191b3f1dcfcfa80b9d4ce07403feb112d52))
+* **Dialtone Css:** DLT-3902 show Less-deprecated classes as deprecated in lookup ([#1770](https://github.com/dialpad/dialtone/issues/1770)) ([6e2f837](https://github.com/dialpad/dialtone/commit/6e2f8371ee4b89772842a61eeba34314e6d408d9))
+* **Dialtone Vue,lookup:** DLT-3957 flag the DtButton icon slot as deprecated at the source ([#1752](https://github.com/dialpad/dialtone/issues/1752)) ([599e76a](https://github.com/dialpad/dialtone/commit/599e76a7bb8cc430a24eb733db247e528687f3c1))
+* DLT-3946 DLT-3944 pin the fixed migration command and update deprecation guidance ([#1751](https://github.com/dialpad/dialtone/issues/1751)) ([a213590](https://github.com/dialpad/dialtone/commit/a213590f0ebb2ce06b062c2e9d99f2e2cd29e718))
+* **Docs:** DLT-3978 keep combobox popovers anchored on direct load ([#1766](https://github.com/dialpad/dialtone/issues/1766)) ([fac5e4e](https://github.com/dialpad/dialtone/commit/fac5e4e7a0fd430eba0d99b2feb3e34c20f254ca))
+* **Emoji Picker:** DLT-3488 keep each picker's recently used and custom lists ([#1765](https://github.com/dialpad/dialtone/issues/1765)) ([b26b00d](https://github.com/dialpad/dialtone/commit/b26b00d9892c5cf516148855162e5ebe7285329d))
+* **Input:** DLT-3964 keep IME composing text on re-render ([#1761](https://github.com/dialpad/dialtone/issues/1761)) ([5265b4e](https://github.com/dialpad/dialtone/commit/5265b4ecbc7a55050db7055ed608261b4892ead8))
+* **Localization:** DLT-3727 switch the Dialtone locale without throwing ([#1735](https://github.com/dialpad/dialtone/issues/1735)) ([431d975](https://github.com/dialpad/dialtone/commit/431d9757360e177ed098a64c710a7de50f314061))
+* **Lookup:** DLT-3903 show a deprecated class's replacement in its usage example ([#1772](https://github.com/dialpad/dialtone/issues/1772)) ([776b1df](https://github.com/dialpad/dialtone/commit/776b1df654486822ab452e7cf373a5bf74dfc5b5))
+
+
+### Code Refactoring
+
+* **Dialtone Query Core:** DLT-3972 share one deprecation note reader with the CLI ([#1769](https://github.com/dialpad/dialtone/issues/1769)) ([5849a8a](https://github.com/dialpad/dialtone/commit/5849a8ad03b6c34002b1b8afa0f9a0c155f59e38))
+
+
+### Documentation
+
+* **Combobox Multi Select:** DLT-3982 restore filtering in demos ([#1773](https://github.com/dialpad/dialtone/issues/1773)) ([b826854](https://github.com/dialpad/dialtone/commit/b826854440f515d16417836020c981ea23c2a399))
+* **Components:** NO-JIRA fix spacing in component examples ([#1762](https://github.com/dialpad/dialtone/issues/1762)) ([a5ce57c](https://github.com/dialpad/dialtone/commit/a5ce57c8289ceac8eed4ee200dc71aac90aedd3e))
+* DLT-3987 fix Storybook links, stale agent docs and shipped "later" notes ([#1776](https://github.com/dialpad/dialtone/issues/1776)) ([3cbb95b](https://github.com/dialpad/dialtone/commit/3cbb95b78e084a719f1789b1fb4165d109f2214b))
+* **Filter Pill:** DLT-3983 explain how a hidden option leaves the selection and test hidden values ([#1775](https://github.com/dialpad/dialtone/issues/1775)) ([1bd92ae](https://github.com/dialpad/dialtone/commit/1bd92aeff5ea5599c160d11b6ac5296ac3548d0f))
+* **Mcp Server:** DLT-3961 name the Dialtone release that flags stack and flow classes in use-dialtone ([#1754](https://github.com/dialpad/dialtone/issues/1754)) ([4e16626](https://github.com/dialpad/dialtone/commit/4e16626509407a514bbbc2ff2b915e84ac9e1eb6))
+* **Pagination:** DLT-3962 add a v-model example ([#1759](https://github.com/dialpad/dialtone/issues/1759)) ([f19be87](https://github.com/dialpad/dialtone/commit/f19be87d27d5600089603936cad9d04bc57713db))
+
+
+### Features
+
+* **Combinator:** DLT-3715 add shareable playground preset URLs ([#1518](https://github.com/dialpad/dialtone/issues/1518)) ([be55051](https://github.com/dialpad/dialtone/commit/be55051f72d88d22a692df51536a402d33490f07))
+* **Dialtone Cli:** DLT-3973 mark deprecated slots in prompt JSON output ([#1771](https://github.com/dialpad/dialtone/issues/1771)) ([43a383e](https://github.com/dialpad/dialtone/commit/43a383e04f610f33a1318d4e8395e08d7493de31))
+* **Filter Pill:** DLT-3910 add a hidden option field for selected values the menu doesn't offer ([#1774](https://github.com/dialpad/dialtone/issues/1774)) ([abbc92c](https://github.com/dialpad/dialtone/commit/abbc92c3b6e57fd55d949062adec7489b6ff33cf))
+* **List Item, Dropdown:** DLT-3991 add href and to links; menuitem rows drop aria-selected; href rows lose underline ([#1786](https://github.com/dialpad/dialtone/issues/1786)) ([0801af4](https://github.com/dialpad/dialtone/commit/0801af4a81771a3d7d0d8bc0c64c95ea36be6819))
+* **Lookup:** DLT-3953 show deprecated prop values in search and CLI output ([#1749](https://github.com/dialpad/dialtone/issues/1749)) ([3934b82](https://github.com/dialpad/dialtone/commit/3934b828dd275564f1b2ab19eda0798c0b305f76))
+* **Pagination:** DLT-907 emit update:activePage for v-model:active-page ([#1736](https://github.com/dialpad/dialtone/issues/1736)) ([99a74ac](https://github.com/dialpad/dialtone/commit/99a74ac953cee5b37e71c7b154ee3ee4f8906343))
+
 # [1.18.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.17.0...dialtone-mcp-server/v1.18.0) (2026-12-02)
 
 

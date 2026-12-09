@@ -40,7 +40,7 @@
     {
       "item": "aria-describedby=\"#id\"",
       "applies": ".d-btn",
-      "description": "Reads out the tooltip content as a supplementary description for its trigger when the trigger is focused. The aria-describedby value should be the trigger's CSS ID. (<a class=\"d-link\" href=\"https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-describedby\" target=\"_blank\" rel=\"noopener noreferrer\">Source</a>)"
+      "description": "Reads out the tooltip content as a supplementary description for its trigger when the trigger is focused. In the CSS-only use you set it on the trigger yourself, and the value is the ID of the tooltip element (<code>.d-tooltip</code>), not the trigger's. DtTooltip sets it for you while the tooltip shows. (<a class=\"d-link\" href=\"https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-describedby\" target=\"_blank\" rel=\"noopener noreferrer\">Source</a>)"
     }
   ]
 }

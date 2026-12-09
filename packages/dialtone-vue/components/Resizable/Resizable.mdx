@@ -86,11 +86,24 @@ Use `storageKey` for localStorage, or `:storage` for Pinia/Vuex/custom backends.
 </dt-resizable>
 ```
 
+## Events
+
+| Event | Payload | Fires |
+| --- | --- | --- |
+| `panel-resize` | `(panelId, px, source)` | Once per panel for every committed size change. `source` is `'drag'`, `'keyboard'`, `'api'` (`resizePanel()`) or `'reset'`. |
+| `resize-end` | `(handleId, sizes)` | After every user gesture on a handle that changed sizes: drag end, each key step (arrows, Home, End), and a handle reset. `sizes` maps every panel id to its size in px after the change, including any auto-collapse it caused. A drag with no movement or a cancelled drag emits only `resize-start`. |
+| `resize-start` | `(handleId)` | When a drag begins. |
+| `panel-collapse` | `(panelId, collapsed)` | When a panel collapses or expands. |
+
+Collapse and expand report through `panel-collapse`, not `panel-resize`. A reset of all panels (`resetPanels()` with its default, or a handle with `reset-behavior="all"`) clears saved state, so a collapsed panel opens again without a `panel-collapse` event; its new size arrives through `panel-resize` with source `reset`. Listeners that only take the first argument keep working. `resize-end` now also fires for key steps and handle resets, not only for drags.
+
 ## Accessibility
 
 ### Keyboard Support
 
 Each handle has `role="separator"` with `aria-orientation`, `aria-controls`, `aria-valuetext`, and value attributes. Handles are always focusable and follow the [W3C ARIA separator pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
+
+In `dir="rtl"`, a row follows the pointer and the arrow keys move the handle the way the arrow points. A column stays top to bottom.
 
 | Key | Action |
 | --- | --- |
@@ -120,14 +133,22 @@ Double-clicking a handle resets adjacent panels to their initial sizes.
   </thead>
   <tbody>
     <tr><td><code>id</code></td><td><code>string</code></td><td>required</td><td>Unique panel identifier</td></tr>
-    <tr><td><code>initialSize</code></td><td><code>string</code></td><td>—</td><td>Initial size (token or percentage, e.g. <code>"30p"</code>)</td></tr>
-    <tr><td><code>userMinSize</code></td><td><code>string</code></td><td>—</td><td>Minimum size for user dragging</td></tr>
-    <tr><td><code>userMaxSize</code></td><td><code>string</code></td><td>—</td><td>Maximum size for user dragging</td></tr>
+    <tr><td><code>initialSize</code></td><td><code>ResizableSize</code></td><td>—</td><td>Initial size (token or percentage, e.g. <code>"30p"</code>). Falls back to <code>"50p"</code> when invalid</td></tr>
+    <tr><td><code>userMinSize</code></td><td><code>ResizableSize</code></td><td>—</td><td>Minimum size for user dragging. An invalid value means no minimum</td></tr>
+    <tr><td><code>userMaxSize</code></td><td><code>ResizableSize</code></td><td>—</td><td>Maximum size for user dragging. An invalid value means no maximum</td></tr>
     <tr><td><code>resizable</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Whether the panel can be resized</td></tr>
     <tr><td><code>collapsible</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Whether the panel can be collapsed</td></tr>
     <tr><td><code>collapsed</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Initial collapsed state</td></tr>
   </tbody>
 </table>
+
+#### Size values
+
+The size props (`initialSize`, `userMinSize`, `userMaxSize`, `systemMinSize`, `systemMaxSize`, `collapseSize`) take a Dialtone layout token such as `"500"` or a percentage such as `"25p"`. Raw CSS lengths such as `"320px"` are not accepted.
+
+On Dialtone 10 the props are typed to also accept any string, so existing code keeps compiling and editors still suggest the valid values. To check a value at build time, type it as `ResizableSize` (exported): `"500"` and `"25p"` compile, `"320px"` does not. The next major version makes the props strict.
+
+An invalid value never becomes a 0px size. In development the component logs an error naming the panel, the prop and the value, then ignores the value: `initialSize` falls back to `"50p"`, a min, max or collapse size means no limit, and an invalid `systemMinSize` or `systemMaxSize` falls back to the user limit. `"0"` is a valid size.
 
 ### DtResizableHandle
 

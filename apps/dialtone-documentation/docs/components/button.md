@@ -55,7 +55,11 @@ Button labels should be clear and predictable so users have confidence in their 
 
 ## Variants
 
-Dialtone provides five options for `kind`, with three levels of `importance`. Use `kind="primary"` for the main call to action, `kind="critical"` for destructive actions, `kind="muted"` for secondary actions, `kind="clear"` for low-emphasis actions, and `kind="link"` for navigation-style buttons. The DtButton `kind` prop controls the visual hierarchy and semantic meaning of the action.
+`DtButton` provides three levels of `importance` for visual emphasis (`primary`, `outlined`, and `clear`) and five options for `kind` to communicate the action's meaning or styling context (`default`, `critical`, `positive`, `muted`, and `unstyled`).
+
+Use `importance="primary"` for the main call to action and `kind="critical"` for destructive actions. Because `importance` defaults to `primary`, pair `kind="muted"` with `importance="outlined"` or `importance="clear"`. For an unstyled button, use [`kind="unstyled"`](#unstyled).
+
+`kind="inverted"` is deprecated. Use the [v-dt-mode directive](mode-island.html#inverting) for inverted styling.
 
 <ButtonVariantsTable></ButtonVariantsTable>
 
@@ -145,9 +149,9 @@ This style's use should be rare. When in doubt, use the [default button style](#
 <dt-button disabled {props}>Place Call</dt-button>
 ```
 
-Buttons can be disabled using the `disabled` attribute or the Dialtone class, `d-btn--disabled`. Use the attribute when a button should appear disabled and not receive focus; use the class when a button should appear disabled but still receive focus (i.e. a disabled button with a tooltip).
+Use the `disabled` attribute to prevent activation and remove the button from keyboard navigation. Use `d-btn--disabled` when you need disabled styling and control over where keyboard focus goes. When using the class, set `aria-disabled="true"` and prevent activation in JavaScript.
 
-Using the class also requires `aria-disabled`, and additional javascript implementation is required to prevent events.
+In the tooltip example below, the wrapper receives keyboard focus and exposes the action's name and disabled state. The inner button uses `disabled` to prevent activation and `aria-hidden="true"` so assistive technology presents the action once.
 
 <!-- @example {"id":"examples/button-disabled-tooltip"} -->
 
@@ -158,9 +162,15 @@ Using the class also requires `aria-disabled`, and additional javascript impleme
 >
   <!-- disabled attribute -->
   <dt-button disabled>Place Call (disabled attribute)</dt-button>
-  <!-- disabled class -->
-  <span v-dt-tooltip="`Tooltip example`" tabindex="0">
-    <dt-button class="d-btn--disabled" aria-disabled="true" tabindex="-1">Place Call (disabled class)</dt-button>
+  <!-- disabled button with a tooltip -->
+  <span
+    v-dt-tooltip="`Tooltip example`"
+    role="button"
+    aria-label="Place Call (with tooltip)"
+    aria-disabled="true"
+    tabindex="0"
+  >
+    <dt-button disabled aria-hidden="true">Place Call (with tooltip)</dt-button>
   </span>
 </dt-stack>
 ```
@@ -179,7 +189,7 @@ Buttons can be set to active state using the `active` prop or `.d-btn--active` D
   <dt-button active>Place Call</dt-button>
   <dt-button kind="critical" importance="clear" active>Place Call</dt-button>
   <dt-button kind="positive" importance="clear" active>Place Call</dt-button>
-  <dt-button kind="muted" active>Place Call</dt-button>
+  <dt-button kind="muted" importance="clear" active>Place Call</dt-button>
 </dt-stack>
 ```
 

@@ -1158,8 +1158,16 @@ export default {
       this.closePopover();
     },
 
-    onClickOutside () {
+    // A tooltip anchored in this content is appended elsewhere (body), so tippy reports a press on
+    // its bubble as outside this popover. The bubble belongs to the content: do not close.
+    isPressOnContentTooltip (event) {
+      const tooltipRoot = event?.target?.closest?.('[data-tippy-root]');
+      return !!this.popoverContentEl?.contains(tooltipRoot?._tippy?.reference);
+    },
+
+    onClickOutside (instance, event) {
       if (!this.closeOnClick) return;
+      if (this.isPressOnContentTooltip(event)) return;
       // If a popover is opened inside of this one, do not hide on click out
       const innerModals = this.popoverContentEl?.querySelector('.d-popover__anchor--opened');
       if (!innerModals) {
