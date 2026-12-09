@@ -106,7 +106,6 @@ import {
   AVATAR_STACK_DEFAULT_SIZE,
   AVATAR_STACK_SIZES,
   AVATAR_STACK_SPACING,
-  AVATAR_STACK_STACKING,
 } from './AvatarStackConstants';
 import { indexKey, isCount, resolveAvatarStackCounts, resolveItemName } from './Utils';
 import { useAvatarStackItems } from './Composables/UseAvatarStackItems';
@@ -203,18 +202,6 @@ const props = defineProps({
     type: String,
     default: 'default',
     validator: (value) => AVATAR_STACK_SPACING.includes(value),
-  },
-
-  /**
-   * Which avatar is in front where two overlap: the later one (last-in-front, the default)
-   * or the earlier one (first-in-front). The "+N" tile is in front of the last avatar
-   * with either value, so its size is the same.
-   * @values last-in-front, first-in-front
-   */
-  stacking: {
-    type: String,
-    default: 'last-in-front',
-    validator: (value) => AVATAR_STACK_STACKING.includes(value),
   },
 
   /**
@@ -332,7 +319,6 @@ const counts = computed(() => resolveAvatarStackCounts({
 // key no item key can equal, so every item stays keyed and keys stay unique.
 const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? indexKey(index)));
 
-const firstInFront = computed(() => props.stacking === 'first-in-front');
 const hasTile = computed(() => counts.value.hiddenCount > 0);
 // No avatar is shown, so the tile stands for everyone.
 const plainTotal = computed(() => hasTile.value && counts.value.shown === 0);
@@ -355,7 +341,6 @@ const entries = computed(() => {
     keys: keys.value,
     names: shownItems.map((item) => resolveItemName(props.itemName(item))),
     visualCount: visualCount.value,
-    firstInFront: firstInFront.value,
     avatarClass: props.avatarClass,
   });
 });
@@ -365,7 +350,6 @@ const tile = computed(() => (hasTile.value
     hiddenCount: counts.value.hiddenCount,
     structure: structure.value,
     visualCount: visualCount.value,
-    firstInFront: firstInFront.value,
     plain: plainTotal.value,
   })
   : null));

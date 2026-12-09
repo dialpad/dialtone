@@ -33,7 +33,6 @@
       animate
       :size="$attrs.size"
       :max="$attrs.max"
-      :stacking="$attrs.stacking"
       label="Participants"
     />
   </dt-stack>

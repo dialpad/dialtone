@@ -30,32 +30,6 @@
     </section>
 
     <section>
-      <h2>Stacking</h2>
-      <dt-stack gap="300">
-        <dt-avatar-stack
-          v-for="stacking in stackings"
-          :key="stacking"
-          :items="people.slice(0, 5)"
-          :stacking="stacking"
-          :size="400"
-          :total="12"
-          :label="`Participants, ${stacking}`"
-        />
-        <!-- first-in-front: the tile is in front of the last avatar, so a wide count keeps the tile's size -->
-        <dt-avatar-stack
-          v-for="spacing in spacings"
-          :key="`first-in-front-${spacing}`"
-          :items="peopleWithoutPhotos.slice(0, 3)"
-          stacking="first-in-front"
-          :spacing="spacing"
-          :size="400"
-          :total="1203"
-          :label="`Participants, first-in-front, ${spacing} spacing, wide count`"
-        />
-      </dt-stack>
-    </section>
-
-    <section>
       <h2>Counts</h2>
       <dt-stack gap="300">
         <!-- Only 3 of 42 people are loaded -->
@@ -151,23 +125,19 @@
       <h2>RTL</h2>
       <dt-stack gap="300">
         <dt-avatar-stack
-          v-for="stacking in stackings"
-          :key="stacking"
           :items="peopleWithoutPhotos.slice(0, 5)"
-          :stacking="stacking"
           :size="400"
           :total="12"
-          :label="`Participants, ${stacking}, right to left`"
+          label="Participants, right to left"
         />
         <dt-avatar-stack
           v-for="spacing in spacings"
-          :key="`first-in-front-${spacing}`"
+          :key="spacing"
           :items="peopleWithoutPhotos.slice(0, 3)"
-          stacking="first-in-front"
           :spacing="spacing"
           :size="400"
           :total="1203"
-          :label="`Participants, first-in-front, ${spacing} spacing, wide count, right to left`"
+          :label="`Participants, ${spacing} spacing, wide count, right to left`"
         />
       </dt-stack>
     </section>
@@ -178,7 +148,7 @@
 import { DtPopover } from '@/components/Popover';
 import { DtStack } from '@/components/Stack';
 import DtAvatarStack from './AvatarStack.vue';
-import { AVATAR_STACK_SIZES, AVATAR_STACK_SPACING, AVATAR_STACK_STACKING } from './AvatarStackConstants';
+import { AVATAR_STACK_SIZES, AVATAR_STACK_SPACING } from './AvatarStackConstants';
 
 export default {
   name: 'DtAvatarStackVariants',
@@ -189,7 +159,6 @@ export default {
     return {
       sizes: AVATAR_STACK_SIZES,
       spacings: AVATAR_STACK_SPACING,
-      stackings: AVATAR_STACK_STACKING,
       isPopoverOpen: false,
       hiddenPeople: [],
       clicked: '',

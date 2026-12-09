@@ -74,7 +74,7 @@ When `items` has only some of the people, pass the real number as `total`. The t
 </dt-stack>
 ```
 
-From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off. The tile is never covered, so it's the same size whichever way the avatars are stacked. The count reads left to right in right-to-left pages too, as "+9" and not "9+".
+From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". When the count is wider than an avatar, the tile widens to fit it, so a count is never cut off. The tile is in front of the last avatar, so nothing covers it. The count reads left to right in right-to-left pages too, as "+9" and not "9+".
 
 With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K". The one exception is a lone person: when `items` has exactly one person and the total is 1, that person's avatar shows instead of a "1" tile, as with any lone "+1". There is then no tile and no overflow button.
 
@@ -117,25 +117,7 @@ Avatars overlap by 25% of their size. Set `spacing="compact"` to overlap them by
 </dt-stack>
 ```
 
-### Stacking
-
-By default the last avatar is in front (`stacking="last-in-front"`). Set `stacking="first-in-front"` to put each earlier avatar in front of the one after it. The "+N" tile is the exception: with either value it's in front of the last avatar, so its size doesn't change.
-
-```vue demo
-<!-- @wrapper -->
-<dt-stack gap="400">
-  <dt-avatar-stack :items="participants.slice(0, 3)" label="Participants" size="400" :total="12" />
-  <dt-avatar-stack
-    :items="participants.slice(0, 3)"
-    label="Participants"
-    size="400"
-    stacking="first-in-front"
-    :total="12"
-  />
-</dt-stack>
-```
-
-The space between avatars is transparent, so the stack works on any background. For a dark stack on a light page, wrap it in an element with `data-dt-mode="dark"`.
+The last avatar is in front, and the "+N" tile is in front of it. The space between avatars is transparent, so the stack works on any background. For a dark stack on a light page, wrap it in an element with `data-dt-mode="dark"`.
 
 ```vue demo
 <!-- @wrapper -->

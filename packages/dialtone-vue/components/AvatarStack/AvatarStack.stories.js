@@ -3,7 +3,7 @@ import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import avatar1 from '@/common/assets/avatar1.png';
 import avatar2 from '@/common/assets/avatar2.png';
 import DtAvatarStack from './AvatarStack.vue';
-import { AVATAR_STACK_SIZES, AVATAR_STACK_SPACING, AVATAR_STACK_STACKING } from './AvatarStackConstants';
+import { AVATAR_STACK_SIZES, AVATAR_STACK_SPACING } from './AvatarStackConstants';
 import DtAvatarStackDefaultTemplate from './AvatarStackDefault.story.vue';
 import DtAvatarStackVariantsTemplate from './AvatarStackVariants.story.vue';
 import DtAvatarStackLiveTemplate from './AvatarStackLive.story.vue';
@@ -30,7 +30,6 @@ export const argsData = {
   total: 137,
   label: 'Participants',
   spacing: 'default',
-  stacking: 'last-in-front',
   interactive: false,
   animate: false,
   expandOnHover: false,
@@ -76,11 +75,6 @@ export const argTypesData = {
   spacing: {
     control: { type: 'select' },
     options: AVATAR_STACK_SPACING,
-    table: { category: 'props', type: { summary: 'string' } },
-  },
-  stacking: {
-    control: { type: 'select' },
-    options: AVATAR_STACK_STACKING,
     table: { category: 'props', type: { summary: 'string' } },
   },
   interactive: {
@@ -190,7 +184,7 @@ export const Live = {
   render: LiveTemplate,
   args: { size: 400, max: 4 },
   parameters: {
-    controls: { include: ['size', 'max', 'stacking'] },
+    controls: { include: ['size', 'max'] },
   },
 };
 

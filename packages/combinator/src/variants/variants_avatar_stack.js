@@ -17,7 +17,6 @@ export default {
       size: { tokenCategory: 'component-size:avatar' },
       max: { slider: { min: 0, max: 5, step: 1 } },
       spacing: { searchKeywords: ['overlap', 'density'] },
-      stacking: { searchKeywords: ['z-index', 'order', 'front'] },
       expandOnHover: { searchKeywords: ['spread', 'fan out'] },
       overflowInteractive: { searchKeywords: ['more button', 'popover'] },
       interactive: { searchKeywords: ['clickable avatars', 'profile'] },
@@ -41,16 +40,6 @@ export default {
       items: { initialValue: people(4) },
       label: { initialValue: 'Participants' },
       spacing: { initialValue: 'compact' },
-      total: { initialValue: 12 },
-    },
-  },
-
-  'first in front': {
-    props: {
-      items: { initialValue: people(4) },
-      label: { initialValue: 'Participants' },
-      stacking: { initialValue: 'first-in-front' },
-      size: { initialValue: '400' },
       total: { initialValue: 12 },
     },
   },

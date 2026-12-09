@@ -19,20 +19,15 @@
 //  they move together while the stack spreads.
 @property --avatar-stack-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
 
-//  One notch of the cut-out, as the four mask layers that draw it: a straight
+//  The notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
-//  @side and @corner-x are the names of the custom properties that pick the
-//  side the notch is on and where its corner circles are centred.
-.avatar-stack-notch(@side, @corner-x) {
-  @strip: ~"linear-gradient(to var(@{side}), transparent, #000 var(--avatar-stack-cut-edge-fade)) var(@{side}) center / var(--avatar-stack-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-stack-cut-strip-overlap)) no-repeat";
-  @corner-start: ~"radial-gradient(circle var(--avatar-stack-cut-radius) at var(@{corner-x}) var(--avatar-border-radius), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent)";
-  @corner-end: ~"radial-gradient(circle var(--avatar-stack-cut-radius) at var(@{corner-x}) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent)";
-  @past-corners: ~"linear-gradient(#000 0 0) var(@{side}) / max(var(--dt-spacing-0), calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius))) 100% no-repeat";
-  @layers: ~"@{strip}, @{corner-start}, @{corner-end}, @{past-corners}";
-}
-
-@avatar-stack-notch-start: .avatar-stack-notch("--avatar-stack-cut-start-side", "--avatar-stack-cut-start-corner-x")[@layers];
-@avatar-stack-notch-end: .avatar-stack-notch("--avatar-stack-cut-end-side", "--avatar-stack-cut-end-corner-x")[@layers];
+//  --avatar-stack-cut-side and --avatar-stack-cut-corner-x pick the side the
+//  notch is on and where its corner circles are centred.
+@avatar-stack-notch-strip: ~"linear-gradient(to var(--avatar-stack-cut-side), transparent, #000 var(--avatar-stack-cut-edge-fade)) var(--avatar-stack-cut-side) center / var(--avatar-stack-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-stack-cut-strip-overlap)) no-repeat";
+@avatar-stack-notch-corner-start: ~"radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) var(--avatar-border-radius), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent)";
+@avatar-stack-notch-corner-end: ~"radial-gradient(circle var(--avatar-stack-cut-radius) at var(--avatar-stack-cut-corner-x) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-stack-cut-edge-fade)), transparent)";
+@avatar-stack-notch-past-corners: ~"linear-gradient(#000 0 0) var(--avatar-stack-cut-side) / max(var(--dt-spacing-0), calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius))) 100% no-repeat";
+@avatar-stack-notch: ~"@{avatar-stack-notch-strip}, @{avatar-stack-notch-corner-start}, @{avatar-stack-notch-corner-end}, @{avatar-stack-notch-past-corners}";
 
 //  ============================================================================
 //  $   BASE STYLE
@@ -76,8 +71,8 @@
 
   //  --  ITEM
   //  One per avatar and for the tile. Vue sets --avatar-stack-item-index (0 for
-  //  the first avatar, then 1, 2... and the tile's is the number of avatars), and
-  //  --avatar-stack-item-z for first-in-front; last-in-front paints in DOM order.
+  //  the first avatar, then 1, 2... and the tile's is the number of avatars). The
+  //  last item is in front: items paint in DOM order.
   //  Vue also gives it DtAvatar's size class, so --avatar-size-shape is declared
   //  here too and the spacing below computes on the item; the avatar inherits it.
   //  ------------------------------------------------------------------------
@@ -102,7 +97,6 @@
     --avatar-stack-offset: calc(var(--avatar-stack-direction) * var(--avatar-stack-travel));
 
     position: relative;
-    z-index: var(--avatar-stack-item-z, auto);
     // The item's box stays where the avatar was laid out, so spread, it would sit
     // over a neighbour's avatar. Only the avatar and the strip below take the pointer.
     pointer-events: none;
@@ -153,10 +147,8 @@
   }
 
   //  The covered avatar's canvas loses a notch shaped like its neighbour, grown
-  //  by the gap, so the neighbour sits in a transparent gap. An avatar covered on
-  //  both sides (first-in-front, before the tile) loses one on each.
-  //  Each notch's side and corner position are custom properties, so RTL only
-  //  has to swap them.
+  //  by the gap, so the neighbour sits in a transparent gap. The notch's side and
+  //  corner position are custom properties, so RTL only has to swap them.
   &__canvas {
     // The overlap that is left, as the avatars spread: it closes to the gap's width.
     --avatar-stack-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-stack-overlap) - var(--avatar-stack-shift) + var(--avatar-stack-gap)));
@@ -166,46 +158,27 @@
     --avatar-stack-cut-edge-fade: 0.5px;
     // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
     --avatar-stack-cut-strip-overlap: var(--dt-spacing-1);
-    --avatar-stack-cut-start-side: left;
-    --avatar-stack-cut-start-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
-    --avatar-stack-cut-end-side: right;
-    --avatar-stack-cut-end-corner-x: calc(100% - var(--avatar-stack-cut-width) + var(--avatar-stack-cut-radius));
+    --avatar-stack-cut-side: right;
+    --avatar-stack-cut-corner-x: calc(100% - var(--avatar-stack-cut-width) + var(--avatar-stack-cut-radius));
 
     &:where(:dir(rtl)) {
-      --avatar-stack-cut-start-side: right;
-      --avatar-stack-cut-start-corner-x: calc(100% - var(--avatar-stack-cut-width) + var(--avatar-stack-cut-radius));
-      --avatar-stack-cut-end-side: left;
-      --avatar-stack-cut-end-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
+      --avatar-stack-cut-side: left;
+      --avatar-stack-cut-corner-x: calc(var(--avatar-stack-cut-width) - var(--avatar-stack-cut-radius));
     }
   }
 
-  //  The first layer is the whole canvas and each notch's layers are subtracted
-  //  from it.
-  //  Covered on the inline-start side (first-in-front).
-  &__canvas--cut-start {
-    mask: linear-gradient(#000 0 0), @avatar-stack-notch-start;
-    mask-composite: subtract, add, add, add, add;
-  }
-
-  //  Covered on the inline-end side (last-in-front).
+  //  Covered on the inline-end side by the next item. The first layer is the whole
+  //  canvas and the notch's layers are subtracted from it.
   &__canvas--cut-end {
-    mask: linear-gradient(#000 0 0), @avatar-stack-notch-end;
+    mask: linear-gradient(#000 0 0), @avatar-stack-notch;
     mask-composite: subtract, add, add, add, add;
   }
 
-  //  Covered on both sides: first-in-front, the avatar before the tile.
-  &__canvas--cut-both {
-    mask: linear-gradient(#000 0 0), @avatar-stack-notch-start, @avatar-stack-notch-end;
-    mask-composite: subtract, add, add, add, add, add, add, add, add;
-  }
-
-  //  While an avatar or the tile shows its focus ring (the states that draw it
-  //  in DtAvatar), it shows whole, in front of its neighbours: the item is
-  //  raised above, so only the mask goes. The :where() keeps this at (0,1,0),
-  //  like the rules above, and it wins by coming after them.
-  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active))) &__canvas--cut-start,
-  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active))) &__canvas--cut-end,
-  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active))) &__canvas--cut-both {
+  //  While an avatar shows its focus ring (the states that draw it in DtAvatar),
+  //  it shows whole, in front of its neighbours: the item is raised above, so
+  //  only the mask goes. The :where() keeps this at (0,1,0), like the rule
+  //  above, and it wins by coming after it.
+  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active))) &__canvas--cut-end {
     mask: none;
   }
 
@@ -227,8 +200,8 @@
   }
 
   //  The count's padding sets when the tile starts to grow: a count up to
-  //  7/8 of the avatar's width keeps the tile square. The tile is never cut, in
-  //  either stacking, so nothing else takes up its width.
+  //  7/8 of the avatar's width keeps the tile square. The tile is last, so it is
+  //  never cut, and nothing else takes up its width.
   &__overflow {
     display: flex;
     flex-grow: 1;

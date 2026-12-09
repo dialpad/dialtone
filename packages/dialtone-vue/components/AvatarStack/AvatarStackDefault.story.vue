@@ -6,7 +6,6 @@
     :total="$attrs.total"
     :label="$attrs.label"
     :spacing="$attrs.spacing"
-    :stacking="$attrs.stacking"
     :interactive="$attrs.interactive"
     :animate="$attrs.animate"
     :expand-on-hover="$attrs.expandOnHover"

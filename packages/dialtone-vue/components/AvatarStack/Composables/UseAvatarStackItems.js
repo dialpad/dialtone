@@ -1,8 +1,6 @@
 import {
   AVATAR_STACK_AVATAR_CLASS,
-  AVATAR_STACK_CUT_BOTH_CLASS,
   AVATAR_STACK_CUT_END_CLASS,
-  AVATAR_STACK_CUT_START_CLASS,
   AVATAR_STACK_SMALL_TEXT_FROM,
   AVATAR_STACK_SMALL_TEXT_SIZES,
   AVATAR_STACK_TILE_CANVAS_CLASS,
@@ -15,44 +13,18 @@ import { formatOverflowCount } from '../Utils';
  * and the "+N" tile last.
  */
 export function useAvatarStackItems (props, emit) {
-  // The cut-out class for a canvas covered on the given sides, or null.
-  function cutClassFor (coveredAtStart, coveredAtEnd) {
-    if (coveredAtStart && coveredAtEnd) return AVATAR_STACK_CUT_BOTH_CLASS;
-    if (coveredAtStart) return AVATAR_STACK_CUT_START_CLASS;
-    if (coveredAtEnd) return AVATAR_STACK_CUT_END_CLASS;
-    return null;
-  }
-
-  // first-in-front: each avatar is covered at its inline-start side by the one before it.
-  // The tile is the exception: it sits in front of the last avatar, so it's never cut,
-  // and that avatar is cut at its inline-end side too. The tile paints above the
-  // avatars; a focused item is raised above it (see AvatarStack.vue).
-  function firstInFrontCover ({ index, shown, hasTile, isTile }) {
-    const coveredAtStart = !isTile && index > 0;
-    const coveredAtEnd = !isTile && hasTile && index === shown - 1;
-    return {
-      cutClass: cutClassFor(coveredAtStart, coveredAtEnd),
-      z: isTile ? shown + 1 : shown - index,
-    };
-  }
-
-  // Overlap, cut-out, spread and paint order for each visible item, the tile included.
+  // Overlap, cut-out and spread for each visible item, the tile included. The last
+  // item is in front: each other item is covered at its inline-end side by the next
+  // one, so it gets the cut-out class, and DOM order already paints later items on top.
   // Covered state is computed here rather than with sibling selectors.
   // index counts from the first avatar; the tile's index is the number of avatars shown.
-  // The CSS spreads each item by its index (--avatar-stack-item-index), in either stacking.
-  //
-  // last-in-front: each item is covered at its inline-end side by the next one, and
-  // DOM order already paints later items on top.
-  function itemLayout ({ index, shown, hasTile, firstInFront, isTile = false }) {
+  // The CSS spreads each item by its index (--avatar-stack-item-index).
+  function itemLayout ({ index, shown, hasTile }) {
     const count = shown + (hasTile ? 1 : 0);
-    const { cutClass, z } = firstInFront
-      ? firstInFrontCover({ index, shown, hasTile, isTile })
-      : { cutClass: cutClassFor(false, index < count - 1) };
     const style = { '--avatar-stack-item-index': index };
-    if (z !== undefined) style['--avatar-stack-item-z'] = z;
     return {
       avatarClass: [AVATAR_STACK_AVATAR_CLASS, { 'd-avatar-stack__avatar--first': index === 0 }],
-      canvasClass: ['d-avatar-stack__canvas', cutClass],
+      canvasClass: ['d-avatar-stack__canvas', index < count - 1 ? AVATAR_STACK_CUT_END_CLASS : null],
       // DtAvatar's size class, so the item has the avatar's size, which drives the overlap margin, the translation, the cut-out width and the hover strip.
       itemClass: AVATAR_SIZE_MODIFIERS[Number(props.size)],
       style,
@@ -82,11 +54,11 @@ export function useAvatarStackItems (props, emit) {
   /**
    * Builds an entry for each shown item, with its resolved key and name.
    */
-  function buildEntries ({ items, keys, names, visualCount, firstInFront, avatarClass }) {
+  function buildEntries ({ items, keys, names, visualCount, avatarClass }) {
     const hasTile = visualCount > items.length;
     return items.map((item, index) => {
       const entry = { item, index, key: keys[index], name: names[index] };
-      const layout = itemLayout({ index, shown: items.length, hasTile, firstInFront });
+      const layout = itemLayout({ index, shown: items.length, hasTile });
       const { itemClass, style } = layout;
       return { ...entry, itemClass, style, avatarProps: avatarProps(entry, layout, avatarClass) };
     });
@@ -103,9 +75,9 @@ export function useAvatarStackItems (props, emit) {
    * read the current locale. In C, a tile that isn't a button is hidden next to "N more".
    * The tile canvas class lets it grow wider than an avatar to fit its count.
    */
-  function buildTile ({ hiddenCount, structure, visualCount, firstInFront, plain = false }) {
+  function buildTile ({ hiddenCount, structure, visualCount, plain = false }) {
     const shown = visualCount - 1;
-    const layout = itemLayout({ index: shown, shown, hasTile: true, firstInFront, isTile: true });
+    const layout = itemLayout({ index: shown, shown, hasTile: true });
     const isButton = props.overflowInteractive;
     const smallText = AVATAR_STACK_SMALL_TEXT_SIZES.includes(Number(props.size)) ||
       hiddenCount >= AVATAR_STACK_SMALL_TEXT_FROM;
