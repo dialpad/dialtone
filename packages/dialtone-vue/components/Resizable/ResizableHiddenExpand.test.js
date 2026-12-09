@@ -162,4 +162,27 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     expect(sizes().c).toBe(400);
     expect(sizes().a + sizes().b + sizes().c).toBe(1000);
   });
+
+  it('replays a resize after the later expansion, ending at 300/400/300 as when visible', async () => {
+    // Visible reference: the resize of b comes after c's expansion and does not clear c's share.
+    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    api().collapsePanel('b', false, { size: 800 });
+    await nextTick();
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    api().resizePanel('b', 400);
+    await nextTick();
+    expect(sizes()).toEqual({ a: 300, b: 400, c: 300 });
+    wrapper.unmount();
+
+    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    api().collapsePanel('b', false, { size: 800 });
+    await nextTick();
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    api().resizePanel('b', 400);
+    await nextTick();
+    await measure(1000);
+    expect(sizes()).toEqual({ a: 300, b: 400, c: 300 });
+  });
 });
