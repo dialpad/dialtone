@@ -19,7 +19,7 @@
         gap="500"
         novalidate
         @submit.prevent="submit"
-        @reset="submitted = null"
+        @reset="onReset"
       >
         <dt-stack
           direction="row"
@@ -256,6 +256,12 @@ export default {
       if (!event.target.checkValidity() || !this.billing) return;
       const data = new FormData(event.target);
       this.submitted = { plan: data.get('plan'), billing: data.get('billing'), channels: data.getAll('channels') };
+    },
+
+    // The choice card groups restore themselves on reset; the radio group's model doesn't, so clear it here.
+    onReset () {
+      this.submitted = null;
+      this.billing = '';
     },
   },
 };
