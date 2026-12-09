@@ -12,8 +12,8 @@ import { resolve } from 'node:path';
 //   (keepingFocus in components/Popover/popover_scrollbar.js);
 // - its stylesheet positions `.os-scrollbar` absolutely and hides the native scrollbar on
 //   `data-overlayscrollbars-initialize` (hasScrollbarStylesheet, DtPopover's initialize attribute).
-// Before moving off 2.10.0: get the unit tests that pin these green, and rerun the Chromium wheel, jump
-// (frame-by-frame) and classic-gutter checks.
+// Before moving off 2.10.0: get the unit tests and DtDropdown's Scrollbar Check stories that pin these green, and
+// rerun the Chromium jump (frame-by-frame) and classic-gutter checks.
 describe('OverlayScrollbars version the self-viewport scrollbar relies on', () => {
   it.each([
     ['dialtone-vue', resolve(__dirname, '../../package.json')],

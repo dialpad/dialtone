@@ -17,6 +17,9 @@ module.exports = {
       'Components/Description List: Default',
       'Components/Description List: With Styles',
       'Components/Dropdown: Default',
+      // Browser checks: their play functions open and close menus, so a snapshot depends on when it's taken.
+      'Components/Dropdown: Scrollbar Wheel Check',
+      'Components/Dropdown: Scrollbar Shrink Check',
       'Components/Emoji: Default',
       'Components/Emoji: Custom Emoji',
       'Components/Emoji Text Wrapper: Default',

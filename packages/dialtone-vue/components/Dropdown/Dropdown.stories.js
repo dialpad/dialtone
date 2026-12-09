@@ -8,6 +8,8 @@ import DtDropdownMenuRolesTemplate from './DropdownMenuRoles.story.vue';
 import DtDropdownLinkRowsTemplate from './DropdownLinkRows.story.vue';
 import DtDropdownVariantsTemplate from './DropdownVariants.story.vue';
 import DtDropdownScrollbarTemplate from './DropdownScrollbar.story.vue';
+import DtDropdownScrollbarChecksTemplate from './DropdownScrollbarChecks.story.vue';
+import { wheelCheck, shrinkCheck } from './DropdownScrollbarChecks';
 import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
 import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
@@ -260,6 +262,18 @@ export const Scrollbar = {
     },
   },
 };
+
+// Browser checks for the Dialtone scrollbar, played by the Storybook test runner in CI (see
+// DropdownScrollbarChecks.js); hidden from the sidebar and the docs page.
+const scrollbarCheck = play => ({
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarChecksTemplate),
+  tags: ['!dev', '!autodocs'],
+  play,
+});
+
+export const ScrollbarWheelCheck = scrollbarCheck(wheelCheck);
+
+export const ScrollbarShrinkCheck = scrollbarCheck(shrinkCheck);
 
 export const ControlledArrows = {
   render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownControlledArrowsTemplate),
