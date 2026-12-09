@@ -130,12 +130,14 @@
               :description="option.description"
             >
               <template #controlIndicator="{ checked }">
-                <dt-icon-check-circle
+                <dt-icon-check-circle-filled
                   v-if="checked"
+                  class="d-fc-brand"
                   size="300"
                 />
                 <dt-icon-circle
                   v-else
+                  class="d-fc-muted"
                   size="300"
                 />
               </template>
@@ -206,7 +208,7 @@
 
 <script>
 import {
-  DtIconCheckCircle,
+  DtIconCheckCircleFilled,
   DtIconCircle,
   DtIconLayout,
   DtIconLayoutGrid,
@@ -235,7 +237,7 @@ export default {
     DtText,
     DtTextList,
     DtTextListItem,
-    DtIconCheckCircle,
+    DtIconCheckCircleFilled,
     DtIconCircle,
     DtIconLayout,
     DtIconLayoutGrid,

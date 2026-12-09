@@ -219,20 +219,20 @@ A disabled card says why in its description. An action in `end` stays usable, li
   <dt-choice-card-group v-model="theme" control-position="end" legend="Theme">
     <dt-choice-card value="light" label="Light" description="Dark text on a light background.">
       <template #controlIndicator="{ checked }">
-        <dt-icon-check-circle v-if="checked" size="300" />
-        <dt-icon-circle v-else size="300" />
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="dark" label="Dark" description="Light text on a dark background.">
       <template #controlIndicator="{ checked }">
-        <dt-icon-check-circle v-if="checked" size="300" />
-        <dt-icon-circle v-else size="300" />
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="system" label="System" description="Follows your device setting.">
       <template #controlIndicator="{ checked }">
-        <dt-icon-check-circle v-if="checked" size="300" />
-        <dt-icon-circle v-else size="300" />
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
   </dt-choice-card-group>
@@ -241,7 +241,7 @@ A disabled card says why in its description. An action in `end` stays usable, li
 
 ### Combining slots
 
-Slots combine. Here `start` holds an icon in a tinted box, and `controlIndicator` draws a round indicator at the inline end (aka right) that fills with the brand color and shows a check when the card is selected. The indicator changes shape as well as color, so it doesn't rely on color alone.
+Slots combine. Here `start` holds an icon in a tinted square box, and `controlIndicator` at the inline end (aka right) shows an empty circle, which becomes a filled check circle in the brand color (`d-fc-brand`) when the card is selected. The indicator changes shape as well as color, so it doesn't rely on color alone.
 
 ```vue demo
 <!-- @wrapper -->
@@ -249,58 +249,54 @@ Slots combine. Here `start` holds an icon in a tinted box, and `controlIndicator
   <dt-choice-card-group v-model="agentTasks" multiple layout="grid" :columns="2" control-position="end" legend="What should the agent do?">
     <dt-choice-card value="questions" label="Answer questions" description="Answers customers' questions about your business using your website and other sources.">
       <template #start>
-        <dt-box padding="200" border-radius="300" surface="moderate">
-          <dt-icon-help-circle size="400" />
+        <dt-box inline-size="75" block-size="75" padding="175" border-radius="300" surface="moderate-opaque">
+          <dt-stack>
+            <dt-icon-help-circle class="d-fc-secondary" size="400" />
+          </dt-stack>
         </dt-box>
       </template>
       <template #controlIndicator="{ checked }">
-        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
-          <dt-stack>
-            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
-          </dt-stack>
-        </dt-box>
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="appointments" label="Book appointments" description="Checks availability and schedules appointments directly on your team's calendars.">
       <template #start>
-        <dt-box padding="200" border-radius="300" surface="moderate">
-          <dt-icon-calendar-plus size="400" />
+        <dt-box inline-size="75" block-size="75" padding="175" border-radius="300" surface="moderate-opaque">
+          <dt-stack>
+            <dt-icon-calendar-plus class="d-fc-secondary" size="400" />
+          </dt-stack>
         </dt-box>
       </template>
       <template #controlIndicator="{ checked }">
-        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
-          <dt-stack>
-            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
-          </dt-stack>
-        </dt-box>
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="details" label="Capture caller details" description="Captures who is calling, why, and key details from the conversation.">
       <template #start>
-        <dt-box padding="200" border-radius="300" surface="moderate">
-          <dt-icon-user-plus size="400" />
+        <dt-box inline-size="75" block-size="75" padding="175" border-radius="300" surface="moderate-opaque">
+          <dt-stack>
+            <dt-icon-user-plus class="d-fc-secondary" size="400" />
+          </dt-stack>
         </dt-box>
       </template>
       <template #controlIndicator="{ checked }">
-        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
-          <dt-stack>
-            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
-          </dt-stack>
-        </dt-box>
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
     <dt-choice-card value="transfers" label="Transfer calls" description="Understands why customers are calling and connects them to the right person or team.">
       <template #start>
-        <dt-box padding="200" border-radius="300" surface="moderate">
-          <dt-icon-transfer size="400" />
+        <dt-box inline-size="75" block-size="75" padding="175" border-radius="300" surface="moderate-opaque">
+          <dt-stack>
+            <dt-icon-transfer class="d-fc-secondary" size="400" />
+          </dt-stack>
         </dt-box>
       </template>
       <template #controlIndicator="{ checked }">
-        <dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined">
-          <dt-stack>
-            <dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" />
-          </dt-stack>
-        </dt-box>
+        <dt-icon-check-circle-filled v-if="checked" class="d-fc-brand" size="300" />
+        <dt-icon-circle v-else class="d-fc-muted" size="300" />
       </template>
     </dt-choice-card>
   </dt-choice-card-group>
@@ -421,7 +417,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
       <template #details>
         <dt-stack gap="300">
           <dt-stack class="d-fw-wrap" direction="row" gap="200" align="center" justify="space-between">
-            <dt-stack direction="row" gap="200" align="center">
+            <dt-stack direction="row" gap="100" align="center">
               <dt-icon-building size="300" />
               <dt-text>Singapore main line</dt-text>
             </dt-stack>
@@ -536,7 +532,7 @@ The cards are native radios or checkboxes in a `fieldset`, named by its `legend`
 - **Name and description.** The title is the option's name. The description, `labelEnd`, `blockEnd` and `end` are read after it, in that order, then the group's messages. `end` is left out when it holds anything focusable. It's checked each time the card renders, but not when a component inside `end` switches between a value and an action on its own.
 - **Keyboard.** In single mode, Tab enters at the chosen card or the first, the arrow keys move and select, and Tab leaves; in right-to-left pages, Right Arrow moves right, as with native radios. In multiple mode, every card is a Tab stop and Space toggles it.
 - **Actions in `end`.** Each action is an extra Tab stop, so it must name its option. Bind `:aria-describedby="labelId"` so a screen reader hears "Connect, Email", not "Connect" on every card. The console warns when one doesn't.
-- **Focus.** Keyboard focus recolors the border with DtInput's focus color, inside the card. It's the same 2px border as selection, so a selected card that has focus shows the focus color; the filled control still shows it's selected.
+- **Focus.** Keyboard focus recolors the border with DtInput's focus color and thickens it to 2px, inside the card. Selection only recolors the 1px border, so focus stands out by width as well as color, including on a selected card, whose filled control still shows it's selected.
 - **Details.** Revealed fields follow their card in the reading and Tab order, grouped under its title. Some screen readers don't announce them, or miscount the options while they show.
 - **Forced colors, motion and older browsers.** In forced colors, selection is a thicker `Highlight` border and focus a `Highlight` outline. With reduced motion, details open at once. Without CSS `:has()`, the native control shows with its own focus ring.
 
@@ -552,8 +548,7 @@ import {
   DtIconBriefcase,
   DtIconBuilding,
   DtIconCalendarPlus,
-  DtIconCheck,
-  DtIconCheckCircle,
+  DtIconCheckCircleFilled,
   DtIconCircle,
   DtIconFile,
   DtIconHelpCircle,
