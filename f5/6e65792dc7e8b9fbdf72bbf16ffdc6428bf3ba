@@ -1,0 +1,78 @@
+packages/dialtone-css/lib/build/less/components/list-item.less
+  s_a6cbbb9f603f49::t_ef6b5d3525781a 29-36
+packages/dialtone-vue/components/Dropdown/Dropdown.stories.js
+  s_a6cbbb9f603f49::t_2b7b8f583e5ce0 8
+  s_a6cbbb9f603f49::t_2f137b1ce9a881 227-239
+apps/dialtone-documentation/docs/components/list-item.md
+  s_a6cbbb9f603f49::t_fc2606de96d1f2 80
+  s_a6cbbb9f603f49::t_c02489067fdf12 158
+  s_a6cbbb9f603f49::t_0c0910281d9080 117-124,126,130-157,159-190
+  s_a6cbbb9f603f49::t_e8be4bd45beb74 86
+  s_a6cbbb9f603f49::t_bbf63200bd526e 125,127-129
+packages/dialtone-vue/components/Dropdown/Dropdown.test.js
+  s_a6cbbb9f603f49::t_6a2f86a7a93cb5 505-589
+packages/dialtone-vue/components/Dropdown/Dropdown.vue
+  s_a6cbbb9f603f49::t_973f2158d8b5d0 494,502-510
+  s_1ed1a56f46be01::t_a315c676c17b37 511-512
+packages/dialtone-vue/components/Dropdown/DropdownLinkRows.story.vue
+  s_a6cbbb9f603f49::t_9be09aba4c3c8d 1-103
+packages/combinator/src/variants/variants_list_item.js
+  s_a6cbbb9f603f49::t_d8b9f8a9e5ec99 17-33
+packages/dialtone-vue/components/ListItem/ListItemDefault.story.vue
+  s_a6cbbb9f603f49::t_9aad841636f683 14-18
+packages/dialtone-vue/components/ListItem/ListItem.stories.js
+  s_a6cbbb9f603f49::t_01f776dd657d6b 235
+  s_a6cbbb9f603f49::t_6e4302495dd5a5 8
+  s_a6cbbb9f603f49::t_2691e0495b8efb 152-178,180-201
+  s_a6cbbb9f603f49::t_88bac1803f8427 269-282
+  s_a6cbbb9f603f49::t_4d474f59e92a34 179
+packages/dialtone-vue/components/ListItem/ListItem.vue
+  s_a6cbbb9f603f49::t_cfaab058abb655 306-307
+  s_a6cbbb9f603f49::t_825950f18cf7a6 3-4,6-26,30
+  s_a6cbbb9f603f49::t_b6c58c381c2b1d 223-224
+  s_a6cbbb9f603f49::t_440cad255ecc73 103
+  s_a6cbbb9f603f49::t_5792b46dc46c61 27
+  s_a6cbbb9f603f49::t_d3c3d4b5c0835a 181
+  s_a6cbbb9f603f49::t_76b8ffae8f837c 368-370
+  s_a6cbbb9f603f49::t_fde0a4717a1fe1 425-426
+  s_a6cbbb9f603f49::t_5b29be6a5cde01 363
+  s_a6cbbb9f603f49::t_7ad26058b1ce2d 381-382
+  s_a6cbbb9f603f49::t_8284ab85dd5917 31-60
+  s_a6cbbb9f603f49::t_01bc378e723c85 127,134-179
+  s_a6cbbb9f603f49::t_baf190a5ac288f 180,355-362,364-367,371-373,375-380,383-424,427-434,441-442
+  s_a6cbbb9f603f49::t_8b59358c88bd48 101-102
+  s_a6cbbb9f603f49::t_c38a40def3923b 70,75-81
+  s_a6cbbb9f603f49::t_44e88dd9e9f871 289,291,298-300,302-304,308-310,312-328
+  s_a6cbbb9f603f49::t_d5bd689b5fec4c 28
+packages/dialtone-vue/components/ListItem/ListItem.test.js
+  s_a6cbbb9f603f49::t_4adc90563422db 2
+  s_a6cbbb9f603f49::t_caae97b705c502 579
+  s_a6cbbb9f603f49::t_9219963a276ebf 390-392,399-450,462-578,580-672
+  s_a6cbbb9f603f49::t_75a1c6039e8336 451-461
+packages/dialtone-vue/components/ListItem/ListItemLinks.story.vue
+  s_a6cbbb9f603f49::t_32d44395c3a2d4 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f56e65792dc7e8b9fbdf72bbf16ffdc6428bf3ba",
+  "prompts": {},
+  "sessions": {
+    "s_1ed1a56f46be01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6b35e61-c65a-4dae-b4a1-dae648e1bbb4",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_a6cbbb9f603f49": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "865c042f-c06a-4751-bfad-2fa9d571c35f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
