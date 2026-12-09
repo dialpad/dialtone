@@ -145,6 +145,8 @@ The title is the default slot or `label`; the description is `description`. The 
 </dt-box>
 ```
 
+`controlIndicator`, `blockStart` and `details` have their own demos: [Custom control indicator](#custom-control-indicator), [Layout](#layout) and [Details](#details).
+
 - Only `end` and `details` take links, buttons or fields. The rest of the card is its label, where a control would select the card.
 - Items in `end` sit in a row, 16px apart; keep one value in one element. On a narrow card they wrap under the text and keep the inline-end edge.
 - When `end` holds an action, none of it is read in the description. Put a price that sits beside a button in `labelEnd` or `blockEnd`.
