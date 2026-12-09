@@ -139,6 +139,30 @@ describe('createSelfViewportScrollbar', () => {
       expect(animations).toHaveLength(0);
     });
 
+    // Invariant: after the content shrinks while scrolled, the offset is clamped like native. The bars sit at the
+    // current offset inside the scroller and keep the old height alive, so the browser can't clamp it by itself.
+    // (Layout-dependent: jsdom geometry is stubbed here; harness/shrink-check.mjs checks it in Chromium.)
+    it('should clamp the scroll offset to the content when the content shrinks', () => {
+      const callbacks = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { callbacks.push(callback); }
+        observe () {}
+        disconnect () {}
+      });
+      createSelfViewportScrollbar(el);
+      let scrollTop = 300;
+      // The bars hold the scroll height at 400 until they're out of layout; the rows alone are 150 high now.
+      Object.defineProperty(el, 'scrollHeight', {
+        configurable: true,
+        get: () => (bars().every(bar => bar.style.display === 'none') ? 150 : 400),
+      });
+      Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value) => { scrollTop = value; } });
+      callbacks.forEach(callback => callback([]));
+
+      expect(scrollTop).toBe(50);
+      expect(bars().every(bar => bar.style.display !== 'none')).toBe(true);
+    });
+
     it('should follow a child added after creation', async () => {
       const observed = [];
       vi.stubGlobal('ResizeObserver', class {

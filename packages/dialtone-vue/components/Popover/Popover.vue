@@ -724,7 +724,10 @@ export default {
   },
 
   computed: {
-    // The prop is on, the app installed DtScrollbarDirective and the browser has scroll-driven animations.
+    // The prop is on, the app installed DtScrollbarDirective and the browser has scroll-driven animations. While it
+    // is, the content carries `data-overlayscrollbars-initialize`: OverlayScrollbars 2.10's stylesheet hides the
+    // native scrollbar on it, so no classic gutter disappears when the Dialtone bar is created. Pinned by the
+    // initialize-attribute tests in Popover.test.js and the Chromium classic-gutter check.
     scrollbarActive () {
       return this.scrollbar && this.scrollbarSupported;
     },

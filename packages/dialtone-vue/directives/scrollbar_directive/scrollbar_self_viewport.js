@@ -45,6 +45,9 @@ function followReducedMotion (os) {
 // `preventDefault` becomes a no-op and its `deltaMode` reads as non-pixel (so OverlayScrollbars neither cancels it
 // nor scrolls): set in the capture phase on the scrolling element, which runs first, and removed by a listener on
 // the bar added after OverlayScrollbars' own, which runs right after it. Every other listener sees the real event.
+// OverlayScrollbars 2.10 dependency: its bar listener reads `deltaMode`, calls `event.preventDefault()`, scrolls
+// pixel wheels itself and adds `os-scrollbar-wheel`. Pinned by the wheel tests in scrollbar_self_viewport.test.js
+// and the Chromium wheel check.
 const NEUTRALIZED = ['preventDefault', 'deltaMode'];
 
 function passWheelThrough (el, bars) {
@@ -67,12 +70,36 @@ function passWheelThrough (el, bars) {
   };
 }
 
+// The content's own scroll range, without the bars. The bars sit inside the scroller at the current offset (pinned
+// here, or moved by OverlayScrollbars), so while they're in layout the range can't be smaller than that offset.
+function contentScrollRange (el, bars) {
+  const displays = bars.map(bar => bar.style.display);
+  bars.forEach((bar) => { bar.style.display = 'none'; });
+  const range = {
+    block: Math.max(0, el.scrollHeight - el.clientHeight),
+    inline: Math.max(0, el.scrollWidth - el.clientWidth),
+  };
+  bars.forEach((bar, i) => { bar.style.display = displays[i]; });
+  return range;
+}
+
+// After the content shrinks (a filter, async results, a removed row), clamp the offset as the browser does for the
+// native scrollbar; the bars would otherwise hold the old range open and leave the menu scrolled past its rows.
+function clampToContent (el, range) {
+  if (!el.clientHeight) return; // Hidden (a closed popover): there's no offset to keep.
+  if (el.scrollTop > range.block) el.scrollTop = range.block;
+  if (Math.abs(el.scrollLeft) > range.inline) el.scrollLeft = Math.sign(el.scrollLeft) * range.inline;
+}
+
 // Bars inside the scroller scroll with the content on the compositor; OverlayScrollbars moves them back in its
 // scroll handler, a frame later, so they ride along and snap back. Scroll-driven animations on the block axis keep
 // them in place on the compositor instead: `transform` on each bar, and the thumb along its track. Their ranges
 // end 1px past the scroll maximum, because at exactly the maximum an animation is in its after phase and leaves
 // the compositor. Menus scroll vertically: while the content also overflows horizontally, the `transform` pin
 // would replace OverlayScrollbars' own transform, its X part included, so both axes are left to it then.
+// OverlayScrollbars 2.10 dependency: bars inside the viewport get an inline `transform: translate(x, y)` from its
+// scroll handler, and the thumb moves by `--os-scroll-percent`. Pinned by the pin and clamp tests in
+// scrollbar_self_viewport.test.js and the Chromium frame check (harness trace-frames, shrink-check).
 function pinBars (el, os) {
   const { scrollbarVertical, scrollbarHorizontal } = os.elements();
   const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
@@ -81,8 +108,7 @@ function pinBars (el, os) {
   let lastKey = '';
 
   const apply = () => {
-    const blockMax = el.scrollHeight - el.clientHeight;
-    const inlineMax = el.scrollWidth - el.clientWidth;
+    const { block: blockMax, inline: inlineMax } = contentScrollRange(el, bars);
     const thumbTravel = scrollbarVertical.track.clientHeight - scrollbarVertical.handle.offsetHeight;
     const key = [blockMax, inlineMax > 0, thumbTravel].join(':');
     if (key === lastKey) return;
@@ -102,7 +128,13 @@ function pinBars (el, os) {
   // range before OverlayScrollbars' own debounced update, and with its element events off (see below) it wouldn't
   // notice an image load at all: update it, which re-applies the ranges through its `updated` event. Children
   // added later are observed too.
-  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { os.update(); apply(); }) : null;
+  const resize = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(() => {
+      clampToContent(el, contentScrollRange(el, bars));
+      os.update();
+      apply();
+    })
+    : null;
   const observe = (node) => { if (node.nodeType === 1 && !bars.includes(node)) resize?.observe(node); };
   [el, ...el.children].forEach(observe);
   const mutation = new MutationObserver((records) => {
@@ -127,6 +159,8 @@ const stylesheetRoots = new WeakSet();
  * Whether overlayscrollbars.css applies where `el` renders (its document, or its shadow root). Checked before
  * creating: creating moves the element's children, and without the stylesheet the bars render as static blocks.
  * A positive answer is cached per root.
+ * OverlayScrollbars 2.10 dependency: its stylesheet positions `.os-scrollbar` absolutely. Pinned by the stylesheet
+ * tests in scrollbar_self_viewport.test.js and scrollbar.test.js.
  * @param {HTMLElement} el
  * @returns {boolean}
  */
@@ -161,7 +195,8 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
   const os = OverlayScrollbars({ target: el, elements: { viewport: el } }, {
     // OverlayScrollbars 2.10 listens for image loads inside the content and on destroy removes a listener only if
     // its event fires again, so a destroyed instance stays attached to the images. The resize observer in
-    // pinBars covers what these events were for.
+    // pinBars covers what these events were for. Pinned by the load-listener test in
+    // scrollbar_self_viewport.test.js.
     update: { elementEvents: null },
     scrollbars: {
       autoHide,

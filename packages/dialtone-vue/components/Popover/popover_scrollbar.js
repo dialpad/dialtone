@@ -33,6 +33,7 @@ function composedContains (container, node) {
 // OverlayScrollbars re-appends the element's children when it initializes and destroys, which drops focus inside
 // a shadow root (it restores through document.activeElement, the host there). Give focus back without the
 // focus and focusin events a real focus move would send (a tooltip shown on focus would open).
+// OverlayScrollbars 2.10 dependency: the re-append on init and destroy. Pinned by the focus test in Popover.test.js.
 function keepingFocus (el, run) {
   const root = el.getRootNode();
   const focused = deepActiveElement(root);
