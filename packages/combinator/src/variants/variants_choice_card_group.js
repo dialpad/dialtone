@@ -3,6 +3,18 @@ const PLANS = '<dt-choice-card value="starter" label="Starter" description="For 
 
 const CHANNELS = '<dt-choice-card value="email" label="Email" description="A summary in your inbox."><template #start><dt-icon-mail size="300" /></template></dt-choice-card><dt-choice-card value="sms" label="Text message" description="Short alerts on your phone."><template #start><dt-icon-message size="300" /></template></dt-choice-card><dt-choice-card value="push" label="Push notification" description="On the desktop and mobile apps."><template #start><dt-icon-bell size="300" /></template></dt-choice-card>';
 
+// A tinted icon box in start and a round indicator that fills with the brand color and shows a check when selected.
+const task = (value, label, description, icon) => `<dt-choice-card value="${value}" label="${label}" description="${description}"><template #start><dt-box padding="200" border-radius="300" surface="moderate"><dt-icon-${icon} size="400" /></dt-box></template><template #controlIndicator="{ checked }"><dt-box padding="1" border-radius="circle" border-width="100" :border-color="checked ? 'brand' : 'moderate'" :surface="checked ? 'brand-strong' : undefined"><dt-stack><dt-icon-check :class="checked ? 'd-fc-primary-inverted' : 'd-fc-transparent'" size="400" /></dt-stack></dt-box></template></dt-choice-card>`;
+
+const AGENT_TASKS = [
+  task('questions', 'Answer questions', 'Answers customers\' questions about your business using your website and other sources.', 'help-circle'),
+  task('appointments', 'Book appointments', 'Checks availability and schedules appointments directly on your team\'s calendars.', 'calendar-plus'),
+  task('details', 'Capture caller details', 'Captures who is calling, why, and key details from the conversation.', 'user-plus'),
+  task('transfers', 'Transfer calls', 'Understands why customers are calling and connects them to the right person or team.', 'transfer'),
+].join('');
+
+const ANSWER_LINES = '<dt-choice-card value="main" label="Main line" description="The number most callers dial."><template #labelEnd><dt-badge text="Recommended" /></template><template #details><dt-stack gap="300"><dt-stack class="d-fw-wrap" direction="row" gap="200" align="center" justify="space-between"><dt-stack direction="row" gap="200" align="center"><dt-icon-building size="300" /><dt-text>Singapore main line</dt-text></dt-stack><dt-text class="d-ws-nowrap" tone="tertiary">+65 6555 0100</dt-text></dt-stack><dt-radio-group model-value="voicemail" name="open-hours" legend="During open hours"><dt-radio value="every">Answer every call</dt-radio><dt-radio value="fallback">Answer when no agent is available</dt-radio><dt-radio value="voicemail">Keep voicemail (current setting)</dt-radio></dt-radio-group><dt-radio-group model-value="voicemail" name="closed-hours" legend="During closed hours"><dt-radio value="every">Answer every call</dt-radio><dt-radio value="voicemail">Keep voicemail (current setting)</dt-radio></dt-radio-group></dt-stack></template></dt-choice-card><dt-choice-card value="department" label="Another department or contact center" description="Pick from your numbers." /><dt-choice-card value="later" label="Skip for now" description="Create it without assigning a line." />';
+
 export default {
   defaults: {
     props: {
@@ -100,6 +112,31 @@ export default {
     },
     slots: {
       default: { initialValue: PLANS },
+    },
+  },
+
+  'custom slots': {
+    props: {
+      legend: { initialValue: 'What should the agent do?' },
+      multiple: { initialValue: true },
+      layout: { initialValue: 'grid' },
+      columns: { initialValue: 2 },
+      controlPosition: { initialValue: 'end' },
+      modelValue: { initialValue: ['appointments', 'details'] },
+    },
+    slots: {
+      default: { initialValue: AGENT_TASKS },
+    },
+  },
+
+  'nested choices': {
+    props: {
+      legend: { initialValue: 'Where it answers' },
+      gap: { initialValue: '0' },
+      modelValue: { initialValue: 'main' },
+    },
+    slots: {
+      default: { initialValue: ANSWER_LINES },
     },
   },
 

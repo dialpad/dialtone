@@ -12,7 +12,9 @@ describe('DtChoiceCardGroup variants', () => {
     return info;
   };
 
-  it.each(['multiple', 'at most two'])('keeps multiple bound and locked in the %s preset', presetName => {
+  const multiplePresets = ['multiple', 'custom slots', 'at most two'];
+
+  it.each(multiplePresets)('keeps multiple bound and locked in the %s preset', presetName => {
     const info = infoFor(presetName);
 
     expect(computeDisabledMembers(info, { multiple: true }, {}).has('multiple')).toBe(false);
