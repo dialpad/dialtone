@@ -114,7 +114,7 @@ Dialtone uses `:focus-visible` (not `:focus`) for keyboard focus indicators. Thi
 
 Applied on: buttons (`.d-btn:focus-visible`), links (`.d-link:focus-visible`), checkboxes, radio buttons, tabs, list items, dropdowns.
 
-A choice card shows keyboard focus on the whole card, through `.d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible)`: its border takes DtInput's focus colour and an inset ring, 3px in all, drawn inside the card, and the small control's own ring is hidden. Focus differs from the 2px selected border by thickness as well as colour. Where `:has()` isn't supported, the control keeps its own ring (`choice-card.less`).
+A choice card shows keyboard focus on the whole card, through `.d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible)`: its border takes DtInput's focus colour and a 1px inset ring, 2px in all, drawn inside the card, and the small control's own ring is hidden. Focus is the same width as the 2px selected border and differs from it by colour, so a selected card that has focus shows the focus colour while its filled control still shows it's selected. Where `:has()` isn't supported, the control keeps its own ring (`choice-card.less`).
 
 ### Reduced Motion
 

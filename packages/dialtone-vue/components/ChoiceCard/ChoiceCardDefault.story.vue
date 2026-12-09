@@ -21,6 +21,10 @@
       :max-selected="$attrs.maxSelected"
       :messages="$attrs.messages"
       :show-messages="$attrs.showMessages"
+      :legend-class="$attrs.legendClass"
+      :description-class="$attrs.descriptionClass"
+      :items-class="$attrs.itemsClass"
+      :messages-class="$attrs.messagesClass"
     >
       <dt-choice-card
         v-for="(channel, index) in channels"

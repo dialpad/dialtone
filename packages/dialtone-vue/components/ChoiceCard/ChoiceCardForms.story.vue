@@ -252,7 +252,8 @@ export default {
   methods: {
     submit (event) {
       this.showErrors = true;
-      if (!event.target.checkValidity()) return;
+      // The billing radios aren't required inputs, so check the choice here too.
+      if (!event.target.checkValidity() || !this.billing) return;
       const data = new FormData(event.target);
       this.submitted = { plan: data.get('plan'), billing: data.get('billing'), channels: data.getAll('channels') };
     },
