@@ -131,7 +131,7 @@ The tool is ideal for projects with many text elements using utility classes. Fo
 - `d-code--md` / `d-code-base` → `variant="code-sm"`
 - `d-helper--*` → approximated as `variant="body-md"` or `variant="body-xs"` plus `density` (flagged for review — see below)
 
-Each variant renders the same composition as the `kind + size` pair earlier versions emitted. See the [Class-to-Prop Reference](#class-to-prop-reference).
+Each variant renders the same composition as the `kind + size` pair earlier versions emitted. See the [Class-to-prop reference](#class-to-prop-reference).
 
 **Override utility classes** on any element being migrated, or on existing `<dt-text>` elements carrying residual utilities:
 
@@ -408,7 +408,7 @@ npx eslint --fix "./src/**/*.vue"
 1. Find elements with a `d-headline--*`, `d-body--*`, `d-label--*`, or `d-code--md` class
 2. Change the tag to `<dt-text>`
 3. Change the closing tag to `</dt-text>`
-4. Convert composed classes to `variant` (plus any `strength` or `density`) using the [Class-to-Prop Reference](#class-to-prop-reference) below
+4. Convert composed classes to `variant` (plus any `strength` or `density`) using the [Class-to-prop reference](#class-to-prop-reference) below
 5. Add `as="…"` if the original tag is not `<span>`
 6. Keep non-typography classes on the component's `class` attribute
 

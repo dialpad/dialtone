@@ -12,7 +12,7 @@ keywords: ["backdrop", "focus trap", "popover", "tooltip", "native element"]
 - Popovers and tooltips inside modals now auto-append to the nearest `<dialog>`.
 - **The dialog no longer enters the browser top layer by default.** The new `modal` prop controls this and defaults to `false`, so surfaces such as toasts and notifications can render above a modal again via the z-index scale. See [Top layer and the `modal` prop](#top-layer-and-the-modal-prop).
 - The **DOM structure changes** above are **not** considered breaking, since consumers should not be targeting internal DOM structure. This guide is provided in case you are.
-- The **`modal` default is a behaviour change**, not just an internal one: modals that previously entered the top layer no longer do unless you pass `modal`. Nothing needs to change for most consumers, but see [Do I Need to Do Anything?](#do-i-need-to-do-anything) for who is affected.
+- The **`modal` default is a behaviour change**, not just an internal one: modals that previously entered the top layer no longer do unless you pass `modal`. Nothing needs to change for most consumers, but see [Do I need to do anything?](#do-i-need-to-do-anything) for who is affected.
 
 ## What changed
 

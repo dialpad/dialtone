@@ -76,7 +76,7 @@ Dialtone utility classes are designed to override component styles:
 ```html
 <!-- Utility classes override component defaults -->
 <button class="d-foo d-p-300 d-bgc-critical">
-  Custom Button
+  Custom button
 </button>
 ```
 

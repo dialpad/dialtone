@@ -216,8 +216,8 @@ The migration tool intelligently handles various edge cases:
 - `d-fl-col*` - Deprecated flex column system
 - `d-stack*`, `d-flow*` - Auto-spacing utilities (margin-based, incompatible with gap). Also flagged by the [`deprecated-stack-flow-classes`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-stack-flow-classes.md) ESLint rule, which suggests `<dt-stack>` with the equivalent `gap` prop. The rule's docs include a px → `gap` prop mapping table.
 - `d-d-inline-flex` - Inline flex containers (DtStack is block-level only)
-- Elements with `ref` attributes used for DOM manipulation (see [Ref Attributes](#ref-attributes) below)
-- Dynamic `:class` bindings containing flex utilities (see [Dynamic Class Bindings](#dynamic-class-bindings))
+- Elements with `ref` attributes used for DOM manipulation (see [Ref attributes](#ref-attributes) below)
+- Dynamic `:class` bindings containing flex utilities (see [Dynamic class bindings](#dynamic-class-bindings))
 
 **Retained as Classes:**
 
@@ -427,7 +427,7 @@ Use `wrap` instead of `d-fw-wrap` to enable wrapping:
 1. Find elements with `d-d-flex` class
 2. Change the tag to `<dt-stack>`
 3. Change closing tag to `</dt-stack>`
-4. Convert classes to props using the [Flex to Stack Reference](#flex-to-stack-reference) below
+4. Convert classes to props using the [Flex to stack reference](#flex-to-stack-reference) below
 5. Keep non-convertible classes on the component
 6. Remove `d-d-flex` (DtStack is already flex)
 

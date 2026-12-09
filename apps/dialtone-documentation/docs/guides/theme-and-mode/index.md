@@ -42,7 +42,7 @@ Controls the color palette and identity layer applied on top of the base tokens:
 
 - Base theme: `dp` (Dialpad) — every other theme layers on top of it
 - Partner theme: `tmo` (T-Mobile)
-- Standard themes: 45 brand themes, see [Available Themes](#available-themes)
+- Standard themes: 45 brand themes, see [Available themes](#available-themes)
 - Accessibility themes: `prota-deuter`, `trita`
 
 ### 3. Material
@@ -71,7 +71,7 @@ All functions live at `@dialpad/dialtone/themes/config`. Theme modules live at `
 | `hasBrandMaterialLock(brandTheme)` | Boolean form of `getBrandMaterial` for picker logic. | — |
 | `resetBrand(rootNode?)` | Remove all theme styles and attributes. Allows re-`init`. | — |
 
-`rootNode` defaults to `document.documentElement`. In Web Components, pass the host element instead — see [Web Components and Shadow DOM](#web-components-and-shadow-dom).
+`rootNode` defaults to `document.documentElement`. In Web Components, pass the host element instead — see [Web components and shadow DOM](#web-components-and-shadow-dom).
 
 The active state is reflected on the root element as data attributes:
 
@@ -405,7 +405,7 @@ setMode(true);     // Wrong type
 
 ## Complete example
 
-Vue 3 app with mode, brand, material, and contrast pickers. The Material picker disables when the active brand declares a lock.
+Vue 3 app with mode, brand, material, and contrast pickers. The material picker disables when the active brand declares a lock.
 
 ```vue
 <template>
@@ -427,7 +427,7 @@ Vue 3 app with mode, brand, material, and contrast pickers. The Material picker 
     />
     <dt-checkbox
       v-model="highContrast"
-      label="High Contrast"
+      label="High contrast"
     />
   </dt-stack>
 </template>
