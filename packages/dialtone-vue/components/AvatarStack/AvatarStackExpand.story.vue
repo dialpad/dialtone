@@ -11,14 +11,16 @@
       />
     </div>
     <div>
-      <p>Hover, or tab to an avatar, to spread the stack. It spreads toward the inline end, past its box.</p>
+      <p>
+        Hover, or tab to the "+N" button, to spread the stack. It spreads toward the inline end, past its box,
+        and the button stays clickable. With interactive avatars it wouldn't spread: interactive wins.
+      </p>
       <dt-avatar-stack
         :items="people.slice(0, 5)"
         expand-on-hover
         :size="400"
         :total="12"
         label="Participants"
-        interactive
         overflow-interactive
       />
     </div>

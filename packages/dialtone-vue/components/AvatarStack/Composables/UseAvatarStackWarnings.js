@@ -30,6 +30,13 @@ export function useAvatarStackWarnings (props) {
     }
   }
 
+  // Buttons can't spread apart, so interactive wins and the stack stays together.
+  function warnAboutExpandOnHover () {
+    if (props.interactive && props.expandOnHover) {
+      warn('interactive and expandOnHover can\'t be combined: the avatars are buttons, so expandOnHover is ignored.');
+    }
+  }
+
   function warnAboutNames (entries, structure) {
     if (entries.every((entry) => entry.name)) return;
     const effect = {
@@ -62,5 +69,5 @@ export function useAvatarStackWarnings (props) {
     }
   }
 
-  return { warnAboutItems, warnAboutNames, warnAboutTargetSize, warnAboutRenderedItem };
+  return { warnAboutItems, warnAboutExpandOnHover, warnAboutNames, warnAboutTargetSize, warnAboutRenderedItem };
 }

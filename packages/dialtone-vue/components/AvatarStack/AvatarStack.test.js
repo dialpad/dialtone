@@ -892,6 +892,60 @@ describe('DtAvatarStack Tests', () => {
       });
     });
 
+    describe('interactive with expandOnHover', () => {
+      const expandClass = 'd-avatar-stack--expand-on-hover';
+      const warnedAboutBoth = () => warnSpy.mock.calls.filter(([message]) => String(message).includes('interactive and expandOnHover'));
+
+      it('lets interactive win: the avatars are buttons that emit avatar-click, and the stack does not expand', async () => {
+        mockProps = { interactive: true, expandOnHover: true, size: 400, total: 10 };
+        updateWrapper();
+        expect(avatars().map((avatar) => avatar.element.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON']);
+        expect(root().classes()).not.toContain(expandClass);
+        await avatars()[0].trigger('click');
+        expect(wrapper.emitted('avatar-click')).toHaveLength(1);
+      });
+
+      it('warns once, naming both props and saying expandOnHover is ignored', async () => {
+        mockProps = { interactive: true, expandOnHover: true, size: 400 };
+        updateWrapper();
+        await wrapper.setProps({ items: people(2) });
+        const calls = warnedAboutBoth();
+        expect(calls).toHaveLength(1);
+        expect(calls[0][0]).toContain('expandOnHover is ignored');
+      });
+
+      it('does not warn, and expands, with expandOnHover alone', () => {
+        mockProps = { expandOnHover: true };
+        updateWrapper();
+        expect(root().classes()).toContain(expandClass);
+        expect(warnedAboutBoth()).toHaveLength(0);
+      });
+
+      it('does not warn with interactive alone', () => {
+        mockProps = { interactive: true, size: 400 };
+        updateWrapper();
+        expect(warnedAboutBoth()).toHaveLength(0);
+      });
+
+      it('still expands with overflowInteractive, and the tile is still a button', async () => {
+        mockProps = { expandOnHover: true, overflowInteractive: true, total: 10, size: 400 };
+        updateWrapper();
+        expect(root().classes()).toContain(expandClass);
+        expect(tile().element.tagName).toBe('BUTTON');
+        expect(warnedAboutBoth()).toHaveLength(0);
+        await tile().trigger('click');
+        expect(wrapper.emitted('overflow-click')).toHaveLength(1);
+      });
+
+      it('keeps the "+N" button with interactive, expandOnHover and overflowInteractive, and does not expand', () => {
+        mockProps = { interactive: true, expandOnHover: true, overflowInteractive: true, total: 10, size: 400 };
+        updateWrapper();
+        expect(root().classes()).not.toContain(expandClass);
+        expect(tile().element.tagName).toBe('BUTTON');
+        expect(warnedAboutBoth()).toHaveLength(1);
+      });
+    });
+
     describe('Target size', () => {
       it.each([
         { case: 'interactive at 250', size: 250, spacing: 'default', interactive: true, warns: true },

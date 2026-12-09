@@ -202,7 +202,7 @@ The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `h
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The stack then becomes a list with one item per avatar. Either every avatar is a button or none is. Hovering or focusing an avatar raises it in front of its neighbours, whole, so the one you're about to click is the one you see.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The stack then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the stack warns once. Hovering or focusing an avatar raises it in front of its neighbours, whole, so the one you're about to click is the one you see.
 
 ```vue demo
 <dt-stack gap="300">
@@ -285,10 +285,25 @@ defineProps({ contact: { type: Object, required: true } });
 
 ### Expand on hover
 
-Set `expand-on-hover` to spread the avatars apart while the pointer is over the stack, and while focus is inside it. A stack with nothing focusable in it spreads on hover only. The first avatar stays where it is and the others move toward the inline end (aka right), so the spread stack can overflow its box there. The spread doesn't change the layout: the stack keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the stack spreads at once.
+Set `expand-on-hover` to spread the avatars apart while the pointer is over the stack, and while focus is inside it. A stack with nothing focusable in it spreads on hover only.
+
+The first avatar stays where it is and the others move toward the inline end (aka right), so the spread stack can overflow its box there. The spread doesn't change the layout: the stack keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the stack spreads at once.
 
 ```vue demo
 <dt-avatar-stack :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />
+```
+
+`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. In development, the stack warns once. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a stack can spread and still open a list of everyone.
+
+```vue demo
+<dt-avatar-stack
+  :items="participants.slice(0, 4)"
+  label="Participants"
+  size="400"
+  :total="12"
+  expand-on-hover
+  overflow-interactive
+/>
 ```
 
 ### Motion

@@ -207,7 +207,8 @@ const props = defineProps({
   /**
    * Makes every shown avatar a button named by itemName, which emits avatar-click.
    * The stack becomes a list named by label. A hovered or focused avatar is raised
-   * in front of its neighbours, whole.
+   * in front of its neighbours, whole. It wins over expandOnHover, which is ignored
+   * (and warns in development), since buttons can't spread apart.
    * @values true, false
    */
   interactive: {
@@ -230,6 +231,8 @@ const props = defineProps({
    * stays put and the others move toward the inline end (aka right), so the spread stack can
    * overflow its box there. The spread doesn't change the layout: the stack keeps its size and
    * nothing around it moves, so leave room for the avatars. With reduced motion, it spreads at once.
+   * Ignored when interactive is set. It works with overflowInteractive: the "+N" button stays
+   * clickable while the avatars are spread.
    * @values true, false
    */
   expandOnHover: {
@@ -320,6 +323,9 @@ const counts = computed(() => resolveAvatarStackCounts({
 // key no item key can equal, so every item stays keyed and keys stay unique.
 const keys = computed(() => props.items.map((item, index) => props.itemKey(item, index) ?? indexKey(index)));
 
+// interactive wins: its avatars are buttons, which stay together. The "+N" button
+// (overflowInteractive) can still be spread with the rest.
+const expands = computed(() => props.expandOnHover && !props.interactive);
 const hasTile = computed(() => counts.value.hiddenCount > 0);
 // No avatar is shown, so the tile stands for everyone.
 const plainTotal = computed(() => hasTile.value && counts.value.shown === 0);
@@ -381,7 +387,7 @@ function rootAttrs () {
       'd-avatar-stack',
       {
         'd-avatar-stack--compact': props.spacing === 'compact',
-        'd-avatar-stack--expand-on-hover': props.expandOnHover,
+        'd-avatar-stack--expand-on-hover': expands.value,
       },
       attrs.class,
     ],
@@ -428,6 +434,7 @@ function checkRenderedItems () {
 if (isDevelopment()) {
   watchEffect(() => {
     warnings.warnAboutItems({ keys: keys.value, totalBelowItems: counts.value.totalBelowItems });
+    warnings.warnAboutExpandOnHover();
     if (counts.value.total === 0) return;
     warnings.warnAboutNames(entries.value, structure.value);
     warnings.warnAboutTargetSize();

@@ -55,7 +55,8 @@
   }
 
   //  Spreading moves each avatar by a translation (see __avatar), so the stack's
-  //  box keeps its collapsed size and nothing around it moves.
+  //  box keeps its collapsed size and nothing around it moves. Vue doesn't set the
+  //  class when interactive is, so a stack with button avatars never spreads.
   &--expand-on-hover {
     transition: --avatar-stack-spread var(--td200) var(--ttf-in-out);
 
@@ -117,7 +118,8 @@
     //  While spread, this strip covers the gap before the avatar, so the pointer
     //  moving across the gap is still over the stack. Transforms don't move the
     //  stack's box, so nothing else would be there. It is on the item, not in the
-    //  avatar's button, so a click in the gap hits no button. Its inline-end edge
+    //  avatar's button, so a click in the gap hits no button: the "+N" button is the
+    //  only one that can spread, since interactive avatars never do. Its inline-end edge
     //  is the avatar's inline-start edge: the item's edge, plus the overlap the
     //  avatar's margin pulls it back by, moved by the avatar's translation. Its
     //  width is the gap that has opened (none until the overlap has closed), so
