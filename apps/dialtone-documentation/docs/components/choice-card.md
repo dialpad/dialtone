@@ -10,7 +10,7 @@ combinator: DtChoiceCardGroup
 
 ## Usage
 
-Choice Cards ask one question whose options may need a container treatement with strong visual affordance, and could provide additional content in a variety of slots. Each option presents as a bordered card, with a wide actionable surface area. Multiple or Single selection are available.
+Choice Cards ask one question whose options may need a container treatment with strong visual affordance, and could provide additional content in a variety of slots. Each option presents as a bordered card, with a wide actionable surface area. Multiple or Single selection are available.
 
 In principle, this provides an alternate to [DtRadioGroup](radio-group.md) and [DtCheckboxGroup](checkbox-group.md): those are the default for plain options. Use choice cards when options need more room than that, usually for the main question on a step, like a plan or a setup path.
 
@@ -19,7 +19,7 @@ In principle, this provides an alternate to [DtRadioGroup](radio-group.md) and [
 
 - Use for 2 to 6 options, or up to 8 with `multiple`.
 - Give each card a short label and complementary sentence.
-- Actions within a Choice Card go in the `end` slot, withfollow-up fields in the `details` slot.
+- Actions within a Choice Card go in the `end` slot, with follow-up fields in the `details` slot.
 - Keep `details` to one to three fields.
 
 </template>
