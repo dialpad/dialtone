@@ -287,7 +287,20 @@ A disabled card says why in its description. An action in `end` stays usable, li
 </dt-box>
 ```
 
-### Joined
+### Gap
+
+`gap` sets the space between cards. It takes DtStack's spacing stops up to `200` (16px): `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175` and `200`. The default is `100` (8px). Set it with this prop rather than a gap utility class: the horizontal layout uses it to work out when cards wrap.
+
+```vue demo
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-choice-card-group v-model="plan" gap="200" legend="Choose a plan">
+    <dt-choice-card value="starter" label="Starter" description="For one person getting started." />
+    <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting." />
+    <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs." />
+  </dt-choice-card-group>
+</dt-box>
+```
 
 `gap="0"` joins the cards into one block with shared borders and rounded outer corners. To change a card's radius or padding, use a utility class like `d-bar-0` or `d-p-300`. The border color can't change: a different border reads as a different state.
 
