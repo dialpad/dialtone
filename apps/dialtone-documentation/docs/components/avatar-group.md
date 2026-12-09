@@ -118,7 +118,7 @@ Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by
 </dt-stack>
 ```
 
-With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
+With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbours, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
 
 ### On a dark background
 
@@ -207,7 +207,7 @@ The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `h
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Hovering or focusing an avatar raises it in front of its neighbours, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Focusing an avatar raises it in front of its neighbours, the same way hovering does in any group that overlaps (see [Overlap](#overlap)): whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
 
 ```vue demo
 <dt-stack gap="300">
@@ -362,7 +362,7 @@ Use this on a group that isn't `interactive` and has no `overflow-interactive`: 
 
 Set `expand-on-hover` to spread the avatars apart while the pointer is over the group, and while focus is inside it. A group with nothing focusable in it spreads on hover only.
 
-The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once.
+The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. While the group spreads, the avatar under the pointer is raised too, and the gap cut out of its neighbours closes as they move apart.
 
 ```vue demo
 <dt-avatar-group :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />

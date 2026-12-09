@@ -34,10 +34,12 @@
 @avatar-group-notch-start: .avatar-group-notch("--avatar-group-cut-start-side", "--avatar-group-cut-start-corner-x")[@layers];
 @avatar-group-notch-end: .avatar-group-notch("--avatar-group-cut-end-side", "--avatar-group-cut-end-corner-x")[@layers];
 
-//  What raises an avatar: the states that draw its focus ring in DtAvatar, and hover.
-//  Only a button's avatar has .d-avatar--clickable, so only an interactive group
-//  (or an interactive "+N" tile) is ever raised.
-@avatar-group-raised: ~".d-avatar--clickable:is(:focus-visible, :active, :hover)";
+//  What raises an avatar: hover, and the states that draw its focus ring in DtAvatar.
+//  Any avatar is raised on hover, a button or not. Only a button's avatar has
+//  .d-avatar--clickable, so only an interactive group (or an interactive "+N" tile)
+//  is ever raised by focus or press. A group with no overlap never raises: its
+//  z-index stays auto.
+@avatar-group-raised: ~".d-avatar:hover, .d-avatar--clickable:is(:focus-visible, :active)";
 
 //  ============================================================================
 //  $   BASE STYLE
@@ -128,11 +130,11 @@
     }
 
     // Keep a focused avatar's ring above its neighbours, and raise a hovered
-    // avatar the same way. Only a button's avatar is hovered (.d-avatar--clickable
-    // is what interactive adds), so only an interactive group changes on hover.
-    // The :where() keeps the hover at (0,1,0), like the mask rule below.
+    // avatar the same way, in any group that overlaps: the avatar takes the pointer
+    // whether it is a button or not. The "+N" tile is already in front, so raising
+    // it changes nothing. The :where() keeps the hover at (0,1,0), like the mask rule below.
     &:focus-within,
-    &:where(:has(.d-avatar--clickable:hover)) {
+    &:where(:has(@{avatar-group-raised})) {
       z-index: var(--avatar-group-z-raised);
     }
 

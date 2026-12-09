@@ -196,7 +196,8 @@ const props = defineProps({
   },
 
   /**
-   * How much avatars overlap: 25% of their size by default, 37.5% when compact. With none they
+   * How much avatars overlap: 25% of their size by default, 37.5% when compact. A hovered avatar
+   * is raised in front of its neighbours, whole, with a gap cut out of them on both sides. With none they
    * don't overlap: they sit side by side with a gap of about a fifth of their size, as separate
    * avatars would, and nothing is cut out or raised on hover or focus.
    * @values default, compact, none
@@ -209,9 +210,9 @@ const props = defineProps({
 
   /**
    * Makes every shown avatar a button named by itemName, which emits avatar-click.
-   * The group becomes a list named by label. A hovered or focused avatar is raised
-   * in front of its neighbours, whole, with a gap cut out of them on both sides. It wins over expandOnHover, which is ignored
-   * (and warns in development), since buttons can't spread apart.
+   * The group becomes a list named by label. A focused avatar is raised in front of its neighbours
+   * like a hovered one, whole, with a gap cut out of them on both sides. It wins over expandOnHover,
+   * which is ignored (and warns in development), since buttons can't spread apart.
    * @values true, false
    */
   interactive: {
@@ -398,7 +399,7 @@ function rootAttrs () {
       },
       attrs.class,
     ],
-    // A focused item is raised above every other item. With no overlap, nothing is covered, so none is raised.
+    // A hovered or focused item is raised above every other item. With no overlap, nothing is covered, so none is raised.
     style: [overlaps.value ? { '--avatar-group-z-raised': visualCount.value + 1 } : null, attrs.style],
   };
   if (!props.animate) return own;
