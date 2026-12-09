@@ -304,6 +304,8 @@ A disabled card says why in its description. An action in `end` stays usable, li
 
 `gap="0"` joins the cards into one block with shared borders and rounded outer corners. To change a card's radius or padding, use a utility class like `d-bar-0` or `d-p-300`. The border color can't change: a different border reads as a different state.
 
+<!-- @example {"key":"joined"} -->
+
 ```vue demo
 <!-- @wrapper -->
 <dt-box inline-size="100p">
