@@ -22,7 +22,7 @@ These tokens are designed to:
 
 ## Types
 
-Chart Colors are available for one of four types: [Single Color](#single-color), [Semantic](#semantic), [Categorical](#categorical), and [Sequential](#sequential).
+Chart Colors are available for one of four types: [Single color](#single-color), [Semantic](#semantic), [Categorical](#categorical), and [Sequential](#sequential).
 
 ### Single color
 

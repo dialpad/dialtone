@@ -46,7 +46,7 @@ keywords: ["logo usage","logo guidelines","brand guidelines"]
     <div>
       <h2 class="d-docsite--header-3">Clear space</h2>
       <p class="d-docsite--paragraph">When using the Dialpad logo mark, always use the proper minimum clear space and sizing.</p>
-      <h3 class="d-docsite--header-4">Digital Minimum Size </h3>
+      <h3 class="d-docsite--header-4">Digital minimum size</h3>
       <p class="d-docsite--paragraph">
         32 x 64px with clear space<br>
         16 x 48px without clear space

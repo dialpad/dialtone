@@ -45,12 +45,12 @@ Foreground colors are the visual language of our content, applied across all con
 <div class="d-d-grid d-g-300 d-g-cols2">
   <div>
     <div class="d-bgc-secondary d-bar-400"><img src="/assets/images/color-text-f.png" alt="" class="d-d-block d-wmx100p" /></div>
-    <h4>Foreground Text</h4>
+    <h4>Foreground text</h4>
     Neutral text colors form the backbone of our content, used for headers, body text, forms, and more.
   </div>
   <div>
      <div class="d-bgc-secondary d-bar-400"><img src="/assets/images/color-text-s.png" alt="" class="d-d-block d-wmx100p" /></div>
-    <h4>Status Text</h4>
+    <h4>Status text</h4>
     Status text colors are critical for highlighting key information:
     <ul>
       <li><em>Red:</em> Signals critical attention.</li>
