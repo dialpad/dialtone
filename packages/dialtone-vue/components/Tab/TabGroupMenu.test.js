@@ -1137,6 +1137,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([document.activeElement === host, host.shadowRoot.activeElement === inShadow]).toEqual([true, true]);
       });
 
+      // Same invariant, in the browser's order: a slot stands where the light-DOM controls assigned to it render.
+      it('moves Tab from the menu to a slotted control before a shadow root\'s own control after the slot', async () => {
+        await updateWrapper();
+        await resize(390);
+        const host = wrapper.element.appendChild(document.createElement('div'));
+        const shadow = host.attachShadow({ mode: 'open' });
+        shadow.append(document.createElement('slot'), document.createElement('button'));
+        const slotted = host.appendChild(document.createElement('button'));
+        await openMenu();
+        row('6').focus();
+
+        await keydown(row('6'), 'Tab');
+
+        expect(document.activeElement).toBe(slotted);
+      });
+
       it('moves Tab from the menu to a summary that follows More', async () => {
         await updateWrapper();
         await resize(390);

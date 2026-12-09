@@ -650,14 +650,18 @@ function onMenuKeydown (event) {
 const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), summary, [contenteditable]:not([contenteditable="false"]), audio[controls], ' +
   'video[controls], iframe, [tabindex]:not([tabindex="-1"])';
-// The page's elements in the composed tree's order: an open shadow root's content (a web component after the group)
-// comes where its host is, before the host's own children, which it shows through its slots.
+// An element and what renders inside it, in the composed tree's order, as the browser's focus order walks it: an open
+// shadow root (a web component after the group) stands in for its host's children, and a slot for the elements
+// assigned to it, or for its own fallback content when nothing is.
+function* composedTree (el) {
+  yield el;
+  const assigned = el.localName === 'slot' ? el.assignedElements?.({ flatten: true }) ?? [] : [];
+  const children = assigned.length ? assigned : (el.shadowRoot ?? el).children;
+  for (const child of children) yield* composedTree(child);
+}
+
 function* composedElements (root) {
-  for (const el of root.children) {
-    yield el;
-    if (el.shadowRoot) yield* composedElements(el.shadowRoot);
-    yield* composedElements(el);
-  }
+  for (const el of root.children) yield* composedTree(el);
 }
 
 function focusAfterMore () {
