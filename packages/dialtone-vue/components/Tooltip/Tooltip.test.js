@@ -1092,6 +1092,19 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Copied')).toBe(true);
   });
 
+  it('should close an empty tooltip mounted open once the app hands it back', async () => {
+    const blank = mountTooltip(' ', { open: true });
+    const hold = mountTooltip('Hold');
+    await flushPromises();
+
+    await blank.setProps({ open: null });
+    await hover(hold);
+
+    const visible = document.body.querySelectorAll('.tippy-content[data-state="visible"]');
+    expect(visible.length).toBe(1);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
   it('should not close other tooltips when a controlled tooltip opens', async () => {
     const hint = mountTooltip('Onboarding hint', { open: false });
     const hold = mountTooltip('Hold');
