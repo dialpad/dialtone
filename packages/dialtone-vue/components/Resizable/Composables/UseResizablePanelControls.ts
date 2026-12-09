@@ -379,8 +379,10 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
   /**
    * Resize a panel the way a drag on one of its handles would: the space comes
    * from, or goes to, only the neighbor across that handle, and the move stops
-   * where either panel reaches a limit. No other panel gives or takes the
-   * difference, so a panel nobody sized never opens or shrinks because of it.
+   * where either panel reaches a limit. The other open flexible panels are
+   * saved at the sizes they have now, so the layout has no reason to re-split
+   * the remaining space by their initial sizes. That save writes storage but
+   * raises no panel-resize event for them.
    *
    * The neighbor is the next flexible open panel; when that one cannot move at all (or
    * there is none, as for the last panel), the previous one. A partial move
@@ -402,6 +404,17 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
       if (size === undefined) continue;
 
       const neighborSize = panel.pixelSize + neighbor.pixelSize - size;
+      // Read before anything is saved: each save changes the layout these sizes come from.
+      const others = panels.value
+        .filter(p => p !== panel && p !== neighbor && !p.collapsed && p.resizable !== false
+          && p.manualTargetRatio === undefined)
+        .map(p => [p.id, p.pixelSize] as const);
+
+      // Panels with no saved size are weighted by their initial size when the rest of the
+      // space is shared out, which would move them. Saving their current size (no ratio,
+      // no panel-resize event) makes that weight the size they already have.
+      others.forEach(([id, pixelSize]) => updateSavedPanel(id, { pixelSize }));
+
       // The neighbor first, so the panel-resize event for the panel sees the final layout.
       commitPanelSize(neighbor.id, neighborSize);
       resizePanel(panelId, size);

@@ -184,7 +184,7 @@ Call `resizePanel(id, pixels)` from a template ref or the default slot to set a 
 - The move stops where either panel reaches its min or max size, so the panel can end up smaller or larger than asked.
 - Other panels keep their size. When no neighbor can move, nothing changes.
 - A panel alone in the group keeps filling it.
-- Both panels keep their new share as the container resizes, and `storage-key` saves their new sizes.
+- Both panels keep their new share as the container resizes, and `storage-key` saves their new sizes. It also saves the current size of every other open panel, so they keep the sizes they have; `panel-resize` fires only for the two panels that changed.
 
 ```vue code-only
 <script setup>

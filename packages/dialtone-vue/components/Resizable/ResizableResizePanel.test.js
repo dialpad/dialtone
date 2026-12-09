@@ -241,3 +241,74 @@ describe('resizePanel takes space only from the neighbor across the handle', () 
     expect(sizes()).toEqual({ only: CONTAINER });
   });
 });
+
+describe('resizePanel keeps panels outside the resized pair at their current sizes', () => {
+  it('does not re-split the remaining space by the other panels\' initial shares', async () => {
+    // The first panel starts at its 35p minimum, so the layout opens as [350, 150, 150, 350].
+    const resizable = mountGroup(`
+      <dt-resizable-panel id="a" initial-size="20p" user-min-size="35p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="b" initial-size="20p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="c" initial-size="20p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="d" initial-size="40p" />
+    `);
+    await settle();
+    expect(sizes()).toEqual({ a: 350, b: 150, c: 150, d: 350 });
+
+    resizable.resizePanel('a', 400);
+    await settle();
+    expect(sizes()).toEqual({ a: 400, b: 100, c: 150, d: 350 });
+  });
+
+  it('keeps a panel outside the pair at its size when a collapsed panel lies beside the pair', async () => {
+    // z opens at its 20p minimum, not at its 10p share, so a re-split by initial shares would move it.
+    const resizable = mountGroup(`
+      <dt-resizable-panel id="z" initial-size="10p" user-min-size="20p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="y" initial-size="20p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="x" initial-size="30p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="a" initial-size="30p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="c" initial-size="20p" collapsible />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="d" initial-size="40p" />
+    `);
+    await settle();
+    resizable.collapsePanel('c', true);
+    await settle();
+    const before = sizes();
+    expect(before.c).toBe(0);
+
+    resizable.resizePanel('a', before.a + 50);
+    await settle();
+    expect(sizes()).toEqual({ z: before.z, y: before.y, x: before.x, a: before.a + 50, c: 0, d: before.d - 50 });
+  });
+
+  it('keeps a panel outside the pair at its size when a fixed panel lies outside the pair', async () => {
+    const resizable = mountGroup(`
+      <dt-resizable-panel id="rail" initial-size="50" :resizable="false" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="z" initial-size="10p" user-min-size="20p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="y" initial-size="20p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="x" initial-size="30p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="a" initial-size="30p" />
+      <dt-resizable-handle />
+      <dt-resizable-panel id="d" initial-size="40p" />
+    `);
+    await settle();
+    const before = sizes();
+
+    resizable.resizePanel('a', before.a + 50);
+    await settle();
+    expect(sizes()).toEqual({
+      rail: before.rail, z: before.z, y: before.y, x: before.x, a: before.a + 50, d: before.d - 50,
+    });
+  });
+});
