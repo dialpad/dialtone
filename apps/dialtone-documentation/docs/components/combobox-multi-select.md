@@ -91,7 +91,7 @@ methods: {
 }
 ```
 
-## With Max Selected Validation
+## With max selected validation
 
 Adds validation for max selection. Make sure to provide the following props:
 
@@ -170,7 +170,7 @@ Adds validation for max selection. Make sure to provide the following props:
 
 A screen reader visible only close button is added by default.
 
-### Keyboard Support
+### Keyboard support
 
 - User can navigate between chips pressing the `LEFT` and `RIGHT` key.
 - Pressing `LEFT` key when you have chips in the input and you are at the start of the text would select the last chip.

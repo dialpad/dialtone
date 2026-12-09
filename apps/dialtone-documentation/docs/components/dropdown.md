@@ -18,7 +18,7 @@ Use Dropdown for menu actions or persistent menu choices. Use `role="menuitem"` 
 - The **anchor** slot contains the element that controls the dropdown's visibility. It supplies `aria-expanded`, `aria-controls`, and `aria-haspopup` directly as slot props. Bind those three attributes explicitly to the trigger to preserve consumer refs; do not forward the internal `ref` slot prop. `aria-controls` refers to the popup element with `role="menu"`.
 - The **list** slot contains a list of items to show as dropdown menu items.
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 
@@ -47,7 +47,7 @@ Use Dropdown for menu actions or persistent menu choices. Use `role="menuitem"` 
 </dt-dropdown>
 ```
 
-### With Sections and Headings
+### With sections and headings
 
 ```vue demo
 <dt-dropdown navigation-type="arrow-keys">
@@ -98,7 +98,7 @@ Use Dropdown for menu actions or persistent menu choices. Use `role="menuitem"` 
 </dt-dropdown>
 ```
 
-### Context Menu
+### Context menu
 
 Set `openOnContext=true` to open the menu on right-click (context menu) and disable the default trigger behavior. This example retains an existing context-menu accessibility gap: the focusable wrapper does not receive the popup ARIA attributes.
 
@@ -125,7 +125,7 @@ Set `openOnContext=true` to open the menu on right-click (context menu) and disa
 </dt-dropdown>
 ```
 
-## Content Mode
+## Content mode
 
 Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
 
@@ -140,7 +140,7 @@ Dropdown content renders outside the DOM tree. Use the `contentMode` prop to app
       kind="muted"
       importance="outlined"
     >
-      Inverted Dropdown
+      Inverted dropdown
       <template #endIcon="{ iconSize }">
         <dt-icon-chevron-down :size="iconSize" />
       </template>
@@ -158,7 +158,7 @@ Dropdown content renders outside the DOM tree. Use the `contentMode` prop to app
 <dt-dropdown content-mode="light">...</dt-dropdown>
 ```
 
-## Persistent Menu Choices
+## Persistent menu choices
 
 Menu radio choices require `menuitemradio` support in both ListItem and Dropdown, available in `@dialpad/dialtone` 10.12.0 and later.
 
@@ -241,11 +241,11 @@ const newestFirst = ref(true);
 </template>
 ```
 
-## Menu Links
+## Menu links
 
 For a menu row that navigates, give the `menuitem` row `href` or `to`, and close the menu from `@click`. See [List item links](list-item.md#links) for how link rows behave.
 
-## Logical Visibility and Controlled Arrow Keys
+## Logical visibility and controlled arrow keys
 
 Set `:visibility-change-callback="handleVisibilityChange"` to receive the open boolean synchronously when logical visibility changes, before the animation completes. With initial `open=true`, the callback runs during creation, before mount; the menu exposes `aria-hidden="false"`. No callback means no logical notification. Dropdown does not declare or emit `open-change`, preserving existing DOM listeners and wrapper notifications.
 
@@ -267,7 +267,7 @@ The dropdown surface has `role="menu"`; action rows use `menuitem` and persisten
 
 The positioned surface supplies `role="menu"`. Its `<ul role="none">` list wrapper adds no implicit list role between that menu and its rows. Use `menuitem` for actions and `menuitemradio` for persistent mutually exclusive choices; optional ListItemGroup headings keep their labelled `group` context. Use [List Item](/components/list-item.md) for the row interactions.
 
-### Focus & Keyboard
+### Focus & keyboard
 
 With `navigationType="arrow-keys"`, `UP` and `DOWN` move focus through the application rows. By default, `DOWN` on the last row wraps to the first row and `UP` on the first row wraps to the last. `HOME` focuses the first row and `END` focuses the last. Custom `onBeginningOfList` and `onEndOfList` callbacks replace the wrap at those boundaries. `A-Z` typeahead continues to cycle through application rows.
 

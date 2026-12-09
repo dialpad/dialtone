@@ -70,7 +70,7 @@ The four most likely scenarios for an empty state are **Zero State**, **No Resul
 
   <div class="d-p-200 d-plc-center">
 
-#### Zero State
+#### Zero state
 
 The Empty State should guide the user on how to achieve a non-empty state. You might provide a useful tip, such as a shortcut or explanation of what needs to occur if no direct action can be taken.
 
@@ -84,7 +84,7 @@ The Empty State should guide the user on how to achieve a non-empty state. You m
 
   <div class="d-p-200 d-plc-center">
 
-#### No Results
+#### No results
 
 When an action results in no data or information to display, recommend alternate steps to take. For example, suggest an alternative filter if a table search yields no results, or guide the user on creating a new entry with the desired properties.
 
@@ -98,7 +98,7 @@ When an action results in no data or information to display, recommend alternate
 
   <div class="d-p-200 d-plc-center">
 
-#### New Feature
+#### New feature
 
 An opportunity to introduce something new or not yet take advantage of. If it includes a plan change, clearly inform the user. Use this space to entice the user to explore and utilize the new feature.
 
@@ -112,7 +112,7 @@ An opportunity to introduce something new or not yet take advantage of. If it in
 
   <div class="d-p-200 d-plc-center">
 
-#### Not Enabled
+#### Not enabled
 
 Appropriate for indicating that something is currently unavailable to them. Provide guidance on how they can gain access or why the feature is not enabled.
 
@@ -134,7 +134,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
   - Illustrations are not available, an Icon is the only visual available.
   - If both are chosen, the Icon takes precedence.
 
-### Large with Illustration
+### Large with illustration
 
 ```vue demo
 <dt-empty-state
@@ -153,7 +153,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
-### Large with Icon
+### Large with icon
 
 ```vue demo
 <dt-empty-state
@@ -172,7 +172,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
-### Medium with Illustration
+### Medium with illustration
 
 ```vue demo
 <dt-empty-state
@@ -192,7 +192,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
-### Medium with Icon
+### Medium with icon
 
 ```vue demo
 <dt-empty-state
@@ -234,7 +234,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 
 ## Examples
 
-### No Actions
+### No actions
 
 ```vue demo
 <dt-empty-state
@@ -247,7 +247,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
-### No Description
+### No description
 
 ```vue demo
 <dt-empty-state
@@ -278,7 +278,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
-### Small, with Muted Actions
+### Small, with muted actions
 
 ```vue demo
 <dt-empty-state
@@ -298,9 +298,9 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
-## Writing Guidelines
+## Writing guidelines
 
-### Empty State Parts
+### Empty state parts
 
 #### Title
 
@@ -320,7 +320,7 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 
 ### Scenarios
 
-#### Zero State
+#### Zero state
 
 Encourage and guide the user through product engagement.
 
@@ -330,7 +330,7 @@ Description: Enable AI for calls and meetings and check back here!
 Action: [Show me how]
 ```
 
-#### No Results
+#### No results
 
 Consider the user's intent and provide guidance to resolve in a useful result.
 
@@ -339,7 +339,7 @@ Title: No matching results
 Description: Try adjusting your search criteria or filters.
 ```
 
-#### New Feature
+#### New feature
 
 Call out interesting new features or services, and entice the user to explore them.
 
@@ -349,7 +349,7 @@ Description: Enable AI for calls and meetings to view and share a recap.
 Action: [Tell me more]
 ```
 
-#### Not Available
+#### Not available
 
 Be direct in communicating the unavailability of a feature or service, and provide quick actions.
 

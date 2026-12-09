@@ -8,7 +8,7 @@ next:
   link: /components/status/
 ---
 
-## Newest Components
+## Newest components
 
 <DtBox class="d-d-grid d-g-300 md:d-g-cols3 d-mbe-400">
   <DtLink to="/components/box.html" tone="muted" :underline="false" class="d-d-block d-bar-400 h:d-td-none">
@@ -143,7 +143,7 @@ next:
   </DtLink>
 </DtBox>
 
-## All Components
+## All components
 
 <overview :pages="$page.enhancedFrontmatter" />
 

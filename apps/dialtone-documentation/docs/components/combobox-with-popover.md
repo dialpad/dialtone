@@ -73,7 +73,7 @@ methods: {
 }
 ```
 
-## With Header and Footer
+## With header and footer
 
 You can add header and footer content to the popover using the `header` and `footer` slots.
 
@@ -124,7 +124,7 @@ You can add header and footer content to the popover using the `header` and `foo
 
 </ClientOnly>
 
-## Content Mode
+## Content mode
 
 Combobox popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
 

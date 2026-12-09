@@ -8,7 +8,7 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-emoji-picker
 combinator: DtEmojiPicker
 ---
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 
@@ -50,7 +50,7 @@ const selectedEmoji = ref(null);
 
 The Vue example initializes the skin tone and shows the selected emoji. The `skin-tone` event updates the value passed back to the picker.
 
-### With Popover
+### With popover
 
 ```vue demo
 <dt-popover
