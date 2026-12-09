@@ -131,6 +131,10 @@ Resizable groups can be nested. For example, a horizontal sidebar + content layo
 
 All size props accept two formats: percentage tokens (e.g., `"25p"` for 25% of the container) and Dialtone layout tokens (e.g., `"500"` which resolves to 320px). Raw pixel values are not accepted — the component resolves token values from Dialtone's `--dt-layout-*` CSS custom properties at runtime, matching DtBox and the `d-w-*` / `d-h-*` utility classes.
 
+On Dialtone 10 the size props are typed to also accept any string, so existing TypeScript code keeps compiling and editors still suggest the valid values. To check a value at build time, type it as `ResizableSize`: `"500"` and `"25p"` compile, `"320px"` does not. The next major version makes the props strict.
+
+An invalid value never becomes a 0px size. In development the component logs an error naming the panel, the prop and the value, then ignores it: `initial-size` falls back to `"50p"`, a min, max or collapse size means no limit, and an invalid `system-min-size` or `system-max-size` falls back to the user limit. `"0"` is a valid size.
+
 `initial-size` defines where a panel starts. For panels whose size should flex with the available space (like a main content area), omit `initial-size` and the panel will fill whatever space remains.
 
 ### User constraints
@@ -310,12 +314,17 @@ const piniaAdapter = {
 
 When both `storage-key` and `:storage` are provided, the custom adapter takes precedence.
 
-## Space allocation strategies
+## Space allocation
 
-When a panel opens or closes, the remaining panels need to redistribute space. The `space-allocation-strategy` prop controls how:
+Whenever a panel opens, closes or the container resizes, the layout engine hands out space in this order:
 
-- **`proportional`** (default) — All non-collapsed panels give or take space proportionally based on their current size.
-- **`preserve-manual`** — Panels that the user has manually resized keep their exact size. Only panels the user hasn't touched give up space.
+- **Fixed panels** (`resizable="false"`) keep their size.
+- **Panels the user has resized** (by dragging, with the keyboard, or with `resizePanel()`) keep their share of the group, so they scale with the container.
+- **Untouched panels** split what is left, in proportion to their current sizes (initial sizes on first layout), within their min and max limits. A panel held at a limit is set aside, and the space it gives up or takes goes to the other untouched panels in equal parts, not in proportion. When every untouched panel is held at a limit (a min or a max) and space is left, the last one takes the rest and can exceed its max.
+- **On collapse**, the shares of hand-resized panels are cleared so the remaining open panels fill the room the collapsed panel gave up.
+- **On expand**, the sizes from before the collapse come back, unless the panel was collapsed automatically and the container has changed by more than 10% since. A panel that was collapsed opens at its last share if it had one, otherwise at its `initial-size`. The sizes from before a collapse are kept in memory only, so after a reload expanding a panel that was saved collapsed does not bring back the other panels' earlier sizes.
+
+> The `space-allocation-strategy` prop (`proportional`, `preserve-manual`) has been deprecated. It has never changed the layout; it is still accepted, logs a warning in development, and will be removed in the next major version. Remove it from your templates.
 
 ### Offset from fixed elements
 
@@ -351,6 +360,28 @@ When a fixed or absolutely positioned element (like a toolbar or header) overlap
 ```
 
 Alternatively, use `offset-amount` for an explicit pixel value without measuring an element. If both are provided, `offset-amount` takes precedence.
+
+## Events
+
+Listen to size changes with `@panel-resize` and `@resize-end`:
+
+```vue code-only
+<dt-resizable
+  @panel-resize="(panelId, px, source) => saveSize(panelId, px)"
+  @resize-end="(handleId, sizes) => saveLayout(sizes)"
+>
+  ...
+</dt-resizable>
+```
+
+| Event | Payload | Fires |
+| --- | --- | --- |
+| `panel-resize` | `(panelId, px, source)` | Once per panel for every committed size change. `source` is `'drag'`, `'keyboard'`, `'api'` (a `resizePanel()` call) or `'reset'`. |
+| `resize-end` | `(handleId, sizes)` | After every user gesture on a handle that changed sizes: the end of a drag, each key step (arrows, Home, End), and a handle reset. `sizes` maps every panel id to its size in px after the change, including any auto-collapse it caused. A drag with no movement or a cancelled drag emits only `resize-start`. |
+| `resize-start` | `(handleId)` | When a drag begins. |
+| `panel-collapse` | `(panelId, collapsed)` | When a panel collapses or expands. |
+
+Collapse and expand report through `panel-collapse`, not `panel-resize`. A reset of all panels (`resetPanels()` with its default, or a handle with `reset-behavior="all"`) clears saved state, so a collapsed panel opens again without a `panel-collapse` event; its new size arrives through `panel-resize` with source `reset`. Listeners that only take the first argument keep working. `resize-end` also fires for key steps and handle resets, not only for drags, so debounce it if you write to a server.
 
 ## Accessibility
 

@@ -1,3 +1,10 @@
+## [1.5.1](https://github.com/dialpad/dialtone/compare/stylelint-plugin-dialtone/v1.5.0...stylelint-plugin-dialtone/v1.5.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* DLT-3946 DLT-3944 pin the fixed migration command and update deprecation guidance ([#1751](https://github.com/dialpad/dialtone/issues/1751)) ([a213590](https://github.com/dialpad/dialtone/commit/a213590f0ebb2ce06b062c2e9d99f2e2cd29e718))
+
 # [1.5.0](https://github.com/dialpad/dialtone/compare/stylelint-plugin-dialtone/v1.4.1...stylelint-plugin-dialtone/v1.5.0) (2026-12-02)
 
 

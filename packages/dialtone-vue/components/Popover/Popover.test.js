@@ -3,6 +3,7 @@ import { DtListItem } from '@/components/ListItem';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { DtPopover } from '@/components/Popover';
+import { DtTooltip } from '@/components/Tooltip';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises } from '@/common/utils';
 import SrOnlyCloseButtonComponent from '@/common/sr_only_close_button.vue';
@@ -610,6 +611,60 @@ describe('DtPopover Tests', () => {
 
         expect(() => wrapper.vm.focusFirstElementIfNeeded(domEl)).not.toThrow();
       });
+    });
+  });
+
+  describe('When a press lands on a tooltip bubble anchored inside the popover content', () => {
+    let tooltipWrapper;
+
+    const mountPopoverWithTooltip = async () => {
+      tooltipWrapper = mount(DtPopover, {
+        props: { id: 'popover-tooltip-id', open: true },
+        slots: {
+          anchor: '<template #anchor="{ attrs }"><button v-bind="attrs">Click me</button></template>',
+          content: () => h(DtTooltip, { delay: false, message: 'Tip text' }, {
+            anchor: (attrs) => h('button', { ...attrs }, 'Item'),
+            default: () => 'Tip text',
+          }),
+        },
+        // Manual transitions: update:open(false) is emitted once the leave transition completes.
+        global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
+        attachTo: document.body,
+      });
+      await flushPromises();
+      // The popover content is appended to body, so it is outside tooltipWrapper.
+      document.body.querySelector('[data-qa="dt-tooltip-anchor"]').dispatchEvent(new MouseEvent('mouseenter'));
+      await flushPromises();
+    };
+
+    const press = (el) => el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+    afterEach(() => {
+      tooltipWrapper.unmount();
+    });
+
+    it('should keep the popover open', async () => {
+      await mountPopoverWithTooltip();
+      const bubble = document.body.querySelector('[data-qa="dt-tooltip"]');
+      expect(bubble.closest('[data-tippy-root]')._tippy.state.isVisible).toBe(true);
+
+      press(bubble);
+      await flushPromises();
+      tooltipWrapper.findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await flushPromises();
+
+      expect(tooltipWrapper.emitted('update:open')?.some(([open]) => open === false) ?? false).toBe(false);
+    });
+
+    it('should still close the popover when the press lands outside it', async () => {
+      await mountPopoverWithTooltip();
+
+      press(document.body);
+      await flushPromises();
+      tooltipWrapper.findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await flushPromises();
+
+      expect(tooltipWrapper.emitted('update:open')?.some(([open]) => open === false)).toBe(true);
     });
   });
 

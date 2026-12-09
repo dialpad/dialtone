@@ -278,9 +278,12 @@ it.each([
     expect(trigger().attributes('aria-haspopup')).toBe('menu');
     const popupId = trigger().attributes('aria-controls');
     expect(popupId).toBeTruthy();
+    // Opening re-renders the #anchor slot; replacing the button would lose the focus the menu returns to it.
+    const original = trigger().element;
 
     await trigger().trigger('click');
     await flushPromises();
+    expect(trigger().element).toBe(original);
     expect(trigger().attributes('aria-expanded')).toBe('true');
     const popup = document.getElementById(popupId);
     expect(popup?.getAttribute('role')).toBe('menu');

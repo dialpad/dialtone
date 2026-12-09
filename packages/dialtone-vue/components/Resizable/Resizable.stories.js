@@ -9,6 +9,7 @@ import ResizableCollapsibleStory from './ResizableCollapsible.story.vue';
 import ResizablePersistenceStory from './ResizablePersistence.story.vue';
 import ResizableKeyboardStory from './ResizableKeyboard.story.vue';
 import ResizableOffsetStory from './ResizableOffset.story.vue';
+import ResizableRtlStory from './ResizableRtl.story.vue';
 
 export const argsData = {
   direction: 'row',
@@ -39,6 +40,7 @@ export const argTypesData = {
     },
   },
   spaceAllocationStrategy: {
+    description: 'Deprecated: has no effect and will be removed in the next major version.',
     options: ['proportional', 'preserve-manual'],
     control: {
       type: 'select',
@@ -77,7 +79,7 @@ Scoped slot provides: { panels, direction, isResizing, resizePanel, collapsePane
 
   // Events
   'panel-resize': {
-    description: 'Emitted when a panel is resized. Payload: (panelId, size)',
+    description: 'Emitted for every committed size change. Payload: (panelId, size, source), where source is \'drag\', \'keyboard\', \'api\' or \'reset\'',
     table: {
       type: { summary: 'event' },
     },
@@ -95,7 +97,7 @@ Scoped slot provides: { panels, direction, isResizing, resizePanel, collapsePane
     },
   },
   'resize-end': {
-    description: 'Emitted when a resize drag ends. Payload: (handleId)',
+    description: 'Emitted after every user gesture on a handle that changed sizes: drag end, each key step, or a handle reset. Payload: (handleId, sizes), where sizes maps every panel id to its size in px after the change',
     table: {
       type: { summary: 'event' },
     },
@@ -134,6 +136,9 @@ const KeyboardTemplate = (args, { argTypes }) =>
 
 const OffsetTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, ResizableOffsetStory);
+
+const RtlTemplate = (args, { argTypes }) =>
+  createTemplateFromVueFile(args, argTypes, ResizableRtlStory);
 
 export const Default = {
   render: DefaultTemplate,
@@ -328,6 +333,18 @@ export const Offset = {
     </d-resizable-panel>
   </d-resizable>
 </div>`,
+      },
+    },
+  },
+};
+
+export const RightToLeft = {
+  render: RtlTemplate,
+  args: {},
+  parameters: {
+    docs: {
+      description: {
+        story: 'Under dir="rtl" a row lays out from the right and a column stays top to bottom.',
       },
     },
   },
