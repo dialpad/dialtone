@@ -83,23 +83,37 @@ export async function shrinkCheck ({ canvasElement }) {
 }
 
 // An app that runs OverlayScrollbars on body (as Dialtone's docs site does) gets `d-scrollbar-disabled` on html while
-// a modal menu locks the page: the page's bars hide, and the menu's own stay.
+// a modal menu locks the page: the page's bars hide, including those of a v-dt-scrollbar nested in another one's
+// viewport, and the menu's own stay.
 export async function modalLockCheck ({ canvasElement }) {
-  const html = canvasElement.ownerDocument.documentElement;
+  const doc = canvasElement.ownerDocument;
+  const html = doc.documentElement;
+  const view = doc.defaultView;
+  const pageBars = () => [...doc.querySelectorAll('[data-qa="dropdown-scrollbar-check-page"] .os-scrollbar')];
+  const shown = bar => view.getComputedStyle(bar).display !== 'none';
+  // The outer v-dt-scrollbar's bars and the nested one's.
+  await waitFor(() => expect(pageBars()).toHaveLength(4));
+
+  expect(pageBars().every(shown)).toBe(true);
+
   // What OverlayScrollbars on body puts on html.
   html.setAttribute('data-overlayscrollbars', '');
   try {
     const content = await openMenu(canvasElement, 'scrollbar');
-    const view = canvasElement.ownerDocument.defaultView;
     const bar = content.querySelector('.os-scrollbar-vertical');
 
     expect(html.classList.contains('d-scrollbar-disabled')).toBe(true);
-    expect(view.getComputedStyle(bar).display).not.toBe('none');
+    expect(pageBars().filter(shown)).toEqual([]);
+    expect(shown(bar)).toBe(true);
     expect(bar.querySelector('.os-scrollbar-handle').getBoundingClientRect().height).toBeGreaterThan(0);
   } finally {
     await closeMenu(canvasElement, 'scrollbar');
     html.removeAttribute('data-overlayscrollbars');
   }
+  // The lock is released when the menu's leave transition has finished.
+  await waitFor(() => expect(html.classList.contains('d-scrollbar-disabled')).toBe(false));
+
+  expect(pageBars().every(shown)).toBe(true);
 }
 
 // The bars sit inside the menu, so an elastic overscroll past its ends, in either direction, would carry them: a

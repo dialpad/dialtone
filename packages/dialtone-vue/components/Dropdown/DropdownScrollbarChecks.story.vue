@@ -1,5 +1,29 @@
 <template>
   <div>
+    <!-- Page scrollbars for the modal lock check: a v-dt-scrollbar whose viewport is another v-dt-scrollbar. -->
+    <div
+      v-dt-scrollbar:always
+      class="d-h-250 d-w-400"
+      data-qa="dropdown-scrollbar-check-page"
+    >
+      <div
+        v-dt-scrollbar:always
+        class="d-h-250"
+      >
+        <div
+          tabindex="0"
+          role="region"
+          aria-label="Page content"
+        >
+          <p
+            v-for="i in 20"
+            :key="i"
+          >
+            Page line {{ i }}
+          </p>
+        </div>
+      </div>
+    </div>
     <dt-dropdown
       v-for="mode in ['scrollbar', 'native']"
       :key="mode"

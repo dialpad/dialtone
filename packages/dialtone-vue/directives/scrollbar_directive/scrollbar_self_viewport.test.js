@@ -48,6 +48,14 @@ describe('createSelfViewportScrollbar', () => {
       expect(bars()).toHaveLength(2);
     });
 
+    // Styles for a self viewport's bars (kept while a modal locks the page, forced colors, reduced motion) key on this,
+    // not on where the bars sit: a v-dt-scrollbar nested in another one's viewport has its bars there too.
+    it('should mark its bars as a self viewport\'s', () => {
+      createSelfViewportScrollbar(el);
+
+      expect(bars().map(bar => bar.hasAttribute('data-dt-scrollbar-self'))).toEqual([true, true]);
+    });
+
     // A wrapper viewport gets tabindex="-1" and takes focus on open; the element itself must not.
     it('should make nothing new focusable', () => {
       createSelfViewportScrollbar(el);

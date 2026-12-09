@@ -62,10 +62,10 @@
   }
 }
 
-// An element that is its own viewport (v-dt-scrollbar's `viewport: 'self'`, DtPopover's and DtDropdown's
-// `scrollbar` prop): its bars are its direct children. Bars of a child viewport sit beside the viewport, not in it,
-// so these rules leave every other v-dt-scrollbar as it was.
-.d-scrollbar[data-overlayscrollbars-viewport] > .os-scrollbar {
+// The bars of an element that is its own viewport (v-dt-scrollbar's `viewport: 'self'`, DtPopover's and DtDropdown's
+// `scrollbar` prop), which mark them with `data-dt-scrollbar-self`. Every other v-dt-scrollbar is left as it was,
+// including one nested in another one's viewport, whose bars also sit directly in a viewport.
+.os-scrollbar[data-dt-scrollbar-self] {
   // Forced colors (Windows High Contrast) would draw the handle in the menu's own Canvas color.
   @media (forced-colors: active) {
     .os-scrollbar-handle {
@@ -89,9 +89,9 @@
   overflow: hidden !important;
 
   // The page's bars only. An element that is its own viewport (DtPopover's `scrollbar` prop, v-dt-scrollbar's
-  // `viewport: 'self'`) keeps its bars, its direct children: a modal menu locks the page behind it, not itself.
-  // (html is the viewport when OverlayScrollbars runs on body.)
-  & .os-scrollbar:where(:not([data-overlayscrollbars-viewport]:not(html) > *)) {
+  // `viewport: 'self'`) keeps its bars, marked `data-dt-scrollbar-self`: a modal menu locks the page behind it, not
+  // itself.
+  & .os-scrollbar:where(:not([data-dt-scrollbar-self])) {
     display: none;
   }
 }

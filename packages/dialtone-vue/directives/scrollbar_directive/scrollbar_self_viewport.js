@@ -246,7 +246,12 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
   const { scrollbarVertical, scrollbarHorizontal } = os.elements();
   const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
   try {
-    bars.forEach(bar => bar.setAttribute('aria-hidden', 'true'));
+    bars.forEach((bar) => {
+      bar.setAttribute('aria-hidden', 'true');
+      // What scrollbar.less keys a self viewport's bar styles on: a v-dt-scrollbar nested in another one's viewport
+      // has its bars as direct children of a viewport too.
+      bar.setAttribute('data-dt-scrollbar-self', '');
+    });
     cleanups.push(followReducedMotion(os));
     cleanups.push(passWheelThrough(el, bars));
     cleanups.push(pinBars(el, os));
