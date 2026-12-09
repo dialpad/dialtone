@@ -782,6 +782,25 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(form().checkValidity()).toBe(false);
       });
 
+      // A disabled input reports no validation message, so the group can't read its own message back there.
+      it('lets the form submit after the card holding the requirement is disabled, a card is chosen and it\'s enabled again', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plans" multiple required name="plans" legend="Choose plans">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled" />
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plans: [], starterDisabled: false });
+        await settle();
+
+        wrapper.vm.starterDisabled = true;
+        await settle();
+        inputs()[1].element.click();
+        await settle();
+        wrapper.vm.starterDisabled = false;
+        await settle();
+
+        expect([form().checkValidity(), inputs().map(input => input.element.validationMessage)]).toEqual([true, ['', '']]);
+      });
+
       it('still blocks an empty required group when the first checkbox has a consumer\'s own validity', async () => {
         updateWrapper(inForm(`<dt-choice-card-group v-model="plans" multiple required legend="Choose plans">${PLANS}</dt-choice-card-group>`), { plans: ['team'] });
         await settle();
@@ -835,6 +854,19 @@ describe('DtChoiceCardGroup Tests', () => {
 
         form().reset();
         wrapper.vm.plan = 'business';
+        await settle();
+
+        expect(wrapper.vm.plan).toBe('business');
+        expect(checkedStates()).toEqual([false, false, true]);
+      });
+
+      it('keeps a card chosen after a reset starts', async () => {
+        updateWrapper(inForm(`<dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">${PLANS}</dt-choice-card-group>`), { plan: 'team' });
+        inputs()[0].element.click();
+        await nextTick();
+
+        form().reset();
+        inputs()[2].element.click();
         await settle();
 
         expect(wrapper.vm.plan).toBe('business');

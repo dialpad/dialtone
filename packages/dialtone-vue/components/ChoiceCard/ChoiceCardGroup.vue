@@ -464,9 +464,9 @@ function restoreFocus () {
 // echo, so from then on the baseline holds until a reset, which starts following the parent again.
 let resetBaseline = cloneValue(props.modelValue);
 let isPristine = true;
-// Counts values the parent sets that differ from the current one (not the v-model echo of a user change),
-// so a reset can tell when the parent set a newer value after the reset started.
-let parentUpdates = 0;
+// Counts selection changes: values the parent sets that differ from the current one (not the v-model echo
+// of a user change) and accepted user changes, so a reset can tell when a newer value arrived after it started.
+let selectionUpdates = 0;
 
 function cloneValue (value) {
   return Array.isArray(value) ? [...value] : value;
@@ -480,7 +480,7 @@ function sameValues (a, b) {
 // An array edited in place is one (it's the same array, so value === old).
 watch(() => props.modelValue, (value, old) => {
   if (value !== old && sameValues(value, old)) return;
-  if (value !== internalValue.value && !sameValues(value, internalValue.value)) parentUpdates++;
+  if (value !== internalValue.value && !sameValues(value, internalValue.value)) selectionUpdates++;
   internalValue.value = cloneValue(value);
   if (isPristine) resetBaseline = cloneValue(value);
   if (process.env.NODE_ENV !== 'production') validateModelType();
@@ -502,6 +502,7 @@ function commit (value) {
   emit('before-change', beforeChange);
   if (beforeChange.defaultPrevented) return;
   isPristine = false;
+  selectionUpdates++;
   internalValue.value = value;
   syncInputs();
   applyRequiredValidity();
@@ -597,7 +598,9 @@ function applyRequiredValidity () {
       input.setCustomValidity(message);
       requirementMessages.set(input, message);
     } else if (requirementMessages.has(input)) {
-      if (isOurs(input)) input.setCustomValidity('');
+      // A disabled input reports no validation message, so the group's own message can't be read back
+      // there: clear it as the requirement moves off, or it would block the form once the card is enabled.
+      if (input.disabled || isOurs(input)) input.setCustomValidity('');
       requirementMessages.delete(input);
     }
   });
@@ -613,15 +616,16 @@ watch(
 // Native form reset puts inputs back to their default (unchecked) state; restore the baseline instead.
 let ownerForm = null;
 function onFormReset (event) {
-  const updatesAtReset = parentUpdates;
+  const updatesAtReset = selectionUpdates;
   // Wait until every reset listener has run: a canceled reset changes nothing.
   // The reset algorithm also unchecks inputs after the event; re-sync once it's done.
   setTimeout(() => {
     if (event.defaultPrevented) return;
     isPristine = true;
-    // A value the parent set after the reset started (in its own reset handler, say) wins over the baseline,
-    // and becomes the baseline.
-    if (parentUpdates !== updatesAtReset) {
+    // A value set after the reset started, by the parent (in its own reset handler, say) or by a card the
+    // user picked, wins over the baseline and becomes the baseline. A parent that sets the value already
+    // selected makes no change the group can see, so the baseline applies.
+    if (selectionUpdates !== updatesAtReset) {
       resetBaseline = cloneValue(internalValue.value);
       syncInputs();
       applyRequiredValidity();
