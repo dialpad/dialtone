@@ -82,14 +82,15 @@
                   v-if="state.link"
                   #end="{ labelId }"
                 >
-                  <dt-text variant="label-sm">
-                    <dt-link
-                      href="#inbox-settings"
-                      :aria-describedby="labelId"
-                    >
-                      Settings
-                    </dt-link>
-                  </dt-text>
+                  <dt-button
+                    href="#inbox-settings"
+                    kind="muted"
+                    importance="outlined"
+                    size="100"
+                    :aria-describedby="labelId"
+                  >
+                    Settings
+                  </dt-button>
                 </template>
               </dt-choice-card>
               <dt-choice-card
@@ -112,6 +113,7 @@
 
 <script>
 import { DtBox } from '@/components/Box';
+import { DtButton } from '@/components/Button';
 import { DtLink } from '@/components/Link';
 import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
@@ -121,7 +123,7 @@ const CRITICAL = [{ message: 'Choose where new messages go.', type: 'critical' }
 
 export default {
   name: 'DtChoiceCardVariants',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtBox, DtLink, DtStack, DtText },
+  components: { DtChoiceCardGroup, DtChoiceCard, DtBox, DtButton, DtLink, DtStack, DtText },
   inheritAttrs: false,
 
   data () {

@@ -209,18 +209,19 @@
               />
             </template>
             <template #end="{ labelId }">
-              <dt-text variant="label-sm">
-                <dt-link
-                  href="#topic-settings"
-                  :aria-describedby="labelId"
-                >
-                  Settings
-                </dt-link>
-              </dt-text>
+              <dt-button
+                href="#topic-settings"
+                kind="muted"
+                importance="outlined"
+                size="100"
+                :aria-describedby="labelId"
+              >
+                Settings
+              </dt-button>
               <dt-button
                 kind="muted"
                 importance="outlined"
-                size="200"
+                size="100"
                 :aria-describedby="labelId"
               >
                 Preview
@@ -237,7 +238,6 @@
 import { DtIconBell, DtIconMail, DtIconMessage, DtIconPhone } from '@dialpad/dialtone-icons/vue';
 import { DtBox } from '@/components/Box';
 import { DtButton } from '@/components/Button';
-import { DtLink } from '@/components/Link';
 import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
 import { DtChoiceCardGroup, DtChoiceCard } from './';
@@ -250,7 +250,6 @@ export default {
     DtChoiceCard,
     DtBox,
     DtButton,
-    DtLink,
     DtStack,
     DtText,
     DtIconBell,
