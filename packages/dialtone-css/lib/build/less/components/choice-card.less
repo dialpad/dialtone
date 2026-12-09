@@ -154,10 +154,8 @@ each(range(0, 200, 25), {
   align-content: flex-start;
   align-items: flex-start;
   box-sizing: border-box;
-  // The border sits inside the padding, so content keeps its place at any border width.
-  padding:
-    calc(var(--dt-spacing-150) - var(--choice-card-border-width))
-    calc(var(--dt-spacing-200) - var(--choice-card-border-width));
+  // One padding on every side. A padding utility on the card (d-p-300, say) overrides it.
+  padding: var(--dt-spacing-200);
   color: var(--dt-color-foreground-primary);
   background-color: var(--choice-card-color-background);
   border: var(--choice-card-border-width) solid var(--choice-card-color-border);
@@ -537,6 +535,8 @@ each(start-start start-end end-start end-end, {
   .d-choice-card--selected {
     --choice-card-border-width: var(--dt-size-border-200);
 
+    // The thicker border takes its extra width from the padding, so selecting doesn't resize the card.
+    padding: calc(var(--dt-spacing-200) - (var(--dt-size-border-200) - var(--dt-size-border-100)));
     border-color: Highlight;
   }
 
