@@ -435,7 +435,25 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
         </dt-stack>
       </template>
     </dt-choice-card>
-    <dt-choice-card value="department" label="Another department or contact center" description="Pick from your numbers." />
+    <dt-choice-card value="department" label="Another department or contact center" description="Pick from your numbers.">
+      <template #details>
+        <dt-stack gap="300">
+          <dt-select-menu
+            v-model="departmentLine"
+            label="Department or contact center"
+            :options="[
+              { value: 'sales', label: 'Sales +65 6555 0142' },
+              { value: 'support', label: 'Support contact center +65 6555 0199' },
+              { value: 'billing', label: 'Billing +65 6555 0177' },
+            ]"
+          />
+          <dt-radio-group v-model="departmentHours" name="department-hours" legend="When it answers">
+            <dt-radio value="every">Answer every call</dt-radio>
+            <dt-radio value="fallback">Answer when no agent is available</dt-radio>
+          </dt-radio-group>
+        </dt-stack>
+      </template>
+    </dt-choice-card>
     <dt-choice-card value="later" label="Skip for now" description="Create it without assigning a line." />
   </dt-choice-card-group>
 </dt-box>
@@ -571,6 +589,8 @@ const destination = ref('address');
 const answerLine = ref('main');
 const openHours = ref('voicemail');
 const closedHours = ref('voicemail');
+const departmentLine = ref('sales');
+const departmentHours = ref('fallback');
 const queueChannels = ref(['calls']);
 const requiredPlan = ref(null);
 const topics = ref(['releases']);
