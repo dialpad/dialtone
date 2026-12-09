@@ -2,7 +2,7 @@
   <dt-stack
     direction="row"
     align="stretch"
-    gap="400"
+    gap="0"
     class="d-h100p"
   >
     <dt-box
@@ -26,7 +26,7 @@
       scrollbar-content-class="dialtone-doc-page-scroll-container"
       :padding-inline-start="viewport.pick({
         default: '250',
-        lg: false,
+        lg: $frontmatter.noSidebar ? false : '400',
       })"
       :padding-inline-end="viewport.pick({
         default: '300',
@@ -51,7 +51,7 @@
       inline-size="1200"
       block-size="100p"
       padding-block="300"
-      class="d-mie-300"
+      class="d-mis-400 d-mie-300"
     />
     <Teleport
       v-if="props.componentCombinatorName"
