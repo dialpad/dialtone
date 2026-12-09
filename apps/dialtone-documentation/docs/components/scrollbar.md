@@ -6,7 +6,7 @@ thumb: true
 keywords: ["scrollable", "d-scrollbar", "v-dt-scrollbar", "DtScrollbarDirective", "custom scrollbar", "scroll container", "scroll area", "directive"]
 ---
 
-## Scrollbar Directive
+## Scrollbar directive
 
 Allows to add overlay scrollbars that will look the same for every browser. The directive sets up the scrollbars from the library [OverlayScrollbars](https://kingsora.github.io/OverlayScrollbars/).
 
@@ -54,7 +54,7 @@ There is no need to explicitly add an `overflow` property. If the section overfl
 
 To customize the behavior of the scrollbar, you can use different show modes with the directive. The allowed values are `'enter'` (default), `'always'`, `'scroll'`, and `'move'`.
 
-### Enter (Default)
+### Enter (default)
 
 Show the scrollbar when the mouse enters the scrollable area. This is the default option, so no configuration is needed.
 
@@ -118,11 +118,11 @@ Show the scrollbar when the mouse moves inside the scrollable area.
 </div>
 ```
 
-## Configuration Object
+## Configuration object
 
 In addition to using directive arguments for scrollbar visibility (`:always`, `:scroll`, `:move`), you can pass a configuration object to the directive that supports additional options like offsets, CSS classes, and explicit show behavior.
 
-### Basic Syntax
+### Basic syntax
 
 ```vue code-only
 <div v-dt-scrollbar="{ showScrollbar: 'always', offset: { blockStart: 64 } }">
@@ -130,7 +130,7 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 </div>
 ```
 
-### Configuration Properties
+### Configuration properties
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 | `blockClasses` | `string` | `undefined` | CSS classes to apply to the vertical scrollbar |
 | `inlineClasses` | `string` | `undefined` | CSS classes to apply to the horizontal scrollbar |
 
-### Offset Option
+### Offset option
 
 The `offset` option allows you to adjust the positioning of scrollbars to accommodate fixed headers, footers, or other UI elements that overlap with the scrollable region. This eliminates the need for manual CSS overrides.
 
@@ -157,7 +157,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### Offset Properties
+#### Offset properties
 
 | Property | Type | Description |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 | `inlineStart` | `number \| string` | Insets horizontal scrollbar from the inline-start (aka left) edge |
 | `inlineEnd` | `number \| string` | Insets vertical scrollbar from the inline-end (aka right) edge |
 
-#### Numeric Values (Auto-converted to px)
+#### Numeric values (auto-converted to px)
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 64, blockEnd: 32 } }">
@@ -174,7 +174,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### String Values (Supports any CSS unit)
+#### String values (supports any CSS unit)
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: '4rem', blockEnd: '2em' } }">
@@ -182,7 +182,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### CSS Variables
+#### CSS variables
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 'var(--header-height)' } }">
@@ -190,7 +190,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### Calc() Expressions
+#### Calc() expressions
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 'calc(100% - 64px)' } }">
@@ -198,11 +198,11 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-### CSS Classes
+### CSS classes
 
 The directive supports applying custom CSS classes to scrollbar elements, allowing you to use utility classes or custom styles for scrollbar appearance.
 
-#### Block Axis (Vertical) Scrollbar Classes
+#### Block axis (vertical) scrollbar classes
 
 ```vue demo
 <div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ blockClasses: 'd-w12 d-bgc-purple-300', showScrollbar: 'always' }">
@@ -214,7 +214,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-#### Inline Axis (Horizontal) Scrollbar Classes
+#### Inline axis (horizontal) scrollbar classes
 
 ```vue code-only
 <div v-dt-scrollbar="{ inlineClasses: 'd-h8 d-bgc-blue-300' }">
@@ -222,7 +222,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-#### Both Scrollbars
+#### Both scrollbars
 
 ```vue code-only
 <div v-dt-scrollbar="{
@@ -233,7 +233,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-#### Combined with Offset
+#### Combined with offset
 
 ```vue demo
 <div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ offset: { blockStart: 20, blockEnd: 20 }, blockClasses: 'd-w12 d-bgc-magenta-300', showScrollbar: 'always' }">
@@ -245,7 +245,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-### ShowScrollbar Validation
+### ShowScrollbar validation
 
 The `showScrollbar` property is validated to ensure only valid values are used. If an invalid value is provided, the directive will log an informational message and fall back to the default `'enter'` mode.
 
@@ -259,9 +259,9 @@ The `showScrollbar` property is validated to ensure only valid values are used. 
 <div v-dt-scrollbar="{ showScrollbar: 'invalid' }"></div>
 ```
 
-### Common Use Cases
+### Common use cases
 
-#### Fixed Header
+#### Fixed header
 
 When you have a fixed header that overlaps the scrollable region:
 
@@ -274,7 +274,7 @@ When you have a fixed header that overlaps the scrollable region:
 </div>
 ```
 
-#### Fixed Header and Footer
+#### Fixed header and footer
 
 When you have both fixed header and footer:
 
@@ -288,7 +288,7 @@ When you have both fixed header and footer:
 </div>
 ```
 
-#### Dynamic Offsets (Reactive)
+#### Dynamic offsets (reactive)
 
 Offsets can be reactive and will update automatically:
 

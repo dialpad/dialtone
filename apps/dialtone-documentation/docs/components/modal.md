@@ -39,7 +39,7 @@ Although highly versatile, this doesn't mean modal dialogs are fit for all purpo
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Ideally, users trigger the modal, not the system, and should not be a surprise. Its appearance should reflect user intent to invoke it.  Uninvited modals may surprise the user and result in a quick dismissal of the window.
 - Treat modals as a last resort. Consider whether there's another component or UI that might be  less disruptive for the user.
@@ -61,9 +61,9 @@ Although highly versatile, this doesn't mean modal dialogs are fit for all purpo
 
 <component-accessible-table component-name="modal"></component-accessible-table>
 
-## Variants and Examples
+## Variants and examples
 
-### Base Style
+### Base style
 
 ```vue demo
 <example-modal />
@@ -99,7 +99,7 @@ Although highly versatile, this doesn't mean modal dialogs are fit for all purpo
 </dt-button>
 ```
 
-### Fixed Header and Footer
+### Fixed header and footer
 
 This is the default behavior that adds the scroll automatically in the modal content and leaves the header and footer fixed.
 
@@ -178,7 +178,7 @@ A modal style for destructive or irreversible actions.
 </dt-button>
 ```
 
-### Full Screen
+### Full screen
 
 To make this modal take up as much of the screen as possible.
 
@@ -217,7 +217,7 @@ To make this modal take up as much of the screen as possible.
 </dt-button>
 ```
 
-### Transparent Backdrop
+### Transparent backdrop
 
 By default, modals render a dimming overlay behind the dialog box. Set `transparent-backdrop` to render the surrounding backdrop fully transparent. The dialog box itself keeps its solid background. Use this when the underlying UI should remain visible behind the modal.
 
@@ -256,7 +256,7 @@ By default, modals render a dimming overlay behind the dialog box. Set `transpar
 </dt-button>
 ```
 
-### Has Banner
+### Has banner
 
 When there is a need of more context information regarding the content of the Modal
 
@@ -304,7 +304,7 @@ When there is a need of more context information regarding the content of the Mo
 </dt-button>
 ```
 
-### Custom Header and Content
+### Custom header and content
 
 You're not limited to using plain title and copy text.
 
@@ -349,13 +349,13 @@ In addition to the footer, custom elements can be inserted into the header and b
 </dt-modal>
 ```
 
-## Content Mode
+## Content mode
 
 Modal content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <div>
-  <dt-button @click="invertedModalOpen = true">Open Inverted Modal</dt-button>
+  <dt-button @click="invertedModalOpen = true">Open inverted modal</dt-button>
   <dt-modal
     content-mode="invert"
     header-text="Inverted Modal"

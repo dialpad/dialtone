@@ -144,7 +144,7 @@ Use the `disabled` prop to disable both buttons, or use `start-disabled` and `en
 </dt-stack>
 ```
 
-### No Divider
+### No divider
 
 Use `:show-divider="false"` to hide the vertical divider between the start and end buttons. This is only available for the `clear` importance variant.
 
@@ -198,7 +198,7 @@ Use `:show-divider="false"` to hide the vertical divider between the start and e
 
 The start button supports navigation via `start-href` (renders as `<a>`) or `start-to` (renders as `<router-link>`). Navigation only applies to the start button — the end button is a dropdown trigger.
 
-### External Link
+### External link
 
 ```vue demo
 <dt-split-button
@@ -215,7 +215,7 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 </dt-split-button>
 ```
 
-### Router Link
+### Router link
 
 ```vue demo
 <dt-split-button
@@ -230,9 +230,9 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 </dt-split-button>
 ```
 
-## Icon Support
+## Icon support
 
-### Icon and Label
+### Icon and label
 
 ```vue demo
 <!-- @wrapper -->
@@ -264,7 +264,7 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 </dt-stack>
 ```
 
-### Dual Icons on Start Button
+### Dual icons on start button
 
 Use `#startIcon` and `#startEndIcon` together to place icons at both the start and end positions
 within the start button. This uses the same dual-icon pattern as [DtButton](/components/button.html#start-and-end-icons).
@@ -281,7 +281,7 @@ within the start button. This uses the same dual-icon pattern as [DtButton](/com
 </dt-split-button>
 ```
 
-### Custom End Button Icon
+### Custom end button icon
 
 Use `#endIcon` to replace the default chevron icon on the end (omega) button.
 
@@ -297,7 +297,7 @@ Use `#endIcon` to replace the default chevron icon on the end (omega) button.
 </dt-split-button>
 ```
 
-### Icon Only
+### Icon only
 
 ```vue demo
 <!-- @wrapper -->
@@ -320,7 +320,7 @@ Use `#endIcon` to replace the default chevron icon on the end (omega) button.
 </dt-stack>
 ```
 
-## Leading & Trailing
+## Leading & trailing
 
 The `#leading` and `#trailing` slots are forwarded to the start button. Use `start-leading-class` and `start-trailing-class` to style the containers.
 
