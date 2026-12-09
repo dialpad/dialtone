@@ -461,11 +461,13 @@ let releasedFields = [];
 // The details fields submit only while the card's own choice does: selected and not disabled. When the card
 // stops being selected, they leave the form before the group emits the new value, although the region only
 // closes on the next render; while a selected card is disabled, its open details leave the form with it.
-// Eligible again, the card gets back the fields it disabled.
-watch(() => isChecked.value && !isDisabled.value, eligible => {
-  if (!eligible && detailsRef.value) {
-    releasedFields = [...detailsRef.value.querySelectorAll(DETAILS_FIELDS)].filter(field => !field.disabled);
-    releasedFields.forEach(field => { field.disabled = true; });
+// Eligible again, the card gets back the fields it disabled. The details element is watched too, so the
+// rule also holds where details render on a card that's already ineligible (selected and disabled at mount).
+watch([() => isChecked.value && !isDisabled.value, detailsRef], ([eligible, details]) => {
+  if (!eligible && details) {
+    const fields = [...details.querySelectorAll(DETAILS_FIELDS)].filter(field => !field.disabled);
+    fields.forEach(field => { field.disabled = true; });
+    releasedFields = [...releasedFields, ...fields];
   } else if (eligible) {
     releasedFields.forEach(field => { field.disabled = false; });
     releasedFields = [];
