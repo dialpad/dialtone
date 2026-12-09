@@ -496,6 +496,22 @@ describe('DtChoiceCardGroup Tests', () => {
         expect([atMount, [...new FormData(form()).keys()]]).toEqual([[], ['plan', 'seats']]);
       });
 
+      // A fieldset's first legend child is exempt from its disabled state, so details that start with a
+      // legend must not get that exemption.
+      it('keeps a field inside a legend that starts the details out of the form once the card isn\'t selected', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter">
+              <template #details><legend>Seats <input name="seats" value="5"></legend></template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter' });
+
+        inputs()[1].element.click();
+
+        expect([...new FormData(form()).keys()]).toEqual(['plan']);
+      });
+
       it('keeps a details field added while the card is disabled out of the form', async () => {
         updateWrapper(inForm(`
           <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">

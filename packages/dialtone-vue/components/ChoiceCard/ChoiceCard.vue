@@ -193,6 +193,9 @@
             :class="['d-choice-card__details-content', detailsClass]"
             :disabled="!isEligible"
           >
+            <!-- A disabled fieldset doesn't disable its first legend's contents: this empty one takes that
+                 place, so a legend at the start of the details is disabled with everything else. -->
+            <legend hidden />
             <!--
               @slot Follow-up content shown only while the card is selected. May hold fields, links and buttons.
               @binding {string} labelId the id of the card's label
