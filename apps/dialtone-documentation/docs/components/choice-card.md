@@ -115,54 +115,77 @@ A disabled card says why in its description. An action in `end` stays usable, li
 <dt-box inline-size="100p" :data-slot-highlight="highlightedSlot">
   <dt-stack gap="400">
     <dt-box overflow="auto" @mouseover="previewSlot" @mouseleave="endSlotPreview" @focusin="previewSlot" @focusout="endSlotPreview">
-      <dt-segmented-control v-model="pickedSlot" :size="100" activation-mode="manual" aria-label="Highlight a slot">
-        <dt-segmented-control-item value="none" class="d-fl-shrink0">None</dt-segmented-control-item>
-        <dt-segmented-control-item value="controlIndicator" class="d-fl-shrink0">controlIndicator</dt-segmented-control-item>
-        <dt-segmented-control-item value="start" class="d-fl-shrink0">start</dt-segmented-control-item>
-        <dt-segmented-control-item value="label" class="d-fl-shrink0">label (default)</dt-segmented-control-item>
-        <dt-segmented-control-item value="labelEnd" class="d-fl-shrink0">labelEnd</dt-segmented-control-item>
-        <dt-segmented-control-item value="description" class="d-fl-shrink0">description</dt-segmented-control-item>
-        <dt-segmented-control-item value="blockEnd" class="d-fl-shrink0">blockEnd</dt-segmented-control-item>
-        <dt-segmented-control-item value="end" class="d-fl-shrink0">end</dt-segmented-control-item>
+      <dt-segmented-control class="d-fw-wrap" v-model="pickedSlot" :size="100" activation-mode="manual" aria-label="Highlight a slot">
+        <dt-segmented-control-item value="blockStart">blockStart</dt-segmented-control-item>
+        <dt-segmented-control-item value="controlIndicator">controlIndicator</dt-segmented-control-item>
+        <dt-segmented-control-item value="start">start</dt-segmented-control-item>
+        <dt-segmented-control-item value="label">label (default)</dt-segmented-control-item>
+        <dt-segmented-control-item value="labelEnd">labelEnd</dt-segmented-control-item>
+        <dt-segmented-control-item value="description">description</dt-segmented-control-item>
+        <dt-segmented-control-item value="blockEnd">blockEnd</dt-segmented-control-item>
+        <dt-segmented-control-item value="end">end</dt-segmented-control-item>
+        <dt-segmented-control-item value="details">details</dt-segmented-control-item>
       </dt-segmented-control>
     </dt-box>
-    <dt-choice-card-group v-model="tier" legend="Choose a plan">
+    <dt-choice-card-group v-model="tier" legend="Choose a plan" layout="grid" :columns="2">
       <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
+        <template #blockStart>
+          <dt-box padding="200">
+            <dt-icon-rocket class="d-fc-muted" size="500" />
+          </dt-box>
+        </template>
         <template #start><dt-icon-user size="300" /></template>
         <template #blockEnd>One seat</template>
         <template #end><dt-text variant="label-sm" strength="medium">$8</dt-text></template>
+        <template #details>
+          <dt-input label="Workspace name" size="200" />
+        </template>
       </dt-choice-card>
       <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
+        <template #blockStart>
+          <dt-box padding="200">
+            <dt-icon-briefcase class="d-fc-muted" size="500" />
+          </dt-box>
+        </template>
         <template #start><dt-icon-users size="300" /></template>
         <template #labelEnd><dt-badge text="Recommended" /></template>
         <template #blockEnd>Up to 20 seats</template>
         <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
-      </dt-choice-card>
-      <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
-        <template #start><dt-icon-users size="300" /></template>
-        <template #blockEnd>Unlimited seats</template>
-        <template #end><dt-text variant="label-sm" strength="medium">$20</dt-text></template>
+        <template #details>
+          <dt-input label="Number of seats" type="number" size="200" />
+        </template>
       </dt-choice-card>
     </dt-choice-card-group>
   </dt-stack>
 </dt-box>
 <!-- @code -->
-<dt-choice-card-group v-model="tier" legend="Choose a plan">
+<dt-choice-card-group v-model="tier" legend="Choose a plan" layout="grid" :columns="2">
   <dt-choice-card value="starter" label="Starter" description="For one person getting started.">
+    <template #blockStart>
+      <dt-box padding="200">
+        <dt-icon-rocket class="d-fc-muted" size="500" />
+      </dt-box>
+    </template>
     <template #start><dt-icon-user size="300" /></template>
     <template #blockEnd>One seat</template>
     <template #end><dt-text variant="label-sm" strength="medium">$8</dt-text></template>
+    <template #details>
+      <dt-input label="Workspace name" size="200" />
+    </template>
   </dt-choice-card>
   <dt-choice-card value="team" label="Team" description="Shared inboxes and reporting.">
+    <template #blockStart>
+      <dt-box padding="200">
+        <dt-icon-briefcase class="d-fc-muted" size="500" />
+      </dt-box>
+    </template>
     <template #start><dt-icon-users size="300" /></template>
     <template #labelEnd><dt-badge text="Recommended" /></template>
     <template #blockEnd>Up to 20 seats</template>
     <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
-  </dt-choice-card>
-  <dt-choice-card value="business" label="Business" description="Single sign-on and audit logs.">
-    <template #start><dt-icon-users size="300" /></template>
-    <template #blockEnd>Unlimited seats</template>
-    <template #end><dt-text variant="label-sm" strength="medium">$20</dt-text></template>
+    <template #details>
+      <dt-input label="Number of seats" type="number" size="200" />
+    </template>
   </dt-choice-card>
 </dt-choice-card-group>
 ```
@@ -179,7 +202,7 @@ A disabled card says why in its description. An action in `end` stays usable, li
 | `details` | Follow-up fields while the card is selected | Read after the card. See [Details](#details) |
 | `controlIndicator` | Your own look for the radio or checkbox | Skipped: the native input stays the control |
 
-`controlIndicator`, `blockStart` and `details` have their own demos below: [Custom control indicator](#custom-control-indicator), [Layout](#layout) and [Details](#details).
+`controlIndicator` has its own demo below, and `blockStart` and `details` have fuller ones.
 
 - Only `end` and `details` take links, buttons or fields. The rest of the card is its label, where a control would select the card.
 - Items in `end` sit in a row, 16px apart; keep one value in one element. On a narrow card they wrap under the text and keep the inline-end edge.
@@ -401,11 +424,13 @@ The cards are native radios or checkboxes in a `fieldset`, named by its `legend`
 <script setup>
 import { computed, ref } from 'vue';
 import {
+  DtIconBriefcase,
   DtIconCheckCircle,
   DtIconCircle,
   DtIconFile,
   DtIconLayout,
   DtIconLayoutGrid,
+  DtIconRocket,
   DtIconUser,
   DtIconUsers,
 } from '@dialpad/dialtone-icons/vue';
@@ -437,13 +462,15 @@ const endSlotPreview = () => {
 
 <style scoped>
 /* This demo leaves controlIndicator empty, so the default radio, which the slot replaces, shows where it renders. */
+[data-slot-highlight="blockStart"] :deep([data-qa="dt-choice-card-block-start"]),
 [data-slot-highlight="controlIndicator"] :deep([data-qa="dt-choice-card-input"]),
 [data-slot-highlight="start"] :deep([data-qa="dt-choice-card-start"]),
 [data-slot-highlight="label"] :deep([data-qa="dt-choice-card-label"]),
 [data-slot-highlight="labelEnd"] :deep([data-qa="dt-choice-card-label-end"]),
 [data-slot-highlight="description"] :deep([data-qa="dt-choice-card-description"]),
 [data-slot-highlight="blockEnd"] :deep([data-qa="dt-choice-card-block-end"]),
-[data-slot-highlight="end"] :deep([data-qa="dt-choice-card-end"]) {
+[data-slot-highlight="end"] :deep([data-qa="dt-choice-card-end"]),
+[data-slot-highlight="details"] :deep([data-qa="dt-choice-card-details"]) {
   outline: 2px solid var(--dt-color-border-focus);
 }
 </style>
