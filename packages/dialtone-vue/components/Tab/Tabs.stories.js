@@ -355,7 +355,7 @@ export const OverflowPlayground = {
     trigger: {
       options: ['default', 'combined', 'kebab'],
       control: { type: 'select' },
-      description: 'For overflow="menu": the default More, the hidden count as text with the hidden tabs\' unread total, or an icon-only More.',
+      description: 'For overflow="menu": the default More, More with the hidden tabs\' unread total as a badge, or an icon-only More.',
     },
   },
   parameters: { options: { showPanel: true } },

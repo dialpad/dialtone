@@ -33,6 +33,7 @@
               :key="tab.id"
               :panel-id="`${example.name}-${tab.panelId}`"
               :href="example.links ? tab.href : undefined"
+              trailing-class="d-pie-100"
             >
               <template
                 v-if="example.icons"
@@ -48,16 +49,10 @@
                 v-if="example.counts && tab.count"
                 #trailing
               >
-                <!-- 8px between the badge and the tab's end: DtButton's trailing region has no end padding. -->
-                <dt-box
-                  as="span"
-                  padding-inline-end="100"
-                >
-                  <dt-badge
-                    kind="count"
-                    :text="tab.count"
-                  />
-                </dt-box>
+                <dt-badge
+                  kind="count"
+                  :text="tab.count"
+                />
               </template>
             </dt-tab>
           </template>
@@ -102,7 +97,7 @@ const EXAMPLES = [
   {
     name: 'combined',
     label: 'Inbox views',
-    description: 'The hidden count as text, and the hidden tabs\' unread total as a badge.',
+    description: 'The hidden tabs\' unread total as a badge; the hidden count is in More\'s name.',
     trigger: 'combined',
     counts: true,
   },

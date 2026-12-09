@@ -7,7 +7,12 @@ const OVERFLOW_VIEWS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analyt
   'Integrations', 'Members', 'Audit log', 'Templates', 'Workflows', 'Security', 'Archive', 'Exports', 'Notes',
   'Schedules', 'Devices', 'Contacts', 'Feedback'];
 const overflowTabs = (trailing = () => '') => OVERFLOW_VIEWS
-  .map((view, i) => `<dt-tab id="tab-${i + 1}" panel-id="panel-${i + 1}">${view}${trailing(i + 1)}</dt-tab>`)
+  .map((view, i) => {
+    const slot = trailing(i + 1);
+    // 8px after a trailing badge: DtButton's trailing region has no end padding.
+    const attrs = slot ? ' trailing-class="d-pie-100"' : '';
+    return `<dt-tab id="tab-${i + 1}" panel-id="panel-${i + 1}"${attrs}>${view}${slot}</dt-tab>`;
+  })
   .join('\n');
 const overflowPanels = (boxAttributes = '') => [
   `<dt-box border-width="200" border-color="subtle"${boxAttributes} padding-block="800" padding-inline="200" class="d-bas-dashed">`,
@@ -18,7 +23,7 @@ const overflowPanels = (boxAttributes = '') => [
 // Unread counts for 'overflow: menu, with counts', by tab id.
 const UNREAD = { 'tab-1': 3, 'tab-4': 5, 'tab-7': 2, 'tab-9': 4, 'tab-15': 6, 'tab-19': 2 };
 const unreadBadge = n => (UNREAD[`tab-${n}`]
-  ? `\n  <template #trailing><dt-box as="span" padding-inline-end="100"><dt-badge kind="count" text="${UNREAD[`tab-${n}`]}" /></dt-box></template>\n`
+  ? `\n  <template #trailing><dt-badge kind="count" text="${UNREAD[`tab-${n}`]}" /></template>\n`
   : '');
 // The hidden tabs' unread total, inline: the Combinator's slot template has the slot's bindings and no script.
 const UNREAD_TOTAL = `hiddenTabs.reduce((sum, tab) => sum + (${JSON.stringify(UNREAD).replaceAll('"', '\'')}[tab.id] || 0), 0)`;
@@ -96,8 +101,8 @@ export default {
     },
   },
 
-  // Tabs with unread counts, and a custom More that shows how many tabs it holds and their unread total. The numbers
-  // are aria-hidden; More's label says them.
+  // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
+  // More's label says how many tabs it holds and the unread total.
   'overflow: menu, with counts': {
     props: {
       overflow: { initialValue: 'menu' },
@@ -107,8 +112,8 @@ export default {
       tabs: { initialValue: overflowTabs(unreadBadge) },
       overflow: {
         initialValue: [
-          `<dt-tab-overflow :label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'">`,
-          '  More <dt-text as="span" tone="tertiary" aria-hidden="true">{{ count }}</dt-text>',
+          `<dt-tab-overflow :label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'" trailing-class="d-pie-100">`,
+          '  More',
           '  <template #trailing="{ iconSize }">',
           `    <dt-badge v-if="${UNREAD_TOTAL}" kind="count" aria-hidden="true" :text="String(${UNREAD_TOTAL})" />`,
           '    <dt-icon-chevron-down :size="iconSize" />',
