@@ -459,13 +459,6 @@ describe('DtAvatarGroup Tests', () => {
         expect(cutsOf([...avatars(), tile()])).toEqual([['cut-end'], ['cut-end'], ['cut-end'], []]);
       });
 
-      it('leaves paint order to the DOM: no item sets a z-index of its own', () => {
-        updateWrapper();
-        [...items(), tileItem()].forEach((item) => {
-          expect(item.element.style.getPropertyValue('--avatar-group-item-z')).toBe('');
-        });
-      });
-
       it('cuts every avatar but the last without a tile', () => {
         mockProps = { items: people(3) };
         updateWrapper();

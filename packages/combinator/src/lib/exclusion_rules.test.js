@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { shouldExclude, shouldDisable, shouldClear, getDisabledValues } from './exclusion_rules';
 import variantsAvatar from '@/src/variants/variants_avatar';
+import variantsAvatarGroup from '@/src/variants/variants_avatar_group';
 import variantsBadge from '@/src/variants/variants_badge';
 import variantsBox, { INSET_PROPS } from '@/src/variants/variants_box';
 import variantsButton from '@/src/variants/variants_button';
@@ -168,6 +169,16 @@ describe('exclusion_rules', function () {
   });
 
   describe('conditional prop exclusions', function () {
+    it('should keep DtAvatarGroup interactive and expandOnHover from being on together', function () {
+      const { exclusions } = variantsAvatarGroup;
+      expect(shouldDisable('expandOnHover', 'props', exclusions, { interactive: true })).toBe(true);
+      expect(shouldDisable('interactive', 'props', exclusions, { expandOnHover: true })).toBe(true);
+      expect(shouldDisable('expandOnHover', 'props', exclusions, { interactive: false })).toBe(false);
+      expect(shouldDisable('interactive', 'props', exclusions, { expandOnHover: false })).toBe(false);
+      const both = { interactive: true, expandOnHover: true };
+      expect(shouldDisable('overflowInteractive', 'props', exclusions, both)).toBe(false);
+    });
+
     it.each([
       ['always', false],
       ['tooltip', true],

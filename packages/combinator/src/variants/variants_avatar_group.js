@@ -26,6 +26,20 @@ export default {
   // overflowButtonAttrs depends on overflowInteractive through its JSDoc, which
   // the Combinator infers, so it needs no exclusion here.
 
+  // interactive wins over expandOnHover: the component ignores expandOnHover (and warns
+  // in development) when both are on, so each one disables the other's switch.
+  // overflowInteractive works with either, so it has no rule.
+  exclusions: [
+    {
+      when: { interactive: true },
+      disable: { props: ['expandOnHover'] },
+    },
+    {
+      when: { expandOnHover: true },
+      disable: { props: ['interactive'] },
+    },
+  ],
+
   // Four people and a total of 12: three avatars and a "+9" tile. Also the thumbnail.
   default: {
     props: {
