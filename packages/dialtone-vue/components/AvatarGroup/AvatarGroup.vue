@@ -207,7 +207,7 @@ const props = defineProps({
   /**
    * Makes every shown avatar a button named by itemName, which emits avatar-click.
    * The group becomes a list named by label. A hovered or focused avatar is raised
-   * in front of its neighbours, whole. It wins over expandOnHover, which is ignored
+   * in front of its neighbours, whole, with a gap cut out of them on both sides. It wins over expandOnHover, which is ignored
    * (and warns in development), since buttons can't spread apart.
    * @values true, false
    */

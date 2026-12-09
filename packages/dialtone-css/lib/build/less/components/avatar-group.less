@@ -19,15 +19,25 @@
 //  they move together while the group spreads.
 @property --avatar-group-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
 
-//  The notch of the cut-out, as the four mask layers that draw it: a straight
+//  One notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
-//  --avatar-group-cut-side and --avatar-group-cut-corner-x pick the side the
-//  notch is on and where its corner circles are centred.
-@avatar-group-notch-strip: ~"linear-gradient(to var(--avatar-group-cut-side), transparent, #000 var(--avatar-group-cut-edge-fade)) var(--avatar-group-cut-side) center / var(--avatar-group-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
-@avatar-group-notch-corner-start: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(--avatar-group-cut-corner-x) var(--avatar-border-radius), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
-@avatar-group-notch-corner-end: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(--avatar-group-cut-corner-x) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
-@avatar-group-notch-past-corners: ~"linear-gradient(#000 0 0) var(--avatar-group-cut-side) / max(var(--dt-spacing-0), calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius))) 100% no-repeat";
-@avatar-group-notch: ~"@{avatar-group-notch-strip}, @{avatar-group-notch-corner-start}, @{avatar-group-notch-corner-end}, @{avatar-group-notch-past-corners}";
+//  @side and @corner-x are the names of the custom properties that pick the
+//  side the notch is on and where its corner circles are centred.
+.avatar-group-notch(@side, @corner-x) {
+  @strip: ~"linear-gradient(to var(@{side}), transparent, #000 var(--avatar-group-cut-edge-fade)) var(@{side}) center / var(--avatar-group-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
+  @corner-start: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) var(--avatar-border-radius), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
+  @corner-end: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
+  @past-corners: ~"linear-gradient(#000 0 0) var(@{side}) / max(var(--dt-spacing-0), calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius))) 100% no-repeat";
+  @layers: ~"@{strip}, @{corner-start}, @{corner-end}, @{past-corners}";
+}
+
+@avatar-group-notch-start: .avatar-group-notch("--avatar-group-cut-start-side", "--avatar-group-cut-start-corner-x")[@layers];
+@avatar-group-notch-end: .avatar-group-notch("--avatar-group-cut-end-side", "--avatar-group-cut-end-corner-x")[@layers];
+
+//  What raises an avatar: the states that draw its focus ring in DtAvatar, and hover.
+//  Only a button's avatar has .d-avatar--clickable, so only an interactive group
+//  (or an interactive "+N" tile) is ever raised.
+@avatar-group-raised: ~".d-avatar--clickable:is(:focus-visible, :active, :hover)";
 
 //  ============================================================================
 //  $   BASE STYLE
@@ -153,7 +163,8 @@
   }
 
   //  The covered avatar's canvas loses a notch shaped like its neighbour, grown
-  //  by the gap, so the neighbour sits in a transparent gap. The notch's side and
+  //  by the gap, so the neighbour sits in a transparent gap. An item can be covered
+  //  on both sides (see below), and loses one notch on each. Each notch's side and
   //  corner position are custom properties, so RTL only has to swap them.
   &__canvas {
     // The overlap that is left, as the avatars spread: it closes to the gap's width.
@@ -164,30 +175,61 @@
     --avatar-group-cut-edge-fade: 0.5px;
     // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
     --avatar-group-cut-strip-overlap: var(--dt-spacing-1);
-    --avatar-group-cut-side: right;
-    --avatar-group-cut-corner-x: calc(100% - var(--avatar-group-cut-width) + var(--avatar-group-cut-radius));
+    --avatar-group-cut-start-side: left;
+    --avatar-group-cut-start-corner-x: calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius));
+    --avatar-group-cut-end-side: right;
+    --avatar-group-cut-end-corner-x: calc(100% - var(--avatar-group-cut-width) + var(--avatar-group-cut-radius));
 
     &:where(:dir(rtl)) {
-      --avatar-group-cut-side: left;
-      --avatar-group-cut-corner-x: calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius));
+      --avatar-group-cut-start-side: right;
+      --avatar-group-cut-start-corner-x: calc(100% - var(--avatar-group-cut-width) + var(--avatar-group-cut-radius));
+      --avatar-group-cut-end-side: left;
+      --avatar-group-cut-end-corner-x: calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius));
     }
   }
 
-  //  Covered on the inline-end side by the next item. The first layer is the whole
-  //  canvas and the notch's layers are subtracted from it.
+  //  The first layer is the whole canvas and each notch's layers are subtracted
+  //  from it.
+  //  Covered on the inline-end side by the next item.
   &__canvas--cut-end {
-    mask: linear-gradient(#000 0 0), @avatar-group-notch;
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-end;
     mask-composite: subtract, add, add, add, add;
   }
 
-  //  While an avatar shows its focus ring (the states that draw it in DtAvatar),
-  //  or is hovered, it shows whole, in front of its neighbours: the item is raised
-  //  above, so only the mask goes. Once raised, it covers part of its neighbour, so
-  //  the pointer stays on it until it leaves the avatar's whole circle: moving along
-  //  the group raises one avatar at a time. The :where() keeps this at (0,1,0), like
-  //  the rule above, and it wins by coming after it.
-  :where(&__item:has(.d-avatar--clickable:is(:focus-visible, :active, :hover))) &__canvas--cut-end {
+  //  While an item is raised (see @avatar-group-raised), the next item is covered
+  //  on its inline-start side by it, and loses a notch there, so the raised avatar
+  //  sits in a transparent gap on both sides: the item before it has its inline-end
+  //  notch, and the next one this inline-start notch. The tile is the next item
+  //  of the last avatar, and is cut like any other, for as long as that avatar is
+  //  raised. The notch's width follows the overlap, so it closes as the group spreads.
+  //  The :where() keeps these at (0,1,0), like the rules above, and they win by
+  //  coming after them.
+  :where(&__item:has(@{avatar-group-raised}) + &__item) &__canvas {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-start;
+    mask-composite: subtract, add, add, add, add;
+  }
+
+  //  The next item is covered on its inline-end side too, by the item after it:
+  //  the two notches are subtracted together.
+  :where(&__item:has(@{avatar-group-raised}) + &__item) &__canvas--cut-end {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-start, @avatar-group-notch-end;
+    mask-composite: subtract, add, add, add, add, add, add, add, add;
+  }
+
+  //  While an avatar shows its focus ring or is hovered, it shows whole, in front
+  //  of its neighbours: the item is raised above, so only its inline-end notch
+  //  goes. Once raised, it covers part of its neighbours, so the pointer
+  //  stays on it until it leaves the avatar's whole circle: moving along the group
+  //  raises one avatar at a time. It wins over the rules above by coming after them.
+  :where(&__item:has(@{avatar-group-raised})) &__canvas--cut-end {
     mask: none;
+  }
+
+  //  An item raised right after another raised one (a focused avatar and a hovered
+  //  one, say) keeps the notch the one before it cuts, and loses only its own.
+  :where(&__item:has(@{avatar-group-raised}) + &__item:has(@{avatar-group-raised})) &__canvas--cut-end {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-start;
+    mask-composite: subtract, add, add, add, add;
   }
 
   //  ============================================================================
