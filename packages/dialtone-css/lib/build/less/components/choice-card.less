@@ -143,9 +143,10 @@ each(range(250, 800, 50), {
   // shrink below zero), so rows carry their own space. The column gap is
   // DtRadio/DtCheckbox's control-to-label gap; __main keeps the inner gap.
   gap: 0 var(--dt-spacing-100);
+  // A card stretched to a taller neighbour in a grid or horizontal row keeps its lines at the top instead of splitting the extra height.
+  align-content: flex-start;
   align-items: flex-start;
   box-sizing: border-box;
-  min-inline-size: 0;
   // The border sits inside the padding, so content keeps its place at any border width.
   padding:
     calc(var(--dt-spacing-150) - var(--choice-card-border-width))
@@ -153,12 +154,13 @@ each(range(250, 800, 50), {
   color: var(--dt-color-foreground-primary);
   background-color: var(--choice-card-color-background);
   border: var(--choice-card-border-width) solid var(--choice-card-color-border);
-  // Joined groups clear these on inner sides (see JOINED).
-  border-block-start-color: var(--choice-card-color-border-block-start, var(--choice-card-color-border));
-  border-inline-start-color: var(--choice-card-color-border-inline-start, var(--choice-card-color-border));
   border-radius: var(--choice-card-border-radius-inner, var(--choice-card-border-radius));
   box-shadow: var(--choice-card-box-shadow);
   cursor: pointer;
+  min-inline-size: 0;
+  // Joined groups clear these on inner sides (see JOINED).
+  border-block-start-color: var(--choice-card-color-border-block-start, var(--choice-card-color-border));
+  border-inline-start-color: var(--choice-card-color-border-inline-start, var(--choice-card-color-border));
 }
 
 // __main, __start, __content, __title and __end are DtStacks, which set their
