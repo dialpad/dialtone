@@ -126,6 +126,49 @@ describe('createSelfViewportScrollbar', () => {
       expect(wheel.defaultPrevented).toBe(true);
     });
 
+    // OverlayScrollbars' wheel class turns off the bar's pointer events for a moment: a click on the track or a
+    // drag of the thumb right after a wheel would miss.
+    it('should leave the bar ready for a click right after a wheel', () => {
+      createSelfViewportScrollbar(el);
+      const bar = el.querySelector('.os-scrollbar-vertical');
+      bar.querySelector('.os-scrollbar-track')
+        .dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+
+      expect(bar.classList.contains('os-scrollbar-wheel')).toBe(false);
+    });
+
+    it('should show a capture listener on the element itself the real wheel', () => {
+      createSelfViewportScrollbar(el);
+      const seen = [];
+      const onWheel = (event) => {
+        seen.push(event.deltaMode);
+        event.stopPropagation();
+      };
+      el.addEventListener('wheel', onWheel, { capture: true });
+      const wheel = new WheelEvent('wheel', { deltaY: 100, deltaMode: 0, bubbles: true, cancelable: true });
+      el.querySelector('.os-scrollbar-vertical .os-scrollbar-track').dispatchEvent(wheel);
+
+      expect(seen).toEqual([0]);
+      // Stopped before the bar, and still the real event afterwards.
+      expect(wheel.deltaMode).toBe(0);
+    });
+
+    it('should keep what a listener above put on the wheel event', () => {
+      createSelfViewportScrollbar(el);
+      const wrapped = vi.fn();
+      const wrap = event => Object.defineProperty(event, 'preventDefault', { configurable: true, value: wrapped });
+      let seen = null;
+      const onWheel = (event) => { seen = event.preventDefault; };
+      window.addEventListener('wheel', wrap, { capture: true });
+      document.addEventListener('wheel', onWheel);
+      el.querySelector('.os-scrollbar-vertical .os-scrollbar-track')
+        .dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+      window.removeEventListener('wheel', wrap, { capture: true });
+      document.removeEventListener('wheel', onWheel);
+
+      expect(seen).toBe(wrapped);
+    });
+
     // OverlayScrollbars moves bars inside the scroller in its scroll handler, a frame after the compositor has
     // scrolled them with the content; a scroll-driven animation keeps them in place on the compositor instead.
     it('should keep each bar in place with a block-axis scroll-driven animation on its transform', () => {
@@ -216,6 +259,20 @@ describe('createSelfViewportScrollbar', () => {
       expect(observed).toContain(added);
     });
 
+    it('should stop following a child removed after creation', async () => {
+      const unobserved = [];
+      vi.stubGlobal('ResizeObserver', class {
+        observe () {}
+        unobserve (target) { unobserved.push(target); }
+        disconnect () {}
+      });
+      createSelfViewportScrollbar(el);
+      list.remove();
+      await Promise.resolve();
+
+      expect(unobserved).toContain(list);
+    });
+
     // At exactly the scroll maximum an animation is in its after phase and leaves the compositor, so the handle
     // drops out for a frame at the end: the range runs 1 px past the maximum, and the ends scale with it.
     it('should end each pin 1 px past the scroll maximum', () => {
@@ -248,10 +305,18 @@ describe('createSelfViewportScrollbar', () => {
     });
   });
 
-  // A stylesheet found once is remembered for its root (the document or a shadow root), so the two tests use
-  // different roots and give the same results in either order. jsdom doesn't apply styles inside a shadow root, so
-  // the found case uses the document.
+  // jsdom doesn't apply styles inside a shadow root, so the found cases use the document.
   describe('Stylesheet Tests', () => {
+    // The two rules of overlayscrollbars.css the check looks for.
+    const OVERLAYSCROLLBARS_RULES = '.os-scrollbar { position: absolute; } ' +
+      '[data-overlayscrollbars-initialize]:not([data-overlayscrollbars]):not(html):not(body) { overflow: auto; }';
+    const addStyle = (css) => {
+      const style = document.createElement('style');
+      style.textContent = css;
+      document.head.append(style);
+      return style;
+    };
+
     it('should report the stylesheet missing when nothing positions the bars', () => {
       const host = document.createElement('div');
       document.body.append(host);
@@ -263,12 +328,25 @@ describe('createSelfViewportScrollbar', () => {
     });
 
     it('should find the stylesheet where the element renders', () => {
-      const style = document.createElement('style');
-      style.textContent = '.os-scrollbar { position: absolute; }';
-      document.head.append(style);
+      const style = addStyle(OVERLAYSCROLLBARS_RULES);
 
       expect(hasScrollbarStylesheet(el)).toBe(true);
       style.remove();
+    });
+
+    it('should not take another stylesheet\'s bar rule for it', () => {
+      const style = addStyle('.os-scrollbar { position: absolute; }');
+
+      expect(hasScrollbarStylesheet(el)).toBe(false);
+      style.remove();
+    });
+
+    it('should notice the stylesheet removed after it was found', () => {
+      const style = addStyle(OVERLAYSCROLLBARS_RULES);
+      hasScrollbarStylesheet(el);
+      style.remove();
+
+      expect(hasScrollbarStylesheet(el)).toBe(false);
     });
   });
 

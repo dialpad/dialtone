@@ -329,7 +329,8 @@ describe('DtScrollbarDirective Tests', () => {
         Element.prototype.animate = vi.fn(() => ({ cancel: vi.fn() }));
         // What overlayscrollbars.css does to a bar, and how the directive tells it's loaded.
         stylesheet = document.createElement('style');
-        stylesheet.textContent = '.os-scrollbar { position: absolute; }';
+        stylesheet.textContent = '.os-scrollbar { position: absolute; } ' +
+          '[data-overlayscrollbars-initialize]:not([data-overlayscrollbars]):not(html):not(body) { overflow: auto; }';
         document.head.append(stylesheet);
         mountWith(optsComponent, { opts: { viewport: 'self' } });
       });

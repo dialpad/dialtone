@@ -41,32 +41,43 @@ function followReducedMotion (os) {
 // OverlayScrollbars cancels every wheel over its bars and, for a pixel-mode wheel, scrolls the viewport itself, at
 // most once per tick: line- and page-mode wheels do nothing there and fast pixel wheels lose notches. The browser
 // should scroll instead, and the wheel should reach every listener above as it would over the content.
-// OverlayScrollbars' listener is a capture listener on the bar. For that one listener, the event's own
-// `preventDefault` becomes a no-op and its `deltaMode` reads as non-pixel (so OverlayScrollbars neither cancels it
-// nor scrolls): set in the capture phase on the scrolling element, which runs first, and removed by a listener on
-// the bar added after OverlayScrollbars' own, which runs right after it. Every other listener sees the real event.
+// OverlayScrollbars' listener is a capture listener on the bar. While the event is at a bar, its `preventDefault`
+// is a no-op and its `deltaMode` reads as non-pixel, so OverlayScrollbars neither cancels it nor scrolls; at every
+// other listener, and after dispatch, both read as they would without this (including anything a listener above put
+// on the event). A listener on each bar, added after OverlayScrollbars' own, then takes off the `os-scrollbar-wheel`
+// class it adds, which would turn off the bar's pointer events for a moment after each wheel.
 // OverlayScrollbars 2.10 dependency: its bar listener reads `deltaMode`, calls `event.preventDefault()`, scrolls
 // pixel wheels itself and adds `os-scrollbar-wheel`. Pinned by the wheel tests in scrollbar_self_viewport.test.js
 // and DtDropdown's Scrollbar Wheel Check story, which the Storybook test runner plays in Chromium.
-const NEUTRALIZED = ['preventDefault', 'deltaMode'];
+// deltaMode 1 is WheelEvent.DOM_DELTA_LINE (not read here: no WheelEvent where this module is imported on a server).
+const AT_BAR = { preventDefault: () => {}, deltaMode: 1 };
+
+function shadowAtBars (event, bars) {
+  Object.keys(AT_BAR).forEach((key) => {
+    // An own property a listener above defined wins over the prototype's, as it would without this.
+    let own = Object.getOwnPropertyDescriptor(event, key);
+    const read = () => {
+      if (!own) return Reflect.get(WheelEvent.prototype, key, event);
+      return own.get ? own.get.call(event) : own.value;
+    };
+    Object.defineProperty(event, key, {
+      configurable: true,
+      get: () => (bars.includes(event.currentTarget) ? AT_BAR[key] : read()),
+      set: (value) => { own = { value }; },
+    });
+  });
+}
 
 function passWheelThrough (el, bars) {
-  const neutralize = (event) => {
-    if (!bars.some(bar => bar.contains(event.target))) return;
-    Object.defineProperty(event, 'preventDefault', { configurable: true, value: () => {} });
-    Object.defineProperty(event, 'deltaMode', { configurable: true, value: WheelEvent.DOM_DELTA_LINE });
+  const shadow = (event) => {
+    if (bars.some(bar => bar.contains(event.target))) shadowAtBars(event, bars);
   };
-  const restore = (event) => {
-    NEUTRALIZED.forEach(key => { delete event[key]; });
-  };
-  el.addEventListener('wheel', neutralize, { capture: true, passive: true });
-  bars.forEach(bar => bar.addEventListener('wheel', restore, { capture: true, passive: true }));
-  // Also on the way back up, should anything between the two have stopped the event.
-  el.addEventListener('wheel', restore, { passive: true });
+  const ready = event => event.currentTarget.classList.remove('os-scrollbar-wheel');
+  el.addEventListener('wheel', shadow, { capture: true, passive: true });
+  bars.forEach(bar => bar.addEventListener('wheel', ready, { capture: true, passive: true }));
   return () => {
-    el.removeEventListener('wheel', neutralize, { capture: true });
-    el.removeEventListener('wheel', restore);
-    bars.forEach(bar => bar.removeEventListener('wheel', restore, { capture: true }));
+    el.removeEventListener('wheel', shadow, { capture: true });
+    bars.forEach(bar => bar.removeEventListener('wheel', ready, { capture: true }));
   };
 }
 
@@ -145,7 +156,9 @@ function pinBars (el, os) {
   // Content that grows or shrinks (items added or removed, an image that loads, a font that swaps) changes the
   // range before OverlayScrollbars' own debounced update, and with its element events off (see below) it wouldn't
   // notice an image load at all: update it, which re-applies the ranges through its `updated` event. Children
-  // added later are observed too.
+  // added later are observed too, and removed ones let go. Limit: content that grows inside a child whose own size
+  // is fixed (an image loading in a fixed-height row) resizes nothing observed here, so the ranges follow it at
+  // OverlayScrollbars' next update instead.
   const resize = typeof ResizeObserver === 'function'
     ? new ResizeObserver(() => {
       clampToContent(el, contentScrollRange(el, bars));
@@ -156,7 +169,10 @@ function pinBars (el, os) {
   const observe = (node) => { if (node.nodeType === 1 && !bars.includes(node)) resize?.observe(node); };
   [el, ...el.children].forEach(observe);
   const mutation = new MutationObserver((records) => {
-    records.forEach(record => record.addedNodes.forEach(observe));
+    records.forEach((record) => {
+      record.addedNodes.forEach(observe);
+      record.removedNodes.forEach((node) => { if (node.nodeType === 1) resize?.unobserve(node); });
+    });
     apply();
   });
   mutation.observe(el, { childList: true });
@@ -170,30 +186,30 @@ function pinBars (el, os) {
   };
 }
 
-const stylesheetRoots = new WeakSet();
-
 /**
  * Whether overlayscrollbars.css applies where `el` renders (its document, or its shadow root). Checked before
- * creating: creating moves the element's children, and without the stylesheet the bars render as static blocks.
- * A positive answer is cached per root.
- * OverlayScrollbars 2.10 dependency: its stylesheet positions `.os-scrollbar` absolutely. Pinned by the stylesheet
- * tests in scrollbar_self_viewport.test.js and scrollbar.test.js.
+ * each creation, never cached (a stylesheet can be removed or arrive late): creating moves the element's children,
+ * and without the stylesheet the bars render as static blocks.
+ * OverlayScrollbars 2.10 dependency: its stylesheet positions `.os-scrollbar` absolutely and gives an element with
+ * `data-overlayscrollbars-initialize` `overflow: auto`; both together tell it from another stylesheet's bar rule.
+ * Pinned by the stylesheet tests in scrollbar_self_viewport.test.js and scrollbar.test.js.
  * @param {HTMLElement} el
  * @returns {boolean}
  */
 export function hasScrollbarStylesheet (el) {
   const root = el.getRootNode();
-  if (stylesheetRoots.has(root)) return true;
-  // The stylesheet positions every bar absolutely (except a bar that is a direct child of body), even when hidden.
+  // Both rules apply even when hidden (the bar's, except for a bar that is a direct child of body).
   const holder = document.createElement('div');
   holder.style.display = 'none';
-  const probe = document.createElement('div');
-  probe.className = 'os-scrollbar';
-  holder.append(probe);
+  const bar = document.createElement('div');
+  bar.className = 'os-scrollbar';
+  const initialized = document.createElement('div');
+  initialized.setAttribute('data-overlayscrollbars-initialize', '');
+  holder.append(bar, initialized);
   (root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? root : el.ownerDocument.body).append(holder);
-  const found = window.getComputedStyle(probe).position === 'absolute';
+  const found = window.getComputedStyle(bar).position === 'absolute' &&
+    window.getComputedStyle(initialized).overflow === 'auto';
   holder.remove();
-  if (found) stylesheetRoots.add(root);
   return found;
 }
 
