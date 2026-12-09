@@ -597,10 +597,11 @@ function applyRequiredValidity () {
     if (input === anchor) {
       input.setCustomValidity(message);
       requirementMessages.set(input, message);
-    } else if (requirementMessages.has(input)) {
-      // A disabled input reports no validation message, so the group's own message can't be read back
-      // there: clear it as the requirement moves off, or it would block the form once the card is enabled.
-      if (input.disabled || isOurs(input)) input.setCustomValidity('');
+    } else if (requirementMessages.has(input) && !input.disabled) {
+      // A disabled input reports no validation message, so whether the message there is still the group's
+      // can't be read until it's enabled again. It's barred from validation meanwhile, so the record waits:
+      // on re-enable (the watcher below runs again) the group clears the message only if it's still its own.
+      if (isOurs(input)) input.setCustomValidity('');
       requirementMessages.delete(input);
     }
   });
