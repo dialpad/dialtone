@@ -4,7 +4,7 @@ description: Utility classes to assign an element’s top, right, bottom, or lef
 keywords: ["top","right","bottom","left","inset","position offset","inset inline start","inset inline end","inset block start","inset block end"]
 ---
 
-> [!WARNING] Use DtBox over CSS Utilities
+> [!WARNING] Use DtBox over CSS utilities
 > Reach for [DtBox's](/components/box.html#positioning) logical inset props before considering coordinate utilities.
 
 ## Positive coordinates

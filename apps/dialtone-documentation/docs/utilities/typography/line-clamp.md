@@ -4,7 +4,7 @@ description: Limiting the number of lines displayed for text content.
 keywords: ["truncate", "ellipsis", "max lines"]
 ---
 
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 ## Usage

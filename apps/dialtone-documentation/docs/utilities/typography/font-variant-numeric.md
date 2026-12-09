@@ -4,7 +4,7 @@ description: Utilities to change an element's font variant numeric.
 keywords: ["tabular", "lining", "oldstyle"]
 ---
 
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 The `font-variant-numeric` CSS property controls the usage of alternate glyphs for numbers, fractions, and ordinal markers.
