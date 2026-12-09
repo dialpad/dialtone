@@ -3,7 +3,7 @@
     <section>
       <h2>Sizes</h2>
       <p>
-        The tile widens when its count needs more room than the side space a regular avatar leaves around its initials.
+        The tile widens when its count is wider than the room a regular avatar leaves for its initials.
       </p>
       <dt-stack gap="300">
         <dt-avatar-group
