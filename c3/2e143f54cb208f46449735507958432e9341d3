@@ -1,0 +1,24 @@
+.claude/rules/dialtone-query-core.md
+  s_52be0803ad51f0::t_db3f1c0729df0e 126-127,131
+  s_52be0803ad51f0::t_8fad63c0aef702 132
+packages/eslint-plugin-dialtone/README.md
+  s_52be0803ad51f0::t_db3f1c0729df0e 73
+apps/dialtone-documentation/docs/guides/vscode-extension/index.md
+  s_52be0803ad51f0::t_db3f1c0729df0e 68-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c32e143f54cb208f46449735507958432e9341d3",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
