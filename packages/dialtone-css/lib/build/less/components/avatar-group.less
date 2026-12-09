@@ -214,9 +214,11 @@
   //  notch, and the next one this inline-start notch. The tile is the next item
   //  of the last avatar, and is cut like any other, for as long as that avatar is
   //  raised. The notch's width follows the overlap, so it closes as the group spreads.
+  //  A group with no overlap covers nothing, so it has no notch: its canvases keep
+  //  the plain class, which this rule would otherwise match, so it is left out here.
   //  The :where() keeps these at (0,1,0), like the rules above, and they win by
   //  coming after them.
-  :where(&__item:has(@{avatar-group-raised}) + &__item) &__canvas {
+  :where(&:not(&--no-overlap) &__item:has(@{avatar-group-raised}) + &__item) &__canvas {
     mask: linear-gradient(#000 0 0), @avatar-group-notch-start;
     mask-composite: subtract, add, add, add, add;
   }
@@ -264,8 +266,9 @@
   }
 
   //  The count's side padding sets when the tile starts to grow: a count that fits
-  //  between the paddings keeps the tile square. The tile is last, so it is never
-  //  cut, and nothing else takes up its width.
+  //  between the paddings keeps the tile square. The tile is last, so no item after
+  //  it cuts it at its inline-end; it is cut at its inline-start only while the
+  //  avatar before it is raised (see above), and nothing else takes up its width.
   //  The padding is the side space a regular avatar leaves around a typical pair of
   //  initials at the same size: half of what is left of its width after the letters.
   //  The pair is "JD", in DtAvatar's bold uppercase text, measured in Chromium with
