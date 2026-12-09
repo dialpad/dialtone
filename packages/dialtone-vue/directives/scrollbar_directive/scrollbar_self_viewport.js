@@ -47,7 +47,7 @@ function followReducedMotion (os) {
 // the bar added after OverlayScrollbars' own, which runs right after it. Every other listener sees the real event.
 // OverlayScrollbars 2.10 dependency: its bar listener reads `deltaMode`, calls `event.preventDefault()`, scrolls
 // pixel wheels itself and adds `os-scrollbar-wheel`. Pinned by the wheel tests in scrollbar_self_viewport.test.js
-// and the Chromium wheel check.
+// and DtDropdown's Scrollbar Wheel Check story, which the Storybook test runner plays in Chromium.
 const NEUTRALIZED = ['preventDefault', 'deltaMode'];
 
 function passWheelThrough (el, bars) {
@@ -95,35 +95,43 @@ function clampToContent (el, range) {
 // scroll handler, a frame later, so they ride along and snap back. Scroll-driven animations on the block axis keep
 // them in place on the compositor instead: `transform` on each bar, and the thumb along its track. Their ranges
 // end 1px past the scroll maximum, because at exactly the maximum an animation is in its after phase and leaves
-// the compositor. Menus scroll vertically: while the content also overflows horizontally, the `transform` pin
-// would replace OverlayScrollbars' own transform, its X part included, so both axes are left to it then.
+// the compositor. The `transform` pin replaces OverlayScrollbars' own transform, its X part included, so a row
+// wider than the menu adds an inline-axis pin on `translate`. With no vertical overflow there's no `transform` pin,
+// and an inline one would add a second X offset to OverlayScrollbars' own: both axes are left to it then. The
+// horizontal thumb stays with OverlayScrollbars either way.
 // OverlayScrollbars 2.10 dependency: bars inside the viewport get an inline `transform: translate(x, y)` from its
 // scroll handler, and the thumb moves by `--os-scroll-percent`. Pinned by the pin and clamp tests in
-// scrollbar_self_viewport.test.js and the Chromium frame check (harness trace-frames, shrink-check).
+// scrollbar_self_viewport.test.js, DtDropdown's Scrollbar Shrink Check story and a Chromium frame-by-frame check.
 function pinBars (el, os) {
   const { scrollbarVertical, scrollbarHorizontal } = os.elements();
   const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
   const block = new ScrollTimeline({ source: el, axis: 'block' });
+  const inline = new ScrollTimeline({ source: el, axis: 'inline' });
   let animations = [];
   let lastKey = '';
 
   const apply = () => {
     const { block: blockMax, inline: inlineMax } = contentScrollRange(el, bars);
     const thumbTravel = scrollbarVertical.track.clientHeight - scrollbarVertical.handle.offsetHeight;
-    const key = [blockMax, inlineMax > 0, thumbTravel].join(':');
+    // Right-to-left content scrolls toward negative offsets, so the bars move the other way.
+    const inlineSign = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+    const key = [blockMax, inlineMax, thumbTravel, inlineSign].join(':');
     if (key === lastKey) return;
     lastKey = key;
     animations.forEach(animation => animation.cancel());
     animations = [];
-    if (inlineMax > 0 || blockMax <= 0) return;
+    if (blockMax <= 0) return;
+    const pin = (target, keyframes, timeline, end) => {
+      // Kept as they're made, so a throw part-way (see createSelfViewportScrollbar) leaves none running.
+      animations.push(target.animate(keyframes, { timeline, fill: 'both', rangeStart: '0px', rangeEnd: `${end}px` }));
+    };
     const blockEnd = blockMax + 1;
-    const timing = { timeline: block, fill: 'both', rangeStart: '0px', rangeEnd: `${blockEnd}px` };
-    const pins = [
-      ...bars.map(bar => [bar, `translateY(${blockEnd}px)`]),
-      [scrollbarVertical.handle, `translateY(${thumbTravel * (blockEnd / blockMax)}px)`],
-    ];
-    // Kept as they're made, so a throw part-way (see createSelfViewportScrollbar) leaves none running.
-    pins.forEach(([target, end]) => animations.push(target.animate({ transform: ['translateY(0px)', end] }, timing)));
+    bars.forEach(bar => pin(bar, { transform: ['translateY(0px)', `translateY(${blockEnd}px)`] }, block, blockEnd));
+    const thumbEnd = thumbTravel * (blockEnd / blockMax);
+    pin(scrollbarVertical.handle, { transform: ['translateY(0px)', `translateY(${thumbEnd}px)`] }, block, blockEnd);
+    if (inlineMax <= 0) return;
+    const inlineEnd = inlineMax + 1;
+    bars.forEach(bar => pin(bar, { translate: ['0px 0px', `${inlineSign * inlineEnd}px 0px`] }, inline, inlineEnd));
   };
 
   const cancelAnimations = () => animations.forEach(animation => animation.cancel());

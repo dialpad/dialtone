@@ -136,9 +136,40 @@ describe('createSelfViewportScrollbar', () => {
       expect(pinned.every(a => a.options.timeline.source === el)).toBe(true);
     });
 
-    // Menus scroll vertically. With horizontal overflow the block pin would replace OverlayScrollbars' own
-    // transform, its X part included, so both axes are left to OverlayScrollbars there.
-    it('should leave both axes to OverlayScrollbars when the content overflows horizontally', () => {
+    // The block pin's `transform` replaces OverlayScrollbars' own `translate(x, y)`, its X part included, so with a
+    // row wider than the menu the bars also need an inline-axis pin, on `translate` so it doesn't fight the first.
+    describe('When the content also overflows horizontally', () => {
+      beforeEach(() => {
+        Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 300 });
+        Object.defineProperty(el, 'clientWidth', { configurable: true, value: 200 });
+      });
+
+      it('should keep each bar in place on both axes', () => {
+        createSelfViewportScrollbar(el);
+        const inline = animations.filter(a => a.keyframes.translate && a.options.timeline.axis === 'inline');
+
+        expect(bars().every(bar => animations.some(a => a.target === bar && a.keyframes.transform))).toBe(true);
+        expect(new Set(inline.map(a => a.target))).toEqual(new Set(bars()));
+        // scrollWidth 300 - clientWidth 200: a maximum of 100, and the range runs 1 px past it.
+        expect(inline.map(a => [a.options.rangeEnd, a.keyframes.translate[1]])).toEqual([
+          ['101px', '101px 0px'],
+          ['101px', '101px 0px'],
+        ]);
+      });
+
+      it('should move the bars the other way in right-to-left content', () => {
+        el.style.direction = 'rtl';
+        createSelfViewportScrollbar(el);
+        const inline = animations.filter(a => a.keyframes.translate);
+
+        expect(inline.map(a => a.keyframes.translate[1])).toEqual(['-101px 0px', '-101px 0px']);
+      });
+    });
+
+    // Invariant: with no vertical overflow there's no `transform` pin to replace OverlayScrollbars' X offset, so an
+    // inline pin would add a second one.
+    it('should leave both axes to OverlayScrollbars when only the content\'s width overflows', () => {
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 100 });
       Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 300 });
       Object.defineProperty(el, 'clientWidth', { configurable: true, value: 200 });
       createSelfViewportScrollbar(el);
@@ -148,7 +179,8 @@ describe('createSelfViewportScrollbar', () => {
 
     // Invariant: after the content shrinks while scrolled, the offset is clamped like native. The bars sit at the
     // current offset inside the scroller and keep the old height alive, so the browser can't clamp it by itself.
-    // (Layout-dependent: jsdom geometry is stubbed here; harness/shrink-check.mjs checks it in Chromium.)
+    // (Layout-dependent: jsdom geometry is stubbed here; DtDropdown's Scrollbar Shrink Check story checks it in
+    // Chromium.)
     it('should clamp the scroll offset to the content when the content shrinks', () => {
       const callbacks = [];
       vi.stubGlobal('ResizeObserver', class {
