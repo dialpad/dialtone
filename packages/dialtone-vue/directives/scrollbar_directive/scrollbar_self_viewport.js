@@ -38,16 +38,33 @@ function followReducedMotion (os) {
   return () => query.removeEventListener?.('change', apply);
 }
 
-// OverlayScrollbars cancels every wheel over its bars and forwards only pixel-mode deltas, at most one per tick.
-// Its listener is a capture listener on the bar, so stop the event one level up, in the capture phase on the
-// scrolling element, without cancelling it: the browser's own scroll of the element then runs. Wheel listeners
-// above the element don't see a wheel that starts on a bar.
+// OverlayScrollbars cancels every wheel over its bars and, for a pixel-mode wheel, scrolls the viewport itself, at
+// most once per tick: line- and page-mode wheels do nothing there and fast pixel wheels lose notches. The browser
+// should scroll instead, and the wheel should reach every listener above as it would over the content.
+// OverlayScrollbars' listener is a capture listener on the bar. For that one listener, the event's own
+// `preventDefault` becomes a no-op and its `deltaMode` reads as non-pixel (so OverlayScrollbars neither cancels it
+// nor scrolls): set in the capture phase on the scrolling element, which runs first, and removed by a listener on
+// the bar added after OverlayScrollbars' own, which runs right after it. Every other listener sees the real event.
+const NEUTRALIZED = ['preventDefault', 'deltaMode'];
+
 function passWheelThrough (el, bars) {
-  const onWheel = (event) => {
-    if (bars.some(bar => bar.contains(event.target))) event.stopPropagation();
+  const neutralize = (event) => {
+    if (!bars.some(bar => bar.contains(event.target))) return;
+    Object.defineProperty(event, 'preventDefault', { configurable: true, value: () => {} });
+    Object.defineProperty(event, 'deltaMode', { configurable: true, value: WheelEvent.DOM_DELTA_LINE });
   };
-  el.addEventListener('wheel', onWheel, { capture: true, passive: true });
-  return () => el.removeEventListener('wheel', onWheel, { capture: true });
+  const restore = (event) => {
+    NEUTRALIZED.forEach(key => { delete event[key]; });
+  };
+  el.addEventListener('wheel', neutralize, { capture: true, passive: true });
+  bars.forEach(bar => bar.addEventListener('wheel', restore, { capture: true, passive: true }));
+  // Also on the way back up, should anything between the two have stopped the event.
+  el.addEventListener('wheel', restore, { passive: true });
+  return () => {
+    el.removeEventListener('wheel', neutralize, { capture: true });
+    el.removeEventListener('wheel', restore);
+    bars.forEach(bar => bar.removeEventListener('wheel', restore, { capture: true }));
+  };
 }
 
 // Bars inside the scroller scroll with the content on the compositor; OverlayScrollbars moves them back in its

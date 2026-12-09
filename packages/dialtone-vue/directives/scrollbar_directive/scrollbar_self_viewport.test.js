@@ -87,6 +87,38 @@ describe('createSelfViewportScrollbar', () => {
       expect(wheel.defaultPrevented).toBe(false);
     });
 
+    // Invariant: a wheel over the bar scrolls the element only the browser's way, isn't cancelled, and reaches
+    // listeners above the element exactly as it was, as a wheel over native content does.
+    it('should let a wheel over its own bar reach listeners above, unchanged', () => {
+      createSelfViewportScrollbar(el);
+      el.scrollBy = vi.fn();
+      const seen = [];
+      const onDocumentWheel = (event) => {
+        seen.push({ deltaMode: event.deltaMode, defaultPrevented: event.defaultPrevented });
+      };
+      document.addEventListener('wheel', onDocumentWheel);
+      const track = el.querySelector('.os-scrollbar-vertical .os-scrollbar-track');
+      const wheel = new WheelEvent('wheel', { deltaY: 100, deltaMode: 0, bubbles: true, cancelable: true });
+      track.dispatchEvent(wheel);
+      document.removeEventListener('wheel', onDocumentWheel);
+
+      expect(seen).toEqual([{ deltaMode: 0, defaultPrevented: false }]);
+      // OverlayScrollbars' own scroll for a pixel wheel would add to the browser's.
+      expect(el.scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('should let a listener above still cancel a wheel over the bar', () => {
+      createSelfViewportScrollbar(el);
+      const cancel = event => event.preventDefault();
+      document.addEventListener('wheel', cancel, { passive: false });
+      const track = el.querySelector('.os-scrollbar-vertical .os-scrollbar-track');
+      const wheel = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+      track.dispatchEvent(wheel);
+      document.removeEventListener('wheel', cancel, { passive: false });
+
+      expect(wheel.defaultPrevented).toBe(true);
+    });
+
     // OverlayScrollbars moves bars inside the scroller in its scroll handler, a frame after the compositor has
     // scrolled them with the content; a scroll-driven animation keeps them in place on the compositor instead.
     it('should keep each bar in place with a block-axis scroll-driven animation on its transform', () => {
