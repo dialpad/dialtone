@@ -149,11 +149,15 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 With `viewport: 'self'`, the element the directive is on is the one that scrolls, and its children stay exactly as they are. Use it on an element that already scrolls (`overflow: auto` and a height limit) when a wrapper would break its structure, as in a menu. The two scrollbars are added as its last children, are hidden from assistive technology, and stay in place as the element scrolls. A wheel over a scrollbar scrolls the element as the browser would. In a browser without scroll-driven animations the element keeps its native scrollbar. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) and [DtPopover](/components/popover.md#scrollbar) use it through their `scrollbar` prop.
 
 ```vue code-only
-<ul v-dt-scrollbar="{ viewport: 'self', showScrollbar: 'always' }" class="d-hmx-1000 d-of-auto">
-  <li>Item 1</li>
-  <li>Item 2</li>
-</ul>
+<div v-dt-scrollbar="{ viewport: 'self', showScrollbar: 'always' }" class="d-hmx-1000 d-of-auto">
+  <ul>
+    <li>Item 1</li>
+    <li>Item 2</li>
+  </ul>
+</div>
 ```
+
+Put it on an element that can hold the two scrollbar `div` elements, not directly on a list.
 
 ### Offset Option
 

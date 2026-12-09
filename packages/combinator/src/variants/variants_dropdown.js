@@ -70,6 +70,11 @@ export default {
     metadata: {
       copyNotice: 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css stylesheet ' +
         'in the app; see https://dialtone.dialpad.com/components/dropdown.html#with-the-dialtone-scrollbar.',
+      lookupExclude: {
+        reason: 'Generated example apps install no directive plugins or stylesheets yet, so the copy would show ' +
+          'the native scrollbar. Include it once the generator can set up DtScrollbarDirective and its stylesheet.',
+        owner: 'Combinator preset example generator',
+      },
     },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
