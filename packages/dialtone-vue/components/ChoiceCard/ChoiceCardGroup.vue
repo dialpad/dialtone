@@ -43,7 +43,7 @@
     </dt-text>
     <div
       ref="itemsRef"
-      :class="['d-choice-card-group__items', itemsClass]"
+      :class="itemsClasses"
       :style="itemsStyle"
       data-qa="dt-choice-card-group-items"
     >
@@ -393,6 +393,16 @@ const groupClasses = computed(() => [
   {
     'd-choice-card-group--joined': isJoined.value,
   },
+]);
+
+// The items wrapper carries its own layout and joined modifiers, so its rules stay one class deep.
+const itemsClasses = computed(() => [
+  'd-choice-card-group__items',
+  `d-choice-card-group__items--layout-${props.layout}`,
+  {
+    'd-choice-card-group__items--joined': isJoined.value,
+  },
+  props.itemsClass,
 ]);
 
 const itemsStyle = computed(() => ({

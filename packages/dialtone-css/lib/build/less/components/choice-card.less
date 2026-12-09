@@ -91,7 +91,7 @@ each(range(250, 800, 50), {
   min-inline-size: 0;
 }
 
-.d-choice-card-group--layout-horizontal .d-choice-card-group__items {
+.d-choice-card-group__items--layout-horizontal {
   grid-template-columns: repeat(
     auto-fit,
     minmax(
@@ -107,7 +107,7 @@ each(range(250, 800, 50), {
   );
 }
 
-.d-choice-card-group--layout-grid .d-choice-card-group__items {
+.d-choice-card-group__items--layout-grid {
   grid-template-columns: repeat(
     auto-fill,
     minmax(
@@ -318,7 +318,7 @@ each(range(250, 800, 50), {
   --choice-card-group-overlap: calc(var(--dt-size-border-100) * -1);
 }
 
-.d-choice-card-group--joined .d-choice-card-group__items {
+.d-choice-card-group__items--joined {
   padding-block-start: var(--dt-size-border-100);
   padding-inline-start: var(--dt-size-border-100);
 }
