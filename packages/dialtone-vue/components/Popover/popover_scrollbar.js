@@ -1,20 +1,13 @@
 // DtPopover's `scrollbar` prop: creates the Dialtone scrollbar on the content element, once per popover, just
-// after the first open's fade-in has ended (when the menu has painted and nothing on it is moving), and only once
+// after an open's enter transition has ended (when the menu has painted and nothing on it is moving), and only once
 // the content overflows. Opening costs what it does without the prop.
 //
 // A local directive on the content element: it is mounted when DtLazyShow first renders the content and stays
 // mounted across closes, so the scrollbar is created once and kept. The binding value is null when the prop is
-// off, or { open, create, hasStylesheet, onCreated, info } from DtPopover. `create` and `hasStylesheet` come from
-// DtScrollbarDirective's install; this module never imports OverlayScrollbars.
-
-// The longest of the listed transitions (duration plus delay), in seconds: `transition-duration` can list one
-// entry per property, and the delays repeat when they're fewer.
-function longestTransition (style) {
-  const seconds = list => String(list || '0s').split(',').map(value => parseFloat(value) || 0);
-  const durations = seconds(style.transitionDuration);
-  const delays = seconds(style.transitionDelay);
-  return Math.max(0, ...durations.map((duration, i) => duration + delays[i % delays.length]));
-}
+// off, or { entered, isOpen, create, hasStylesheet, onCreated, onStylesheetMissing, info } from DtPopover:
+// `entered` from the end of the enter transition (Vue's after-enter) until the popover closes, and `isOpen` read
+// live. `create` and `hasStylesheet` come from DtScrollbarDirective's install; this module never imports
+// OverlayScrollbars.
 
 // The focused element, through open shadow roots.
 function deepActiveElement (root) {
@@ -57,19 +50,21 @@ function overflows (el) {
   return el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
 }
 
-// Only for a popover that is still open: a close ends the cycle the creation was scheduled for.
+// Only for a popover that is open right now: a close ends the cycle the creation was scheduled for.
 function canCreate (el, state) {
-  return Boolean(state.value?.open) && !state.scrollbar && !state.failed && el.isConnected;
+  return Boolean(state.value?.isOpen()) && !state.scrollbar && !state.failed && el.isConnected;
 }
 
 function create (el, state) {
   if (!canCreate(el, state)) return;
   const value = state.value;
-  // Checked before creating: creating moves the content's children (an iframe would reload) and, without the
-  // stylesheet, the bars would render as static blocks under the content.
+  // Checked before each creation: creating moves the content's children (an iframe would reload) and, without the
+  // stylesheet, the bars would render as static blocks under the content. DtPopover drops the initialize attribute
+  // until its next open, when this looks again.
   if (!value.hasStylesheet(el)) {
     value.info('the overlayscrollbars/overlayscrollbars.css stylesheet');
-    state.failed = true;
+    state.stylesheetMissing = true;
+    value.onStylesheetMissing();
     return;
   }
   let scrollbar = null;
@@ -89,24 +84,51 @@ function create (el, state) {
   value.onCreated(true);
 }
 
-// Creates it now if the content overflows, or on the first change that makes it overflow: a resize of the element
-// or of any child, or a child added (which at the height limit resizes neither).
+// A task of its own for creating the scrollbar (one long task, tens of ms at 4x CPU throttling), never inside an
+// observer's callback (creating resizes what a ResizeObserver watches); its channel is closed once used or
+// cancelled. Returns a cancel function. (Background priority through scheduler.postTask was tried: keys pressed
+// during creation waited longer, not less, so a plain task it is.)
+function task (run) {
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => {
+    channel.port1.close();
+    run();
+  };
+  channel.port2.postMessage(null);
+  return () => channel.port1.close();
+}
+
+// Pending until the task has run, so a close before then still cancels it.
+function createInTask (el, state) {
+  const cancel = task(() => {
+    state.pending = null;
+    create(el, state);
+  });
+  state.pending = { cancel };
+}
+
+// Creates it now if the content overflows, or after the first change that makes it overflow: a resize of the
+// element or of a child (its border box, so padding and borders count), or any change to the content's nodes or
+// text (a row added inside a child that keeps its size, a label rewritten in place).
 function createWhenOverflowing (el, state) {
   if (!canCreate(el, state)) return;
   if (overflows(el)) return create(el, state);
   const check = () => {
     if (!overflows(el)) return;
     stopWatching(state);
-    create(el, state);
+    createInTask(el, state);
   };
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null;
-  const observe = child => resize?.observe(child);
+  const observe = (node) => { if (node.nodeType === 1) resize?.observe(node, { box: 'border-box' }); };
   [el, ...el.children].forEach(observe);
   const mutation = new MutationObserver((records) => {
-    records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) observe(node); }));
+    records.filter(record => record.target === el).forEach((record) => {
+      record.addedNodes.forEach(observe);
+      record.removedNodes.forEach((node) => { if (node.nodeType === 1) resize?.unobserve(node); });
+    });
     check();
   });
-  mutation.observe(el, { childList: true });
+  mutation.observe(el, { childList: true, subtree: true, characterData: true });
   state.stopWatching = () => {
     resize?.disconnect();
     mutation.disconnect();
@@ -118,64 +140,15 @@ function stopWatching (state) {
   state.stopWatching = null;
 }
 
-// A task of its own for creating the scrollbar (one long task, tens of ms at 4x CPU throttling); its channel is
-// closed once used or cancelled. Returns a cancel function. (Background priority through scheduler.postTask was
-// tried: keys pressed during creation waited longer, not less, so a plain task it is.)
-function task (run) {
-  const channel = new MessageChannel();
-  channel.port1.onmessage = () => {
-    channel.port1.close();
-    run();
-  };
-  channel.port2.postMessage(null);
-  return () => channel.port1.close();
-}
-
-// Just after the first open's fade-in (the dialog's opacity transition) has ended, in a task of its own. Without
-// a transition, after the dialog's first frames. The timing is an argument so other timings can be added later.
-function schedule (el, state, timing = 'after-fade') {
-  const dialog = el.parentElement || el;
-  let frame = null;
-  let fallback = null;
-  let cancelled = false;
-  let cancelTask = null;
-  // Pending until the task has run, so a close before then still cancels it.
-  const run = () => {
-    if (cancelled) return;
-    cancelTask = task(() => {
-      if (cancelled) return;
-      state.pending = null;
-      createWhenOverflowing(el, state);
-    });
-  };
-  const onFadeEnd = (event) => {
-    if (event.target !== dialog || event.propertyName !== 'opacity') return;
-    dialog.removeEventListener('transitionend', onFadeEnd);
-    clearTimeout(fallback);
-    run();
-  };
-  if (timing === 'after-fade') {
-    // The transition's enter classes are on the dialog by its first frame.
-    frame = requestAnimationFrame(() => {
-      const seconds = longestTransition(window.getComputedStyle(dialog));
-      if (seconds > 0) {
-        dialog.addEventListener('transitionend', onFadeEnd);
-        // A transition that's interrupted never ends: don't wait past its duration.
-        fallback = setTimeout(() => { dialog.removeEventListener('transitionend', onFadeEnd); run(); }, seconds * 1000 + 100);
-      } else {
-        frame = requestAnimationFrame(() => { frame = requestAnimationFrame(run); });
-      }
-    });
-  }
-  state.pending = {
-    cancel () {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-      clearTimeout(fallback);
-      cancelTask?.();
-      dialog.removeEventListener('transitionend', onFadeEnd);
-    },
-  };
+// From the end of an open's enter transition: Vue's after-enter has waited for every property it moves. The
+// timing is an argument so other timings can be added later.
+function schedule (el, state, timing = 'after-enter') {
+  if (timing !== 'after-enter') return;
+  const cancel = task(() => {
+    state.pending = null;
+    createWhenOverflowing(el, state);
+  });
+  state.pending = { cancel };
 }
 
 function cancelPending (state) {
@@ -209,8 +182,12 @@ function sync (el, value) {
     state.failed = true;
     return;
   }
-  if (!value.open) return cancelPending(state);
-  if (!state.pending && !state.stopWatching) schedule(el, state);
+  if (!value.entered) {
+    // A missing stylesheet is looked for again on the next open, not on every update of this one.
+    state.stylesheetMissing = false;
+    return cancelPending(state);
+  }
+  if (!state.pending && !state.stopWatching && !state.stylesheetMissing) schedule(el, state);
 }
 
 export const popoverScrollbar = {

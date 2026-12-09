@@ -706,6 +706,10 @@ export default {
       // Set in mounted(), so the server render and hydration agree.
       scrollbarSupported: false,
       scrollbarCreated: false,
+      // From the end of the enter transition until the popover closes.
+      scrollbarEntered: false,
+      // The stylesheet was missing when this open looked for it; looked for again on the next open.
+      scrollbarStylesheetMissing: false,
       // Only true once the leave transition (and any focus restoration in onLeaveTransitionComplete) has
       // finished, so aria-hidden is never applied while the dialog still holds focus or is still visible.
       isDialogAriaHidden: true,
@@ -726,10 +730,12 @@ export default {
   computed: {
     // The prop is on, the app installed DtScrollbarDirective and the browser has scroll-driven animations. While it
     // is, the content carries `data-overlayscrollbars-initialize`: OverlayScrollbars 2.10's stylesheet hides the
-    // native scrollbar on it, so no classic gutter disappears when the Dialtone bar is created. Pinned by the
-    // initialize-attribute tests in Popover.test.js and the Chromium classic-gutter check.
+    // native scrollbar on it, so no classic gutter disappears when the Dialtone bar is created. Dropped while the
+    // stylesheet is missing, so one that arrives later can't hide the native scrollbar with no Dialtone bar to
+    // replace it. Pinned by the initialize-attribute tests in Popover.test.js and the Chromium classic-gutter check.
     scrollbarActive () {
-      return this.scrollbar && this.scrollbarSupported && Boolean(this.scrollbarAdapter);
+      return this.scrollbar && this.scrollbarSupported && Boolean(this.scrollbarAdapter) &&
+        !this.scrollbarStylesheetMissing;
     },
 
     // Bound here rather than added by the scrollbar, so a re-render of the content's classes keeps it.
@@ -742,10 +748,13 @@ export default {
     scrollbarBinding () {
       if (!this.scrollbar || !this.scrollbarSupported) return null;
       return {
-        open: this.isOpen,
+        entered: this.scrollbarEntered,
+        // Read live: observers can run after a close and before Vue has rendered it.
+        isOpen: () => this.isOpen,
         create: this.scrollbarAdapter?.create,
         hasStylesheet: this.scrollbarAdapter?.hasStylesheet,
         onCreated: (created) => { this.scrollbarCreated = created; },
+        onStylesheetMissing: () => { this.scrollbarStylesheetMissing = true; },
         info: this.notifyScrollbar,
       };
     },
@@ -761,6 +770,8 @@ export default {
         },
 
         'after-enter': () => {
+          // Vue's after-enter waits for every property the enter transition moves.
+          if (this.scrollbar && this.isOpen) this.scrollbarEntered = true;
           this.onEnterTransitionComplete();
         },
       };
@@ -849,6 +860,8 @@ export default {
         flush: 'sync',
         handler (isOpen) {
           this.visibilityGeneration++;
+          if (isOpen) this.scrollbarStylesheetMissing = false;
+          else this.scrollbarEntered = false;
           if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
         },
       },

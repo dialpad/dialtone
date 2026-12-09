@@ -1398,6 +1398,8 @@ describe('DtPopover Tests', () => {
   describe('scrollbar prop', () => {
     let frames;
     let resizeCallbacks;
+    let observed;
+    let unobserved;
     let scrollbarWrapper;
 
     const makeAdapter = ({ stylesheet = true } = {}) => ({
@@ -1440,16 +1442,24 @@ describe('DtPopover Tests', () => {
       }
       await new Promise(resolve => setTimeout(resolve, 10));
     };
+    // The popover's enter transition ends (Vue's after-enter), then the creation task runs.
+    const enter = async () => {
+      scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-enter');
+      await runFrames(3);
+    };
 
     beforeEach(() => {
       frames = [];
       resizeCallbacks = [];
+      observed = [];
+      unobserved = [];
       vi.stubGlobal('ScrollTimeline', class {});
       vi.stubGlobal('requestAnimationFrame', (callback) => frames.push(callback));
       vi.stubGlobal('cancelAnimationFrame', (id) => { frames[id - 1] = () => {}; });
       vi.stubGlobal('ResizeObserver', class {
         constructor (callback) { resizeCallbacks.push(callback); }
-        observe () {}
+        observe (target, options) { observed.push({ target, options }); }
+        unobserve (target) { unobserved.push(target); }
         disconnect () {}
       });
     });
@@ -1484,29 +1494,38 @@ describe('DtPopover Tests', () => {
         expect(content().attributes('data-overlayscrollbars-initialize')).toBeDefined();
       });
 
-      it('should create the scrollbar on the content element once the fade-in has ended', async () => {
+      it('should create the scrollbar on the content element once the enter transition has ended', async () => {
         const adapter = mountWithScrollbar();
         overflow();
-        // jsdom doesn't expand the transition shorthand: set the longhand the code reads.
-        dialog().style.transitionDuration = '0.18s';
-        await runFrames(1);
+        await runFrames(3);
 
         expect(adapter.create).not.toHaveBeenCalled();
 
-        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
-        await runFrames(0);
+        await enter();
 
         expect(adapter.create).toHaveBeenCalledWith(content().element);
       });
 
-      it('should create it after the first frames when the popover has no transition', async () => {
+      // Vue's after-enter waits for every property's transition; the opacity's own end can come first.
+      it('should not start on the fade\'s end while another property is still moving', async () => {
         const adapter = mountWithScrollbar();
         overflow();
-        await runFrames(2);
+        // jsdom doesn't expand the transition shorthand: the longhands, as `opacity .1s, transform .3s` gives.
+        dialog().style.transitionProperty = 'opacity, transform';
+        dialog().style.transitionDuration = '0.1s, 0.3s';
+        await runFrames(1);
+        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
+        await runFrames(0);
 
         expect(adapter.create).not.toHaveBeenCalled();
+      });
 
-        await runFrames(1);
+      it('should create it once the popover\'s real enter transition reports its end', async () => {
+        const adapter = mountWithScrollbar({ open: false }, { transitionStubbed: false });
+        await scrollbarWrapper.setProps({ open: true });
+        overflow();
+        // Vue's Transition finds no CSS duration in jsdom and ends after its next frames.
+        await runFrames(4);
 
         expect(adapter.create).toHaveBeenCalledTimes(1);
       });
@@ -1514,28 +1533,33 @@ describe('DtPopover Tests', () => {
       it('should add the Dialtone scrollbar theme once created', async () => {
         mountWithScrollbar();
         overflow();
-        await runFrames(3);
+        await enter();
 
         expect(content().classes()).toContain('d-scrollbar');
       });
 
-      it('should wait for the content to overflow before creating it', async () => {
+      // Creating it inside a ResizeObserver callback would resize what it observes ("ResizeObserver loop" errors).
+      it('should wait for the content to overflow, then create it in a task of its own', async () => {
         const adapter = mountWithScrollbar();
-        await runFrames(3);
+        await enter();
 
         expect(adapter.create).not.toHaveBeenCalled();
 
         overflow();
         resizeCallbacks.forEach(callback => callback([]));
 
+        expect(adapter.create).not.toHaveBeenCalled();
+
+        await runFrames(0);
+
         expect(adapter.create).toHaveBeenCalledTimes(1);
       });
 
-      it('should create nothing if the popover closes before the fade-in ends', async () => {
+      it('should create nothing if the popover closes before the enter transition ends', async () => {
         const adapter = mountWithScrollbar();
         overflow();
         await scrollbarWrapper.setProps({ open: false });
-        await runFrames(3);
+        await enter();
 
         expect(adapter.create).not.toHaveBeenCalled();
       });
@@ -1543,10 +1567,10 @@ describe('DtPopover Tests', () => {
       it('should keep the scrollbar through a close and reopen', async () => {
         const adapter = mountWithScrollbar();
         overflow();
-        await runFrames(3);
+        await enter();
         await scrollbarWrapper.setProps({ open: false });
         await scrollbarWrapper.setProps({ open: true });
-        await runFrames(3);
+        await enter();
 
         expect(adapter.create).toHaveBeenCalledTimes(1);
         expect(adapter.create.mock.results[0].value.destroy).not.toHaveBeenCalled();
@@ -1564,7 +1588,7 @@ describe('DtPopover Tests', () => {
         overflow();
         const row = content().find('[data-qa="row"]').element;
         row.focus();
-        await runFrames(3);
+        await enter();
 
         expect(document.activeElement).toBe(row);
       });
@@ -1574,7 +1598,7 @@ describe('DtPopover Tests', () => {
       it('should remove it and give the native scrollbar back', async () => {
         const adapter = mountWithScrollbar();
         overflow();
-        await runFrames(3);
+        await enter();
         await scrollbarWrapper.setProps({ scrollbar: false });
 
         expect(adapter.create.mock.results[0].value.destroy).toHaveBeenCalledTimes(1);
@@ -1587,7 +1611,7 @@ describe('DtPopover Tests', () => {
       it('should remove the scrollbar', async () => {
         const adapter = mountWithScrollbar();
         overflow();
-        await runFrames(3);
+        await enter();
         scrollbarWrapper.unmount();
         scrollbarWrapper = null;
 
@@ -1601,7 +1625,7 @@ describe('DtPopover Tests', () => {
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});
         const adapter = mountWithScrollbar();
         overflow();
-        await runFrames(3);
+        await enter();
 
         expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
         expect(adapter.create).not.toHaveBeenCalled();
@@ -1661,10 +1685,29 @@ describe('DtPopover Tests', () => {
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});
         const adapter = mountWithScrollbar({}, { adapter: makeAdapter({ stylesheet: false }) });
         overflow();
-        await runFrames(3);
+        await enter();
 
         expect(adapter.create).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(expect.stringContaining('overlayscrollbars.css'));
+      });
+
+      // Invariant: no creation without the stylesheet, and the native scrollbar stays. A stylesheet that arrives
+      // later would otherwise hide the native scrollbar on the initialize attribute with no Dialtone bar to replace it.
+      it('should drop the initialize attribute, then create it on a later open once the stylesheet is there', async () => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = makeAdapter();
+        adapter.hasStylesheet.mockReturnValueOnce(false);
+        mountWithScrollbar({}, { adapter });
+        overflow();
+        await enter();
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+
+        await scrollbarWrapper.setProps({ open: false });
+        await scrollbarWrapper.setProps({ open: true });
+        await enter();
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -1678,7 +1721,7 @@ describe('DtPopover Tests', () => {
         overflow();
         const row = content().find('[data-qa="row"]').element;
         row.focus();
-        await runFrames(3);
+        await enter();
 
         expect(document.activeElement).toBe(row);
         expect(content().classes()).not.toContain('d-scrollbar');
@@ -1698,42 +1741,81 @@ describe('DtPopover Tests', () => {
     });
 
     describe('When the scheduling races the popover', () => {
-      // The creation task is posted when the fade ends; a close before it runs ends that open cycle.
+      // The creation task is posted when the enter transition ends; a close before it runs ends that open cycle.
       it('should create nothing if the popover closes after creation is queued', async () => {
         const adapter = mountWithScrollbar();
         overflow();
-        dialog().style.transitionDuration = '0.18s';
-        await runFrames(1);
-        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
+        scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-enter');
         await scrollbarWrapper.setProps({ open: false });
-        await runFrames(0);
-
-        expect(adapter.create).not.toHaveBeenCalled();
-      });
-
-      it('should wait for the longest of several transitions', async () => {
-        const adapter = mountWithScrollbar();
-        overflow();
-        dialog().style.transitionDuration = '0s, 0.18s';
         await runFrames(3);
 
         expect(adapter.create).not.toHaveBeenCalled();
-
-        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
-        await runFrames(0);
-
-        expect(adapter.create).toHaveBeenCalledTimes(1);
       });
 
+      // Invariant: nothing is created for an open cycle that has ended. The content's change is seen before Vue
+      // has applied the close, so the open state is read from the popover itself, not from the last render.
+      it('should create nothing when the content changes in the same task as a close', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        content().element.append(document.createElement('div'));
+        overflow();
+        scrollbarWrapper.setProps({ open: false });
+        await runFrames(0);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+    });
+
+    // Invariant: content that starts to overflow after the popover opened creates it.
+    describe('When the content starts to overflow after opening', () => {
       it('should create it when a child added later makes the content overflow', async () => {
         const adapter = mountWithScrollbar();
-        await runFrames(3);
+        await enter();
         // Already at its height limit: the element's own box doesn't change when a row is added.
         content().element.append(document.createElement('div'));
         overflow();
         await runFrames(0);
 
         expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should create it when text changed in place makes the content overflow', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        content().find('[data-qa="row"]').element.firstChild.data = 'A label long enough to wrap';
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should create it when a row added inside a child makes the content overflow', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        content().find('[data-qa="list"]').element.append(document.createElement('li'));
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      // A child's padding or border can grow while its content box stays the same.
+      it('should watch each child\'s border box', async () => {
+        mountWithScrollbar();
+        await enter();
+        const list = content().find('[data-qa="list"]').element;
+
+        expect(observed).toContainEqual({ target: list, options: { box: 'border-box' } });
+      });
+
+      it('should stop watching a child once it is removed', async () => {
+        mountWithScrollbar();
+        await enter();
+        const list = content().find('[data-qa="list"]').element;
+        list.remove();
+        await runFrames(0);
+
+        expect(unobserved).toContain(list);
       });
     });
   });
