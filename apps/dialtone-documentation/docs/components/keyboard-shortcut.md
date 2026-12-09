@@ -94,7 +94,7 @@ Example:
 ```vue
 // This button can be activated by pressing control+shift+v, let's indicate that
 // to the screenreader by using aria-keyshortcuts.
-<button aria-keyshortcuts="control+shift+v">Press Me</button>
+<button aria-keyshortcuts="control+shift+v">Press me</button>
 ```
 
 Abbreviations / symbols should be spelled out in full for voiceover / screen readers, e.g. "Control" instead of "Ctrl".

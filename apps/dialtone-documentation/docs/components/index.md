@@ -45,7 +45,7 @@ next:
         </DtStack>
       </DtBox>
       <DtStack>
-        <dt-text as="h3" kind="headline" size="200">Mode Directive</dt-text>
+        <dt-text as="h3" kind="headline" size="200">Mode directive</dt-text>
         <dt-text as="p" kind="body" size="200" wrap="pretty">Directive for scoping light, dark, or inverted color mode.</dt-text>
       </DtStack>
     </DtStack>
