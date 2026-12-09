@@ -461,6 +461,24 @@ describe('DtChoiceCardGroup Tests', () => {
         expect(seen).toEqual([['plan']]);
       });
 
+      it('takes a selected card\'s details fields out of the form while the card is disabled', async () => {
+        updateWrapper(inForm(`
+          <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">
+            <dt-choice-card value="starter" label="Starter" :disabled="starterDisabled">
+              <template #details><input name="seats" value="5"></template>
+            </dt-choice-card>
+            <dt-choice-card value="team" label="Team" />
+          </dt-choice-card-group>`), { plan: 'starter', starterDisabled: false });
+
+        wrapper.vm.starterDisabled = true;
+        await nextTick();
+        const whileDisabled = [...new FormData(form()).keys()];
+        wrapper.vm.starterDisabled = false;
+        await nextTick();
+
+        expect([whileDisabled, [...new FormData(form()).keys()]]).toEqual([[], ['plan', 'seats']]);
+      });
+
       it('gives the details fields back when the choice returns before the details close', async () => {
         updateWrapper(inForm(`
           <dt-choice-card-group v-model="plan" name="plan" legend="Choose a plan">

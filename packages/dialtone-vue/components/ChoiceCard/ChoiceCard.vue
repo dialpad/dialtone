@@ -458,14 +458,15 @@ const DETAILS_FIELDS = 'input, select, textarea, button';
 const detailsRef = ref(null);
 let releasedFields = [];
 
-// The form follows the selection at once: when this card stops being selected, its details fields leave the
-// form before the group emits the new value, although the region only closes on the next render. Selected
-// again before then, the card gets back the fields it disabled.
-watch(isChecked, checked => {
-  if (!checked && detailsRef.value) {
+// The details fields submit only while the card's own choice does: selected and not disabled. When the card
+// stops being selected, they leave the form before the group emits the new value, although the region only
+// closes on the next render; while a selected card is disabled, its open details leave the form with it.
+// Eligible again, the card gets back the fields it disabled.
+watch(() => isChecked.value && !isDisabled.value, eligible => {
+  if (!eligible && detailsRef.value) {
     releasedFields = [...detailsRef.value.querySelectorAll(DETAILS_FIELDS)].filter(field => !field.disabled);
     releasedFields.forEach(field => { field.disabled = true; });
-  } else if (checked) {
+  } else if (eligible) {
     releasedFields.forEach(field => { field.disabled = false; });
     releasedFields = [];
   }
