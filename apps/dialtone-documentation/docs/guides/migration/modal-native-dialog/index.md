@@ -14,7 +14,7 @@ keywords: ["backdrop", "focus trap", "popover", "tooltip", "native element"]
 - The **DOM structure changes** above are **not** considered breaking, since consumers should not be targeting internal DOM structure. This guide is provided in case you are.
 - The **`modal` default is a behaviour change**, not just an internal one: modals that previously entered the top layer no longer do unless you pass `modal`. Nothing needs to change for most consumers, but see [Do I Need to Do Anything?](#do-i-need-to-do-anything) for who is affected.
 
-## What Changed
+## What changed
 
 ### DOM structure
 
@@ -108,7 +108,7 @@ Dim overlay, positioning, focus trap and scroll lock are DtModal's own work rega
 - The `appendTo="body"` default now resolves to the nearest ancestor `<dialog>` when inside one.
 - To force appending to `<body>` regardless of dialog context, pass `document.body` as an `HTMLElement` instead of the string `'body'`.
 
-## Do I Need to Do Anything?
+## Do I need to do anything?
 
 Most likely **no**. These are internal implementation changes. You are affected only if you:
 
@@ -121,6 +121,6 @@ Most likely **no**. These are internal implementation changes. You are affected 
 
 If none of the above apply, no action is required.
 
-### Need Help?
+### Need help?
 
 Reach out in the **#dialtone** Dialpad channel with any questions or issues.

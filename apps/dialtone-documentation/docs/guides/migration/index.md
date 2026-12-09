@@ -11,11 +11,11 @@ The component pages themselves are a comparison resource: the current docs and t
 > [!INFO] Automated tooling available
 > Most migrations ship with CLI tools or ESLint auto-fix rules. Run them first, then handle the manual cases flagged in each guide.
 
-## Migration Checklist
+## Migration checklist
 
 Work through each applicable guide in order. Guides earlier in the list are prerequisites for later ones (e.g. color stop renames before base-to-semantic).
 
-### CSS and Design Tokens
+### CSS and design tokens
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 19 | [Theme to Mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
 | 20 | [Vue 2 Removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
 
-## Quick Start
+## Quick start
 
 ### Master migration script (recommended)
 
@@ -155,6 +155,6 @@ npx eslint --fix "src/**/*.vue"
 
 After running all tools, review terminal output for warnings about skipped cases that need manual attention. The size-to-layout migration also leaves inline `/* TODO: --dt-size-* left as is … */` comments on negative tokens outside spacing properties and on tokens that exceed the layout scale.
 
-## Need Help?
+## Need help?
 
 Reach out in the **#dialtone** Dialpad channel with any questions or issues.

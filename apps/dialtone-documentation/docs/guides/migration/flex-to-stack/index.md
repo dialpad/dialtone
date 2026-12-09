@@ -15,7 +15,7 @@ keywords: ["d-d-flex", "flexbox utilities", "stack component", "layout", "spacin
 
 A [Migration Tool](#migration-tool-flex-to-stack) is available to migrate `class="d-d-flex"` to `<dt-stack>`, or you may do so [manually](#manual-migration).
 
-## Why Use the Migration Tool?
+## Why use the migration tool?
 
 The migration tool automates the conversion process with several key benefits:
 
@@ -97,7 +97,7 @@ The tool is ideal for projects with many flex containers. For small, one-off cha
 </div>
 </div>
 
-## Migration Tool: Flex to Stack
+## Migration tool: flex to stack
 
 `dialtone-migrate-flex-to-stack` scans Vue files for `d-d-flex` patterns and converts them to DtStack. It's included with `@dialpad/dialtone-css`.
 
@@ -113,9 +113,9 @@ The tool is ideal for projects with many flex containers. For small, one-off cha
 
 The migration tool will log warnings for dynamic class bindings that contain flex utilities.
 
-### How the Tool Works
+### How the tool works
 
-#### Direction Handling
+#### Direction handling
 
 The migration tool automatically adds `direction="row"` to match flexbox's default behavior. CSS flexbox defaults to horizontal layout (`flex-direction: row`), while DtStack defaults to vertical layout (`direction="column"`).
 
@@ -178,7 +178,7 @@ The migration tool automatically adds `direction="row"` to match flexbox's defau
 </div>
 </div>
 
-#### Semantic HTML Preservation
+#### Semantic HTML preservation
 
 For non-div elements, the tool automatically adds an `as` prop to preserve semantic meaning:
 
@@ -198,7 +198,7 @@ For non-div elements, the tool automatically adds an `as` prop to preserve seman
 
 The tool handles all semantic HTML elements (`section`, `article`, `aside`, `nav`, `header`, `footer`, etc.) automatically.
 
-#### Edge Cases & Special Handling
+#### Edge cases & special handling
 
 The migration tool intelligently handles various edge cases:
 
@@ -247,7 +247,7 @@ The tool retains the following utilities as classes. Replace `d-fw-wrap` with th
 
 - Large gaps (`d-g80`, `d-g96`, etc.) - No DtStack gap prop equivalent above `d-g64`
 
-#### Ref Attributes
+#### Ref attributes
 
 Elements with `ref` attributes that are used for DOM manipulation are automatically skipped. When a native element is converted to a Vue component, the ref returns a component instance instead of a DOM element. This breaks code that expects DOM APIs.
 
@@ -289,25 +289,25 @@ containerRef.value.$el.focus();
 
 ### Usage
 
-#### Preview Changes
+#### Preview changes
 
 ```bash
 npx dialtone-migrate-flex-to-stack --dry-run
 ```
 
-#### Target a Directory
+#### Target a directory
 
 ```bash
 npx dialtone-migrate-flex-to-stack --cwd ./src/components
 ```
 
-#### Apply All Changes
+#### Apply all changes
 
 ```bash
 npx dialtone-migrate-flex-to-stack --yes
 ```
 
-#### Interactive Mode
+#### Interactive mode
 
 ```bash
 npx dialtone-migrate-flex-to-stack
@@ -386,7 +386,7 @@ Validation mode checks for:
 
 If validation passes, you can confidently run without `--validate` to apply changes.
 
-### Post-Migration
+### Post-migration
 
 After running the migration tool, use ESLint to fix Vue attribute ordering. The migration tool preserves the original attribute order, but Vue style guide recommends directives like `v-if` come before other attributes.
 
@@ -400,7 +400,7 @@ npx eslint --fix "./src/**/*.vue"
 
 Dialtone now enables the `vue/attributes-order` rule to ensure Vue style guide compliance. Directives like `v-if`, `v-for`, and `v-show` will be moved before props and classes.
 
-## Flex Utilities Support
+## Flex utilities support
 
 Flex CSS Utilities are still supported on DtStack, e.g. some flex utilities have no DtStack prop equivalent or there's an intentional use of a utility class.
 
@@ -420,9 +420,9 @@ Use `wrap` instead of `d-fw-wrap` to enable wrapping:
 </dt-stack>
 ```
 
-## Manual Migration
+## Manual migration
 
-### Native HTML Elements
+### Native HTML elements
 
 1. Find elements with `d-d-flex` class
 2. Change the tag to `<dt-stack>`
@@ -431,7 +431,7 @@ Use `wrap` instead of `d-fw-wrap` to enable wrapping:
 5. Keep non-convertible classes on the component
 6. Remove `d-d-flex` (DtStack is already flex)
 
-### Custom Components
+### Custom components
 
 > [!WARNING]
 > Custom Vue components require manual migration.
@@ -452,7 +452,7 @@ Use `wrap` instead of `d-fw-wrap` to enable wrapping:
 
 If you own the component, refactor its root element to use DtStack.
 
-### Responsive Patterns
+### Responsive patterns
 
 > [!WARNING]
 > Responsive utilities like `md:d-ai-center` need manual migration. Use [DtStack's](/components/stack.md#responsive) responsive prop syntax:
@@ -472,7 +472,7 @@ If you own the component, refactor its root element to use DtStack.
 >
 ```
 
-### Dynamic Class Bindings
+### Dynamic class bindings
 
 > [!WARNING]
 > Dynamic bindings like `:class="{ 'd-d-flex': active }"` cannot be auto-migrated. The migration tool will log warnings when it encounters dynamic class bindings with flex utilities. ESLint will also flag these for manual review.
@@ -501,7 +501,7 @@ If you own the component, refactor its root element to use DtStack.
 <dt-stack :align="isActive ? 'center' : ''">
 ```
 
-## Flex to Stack Reference
+## Flex to stack reference
 
 | Old Utility | New Utility | DtStack Prop | Value |
 | --- | --- | --- | --- |
