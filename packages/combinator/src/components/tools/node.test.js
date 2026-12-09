@@ -141,7 +141,7 @@ describe('node.vue test', function () {
 
         await wrapper.setProps({ template: '<span>{{ count }}</span>' });
 
-        expect(wrapper.text()).toBe('1');
+        expect(wrapper.get('span').text()).toBe('1');
       } finally {
         wrapper.unmount();
       }

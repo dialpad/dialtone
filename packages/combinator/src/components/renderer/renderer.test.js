@@ -3,7 +3,8 @@ import { defineComponent, markRaw, nextTick } from 'vue';
 import { DtButton, DtDropdown, DtFilterPill, DtPagination } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import { buildVariantState, computeDisabledMembers, writeUpdateEvent } from '@/src/lib/variant_state';
-import filterPillVariants from '@/src/variants/variants_filter_pill';import DtcRenderer from './renderer.vue';
+import filterPillVariants from '@/src/variants/variants_filter_pill';
+import DtcRenderer from './renderer.vue';
 import DtcRendererSpecSheetCell from './renderer_spec_sheet_cell.vue';
 
 
