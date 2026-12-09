@@ -93,6 +93,14 @@ export default {
       type: String,
       default: '',
     },
+    /**
+     * A change rebuilds the slot content, as a Combinator control edit does. DtcNode itself stays,
+     * so the last valid render still shows while a slot draft doesn't compile.
+     */
+    generation: {
+      type: Number,
+      default: 0,
+    },
   },
   setup (props) {
     const { appContext } = getCurrentInstance();
@@ -124,8 +132,8 @@ export default {
       };
       return h(definition, {
         // Vue's instance proxy remembers a name it could not find, so a key the bindings gain
-        // later would stay undefined. A different set of keys gets a new instance.
-        key: JSON.stringify(Object.keys(bindings).sort()),
+        // later would stay undefined. A different set of keys, or a new generation, gets a new instance.
+        key: JSON.stringify([props.generation, ...Object.keys(bindings).sort()]),
         [BINDINGS_PROP]: bindings,
       });
     };

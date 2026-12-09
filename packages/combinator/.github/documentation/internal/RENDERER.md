@@ -56,7 +56,9 @@ available. Both the single preview and spec sheet use this behavior. See
 
 An option-bar edit that changes a prop or attribute value rebuilds the slot
 content, and so does every preset selection and Reset. `DtcCombinator`
-counts these in a slot generation, and `DtcRenderer` keys each `DtcNode` by it.
+counts these in a slot generation. `DtcRenderer` passes it to each `DtcNode`,
+which keys its inner slot instance by it. `DtcNode` itself stays, so its last
+valid render survives a rebuild while a slot draft doesn't compile.
 `onControlEdit` compares the prop and attribute values from before and after
 the edit, so an edit that changes none of them doesn't count. A slot-template
 edit (from the option bar or the code panel) is one: `DtcNode` renders the new

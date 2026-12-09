@@ -255,6 +255,30 @@ describe('combinator.vue test', function () {
         }
       });
 
+      it('keeps the last valid render of a slot draft that doesn\'t compile through a prop edit', async function () {
+        const wrapper = mountCombinator({
+          component: markRaw(DtButton),
+          documentation: buttonDoc,
+          variants: buttonVariants,
+        });
+        try {
+          await flushPromises();
+          const slotInput = control(wrapper, 'default').get('textarea');
+          await slotInput.setValue('Place call <span>Hi</span>');
+          await flushPromises();
+          await slotInput.setValue('Place call <span>Hi</sp');
+          await flushPromises();
+
+          await control(wrapper, 'disabled').get('[role="switch"]').trigger('click');
+          await flushPromises();
+
+          expect(previewButton(wrapper).attributes('disabled')).toBeDefined();
+          expect(previewButton(wrapper).text()).toBe('Place call Hi');
+        } finally {
+          wrapper.unmount();
+        }
+      });
+
       it('keeps the slot\'s elements when the current Placement is picked again', async function () {
         const wrapper = mountCombinator({
           component: markRaw(DtDropdown),

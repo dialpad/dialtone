@@ -341,7 +341,7 @@ let _presetChanging = false;
 let followsPresetProp = false;
 const _forceReset = ref(0);
 // Counts option-bar edits that change a prop or attribute value, and preset selections (Reset
-// included). DtcRenderer keys each slot's DtcNode by it, so these rebuild the slots. Slot-template
+// included). Each slot's DtcNode keys its slot content by it, so these rebuild the slots. Slot-template
 // edits don't count: DtcNode renders a new template itself and keeps the last valid render while a
 // draft doesn't compile. A re-render the demo causes itself, including an update:* write-back, only
 // patches the slots and keeps focus and state inside them.

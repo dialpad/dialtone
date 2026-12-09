@@ -16,7 +16,7 @@
       #[name]="slotBindings"
     >
       <dtc-node
-        :key="slotGeneration"
+        :generation="slotGeneration"
         :template="slot"
         :library="library"
         :scope="slotBindings"
@@ -79,8 +79,9 @@ const props = defineProps({
     default: 0,
   },
   /**
-   * Keys each slot's DtcNode. It changes when an option-bar edit changes a prop or attribute value,
-   * and on each preset selection, which rebuild the slot content. Other re-renders patch it.
+   * Passed to each slot's DtcNode, which rebuilds its slot content when it changes. It changes when
+   * an option-bar edit changes a prop or attribute value, and on each preset selection. Other
+   * re-renders patch the slot content.
    */
   slotGeneration: {
     type: Number,
