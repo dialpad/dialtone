@@ -59,7 +59,7 @@ describe('combinator.vue test', function () {
       expect(control('selected').props('validControls')).toContain('null');
       expect(control('selected').props('validControls')).not.toContain('array');
       expect(control('use-dropdown').get('[role="switch"]').element.disabled).toBe(true);
-      await wrapper.findAll('button').find(button => button.text().includes('Preset:')).trigger('click');
+      await wrapper.findAll('button').find(button => button.text().includes('Preset,')).trigger('click');
       await wrapper.findAllComponents({ name: 'DtListItem' })
         .find(item => item.text() === 'controlled multiple').trigger('click');
       expect(control('selected').findComponent({ name: 'DtcControlArray' }).exists()).toBe(true);
@@ -90,7 +90,7 @@ describe('combinator.vue test', function () {
       await nextTick();
       await nextTick();
       const input = wrapper.get('input').element;
-      await wrapper.findAll('button').find(button => button.text().includes('Preset:')).trigger('click');
+      await wrapper.findAll('button').find(button => button.text().includes('Preset,')).trigger('click');
       const preset = wrapper.findAllComponents({ name: 'DtListItem' }).find(item => item.text() === 'Beta');
       await preset.trigger('click');
       expect(wrapper.get('input').element).toBe(input);
@@ -153,7 +153,7 @@ describe('combinator.vue test', function () {
     try {
       await nextTick();
       await nextTick();
-      const variantButton = () => wrapper.findAll('button').find(button => button.text().includes('Preset:'));
+      const variantButton = () => wrapper.findAll('button').find(button => button.text().includes('Preset,'));
       // The rail's Reset button is commented out; its eligibility and logic stay.
       expect(wrapper.vm.canReset).toBe(false);
       expect(variantButton().text()).toContain('controlled default');
@@ -248,7 +248,11 @@ describe('combinator.vue test', function () {
         const picker = panel.findComponent({ name: 'DtcOptionBarPicker' });
         const controlTabs = panel.get('[role="tablist"]');
         const precedes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-        expect(picker.text()).toContain('Preset:');
+        // A bookmark icon in place of "Preset:", which stays as hidden text for the button's name.
+        const pickerButton = picker.get('button');
+        expect(pickerButton.text().replace(/\s+/g, ' ').trim()).toBe('Preset, default');
+        expect(pickerButton.get('.d-vi-visible-sr').text()).toBe('Preset,');
+        expect(pickerButton.get('svg.d-icon--bookmark').classes()).toContain('d-fc-tertiary');
         expect(picker.get('.d-text--fw-normal').text()).toBe('default');
         expect(precedes(picker.element, controlTabs.element)).toBe(true);
         expect(panel.find('[aria-label="Reset"]').exists()).toBe(false);
@@ -309,7 +313,7 @@ describe('combinator.vue test', function () {
           await wrapper.findAll('.dialtone-playground__component [role="tab"]')[1].trigger('click');
           expect(selectedTab(wrapper).text()).toBe('Second');
 
-          await wrapper.findAll('button').find(button => button.text().includes('Preset:')).trigger('click');
+          await wrapper.findAll('button').find(button => button.text().includes('Preset,')).trigger('click');
           await wrapper.findAllComponents({ name: 'DtListItem' })
             .find(item => item.text() === 'muted, small').trigger('click');
           await flushPromises();

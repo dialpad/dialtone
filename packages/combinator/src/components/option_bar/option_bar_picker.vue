@@ -7,23 +7,22 @@
   >
     <template #anchor="{ attrs }">
       <dt-button
+        v-dt-tooltip="label"
         v-bind="attrs"
         importance="outlined"
         kind="muted"
         :size="size"
         class="d-w100p"
         label-class="d-wmn0 d-jc-start"
-        leading-class="d-pis-150 d-mie-n25"
       >
-        <template #leading>
-          <dt-text
-            kind="label"
-            strength="semibold"
-            class="d-fs-inherit"
-          >
-            {{ label }}:
-          </dt-text>
+        <!-- A bookmark in place of the visible label, which stays as hidden text: "Preset, default". -->
+        <template #startIcon="{ iconSize }">
+          <dt-icon-bookmark
+            :size="iconSize"
+            class="d-fc-tertiary"
+          />
         </template>
+        <span class="d-vi-visible-sr">{{ label }}, </span>
         <dt-text
           truncate
           strength="normal"
@@ -64,6 +63,7 @@
 
 <script setup>
 import { DtButton, DtDropdown, DtListItem, DtText } from '@dialpad/dialtone-vue';
+import DtIconBookmark from '@dialpad/dialtone-icons/vue/bookmark';
 import DtIconChevronsUpDown from '@dialpad/dialtone-icons/vue/chevrons-up-down';
 import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 
