@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/.vuepress/theme/composables/usePresetQuerySync.test.js
+  s_222227f0373bc5::t_1f0db625d43ddf 62,155-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bec1925cd1d9ab1e567328280ce7c786fabb82f4",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}
