@@ -424,13 +424,13 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
             <dt-text class="d-ws-nowrap" tone="tertiary">+65 6555 0100</dt-text>
           </dt-stack>
           <dt-radio-group v-model="openHours" name="open-hours" legend="During open hours">
-            <dt-radio value="every">Answer every call</dt-radio>
-            <dt-radio value="fallback">Answer when no agent is available</dt-radio>
-            <dt-radio value="voicemail">Keep voicemail (current setting)</dt-radio>
+            <dt-radio label-size="200" value="every">Answer every call</dt-radio>
+            <dt-radio label-size="200" value="fallback">Answer when no agent is available</dt-radio>
+            <dt-radio label-size="200" value="voicemail">Keep voicemail (current setting)</dt-radio>
           </dt-radio-group>
           <dt-radio-group v-model="closedHours" name="closed-hours" legend="During closed hours">
-            <dt-radio value="every">Answer every call</dt-radio>
-            <dt-radio value="voicemail">Keep voicemail (current setting)</dt-radio>
+            <dt-radio label-size="200" value="every">Answer every call</dt-radio>
+            <dt-radio label-size="200" value="voicemail">Keep voicemail (current setting)</dt-radio>
           </dt-radio-group>
         </dt-stack>
       </template>
@@ -448,8 +448,8 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
             ]"
           />
           <dt-radio-group v-model="departmentHours" name="department-hours" legend="When it answers">
-            <dt-radio value="every">Answer every call</dt-radio>
-            <dt-radio value="fallback">Answer when no agent is available</dt-radio>
+            <dt-radio label-size="200" value="every">Answer every call</dt-radio>
+            <dt-radio label-size="200" value="fallback">Answer when no agent is available</dt-radio>
           </dt-radio-group>
         </dt-stack>
       </template>
