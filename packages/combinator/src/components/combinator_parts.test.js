@@ -603,7 +603,10 @@ describe('Combinator part tabs', function () {
       await mountPlayground('DtBreadcrumbs');
       await editPart(0, model => { model.slots.default = '<dt-breadcrumb-item label="Slotted" />'; });
       expect(optionBar(ITEM_PANEL).exists()).toBe(false);
-      expect(rails()[ITEM_PANEL].text()).toContain('The default slot replaces breadcrumbs');
+      // 12px secondary text, like the control notes.
+      const message = rails()[ITEM_PANEL].get('[data-qa="dtc-rail-message"]');
+      expect(message.text()).toContain('The default slot replaces breadcrumbs');
+      expect(message.classes()).toEqual(expect.arrayContaining(['d-text-body--xs', 'd-text--tone-secondary']));
     });
 
     it('keeps preview links from navigating the page', async function () {

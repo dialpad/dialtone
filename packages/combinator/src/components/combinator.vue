@@ -303,7 +303,8 @@
                 as="p"
                 kind="body"
                 tone="secondary"
-                :size="200"
+                :size="100"
+                data-qa="dtc-rail-message"
               >
                 {{ railMessage(part) }}
               </dt-text>
