@@ -78,33 +78,42 @@
           v-for="instance in instances"
           :key="instance.index"
           role="menuitemradio"
+          type="custom"
           navigation-type="arrow-keys"
           :selected="instance.index === index"
+          :title="instance.label"
           @click="choose(instance.index, close)"
           @mousemove="preview(instance.index)"
           @mouseleave="preview(null)"
           @focusin="preview(instance.index)"
           @focusout="preview(null)"
         >
-          <template #start>
+          <!-- A custom row, so the name can shrink: it ends in an ellipsis, and the title shows all of it. -->
+          <dt-stack
+            direction="row"
+            gap="100"
+            align="center"
+            class="d-px-100 d-py-50 d-wmn0"
+          >
             <dt-text
               numeric
               tone="tertiary"
               :size="100"
+              class="d-fl-shrink0"
             >
               {{ instance.index + 1 }}
             </dt-text>
-          </template>
-          <dt-text truncate>
-            {{ instance.label }}
-          </dt-text>
-          <template
-            v-if="instance.marks?.length"
-            #end
-          >
+            <dt-text
+              truncate
+              class="d-fl1 d-wmn0"
+            >
+              {{ instance.label }}
+            </dt-text>
             <dt-stack
+              v-if="instance.marks?.length"
               direction="row"
               gap="50"
+              class="d-fl-shrink0"
             >
               <dt-badge
                 v-for="mark in instance.marks"
@@ -112,7 +121,11 @@
                 :text="mark"
               />
             </dt-stack>
-          </template>
+            <dt-icon-check
+              size="200"
+              :class="['d-fl-shrink0', instance.index === index ? 'd-o100' : 'd-o0']"
+            />
+          </dt-stack>
         </dt-list-item>
       </template>
     </dt-dropdown>
@@ -163,6 +176,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { DtBadge, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
 import DtIconBoxSelect from '@dialpad/dialtone-icons/vue/box-select';
+import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 import DtIconChevronLeft from '@dialpad/dialtone-icons/vue/chevron-left';
 import DtIconChevronRight from '@dialpad/dialtone-icons/vue/chevron-right';
 import DtIconChevronDown from '@dialpad/dialtone-icons/vue/chevron-down';

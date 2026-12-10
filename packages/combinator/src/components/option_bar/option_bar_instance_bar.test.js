@@ -70,6 +70,9 @@ describe('DtcOptionBarInstanceBar', function () {
     expect(rows().map(row => row.querySelector('.d-truncate')?.textContent.trim()))
       .toEqual(['All', 'Favorites', 'Recent']);
     expect(rows()[1].textContent).toContain('Disabled');
+    // A long name ends in an ellipsis in its row; the browser's own tooltip shows all of it.
+    expect(rows().map(row => row.getAttribute('title'))).toEqual(['All', 'Favorites', 'Recent']);
+    expect(rows()[1].querySelector('.d-truncate').parentElement.classList).toContain('d-wmn0');
     rows()[2].click();
     await flushPromises();
     expect(wrapper.props('index')).toBe(2);
