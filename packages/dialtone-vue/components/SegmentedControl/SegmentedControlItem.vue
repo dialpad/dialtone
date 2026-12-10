@@ -1,7 +1,10 @@
 <template>
   <dt-button
     class="d-segmented-control__item"
+    :class="overflowClasses"
     role="radio"
+    :aria-posinset="position?.posinset"
+    :aria-setsize="position?.setsize"
     :aria-checked="String(isSelected)"
     :tabindex="isSelected && !isDisabled ? '0' : '-1'"
     :active="isSelected"
@@ -86,12 +89,14 @@
 </template>
 
 <script setup>
-import { computed, inject } from 'vue';
+import { computed, getCurrentInstance, inject, onMounted, onUnmounted } from 'vue';
 import { DtButton } from '@/components/Button';
 import {
   SEGMENTED_CONTROL_CONTEXT_KEY,
   SEGMENTED_CONTROL_SELECT_KEY,
   SEGMENTED_CONTROL_FOCUS_KEY,
+  SEGMENTED_CONTROL_REGISTRY_KEY,
+  SEGMENTED_CONTROL_OVERFLOW_KEY,
   SEGMENTED_CONTROL_SIZE_DEFAULT,
 } from './SegmentedControlConstants.js';
 
@@ -177,6 +182,27 @@ const emit = defineEmits([
 const groupContext = inject(SEGMENTED_CONTROL_CONTEXT_KEY, { selected: '', disabled: false, size: SEGMENTED_CONTROL_SIZE_DEFAULT, labelClass: '' });
 const selectValue = inject(SEGMENTED_CONTROL_SELECT_KEY, () => {});
 const setFocus = inject(SEGMENTED_CONTROL_FOCUS_KEY, () => {});
+
+const registry = inject(SEGMENTED_CONTROL_REGISTRY_KEY, null);
+const overflow = inject(SEGMENTED_CONTROL_OVERFLOW_KEY, null);
+
+// The control reads its items in written order from this registration (overflow="menu"). After unmount, not before:
+// an item leaving through a transition is still in the row until it ends.
+const instance = getCurrentInstance().proxy;
+onMounted(() => registry?.register(instance));
+onUnmounted(() => registry?.unregister(instance));
+
+// With overflow="menu", where the layout puts this item: in the row or the More menu, and its place in the whole set.
+const position = computed(() => (overflow?.menu ? overflow.positions[props.value] : undefined));
+const overflowClasses = computed(() => {
+  if (!overflow?.menu) return undefined;
+  return {
+    'd-segmented-control__item--overflow-hidden': Boolean(overflow.hidden[props.value]),
+    'd-segmented-control__item--overflow-last': overflow.last === props.value,
+    'd-segmented-control__item--overflow-pinned': overflow.pinned === props.value,
+    'd-segmented-control__item--overflow-before-pinned': overflow.beforePinned === props.value,
+  };
+});
 
 const isSelected = computed(() => groupContext.selected === props.value);
 const isDisabled = computed(() => groupContext.disabled || props.disabled);

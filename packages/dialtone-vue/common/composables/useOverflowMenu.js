@@ -49,7 +49,7 @@ const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && '
  * @param {() => void} options.onHome Home on More: the group's Home in the row.
  * @param {(id: string) => void} options.onRove An arrow on More onto an item in the row: the group moves to it as its
  *   own arrows do.
- * @param {{ keydown: Function, auxclick: Function }} options.rowListeners The group's own listeners on More's
+ * @param {{ keydown: Function, auxclick?: Function }} options.rowListeners The group's own listeners on More's
  *   wrapper, which the rows of a menu in the body are outside: the menu gets them too (keydown in capture).
  */
 export function useOverflowMenu (options) {

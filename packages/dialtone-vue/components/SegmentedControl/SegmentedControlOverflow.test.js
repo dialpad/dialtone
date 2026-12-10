@@ -1,0 +1,364 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { h, nextTick } from 'vue';
+import { DtFocustrapDirective } from '@/directives/focustrap_directive';
+import DtSegmentedControl from './SegmentedControl.vue';
+import DtSegmentedControlItem from './SegmentedControlItem.vue';
+
+// jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
+class ResizeObserverStub {
+  static instances = [];
+
+  constructor (callback) {
+    this.callback = callback;
+    this.targets = new Set();
+    ResizeObserverStub.instances.push(this);
+  }
+
+  observe (el) { this.targets.add(el); }
+  unobserve (el) { this.targets.delete(el); }
+  disconnect () { this.targets.clear(); }
+}
+
+const ITEMS = ['all', 'favorites', 'recent', 'groups', 'shared', 'archived'];
+const LABELS = { all: 'All', favorites: 'Favorites', recent: 'Recent', groups: 'Groups', shared: 'Shared', archived: 'Archived' };
+// In a row, items grow to fill it, so the control reads each one's natural size from its content: its label's width.
+let labelWidths = {};
+
+const baseProps = { ariaLabel: 'Contacts filter', overflow: 'menu' };
+let mockProps = {};
+let mockItemProps = {};
+
+describe('DtSegmentedControl overflow="menu" Tests', () => {
+  let wrapper;
+
+  const items = () => ITEMS.map(value => h(
+    DtSegmentedControlItem, { key: value, value, ...mockItemProps[value] }, () => LABELS[value],
+  ));
+
+  const updateWrapper = async () => {
+    wrapper = mount(DtSegmentedControl, {
+      attachTo: document.body,
+      props: {
+        modelValue: 'all',
+        ...baseProps,
+        ...mockProps,
+        'onUpdate:modelValue': value => wrapper.setProps({ modelValue: value }),
+      },
+      slots: { default: items },
+      global: { plugins: [DtFocustrapDirective] },
+    });
+    await flushPromises();
+  };
+
+  // Every item's label is 80px (or its own width), More 40px, the gap 0.
+  const resize = async (available, widths = {}, more = 40) => {
+    labelWidths = widths;
+    const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-segmented-control-overflow'));
+    const entries = [...observer.targets].map(target => {
+      const qa = target.dataset?.qa;
+      if (qa === 'dt-segmented-control-overflow') return { target, contentBoxSize: [{ inlineSize: available, blockSize: available }] };
+      const size = qa === 'dt-segmented-control-more' ? more : 80;
+      return { target, borderBoxSize: [{ inlineSize: size, blockSize: size }] };
+    });
+    observer.callback(entries);
+    await flushPromises();
+  };
+
+  const item = value => wrapper.find(`[data-qa="dt-segmented-control-item"][data-value="${value}"]`);
+  const visibleValues = () => wrapper.findAll('[data-qa="dt-segmented-control-item"]')
+    .filter(el => !el.classes('d-segmented-control__item--overflow-hidden'))
+    .map(el => el.attributes('data-value'));
+  const more = () => wrapper.find('[data-qa="dt-segmented-control-more-trigger"]');
+  const moreShows = () => !wrapper.find('[data-qa="dt-segmented-control-more"]').classes('d-segmented-control__more--hidden');
+  const rows = () => [...document.querySelectorAll('[data-qa="dt-segmented-control-overflow-item"]')];
+  const row = value => rows().find(r => r.dataset.value === value);
+  const openMenu = async () => {
+    await more().trigger('click');
+    await flushPromises();
+  };
+  const keydown = async (el, key) => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+  };
+
+  beforeEach(() => {
+    ResizeObserverStub.instances = [];
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+    // A label's text width from labelWidths, and numeric paddings and gaps, which jsdom leaves empty.
+    // jsdom's Range has no getBoundingClientRect at all. A label is 80px (or its own width), an icon 80px.
+    Range.prototype.getBoundingClientRect = function () {
+      const region = this.startContainer;
+      const value = region.closest?.('[data-qa="dt-segmented-control-item"]')?.dataset.value;
+      if (region.classList?.contains('d-btn__label')) return { width: labelWidths[value] ?? 80 };
+      return { width: region.classList?.contains('d-btn__icon') ? 80 : 0 };
+    };
+    const realStyle = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = realStyle(el, pseudo);
+      return new Proxy(style, {
+        get (target, key) {
+          const value = target[key];
+          if (typeof value === 'function') return value.bind(target);
+          return /^(padding|border|margin|columnGap|rowGap)/.test(String(key)) && !value ? '0px' : value;
+        },
+      });
+    });
+  });
+
+  afterEach(() => {
+    wrapper.unmount();
+    delete Range.prototype.getBoundingClientRect;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mockProps = {};
+    mockItemProps = {};
+    labelWidths = {};
+  });
+
+  describe('Presentation Tests', () => {
+    it('keeps the items that fit beside More, in written order', async () => {
+      await updateWrapper();
+
+      await resize(300);
+
+      expect([visibleValues(), moreShows()]).toEqual([['all', 'favorites', 'recent'], true]);
+    });
+
+    it('shows every item and no More when everything fits', async () => {
+      await updateWrapper();
+
+      await resize(480);
+
+      expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
+    });
+
+    it('pins the selected item last in the row when it doesn\'t fit in order', async () => {
+      mockProps = { modelValue: 'shared' };
+      await updateWrapper();
+
+      await resize(300);
+
+      expect(visibleValues()).toEqual(['all', 'favorites', 'shared']);
+    });
+
+    it('keeps the selected item whole beside More, never More alone, when even that doesn\'t fit', async () => {
+      mockProps = { modelValue: 'groups' };
+      await updateWrapper();
+
+      await resize(60);
+
+      expect([visibleValues(), moreShows()]).toEqual([['groups'], true]);
+    });
+  });
+
+  describe('Accessibility Tests', () => {
+    it('names More by how many options it holds', async () => {
+      await updateWrapper();
+
+      await resize(300);
+
+      expect(more().attributes('aria-label')).toBe('More, 3 options');
+    });
+
+    it('lists the hidden items as menuitemradio rows, in written order', async () => {
+      await updateWrapper();
+      await resize(300);
+
+      await openMenu();
+
+      expect(rows().map(r => [r.dataset.value, r.getAttribute('role')])).toEqual([
+        ['groups', 'menuitemradio'], ['shared', 'menuitemradio'], ['archived', 'menuitemradio'],
+      ]);
+    });
+
+    it('shows an icon-only item\'s label as its row text', async () => {
+      mockItemProps = { archived: { label: 'Archived contacts' } };
+      const iconOnly = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value, ...mockItemProps[value] }, value === 'archived'
+        ? { startIcon: () => h('svg', { 'data-qa': 'archive-icon' }) }
+        : () => LABELS[value]));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: document.body,
+        props: { modelValue: 'all', ...baseProps },
+        slots: { default: iconOnly },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+      await resize(300);
+
+      await openMenu();
+
+      expect([row('archived').textContent.trim(), Boolean(row('archived').querySelector('[data-qa="archive-icon"]'))])
+        .toEqual(['Archived contacts', true]);
+    });
+
+    it('warns once about an item with no text name', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const unnamed = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value }, value === 'archived'
+        ? { startIcon: () => h('svg') }
+        : () => LABELS[value]));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: document.body,
+        props: { modelValue: 'all', ...baseProps },
+        slots: { default: unnamed },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+      await resize(300);
+
+      await resize(320);
+
+      expect(warn.mock.calls.filter(([message]) => message.includes('"archived"'))).toHaveLength(1);
+    });
+
+    it('gives More the tooltip "More options", or the overflowTooltip text', async () => {
+      await updateWrapper();
+      const byDefault = wrapper.findComponent({ name: 'DtTooltip' }).props('message');
+
+      await wrapper.setProps({ overflowTooltip: 'More filters' });
+
+      expect([byDefault, wrapper.findComponent({ name: 'DtTooltip' }).props('message')]).toEqual(['More options', 'More filters']);
+    });
+
+    describe('Arrow keys and More, in a row', () => {
+      it('goes from the row\'s last item to More, selecting nothing', async () => {
+        mockProps = { activationMode: 'manual' };
+        await updateWrapper();
+        await resize(300);
+        item('recent').element.focus();
+
+        await keydown(item('recent').element, 'ArrowRight');
+
+        expect([document.activeElement, wrapper.emitted('update:modelValue')]).toEqual([more().element, undefined]);
+      });
+
+      it('goes from More to the row\'s first item with Right, selecting it with automatic activation', async () => {
+        mockProps = { modelValue: 'favorites' };
+        await updateWrapper();
+        await resize(300);
+        more().element.focus();
+
+        await keydown(more().element, 'ArrowRight');
+
+        expect([document.activeElement, wrapper.emitted('update:modelValue')?.[0]]).toEqual([item('all').element, ['all']]);
+      });
+
+      it('goes from More to the row\'s last item with Left', async () => {
+        mockProps = { activationMode: 'manual' };
+        await updateWrapper();
+        await resize(300);
+        more().element.focus();
+
+        await keydown(more().element, 'ArrowLeft');
+
+        expect(document.activeElement).toBe(item('recent').element);
+      });
+
+      it('goes to More with End', async () => {
+        await updateWrapper();
+        await resize(300);
+        item('all').element.focus();
+
+        await keydown(item('all').element, 'End');
+
+        expect(document.activeElement).toBe(more().element);
+      });
+
+      it('skips a disabled item at the end of the row on its way to More', async () => {
+        mockProps = { activationMode: 'manual' };
+        mockItemProps = { recent: { disabled: true } };
+        await updateWrapper();
+        await resize(300);
+        item('favorites').element.focus();
+
+        await keydown(item('favorites').element, 'ArrowRight');
+
+        expect(document.activeElement).toBe(more().element);
+      });
+    });
+
+    describe('Arrow keys and More, in a column', () => {
+      it('goes from the column\'s last item to More with Down, and back to it with Up', async () => {
+        mockProps = { orientation: 'vertical', activationMode: 'manual' };
+        await updateWrapper();
+        await resize(300);
+        item('recent').element.focus();
+
+        await keydown(item('recent').element, 'ArrowDown');
+        const fromItem = document.activeElement;
+        await keydown(more().element, 'ArrowUp');
+
+        expect([fromItem, document.activeElement]).toEqual([more().element, item('recent').element]);
+      });
+    });
+  });
+
+  describe('Interactivity Tests', () => {
+    it('selects a picked row\'s item, closes the menu and focuses the item, now in the row', async () => {
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+
+      row('shared').click();
+      await flushPromises();
+      await resize(300);
+
+      expect([
+        wrapper.emitted('change')?.[0], more().attributes('aria-expanded'), visibleValues(), document.activeElement,
+      ]).toEqual([['shared'], 'false', ['all', 'favorites', 'shared'], item('shared').element]);
+    });
+
+    it('keeps the menu open and the selection when before-change cancels a pick', async () => {
+      mockProps = { onBeforeChange: event => event.preventDefault() };
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+
+      row('shared').click();
+      await flushPromises();
+
+      expect([wrapper.emitted('update:modelValue'), more().attributes('aria-expanded')]).toEqual([undefined, 'true']);
+    });
+
+    it('closes the menu with Escape and focuses More', async () => {
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+
+      await keydown(row('groups'), 'Escape');
+
+      expect([more().attributes('aria-expanded'), document.activeElement]).toEqual(['false', more().element]);
+    });
+
+    it('holds the row while focus stays in the control, and lays it out again once focus leaves', async () => {
+      const outside = document.body.appendChild(document.createElement('button'));
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+      row('shared').click();
+      await flushPromises();
+      await resize(300);
+
+      await keydown(item('shared').element, 'ArrowLeft');
+      await resize(300);
+      const held = [wrapper.props('modelValue'), visibleValues()];
+      outside.focus();
+      await new Promise(resolve => setTimeout(resolve));
+      await nextTick();
+
+      expect([held, visibleValues()]).toEqual([['favorites', ['all', 'favorites', 'shared']], ['all', 'favorites', 'recent']]);
+      outside.remove();
+    });
+  });
+
+  describe('Default mode', () => {
+    it('renders no More, and its radiogroup as before, without overflow', async () => {
+      mockProps = { overflow: undefined };
+      await updateWrapper();
+
+      expect([
+        wrapper.find('[data-qa="dt-segmented-control-more"]').exists(),
+        wrapper.find('[data-qa="dt-segmented-control"]').element === wrapper.element,
+      ]).toEqual([false, true]);
+    });
+  });
+});

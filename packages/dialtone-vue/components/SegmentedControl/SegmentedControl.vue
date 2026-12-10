@@ -1,5 +1,93 @@
 <template>
+  <div
+    v-if="isMenu"
+    ref="headEl"
+    :class="overflowClasses"
+    :style="lockStyle"
+    data-qa="dt-segmented-control-overflow"
+  >
+    <dt-stack
+      :id="id"
+      ref="container"
+      align="stretch"
+      class="d-segmented-control__group"
+      :direction="stackDirection"
+      role="radiogroup"
+      :aria-label="ariaLabel"
+      :aria-orientation="orientation"
+      data-qa="dt-segmented-control"
+      @keydown="handleKeyDown"
+    >
+      <slot />
+    </dt-stack>
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+    <div
+      ref="moreEl"
+      :class="['d-segmented-control__more', { 'd-segmented-control__more--hidden': !layout.overflow }]"
+      data-qa="dt-segmented-control-more"
+      @keydown.capture="onMoreKeydownCapture"
+      @focusout="onWrapperFocusout"
+    >
+      <dt-dropdown
+        :id="menuId"
+        ref="dropdownRef"
+        :open="open"
+        :modal="false"
+        :append-to="inBody ? 'body' : (moreEl || 'parent')"
+        :content-mode="menuMode"
+        :placement="menu.defaultPlacement.value"
+        :fallback-placements="menu.defaultFallbackPlacements.value"
+        :max-height="MENU_MAX_HEIGHT"
+        :max-width="MENU_MAX_WIDTH"
+        forward-anchor-arrow-keys
+        sticky="reference"
+        @update:open="onUpdateOpen"
+        @opened="onOpened"
+        @keydown="onMenuKeydown"
+      >
+        <template #anchor>
+          <dt-tooltip
+            :message="tooltipText"
+            :enabled="!open"
+            placement="top"
+          >
+            <template #anchor>
+              <dt-button
+                class="d-segmented-control__item d-segmented-control__more-trigger"
+                kind="muted"
+                importance="clear"
+                :size="size"
+                :active="open"
+                :disabled="disabled"
+                :aria-label="moreName"
+                aria-haspopup="menu"
+                :aria-expanded="String(open)"
+                :aria-controls="open ? menuControls : undefined"
+                data-qa="dt-segmented-control-more-trigger"
+                @click="toggleMenu"
+              >
+                <template #startIcon="{ iconSize }">
+                  <dt-icon-chevron-down :size="iconSize" />
+                </template>
+              </dt-button>
+            </template>
+          </dt-tooltip>
+        </template>
+        <template #list>
+          <dt-segmented-control-menu-row
+            v-for="item in menuItems"
+            :key="item.value"
+            :item="item"
+            :row-id="rowId(item.value)"
+            :disabled="disabled || item.disabled"
+            @select="event => onRowClick(item.value, event)"
+          />
+        </template>
+      </dt-dropdown>
+    </div>
+  </div>
   <dt-stack
+    v-else
     :id="id"
     ref="container"
     align="stretch"
@@ -17,11 +105,22 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watchEffect, watch, provide, onMounted, nextTick } from 'vue';
+import {
+  ref, computed, reactive, watchEffect, watch, provide, onMounted, onBeforeUnmount, onUpdated, nextTick, warn,
+} from 'vue';
+import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 import { getUniqueString } from '@/common/utils';
 import { DtStack } from '@/components/Stack';
+import { DtButton } from '@/components/Button';
+import { DtDropdown } from '@/components/Dropdown';
+import { DtTooltip } from '@/components/Tooltip';
+import { DialtoneLocalization } from '@/localization';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
+import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
+import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
+import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 import { ordinalSizeValidator } from '@/common/validators';
+import DtSegmentedControlMenuRow from './modules/SegmentedControlMenuRow';
 import {
   SEGMENTED_CONTROL_SIZES,
   SEGMENTED_CONTROL_SIZE_DEFAULT,
@@ -32,9 +131,12 @@ import {
   SEGMENTED_CONTROL_ACTIVATION_MODE_DEFAULT,
   SEGMENTED_CONTROL_SPREADS,
   SEGMENTED_CONTROL_SPREAD_DEFAULT,
+  SEGMENTED_CONTROL_OVERFLOWS,
   SEGMENTED_CONTROL_CONTEXT_KEY,
   SEGMENTED_CONTROL_SELECT_KEY,
   SEGMENTED_CONTROL_FOCUS_KEY,
+  SEGMENTED_CONTROL_REGISTRY_KEY,
+  SEGMENTED_CONTROL_OVERFLOW_KEY,
   SEGMENTED_CONTROL_ITEM_SELECTOR,
   SEGMENTED_CONTROL_DATA_VALUE_ATTR,
 } from './SegmentedControlConstants.js';
@@ -155,6 +257,26 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+
+  /**
+   * What happens when the items don't fit. Unset, the control works as it always has. `menu` moves the items that
+   * don't fit into a More menu at the end of the row (or column); the selected item always stays in the row.
+   * @values menu
+   */
+  overflow: {
+    type: String,
+    default: undefined,
+    validator: (v) => SEGMENTED_CONTROL_OVERFLOWS.includes(v),
+  },
+
+  /**
+   * The tooltip on More, with `overflow="menu"`. Unset, it's "More options", localized. More's accessible name stays
+   * "More, N options".
+   */
+  overflowTooltip: {
+    type: String,
+    default: undefined,
+  },
 });
 
 const emit = defineEmits([
@@ -237,21 +359,25 @@ onMounted(ensureTabbable);
 
 watch(() => [props.modelValue, props.disabled], ensureTabbable, { flush: 'post' });
 
+// The items in the row: with overflow="menu", not the ones in the More menu.
 function getItems () {
   const el = container.value?.$el || container.value;
-  return el ? Array.from(el.querySelectorAll(SEGMENTED_CONTROL_ITEM_SELECTOR)) : [];
+  const items = el ? Array.from(el.querySelectorAll(SEGMENTED_CONTROL_ITEM_SELECTOR)) : [];
+  if (!isMenu.value) return items;
+  return items.filter(item => !overflowContext.hidden[item.getAttribute(SEGMENTED_CONTROL_DATA_VALUE_ATTR)]);
 }
 
 function setFocus (value) {
   focusedValue.value = value;
 }
 
-async function selectValue (value, { animate: shouldAnimate = true } = {}) {
-  if (props.disabled) return;
-  if (value === props.modelValue) return;
+// Returns whether the value is selected now: false when the control is disabled or before-change canceled it.
+function selectValue (value, { animate: shouldAnimate = true } = {}) {
+  if (props.disabled) return false;
+  if (value === props.modelValue) return true;
   const beforeChangeEvent = new Event('before-change', { cancelable: true });
   emit('before-change', beforeChangeEvent);
-  if (beforeChangeEvent.defaultPrevented) return;
+  if (beforeChangeEvent.defaultPrevented) return false;
 
   indicator.cancel();
   const shouldTransition = shouldAnimate && props.showIndicatorTransition;
@@ -260,8 +386,11 @@ async function selectValue (value, { animate: shouldAnimate = true } = {}) {
   emit('update:modelValue', value);
   emit('change', value);
 
-  if (!old) return;
+  if (old) animateIndicator(value, old);
+  return true;
+}
 
+async function animateIndicator (value, old) {
   await nextTick();
   const newEl = (container.value?.$el || container.value)
     ?.querySelector(`[${SEGMENTED_CONTROL_DATA_VALUE_ATTR}="${CSS.escape(value)}"]`);
@@ -326,6 +455,20 @@ function getNavigationIndex (key, currentIndex, items) {
   }
 }
 
+// With More showing (overflow="menu"), the arrow cycle ends at More, as in DtTabGroup: past either end of the row,
+// focus goes to More (selecting nothing), and More's own arrows come back (onTriggerArrow). End goes to More too.
+// Disabled items are skipped, as they are without More. Returns true when focus went to More.
+function navigateToMore (key, currentIndex, items) {
+  if (!isMenu.value || !menu.canFocusTrigger()) return false;
+  const isHorizontal = props.orientation === 'horizontal';
+  const direction = { [isHorizontal ? 'ArrowRight' : 'ArrowDown']: 1, [isHorizontal ? 'ArrowLeft' : 'ArrowUp']: -1 }[key];
+  const pastEnd = direction && !items.some((item, index) =>
+    (direction === 1 ? index > currentIndex : index < currentIndex) && !isItemDisabled(item));
+  if (key !== 'End' && !pastEnd) return false;
+  menu.focusTrigger();
+  return true;
+}
+
 function handleKeyDown (event) {
   const items = getItems();
   if (!items.length) return;
@@ -339,11 +482,22 @@ function handleKeyDown (event) {
     return;
   }
 
+  if (navigateToMore(event.key, focusedIndex, items)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+
   const newIndex = getNavigationIndex(event.key, focusedIndex, items);
   if (newIndex === -1) return;
 
   event.preventDefault();
   event.stopPropagation();
+  moveFocusTo(items, newIndex);
+}
+
+// Focuses an item as the arrow keys do: with automatic activation, it's selected too.
+function moveFocusTo (items, newIndex) {
   items[newIndex].focus();
 
   if (props.activationMode === 'auto') {
@@ -354,4 +508,261 @@ function handleKeyDown (event) {
     }
   }
 }
+
+// ------------------------------------------------------------------ overflow="menu"
+// The shared overflow core, as DtTabGroup's overflow="menu" uses it: it measures the items and More, decides which
+// items show, and runs the More menu. The selected item always stays in the row (canCollapse false), whole; while focus
+// is in the control, a new selection already in the row keeps the row as it is until focus leaves (holdsRow).
+
+// The open menu fits the viewport: a non-modal DtPopover doesn't clamp its own height.
+const MENU_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
+const MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spacing-200) * 2))';
+
+const i18n = new DialtoneLocalization();
+const isMenu = computed(() => props.overflow === 'menu');
+const isVertical = computed(() => props.orientation === 'vertical');
+const headEl = ref(null);
+const moreEl = ref(null);
+const dropdownRef = ref(null);
+// From the control's id, not a new unique string: without overflow, the control generates no more ids than before.
+const menuId = `${props.id}-more-menu`;
+const groupEl = () => container.value?.$el || container.value;
+
+// The items register with the control (DtSegmentedControlItem), read in written order. Not reactive: the rows follow
+// registryVersion instead, so a parent that re-creates its items doesn't re-render the control on each registration.
+const registry = createOverflowRegistry();
+const registryVersion = ref(0);
+let refreshQueued = false;
+function onRegistryChange () {
+  if (!isMenu.value) return;
+  registryVersion.value += 1;
+  // One refresh for every item that registers or leaves before it runs.
+  if (refreshQueued) return;
+  refreshQueued = true;
+  nextTick(() => {
+    refreshQueued = false;
+    if (isMenu.value) group.refresh();
+  });
+}
+provide(SEGMENTED_CONTROL_REGISTRY_KEY, {
+  register (item) {
+    registry.register(item);
+    onRegistryChange();
+  },
+  unregister (item) {
+    if (registry.unregister(item)) onRegistryChange();
+  },
+});
+const registeredItems = () => registry.items(groupEl(), el => el.getAttribute('role') === 'radio');
+const itemsByValue = () => new Map(registeredItems().map(item => [item.value, item]));
+
+// Where the layout puts each item, read by DtSegmentedControlItem.
+const overflowContext = reactive({
+  menu: false, hidden: {}, positions: {}, last: null, pinned: null, beforePinned: null,
+});
+provide(SEGMENTED_CONTROL_OVERFLOW_KEY, overflowContext);
+
+const rowId = value => `${props.id}-more-${value}`;
+const isRow = el => el?.getAttribute?.('data-qa') === 'dt-segmented-control-overflow-item';
+
+const group = useOverflowGroup({
+  container: headEl,
+  trigger: moreEl,
+  list: groupEl,
+  items: () => registeredItems().map(item => ({ id: item.value, el: item.$el, item })),
+  selectedId: records => records.find(record => record.id === props.modelValue)?.id ?? null,
+  isVertical: () => isVertical.value,
+  // evenly: every item in the row as wide as the widest.
+  spread: () => (!isVertical.value && props.spread === 'evenly' ? 'equal' : 'none'),
+  canTruncate: () => false,
+  canCollapse: () => false,
+  holdsRow: () => true,
+  contextKeys: () => [props.spread, props.orientation],
+  // In a row, items grow to fill it: their boxes aren't their natural sizes, and their content can change size while
+  // a grown box doesn't.
+  observesContent: () => !isVertical.value,
+  sizedByContent: () => () => !isVertical.value,
+  tokens: { band: '--segmented-control-overflow-band', floor: '--segmented-control-overflow-floor' },
+  name: 'DtSegmentedControl',
+  menu: {
+    dropdown: dropdownRef,
+    triggerButton: () => moreEl.value?.querySelector('.d-segmented-control__more-trigger'),
+    // In the body, except inside a shadow root.
+    appendTo: () => undefined,
+    name: 'DtSegmentedControl',
+    isRow,
+    rowItemId: el => el.dataset.value,
+    rowId,
+    focusItem: value => itemsByValue().get(value)?.$el?.focus({ preventScroll: true }),
+    hasItem: value => itemsByValue().has(value),
+    selectedId: () => props.modelValue,
+    // More's arrows back into the row run as the row's own do: Home in the row, or an arrow onto an item, which is
+    // focused and, with automatic activation, selected.
+    onHome: () => {
+      const items = getItems();
+      if (items.length) moveFocusTo(items, findNextEnabled(items, items.length - 1, 1));
+    },
+    onRove: value => {
+      const items = getItems();
+      const index = items.findIndex(item => item.getAttribute(SEGMENTED_CONTROL_DATA_VALUE_ATTR) === value);
+      if (index === -1) return;
+      // A disabled item at the end of the row: the nearest enabled one, inward.
+      const target = isItemDisabled(items[index]) ? findNextEnabled(items, index, index === 0 ? 1 : -1) : index;
+      if (!isItemDisabled(items[target])) moveFocusTo(items, target);
+    },
+    rowListeners: { keydown: onMoreKeydownCapture },
+  },
+  onLayout: ({ records, changed, order, result }) => {
+    if (changed) syncOverflowContext(order, result);
+    warnUnnamedItems(records);
+  },
+});
+const { layout, menu, lockStyle } = group;
+const {
+  open, inBody, menuMode, onUpdateOpen, onOpened, onMenuKeydown, onWrapperFocusout,
+} = menu;
+
+const overflowClasses = computed(() => [
+  ...containerClasses.value,
+  'd-segmented-control--overflow-menu',
+  { 'd-segmented-control--overflow-pending': group.pending.value },
+]);
+
+const menuItems = computed(() => {
+  void registryVersion.value;
+  const byValue = itemsByValue();
+  return layout.menu.map(value => byValue.get(value)).filter(Boolean);
+});
+const moreName = computed(() => plainMessage(
+  i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TRIGGER_NAME', { count: layout.menu.length }),
+));
+const tooltipText = computed(() => props.overflowTooltip ?? i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TOOLTIP'));
+// aria-controls names the menu by the id it has, the server's after hydration.
+const menuControls = ref(menuId);
+watch(open, value => {
+  if (value) menuControls.value = menu.menuEl()?.id || menuId;
+});
+
+function toggleMenu () {
+  if (!props.disabled) open.value = !open.value;
+}
+
+function syncOverflowContext (order, result) {
+  overflowContext.hidden = Object.fromEntries(result.menu.map(value => [value, true]));
+  overflowContext.positions = Object.fromEntries(
+    order.map((value, i) => [value, { posinset: i + 1, setsize: order.length }]),
+  );
+  overflowContext.last = result.overflow ? result.visible.at(-1) ?? null : null;
+  overflowContext.pinned = result.pinned;
+  // The row's last item before the pinned selection: hidden items sit between them in the DOM.
+  overflowContext.beforePinned = result.pinned ? result.visible.at(-2) ?? null : null;
+}
+
+function resetOverflowContext () {
+  Object.assign(overflowContext, { hidden: {}, positions: {}, last: null, pinned: null, beforePinned: null });
+}
+
+// Every item needs a text name for its menu row: visible text, or a label for an icon-only item.
+const warnedUnnamed = new Set();
+function warnUnnamedItems (records) {
+  for (const { id, el, item } of records) {
+    if (warnedUnnamed.has(id) || item.label || readVisibleText(el)) continue;
+    warnedUnnamed.add(id);
+    warn('DtSegmentedControl: with overflow="menu", every item needs a text name for its More menu row. ' +
+      `Give the item "${id}" visible text or a label.`);
+  }
+}
+
+// ------------------------------------------------------------------ picking a row
+
+// Picks an item from the menu: runs before-change and the selection, closes the menu, and focuses the picked item,
+// which the layout puts in the row.
+function pick (value, key) {
+  const item = itemsByValue().get(value);
+  if (!open.value || !item || props.disabled || item.disabled) return false;
+  if (!selectValue(value, { animate: false })) return false;
+  menu.afterPick(key, () => {
+    const el = itemsByValue().get(value)?.$el;
+    if (el && !overflowContext.hidden[value]) el.focus({ preventScroll: true });
+    else menu.focusTrigger();
+  });
+  return true;
+}
+
+function onRowClick (value, event) {
+  if (!open.value) event.preventDefault();
+  else pick(value, null);
+}
+
+// More's arrow keys (the engine's), then Enter and Space on a row, before DtListItem: each input has one path.
+function onMoreKeydownCapture (event) {
+  if (menu.onTriggerArrow(event)) return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  if (!isRow(event.target)) return;
+  event.stopPropagation();
+  if (!open.value || event.repeat) {
+    event.preventDefault();
+    return;
+  }
+  if (pick(event.target.dataset.value, event.key)) event.preventDefault();
+}
+
+// ------------------------------------------------------------------ lifecycle
+
+function startOverflow () {
+  overflowContext.menu = true;
+  const style = getComputedStyle(headEl.value);
+  group.measure.readTokens(style);
+  if (typeof ResizeObserver === 'undefined') return;
+  // More is measured hidden, before any decision uses it.
+  layout.order = registeredItems().map(item => item.value);
+  group.measure.start();
+}
+
+function stopOverflow () {
+  group.measure.stop();
+  menu.stop();
+  open.value = false;
+  overflowContext.menu = false;
+  resetOverflowContext();
+}
+
+onMounted(() => {
+  if (isMenu.value) startOverflow();
+});
+
+// overflow set or unset after mount: the control renders the other way, measured or not.
+watch(isMenu, value => {
+  if (value) startOverflow();
+  else stopOverflow();
+}, { flush: 'post' });
+
+// A new selection, from a pick, the keyboard or outside: the layout follows it (or holds it, while focus is in).
+watch(() => props.modelValue, () => {
+  if (isMenu.value) group.refresh();
+}, { flush: 'post' });
+
+watch(() => props.disabled, value => {
+  if (value) open.value = false;
+});
+
+// More's reserve holds within one size and orientation; a new one measures again.
+watch(() => [props.size, props.orientation], ([, orientation], [, previousOrientation]) => {
+  if (!isMenu.value) return;
+  group.restart();
+  if (isVertical.value || orientation !== previousOrientation) {
+    group.showEveryItem();
+    resetOverflowContext();
+  }
+});
+
+onUpdated(() => {
+  // The items render in this component's slot: a keyed reorder or a new item set updates it.
+  if (isMenu.value) group.refresh();
+});
+
+onBeforeUnmount(() => {
+  group.measure.stop();
+  menu.stop();
+});
 </script>
