@@ -90,13 +90,7 @@ export function useAvatarGroupItems (props, emit) {
       interactive: isButton,
       saysMore: structure === 'list' && !isButton,
       text: overflowText(hiddenCount, plain),
-      iconClass: [
-        'd-avatar-group__overflow',
-        'd-bgc-moderate',
-        'd-fc-secondary',
-        'd-fw-bold',
-        { 'd-avatar-group__overflow--small-text': smallText },
-      ],
+      iconClass: ['d-avatar-group__overflow', { 'd-avatar-group__overflow--small-text': smallText }],
     };
   }
 

@@ -53,6 +53,10 @@
   --avatar-group-gap-ratio: calc(3 / 32);
   --avatar-group-expanded-ratio: calc(var(--avatar-group-gap-ratio) * -1);
   --avatar-group-spread: 0;
+  // What a hovered or focused item is raised to: above every other item, which are in
+  // the group's own stacking context, and in front of the tile too. A group with no overlap
+  // covers nothing, so it sets auto (below).
+  --avatar-group-z-raised: var(--zi-active);
 
   position: relative;
   display: inline-flex;
@@ -185,9 +189,8 @@
     // The overlap that is left, as the avatars spread: it closes to the gap's width.
     --avatar-group-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-group-overlap) - var(--avatar-group-shift) + var(--avatar-group-gap)));
     --avatar-group-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-group-gap));
-    // Half a pixel, so the cut is about as sharp as a border-radius edge; no spacing token is that small.
-    /* stylelint-disable-next-line meowtec/no-px */
-    --avatar-group-cut-edge-fade: 0.5px;
+    // Half a pixel, so the cut is about as sharp as a border-radius edge.
+    --avatar-group-cut-edge-fade: var(--dt-size-border-50);
     // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
     --avatar-group-cut-strip-overlap: var(--dt-spacing-1);
     --avatar-group-cut-start-side: left;
@@ -291,12 +294,15 @@
     flex-grow: 1;
     align-items: center;
     justify-content: center;
-    block-size: var(--dt-layout-100-percent);
-    padding-inline: ~"calc(var(--avatar-size-shape) / 2 - var(--avatar-group-initials-size) * 0.63)";
+    color: var(--dt-color-foreground-secondary);
+    font-weight: var(--dt-font-weight-bold);
     font-size: var(--avatar-size-text);
     line-height: var(--dt-font-line-height-100);
     white-space: nowrap;
+    background-color: var(--dt-color-surface-moderate);
     user-select: none;
+    block-size: var(--dt-layout-100-percent);
+    padding-inline: ~"calc(var(--avatar-size-shape) / 2 - var(--avatar-group-initials-size) * 0.63)";
 
     :where(.d-avatar--size-100, .d-avatar--xs, .d-avatar--size-150) & {
       --avatar-group-initials-size: calc(var(--dt-font-size-100) * 0.75);

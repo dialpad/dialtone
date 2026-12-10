@@ -124,23 +124,15 @@ describe('DtAvatarGroup Tests', () => {
         expect(root().attributes('spacing')).toBe('compact');
       });
 
-      it('sets no raise with overlap none: nothing is covered, so no item is raised above the others', () => {
-        mockProps = { overlap: 'none', total: 10 };
-        updateWrapper();
-        expect(root().element.style.getPropertyValue('--avatar-group-z-raised')).toBe('');
-      });
-
-      it.each(['default', 'compact'])('sets the raise with overlap %s', (overlap) => {
-        mockProps = { overlap, total: 10 };
-        updateWrapper();
-        expect(root().element.style.getPropertyValue('--avatar-group-z-raised')).toBe('5');
-      });
     });
 
-    it('sets the z-index a focused item is raised to above every other item', () => {
+    it('sets no inline style on the root: the raise is a CSS token, and the consumer\'s own style passes through', () => {
       mockProps = { total: 10 };
       updateWrapper();
-      expect(root().element.style.getPropertyValue('--avatar-group-z-raised')).toBe('5');
+      expect(root().attributes('style')).toBeUndefined();
+      mockAttrs = { style: 'margin-block-start: 4px' };
+      updateWrapper();
+      expect(root().element.style.getPropertyValue('margin-block-start')).toBe('4px');
     });
 
     it('gives every item, the tile included, the avatar size class, which sizes the overlap, the translation, the cut-out and the hover strip', () => {
@@ -754,7 +746,7 @@ describe('DtAvatarGroup Tests', () => {
         expect(root().attributes('role')).toBeUndefined();
         expect(root().attributes('aria-label')).toBeUndefined();
         expect(srText().text()).toBe(labelled('Person 1, Person 2, and Person 3'));
-        expect(srText().classes()).toContain('d-vi-visible-sr');
+        expect(srText().classes()).toContain('sr-only');
       });
 
       it('hides the avatars', () => {

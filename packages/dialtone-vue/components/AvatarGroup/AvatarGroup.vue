@@ -1,4 +1,3 @@
-<!-- eslint-disable vue/no-restricted-class -->
 <template>
   <component
     :is="rootTag"
@@ -9,7 +8,7 @@
     <span
       v-if="hasSrText"
       :key="SR_TEXT_KEY"
-      class="d-vi-visible-sr"
+      class="sr-only"
       data-qa="dt-avatar-group-sr-text"
     >{{ text.textSentence(entries) }}</span>
     <component
@@ -89,7 +88,7 @@
       </dt-avatar>
       <span
         v-if="tile.saysMore"
-        class="d-vi-visible-sr"
+        class="sr-only"
         data-qa="dt-avatar-group-sr-more"
       >{{ plainTotal ? text.peopleText(counts.hiddenCount) : text.moreText(counts.hiddenCount) }}</span>
     </component>
@@ -399,8 +398,6 @@ function rootAttrs () {
       },
       attrs.class,
     ],
-    // A hovered or focused item is raised above every other item. With no overlap, nothing is covered, so none is raised.
-    style: [overlaps.value ? { '--avatar-group-z-raised': visualCount.value + 1 } : null, attrs.style],
   };
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';
