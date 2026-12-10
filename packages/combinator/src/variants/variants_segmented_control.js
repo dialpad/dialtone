@@ -1,3 +1,5 @@
+import { pairedMembers } from '@/src/lib/parts';
+
 export default {
   defaults: {
     metadata: {
@@ -11,7 +13,7 @@ export default {
             disabled: { from: 'disabled', resolve: 'either' },
             labelClass: { from: 'labelClass', resolve: 'own-first' },
           },
-          paired: { value: 'model-value on DtSegmentedControl' },
+          defaults: pairedMembers({ value: 'model-value on DtSegmentedControl' }),
         },
       ],
     },

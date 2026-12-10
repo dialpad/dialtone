@@ -10,6 +10,8 @@ export default defineConfig({
     rolldownOptions: {
       external: [
         /^@dialpad/,
+        // The same compiler Vue's full build already brings, so hosts load it once.
+        '@vue/compiler-dom',
         'change-case',
         'js-beautify',
         'json5-with-undefined',

@@ -65,11 +65,22 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  /**
+   * Keeps links in the preview from navigating the page, for a demo made of links. Clicks still reach the demo.
+   */
+  inertLinks: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits([
   'event',
 ]);
+
+function onClickCapture (event) {
+  if (props.inertLinks && event.target.closest?.('a[href]')) event.preventDefault();
+}
 
 const slots = useSlots();
 
@@ -95,6 +106,8 @@ function identityKey (value) {
 }
 
 onMounted(() => {
+  // A guard on the demo's links, not an interaction of the wrapper's own.
+  wrapper.value.addEventListener('click', onClickCapture, true);
   currentContainer = freshContainer();
   renderTarget();
   nextTick(renderTarget);
@@ -119,6 +132,9 @@ onBeforeUnmount(() => {
 });
 
 const wrapper = ref();
+
+// The vnode rendered into the detached container, for tools that look into the demo (the part outline).
+defineExpose({ renderedVNode: () => currentVNode });
 
 /**
  * Properly unmounts any existing component, clears the wrapper,

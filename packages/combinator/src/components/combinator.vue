@@ -113,7 +113,6 @@
           :reset-generation="_forceReset"
           :slot-generation="_slotGeneration"
           @event="onComponentEvent"
-          @click.capture="onPreviewClick"
         />
         <dtc-renderer-spec-sheet
           v-else
@@ -166,7 +165,7 @@
                 :value="selectedVariant || 'custom'"
                 :options="variantOptions"
                 :selected="selectedVariant"
-                :size="isFullScreen ? '400' : '300'"
+                :size="railSize"
                 @select="updateVariant"
               />
               <dt-button
@@ -174,7 +173,7 @@
                 aria-label="Reset"
                 kind="muted"
                 importance="clear"
-                :size="isFullScreen ? '400' : '300'"
+                :size="railSize"
                 :disabled="!hasChanges"
                 class="d-mis-auto"
                 @click="resetOptions"
@@ -184,51 +183,37 @@
                 </template>
               </dt-button>
             </dt-stack>
+            <dt-stack
+              v-if="part.definition && rails[part.name]"
+              class="dialtone-playground__rail-header"
+            >
+              <dtc-option-bar-picker
+                class="d-w100p"
+                label="Editing"
+                :value="partViews[part.name].label"
+                :options="partViews[part.name].instanceOptions"
+                :selected="partViews[part.name].index"
+                :size="railSize"
+                @select="partTargets[part.name] = $event"
+              />
+            </dt-stack>
             <dtc-option-bar
-              v-if="!part.definition"
+              v-if="rails[part.name]"
               v-model:settings="settings"
               v-model:search-query="searchQuery"
               v-model:search-open="searchOpen"
               class="d-fl1 d-hmn0"
               :id-prefix="partIds[index].panel"
-              :options="options"
-              :component="component"
-              :info="info"
-              @update:options="onControlEdit"
+              :options="rails[part.name].options"
+              :component="rails[part.name].component"
+              :info="rails[part.name].info"
+              @update:options="rails[part.name].edit"
             />
-            <template v-else-if="partViews[part.name].instance">
-              <div class="dialtone-playground__rail-header">
-                <dtc-option-bar-picker
-                  class="d-w100p"
-                  label="Editing"
-                  :value="describeInstance(partViews[part.name], partViews[part.name].instance)"
-                  :options="partViews[part.name].instances.map(instance => ({
-                    value: instance.index,
-                    label: describeInstance(partViews[part.name], instance),
-                  }))"
-                  :selected="partViews[part.name].index"
-                  :size="isFullScreen ? '400' : '300'"
-                  @select="selectPartTarget(part, $event)"
-                />
-              </div>
-              <dtc-option-bar
-                v-model:settings="settings"
-                v-model:search-query="searchQuery"
-                v-model:search-open="searchOpen"
-                class="d-fl1 d-hmn0"
-                :id-prefix="partIds[index].panel"
-                :options="partViews[part.name].values"
-                :component="library[part.name]"
-                :info="partViews[part.name].info"
-                @update:options="onPartEdit(part, $event)"
-              />
-            </template>
             <dt-text
               v-else
               as="p"
               tone="muted"
               :size="200"
-              class="dialtone-playground__rail-message"
             >
               {{ partViews[part.name].error
                 ? `The ${part.definition.slot} slot doesn't parse. Fix it in the code to edit ${part.name}.`
@@ -277,8 +262,8 @@ import {
 } from 'vue';
 import { cachedRef, computedModel } from '@/src/lib/utils_vue';
 import {
+  MEMBER_GROUPS,
   buildPartView,
-  entryRange,
   getPartDefinitions,
   patchPartMember,
   readPartInstances,
@@ -430,6 +415,14 @@ const partTargets = reactive({});
 // The last edit a part control made: the markup it patched (`source`), the result (`template`), and the values
 // it wrote, which the markup can't always hold apart (a trailing space, markup still being typed).
 let lastPartEdit = null;
+// The last info each part view gave its rail. Reused while no control's lock or note changes, so an edit
+// doesn't rebuild every rail's controls.
+const lastPartInfo = new Map();
+
+function sameAnnotations (info, previous) {
+  return MEMBER_GROUPS.every(group => (info[group] ?? []).every((member, index) =>
+    member.lockControl === previous[group]?.[index]?.lockControl && member.note === previous[group]?.[index]?.note));
+}
 
 /**
  * Each child part's view of the composition: its instances in the parent's slot, the one it edits, the values
@@ -447,7 +440,7 @@ const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ 
       definition,
       info: partInfo,
       template: source,
-      target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? definition.defaultTarget ?? 0,
+      target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0,
       parentProps: options.value.props,
       parentName: props.component.name,
     }),
@@ -466,8 +459,44 @@ const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ 
       if (keep) values.slots[slot] = written;
     }
   }
-  return [name, { ...view, read: view.values, values }];
+  const previousInfo = lastPartInfo.get(name);
+  const viewInfo = previousInfo && sameAnnotations(view.info, previousInfo) ? previousInfo : view.info;
+  lastPartInfo.set(name, viewInfo);
+  const describe = instance => `${instance.label}, ${instance.index + 1} of ${view.instances.length}`;
+  return [name, {
+    ...view,
+    info: viewInfo,
+    read: view.values,
+    values,
+    label: describe(view.instance),
+    instanceOptions: view.instances.map(instance => ({ value: instance.index, label: describe(instance) })),
+  }];
 })));
+
+/**
+ * What each part's rail edits: the component's own options, or a child part's view of its instance.
+ * Null for a child part with no instance to edit.
+ *
+ * @type {ComputedRef<object>} Rail bindings by part name.
+ */
+const rails = computed(() => Object.fromEntries(parts.value.map(part => {
+  if (!part.definition) {
+    return [part.name, { options: options.value, component: props.component, info: info.value, edit: onControlEdit }];
+  }
+  const view = partViews.value[part.name];
+  return [part.name, view.instance && {
+    options: view.values,
+    component: props.library[part.name],
+    info: view.info,
+    edit: edit => onPartEdit(part, edit),
+  }];
+})));
+
+const railSize = computed(() => (isFullScreen.value ? '400' : '300'));
+
+function clearPartTargets () {
+  for (const name of Object.keys(partTargets)) delete partTargets[name];
+}
 
 /**
  * Applies a control edit on a child part's tab by patching that member of the edited instance in the
@@ -484,7 +513,7 @@ function onPartEdit (part, edit) {
   const { component } = part.definition;
   let template = view.source;
   let instance = view.instance;
-  for (const group of ['props', 'attributes', 'slots']) {
+  for (const group of MEMBER_GROUPS) {
     for (const member of part.info[group] ?? []) {
       const value = values[group][member.name];
       if (areOptionValuesEqual(value, view.read[group][member.name])) continue;
@@ -514,24 +543,6 @@ function partSource ({ prop, slot }) {
 }
 
 /**
- * Keeps a link in the preview from navigating the page, for banks whose demo is made of links
- * (`metadata.inertLinks`). The click still reaches the demo.
- *
- * @param {MouseEvent} event - The click, in the capture phase.
- */
-function onPreviewClick (event) {
-  if (info.value.metadata?.inertLinks && event.target.closest?.('a[href]')) event.preventDefault();
-}
-
-function selectPartTarget (part, index) {
-  partTargets[part.name] = index;
-}
-
-function describeInstance (view, instance) {
-  return `${instance.label}, ${instance.index + 1} of ${view.instances.length}`;
-}
-
-/**
  * The code to highlight: the edited instance's range in its slot, while a child part's tab is open.
  *
  * @type {ComputedRef<object|null>}
@@ -544,9 +555,7 @@ const codeHighlight = computed(() => {
   if (!instance || view.source !== partSource(part.definition)) return null;
   const { prop, slot } = part.definition;
   return {
-    ...(prop
-      ? { attribute: prop, ...entryRange(view.source, instance.index) }
-      : { slot, start: instance.start, end: instance.end }),
+    ...(prop ? { attribute: prop } : { slot, start: instance.start, end: instance.end }),
     index: instance.index,
     count: view.instances.length,
     key: `${part.name}:${instance.index}`,
@@ -572,7 +581,7 @@ function onPartChange ({ selected }) {
 
 watch(() => props.component.name, () => {
   activePart.value = 0;
-  for (const name of Object.keys(partTargets)) delete partTargets[name];
+  clearPartTargets();
 });
 let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
@@ -775,7 +784,7 @@ function updateVariant(e, notify = true) {
   selectedVariant.value = e;
   if (e !== '') {
     // A preset (Reset included) brings its own default instance for each part tab.
-    for (const name of Object.keys(partTargets)) delete partTargets[name];
+    clearPartTargets();
     activeVariant.value = e;
     _forceReset.value++;
     _slotGeneration.value++;

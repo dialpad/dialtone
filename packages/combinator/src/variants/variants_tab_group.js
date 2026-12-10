@@ -1,5 +1,6 @@
 /* eslint-disable max-len */
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
+import { pairedMembers } from '@/src/lib/parts';
 
 export default {
   defaults: {
@@ -9,17 +10,17 @@ export default {
         {
           component: 'DtTabPanel',
           slot: 'default',
-          paired: { id: 'the panel-id of its DtTab', tabId: 'the id of its DtTab' },
+          defaults: pairedMembers({ id: 'the panel-id of its DtTab', tabId: 'the id of its DtTab' }),
         },
         {
           component: 'DtTab',
           slot: 'tabs',
           inherited: { disabled: { from: 'disabled', resolve: 'either' } },
-          paired: {
+          defaults: pairedMembers({
             id: 'the tab-id of its DtTabPanel',
             panelId: 'the id of its DtTabPanel',
             selected: 'selected on DtTabGroup, which it sets when it mounts',
-          },
+          }),
         },
       ],
     },

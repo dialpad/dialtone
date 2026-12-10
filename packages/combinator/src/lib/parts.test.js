@@ -83,7 +83,7 @@ describe('parts', function () {
     const template = '<dt-segmented-control-item value="all" disabled="">All</dt-segmented-control-item>';
     const view = buildPartView({
       definition: { component: ITEM, slot: 'default' },
-      info: { props: [{ ...disabled, type: { name: 'boolean' } }] },
+      info: { props: [{ ...disabled, types: ['boolean'] }] },
       template,
       target: 0,
     });
@@ -118,9 +118,9 @@ describe('parts', function () {
   });
 
   it.each([
-    ['either', true, false, { value: true, fromParent: true }],
-    ['either', false, true, { value: true, fromParent: false }],
-    ['either', false, false, { value: false, fromParent: false }],
+    ['either', true, false, { value: true, fromParent: true, locks: true }],
+    ['either', false, true, { value: true, fromParent: false, locks: true }],
+    ['either', false, false, { value: false, fromParent: false, locks: true }],
     ['own-first', 'd-fw-bold', undefined, { value: 'd-fw-bold', fromParent: true }],
     ['own-first', 'd-fw-bold', null, { value: 'd-fw-bold', fromParent: true }],
     ['own-first', 'd-fw-bold', 'd-fs-100', { value: 'd-fs-100', fromParent: false }],

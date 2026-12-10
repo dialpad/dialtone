@@ -34,6 +34,7 @@
           :preview-identity="info.metadata?.previewIdentity"
           :before-preview-remount="info.metadata?.beforePreviewRemount"
           :reset-generation="resetGeneration"
+          :inert-links="info.metadata?.inertLinks"
           @event="onCellEvent"
         >
           <template

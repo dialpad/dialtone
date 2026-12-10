@@ -104,6 +104,8 @@ import { ref, computed, onBeforeUnmount, provide, watch } from 'vue';
 import { paramCase } from 'change-case';
 import { serializeExampleTemplate } from '@/src/lib/code_copy';
 import { stringifyDocValue } from '@/src/lib/parse';
+import { entryRange } from '@/src/lib/parts';
+import { textPosition } from '@/src/lib/text_position';
 
 const props = defineProps({
   /**
@@ -188,55 +190,41 @@ const hasSlotContent = computed(() => {
     : false;
 });
 
-// The editable slot text stays one plain text node, as the browser edits it. The highlight is painted over
-// it with a Range (CSS Custom Highlight API) instead of markup that typing could split or delete.
-const slotText = {};
+// The elements that show each slot's and attribute's code. The editable slot text stays one plain text node,
+// as the browser edits it: the highlight is painted over it with a Range (CSS Custom Highlight API) instead
+// of markup that typing could split or delete.
+const codeText = { slots: {}, attributes: {} };
 function setSlotText (slot, element) {
-  slotText[slot] = element;
+  codeText.slots[slot] = element;
+}
+function setAttributeText (name, element) {
+  codeText.attributes[name] = element;
 }
 
+// Range doesn't exist when the docs site renders on the server.
 const highlightRange = typeof Range === 'undefined' ? null : new Range();
 
 /**
- * Maps a character offset in an element's text to a position in its text nodes.
- *
- * @param {Element} element - The element.
- * @param {number} offset - The character offset.
- * @returns {{ node: Text, offset: number }|null} The position.
- */
-function textPosition (element, offset) {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  let passed = 0;
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (passed + node.length >= offset) return { node, offset: offset - passed };
-    passed += node.length;
-  }
-  return null;
-}
-
-const attributeText = {};
-function setAttributeText (name, element) {
-  attributeText[name] = element;
-}
-
-/**
- * Places the highlight range: whole lines of a slot's code, or a stretch of an attribute's value
- * (an entry of an array prop).
+ * Places the highlight range: whole lines of a slot's code, or an array prop's entry inside that
+ * attribute's value.
  *
  * @returns {boolean} Whether the range covers text.
  */
 function placeHighlight () {
-  const { slot, attribute, start: from, end: to } = props.highlight ?? {};
+  const { slot, attribute, index, start: from, end: to } = props.highlight ?? {};
   if (!highlightRange) return false;
   let element;
   let range;
   if (attribute) {
-    element = attributeText[attribute];
+    element = codeText.attributes[attribute];
+    const array = props.options.props?.[attribute];
     // The value's text can carry the template's whitespace around it.
-    const offset = element?.textContent.indexOf(stringifyDocValue(props.options.props?.[attribute])) ?? -1;
-    range = offset === -1 ? null : [offset + from, offset + to];
+    const offset = Array.isArray(array) ? element?.textContent.indexOf(stringifyDocValue(array)) ?? -1 : -1;
+    const entry = offset === -1 ? null : entryRange(array, index);
+    range = entry && [offset + entry.start, offset + entry.end];
   } else {
-    element = slotText[slot];
+    element = codeText.slots[slot];
+    element = codeText.slots[slot];
     const value = props.options.slots?.[slot];
     if (typeof value === 'string' && to <= value.length) {
       const lineEnd = value.indexOf('\n', to);

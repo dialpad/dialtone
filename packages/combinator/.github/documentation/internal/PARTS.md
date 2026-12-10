@@ -56,9 +56,10 @@ selection or Reset returns to it.
 A part's `inherited` rules mirror how the child resolves a member with a parent
 prop (`resolveInherited`). When the parent decides the value, the control shows
 the effective value with a note, such as "On, set by DtSegmentedControl", and
-locks for an `either` rule. The markup keeps the item's own value. `paired`
-members, which must match a prop on the parent or a sibling part (a DtTab's
-`panelId` and its DtTabPanel's `id`), are read-only with a note.
+locks for an `either` rule. The markup keeps the item's own value. Members
+that must match a prop on the parent or a sibling part (a DtTab's `panelId` and
+its DtTabPanel's `id`) are read-only with a note, through the part's `defaults`
+(`pairedMembers`).
 `requires` members apply only with one parent value (DtTextListItem's `value`
 on an ordered list); otherwise they're read-only with a note.
 `src/lib/parts_inheritance.test.js` mounts each declared pair through every

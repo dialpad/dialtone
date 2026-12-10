@@ -18,7 +18,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
   /**
-   * The renderer instance whose preview holds the part.
+   * The DtcRenderer whose preview holds the part.
    */
   renderer: {
     type: Object,
@@ -52,6 +52,7 @@ const rect = ref(null);
 const OUTSET = 4;
 let mutationObserver;
 let resizeObserver;
+let frame = null;
 
 // Rendered instances of a component, in render order, found in the preview's vnode tree.
 function collectInstances (vnode, type, found = []) {
@@ -65,36 +66,44 @@ function collectInstances (vnode, type, found = []) {
   return found;
 }
 
+// The element the outline is positioned in: the preview's parent.
+function containerElement () {
+  return props.renderer?.$el?.parentElement ?? null;
+}
+
+function setRect (next) {
+  const same = next && rect.value && Object.keys(next).every(key => next[key] === rect.value[key]);
+  if (!same) rect.value = next;
+}
+
 /**
  * Positions the outline over the part instance, relative to the element that contains the outline.
  * The outline is drawn from outside the preview, so the demo's markup and state stay as they are.
  */
 function measure () {
-  // DtcRendererTarget renders the demo with render() into this container, which keeps the vnode tree.
-  const content = props.renderer?.$el?.querySelector?.('.dialtone-playground__component-content');
-  const rendered = content?._vnode && props.component ? collectInstances(content._vnode, props.component) : [];
-  const instance = rendered.length === props.count ? rendered[props.index] : null;
-  const element = instance?.proxy?.$el;
+  frame = null;
+  const rendered = props.component ? collectInstances(props.renderer?.renderedVNode?.(), props.component) : [];
+  const element = rendered.length === props.count ? rendered[props.index]?.proxy?.$el : null;
   const container = containerElement();
   // An instance that isn't shown, such as an unselected DtTabPanel, gets no outline.
   const hidden = element?.checkVisibility && !element.checkVisibility();
   if (element?.nodeType !== Node.ELEMENT_NODE || !container || hidden) {
-    rect.value = null;
+    setRect(null);
     return;
   }
   const box = element.getBoundingClientRect();
-  const frame = container.getBoundingClientRect();
-  rect.value = {
-    left: box.left - frame.left + container.scrollLeft - OUTSET,
-    top: box.top - frame.top + container.scrollTop - OUTSET,
+  const bounds = container.getBoundingClientRect();
+  setRect({
+    left: box.left - bounds.left + container.scrollLeft - OUTSET,
+    top: box.top - bounds.top + container.scrollTop - OUTSET,
     width: box.width + OUTSET * 2,
     height: box.height + OUTSET * 2,
-  };
+  });
 }
 
-// The element the outline is positioned in: the preview's parent.
-function containerElement () {
-  return props.renderer?.$el?.parentElement ?? null;
+// Measures once per frame, however many mutations and resizes arrive in it.
+function scheduleMeasure () {
+  if (frame === null) frame = requestAnimationFrame(measure);
 }
 
 function observe () {
@@ -102,11 +111,11 @@ function observe () {
   resizeObserver?.disconnect();
   const container = containerElement();
   if (!container) {
-    rect.value = null;
+    setRect(null);
     return;
   }
-  // Re-measure when the demo re-renders or its layout changes.
-  mutationObserver = new MutationObserver(measure);
+  // Re-measure when the demo re-renders or the playground's layout changes.
+  mutationObserver = new MutationObserver(scheduleMeasure);
   mutationObserver.observe(props.renderer.$el, {
     subtree: true,
     childList: true,
@@ -114,22 +123,19 @@ function observe () {
     characterData: true,
   });
   if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(measure);
+    resizeObserver = new ResizeObserver(scheduleMeasure);
     resizeObserver.observe(container);
   }
   measure();
 }
 
-onMounted(() => {
-  window.addEventListener('resize', measure);
-  observe();
-});
+onMounted(observe);
 
 // The renderer's element changes when it re-keys its target, so observe the new one.
 watch(() => [props.renderer?.$el, props.component, props.index, props.count], () => nextTick(observe));
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', measure);
+  if (frame !== null) cancelAnimationFrame(frame);
   mutationObserver?.disconnect();
   resizeObserver?.disconnect();
 });

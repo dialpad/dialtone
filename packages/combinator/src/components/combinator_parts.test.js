@@ -16,9 +16,10 @@ const ITEM_PANEL = 1;
 let wrapper;
 
 const count = selector => root => root.querySelectorAll(selector).length;
-const classFirst = (slot, tag) => model => {
-  model.slots[slot] = model.slots[slot].replace(tag, `${tag}class="raw-edit" `);
-};
+const classFirst = (slot, tag) => ({
+  raw: model => { model.slots[slot] = model.slots[slot].replace(tag, `${tag}class="raw-edit" `); },
+  rawCode: 'class="raw-edit"',
+});
 
 // Per page with part tabs, for each child part (its rail's position): an edit made on its tab, how many times
 // that edit shows in the copied code and the preview, and an edit outside the tab that marks the first instance
@@ -32,16 +33,14 @@ const PAGES = {
     },
     code: /label="Edited label"/g,
     preview: count('[aria-label="Edited label"]'),
-    raw: classFirst('default', '<dt-segmented-control-item '),
-    rawCode: 'class="raw-edit"',
+    ...classFirst('default', '<dt-segmented-control-item '),
   }],
   DtTabGroup: [{
     panel: 1,
     edit: model => { model.props.tabPanelClass = 'edited-panel'; },
     code: /tab-panel-class="edited-panel"/g,
     preview: count('.edited-panel'),
-    raw: classFirst('default', '<dt-tab-panel '),
-    rawCode: 'class="raw-edit"',
+    ...classFirst('default', '<dt-tab-panel '),
   }, {
     panel: 2,
     edit: model => {
@@ -50,8 +49,7 @@ const PAGES = {
     },
     code: /label="Edited label"/g,
     preview: count('[aria-label="Edited label"]'),
-    raw: classFirst('tabs', '<dt-tab '),
-    rawCode: 'class="raw-edit"',
+    ...classFirst('tabs', '<dt-tab '),
   }],
   DtBreadcrumbs: [{
     panel: 1,
@@ -146,7 +144,6 @@ describe('Combinator part tabs', function () {
     it('moves to each tab with the arrow keys, keeps focus on it, and keeps the same preview', async function () {
       await mountSegmentedControl();
       const root = previewRoot();
-      await partTabs()[0].trigger('focus');
       partTabs()[0].element.focus();
       for (const [key, selected] of [['right', 1], ['left', 0], ['right', 1]]) {
         await partTabs()[1 - selected].trigger(`keydown.${key}`);

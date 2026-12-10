@@ -10,9 +10,13 @@ The renderer displays the target component in its current `options` state.
 `DtcNode` renders slot template strings and can resolve components from the
 `library` prop.
 
+`DtcRendererTarget` keeps links in the demo from navigating the page when a bank
+sets `metadata.inertLinks`, in the single view and the spec sheet. It exposes
+the vnode it renders (`renderedVNode()`, forwarded by `DtcRenderer`).
+
 On a child part's tab, `DtcCombinator` also mounts `DtcRendererPartOutline`
-beside the renderer. It finds the edited instance in the vnode tree that
-`DtcRendererTarget` renders and draws a dashed outline over it, re-measuring when
+beside the renderer. It finds the edited instance in that vnode tree and draws
+a dashed outline over it, re-measuring when
 the preview's DOM or size changes. It adds nothing to the preview itself, and
 draws nothing when the rendered instances don't match the markup one to one. See
 [PARTS](PARTS.md).

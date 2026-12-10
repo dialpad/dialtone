@@ -1,6 +1,7 @@
 <template>
   <dtc-renderer-target
     :key="sliderBoundsKey"
+    ref="target"
     :component="component"
     :bindings="options.bindings.get()"
     :events="info.events"
@@ -8,6 +9,7 @@
     :preview-identity="info.metadata?.previewIdentity"
     :before-preview-remount="info.metadata?.beforePreviewRemount"
     :reset-generation="resetGeneration"
+    :inert-links="info.metadata?.inertLinks"
     @event="(event, value) => emit('event', event, value)"
   >
     <template
@@ -27,7 +29,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { SETTINGS_UPDATE_EVENT } from '@/src/lib/constants';
 import DtcRendererTarget from '@/src/components/renderer/renderer_target.vue';
 import DtcNode from '@/src/components/tools/node.vue';
@@ -105,6 +107,9 @@ const sliderBoundsKey = computed(() => JSON.stringify(getSliderBoundProps(props.
  * @type {ComputedRef<object>}
  */
 const renderedSlots = computed(() => nonEmptySlots(props.options.slots));
+
+const target = useTemplateRef('target');
+defineExpose({ renderedVNode: () => target.value?.renderedVNode() });
 
 </script>
 

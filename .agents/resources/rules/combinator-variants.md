@@ -150,12 +150,14 @@ defaults: {
           disabled: { from: 'disabled', resolve: 'either' },
           labelClass: { from: 'labelClass', resolve: 'own-first' },
         },
-        paired: { value: 'model-value on DtSegmentedControl' },
+        defaults: pairedMembers({ value: 'model-value on DtSegmentedControl' }),
       },
     ],
   },
 },
 ```
+
+(`pairedMembers` comes from `@/src/lib/parts`.)
 
 - `component` is the child's export name. Its instances are found in the parent's `slot` markup.
 - The slot markup stays the only state. The child tab parses it and patches one attribute or slot
@@ -164,24 +166,25 @@ defaults: {
 - A parent that renders the child from an array prop (DtBreadcrumbs' `breadcrumbs`) names the prop
   instead of a slot: `{ component: 'DtBreadcrumbItem', prop: 'breadcrumbs' }`. Each entry is an
   instance, its keys are the child's props and attributes, and the tab has no Slots.
-- `defaultTarget` names the instance the tab opens on when a preset doesn't; a negative number counts
-  from the end (`-1`, the last).
+- `defaults` holds member metadata for the child, as a bank's own `defaults` does (`tokenCategory`,
+  `lockControl`, and a `note` shown under the control).
 - `inherited` declares how the child resolves a member with a parent prop, copied from the child's
   source: `either` (on when either is on, the control locks while the parent is on), `own-first`
   (the child's own value wins; the parent's applies when it's null or unset, as `??` does) or
   `entry-first` (an array entry spread over the parent's value wins whenever it has the key). Add a
   reader for each rule in `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the
   rules against the rendered components.
-- `paired` lists child props that must match another prop, on the parent or on a sibling part (a DtTab's
-  `panelId` and its DtTabPanel's `id`). Each value names the partner, for the control's note. Their controls
-  are read-only.
+- Child props that must match another prop, on the parent or a sibling part (a DtTab's `panelId` and its
+  DtTabPanel's `id`), are read-only: `defaults: pairedMembers({ panelId: 'the id of its DtTabPanel' })`
+  locks each one with a note naming its partner.
 - A parent can have several child parts, each in its own slot (DtTabGroup: DtTabPanel in `default`, DtTab
   in `tabs`). Instances are found at any depth in the slot, but not inside another instance of the same part.
 - `requires` lists child props that apply only with one parent value, such as DtTextListItem's `value`
   on an ordered list: `{ value: { from: 'type', is: 'ordered' } }`. Otherwise the control is read-only
   with a note. The same test file checks each one against the rendered components.
-- A preset's `metadata.partTargets` names the instance a child tab opens on, by index
-  (`{ DtSegmentedControlItem: 1 }`); otherwise the first.
+- `metadata.partTargets` names the instance a child tab opens on, by index (`{ DtSegmentedControlItem: 1 }`);
+  a negative index counts from the end (`-1`, the last); otherwise the first. Set it in `defaults.metadata`
+  for every preset, or on one preset, whose map then replaces the default's.
 
 A child part appears only when the host passes its docgen record in `componentsDocumentation` and
 the `library` includes it.

@@ -11,6 +11,7 @@
 
 <script setup>
 import { nextTick } from 'vue';
+import { textPosition } from '@/src/lib/text_position';
 
 const emit = defineEmits(['input']);
 
@@ -24,21 +25,14 @@ function getCaretOffset (element) {
 }
 
 function setCaretOffset (element, offset) {
+  const position = textPosition(element, offset);
+  if (!position) return;
   const sel = window.getSelection();
   const range = document.createRange();
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  let currentOffset = 0;
-  let node;
-  while ((node = walker.nextNode())) {
-    if (currentOffset + node.textContent.length >= offset) {
-      range.setStart(node, offset - currentOffset);
-      range.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(range);
-      return;
-    }
-    currentOffset += node.textContent.length;
-  }
+  range.setStart(position.node, position.offset);
+  range.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(range);
 }
 
 function onInput (e) {
