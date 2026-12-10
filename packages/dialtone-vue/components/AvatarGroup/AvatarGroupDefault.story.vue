@@ -11,6 +11,7 @@
     :expand-on-hover="$attrs.expandOnHover"
     :overflow-interactive="$attrs.overflowInteractive"
     :overflow-button-attrs="$attrs.overflowButtonAttrs"
+    :avatar-class="$attrs.avatarClass"
     :overflow-class="$attrs.overflowClass"
     @avatar-click="$attrs.onAvatarClick"
     @overflow-click="$attrs.onOverflowClick"

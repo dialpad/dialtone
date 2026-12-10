@@ -91,18 +91,17 @@ With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and t
 The group takes DtAvatar's sizes from 100 to 600, and applies its size to every avatar and to the tile.
 
 ```vue demo
+<!-- @wrapper -->
 <dt-stack gap="300">
-  <dt-avatar-group
-    v-for="size in sizes"
-    :key="size"
-    :items="participants.slice(0, 3)"
-    :size="size"
-    label="Participants"
-    :total="12"
-  />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="100" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="150" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="200" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="250" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="300" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="400" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="500" label="Participants" :total="12" />
+  <dt-avatar-group :items="participants.slice(0, 3)" size="600" label="Participants" :total="12" />
 </dt-stack>
-<!-- @code -->
-<dt-avatar-group :items="participants" size="{size}" label="Participants" :total="12" />
 ```
 
 ### Overlap
@@ -274,18 +273,35 @@ defineProps({ contact: { type: Object, required: true } });
     :deactivated="contact.isDeactivated"
   />
 </template>
+```
 
-<!-- Using it in a group -->
-<dt-avatar-group
-  :items="contacts"
-  :item-key="contact => contact.userId"
-  :item-name="contact => contact.displayName"
-  label="Members"
->
-  <template #avatar="{ item, avatarProps }">
-    <contact-avatar :contact="item" v-bind="avatarProps" />
-  </template>
-</dt-avatar-group>
+Then render it from the group's `#avatar` slot, passing `avatarProps` along with `v-bind`:
+
+```vue code-only
+<!-- ContactGroup.vue -->
+<script setup>
+import { DtAvatarGroup } from '@dialpad/dialtone/vue';
+import ContactAvatar from './ContactAvatar.vue';
+
+const contacts = [
+  { userId: 'c1', displayName: 'Daniel Parker', photoUrl: '/assets/images/person.png', isDeactivated: false },
+  { userId: 'c2', displayName: 'Grace Okafor', isDeactivated: false },
+  { userId: 'c3', displayName: 'Marcus Chen', isDeactivated: true },
+];
+</script>
+
+<template>
+  <dt-avatar-group
+    :items="contacts"
+    :item-key="contact => contact.userId"
+    :item-name="contact => contact.displayName"
+    label="Members"
+  >
+    <template #avatar="{ item, avatarProps }">
+      <contact-avatar :contact="item" v-bind="avatarProps" />
+    </template>
+  </dt-avatar-group>
+</template>
 ```
 
 ### Tooltips
@@ -421,8 +437,6 @@ The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocal
 
 <script setup>
 import { ref } from 'vue';
-
-const sizes = ['100', '150', '200', '250', '300', '400', '500', '600'];
 
 const participants = [
   { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },

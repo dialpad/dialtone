@@ -35,6 +35,7 @@ export const argsData = {
   expandOnHover: false,
   overflowInteractive: false,
   overflowButtonAttrs: {},
+  avatarClass: '',
   overflowClass: '',
   peopleCount: 5,
   onAvatarClick: action('avatar-click'),
@@ -96,6 +97,10 @@ export const argTypesData = {
   overflowButtonAttrs: {
     control: 'object',
     table: { category: 'props', type: { summary: 'object' } },
+  },
+  avatarClass: {
+    control: 'text',
+    table: { category: 'props', type: { summary: 'string | array | object' } },
   },
   overflowClass: {
     control: 'text',
