@@ -227,8 +227,9 @@ const props = defineProps({
   },
 
   /**
-   * Animates avatars joining, leaving and moving. Off for the first render and
-   * for count changes on the tile. Only opacity changes with reduced motion.
+   * Animates avatars joining, leaving and moving, and the gaps cut out around a raised avatar as they
+   * open and close. Off for the first render and for count changes on the tile.
+   * Only opacity changes with reduced motion.
    * The group stays mounted with nobody to show, empty and with no role or name, so the
    * last person to leave and the first to join animate too.
    * @values true, false

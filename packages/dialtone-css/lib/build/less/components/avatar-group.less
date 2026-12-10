@@ -24,20 +24,28 @@
 //  make a spread group jump a full step when an item joins or leaves (see MOTION).
 @property --avatar-group-item-index { syntax: "<number>"; inherits: true; initial-value: 0; }
 
+//  How open each of a canvas's two notches is, from 0 (no notch) to 1 (the full cut-out). A notch's
+//  width is the cut width times this, so with animate it can ease open and closed as an avatar is
+//  raised and lowered (see MOTION). Without animate nothing sets them, so both stay 1, and which
+//  notches a canvas has is the rules' choice. At 0 a notch draws nothing.
+@property --avatar-group-cut-start-open { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+@property --avatar-group-cut-end-open { syntax: "<number>"; inherits: false; initial-value: 1; }
+
 //  One notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
-//  @side and @corner-x are the names of the custom properties that pick the
-//  side the notch is on and where its corner circles are centered.
-.avatar-group-notch(@side, @corner-x) {
-  @strip: ~"linear-gradient(to var(@{side}), transparent, #000 var(--avatar-group-cut-edge-fade)) var(@{side}) center / var(--avatar-group-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
+//  @side, @corner-x and @width are the names of the custom properties that pick the
+//  side the notch is on, where its corner circles are centered and how wide it is.
+.avatar-group-notch(@side, @corner-x, @width) {
+  @strip: ~"linear-gradient(to var(@{side}), transparent, #000 var(--avatar-group-cut-edge-fade)) var(@{side}) center / var(@{width}) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
   @corner-start: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) var(--avatar-border-radius), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
   @corner-end: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
-  @past-corners: ~"linear-gradient(#000 0 0) var(@{side}) / max(var(--dt-spacing-0), calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius))) 100% no-repeat";
+  @past-corners: ~"linear-gradient(#000 0 0) var(@{side}) / max(var(--dt-spacing-0), calc(var(@{width}) - var(--avatar-group-cut-radius))) 100% no-repeat";
   @layers: ~"@{strip}, @{corner-start}, @{corner-end}, @{past-corners}";
 }
 
-@avatar-group-notch-start: .avatar-group-notch("--avatar-group-cut-start-side", "--avatar-group-cut-start-corner-x")[@layers];
-@avatar-group-notch-end: .avatar-group-notch("--avatar-group-cut-end-side", "--avatar-group-cut-end-corner-x")[@layers];
+@avatar-group-notch-start: .avatar-group-notch("--avatar-group-cut-start-side", "--avatar-group-cut-start-corner-x", "--avatar-group-cut-start-width")[@layers];
+@avatar-group-notch-end: .avatar-group-notch("--avatar-group-cut-end-side", "--avatar-group-cut-end-corner-x", "--avatar-group-cut-end-width")[@layers];
 
 //  What raises an avatar: hover, and the states that draw its focus ring in DtAvatar.
 //  Any avatar is raised on hover, a button or not. Only a button's avatar has
@@ -218,16 +226,19 @@
     --avatar-group-cut-edge-fade: var(--dt-size-border-50);
     // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
     --avatar-group-cut-strip-overlap: var(--dt-spacing-1);
+    // Each notch is as wide as the cut-out, as open as it is (see @property above).
+    --avatar-group-cut-start-width: calc(var(--avatar-group-cut-width) * var(--avatar-group-cut-start-open));
+    --avatar-group-cut-end-width: calc(var(--avatar-group-cut-width) * var(--avatar-group-cut-end-open));
     --avatar-group-cut-start-side: left;
-    --avatar-group-cut-start-corner-x: calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius));
+    --avatar-group-cut-start-corner-x: calc(var(--avatar-group-cut-start-width) - var(--avatar-group-cut-radius));
     --avatar-group-cut-end-side: right;
-    --avatar-group-cut-end-corner-x: calc(100% - var(--avatar-group-cut-width) + var(--avatar-group-cut-radius));
+    --avatar-group-cut-end-corner-x: calc(100% - var(--avatar-group-cut-end-width) + var(--avatar-group-cut-radius));
 
     &:where(:dir(rtl)) {
       --avatar-group-cut-start-side: right;
-      --avatar-group-cut-start-corner-x: calc(100% - var(--avatar-group-cut-width) + var(--avatar-group-cut-radius));
+      --avatar-group-cut-start-corner-x: calc(100% - var(--avatar-group-cut-start-width) + var(--avatar-group-cut-radius));
       --avatar-group-cut-end-side: left;
-      --avatar-group-cut-end-corner-x: calc(var(--avatar-group-cut-width) - var(--avatar-group-cut-radius));
+      --avatar-group-cut-end-corner-x: calc(var(--avatar-group-cut-end-width) - var(--avatar-group-cut-radius));
     }
   }
 
@@ -435,6 +446,47 @@
 
     &__item--move {
       transition: none;
+    }
+  }
+
+  //  The cut-outs around a raised avatar, with animate. Which avatar is in front (z-index) can't
+  //  ease, so it swaps at once; the cut-outs ease instead. Every canvas of an overlapping group
+  //  then always has both notches, and the rules above only set how open each is, so a notch
+  //  eases open or closed as the open amount transitions. The picture stays continuous
+  //  through the swap: the gap between the raised avatar and its neighbor is always as wide as the
+  //  cut-out's (one notch opens as the other closes, by the same amount and at the same pace), and
+  //  at the instant of the swap the notches are still as they were, so it looks as it did.
+  //  At rest, the open amounts are what the rules above give (notch at the inline-end of an item
+  //  covered by the next, nothing else), and a notch that is 0 open draws nothing, so the
+  //  end of every transition is what the same state looks like without animate.
+  //  Behind no-preference, so with reduced motion nothing here applies and the cut-outs swap
+  //  at once, as without animate. The :where() keeps these at (0,1,0), and they come after the
+  //  rules above, so they win; the later of them win over the earlier.
+  @media (prefers-reduced-motion: no-preference) {
+    :where(&--animate:not(&--no-overlap)) &__canvas {
+      --avatar-group-cut-start-open: 0;
+      --avatar-group-cut-end-open: 0;
+
+      mask: linear-gradient(#000 0 0), @avatar-group-notch-start, @avatar-group-notch-end;
+      mask-composite: subtract, add, add, add, add, add, add, add, add;
+      transition:
+        --avatar-group-cut-start-open var(--td150) var(--ttf-in-out),
+        --avatar-group-cut-end-open var(--td150) var(--ttf-in-out);
+    }
+
+    //  Covered at its inline-end by the next item.
+    :where(&--animate:not(&--no-overlap)) &__canvas--cut-end {
+      --avatar-group-cut-end-open: 1;
+    }
+
+    //  Covered at its inline-start by the raised item before it.
+    :where(&--animate:not(&--no-overlap) &__item:has(@{avatar-group-raised}) + &__item) &__canvas {
+      --avatar-group-cut-start-open: 1;
+    }
+
+    //  Raised, so whole at its inline-end.
+    :where(&--animate:not(&--no-overlap) &__item:has(@{avatar-group-raised})) &__canvas--cut-end {
+      --avatar-group-cut-end-open: 0;
     }
   }
 }

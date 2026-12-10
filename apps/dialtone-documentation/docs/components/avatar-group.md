@@ -528,7 +528,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. With reduced motion, avatars only fade. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
+Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. `animate` also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close; which avatar is in front still changes at once. With reduced motion, avatars only fade and the gaps change at once. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
 
 ```vue demo
 <dt-stack gap="400">
