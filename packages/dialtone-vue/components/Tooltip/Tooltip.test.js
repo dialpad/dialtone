@@ -1165,4 +1165,22 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Mute')).toBe(false);
     expect(isVisible('Hold')).toBe(true);
   });
+
+  it('should open a waiting neighbor after the hover delay when the open tooltip has a longer leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
 });

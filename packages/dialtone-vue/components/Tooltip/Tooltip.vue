@@ -61,6 +61,7 @@ import {
   markStaying,
   waitForSlot,
   stopWaiting,
+  cancelHandOff,
 } from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -270,7 +271,8 @@ export default {
      * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
      * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
      * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
-     * button or link does not show it.
+     * button or link does not show it. With `false`, a tooltip the pointer reaches while another one
+     * waits out its leave delay still waits, for that one to close or at most 300 ms.
      * @values true, false
      */
     delay: {
@@ -562,13 +564,29 @@ export default {
       }
     },
 
-    // While the open tooltip waits out its leave delay, a neighbor the pointer reaches waits for it
-    // to close instead of closing it, so the pointer can still cross the neighbor to that bubble.
+    // While the open tooltip waits out its leave delay, a neighbor with no delay that the pointer
+    // reaches waits for it to close instead of closing it, so the pointer can still cross the
+    // neighbor to that bubble. It waits no longer than the hover delay. A tooltip with a delay has
+    // already waited that long, so it opens now.
     showOrWait () {
       const show = () => {
         if (this.enabled && this.open === null) this.internalShow = true;
       };
-      if (!waitForSlot(this.closeNow, show)) show();
+      const showWhenFree = () => {
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
+        show();
+      };
+      if (this.delay || !waitForSlot(this.closeNow, showWhenFree)) {
+        show();
+        return;
+      }
+      clearTimeout(this.inTimer);
+      this.inTimer = setTimeout(() => {
+        this.inTimer = null;
+        stopWaiting(this.closeNow);
+        show();
+      }, TOOLTIP_DELAY_MS);
     },
 
     onLeaveAnchor (e) {
@@ -700,6 +718,7 @@ export default {
       clearTimeout(this.inTimer);
       this.inTimer = null;
       stopWaiting(this.closeNow);
+      cancelHandOff(this.closeNow);
       this.clearHideTimer();
       this.internalShow = false;
     },
