@@ -185,10 +185,11 @@ function isHidden (element) {
 }
 
 // The element in the preview that shows a hidden one: a control that names it in aria-controls, such as the
-// DtTab of a DtTabPanel.
+// DtTab of a DtTabPanel. A disabled one ignores the click, so it can't.
 function controllerOf (element) {
   if (!element?.id) return null;
-  return containerElement()?.querySelector(`[aria-controls="${element.id.replace(/"/g, '\\"')}"]`) ?? null;
+  const selector = `[aria-controls="${element.id.replace(/"/g, '\\"')}"]:not(:disabled, [aria-disabled="true"])`;
+  return containerElement()?.querySelector(selector) ?? null;
 }
 
 function editedElement () {

@@ -484,6 +484,19 @@ describe('Combinator part tabs', function () {
         expect(copiedCode()).not.toContain('selected="tab-2"');
       });
 
+      it('doesn\'t offer Show it when the panel\'s own tab is disabled', async function () {
+        await mountPlayground('DtTabGroup');
+        await editCode(model => {
+          model.slots.tabs = model.slots.tabs.replace('panel-id="panel-2"', 'panel-id="panel-2" disabled');
+        });
+        await partTabs()[0].trigger('keydown.right');
+        await flushPromises();
+        instanceBar().vm.$emit('select', 1);
+        await flushPromises();
+        expect(note().text()).toBe('Not shown in the preview.');
+        expect(note().find('button').exists()).toBe(false);
+      });
+
       it('says when the preview renders the items differently from the markup', async function () {
         await mountSegmentedControl();
         await editCode(model => {

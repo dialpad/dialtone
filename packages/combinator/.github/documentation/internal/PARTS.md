@@ -106,7 +106,7 @@ button's tooltip names the shortcut for the platform.
 When the preview doesn't show the edited instance, a 12px note under the bar
 says so: an unselected tab's panel ("Not shown in the preview", with Show it,
 which clicks the control that names it in `aria-controls`, such as its tab; demo
-state only), or rendered instances that don't match the markup (a `v-if` or
+state only, and not offered when that control is disabled), or rendered instances that don't match the markup (a `v-if` or
 `v-for`).
 
 A preset can name the default instance in `metadata.partTargets`; a preset
