@@ -58,7 +58,7 @@ Create or update the Combinator variant file that represents a Dialtone Vue comp
 
 - `pnpm --dir packages/combinator test` for broad variant or rule changes.
 - Focused `vitest` commands for `src/lib/exclusion_rules.test.js`, `src/lib/prop_dependencies.test.js`, or option-bar tests when relevant.
-- `pnpm --dir packages/combinator exec vitest run src/lib/parts_inheritance.test.js` when a bank's `parts` or a child they name changes.
+- `pnpm --dir packages/combinator exec vitest run src/lib/parts_inheritance.test.js`, after building dialtone-vue, when a bank's `parts` or a child they name changes.
 - `pnpm nx run dialtone-documentation:thumbs:preview` when judging thumbnail output.
 - `node .agents/evals/run-skill-contract-evals.mjs` when this skill or its resources change.
 

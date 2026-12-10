@@ -192,8 +192,11 @@ groups are decided with those page merges.
   `packages/combinator/src/lib/parts_inheritance.test.js`, add a reader for each rule (`READERS`) and,
   for a new parent, the props one parent and child need to render (`FIXTURES`). For each `requires`
   member, add its `REQUIRED` entry. The test mounts the real components through each resolver's inputs
-  and fails when a rule, reader or fixture is missing. Its `own-first` inputs are strings: an
-  `own-first` rule on a member of another type needs inputs of that type there. Run it with
+  and fails when a declared rule has no reader, requirement or fixture, or no longer matches what
+  renders. It covers the rules a bank declares, so a rule the bank leaves out goes untested. Its
+  `own-first` inputs are strings: an `own-first` rule on a member of another type needs inputs of
+  that type there. Run it with `pnpm nx run dialtone-combinator:test`, which builds dialtone-vue
+  first, or after building dialtone-vue with
   `pnpm --dir packages/combinator exec vitest run src/lib/parts_inheritance.test.js`.
 - Child props that must match another prop, on the parent or a sibling part (a DtTab's `panelId` and its
   DtTabPanel's `id`), are read-only: `defaults: pairedMembers({ panelId: 'the id of its DtTabPanel' })`
