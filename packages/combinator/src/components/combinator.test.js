@@ -342,6 +342,25 @@ describe('combinator.vue test', function () {
         expect(rows.map(row => row.attributes('role'))).toEqual(rows.map(() => 'menuitemradio'));
         const checked = rows.filter(row => row.attributes('aria-checked') === 'true');
         expect(checked.map(row => row.text())).toEqual(['default']);
+        // One line each, cut with an ellipsis, the full name in the row's title.
+        for (const row of rows) {
+          expect(row.attributes('title')).toBe(row.text());
+          expect(row.find('.d-truncate').text()).toBe(row.text());
+        }
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
+    it('opens the preset menu as wide as its button, up to 352px tall, with the Dialtone scrollbar', async function () {
+      const wrapper = mountButtonPlayground();
+      try {
+        const menu = wrapper.findComponent({ name: 'DtcOptionBarPicker' }).findComponent({ name: 'DtDropdown' });
+        expect(menu.props()).toMatchObject({
+          contentWidth: 'anchor',
+          maxHeight: 'var(--dt-layout-550)',
+          scrollbar: true,
+        });
       } finally {
         wrapper.unmount();
       }

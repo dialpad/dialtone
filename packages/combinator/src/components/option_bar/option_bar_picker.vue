@@ -2,9 +2,13 @@
   <dt-dropdown
     navigation-type="arrow-keys"
     placement="bottom-start"
-    content-class="d-wmn-500"
+    content-width="anchor"
+    max-height="var(--dt-layout-550)"
+    :scrollbar="true"
     class="dtc-option-bar-picker"
   >
+    <!-- The menu is as wide as the button, up to 352px tall (the layout token nearest 360px), with the Dialtone
+         scrollbar. -->
     <template #anchor="{ attrs }">
       <!-- d-wmn0 lets the value truncate; Dialtone has no current min-inline-size utility for a label class. -->
       <dt-button
@@ -44,22 +48,48 @@
         v-for="option in options"
         :key="option.value"
         role="menuitemradio"
+        type="custom"
         navigation-type="arrow-keys"
         :selected="option.value === selected"
+        :title="option.label"
         @click="
           emit('select', option.value);
           close();
         "
       >
-        {{ option.label }}
+        <!--
+          A custom row, as in the instance menu, so the name can shrink: one line ending in an ellipsis, the
+          row's title showing all of it. The default row's layout can't shrink below its text; this one keeps
+          its size, padding, gap and line height.
+        -->
+        <dt-box
+          min-block-size="50"
+          min-inline-size="0"
+          padding-block="50"
+          padding-inline="100"
+          class="d-d-flex d-ai-center d-g-100"
+        >
+          <dt-text
+            truncate
+            density="300"
+            class="d-fl1 d-wmn0"
+          >
+            {{ option.label }}
+          </dt-text>
+          <dt-icon-check
+            size="200"
+            :class="['d-fl-shrink0', option.value === selected ? 'd-o100' : 'd-o0']"
+          />
+        </dt-box>
       </dt-list-item>
     </template>
   </dt-dropdown>
 </template>
 
 <script setup>
-import { DtButton, DtDropdown, DtListItem, DtText } from '@dialpad/dialtone-vue';
+import { DtBox, DtButton, DtDropdown, DtListItem, DtText } from '@dialpad/dialtone-vue';
 import DtIconBookmark from '@dialpad/dialtone-icons/vue/bookmark';
+import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 import DtIconChevronsUpDown from '@dialpad/dialtone-icons/vue/chevrons-up-down';
 
 defineProps({

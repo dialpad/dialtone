@@ -45,7 +45,10 @@ their badge, and disabled controls remain disabled.
 `DtcCombinator` owns the preset picker and Reset, not `DtcOptionBar`. Each
 part's rail shows the picker above the option bar, filling its row, when the
 `variants` prop has more than one selectable preset. The picker does not show
-`defaults` and `exclusions` as preset options. The rail's Reset button is
+`defaults` and `exclusions` as preset options. Its menu is as wide as the button
+and up to `--dt-layout-550` (352px) tall, with the Dialtone scrollbar; each
+preset is one radio row ending in an ellipsis, with its full name in `title`.
+The picker keeps size 300 in fullscreen. The rail's Reset button is
 commented out for now, since choosing the preset again does the same; its logic
 (`resetOptions`, `canReset`) stays for when it comes back. The header keeps
 Reset where there's no rail: the spec sheet for banks with `previewIdentity`,
