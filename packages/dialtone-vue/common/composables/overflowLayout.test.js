@@ -132,6 +132,18 @@ describe('layoutTabs Tests', () => {
       expect(run(RESERVE + GAP + 40, null).collapsed).toBe(true);
     });
 
+    it('keeps the selected item whole beside More, never More alone, when it can\'t collapse or truncate', () => {
+      expect(arrangement(run(RESERVE + GAP + 40, 't3', { canCollapse: false, canTruncate: false }))).toEqual({
+        visible: ['t3'], menu: order.filter(id => id !== 't3'), overflow: true, pinned: 't3', collapsed: false, truncate: 0,
+      });
+    });
+
+    it('keeps the first item beside More when it can\'t collapse and nothing is selected', () => {
+      expect(arrangement(run(RESERVE + GAP + 40, null, { canCollapse: false }))).toEqual({
+        visible: ['t0'], menu: order.slice(1), overflow: true, pinned: null, collapsed: false, truncate: 0,
+      });
+    });
+
     it('needs the band to spare before coming back from More alone', () => {
       const collapsed = run(RESERVE + GAP + FLOOR - 1, 't9', { context: 'same' });
       const atFloor = RESERVE + GAP + FLOOR;

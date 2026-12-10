@@ -17,6 +17,8 @@ const EPSILON = 0.01;
  * @param {string|null} [input.selected] The selected item's id.
  * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible item is as wide as the widest.
  * @param {boolean} [input.canTruncate] Whether the selected item may be shortened to fit beside More.
+ * @param {boolean} [input.canCollapse] Whether only More may show when there's too little room. Without it, the
+ *   selected item (else the first) stays beside More, whole unless it can truncate, and the row may overflow.
  * @param {{ overflow: boolean, count: number, collapsed?: boolean, context: string }|null} [input.previous] The last
  *   result's memo.
  * @param {string} [input.context] Everything but the available size; the band only applies while it's unchanged.
@@ -25,7 +27,7 @@ const EPSILON = 0.01;
  */
 export function layoutOverflow ({
   order, sizes, available, gap, reserve, band, floor,
-  selected = null, spread = 'none', canTruncate = true, previous = null, context = '',
+  selected = null, spread = 'none', canTruncate = true, canCollapse = true, previous = null, context = '',
 }) {
   const sizeOf = id => sizes.get(id) || 0;
   const selectedId = selected && order.includes(selected) ? selected : null;
@@ -85,7 +87,7 @@ export function layoutOverflow ({
   const tooLittleRoom = selectedId
     ? count === 0 && !selectedFits && (!canTruncate || room < floor)
     : count === 0;
-  if (tooLittleRoom) {
+  if (tooLittleRoom && canCollapse) {
     return {
       visible: [], menu: order.slice(), overflow: true, pinned: null, collapsed: true, truncate: 0,
       memo: { overflow: true, count: 0, collapsed: true, context },
@@ -94,6 +96,9 @@ export function layoutOverflow ({
 
   const shown = new Set(others.slice(0, count));
   if (selectedId) shown.add(selectedId);
+  // Never More alone: with too little room even for one item, the first stands in for a missing selection. The row
+  // then overflows its container.
+  if (!shown.size) shown.add(order[0]);
   const visible = order.filter(id => shown.has(id));
   const lastOther = count ? order.indexOf(others[count - 1]) : -1;
   return {
@@ -102,7 +107,7 @@ export function layoutOverflow ({
     overflow: true,
     pinned: selectedId && order.indexOf(selectedId) > lastOther + 1 ? selectedId : null,
     collapsed: false,
-    truncate: selectedId && count === 0 && selectedSize > budget + EPSILON ? budget : 0,
+    truncate: canTruncate && selectedId && count === 0 && selectedSize > budget + EPSILON ? budget : 0,
     memo: { overflow: true, count, context },
   };
 }
