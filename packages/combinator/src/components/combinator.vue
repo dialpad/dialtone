@@ -194,52 +194,56 @@
               :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
             >
               <dt-stack
-                direction="row"
-                gap="100"
+                gap="175"
                 class="dialtone-playground__rail-header"
               >
-                <dtc-option-bar-picker
-                  v-if="variantOptions.length > 1"
-                  class="d-fl1 d-wmn0"
-                  label="Preset"
-                  :value="selectedVariant || 'custom'"
-                  :options="variantOptions"
-                  :selected="selectedVariant"
-                  :size="railSize"
-                  @select="updateVariant"
-                />
-                <dt-button
-                  v-dt-tooltip="`Reset`"
-                  aria-label="Reset"
-                  kind="muted"
-                  importance="clear"
-                  :size="railSize"
-                  :disabled="!canReset"
-                  class="d-mis-auto"
-                  @click="resetOptions"
+                <dt-stack
+                  direction="row"
+                  gap="100"
+                  align="center"
                 >
-                  <template #icon="{ iconSize }">
-                    <dt-icon-refresh :size="iconSize" />
-                  </template>
-                </dt-button>
-              </dt-stack>
-              <dt-stack
-                v-if="part.definition && rails[part.name]"
-                gap="50"
-                class="dialtone-playground__rail-header"
-              >
-                <dtc-option-bar-instance-bar
-                  :part="part.name"
-                  :instances="partViews[part.name].instanceOptions"
-                  :index="partViews[part.name].index"
-                  :size="barSize"
-                  :note="index === activePart ? OUTLINE_NOTES[outlineState] : ''"
-                  :revealable="outlineState === 'revealable'"
-                  hint="Alt-click an item in the preview to edit it"
-                  @reveal="outlineRef?.reveal()"
-                  @select="partTargets[part.name] = $event"
-                  @preview="partPreview = $event"
-                />
+                  <dtc-option-bar-picker
+                    v-if="variantOptions.length > 1"
+                    class="d-fl1 d-wmn0"
+                    label="Preset"
+                    :value="selectedVariant || 'custom'"
+                    :options="variantOptions"
+                    :selected="selectedVariant"
+                    :size="railSize"
+                    @select="updateVariant"
+                  />
+                  <dt-button
+                    v-dt-tooltip="`Reset`"
+                    aria-label="Reset"
+                    kind="muted"
+                    importance="clear"
+                    :size="railSize"
+                    :disabled="!canReset"
+                    class="d-mis-auto"
+                    @click="resetOptions"
+                  >
+                    <template #icon="{ iconSize }">
+                      <dt-icon-refresh :size="iconSize" />
+                    </template>
+                  </dt-button>
+                </dt-stack>
+                <dt-stack
+                  v-if="part.definition && rails[part.name]"
+                  gap="50"
+                >
+                  <dtc-option-bar-instance-bar
+                    :part="part.name"
+                    :instances="partViews[part.name].instanceOptions"
+                    :index="partViews[part.name].index"
+                    :size="barSize"
+                    :note="index === activePart ? OUTLINE_NOTES[outlineState] : ''"
+                    :revealable="outlineState === 'revealable'"
+                    hint="Alt-click an item in the preview to edit it"
+                    @reveal="outlineRef?.reveal()"
+                    @select="partTargets[part.name] = $event"
+                    @preview="partPreview = $event"
+                  />
+                </dt-stack>
               </dt-stack>
               <dtc-option-bar
                 v-if="rails[part.name]"
@@ -1205,8 +1209,8 @@ export default {
     min-block-size: 0;
   }
 
+  // The preset row and the instance bar, one stack step apart so the bar reads as part of the preset.
   &__rail-header {
-    align-items: center;
     padding-block-start: var(--dt-spacing-200);
     padding-inline: var(--dt-spacing-50) var(--dt-spacing-200);
   }
