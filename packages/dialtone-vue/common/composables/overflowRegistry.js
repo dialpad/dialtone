@@ -1,16 +1,18 @@
-import { getCurrentInstance, inject, onMounted, onUnmounted } from 'vue';
-
 // Internal to the overflow core (DtTabGroup's overflow="menu"): the items of a group that can overflow, registered
 // through provide and inject and read in DOM order. A DOM query alone can't tell the group's own items from anything
 // else rendered in its slot.
 
 /**
- * The group's side: keeps the component instances that registered. Not reactive: a parent that re-creates the items
- * on each render would otherwise re-render the group on every registration, and loop. Read the items when they're
- * needed.
+ * The group's side: keeps the component instances that registered. A plain factory, with no lifecycle hooks, so an
+ * Options API group can create it in `created`. Not reactive: a parent that re-creates the items on each render would
+ * otherwise re-render the group on every registration, and loop. Read the items when they're needed.
+ *
+ * Each item registers itself once it's mounted, and unregisters after it's unmounted (not before: an item leaving
+ * through a transition is still in the group until it ends). In an Options API item, do that in its own `mounted` and
+ * `unmounted` hooks, which a component built on it with `extends` inherits; `setup` isn't inherited.
  * @returns {{ register: Function, unregister: Function, all: Function, items: Function }}
  */
-export function useOverflowRegistry () {
+export function createOverflowRegistry () {
   let registered = [];
   // An unmounted item whose element is still in the document is leaving through a transition. Like a DOM scan, the
   // registry keeps it until its element is gone.
@@ -51,17 +53,4 @@ export function useOverflowRegistry () {
   }
 
   return { register, unregister, all, items };
-}
-
-/**
- * The item's side: registers the component with the group that provides `key` once it's mounted, and unregisters it
- * after it's unmounted (not before: an item leaving through a transition is still in the group until it ends).
- * Outside such a group it does nothing.
- * @param {string|symbol} key The registry's injection key: an object with register and unregister.
- */
-export function useOverflowItem (key) {
-  const registry = inject(key, null);
-  const item = getCurrentInstance().proxy;
-  onMounted(() => registry?.register(item));
-  onUnmounted(() => registry?.unregister(item));
 }

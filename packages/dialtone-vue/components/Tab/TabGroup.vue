@@ -171,7 +171,7 @@ import DtTabGroupMenu from './modules/TabGroupMenu.vue';
 import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
-import { useOverflowRegistry } from '@/common/composables/useOverflowRegistry';
+import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
 import { ordinalSizeValidator } from '@/common/validators';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
@@ -612,7 +612,7 @@ export default {
   created () {
     // The DtTab instances that registered with this group. Not returned from setup, so it stays out of the
     // component's public instance type.
-    this.registry = useOverflowRegistry();
+    this.registry = createOverflowRegistry();
   },
 
   mounted () {
