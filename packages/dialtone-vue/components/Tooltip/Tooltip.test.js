@@ -4,6 +4,7 @@ import {
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_DIRECTIONS,
   TOOLTIP_DELAY_MS,
+  TOOLTIP_LEAVE_DELAY_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -1129,5 +1130,267 @@ describe('DtTooltip one open at a time', () => {
 
     expect(isVisible('Onboarding hint')).toBe(true);
     expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should keep a hovered tooltip open when the pointer crosses a neighbor on its way to the bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS - 20);
+    await anchorOf(hold).trigger('mouseleave');
+    mute.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should open the neighbor once the hovered tooltip closes when the pointer does not reach its bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS - 1);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not open a neighbor the pointer left before the open tooltip closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(20);
+    await anchorOf(hold).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS - 20 + 1);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should still open a waiting neighbor when focus that is not from the keyboard lands on the open tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    // for example a popover handing focus back to its anchor
+    await anchorOf(mute).trigger('focusin');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not let a tooltip with no content stop a waiting neighbor', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const empty = mountTooltip('', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    // no mouseleave on Hold: the empty tooltip's anchor could sit inside Hold's
+    await anchorOf(empty).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should open a waiting neighbor after the hover delay when the open tooltip has a longer leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not hold back a neighbor with a delay when the open tooltip has a longer leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await hover(hold);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not open a waiting neighbor when Escape closes the open tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should not open a waiting neighbor once keyboard focus opens another tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await focusByKeyboard(park);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should keep a waiting neighbor open once keyboard focus opens it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await focusByKeyboard(hold);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should keep the open tooltip when keyboard focus returns to it while a neighbor waits', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await focusByKeyboard(mute);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should not open a neighbor that stopped waiting when the pointer reached one inside it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    // Park's anchor sits inside Hold's: the pointer enters both without leaving Hold
+    await anchorOf(hold).trigger('mouseenter');
+    await anchorOf(park).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should keep a waiting tooltip open once the app takes control of it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await hold.setProps({ open: true });
+    await flushPromises();
+    await focusByKeyboard(park);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not open a waiting tooltip after the app takes control and hands it back', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await hold.setProps({ open: false });
+    await flushPromises();
+    await hold.setProps({ open: null });
+    await flushPromises();
+    await focusByKeyboard(park);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should keep a keyboard-opened tooltip when the open one is removed in the same moment', async () => {
+    const park = mountTooltip('Park');
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    // The app moves keyboard focus and removes the open tooltip before Vue updates
+    const button = park.find('button').element;
+    vi.spyOn(button, 'matches').mockImplementation(selector => selector === ':focus-visible');
+    anchorOf(park).trigger('focusin');
+    wrappers.splice(wrappers.indexOf(mute), 1);
+    mute.unmount();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should not let the anchor of a removed tooltip stop a waiting neighbor', async () => {
+    const external = document.createElement('button');
+    document.body.appendChild(external);
+    const removed = mount(DtTooltip, {
+      props: { appendTo: document.body, delay: false, externalAnchorElement: external },
+      slots: { default: 'Removed' },
+      global: { stubs: { transition: false } },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    removed.unmount();
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    external.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Hold')).toBe(true);
+    external.remove();
   });
 });

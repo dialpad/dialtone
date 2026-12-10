@@ -52,7 +52,17 @@ import {
   TOOLTIP_MAX_LEAVE_DELAY_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
-import { claimTooltip, claimTooltipIfFree, releaseTooltip, noneOpenedSinceNow } from './TooltipRegistry.js';
+import {
+  claimTooltip,
+  claimTooltipIfFree,
+  releaseTooltip,
+  noneOpenedSinceNow,
+  markLeaving,
+  markStaying,
+  waitForSlot,
+  stopWaiting,
+  cancelHandOff,
+} from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
@@ -261,7 +271,8 @@ export default {
      * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
      * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
      * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
-     * button or link does not show it.
+     * button or link does not show it. With `false`, a tooltip the pointer reaches while another one
+     * waits out its leave delay still waits, for that one to close or at most 300 ms.
      * @values true, false
      */
     delay: {
@@ -483,6 +494,7 @@ export default {
   },
 
   beforeUnmount () {
+    stopWaiting(this.closeNow);
     releaseTooltip(this.closeNow);
     clearTimeout(this.inTimer);
     this.clearHideTimer();
@@ -520,7 +532,11 @@ export default {
 
     onEnterAnchor (e) {
       if (!this.enabled) return;
-      this.clearHideTimer();
+      // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
+      if (e.type !== 'focusin' || this.hasVisibleFocus()) {
+        this.clearHideTimer();
+        markStaying(this.closeNow);
+      }
       if (this.internalShow) return;
       // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
       if (this.delay && this.inTimer === null && e.type !== 'focusin') {
@@ -547,8 +563,36 @@ export default {
           this.internalShow = true;
         }
       } else {
-        if (this.open === null) this.internalShow = true;
+        if (this.open === null) this.showOrWait();
       }
+    },
+
+    // While the open tooltip waits out its leave delay, a neighbor with no delay that the pointer
+    // reaches waits for it to close instead of closing it, so the pointer can still cross the
+    // neighbor to that bubble. It waits no longer than the hover delay. A tooltip with a delay has
+    // already waited that long, so it opens now.
+    showOrWait () {
+      const show = () => {
+        if (!this.enabled || this.open !== null) return false;
+        this.internalShow = true;
+        return true;
+      };
+      const showWhenFree = () => {
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
+        if (!show()) stopWaiting(this.closeNow);
+      };
+      // A tooltip with no content never shows, so it must not take the place of a waiting one.
+      if (this.delay || (this.tip && !this.tooltipHasContent(this.tip)) || !waitForSlot(this.closeNow, showWhenFree)) {
+        show();
+        return;
+      }
+      clearTimeout(this.inTimer);
+      this.inTimer = setTimeout(() => {
+        this.inTimer = null;
+        stopWaiting(this.closeNow);
+        show();
+      }, TOOLTIP_DELAY_MS);
     },
 
     onLeaveAnchor (e) {
@@ -558,6 +602,7 @@ export default {
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
+      stopWaiting(this.closeNow);
       // Focus loss and Escape hide at once; only the pointer gets the grace time.
       if (e.type === 'mouseleave') {
         this.scheduleHide();
@@ -578,6 +623,7 @@ export default {
 
     onEnterContent () {
       this.clearHideTimer();
+      markStaying(this.closeNow);
     },
 
     onLeaveContent (e) {
@@ -602,6 +648,7 @@ export default {
         this.triggerHide();
         return;
       }
+      markLeaving(this.closeNow);
       this.outTimer = setTimeout(() => {
         this.outTimer = null;
         this.triggerHide();
@@ -663,6 +710,10 @@ export default {
     // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
     onControlChange (open) {
       if (open !== null) {
+        // Drop a pending hover show too, so it can't open the tooltip after the app hands it back.
+        stopWaiting(this.closeNow);
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
         releaseTooltip(this.closeNow);
         this.noneOpenedSinceControl = noneOpenedSinceNow();
         return;
@@ -676,6 +727,8 @@ export default {
     closeNow () {
       clearTimeout(this.inTimer);
       this.inTimer = null;
+      stopWaiting(this.closeNow);
+      cancelHandOff(this.closeNow);
       this.clearHideTimer();
       this.internalShow = false;
     },
@@ -781,21 +834,22 @@ export default {
       };
     },
 
+    // Add and remove the same bound methods, so unmounting removes the listeners.
     addExternalAnchorEventListeners () {
       ['focusin', 'mouseenter'].forEach(listener => {
-        this.anchor?.addEventListener(listener, (event) => this.onEnterAnchor(event));
+        this.anchor?.addEventListener(listener, this.onEnterAnchor);
       });
       ['focusout', 'mouseleave', 'keydown'].forEach(listener => {
-        this.anchor?.addEventListener(listener, (event) => this.onLeaveAnchor(event));
+        this.anchor?.addEventListener(listener, this.onLeaveAnchor);
       });
     },
 
     removeExternalAnchorEventListeners () {
       ['focusin', 'mouseenter'].forEach(listener => {
-        this.anchor?.removeEventListener(listener, (event) => this.onEnterAnchor(event));
+        this.anchor?.removeEventListener(listener, this.onEnterAnchor);
       });
       ['focusout', 'mouseleave', 'keydown'].forEach(listener => {
-        this.anchor?.removeEventListener(listener, (event) => this.onLeaveAnchor(event));
+        this.anchor?.removeEventListener(listener, this.onLeaveAnchor);
       });
     },
   },
