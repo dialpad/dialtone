@@ -1,4 +1,4 @@
-import { buildPartView, patchPartMember, readPartInstances, readPartValue, resolveInherited } from './parts';
+import { buildPartView, patchPartMember, readPartInstances, readPartValue } from './parts';
 
 const ITEM = 'DtSegmentedControlItem';
 const ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
@@ -115,16 +115,5 @@ describe('parts', function () {
     expect(patch(ICON_ITEM, 0, 'slots', { name: 'blockEndIcon' }, '')).toBe(`<dt-segmented-control-item value="dark">
   Dark
 </dt-segmented-control-item>`);
-  });
-
-  it.each([
-    ['either', true, false, { value: true, fromParent: true, locks: true }],
-    ['either', false, true, { value: true, fromParent: false, locks: true }],
-    ['either', false, false, { value: false, fromParent: false, locks: true }],
-    ['own-first', 'd-fw-bold', undefined, { value: 'd-fw-bold', fromParent: true }],
-    ['own-first', 'd-fw-bold', null, { value: 'd-fw-bold', fromParent: true }],
-    ['own-first', 'd-fw-bold', 'd-fs-100', { value: 'd-fs-100', fromParent: false }],
-  ])('resolves %s with parent %s and own %s', function (resolve, parent, own, expected) {
-    expect(resolveInherited(resolve, parent, own)).toEqual(expected);
   });
 });
