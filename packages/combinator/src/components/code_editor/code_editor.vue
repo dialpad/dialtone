@@ -448,8 +448,13 @@ export default {
   line-height: var(--dt-font-line-height-400);
 }
 
+/*
+  A strong, contrasting highlight; inside it the text takes the inverted color in place of its syntax colors.
+  Primary, not secondary, inverted: secondary measures under 4.5:1 on this surface in both modes.
+*/
 ::highlight(dtc-code-part) {
-  background-color: var(--dt-color-surface-brand-subtle);
+  color: var(--dt-color-foreground-primary-inverted);
+  background-color: var(--dt-color-surface-info-strong);
 }
 
 .dtc-code-editor__margin {

@@ -83,7 +83,9 @@ and highlights the lines that hold the edited instance, or, for a part rendered
 from an array prop, the entry inside that attribute's value. It paints a `Range` with
 the CSS Custom Highlight API (`::highlight(dtc-code-part)`) and adds no markup:
 the editable slot text stays one text node, which the browser edits as before.
-Browsers without the API show no highlight. When the tab or instance changes,
+The highlight is `--dt-color-surface-info-strong` with
+`--dt-color-foreground-primary-inverted` text in place of the syntax colors
+(4.6:1 in light mode, 6.55:1 in dark). Browsers without the API show no highlight. When the tab or instance changes,
 the highlighted lines scroll into view inside the code panel, never the page.
 Moving the code's elements collapses a `Range`, so the highlight is placed
 again after the code panel mounts (its `v-dt-scrollbar` wraps the code) and when
