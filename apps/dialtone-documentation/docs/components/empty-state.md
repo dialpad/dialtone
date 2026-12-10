@@ -1,5 +1,5 @@
 ---
-title: Empty State
+title: Empty state
 description: Placeholder content for views with no data or next steps.
 status: ready
 thumb: true

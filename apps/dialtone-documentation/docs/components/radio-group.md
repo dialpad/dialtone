@@ -1,5 +1,5 @@
 ---
-title: Radio Group
+title: Radio group
 description: Related radio options for choosing a single value.
 status: ready
 thumb: true

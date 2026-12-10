@@ -1,5 +1,5 @@
 ---
-title: Progress Bar
+title: Progress bar
 description: Horizontal indicator for upload or processing progress.
 keywords: ["linear progress", "loading bar", "upload progress", "indeterminate progress", "d-progress-bar", "DtProgressBar", "dt-progress-bar"]
 status: new

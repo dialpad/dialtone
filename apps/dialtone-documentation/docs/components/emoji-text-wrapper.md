@@ -1,5 +1,5 @@
 ---
-title: Emoji Text Wrapper
+title: Emoji text wrapper
 description: Text wrapper that replaces emoji shortcodes and Unicode characters.
 status: ready
 thumb: true

@@ -1,5 +1,5 @@
 ---
-title: Combobox With Popover
+title: Combobox with popover
 description: Searchable input paired with popover-rendered option content.
 keywords: ["dropdown", "select", "autocomplete", "typeahead", "listbox", "append to body", "DtComboboxWithPopover", "dt-combobox-with-popover"]
 status: ready

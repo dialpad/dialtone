@@ -339,7 +339,7 @@
           "link": "/components/"
         },
         {
-          "text": "Component Status",
+          "text": "Component status",
           "link": "/components/status/"
         },
         {
@@ -367,7 +367,7 @@
           "link": "/components/button.html"
         },
         {
-          "text": "Button Group",
+          "text": "Button group",
           "link": "/components/button-group.html"
         },
         {
@@ -379,7 +379,7 @@
           "link": "/components/checkbox.html"
         },
         {
-          "text": "Checkbox Group",
+          "text": "Checkbox group",
           "link": "/components/checkbox-group.html"
         },
         {
@@ -395,11 +395,11 @@
           "link": "/components/combobox.html"
         },
         {
-          "text": "Combobox Multi-Select",
+          "text": "Combobox multi-select",
           "link": "/components/combobox-multi-select.html"
         },
         {
-          "text": "Combobox With Popover",
+          "text": "Combobox with popover",
           "link": "/components/combobox-with-popover.html"
         },
         {
@@ -419,19 +419,19 @@
           "link": "/components/emoji.html"
         },
         {
-          "text": "Emoji Picker",
+          "text": "Emoji picker",
           "link": "/components/emoji-picker.html"
         },
         {
-          "text": "Emoji Text Wrapper",
+          "text": "Emoji text wrapper",
           "link": "/components/emoji-text-wrapper.html"
         },
         {
-          "text": "Empty State",
+          "text": "Empty state",
           "link": "/components/empty-state.html"
         },
         {
-          "text": "Filter Pill",
+          "text": "Filter pill",
           "link": "/components/filter-pill.html"
         },
         {
@@ -447,7 +447,7 @@
           "link": "/components/illustration.html"
         },
         {
-          "text": "Image Viewer",
+          "text": "Image viewer",
           "link": "/components/image-viewer.html"
         },
         {
@@ -455,15 +455,15 @@
           "link": "/components/input.html"
         },
         {
-          "text": "Item Layout",
+          "text": "Item layout",
           "link": "/components/item-layout.html"
         },
         {
-          "text": "Keyboard Shortcut",
+          "text": "Keyboard shortcut",
           "link": "/components/keyboard-shortcut.html"
         },
         {
-          "text": "Lazy Show",
+          "text": "Lazy show",
           "link": "/components/lazy-show.html"
         },
         {
@@ -471,11 +471,11 @@
           "link": "/components/link.html"
         },
         {
-          "text": "List Item",
+          "text": "List item",
           "link": "/components/list-item.html"
         },
         {
-          "text": "List Item Group",
+          "text": "List item group",
           "link": "/components/list-item-group.html"
         },
         {
@@ -491,7 +491,7 @@
           "link": "/components/mode-island.html"
         },
         {
-          "text": "Motion Text",
+          "text": "Motion text",
           "link": "/components/motion-text.html"
         },
         {
@@ -511,11 +511,11 @@
           "link": "/components/presence.html"
         },
         {
-          "text": "Progress Bar",
+          "text": "Progress bar",
           "link": "/components/progress-bar.html"
         },
         {
-          "text": "Progress Circle",
+          "text": "Progress circle",
           "link": "/components/progress-circle.html"
         },
         {
@@ -527,7 +527,7 @@
           "link": "/components/radio.html"
         },
         {
-          "text": "Radio Group",
+          "text": "Radio group",
           "link": "/components/radio-group.html"
         },
         {
@@ -535,11 +535,11 @@
           "link": "/components/resizable.html"
         },
         {
-          "text": "Rich Text Editor",
+          "text": "Rich text editor",
           "link": "/components/rich-text-editor.html"
         },
         {
-          "text": "Root Layout",
+          "text": "Root layout",
           "link": "/components/root-layout.html"
         },
         {
@@ -551,11 +551,11 @@
           "link": "/components/scroller.html"
         },
         {
-          "text": "Segmented Control",
+          "text": "Segmented control",
           "link": "/components/segmented-control.html"
         },
         {
-          "text": "Select Menu",
+          "text": "Select menu",
           "link": "/components/select-menu.html"
         },
         {
@@ -567,7 +567,7 @@
           "link": "/components/slider.html"
         },
         {
-          "text": "Split Button",
+          "text": "Split button",
           "link": "/components/split-button.html"
         },
         {
@@ -587,7 +587,7 @@
           "link": "/components/text.html"
         },
         {
-          "text": "Text List",
+          "text": "Text list",
           "link": "/components/text-list.html"
         },
         {
@@ -603,7 +603,7 @@
           "link": "/components/tooltip.html"
         },
         {
-          "text": "Validation Messages",
+          "text": "Validation messages",
           "link": "/components/validation-messages.html"
         }
       ]

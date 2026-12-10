@@ -1,5 +1,5 @@
 ---
-title: Split Button
+title: Split button
 description: Primary action paired with a menu for related actions.
 status: ready
 thumb: true

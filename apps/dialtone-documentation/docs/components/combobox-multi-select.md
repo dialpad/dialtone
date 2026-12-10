@@ -1,5 +1,5 @@
 ---
-title: Combobox Multi-Select
+title: Combobox multi-select
 description: Searchable input for selecting multiple options.
 keywords: ["filter", "dropdown", "listbox", "DtComboboxMultiSelect", "dt-combobox-multi-select"]
 status: ready

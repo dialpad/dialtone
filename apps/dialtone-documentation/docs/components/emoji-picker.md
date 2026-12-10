@@ -1,5 +1,5 @@
 ---
-title: Emoji Picker
+title: Emoji picker
 thumb: true
 description: Searchable picker for browsing and selecting emoji.
 keywords: ["reaction", "emoticon", "smiley", "DtEmojiPicker", "dt-emoji-picker"]

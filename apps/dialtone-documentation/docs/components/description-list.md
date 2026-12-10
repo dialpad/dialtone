@@ -1,5 +1,5 @@
 ---
-title: Description List
+title: Description list
 description: Structured label-value pairs for terms, metadata, and details.
 status: ready
 thumb: true
