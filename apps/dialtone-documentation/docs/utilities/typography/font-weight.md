@@ -1,5 +1,5 @@
 ---
-title: Font Weight
+title: Font weight
 description: Utilities to change an element's font-weight.
 keywords: ["bold", "semibold", "light", "thin"]
 ---

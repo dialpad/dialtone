@@ -1,5 +1,5 @@
 ---
-title: Text Opacity
+title: Text opacity
 description: Utilities for controlling an element's font-color opacity.
 keywords: ["font opacity", "color alpha"]
 ---

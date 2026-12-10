@@ -1,5 +1,5 @@
 ---
-title: Text Align
+title: Text align
 description: Utilities for controlling an element's text alignment.
 keywords: ["align start", "align end", "align left", "align center", "align right", "text align start", "text align end", "text align left", "text align center", "text align right", "text justify"]
 ---

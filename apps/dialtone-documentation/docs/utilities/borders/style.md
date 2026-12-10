@@ -1,5 +1,5 @@
 ---
-title: Border Style
+title: Border style
 description: Utilities for controlling an element's border style.
 keywords: ["solid", "dashed", "dotted", "none"]
 ---

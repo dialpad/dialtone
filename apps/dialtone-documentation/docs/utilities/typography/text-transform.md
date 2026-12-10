@@ -1,5 +1,5 @@
 ---
-title: Text Transform
+title: Text transform
 description: Utilities for controlling an element's text transform.
 keywords: ["uppercase", "lowercase", "capitalize"]
 ---

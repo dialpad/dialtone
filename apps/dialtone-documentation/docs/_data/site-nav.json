@@ -623,27 +623,27 @@
           "link": "/utilities/backgrounds/attachment.html",
           "children": [
             {
-              "text": "Background Attachment",
+              "text": "Background attachment",
               "link": "/utilities/backgrounds/attachment.html"
             },
             {
-              "text": "Background Clip",
+              "text": "Background clip",
               "link": "/utilities/backgrounds/clip.html"
             },
             {
-              "text": "Background Color",
+              "text": "Background color",
               "link": "/utilities/backgrounds/color.html"
             },
             {
-              "text": "Background Position",
+              "text": "Background position",
               "link": "/utilities/backgrounds/position.html"
             },
             {
-              "text": "Background Repeat",
+              "text": "Background repeat",
               "link": "/utilities/backgrounds/repeat.html"
             },
             {
-              "text": "Background Size",
+              "text": "Background size",
               "link": "/utilities/backgrounds/size.html"
             },
             {
@@ -661,31 +661,31 @@
           "link": "/utilities/borders/color.html",
           "children": [
             {
-              "text": "Border Color",
+              "text": "Border color",
               "link": "/utilities/borders/color.html"
             },
             {
-              "text": "Border Direction",
+              "text": "Border direction",
               "link": "/utilities/borders/direction.html"
             },
             {
-              "text": "Border Radius",
+              "text": "Border radius",
               "link": "/utilities/borders/radius.html"
             },
             {
-              "text": "Border Style",
+              "text": "Border style",
               "link": "/utilities/borders/style.html"
             },
             {
-              "text": "Border Width",
+              "text": "Border width",
               "link": "/utilities/borders/width.html"
             },
             {
-              "text": "Divide Color",
+              "text": "Divide color",
               "link": "/utilities/borders/divide-color.html"
             },
             {
-              "text": "Divide Width",
+              "text": "Divide width",
               "link": "/utilities/borders/divide-width.html"
             }
           ]
@@ -919,35 +919,35 @@
               "link": "/utilities/typography/styles.html"
             },
             {
-              "text": "Font Color",
+              "text": "Font color",
               "link": "/utilities/typography/font-color.html"
             },
             {
-              "text": "Font Family",
+              "text": "Font family",
               "link": "/utilities/typography/font-family.html"
             },
             {
-              "text": "Font Size",
+              "text": "Font size",
               "link": "/utilities/typography/font-size.html"
             },
             {
-              "text": "Font Style",
+              "text": "Font style",
               "link": "/utilities/typography/font-style.html"
             },
             {
-              "text": "Font Variant Numeric",
+              "text": "Font variant numeric",
               "link": "/utilities/typography/font-variant-numeric.html"
             },
             {
-              "text": "Font Weight",
+              "text": "Font weight",
               "link": "/utilities/typography/font-weight.html"
             },
             {
-              "text": "Line Height",
+              "text": "Line height",
               "link": "/utilities/typography/line-height.html"
             },
             {
-              "text": "Line Clamp",
+              "text": "Line clamp",
               "link": "/utilities/typography/line-clamp.html"
             },
             {
@@ -955,31 +955,31 @@
               "link": "/utilities/typography/lists.html"
             },
             {
-              "text": "Text Alignment",
+              "text": "Text alignment",
               "link": "/utilities/typography/text-align.html"
             },
             {
-              "text": "Text Decoration",
+              "text": "Text decoration",
               "link": "/utilities/typography/text-decoration.html"
             },
             {
-              "text": "Text Opacity",
+              "text": "Text opacity",
               "link": "/utilities/typography/text-opacity.html"
             },
             {
-              "text": "Text Overflow",
+              "text": "Text overflow",
               "link": "/utilities/typography/text-overflow.html"
             },
             {
-              "text": "Text Transform",
+              "text": "Text transform",
               "link": "/utilities/typography/text-transform.html"
             },
             {
-              "text": "Text Wrap",
+              "text": "Text wrap",
               "link": "/utilities/typography/text-wrap.html"
             },
             {
-              "text": "Vertical Alignment",
+              "text": "Vertical alignment",
               "link": "/utilities/typography/vertical-align.html"
             },
             {
@@ -987,11 +987,11 @@
               "link": "/utilities/typography/whitespace.html"
             },
             {
-              "text": "Word Break",
+              "text": "Word break",
               "link": "/utilities/typography/word-break.html"
             },
             {
-              "text": "Word Wrap",
+              "text": "Word wrap",
               "link": "/utilities/typography/word-wrap.html"
             }
           ]
