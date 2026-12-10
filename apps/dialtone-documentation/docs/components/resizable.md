@@ -177,6 +177,34 @@ Set `:resizable="false"` to fix a panel at its `initial-size`. Fixed panels cann
 </dt-box>
 ```
 
+## Resizing a panel from code
+
+Call `resizePanel(id, pixels)` from a template ref or the default slot to set a panel's size. It works like dragging one of the panel's handles: the space comes from, or goes to, one neighbor. That is the next open panel, or the previous one when the next can't move. Collapsed and fixed panels are skipped, so a fixed panel between two panels keeps its size.
+
+- The move stops where either panel reaches its min or max size, so the panel can end up smaller or larger than asked.
+- Other panels keep their size. When no neighbor can move, nothing changes.
+- A panel alone in the group keeps filling it.
+- Both panels keep their new share as the container resizes, and `storage-key` saves their new sizes. It also saves the current size of every other open panel, so they keep the sizes they have; `panel-resize` fires only for the two panels that changed.
+
+```vue code-only
+<script setup>
+import { ref } from 'vue';
+
+const layout = ref(null);
+// Content gives the side panel the extra space.
+const widenSidePanel = () => layout.value.resizePanel('side', 400);
+</script>
+
+<template>
+  <dt-button @click="widenSidePanel">Widen side panel</dt-button>
+  <dt-resizable ref="layout">
+    <dt-resizable-panel id="content">Content</dt-resizable-panel>
+    <dt-resizable-handle />
+    <dt-resizable-panel id="side" initial-size="25p" user-min-size="10p">Side panel</dt-resizable-panel>
+  </dt-resizable>
+</template>
+```
+
 ## Collapsing panels
 
 ```vue demo-only

@@ -321,6 +321,107 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     }
   }
 
+  // ---- Programmatic Resize ----
+
+  /**
+   * The flexible open panel nearest the panel at `index`, searching in one
+   * direction. Collapsed panels take no space and fixed panels keep their size,
+   * so the search passes both; the end of the group ends it.
+   */
+  function findOpenPanel(index: number, step: 1 | -1): ResizablePanelState | undefined {
+    const list = panels.value;
+    for (let i = index + step; i >= 0 && i < list.length; i += step) {
+      const candidate = list[i];
+      if (candidate.collapsed || candidate.resizable === false) continue;
+      return candidate;
+    }
+    return undefined;
+  }
+
+  /** A panel's user min and max in px, the limits a drag stops at. */
+  function userLimits(panel: ResizablePanelState): [number, number] {
+    const size = containerSize.value;
+    return [
+      applyPanelPixelConstraints(panel, 0, size),
+      applyPanelPixelConstraints(panel, Infinity, size),
+    ];
+  }
+
+  /**
+   * The size `panel` can reach toward `wanted` by trading with `neighbor` alone:
+   * the two keep their combined size and both end inside their limits.
+   * Undefined when no such size moves the panel toward `wanted`, which also
+   * covers a pair that cannot fit its limits at all, and a panel past a limit
+   * asked to move less than the way back inside it.
+   */
+  function sizeAgainst(
+    panel: ResizablePanelState,
+    neighbor: ResizablePanelState,
+    wanted: number,
+  ): number | undefined {
+    const current = panel.pixelSize;
+    const total = current + neighbor.pixelSize;
+    const [min, max] = userLimits(panel);
+    const [neighborMin, neighborMax] = userLimits(neighbor);
+    const low = Math.ceil(Math.max(min, total - neighborMax));
+    const high = Math.floor(Math.min(max, total - neighborMin));
+    if (low > high) return undefined;
+
+    const asked = Math.round(wanted) - current;
+    const moved = Math.min(Math.max(Math.round(wanted), low), high) - current;
+    // A panel already past a limit may not be pushed the other way, or past what was asked.
+    if (moved === 0 || Math.sign(moved) !== Math.sign(asked) || Math.abs(moved) > Math.abs(asked)) {
+      return undefined;
+    }
+    return current + moved;
+  }
+
+  /**
+   * Resize a panel the way a drag on one of its handles would: the space comes
+   * from, or goes to, only the neighbor across that handle, and the move stops
+   * where either panel reaches a limit. The other open flexible panels are
+   * saved at the sizes they have now, so the layout has no reason to re-split
+   * the remaining space by their initial sizes. That save writes storage but
+   * raises no panel-resize event for them.
+   *
+   * The neighbor is the next flexible open panel; when that one cannot move at all (or
+   * there is none, as for the last panel), the previous one. A partial move
+   * never spills over to the other side. When neither can move, nothing
+   * changes.
+   */
+  function resizePanelAgainstNeighbor(panelId: string, newPixelSize: number) {
+    const index = panels.value.findIndex(p => p.id === panelId);
+    const panel = panels.value[index];
+    // Unknown and collapsed panels go through resizePanel so its checks stay in one place.
+    if (!panel || panel.collapsed) {
+      resizePanel(panelId, newPixelSize);
+      return;
+    }
+
+    for (const neighbor of [findOpenPanel(index, 1), findOpenPanel(index, -1)]) {
+      if (!neighbor) continue;
+      const size = sizeAgainst(panel, neighbor, newPixelSize);
+      if (size === undefined) continue;
+
+      const neighborSize = panel.pixelSize + neighbor.pixelSize - size;
+      // Read before anything is saved: each save changes the layout these sizes come from.
+      const others = panels.value
+        .filter(p => p !== panel && p !== neighbor && !p.collapsed && p.resizable !== false
+          && p.manualTargetRatio === undefined)
+        .map(p => [p.id, p.pixelSize] as const);
+
+      // Panels with no saved size are weighted by their initial size when the rest of the
+      // space is shared out, which would move them. Saving their current size (no ratio,
+      // no panel-resize event) makes that weight the size they already have.
+      others.forEach(([id, pixelSize]) => updateSavedPanel(id, { pixelSize }));
+
+      // The neighbor first, so the panel-resize event for the panel sees the final layout.
+      commitPanelSize(neighbor.id, neighborSize);
+      resizePanel(panelId, size);
+      return;
+    }
+  }
+
   // ---- Auto-Collapse/Expand ----
 
   function checkAutoCollapse(): string[] {
@@ -382,7 +483,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
   return {
     commitPanelSize,
-    resizePanel,
+    resizePanel: resizePanelAgainstNeighbor,
     collapsePanel,
     resetPanels,
     processCollapseRequest,

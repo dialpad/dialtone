@@ -74,8 +74,9 @@ describe('Space allocation', () => {
       // The fixed panel keeps 100 and the rest of the 900 splits 25 : 50 : 25 by initial size.
       api().resizePanel('a', 300);
       await nextTick();
-      // a is hand-sized (300) and keeps its share; b and c, untouched, split the other 600 as 2 : 1.
-      expectWithin(sizes(), { fixed: 100, a: 300, b: 400, c: 200 });
+      // resizePanel trades with the neighbor across the handle only: a takes its 75 from b (450 to 375)
+      // and c, outside the pair, keeps the 225 it had.
+      expectWithin(sizes(), { fixed: 100, a: 300, b: 375, c: 225 });
 
       api().collapsePanel('c', true);
       await nextTick();
@@ -91,7 +92,7 @@ describe('Space allocation', () => {
       api().collapsePanel('c', false);
       await nextTick();
       // The sizes from before the collapse come back.
-      expectWithin(sizes(), { fixed: 100, a: 300, b: 400, c: 200 });
+      expectWithin(sizes(), { fixed: 100, a: 300, b: 375, c: 225 });
     });
   });
 
