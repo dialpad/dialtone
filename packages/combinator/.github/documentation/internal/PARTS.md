@@ -81,8 +81,9 @@ the instance's other members still land, and an edit tries only the fields it
 changed, so refused text isn't tried again by another control's edit. The field
 text belongs to that part and
 instance, and each instance keeps its own; a code change from anywhere else, a
-preset, Reset or new component drops it. Reset counts that text as a change
-(`canReset`). When the slot doesn't parse for another reason, such as a
+preset, Reset or new component drops it. `canReset` also counts that text as a
+change; it's kept for the rail's Reset button, which is commented out for now
+(see [OPTION_BAR](OPTION_BAR.md#presets)). When the slot doesn't parse for another reason, such as a
 code panel edit, or the preset has no instance of the child, the child's rail
 says so instead of showing controls.
 
@@ -117,16 +118,24 @@ its instances in its trailing slot; screen readers hear it in the tab's name
 ## Inherited and paired values
 
 A part's `inherited` rules mirror how the child resolves a member with a parent
-prop (`resolveInherited`). When the parent decides the value, the control shows
-the effective value with a note, such as "On, set by DtSegmentedControl", and
-locks for an `either` rule. The markup keeps the item's own value. Members
+prop (`resolveInherited`). Under an `either` rule, when the parent decides the
+value, the control shows the effective value, locks, and says so: "On, set by
+DtSegmentedControl". Under `own-first` and `entry-first`, a Boolean switch shows
+what renders and a text or select control shows the item's own value; both stay
+editable, with a note naming what the parent supplies: `Inherits "critical" from
+DtTextList`. The markup keeps the item's own value either way. Members
 that must match a prop on the parent or a sibling part (a DtTab's `panelId` and
 its DtTabPanel's `id`) are read-only with a note, through the part's `defaults`
 (`pairedMembers`).
 `requires` members apply only with one parent value (DtTextListItem's `value`
 on an ordered list); otherwise they're read-only with a note.
-`src/lib/parts_inheritance.test.js` mounts each declared pair through every
-input, for both kinds of rule, and fails when a component's behavior changes.
+`src/lib/parts_inheritance.test.js` mounts each declared pair through its
+resolver's inputs (parent on or off, the item's own value unset, null, the same
+or different) and each `requires` rule with its parent value and another, and
+fails when a component's behavior changes. Paired members are locks, not
+resolution, and aren't part of it. The test imports `@dialpad/dialtone-vue`
+from its build: run it through `nx`, which builds dialtone-vue first, or build
+dialtone-vue before a plain `vitest` run.
 
 ## Outline and code highlight
 

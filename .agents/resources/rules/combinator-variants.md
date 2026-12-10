@@ -164,6 +164,11 @@ defaults: {
 
 (`pairedMembers` comes from `@/src/lib/parts`.)
 
+Add a part only for a child the parent's page documents in its Vue API section and that the parent
+renders from its slot or an array prop. Don't add one for a component that merely appears in a slot
+(an icon, a button), or for a child with its own page and playground. DtRadio and DtCheckbox in their
+groups are decided with those page merges.
+
 - `component` is the child's export name. Its instances are found in the parent's `slot` markup.
 - The slot markup stays the only state. The child tab parses it and patches one attribute, or one
   slot's content, of the picked instance, so presets, Reset, `?preset=` links, copied code,
@@ -184,9 +189,12 @@ defaults: {
   source: `either` (on when either is on, the control locks while the parent is on), `own-first`
   (the child's own value wins; the parent's applies when it's null or unset, as `??` does) or
   `entry-first` (an array entry spread over the parent's value wins whenever it has the key, so an edit
-  keeps the key when its value differs from the parent's). Add a
-  reader for each rule in `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the
-  rules against the rendered components.
+  keeps the key when its value differs from the parent's). In
+  `packages/combinator/src/lib/parts_inheritance.test.js`, add a reader for each rule (`READERS`) and,
+  for a new parent, the props one parent and child need to render (`FIXTURES`). For each `requires`
+  member, add its `REQUIRED` entry. The test mounts the real components through each resolver's inputs
+  and fails when a rule, reader or fixture is missing. Run it with
+  `pnpm --dir packages/combinator exec vitest run src/lib/parts_inheritance.test.js`.
 - Child props that must match another prop, on the parent or a sibling part (a DtTab's `panelId` and its
   DtTabPanel's `id`), are read-only: `defaults: pairedMembers({ panelId: 'the id of its DtTabPanel' })`
   locks each one with a note naming its partner.
@@ -285,6 +293,12 @@ when the component becomes viable, and keep the reason short and user-facing.
 - Exclusions prevent known invalid combinations.
 - Names match component docgen output.
 - Token-numbered values stay strings.
+- Child parts (`defaults.metadata.parts`) name a child the page documents in its Vue API section, with
+  its `slot` or array `prop`, in the page's order.
+- Each `inherited` and `requires` rule matches the child's source and has its entries in
+  `parts_inheritance.test.js`.
+- Props that pair with another prop are locked with `pairedMembers`, and `partTargets` names an existing
+  part and instance.
 
 For generated lookup presets, follow the [shared materialization and delivery lifecycle](../documentation-examples.md#combinator-presets). Registry curation drives retrieval without another publishing list. Regenerate accounting after additions, edits, renames, removals or API/support changes; revalidate affected payloads. Source delivery does not imply consumer or full-portfolio qualification.
 
