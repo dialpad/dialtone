@@ -1,0 +1,179 @@
+packages/dialtone-icons/src/svg/icons/brand/ai-transcript.svg
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-3
+packages/dialtone-mcp-server/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-44
+packages/dialtone-vue/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-25
+packages/dialtone-vue/components/Resizable/ResizableResetEvents.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-180
+packages/dialtone-vue/directives/tooltip_directive/tooltip.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 50-51,54-55
+CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/dialtone-vue/components/Resizable/ResizableEnv.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-7
+packages/dialtone-vue/components/Resizable/Resizable.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 300,308,310-312
+packages/dialtone-vue/components/Resizable/ResizableSizeParse.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-73
+packages/dialtone-vue/components/Tooltip/TooltipConstants.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 12-25,42
+apps/dialtone-documentation/docs/.vuepress/config.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 82
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 12,81,99,139-141,339-346
+  s_ac13561432c6c1::t_d730fa6b9e20da 347-350
+packages/dialtone-vue/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/dialtone-css/lib/build/less/components/resizable.less
+  s_ac13561432c6c1::t_b07cefebbf07c2 24-27,54-59
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 220-246,273-277,280-328,331-592,711-761
+  s_ac13561432c6c1::t_2e7d7ef3b09a44 762-763
+packages/dialtone-mcp-server/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+apps/dialtone-documentation/docs/components/resizable.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 134-137,370-390
+  s_ac13561432c6c1::t_3bc9a173f5305f 391
+packages/dialtone-vue/components/Resizable/ResizableUtils.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 2,151,174,181-191,206,212,233,237
+packages/stylelint-plugin-dialtone/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/dialtone-vue/components/Resizable/ResizableRtl.story.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-65
+packages/dialtone-vue/components/Tooltip/index.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 5
+packages/dialtone-vue/directives/tooltip_directive/tooltip.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 160-176
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 201,203-212,220-230
+  s_ac13561432c6c1::t_5f5b77c2cd62bd 231
+packages/dialtone-vue/directives/tooltip_directive/tooltip.mdx
+  s_ac13561432c6c1::t_b07cefebbf07c2 71-74
+packages/dialtone-vue/components/Resizable/ResizableHandlePairing.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-278
+packages/eslint-plugin-dialtone/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/dialtone-vue/components/Resizable/ResizablePanel.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 34,45,51,57,63,69,75
+  s_ac13561432c6c1::t_60fe9af8fe08ab 33
+packages/dialtone-vue/tests/types/consumer.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 6,11,48-61,78
+packages/combinator/src/components/tools/node.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 2-39,61-86
+packages/dialtone-mcp-server/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/eslint-plugin-dialtone/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/dialtone-vue/components/Resizable/Composables/ConstraintResolver.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 12,79-80,115-116,158
+packages/combinator/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-17
+apps/dialtone-documentation/docs/.vuepress/baseComponents/CodeExampleTabs.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 84,139-142
+apps/dialtone-documentation/docs/_data/tooltip.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 43
+CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-44
+packages/dialtone-cli/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-43
+packages/stylelint-plugin-dialtone/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/dialtone-vue/components/Resizable/Composables/UseResizableDrag.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 19,151,196,247,270-271
+packages/dialtone-vue/components/Resizable/ResizableEvents.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-92,94-96,98-124,126-128,130-304
+  s_ac13561432c6c1::t_bd3358a5f52e1c 93,97,125,129
+packages/dialtone-vue/components/EmojiPicker/EmojiPicker.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 2-3,337-357,401-445
+  s_ac13561432c6c1::t_d0dbab30d0df3c 446-447
+packages/dialtone-vue/components/Resizable/ResizableRtl.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-152
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 38,78,89-117,123-125,127-128,225-226,230,233-235,247,250-251,273
+packages/dialtone-css/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/combinator/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+apps/dialtone-documentation/docs/components/pagination.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 23-57,70-75
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 51-53,59,268-282,335-338,352-358,373-374,389-402,443,467,469-471,480-484,516-517,545-547,551-555,559-636,638,642-653,724-726
+packages/dialtone-vue/common/constants/layout.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 2-13,25
+  s_ac13561432c6c1::t_a53df6b9df0fa7 1
+packages/dialtone-vue/components/Resizable/Composables/UseResizableKeyboard.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 8,119,121-125,256-265,285-286,325-329,346-350
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 12,14,16,59,188,196-197,202,210,229-230,238-239,247-249,277,286-293,296,300-301
+packages/combinator/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/stylelint-plugin-dialtone/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-7
+packages/dialtone-vue/components/EmojiPicker/Modules/EmojiSelector.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 44,110,311-328
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_ac13561432c6c1::t_b07cefebbf07c2 89-99,106-107,136-138,145-151
+  s_ac13561432c6c1::t_9ad20765bb9894 152
+packages/dialtone-vue/components/Popover/Popover.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 6,617-668
+  s_ac13561432c6c1::t_34142ec7fdde56 669-670
+packages/dialtone-cli/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/dialtone-css/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/dialtone-vue/components/Resizable/ResizableSizeFallback.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-190
+packages/language-server/server/CHANGELOG.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 1
+packages/dialtone-vue/components/Resizable/ResizableConstants.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 10,15-17,19,21-22,24-25,27-37,163,166,196-198,251,259-262
+packages/language-server/server/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-7
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 115,118,146-150,161-163,168-170,172-190,192-197,199,242-243,245,253-274,311
+package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/dialtone-vue/components/Resizable/ResizableDirection.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-10
+packages/combinator/src/components/renderer/renderer_slot_compile.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-90
+packages/dialtone-vue/components/Resizable/Composables/ComputeLayout.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 19,21,150,155
+packages/dialtone-vue/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/eslint-plugin-dialtone/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-8
+packages/dialtone-cli/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/combinator/src/components/tools/node.test.js
+  s_ac13561432c6c1::t_b07cefebbf07c2 4,7-11,13-102
+packages/language-server/server/package.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 3
+packages/dialtone-css/CHANGELOG.md
+  s_ac13561432c6c1::t_b07cefebbf07c2 1-14
+packages/dialtone-vue/components/Popover/Popover.vue
+  s_ac13561432c6c1::t_b07cefebbf07c2 1161-1168,1170
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelState.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 11,83
+packages/dialtone-icons/src/keywords-icons.json
+  s_ac13561432c6c1::t_b07cefebbf07c2 357-361
+packages/dialtone-vue/components/Resizable/Composables/UseResizableStorage.ts
+  s_ac13561432c6c1::t_b07cefebbf07c2 3,44,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "23f794d091a3463b1c5538514aa4b660425d4522",
+  "prompts": {},
+  "sessions": {
+    "s_ac13561432c6c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd8f320d-bcef-4426-98f8-e68fa9c54d14",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

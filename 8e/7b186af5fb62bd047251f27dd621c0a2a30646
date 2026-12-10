@@ -1,0 +1,19 @@
+packages/dialtone-mcp-server/skills/use-dialtone/SKILL.md
+  s_a3a32e90ed562a::t_143f8f24827760 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8e7b186af5fb62bd047251f27dd621c0a2a30646",
+  "prompts": {},
+  "sessions": {
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+scripts/lib/migration-guidance.mjs
+  s_fe8cbf39fc6cba::t_88f8272b41bdc8 188-190,193
+  s_fe8cbf39fc6cba::t_1d2a42e58badca 104-107,109-111,152-153,155,168-176,179,181,186,191-192,199-200,236-240,307-308
+  s_fe8cbf39fc6cba::t_d151a00953ab0c 163
+scripts/tests/migration-guidance.test.mjs
+  s_fe8cbf39fc6cba::t_11f6ceaeea2b90 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ffbf4ca814702180ecba29b6279a585975e01308",
+  "prompts": {},
+  "sessions": {
+    "s_fe8cbf39fc6cba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "071a73b5-8a0b-406c-adb5-bb0269f1752d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

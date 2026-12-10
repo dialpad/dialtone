@@ -1,0 +1,71 @@
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_60ba2c2f325046::t_89ace1dc979d93 11,15,164,189,193,197,212,216,220,224,228,243,247,253,266,289,299,308,316,320,326
+apps/dialtone-documentation/docs/dialtone/index.md
+  s_60ba2c2f325046::t_a7b0d9a911e2aa 2
+apps/dialtone-documentation/docs/dialtone/release-notes/index.md
+  s_60ba2c2f325046::t_bce53d172b25c7 2
+apps/dialtone-documentation/docs/dialtone/whats-new/index.md
+  s_60ba2c2f325046::t_cd22e168cb3431 2
+apps/dialtone-documentation/docs/foundations/brand/our-icon/index.md
+  s_60ba2c2f325046::t_b48bbbf3f947ad 2
+apps/dialtone-documentation/docs/foundations/brand/sub-brands-and-co-branding/index.md
+  s_60ba2c2f325046::t_0abbea5781f0a4 2
+apps/dialtone-documentation/docs/foundations/brand/using-our-logo/index.md
+  s_60ba2c2f325046::t_f90b895e739584 2
+apps/dialtone-documentation/docs/foundations/colors/chart-colors/index.md
+  s_60ba2c2f325046::t_12438741b8ce10 2
+apps/dialtone-documentation/docs/foundations/colors/marketing/index.md
+  s_60ba2c2f325046::t_268915a9852695 2
+apps/dialtone-documentation/docs/foundations/colors/palette/index.md
+  s_60ba2c2f325046::t_406ed653babca1 2
+apps/dialtone-documentation/docs/foundations/colors/themes/index.md
+  s_60ba2c2f325046::t_bbc1273b2e9364 2
+apps/dialtone-documentation/docs/foundations/colors/usage/index.md
+  s_60ba2c2f325046::t_e2310ea91e3cba 2,96
+apps/dialtone-documentation/docs/foundations/gradient/index.md
+  s_60ba2c2f325046::t_b6a9a7d8fc36b3 24-25
+apps/dialtone-documentation/docs/foundations/gradient/marketing.md
+  s_60ba2c2f325046::t_0e908d21bd4c6c 2
+apps/dialtone-documentation/docs/foundations/gradient/product.md
+  s_60ba2c2f325046::t_43642d8c51931e 2
+apps/dialtone-documentation/docs/foundations/graphic-system/abstract-graphics.md
+  s_60ba2c2f325046::t_b19d8ff2279f11 2,11
+apps/dialtone-documentation/docs/foundations/graphic-system/data-visualizations.md
+  s_60ba2c2f325046::t_9115b0d07d0e68 2
+apps/dialtone-documentation/docs/foundations/graphic-system/index.md
+  s_60ba2c2f325046::t_a1329c8a8c63c9 2,51
+apps/dialtone-documentation/docs/foundations/graphic-system/schematic-line-art.md
+  s_60ba2c2f325046::t_a2bc92d32ad3e2 2
+apps/dialtone-documentation/docs/foundations/graphic-system/transformation-grid.md
+  s_60ba2c2f325046::t_c1751897c9a489 2
+apps/dialtone-documentation/docs/foundations/icons/crafting-an-icon/index.md
+  s_60ba2c2f325046::t_3d78f41fb7269e 2
+apps/dialtone-documentation/docs/foundations/icons/usage/index.md
+  s_60ba2c2f325046::t_4d2ddab9b7ff40 2
+apps/dialtone-documentation/docs/foundations/motion/index.md
+  s_60ba2c2f325046::t_9d9a178b84c11e 2
+apps/dialtone-documentation/docs/foundations/product-storytelling/index.md
+  s_60ba2c2f325046::t_fb47bc2ef4e990 2
+apps/dialtone-documentation/docs/foundations/size-and-space/index.md
+  s_60ba2c2f325046::t_8e81dea3fe23b6 2,203
+apps/dialtone-documentation/docs/foundations/typography/index.md
+  s_60ba2c2f325046::t_11c8c490663d06 2
+apps/dialtone-documentation/docs/foundations/typography/marketing.md
+  s_60ba2c2f325046::t_0c30562ce30595 2,12,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "279dd95a9328d617ca1e4029de3dc3dcf442e8da",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
