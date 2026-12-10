@@ -16,6 +16,7 @@
     :modal="modal"
     :max-height="maxHeight"
     :max-width="maxWidth"
+    :scrollbar="popoverScrollbar"
     :open-with-arrow-keys="shouldOpenWithArrowKeys"
     :open-on-context="openOnContext"
     v-bind="popoverAttrs"
@@ -71,7 +72,7 @@
 import KeyboardNavigation from '@/common/mixins/keyboard_list_navigation';
 import { DtPopover, POPOVER_APPEND_TO_VALUES } from '@/components/Popover';
 import { LIST_ITEM_NAVIGATION_TYPES } from '@/components/ListItem';
-import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
+import { DROPDOWN_PADDING_CLASSES, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from './DropdownConstants';
 import { getUniqueString } from '@/common/utils';
 import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import { CONTENT_MODE_PROP } from '@/common/mode_constants';
@@ -99,6 +100,11 @@ export default {
       focusOnKeyboardNavigation: true,
     }),
   ],
+
+  // An app turns the scrollbar on for every dropdown with app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true).
+  inject: {
+    appScrollbarDefault: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: false },
+  },
 
   inheritAttrs: false,
 
@@ -201,6 +207,22 @@ export default {
     maxWidth: {
       type: String,
       default: '',
+    },
+
+    /**
+     * Shows the Dialtone scrollbar (v-dt-scrollbar) on the menu when its items overflow, so people can see there
+     * are more items. The menu keeps its DOM: no wrapper element. It's created just after the menu first opens and
+     * fades in, so opening costs the same as without it. Needs app.use(DtScrollbarDirective) and the
+     * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
+     * animations, the native scrollbar stays. Unset, it follows the app's default
+     * (`DROPDOWN_SCROLLBAR_DEFAULT_KEY`), which is off unless the app provides `true`; `false` opts out of it.
+     * @values true, false
+     * @default undefined
+     */
+    scrollbar: {
+      type: Boolean,
+      // undefined, not false: "not set" (follow the app default) has to differ from an explicit opt-out.
+      default: undefined,
     },
 
     /**
@@ -372,6 +394,10 @@ export default {
   },
 
   computed: {
+    popoverScrollbar () {
+      return this.scrollbar ?? this.appScrollbarDefault === true;
+    },
+
     popoverAttrs () {
       const { dialogClass, 'dialog-class': kebabDialogClass, ...attrs } = this.$attrs;
       return {

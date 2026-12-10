@@ -1,9 +1,9 @@
 ---
 type: reference
 category: reference
-keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion]
+keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-07
+last_updated: 2026-12-09
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -62,6 +62,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 - Explicit `role="menuitemradio"` for persistent mutually exclusive menu choices; consumer-owned `selected` sets `aria-checked` independently of focus/highlight
 - ListItem still defaults to `listitem` for ordinary lists; listbox rows remain `option`. A checkmark never infers a radio role
 - `aria-expanded` on the trigger
+- With DtDropdown's or DtPopover's `scrollbar` prop (v-dt-scrollbar's self-viewport mode), the two bars are `aria-hidden` and not focusable, the `ul` and its rows are unchanged, and the handle draws in `CanvasText` under forced colors. These apply to that mode only: in the wrapper mode (`v-dt-scrollbar` on a wrapper element, as DtBox's `scrollbar` uses), the bars aren't `aria-hidden` and the forced-colors rule doesn't apply
 
 ## Focus Management
 
