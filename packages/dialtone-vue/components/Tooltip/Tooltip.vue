@@ -498,12 +498,14 @@ export default {
     this.toggleEscapeListener(this.internalShow);
     if (this.externalAnchor || this.externalAnchorElement) {
       await flushPromises();
-      this.addExternalAnchorEventListeners();
+      // The tooltip may have been removed during the wait: its listeners would then never be removed.
+      if (!this.removed) this.addExternalAnchorEventListeners();
     }
     warnIfUnmounted(returnFirstEl(this.$el), this.$options.name);
   },
 
   beforeUnmount () {
+    this.removed = true;
     stopWaiting(this.closeNow);
     releaseTooltip(this.closeNow);
     clearTimeout(this.inTimer);
@@ -596,10 +598,12 @@ export default {
         return;
       }
       clearTimeout(this.inTimer);
+      // Another copy of Dialtone on the page can open a tooltip without cancelling this wait.
+      const noneOpenedSince = noneOpenedSinceNow();
       this.inTimer = setTimeout(() => {
         this.inTimer = null;
         stopWaiting(this.closeNow);
-        show();
+        if (noneOpenedSince()) show();
       }, TOOLTIP_DELAY_MS);
     },
 

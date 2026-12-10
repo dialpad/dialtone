@@ -1368,6 +1368,52 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Hold')).toBe(false);
   });
 
+  it('should not let the anchor of a tooltip removed while mounting stop a waiting neighbor', async () => {
+    const external = document.createElement('button');
+    document.body.appendChild(external);
+    const removed = mount(DtTooltip, {
+      props: { appendTo: document.body, delay: false, externalAnchorElement: external },
+      slots: { default: 'Removed' },
+      global: { stubs: { transition: false } },
+      attachTo: document.body,
+    });
+    removed.unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    external.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Hold')).toBe(true);
+    external.remove();
+  });
+
+  it('should not open a waiting tooltip after another copy of Dialtone opened one', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    // An older copy shares the page-wide registry but claims without cancelling waiters
+    const registry = globalThis.__DtTooltipRegistry;
+    const otherCopyClose = vi.fn();
+    registry.openings += 1;
+    const previous = registry.close;
+    registry.close = otherCopyClose;
+    previous();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Hold')).toBe(false);
+    expect(otherCopyClose).not.toHaveBeenCalled();
+    registry.close = null;
+  });
+
   it('should not let the anchor of a removed tooltip stop a waiting neighbor', async () => {
     const external = document.createElement('button');
     document.body.appendChild(external);
