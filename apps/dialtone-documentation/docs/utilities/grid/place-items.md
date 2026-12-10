@@ -1,5 +1,5 @@
 ---
-title: Place Items
+title: Place items
 description: Utilities for controlling how grid items are aligned along their block and inline axis directions.
 keywords: ["css grid", "align", "justify"]
 ---

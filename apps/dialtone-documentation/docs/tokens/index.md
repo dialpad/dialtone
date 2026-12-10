@@ -1,5 +1,5 @@
 ---
-title: Design Tokens
+title: Design tokens
 description: Multi-platform values that make up Dialtone's design language
 thumb: true
 keywords: ["variables", "css variables", "design variables"]

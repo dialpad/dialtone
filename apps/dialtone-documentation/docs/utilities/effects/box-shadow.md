@@ -1,5 +1,5 @@
 ---
-title: Box Shadows
+title: Box shadows
 description: Utilities for controlling an element's box shadows.
 keywords: ["drop shadow", "elevation"]
 ---

@@ -1,5 +1,5 @@
 ---
-title: Direction, Wrap, & Flow
+title: Direction, wrap, & flow
 description: Utilities for setting an object's flex direction, wrap, and flow directions.
 keywords: ["flexbox","flex direction","flex wrap","flex flow","row","column"]
 ---
