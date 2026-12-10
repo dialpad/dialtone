@@ -84,7 +84,9 @@ const props = defineProps({
 
 // Long names would cover the demo, so the tag keeps the first few characters.
 const TAG_LENGTH = 7;
-const tag = computed(() => (props.label.length > TAG_LENGTH ? `${props.label.slice(0, TAG_LENGTH)}…` : props.label));
+const tag = computed(() => (props.label.length > TAG_LENGTH
+  ? `${props.label.slice(0, TAG_LENGTH).trimEnd()}…`
+  : props.label));
 
 const rect = ref(null);
 const previewRect = ref(null);

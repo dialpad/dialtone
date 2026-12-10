@@ -389,6 +389,16 @@ describe('Combinator part tabs', function () {
       expect(copiedCode()).not.toContain('Favorit…');
     });
 
+    it('cuts a tag at a space without leaving the space before the ellipsis', async function () {
+      await mountPlayground('DtTabGroup');
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      // The second panel's name, "Second tab content panel", has a space as its 7th character.
+      instanceBar().vm.$emit('select', 1);
+      await flushPromises();
+      expect(outline().text()).toBe('Second…');
+    });
+
     it('outlines the item a menu row points at, with a thinner line, until it points at none', async function () {
       await mountSegmentedControl();
       await partTabs()[0].trigger('keydown.right');
