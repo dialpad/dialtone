@@ -1,5 +1,5 @@
 ---
-title: Migrating Anchor and Router Patterns to DtButton and DtLink
+title: Migrating anchor and router patterns to DtButton and DtLink
 description: DtButton and DtLink now render as router-link or anchor when you pass to or href. DtLink underline behavior is now a prop. A migration script handles the most common patterns.
 keywords: ["href", "to", "router link", "anchor", "cta", "underline"]
 ---
@@ -18,7 +18,7 @@ DtButton and DtLink hardcoded their root element. Consuming products worked arou
 
 [DtButton](/components/button.md) and [DtLink](/components/link.md) now accept `to` and `href` props. DtLink also has a new `underline` boolean prop. This page shows how to migrate.
 
-## DtButton: Anchor and Router-Link Rendering
+## DtButton: anchor and router-link rendering
 
 DtButton now supports `to`, `href`, `target`, `rel`, and `replace` props.
 
@@ -89,7 +89,7 @@ DtButton now supports `to`, `href`, `target`, `rel`, and `replace` props.
 > [!INFO] Modifier classes are extracted to props
 > The migration script reads `d-btn--*` modifiers and writes the equivalent prop. Sizes `d-btn--xs/sm/lg/xl` map to `:size="100/200/400/500"`. `d-btn--outlined` maps to `importance="outlined"`. `d-btn--{muted,critical,positive,inverted,unstyled}` map to `kind="…"`. `d-btn--circle` / `d-btn--active` / `d-btn--loading` become bare boolean attrs. The renames `d-btn--danger` to `kind="critical"` and `d-btn--success` to `kind="positive"` are applied in the same pass.
 
-## DtLink: Anchor and Router-Link Rendering
+## DtLink: anchor and router-link rendering
 
 DtLink now supports `to`, `href`, and `replace`.
 
@@ -153,7 +153,7 @@ DtLink now supports `to`, `href`, and `replace`.
 > [!INFO] Tone modifiers and renames
 > `d-link--{tone}` modifiers map to `tone="…"` directly. `d-link--danger` becomes `tone="critical"` and `d-link--success` becomes `tone="positive"`.
 
-## DtLink: Underline as a Prop
+## DtLink: underline as a prop
 
 `d-td-*` and `h:d-td-*` utility classes on DtLink are replaced by the `underline` boolean prop. Default `true` is rest-underlined with no hover underline. `:underline="false"` flips to no rest underline, with underline appearing on hover.
 
@@ -199,7 +199,7 @@ DtLink now supports `to`, `href`, and `replace`.
 </div>
 </div>
 
-## Migration Script
+## Migration script
 
 ```bash
 npx dialtone-migrate --only link-rendering --cwd ./src
@@ -223,11 +223,11 @@ What the script flags for manual review:
 
 Static and dynamic `to` / `href` bindings are migrated 1:1: `:to="route"` becomes `<dt-button :to="route">`, `:href="url"` becomes `<dt-link :href="url">`.
 
-## Hover Behavior Note
+## Hover behavior note
 
 The DtLink `underline` prop has two settings: `true` (default) gives rest-underlined with no hover underline; `false` gives no rest underline with hover underline. Some `d-td-*` patterns can't be expressed with either setting. For example, `d-td-none` alone applies `text-decoration: none !important` in both rest and hover. The migration writes the closest match (`:underline="false"`) and adds a per-file note. Spot-check those tags if hover styling is load-bearing in your UI.
 
-## ESLint Rule
+## ESLint rule
 
 `deprecated-link-styling-classes` flags any reintroduction of the legacy patterns in Vue templates.
 

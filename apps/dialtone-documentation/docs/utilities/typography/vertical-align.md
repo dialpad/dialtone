@@ -1,5 +1,5 @@
 ---
-title: Vertical Align
+title: Vertical align
 description: Utilities for controlling an element's text baseline.
 keywords: ["baseline", "middle", "top", "bottom"]
 ---
@@ -60,7 +60,7 @@ Use `d-va-bottom` to vertically align an element to the bottom.
 </div>
 ```
 
-## Text Top
+## Text top
 
 Use `d-va-text-top` to vertically align an element to text top.
 
@@ -74,7 +74,7 @@ Use `d-va-text-top` to vertically align an element to text top.
 </div>
 ```
 
-## Text Bottom
+## Text bottom
 
 Use `d-va-text-bottom` to vertically align an element to text bottom.
 

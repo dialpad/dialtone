@@ -1,10 +1,10 @@
 ---
-title: Getting Started
+title: Getting started
 description: A quick start guide to add Dialtone to your project.
 keywords: ["install", "npm", "setup", "import", "less", "css"]
 ---
 
-## Adding Dialtone to Your Project
+## Adding Dialtone to your project
 
 To take advantage of Dialtone's customizations, classes, and variables in your project, you will want to install Dialtone via [npm](https://www.npmjs.com/).
 
@@ -24,7 +24,7 @@ If you only need access to Dialtone's variables and customizations to build a fi
 @import (reference) "@dialpad/dialtone-css/lib/build/less/dialtone.less";
 ```
 
-## Theme and Mode
+## Theme and mode
 
 Dialtone has a four-dimension theming system: mode (light/dark), brand, material (the neutral ramp), and contrast. Add it to your project:
 
@@ -45,7 +45,7 @@ This gives you runtime switching across all four dimensions, brand-locked materi
 
 ## Usage
 
-Dialtone's CSS library offers a framework of [CSS Utilities](/utilities/) classes. Each class is a small, [atomic style](https://css-tricks.com/lets-define-exactly-atomic-css/) declaration that, when chained together, should mitigate most situations in which custom CSS must be written. Just write these classes right in your mark-up and you're all set!
+Dialtone's CSS library offers a framework of [CSS utilities](/utilities/) classes. Each class is a small, [atomic style](https://css-tricks.com/lets-define-exactly-atomic-css/) declaration that, when chained together, should mitigate most situations in which custom CSS must be written. Just write these classes right in your mark-up and you're all set!
 
 <code-well-header>
   <dt-stack
@@ -119,24 +119,24 @@ Though an atomic CSS approach comes with many advantages, we know it also offers
 There are two methods to implement Dialtone components: Vue (recommended) and CSS. Vue is the preferred method as it's more robust and readily accessible out-of-the-box. [Get started with Vue components](https://dialtone.dialpad.com/vue/).
 
 <code-well-header>
-  <dt-button>Primary Button</dt-button>
+  <dt-button>Primary button</dt-button>
 </code-well-header>
 
 ```html
-<dt-button>Primary Button</dt-button>
+<dt-button>Primary button</dt-button>
 ```
 
 In the event Dialtone Vue doesn't suit your needs, Dialtone's CSS library offers the same set of components in raw HTML and CSS. These may require more work to implement and make accessible, but will work in a pinch.
 
 <code-well-header>
-  <button class="d-btn d-btn--primary">Primary Button</button>
+  <button class="d-btn d-btn--primary">Primary button</button>
 </code-well-header>
 
 ```html
-<button class="d-btn d-btn--primary">Primary Button</button>
+<button class="d-btn d-btn--primary">Primary button</button>
 ```
 
-### Authoring Custom Style
+### Authoring custom style
 
 In the event you need to write CSS, use [BEM (Block Element Modifier)](http://getbem.com/). This is a simple, common naming convention that helps make our CSS easier to read and understand. If you aren't familiar with the approach, here's a [quick synposis](http://getbem.com/introduction/):
 
@@ -203,7 +203,7 @@ In order to make Dialtone work across our supported browsers you need to manuall
 1. Focus-visible adds a listener to every element that should be keyboard-focused only and when the element is focused, it adds the .focus-visible class to it, follow the [focus-visible](https://github.com/WICG/focus-visible#installation) installation instructions.
 2. Postcss focus-visible plugin adds a .focus-visible class for every :focus-visible class found in your css, follow the [postcss-focus-visible](https://www.npmjs.com/package/postcss-focus-visible) installation instructions.
 
-### Box-Sizing
+### Box-sizing
 
 All Dialtone components are implemented with `box-sizing: border-box;` applied. To understand why we prefer `border-box` over `content-box`, please visit this [Stack Overflow Teams question](https://stackoverflow.com/c/dialpad/questions/121).
 
@@ -211,9 +211,9 @@ In `Vue`, we apply `border-box` globally at the `VueView` level, ensuring all ch
 
 In `Backbone` we are not using `border-box` by default. Because Dialtone expects this, anytime we wish to use Dialtone styles in Backbone we must ensure to apply the `border-box` style to all affected elements.
 
-## AI-Assisted Development
+## AI-assisted development
 
-Use the [Dialtone CLI](/guides/cli/) for explicit terminal lookups, or connect the [Dialtone MCP Server](/guides/mcp-server/#installation) to Claude Code or Codex. Follow the Dialtone MCP Server guide's installation and client configuration steps; installing a package alone does not connect an assistant or load its instructions.
+Use the [Dialtone CLI](/guides/cli/) for explicit terminal lookups, or connect the [Dialtone MCP server](/guides/mcp-server/#installation) to Claude Code or Codex. Follow the Dialtone MCP Server guide's installation and client configuration steps; installing a package alone does not connect an assistant or load its instructions.
 
 MCP uses bundled references unless you configure an absolute application data root. Check the selected source/version after connecting, and restart the server after configuration or dependency changes. Keep your project's existing assistant guidance and permission controls.
 
@@ -233,7 +233,7 @@ Copied skills do not update with the package. Run `install-skill` again after up
 
 Installing a package or reading its README does not load the skill into another project. After setup, confirm in a fresh session that the assistant lists the skill, then confirm an actual lookup call and its returned source/version. A connection or visible tool list alone does not prove the assistant used it.
 
-## Build Dialtone Locally
+## Build Dialtone locally
 
 We're excited you want to install Dialtone locally as this most likely means you'll be contributing soon! Before you get to get started though,  **please make sure you've read our [contributing docs](https://github.com/dialpad/dialtone/blob/master/.github/CONTRIBUTING.md)**.
 
@@ -254,7 +254,7 @@ corepack enable
 
 Corepack reads the `packageManager` field in `package.json` and uses the pinned pnpm version without any manual version switching.
 
-### Clone Project
+### Clone project
 
 Download the project:
 
@@ -272,7 +272,7 @@ Then `cd` into the Dialtone directory:
 cd ./path/to/dialtone
 ```
 
-### Install Dependencies
+### Install dependencies
 
 Dialtone uses [Gulp](https://gulpjs.com/) to automate its various workflows.
 Run the following command to install Gulp and all other project dependencies:

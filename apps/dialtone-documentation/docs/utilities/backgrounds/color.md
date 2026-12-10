@@ -1,5 +1,5 @@
 ---
-title: Background Color
+title: Background color
 description: Utilities for setting the background color.
 keywords: ["bg color","background colour","bgc"]
 ---
@@ -39,7 +39,7 @@ Use `f:d-bgc-{color}` to change an element's `:focus` and `:focus-within` state 
 </dt-button>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-bgc-{color}` to change an element's `:focus-visible` state background color [only when focused by keyboard].
 
@@ -49,7 +49,7 @@ Use `fv:d-bgc-{color}` to change an element's `:focus-visible` state background 
 </dt-button>
 ```
 
-## Changing Opacity
+## Changing opacity
 
 Use `d-bgo{stop}` to change an element's background color opacity. You can also change the background color opacity on `:hover`, `:focus`, `:focus-visible` by using the respective `h:d-bgo{stop}`, `f:d-bgo{stop}`, `fv:d-bgo{stop}` prefixes.
 

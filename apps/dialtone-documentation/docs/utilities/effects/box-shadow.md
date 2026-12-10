@@ -1,10 +1,10 @@
 ---
-title: Box Shadows
+title: Box shadows
 description: Utilities for controlling an element's box shadows.
 keywords: ["drop shadow", "elevation"]
 ---
 
-## Outer Shadow
+## Outer shadow
 
 Use `d-bs-{n}` to add an outer box shadow to an element.
 
@@ -19,7 +19,7 @@ Use `d-bs-{n}` to add an outer box shadow to an element.
 </dt-stack>
 ```
 
-## No Shadow
+## No shadow
 
 Use `d-bs-none` to remove a box shadow to an element.
 
@@ -47,7 +47,7 @@ Use `f:d-bs-{n}` to change an element's `:focus` and `:focus-within` state box s
 <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-primary f:d-bs-md">Focus me</dt-button>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-bs-{n}` to change an element's `:focus-visible` state box shadow [only when focused by keyboard].
 

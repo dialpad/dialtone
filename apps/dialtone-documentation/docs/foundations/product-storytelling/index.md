@@ -1,5 +1,5 @@
 ---
-title: Product Storytelling
+title: Product storytelling
 description: Patterns and guidance for communicating product value, feature moments, and user journeys.
 thumb: true
 figma_url: https://www.figma.com/design/PLQoed9VsIUxWgUB5Fkmnh/%F0%9F%8E%9B%EF%B8%8F-Brand-UI-Library?node-id=6003-2435&t=gtQZTaTOQoTPIX6b-1

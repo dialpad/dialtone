@@ -8,7 +8,7 @@ next:
   link: /components/status/
 ---
 
-## Newest Components
+## Newest components
 
 <DtBox class="d-d-grid d-g-300 md:d-g-cols3 d-mbe-400">
   <DtLink to="/components/box.html" tone="muted" :underline="false" class="d-d-block d-bar-400 h:d-td-none">
@@ -58,7 +58,7 @@ next:
         </DtStack>
       </DtBox>
       <DtStack>
-        <dt-text as="h3" kind="headline" size="200">Mode Directive</dt-text>
+        <dt-text as="h3" kind="headline" size="200">Mode directive</dt-text>
         <dt-text as="p" kind="body" size="200" wrap="pretty">Directive for scoping light, dark, or inverted color mode.</dt-text>
       </DtStack>
     </DtStack>
@@ -156,7 +156,7 @@ next:
   </DtLink>
 </DtBox>
 
-## All Components
+## All components
 
 <overview :pages="$page.enhancedFrontmatter" />
 

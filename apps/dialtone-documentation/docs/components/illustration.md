@@ -31,7 +31,7 @@ Pass the illustration's `name` in kebab-case. Each name in the catalog below is 
 
 - Illustrations are decorative by default. Without an `aria-label`, they render with `aria-hidden="true"`, so screen readers skip them.
 - Add an `aria-label` only when the illustration carries meaning that the surrounding text doesn't, for example `<dt-illustration name="access-denied" aria-label="Access denied" />`.
-- Don't rely on an illustration alone to communicate. Pair it with a heading and body text, as in [Empty State](/components/empty-state.html).
+- Don't rely on an illustration alone to communicate. Pair it with a heading and body text, as in [Empty state](/components/empty-state.html).
 
 <script setup>
 // Temporarily exclude illustrations from being shown on the docsite

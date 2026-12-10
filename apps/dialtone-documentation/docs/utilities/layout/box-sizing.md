@@ -1,5 +1,5 @@
 ---
-title: Box Sizing
+title: Box sizing
 description: Utilities for controlling how the browser should calculate an element's total size.
 keywords: ["border box", "content box"]
 ---

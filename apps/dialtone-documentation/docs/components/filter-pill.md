@@ -1,5 +1,5 @@
 ---
-title: Filter Pill
+title: Filter pill
 description: Filter control with selectable options in a popover.
 status: new
 thumb: true
@@ -301,7 +301,7 @@ Use `anchorEnd` and `optionEnd` to add counts while keeping the built-in labels 
   </dt-filter-pill>
   <dt-stack direction="row" gap="100">
     <dt-button kind="muted" importance="outlined" :size="200" @click="unreadCount = unreadCount === 12 ? 100 : unreadCount === 100 ? 0 : 12">Change count</dt-button>
-    <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set Mentions externally</dt-button>
+    <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set mentions externally</dt-button>
   </dt-stack>
   <dt-text variant="code-sm">Application commands: {{ messageCommands }}</dt-text>
 </dt-stack>
@@ -355,7 +355,7 @@ function applyMessageFilter (action) {
     </dt-filter-pill>
     <dt-stack direction="row" gap="100">
       <dt-button kind="muted" importance="outlined" :size="200" @click="unreadCount = unreadCount === 12 ? 100 : unreadCount === 100 ? 0 : 12">Change count</dt-button>
-      <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set Mentions externally</dt-button>
+      <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set mentions externally</dt-button>
     </dt-stack>
     <dt-text variant="code-sm">Application commands: {{ messageCommands }}</dt-text>
   </dt-stack>
@@ -668,13 +668,15 @@ out of the box — ideal for single-select filter patterns. Use `role="menuitemr
 </dt-filter-pill>
 ```
 
+The dropdown shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) when its items overflow, on by default in apps with the scrollbar set up; set `:dropdown-scrollbar="false"` to keep the native scrollbar.
+
 ## Slots
 
 ### Default
 
 The `default` slot replaces the built-in anchor-label content. Preserve the filter dimension and current selection in its accessible name; the `label` prop alone does not add that context after you replace the content. See [Labelling guidelines](#labelling-guidelines).
 
-#### Example: Count
+#### Example: count
 
 Using the `default` scoped slot, you can display a count of active filters alongside the label.
 
@@ -696,7 +698,7 @@ Using the `default` scoped slot, you can display a count of active filters along
 </dt-stack>
 ```
 
-#### Example: Active filter list
+#### Example: active filter list
 
 `activeFilterList` returns the first active label, or the literal `'All'` when every item in a multi-item list is active. `activeFilterOverflow` returns text such as `'+2'`. Translate text you render through these slots; built-in controlled summaries use Dialtone translations.
 
@@ -721,7 +723,7 @@ Using the `default` scoped slot, you can display a count of active filters along
 </dt-stack>
 ```
 
-#### Example: Radio selection
+#### Example: radio selection
 
 Combining the `default` and `content` slots with a radio group creates a single-select filter.
 The label updates to show the selected option, and a clear button resets to the default.
@@ -788,9 +790,9 @@ In a controlled dropdown, `headerContent` adds a heading. If you replace `conten
 </dt-stack>
 ```
 
-## Content Mode
+## Content mode
 
-Filter Pill popover and dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Filter Pill popover and dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-filter-pill content-mode="invert" use-dropdown label="Inverted" :model-value="[{ name: 'Orange', active: true }, { name: 'Apple' }]" end-tooltip-text="Remove" />

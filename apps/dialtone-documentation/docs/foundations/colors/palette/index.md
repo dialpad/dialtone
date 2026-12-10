@@ -1,5 +1,5 @@
 ---
-title: Product Color Palette
+title: Product color palette
 shortTitle: palette
 description: Representative Design Tokens and CSS Utilities for foreground, surfaces, and border colors.
 figma_url: https://www.figma.com/design/VjrRh4vvfONSmBQxnZrL3u/DT9-Design-Tokens--Rebrand-2025-?node-id=7712-1472&t=D8g6K4TrMGXNsvLT-11
@@ -28,7 +28,7 @@ Colors for text and icons
   </template>
 </DesignColorTable>
 
-## Foreground Status
+## Foreground status
 
 Foreground colors distinguishing important information with a status role.
 
@@ -80,13 +80,13 @@ Define the edge of key content area, components, or surfaces.
   </template>
 </DesignColorTable>
 
-## Theme Shell
+## Theme shell
 
 CSS variables for themeable parts of the UI, primarily targeting the top bar and left bar.
 
 <ThemeColorTable></ThemeColorTable>
 
-## Base Palette
+## Base palette
 
 Base colors are the literal value of all available colors. Use these only if all abstracted Text, Status text, Surface, or Border colors do not fit your need — consult a Product Designer.
 
@@ -129,7 +129,7 @@ All semantic design tokens reference to these base colors, and base colors are n
   </dt-tab-group>
 </div>
 
-## Material Palette
+## Material palette
 
 Materials are the reference colors used for the "black" ramp, depending on the "Material" theme selected. They do not have direct CSS variables or CSS Utilities. "Sandstone" is the default.
 

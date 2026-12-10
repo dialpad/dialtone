@@ -58,7 +58,7 @@ The hovercard will appear upon the mouse entering the anchor, with a delay of 30
 
 When focus moves into an open hovercard, focus is trapped within. The user can Tab between focusable elements inside the card without accidentally leaving. Clicking outside the hovercard or keypress of `esc` will dismiss the card and restore focus to the element that had focus before the card opened.
 
-## Many Hovercards
+## Many hovercards
 
 After opening one hovercard, quickly moving to another skips the entrance delay. This is a "warm-up" pattern for faster navigation between targets.
 
@@ -73,7 +73,7 @@ After opening one hovercard, quickly moving to another skips the entrance delay.
 ```vue demo
 <dt-hovercard placement="top-start">
   <template #anchor>
-    <dt-button :size="200" kind="muted" importance="outlined">Profile Hovercard</dt-button>
+    <dt-button :size="200" kind="muted" importance="outlined">Profile hovercard</dt-button>
   </template>
   <template #content>
     <ExampleProfileCard />
@@ -81,9 +81,9 @@ After opening one hovercard, quickly moving to another skips the entrance delay.
 </dt-hovercard>
 ```
 
-## Content Mode
+## Content mode
 
-Hovercard content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Hovercard content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-stack direction="row" gap="100">

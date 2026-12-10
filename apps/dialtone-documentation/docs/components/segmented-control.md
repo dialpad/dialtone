@@ -1,5 +1,5 @@
 ---
-title: Segmented Control
+title: Segmented control
 description: Single-select control for switching views, scopes, or modes.
 status: new
 thumb: true
@@ -14,7 +14,7 @@ A segmented control is a **mutually exclusive**, single-select control where all
 
 Each `dt-segmented-control-item` wraps a `DtButton` internally and inherits its slot and prop surface, including `#startIcon`, `#endIcon`, `#leading`, `#trailing`, `disabled`, and `label-class`.
 
-### Segmented Control vs. Tabs
+### Segmented control vs. tabs
 
 | | Segmented Control | Tabs |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Remove the border and padding from the container.
 </dt-segmented-control>
 ```
 
-### Hide Divider
+### Hide divider
 
 ```vue demo
 <!-- @wrapper -->
@@ -118,7 +118,7 @@ Remove the border and padding from the container.
 </dt-segmented-control>
 ```
 
-### Spread Evenly
+### Spread evenly
 
 Items share space equally. Only applies in horizontal orientation.
 
@@ -242,7 +242,7 @@ Use `#startIcon` or `#endIcon` on `dt-segmented-control-item` to place an icon a
 </div>
 ```
 
-### Icon Only
+### Icon only
 
 Omit the default slot text to create icon-only items. Use the `label` prop for accessibility.
 
@@ -290,7 +290,7 @@ Omit the default slot text to create icon-only items. Use the `label` prop for a
 </dt-stack>
 ```
 
-### Leading & Trailing
+### Leading & trailing
 
 Use the `#leading` and `#trailing` slots on `dt-segmented-control-item` to render content alongside labels, such as badges or count indicators.
 
@@ -369,9 +369,9 @@ Set `orientation="vertical"` to stack items vertically.
 </dt-segmented-control>
 ```
 
-## Advanced Usages
+## Advanced usages
 
-### Manual Activation Mode
+### Manual activation mode
 
 By default, items select immediately on focus via arrow keys, following the <a class="d-link" href="https://www.w3.org/WAI/ARIA/apg/patterns/radio/" target="_blank">WAI-ARIA Radio Group pattern</a>. Set `activation-mode="manual"` to require an explicit `Enter` or `Space` keypress after focusing an item.
 
@@ -413,11 +413,11 @@ const trailingSelected = ref('apples');
 
 ## Vue API
 
-### Segmented Control
+### Segmented control
 
 <component-vue-api component-name="segmentedcontrol" :also-import="['segmentedcontrolitem']" />
 
-### Segmented Control Item
+### Segmented control item
 
 <component-vue-api component-name="segmentedcontrolitem" :show-import="false" />
 

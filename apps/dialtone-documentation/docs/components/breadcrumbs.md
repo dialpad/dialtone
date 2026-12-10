@@ -19,11 +19,11 @@ Breadcrumbs show users where they are within a site's hierarchy. Breadcrumbs hel
 
 Breadcrumbs should be the first page element—placed directly above the page's title. All pages that appear in the breadcrumb should link to their respective page. The page the user is on should always be the last page listed and not linked.
 
-### When Not to Use
+### When not to use
 
 Breadcrumbs are always treated as secondary and should not entirely replace the primary navigation. They shouldn't be used for products that have single level navigation because they create unnecessary clutter.
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 
@@ -183,7 +183,7 @@ HTML doesn't provide dedicated semantic elements for breadcrumbs, so we need to 
 
 <component-vue-api component-name="breadcrumbs" :also-import="['breadcrumbitem']" />
 
-### Breadcrumb Item
+### Breadcrumb item
 
 <component-vue-api component-name="breadcrumbitem" :show-import="false" />
 

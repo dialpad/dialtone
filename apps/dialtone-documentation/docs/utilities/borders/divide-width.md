@@ -1,10 +1,10 @@
 ---
-title: Divide Width
+title: Divide width
 description: Utilities for controlling the divider width between an element's child items.
 keywords: ["divider width","separator width","divider size","divide inline size","divide block size"]
 ---
 
-## Default Width
+## Default width
 
 Use `d-divide-{y|x}` to create a 1px divider between an element's child items.
 
@@ -21,7 +21,7 @@ Use `d-divide-{y|x}` to create a 1px divider between an element's child items.
 </dt-stack>
 ```
 
-## Changing the Divider Width
+## Changing the divider width
 
 Use `d-divide-{y|x}{n}` to change the divider width between an element's child items.
 
@@ -46,7 +46,7 @@ Use `d-divide-{y|x}{n}` to change the divider width between an element's child i
 </dt-stack>
 ```
 
-## Reversing the Divider Direction
+## Reversing the divider direction
 
 If an element's `flex-direction` is reversed, apply `d-divide-{y|x}-reverse` to reverse the divider placement between an element's child items.
 

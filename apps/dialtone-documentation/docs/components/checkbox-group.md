@@ -1,5 +1,5 @@
 ---
-title: Checkbox Group
+title: Checkbox group
 description: Related checkbox options with shared labeling and validation.
 status: ready
 thumb: true
@@ -46,7 +46,7 @@ When each option needs more than a one-line hint, such as a status, a price or a
 </dt-checkbox-group>
 ```
 
-### With Selected Values
+### With selected values
 
 ```vue demo
 <dt-checkbox-group
@@ -84,7 +84,7 @@ When each option needs more than a one-line hint, such as a status, a price or a
 </dt-checkbox-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <dt-stack gap="200">
@@ -152,7 +152,7 @@ When each option needs more than a one-line hint, such as a status, a price or a
 </dt-checkbox-group>
 ```
 
-### With Validation Messages Hidden
+### With validation messages hidden
 
 ```vue demo
 <dt-checkbox-group

@@ -1,5 +1,5 @@
 ---
-title: Motion Principles
+title: Motion principles
 shortTitle: Motion
 description: Guidelines for marketing animation and motion design
 thumb: true
@@ -50,11 +50,11 @@ keywords: ["animation","transition","movement","easing", "ease", "video"]
 
   <div class="d-d-grid d-g-600 d-g-cols1 md:d-g-cols3 d-ai-center">
     <dt-box>
-      <h2 class="d-docsite--header-3">Motion Behavior</h2>
+      <h2 class="d-docsite--header-3">Motion behavior</h2>
       <p class="d-docsite--paragraph">Motion graphics should always use our consistent motion curve as illustrated here. </p>
       <p class="d-docsite--paragraph">Animating in should use the ease out curve: <br><dt-text kind="code" as="code" class="d-fs-100">cubic-bezier(0.35,0,0.1,1)</dt-text>. </p>
       <p class="d-docsite--paragraph">Animating out should be reversed using ease in curve: <br><dt-text kind="code" as="code" class="d-fs-100">cubic-bezier(0.9,0,0.65,1)</dt-text>. </p>
-      <dt-text as="h3" kind="headline" size="300" tone="tertiary">Related CSS Utilities</dt-text>
+      <dt-text as="h3" kind="headline" size="300" tone="tertiary">Related CSS utilities</dt-text>
       <dt-text as="p" kind="body" size="200" tone="tertiary">Dialtone offers <dt-link to="/utilities/effects/transition.md">Transition CSS Utilities</dt-link> for Product UI.</dt-text>
     </dt-box>
     <dt-box class="d-gc2" padding="400" surface="secondary" border-radius="500" style="background-color: #F2F0EE" v-dt-mode:light>

@@ -1,5 +1,5 @@
 ---
-title: Emoji Text Wrapper
+title: Emoji text wrapper
 description: Text wrapper that replaces emoji shortcodes and Unicode characters.
 status: ready
 thumb: true
@@ -7,9 +7,9 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-emoji-text-w
 keywords: ["emoji support","emoticon wrapper","d-emoji-text-wrapper","DtEmojiTextWrapper","dt-emoji-text-wrapper"]
 ---
 
-## Variants and Examples
+## Variants and examples
 
-### Text Only
+### Text only
 
 ```vue demo
 <dt-text variant="body-md">
@@ -64,7 +64,7 @@ import { DtEmojiTextWrapper } from '@dialpad/dialtone-vue';
 
 Currently, this wrapper component **can't handle Vue components**, make sure to wrap only native HTML elements and text.
 
-### Custom Emojis
+### Custom emojis
 
 It supports custom emojis, you can use the shortcode to display them. For example, `:octocat:` will render the octocat emoji.
 To do this, you need to [set up custom emojis](/components/emoji.md#custom-emoji) in your application.

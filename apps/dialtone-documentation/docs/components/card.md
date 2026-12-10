@@ -30,13 +30,13 @@ A card isn't selectable. For a form question whose options look like cards, use 
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - It should only contain a single idea that may feature a call-to-action, or the option to navigate to more detailed content.
 - The content of a card should be concise and offer only a preview of detailed content.
 - The headings should set clear expectations about the card's purpose.
 
-## Variants and Examples
+## Variants and examples
 
 ### Base
 
@@ -54,7 +54,7 @@ A card isn't selectable. For a form question whose options look like cards, use 
 </dt-card>
 ```
 
-### With Header
+### With header
 
 ```vue demo
 <dt-card class="d-w-400">
@@ -107,7 +107,7 @@ import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 </template>
 ```
 
-### With Footer
+### With footer
 
 ```vue demo
 <dt-card class="d-w-400">
@@ -125,7 +125,7 @@ import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 </dt-card>
 ```
 
-### Content Only
+### Content only
 
 ```vue demo
 <dt-card class="d-w-400">
@@ -135,7 +135,7 @@ import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 </dt-card>
 ```
 
-### With Header, Footer and Scrollable Content
+### With header, footer and scrollable content
 
 Install the [Scrollbar directive](scrollbar.md#usage) in your app for this example.
 

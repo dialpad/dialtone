@@ -1,5 +1,5 @@
 ---
-title: Gradient in Marketing
+title: Gradient in marketing
 description: The gradient is a legacy element and isn't used in new marketing work. Use the Resolve halftone instead.
 status: deprecated
 ---

@@ -189,6 +189,23 @@ DIALTONE_RICH_TEXT_EDITOR_REMOVE_BUTTON_LABEL = Remove
 DIALTONE_SETTINGS_MENU_DEFAULT_BUTTON_LABEL = Settings
 DIALTONE_SETTINGS_MENU_UPDATE_BUTTON_LABEL = Update
 
+DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT = More
+DIALTONE_TAB_OVERFLOW_TRIGGER_NAME =
+  { $count ->
+  [one] {$text}, {$count} hidden tab
+  *[other] {$text}, {$count} hidden tabs
+        }
+DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME =
+  { $count ->
+  [one] {$text}, {$groupLabel}, {$count} tab
+  *[other] {$text}, {$groupLabel}, {$count} tabs
+        }
+DIALTONE_TAB_OVERFLOW_COLLAPSED_NAME_UNLABELED =
+  { $count ->
+  [one] {$text}, {$count} tab
+  *[other] {$text}, {$count} tabs
+        }
+
 DIALTONE_TOOLTIP_WITHOUT_ARROW_BOTTOM_LABEL = Without Arrow Bottom
 DIALTONE_TOOLTIP_WITHOUT_ARROW_LABEL = Without Arrow
 DIALTONE_TOOLTIP_WITHOUT_ARROW_MESSAGE = Tooltip without an arrow

@@ -8,15 +8,15 @@
       "children": [
         {
           "text": "Introduction",
-          "sidebarText": "Dialtone Overview",
+          "sidebarText": "Dialtone overview",
           "link": "/dialtone/"
         },
         {
-          "text": "What's New",
+          "text": "What's new",
           "link": "/dialtone/whats-new/"
         },
         {
-          "text": "Getting Started",
+          "text": "Getting started",
           "link": "/guides/getting-started/",
           "navigateToFirstChildWhenPersistent": true,
           "children": [
@@ -25,11 +25,11 @@
               "link": "/guides/getting-started/"
             },
             {
-              "text": "Theme and Mode",
+              "text": "Theme and mode",
               "link": "/guides/theme-and-mode/"
             },
             {
-              "text": "CSS Cascade Layers",
+              "text": "CSS cascade layers",
               "link": "/guides/css-layers/"
             },
             {
@@ -48,7 +48,7 @@
               "link": "/guides/cli/"
             },
             {
-              "text": "Dialtone MCP Server",
+              "text": "Dialtone MCP server",
               "link": "/guides/mcp-server/"
             },
             {
@@ -66,7 +66,7 @@
           ]
         },
         {
-          "text": "Migration Guide",
+          "text": "Migration guide",
           "link": "/guides/migration/",
           "navigateToFirstChildWhenPersistent": true,
           "children": [
@@ -75,19 +75,19 @@
               "link": "/guides/migration/"
             },
             {
-              "text": "Visual Changes",
+              "text": "Visual changes",
               "link": "/guides/migration/visual-changes/"
             },
             {
-              "text": "Border-Radius Logical Names",
+              "text": "Border-radius logical names",
               "link": "/guides/migration/border-radius/"
             },
             {
-              "text": "CSS Cascade Layers",
+              "text": "CSS cascade layers",
               "link": "/guides/migration/css-cascade-layers/"
             },
             {
-              "text": "Color Stops",
+              "text": "Color stops",
               "link": "/guides/migration/color-stops/"
             },
             {
@@ -95,11 +95,11 @@
               "link": "/guides/migration/hsl-to-oklch/"
             },
             {
-              "text": "Layout & Spacing Tokens",
+              "text": "Layout & spacing tokens",
               "link": "/guides/migration/layout-and-spacing-tokens/"
             },
             {
-              "text": "Success to Positive",
+              "text": "Success to positive",
               "link": "/guides/migration/success-to-positive/"
             },
             {
@@ -107,27 +107,27 @@
               "link": "/guides/migration/flex-to-stack/"
             },
             {
-              "text": "Link and Button Navigation",
+              "text": "Link and button navigation",
               "link": "/guides/migration/link-and-button-navigation/"
             },
             {
-              "text": "Component Sizes",
+              "text": "Component sizes",
               "link": "/guides/migration/component-sizes/"
             },
             {
-              "text": "Avatar Updates",
+              "text": "Avatar updates",
               "link": "/guides/migration/avatar-updates/"
             },
             {
-              "text": "Logical Naming",
+              "text": "Logical naming",
               "link": "/guides/migration/logical-naming/"
             },
             {
-              "text": "Removal of Dialtone Recipes",
+              "text": "Removal of Dialtone recipes",
               "link": "/guides/migration/recipes-to-ui-kits/"
             },
             {
-              "text": "Component Props & Events",
+              "text": "Component props & events",
               "link": "/guides/migration/component-props/"
             },
             {
@@ -139,19 +139,19 @@
               "link": "/guides/migration/scrollbar-always/"
             },
             {
-              "text": "Theme to Mode",
+              "text": "Theme to mode",
               "link": "/guides/migration/theme-to-mode/"
             },
             {
-              "text": "DtModal Native Dialog",
+              "text": "DtModal native dialog",
               "link": "/guides/migration/modal-native-dialog/"
             },
             {
-              "text": "Typography Utilities to DtText",
+              "text": "Typography utilities to DtText",
               "link": "/guides/migration/typography/"
             },
             {
-              "text": "Vue 2 Removal",
+              "text": "Vue 2 removal",
               "link": "/guides/migration/vue2-removal/"
             }
           ]
@@ -161,7 +161,7 @@
           "link": "/guides/accessibility/"
         },
         {
-          "text": "Release Notes",
+          "text": "Release notes",
           "link": "/dialtone/release-notes/"
         }
       ]
@@ -186,15 +186,15 @@
               "link": "/foundations/brand/"
             },
             {
-              "text": "Using our Logo",
+              "text": "Using our logo",
               "link": "/foundations/brand/using-our-logo/"
             },
             {
-              "text": "Our Icon",
+              "text": "Our icon",
               "link": "/foundations/brand/our-icon/"
             },
             {
-              "text": "Sub-brands and Co-branding",
+              "text": "Sub-brands and co-branding",
               "link": "/foundations/brand/sub-brands-and-co-branding/"
             }
           ]
@@ -209,23 +209,23 @@
               "link": "/foundations/colors/"
             },
             {
-              "text": "Color in Marketing",
+              "text": "Color in marketing",
               "link": "/foundations/colors/marketing/"
             },
             {
-              "text": "Color in Product",
+              "text": "Color in product",
               "link": "/foundations/colors/usage/"
             },
             {
-              "text": "Product Color Palette",
+              "text": "Product color palette",
               "link": "/foundations/colors/palette/"
             },
             {
-              "text": "Chart Colors",
+              "text": "Chart colors",
               "link": "/foundations/colors/chart-colors/"
             },
             {
-              "text": "Product Themes",
+              "text": "Product themes",
               "link": "/foundations/colors/themes/"
             }
           ]
@@ -240,17 +240,17 @@
               "link": "/foundations/type/"
             },
             {
-              "text": "Type in Marketing",
+              "text": "Type in marketing",
               "link": "/foundations/typography/marketing.html"
             },
             {
-              "text": "Type in Product",
+              "text": "Type in product",
               "link": "/foundations/typography/"
             }
           ]
         },
         {
-          "text": "Layout and Spacing",
+          "text": "Layout and spacing",
           "link": "/foundations/size-and-space/"
         },
         {
@@ -263,7 +263,7 @@
               "link": "/foundations/gradient/"
             },
             {
-              "text": "Gradient in Product",
+              "text": "Gradient in product",
               "link": "/foundations/gradient/product.html"
             }
           ]
@@ -286,7 +286,7 @@
               "link": "/foundations/icons/usage/"
             },
             {
-              "text": "Crafting an Icon",
+              "text": "Crafting an icon",
               "link": "/foundations/icons/crafting-an-icon/"
             }
           ]
@@ -296,7 +296,7 @@
           "link": "/foundations/motion/"
         },
         {
-          "text": "Graphic System",
+          "text": "Graphic system",
           "link": "/foundations/graphic-system/",
           "navigateToFirstChildWhenPersistent": true,
           "children": [
@@ -305,7 +305,7 @@
               "link": "/foundations/graphic-system/"
             },
             {
-              "text": "Data Visualizations",
+              "text": "Data visualizations",
               "link": "/foundations/graphic-system/data-visualizations.html"
             },
             {
@@ -313,17 +313,17 @@
               "link": "/foundations/graphic-system/glyphs.html"
             },
             {
-              "text": "Schematic Line Art",
+              "text": "Schematic line art",
               "link": "/foundations/graphic-system/schematic-line-art.html"
             },
             {
-              "text": "Transformation Grid",
+              "text": "Transformation grid",
               "link": "/foundations/graphic-system/transformation-grid.html"
             }
           ]
         },
         {
-          "text": "Product Storytelling",
+          "text": "Product storytelling",
           "link": "/foundations/product-storytelling/"
         }
       ]
@@ -339,7 +339,7 @@
           "link": "/components/"
         },
         {
-          "text": "Component Status",
+          "text": "Component status",
           "link": "/components/status/"
         },
         {
@@ -367,7 +367,7 @@
           "link": "/components/button.html"
         },
         {
-          "text": "Button Group",
+          "text": "Button group",
           "link": "/components/button-group.html"
         },
         {
@@ -379,7 +379,7 @@
           "link": "/components/checkbox.html"
         },
         {
-          "text": "Checkbox Group",
+          "text": "Checkbox group",
           "link": "/components/checkbox-group.html"
         },
         {
@@ -399,11 +399,11 @@
           "link": "/components/combobox.html"
         },
         {
-          "text": "Combobox Multi-Select",
+          "text": "Combobox multi-select",
           "link": "/components/combobox-multi-select.html"
         },
         {
-          "text": "Combobox With Popover",
+          "text": "Combobox with popover",
           "link": "/components/combobox-with-popover.html"
         },
         {
@@ -423,19 +423,19 @@
           "link": "/components/emoji.html"
         },
         {
-          "text": "Emoji Picker",
+          "text": "Emoji picker",
           "link": "/components/emoji-picker.html"
         },
         {
-          "text": "Emoji Text Wrapper",
+          "text": "Emoji text wrapper",
           "link": "/components/emoji-text-wrapper.html"
         },
         {
-          "text": "Empty State",
+          "text": "Empty state",
           "link": "/components/empty-state.html"
         },
         {
-          "text": "Filter Pill",
+          "text": "Filter pill",
           "link": "/components/filter-pill.html"
         },
         {
@@ -451,7 +451,7 @@
           "link": "/components/illustration.html"
         },
         {
-          "text": "Image Viewer",
+          "text": "Image viewer",
           "link": "/components/image-viewer.html"
         },
         {
@@ -459,15 +459,15 @@
           "link": "/components/input.html"
         },
         {
-          "text": "Item Layout",
+          "text": "Item layout",
           "link": "/components/item-layout.html"
         },
         {
-          "text": "Keyboard Shortcut",
+          "text": "Keyboard shortcut",
           "link": "/components/keyboard-shortcut.html"
         },
         {
-          "text": "Lazy Show",
+          "text": "Lazy show",
           "link": "/components/lazy-show.html"
         },
         {
@@ -475,11 +475,11 @@
           "link": "/components/link.html"
         },
         {
-          "text": "List Item",
+          "text": "List item",
           "link": "/components/list-item.html"
         },
         {
-          "text": "List Item Group",
+          "text": "List item group",
           "link": "/components/list-item-group.html"
         },
         {
@@ -495,7 +495,7 @@
           "link": "/components/mode-island.html"
         },
         {
-          "text": "Motion Text",
+          "text": "Motion text",
           "link": "/components/motion-text.html"
         },
         {
@@ -515,11 +515,11 @@
           "link": "/components/presence.html"
         },
         {
-          "text": "Progress Bar",
+          "text": "Progress bar",
           "link": "/components/progress-bar.html"
         },
         {
-          "text": "Progress Circle",
+          "text": "Progress circle",
           "link": "/components/progress-circle.html"
         },
         {
@@ -531,7 +531,7 @@
           "link": "/components/radio.html"
         },
         {
-          "text": "Radio Group",
+          "text": "Radio group",
           "link": "/components/radio-group.html"
         },
         {
@@ -539,11 +539,11 @@
           "link": "/components/resizable.html"
         },
         {
-          "text": "Rich Text Editor",
+          "text": "Rich text editor",
           "link": "/components/rich-text-editor.html"
         },
         {
-          "text": "Root Layout",
+          "text": "Root layout",
           "link": "/components/root-layout.html"
         },
         {
@@ -555,11 +555,11 @@
           "link": "/components/scroller.html"
         },
         {
-          "text": "Segmented Control",
+          "text": "Segmented control",
           "link": "/components/segmented-control.html"
         },
         {
-          "text": "Select Menu",
+          "text": "Select menu",
           "link": "/components/select-menu.html"
         },
         {
@@ -571,7 +571,7 @@
           "link": "/components/slider.html"
         },
         {
-          "text": "Split Button",
+          "text": "Split button",
           "link": "/components/split-button.html"
         },
         {
@@ -591,7 +591,7 @@
           "link": "/components/text.html"
         },
         {
-          "text": "Text List",
+          "text": "Text list",
           "link": "/components/text-list.html"
         },
         {
@@ -607,13 +607,13 @@
           "link": "/components/tooltip.html"
         },
         {
-          "text": "Validation Messages",
+          "text": "Validation messages",
           "link": "/components/validation-messages.html"
         }
       ]
     },
     {
-      "text": "CSS Utilities",
+      "text": "CSS utilities",
       "link": "/utilities/",
       "navigateToFirstChildWhenPersistent": true,
       "icon": "tools",
@@ -627,27 +627,27 @@
           "link": "/utilities/backgrounds/attachment.html",
           "children": [
             {
-              "text": "Background Attachment",
+              "text": "Background attachment",
               "link": "/utilities/backgrounds/attachment.html"
             },
             {
-              "text": "Background Clip",
+              "text": "Background clip",
               "link": "/utilities/backgrounds/clip.html"
             },
             {
-              "text": "Background Color",
+              "text": "Background color",
               "link": "/utilities/backgrounds/color.html"
             },
             {
-              "text": "Background Position",
+              "text": "Background position",
               "link": "/utilities/backgrounds/position.html"
             },
             {
-              "text": "Background Repeat",
+              "text": "Background repeat",
               "link": "/utilities/backgrounds/repeat.html"
             },
             {
-              "text": "Background Size",
+              "text": "Background size",
               "link": "/utilities/backgrounds/size.html"
             },
             {
@@ -665,41 +665,41 @@
           "link": "/utilities/borders/color.html",
           "children": [
             {
-              "text": "Border Color",
+              "text": "Border color",
               "link": "/utilities/borders/color.html"
             },
             {
-              "text": "Border Direction",
+              "text": "Border direction",
               "link": "/utilities/borders/direction.html"
             },
             {
-              "text": "Border Radius",
+              "text": "Border radius",
               "link": "/utilities/borders/radius.html"
             },
             {
-              "text": "Border Style",
+              "text": "Border style",
               "link": "/utilities/borders/style.html"
             },
             {
-              "text": "Border Width",
+              "text": "Border width",
               "link": "/utilities/borders/width.html"
             },
             {
-              "text": "Divide Color",
+              "text": "Divide color",
               "link": "/utilities/borders/divide-color.html"
             },
             {
-              "text": "Divide Width",
+              "text": "Divide width",
               "link": "/utilities/borders/divide-width.html"
             }
           ]
         },
         {
-          "text": "Effects & Transitions",
+          "text": "Effects & transitions",
           "link": "/utilities/effects/box-shadow.html",
           "children": [
             {
-              "text": "Box Shadow",
+              "text": "Box shadow",
               "link": "/utilities/effects/box-shadow.html"
             },
             {
@@ -717,27 +717,27 @@
           "link": "/utilities/flex/align-content.html",
           "children": [
             {
-              "text": "Align Content",
+              "text": "Align content",
               "link": "/utilities/flex/align-content.html"
             },
             {
-              "text": "Align Items",
+              "text": "Align items",
               "link": "/utilities/flex/align-items.html"
             },
             {
-              "text": "Align Self",
+              "text": "Align self",
               "link": "/utilities/flex/align-self.html"
             },
             {
-              "text": "Columns and Gaps",
+              "text": "Columns and gaps",
               "link": "/utilities/flex/columns-layouts.html"
             },
             {
-              "text": "Direction, Wrap, and Flow",
+              "text": "Direction, wrap, and flow",
               "link": "/utilities/flex/direction-wrap-flow.html"
             },
             {
-              "text": "Flex, Grow, and Shrink",
+              "text": "Flex, grow, and shrink",
               "link": "/utilities/flex/flex-grow-shrink.html"
             },
             {
@@ -745,7 +745,7 @@
               "link": "/utilities/flex/gap.html"
             },
             {
-              "text": "Justify Content",
+              "text": "Justify content",
               "link": "/utilities/flex/justify.html"
             },
             {
@@ -767,11 +767,11 @@
               "link": "/utilities/grid/gap.html"
             },
             {
-              "text": "Justify Items",
+              "text": "Justify items",
               "link": "/utilities/grid/justify-items.html"
             },
             {
-              "text": "Justify Self",
+              "text": "Justify self",
               "link": "/utilities/grid/justify-self.html"
             },
             {
@@ -779,15 +779,15 @@
               "link": "/utilities/grid/layouts.html"
             },
             {
-              "text": "Place Content",
+              "text": "Place content",
               "link": "/utilities/grid/place-content.html"
             },
             {
-              "text": "Place Items",
+              "text": "Place items",
               "link": "/utilities/grid/place-items.html"
             },
             {
-              "text": "Place Self",
+              "text": "Place self",
               "link": "/utilities/grid/place-self.html"
             },
             {
@@ -809,7 +809,7 @@
               "link": "/utilities/interactivity/outline.html"
             },
             {
-              "text": "Pointer Events",
+              "text": "Pointer events",
               "link": "/utilities/interactivity/pointer-events.html"
             },
             {
@@ -823,7 +823,7 @@
           "link": "/utilities/layout/box-sizing.html",
           "children": [
             {
-              "text": "Box Sizing",
+              "text": "Box sizing",
               "link": "/utilities/layout/box-sizing.html"
             },
             {
@@ -847,7 +847,7 @@
               "link": "/utilities/layout/visibility.html"
             },
             {
-              "text": "Z-Index",
+              "text": "Z-index",
               "link": "/utilities/layout/z-index.html"
             }
           ]
@@ -871,11 +871,11 @@
               "link": "/utilities/sizing/height.html"
             },
             {
-              "text": "Max Height",
+              "text": "Max height",
               "link": "/utilities/sizing/max-height.html"
             },
             {
-              "text": "Min Height",
+              "text": "Min height",
               "link": "/utilities/sizing/min-height.html"
             },
             {
@@ -887,11 +887,11 @@
               "link": "/utilities/sizing/width.html"
             },
             {
-              "text": "Max Width",
+              "text": "Max width",
               "link": "/utilities/sizing/max-width.html"
             },
             {
-              "text": "Min Width",
+              "text": "Min width",
               "link": "/utilities/sizing/min-width.html"
             }
           ]
@@ -901,7 +901,7 @@
           "link": "/utilities/spacing/auto-spacing.html",
           "children": [
             {
-              "text": "Auto Spacing",
+              "text": "Auto spacing",
               "link": "/utilities/spacing/auto-spacing.html"
             },
             {
@@ -923,35 +923,35 @@
               "link": "/utilities/typography/styles.html"
             },
             {
-              "text": "Font Color",
+              "text": "Font color",
               "link": "/utilities/typography/font-color.html"
             },
             {
-              "text": "Font Family",
+              "text": "Font family",
               "link": "/utilities/typography/font-family.html"
             },
             {
-              "text": "Font Size",
+              "text": "Font size",
               "link": "/utilities/typography/font-size.html"
             },
             {
-              "text": "Font Style",
+              "text": "Font style",
               "link": "/utilities/typography/font-style.html"
             },
             {
-              "text": "Font Variant Numeric",
+              "text": "Font variant numeric",
               "link": "/utilities/typography/font-variant-numeric.html"
             },
             {
-              "text": "Font Weight",
+              "text": "Font weight",
               "link": "/utilities/typography/font-weight.html"
             },
             {
-              "text": "Line Height",
+              "text": "Line height",
               "link": "/utilities/typography/line-height.html"
             },
             {
-              "text": "Line Clamp",
+              "text": "Line clamp",
               "link": "/utilities/typography/line-clamp.html"
             },
             {
@@ -959,31 +959,31 @@
               "link": "/utilities/typography/lists.html"
             },
             {
-              "text": "Text Alignment",
+              "text": "Text alignment",
               "link": "/utilities/typography/text-align.html"
             },
             {
-              "text": "Text Decoration",
+              "text": "Text decoration",
               "link": "/utilities/typography/text-decoration.html"
             },
             {
-              "text": "Text Opacity",
+              "text": "Text opacity",
               "link": "/utilities/typography/text-opacity.html"
             },
             {
-              "text": "Text Overflow",
+              "text": "Text overflow",
               "link": "/utilities/typography/text-overflow.html"
             },
             {
-              "text": "Text Transform",
+              "text": "Text transform",
               "link": "/utilities/typography/text-transform.html"
             },
             {
-              "text": "Text Wrap",
+              "text": "Text wrap",
               "link": "/utilities/typography/text-wrap.html"
             },
             {
-              "text": "Vertical Alignment",
+              "text": "Vertical alignment",
               "link": "/utilities/typography/vertical-align.html"
             },
             {
@@ -991,11 +991,11 @@
               "link": "/utilities/typography/whitespace.html"
             },
             {
-              "text": "Word Break",
+              "text": "Word break",
               "link": "/utilities/typography/word-break.html"
             },
             {
-              "text": "Word Wrap",
+              "text": "Word wrap",
               "link": "/utilities/typography/word-wrap.html"
             }
           ]
@@ -1003,7 +1003,7 @@
       ]
     },
     {
-      "text": "Design Tokens",
+      "text": "Design tokens",
       "link": "/tokens/",
       "icon": "token"
     },
@@ -1056,12 +1056,12 @@
       ]
     },
     {
-      "text": "Vue Utilities",
+      "text": "Vue utilities",
       "link": "/functions-and-utilities/",
       "icon": "code"
     },
     {
-      "text": "UI Kits",
+      "text": "UI kits",
       "link": "/ui-kits/",
       "navigateToFirstChildWhenPersistent": true,
       "icon": "package",
@@ -1072,15 +1072,15 @@
           "hideStatusInSidebar": true
         },
         {
-          "text": "What are UI Kits?",
+          "text": "What are UI kits?",
           "link": "/ui-kits/what-are-ui-kits/"
         },
         {
-          "text": "Where to Start",
+          "text": "Where to start",
           "link": "/ui-kits/where-to-start/"
         },
         {
-          "text": "How to Contribute",
+          "text": "How to contribute",
           "link": "/ui-kits/how-to-contribute/"
         }
       ]

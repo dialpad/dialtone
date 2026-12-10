@@ -1,5 +1,5 @@
 ---
-title: Radio Group
+title: Radio group
 description: Related radio options for choosing a single value.
 status: ready
 thumb: true
@@ -44,7 +44,7 @@ When each option needs more than a one-line hint, such as a status, a price or a
 </dt-radio-group>
 ```
 
-### With Options
+### With options
 
 Passing in Radio components programmatically using an options object.
 
@@ -64,7 +64,7 @@ Passing in Radio components programmatically using an options object.
 </dt-radio-group>
 ```
 
-### Without Legend
+### Without legend
 
 When no legend is provided it is expected that an `aria-label` is passed into the component.
 
@@ -78,7 +78,7 @@ When no legend is provided it is expected that an `aria-label` is passed into th
 </dt-radio-group>
 ```
 
-### With Slotted Legend
+### With slotted legend
 
 The legend can also be passed by slot.
 
@@ -94,7 +94,7 @@ The legend can also be passed by slot.
 </dt-radio-group>
 ```
 
-### With Event Hander
+### With event hander
 
 The event handler is only needed if you need to do additional processing. The v-model is automatically updated.
 
@@ -110,7 +110,7 @@ The event handler is only needed if you need to do additional processing. The v-
 </dt-radio-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <!-- @wrapper -->

@@ -1,5 +1,5 @@
 ---
-title: Text Overflow
+title: Text overflow
 description: Utilities for controlling an element's text overflow.
 keywords: ["ellipsis", "truncate", "clip"]
 ---

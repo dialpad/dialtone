@@ -14,7 +14,7 @@ keywords: ["loading placeholder", "shimmer", "ghost", "d-skeleton", "DtSkeleton"
 </div>
 ```
 
-## Skeleton vs Loader
+## Skeleton vs loader
 
 **Use DtSkeleton when:**
 
@@ -125,7 +125,7 @@ Default sizes match the avatar size. Size is customizable when needed.
 </dt-stack>
 ```
 
-### Image / Icon
+### Image / icon
 
 ```vue demo
 <!-- @wrapper -->
@@ -153,7 +153,7 @@ Default sizes match the avatar size. Size is customizable when needed.
 </dt-stack>
 ```
 
-## Prefabricated Combinations
+## Prefabricated combinations
 
 ### Paragraphs
 
@@ -164,7 +164,7 @@ Default sizes match the avatar size. Size is customizable when needed.
 </div>
 ```
 
-### Avatar + Name
+### Avatar + name
 
 ```vue demo
 <!-- @wrapper -->
@@ -175,7 +175,7 @@ Default sizes match the avatar size. Size is customizable when needed.
 </div>
 ```
 
-### Icon + Text
+### Icon + text
 
 ```vue demo
 <!-- @wrapper -->
@@ -192,7 +192,7 @@ Default sizes match the avatar size. Size is customizable when needed.
 </div>
 ```
 
-### Messages / Transcript / Comment
+### Messages / transcript / comment
 
 ```vue demo
 <!-- @wrapper -->

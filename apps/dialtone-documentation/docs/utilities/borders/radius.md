@@ -1,5 +1,5 @@
 ---
-title: Border Radius
+title: Border radius
 description: Utilities for controlling an element's border radius.
 keywords: ["rounded", "corner", "pill", "circle", "top left radius", "top right radius", "bottom right radius", "bottom left radius", "border start start radius", "border start end radius", "border end end radius", "border end start radius", "single corner"]
 ---
@@ -18,7 +18,7 @@ keywords: ["rounded", "corner", "pill", "circle", "top left radius", "top right 
   }
 </script>
 
-## All Corners
+## All corners
 
 Use `d-bar-{stop}` to change the border radius on all four corners. The stop references the matching `--dt-size-radius-{stop}` token.
 
@@ -38,7 +38,7 @@ Use `d-bar-{stop}` to change the border radius on all four corners. The stop ref
 </dt-stack>
 ```
 
-## Rounded Sides
+## Rounded sides
 
 Use a side-pair class to round the two corners on a single side. Class roots are the first-letter compression of the matching CSS logical property.
 
@@ -59,7 +59,7 @@ Use a side-pair class to round the two corners on a single side. Class roots are
 </dt-stack>
 ```
 
-## Individual Corners
+## Individual corners
 
 Use a single-corner class to round exactly one corner. Class roots match the CSS logical corner properties.
 

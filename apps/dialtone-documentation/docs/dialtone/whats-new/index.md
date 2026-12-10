@@ -1,5 +1,5 @@
 ---
-title: What's New
+title: What's new
 description: Updates, progress and planning for all things Dialtone.
 keywords: ["changelog","updates","latest","news"]
 ---

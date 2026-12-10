@@ -1,5 +1,5 @@
 ---
-title: Text Styles
+title: Text styles
 keywords: ["headline", "body", "label", "caption"]
 ---
 

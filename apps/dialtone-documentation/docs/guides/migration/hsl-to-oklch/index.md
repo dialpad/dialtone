@@ -1,5 +1,5 @@
 ---
-title: Migrating Colors from HSL to OKLCH
+title: Migrating colors from HSL to OKLCH
 description: Dialtone color tokens and CSS have moved from HSL to OKLCH. Per-channel breakout variables are removed, cutting CSS bundle over 30%, and removing over 3,200 CSS Variables. Migration scripts included.
 keywords: ["color format", "color tokens", "css variables", "channels", "bundle size"]
 ---
@@ -31,7 +31,7 @@ keywords: ["color format", "color tokens", "css variables", "channels", "bundle 
 
 3. **Modern CSS integration.** OKLCH enables **relative color syntax** (`oklch(from var(--token) l c h / alpha)`), which can decompose any color into its channels at render time. This eliminates the need for pre-computed breakout variables, directly enabling the bundle size reduction below.
 
-## Performance Impact
+## Performance impact
 
 ### Faster CSS parsing at runtime
 
@@ -68,9 +68,9 @@ Beyond performance, the migration simplifies how developers work with Dialtone c
 - **Clearer intent.** `oklch(from var(--token) l c h / 0.5)` reads as "this token at 50% opacity." Compare that to `hsla(var(--token-h), var(--token-s), var(--token-l), 0.5)`.
 - **No more LESS `~""` escaping.** LESS parses `hsl()` as a built-in function, which breaks when CSS custom properties are used inside it. `oklch()` passes through LESS untouched, eliminating an entire class of compilation bugs.
 
-## What Changed
+## What changed
 
-### For Consumers of Dialtone
+### For consumers of Dialtone
 
 If your code references any HSL channel breakout variables, it needs to be updated. Refer to the [HSL to OKLCH Migration Tool](#migration-tool-hsl-to-oklch) for help. Here are some common patterns and their replacements:
 
@@ -165,7 +165,7 @@ color: oklch(from var(--dt-color-black-900) l c h / 0.5);
 
 LESS required `~""` string escaping because it tried to parse `hsl()` as a built-in function. LESS does **not** recognize `oklch()`, so the wrapper is no longer necessary.
 
-### For Contributors to Dialtone
+### For contributors to Dialtone
 
 All internal Dialtone CSS has already been converted. When writing new styles:
 
@@ -175,7 +175,7 @@ All internal Dialtone CSS has already been converted. When writing new styles:
 - **For desaturation** — set chroma to 0: `oklch(from var(--token) l 0 h)`.
 - **For combined adjustments** — combine freely: `oklch(from var(--token) calc(l - 0.05) c h / 0.5)`.
 
-## Adjusting Opacity
+## Adjusting opacity
 
 Dialtone's opacity utilities (`d-fco*`, `d-bgo*`, `d-bco*`, `d-dco*`) continue to work exactly as before. The underlying mechanism uses CSS relative color syntax with an `alpha` keyword fallback:
 
@@ -201,7 +201,7 @@ background: oklch(from var(--dt-color-surface-primary) l c h / 0.1);
 background: oklch(from var(--dt-color-surface-primary) l c h / var(--my-alpha, 1));
 ```
 
-## Adjusting Color Channels
+## Adjusting color channels
 
 Relative color syntax lets you adjust any channel of a color token — lightness, chroma (saturation), and hue:
 
@@ -225,7 +225,7 @@ color: oklch(from var(--dt-color-foreground-critical) calc(l - 0.05) c h / 0.5);
 > [!INFO] Important
 > OKLCH lightness uses a 0-to-1 scale (not 0-to-100% like HSL). A `-5%` HSL lightness shift becomes `-0.05` in OKLCH. Since OKLCH lightness is perceptually uniform, the visual result is often more consistent across colors.
 
-## Migration Tool: HSL to OKLCH
+## Migration tool: HSL to OKLCH
 
 `dialtone-migration-helper` includes an `hsl-to-oklch` config that automates ~90% of consumer HSL breakout usage conversions.
 
@@ -250,14 +250,14 @@ npx dialtone-migration-helper --cwd ./src
 # Select "hsl-to-oklch" from the config list
 ```
 
-#### Apply All Changes
+#### Apply all changes
 
 ```bash
 npx dialtone-migration-helper --cwd ./src --force
 # Select "hsl-to-oklch" from the config list
 ```
 
-### File Types Processed
+### File types processed
 
 - **Stylesheets**: CSS, LESS, SCSS, SASS, Stylus
 - **Templates**: HTML, Vue, Markdown

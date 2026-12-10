@@ -1,5 +1,5 @@
 ---
-title: Text Wrap
+title: Text wrap
 description: Utilities for controlling how text wraps within an element.
 keywords: ["wrapping", "nowrap", "balance", "pretty", "truncate", "typography"]
 ---

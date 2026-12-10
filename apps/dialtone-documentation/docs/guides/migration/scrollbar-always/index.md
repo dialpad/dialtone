@@ -13,7 +13,7 @@ keywords: ["DtScrollbarDirective", "v-dt-scrollbar", "DtBox", "overflow", "direc
 
 `v-dt-scrollbar:never` was confusing — "never" implied the scrollbar would never appear, when it actually meant "never auto-hide", i.e., the scrollbar is **always visible**. The rename to `:always` expresses the intent directly.
 
-## What Changed
+## What changed
 
 | Before | After |
 | --- | --- |

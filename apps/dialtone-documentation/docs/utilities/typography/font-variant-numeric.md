@@ -1,15 +1,15 @@
 ---
-title: Font Variant Numeric
+title: Font variant numeric
 description: Utilities to change an element's font variant numeric.
 keywords: ["tabular", "lining", "oldstyle"]
 ---
 
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 The `font-variant-numeric` CSS property controls the usage of alternate glyphs for numbers, fractions, and ordinal markers.
 
-## Normal (Default)
+## Normal (default)
 
 Use `d-fvn-normal` to deactivate any alternate glyphs.
 
@@ -25,7 +25,7 @@ The class `d-fvn-ordinal` forces the use of special glyphs for ordinal markers, 
 <p class="d-fvn-ordinal">1st, 2nd, 3rd, 4th</p>
 ```
 
-## Proportional-Nums
+## Proportional-nums
 
 Use `d-fvn-proportional` to set different sizes for each number.
 
@@ -58,7 +58,7 @@ Use `d-fvn-proportional` to set different sizes for each number.
 </div>
 ```
 
-## Tabular-Nums
+## Tabular-nums
 
 Use `d-fvn-tabular` for aligning tabular data and preventing layout shifts of dynamically-changing content. For example, a timer counting down.
 
@@ -91,7 +91,7 @@ Use `d-fvn-tabular` for aligning tabular data and preventing layout shifts of dy
 </div>
 ```
 
-## Diagonal-Fractions
+## Diagonal-fractions
 
 Use `d-fvn-diagonal` to display numerator and denominator smaller and separated by a slash.
 
