@@ -378,25 +378,22 @@ describe('Combinator part tabs', function () {
       expect(outline().exists()).toBe(true);
     });
 
-    it('tags the edited item\'s outline with its name, cut to 7 characters', async function () {
-      await mountSegmentedControl();
+    it('tags the edited item\'s outline with its name, cut to 9 characters', async function () {
+      await mountPlayground('DtTextList');
       await partTabs()[0].trigger('keydown.right');
       await flushPromises();
-      instanceBar().vm.$emit('select', 1);
-      await flushPromises();
-      expect(outline().text()).toBe('Favorit…');
+      expect(outline().text()).toBe('Collabora…');
       expect(outline().attributes('aria-hidden')).toBe('true');
-      expect(copiedCode()).not.toContain('Favorit…');
+      expect(copiedCode()).not.toContain('Collabora…');
     });
 
     it('cuts a tag at a space without leaving the space before the ellipsis', async function () {
-      await mountPlayground('DtTabGroup');
+      await mountSegmentedControl();
       await partTabs()[0].trigger('keydown.right');
       await flushPromises();
-      // The second panel's name, "Second tab content panel", has a space as its 7th character.
-      instanceBar().vm.$emit('select', 1);
-      await flushPromises();
-      expect(outline().text()).toBe('Second…');
+      // "Favorite things" has a space as its 9th character.
+      await editItem(model => { model.slots.default = 'Favorite things'; });
+      expect(outline().text()).toBe('Favorite…');
     });
 
     it('outlines the item a menu row points at, with a thinner line, until it points at none', async function () {

@@ -11,12 +11,13 @@
       as="span"
       surface="contrast"
       border-radius="200"
-      padding-inline="50"
-      class="dtc-renderer-part-outline__tag"
+      padding="25"
+      class="dtc-renderer-part-outline__tag d-d-flex"
     >
       <dt-text
         kind="label"
         strength="semibold"
+        density="100"
         class="d-fc-primary-inverted d-fs-75 d-ws-nowrap"
       >
         {{ tag }}
@@ -83,7 +84,7 @@ const props = defineProps({
 });
 
 // Long names would cover the demo, so the tag keeps the first few characters.
-const TAG_LENGTH = 7;
+const TAG_LENGTH = 9;
 const tag = computed(() => (props.label.length > TAG_LENGTH
   ? `${props.label.slice(0, TAG_LENGTH).trimEnd()}…`
   : props.label));
@@ -290,8 +291,7 @@ export default {
 /* Sits on the outline's block-start edge (aka top), at its inline-start corner (aka left). */
 .dtc-renderer-part-outline__tag {
   position: absolute;
-  inset-block-end: 100%;
+  inset-block-end: calc(100% + var(--dt-size-border-200));
   inset-inline-start: calc(var(--dt-size-border-200) * -1);
-  line-height: var(--dt-font-line-height-300);
 }
 </style>
