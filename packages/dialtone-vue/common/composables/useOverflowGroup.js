@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { layoutOverflow } from './overflowLayout';
 import { useOverflowMeasure } from './useOverflowMeasure';
 import { useOverflowMenu } from './useOverflowMenu';
@@ -19,6 +19,8 @@ import { useOverflowMenu } from './useOverflowMenu';
  * @param {() => string} options.spread overflowLayout's spread.
  * @param {() => boolean} options.canTruncate Whether the selected item may be shortened to fit beside More.
  * @param {() => boolean} [options.canCollapse] Whether only More may show. Default true.
+ * @param {() => boolean} [options.holdsRow] Whether a new selection already in the row waits to reflow it until focus
+ *   leaves the group (a resize still reflows, and never hides the selection). Default false.
  * @param {() => Array} options.contextKeys What else the band depends on, besides the selection, sizes, reserve and gap.
  * @param {() => boolean} options.observesContent See useOverflowMeasure.
  * @param {() => (id: string) => boolean} options.sizedByContent See useOverflowMeasure.
@@ -37,6 +39,9 @@ export function useOverflowGroup (options) {
   const pending = ref(true);
   let gap = 0;
   let memo = null;
+  // The item the last layout pinned: the selection, or with holdsRow the one held while focus stays in the group.
+  let heldId = null;
+  let stopWatchingFocus = null;
 
   const menu = useOverflowMenu({
     ...options.menu,
@@ -91,7 +96,7 @@ export function useOverflowGroup (options) {
     gap = list ? parseFloat(getComputedStyle(list)[options.isVertical() ? 'rowGap' : 'columnGap']) || 0 : 0;
 
     const selected = options.selectedId(records);
-    const result = layoutOverflow({
+    const decide = pinned => layoutOverflow({
       order,
       sizes,
       available,
@@ -99,15 +104,27 @@ export function useOverflowGroup (options) {
       reserve,
       band,
       floor,
-      selected,
+      selected: pinned,
       spread: options.spread(),
       canTruncate: options.canTruncate(),
       canCollapse: options.canCollapse ? options.canCollapse() : true,
       previous: memo,
       // Everything but the available size: the band only holds while none of it changes.
-      context: [selected, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap]
+      context: [pinned, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap]
         .join('|'),
     });
+    // Holding the row: the item laid out last stays pinned while focus is in the group, so a new selection already in
+    // the row doesn't reshuffle it. A selection the row would hide (a pick from the menu, a narrower row) is laid out.
+    const holding = options.holdsRow?.() && heldId !== null && heldId !== selected && order.includes(heldId) &&
+      layout.visible.includes(selected) && isFocusWithin();
+    let pinned = holding ? heldId : selected;
+    let result = decide(pinned);
+    if (pinned !== selected && !result.visible.includes(selected)) {
+      pinned = selected;
+      result = decide(pinned);
+    }
+    heldId = pinned;
+    if (pinned !== selected) releaseOnFocusLeave();
     memo = result.memo;
 
     const focus = menu.captureFocus(el => records.find(record => record.el === el)?.id);
@@ -127,6 +144,37 @@ export function useOverflowGroup (options) {
     options.onLayout({ records, selected, changed, order, result });
     menu.followFocus(focus, result);
   }
+
+  // In the row, on More, or in the menu, wherever it renders.
+  function isFocusWithin () {
+    if (typeof document === 'undefined') return false;
+    const active = options.container.value?.getRootNode?.().activeElement ?? document.activeElement;
+    return Boolean(active && (options.container.value?.contains(active) || menu.menuEl()?.contains(active)));
+  }
+
+  // Once focus leaves the group, the held row is laid out for the selection. Checked after the focus move settles:
+  // focus going from the row to the menu, or back, stays within.
+  function releaseOnFocusLeave () {
+    if (stopWatchingFocus) return;
+    const doc = options.container.value?.ownerDocument;
+    if (!doc) return;
+    let timer = null;
+    const onFocusout = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (isFocusWithin()) return;
+        stopWatchingFocus?.();
+        refresh();
+      });
+    };
+    doc.addEventListener('focusout', onFocusout, true);
+    stopWatchingFocus = () => {
+      clearTimeout(timer);
+      doc.removeEventListener('focusout', onFocusout, true);
+      stopWatchingFocus = null;
+    };
+  }
+  onBeforeUnmount(() => stopWatchingFocus?.());
 
   // Changes the observer doesn't see: the selection, the item set or order, and the group's own settings.
   function refresh () {
