@@ -31,25 +31,28 @@
               :panel-id="partIds[index].panel"
               :selected="index === activePart"
             >
-              <dt-stack
-                as="span"
-                direction="row"
-                gap="50"
-                align="center"
+              <!-- The count follows the name with no space, so the tab is named "DtTab, 3 items". -->
+              <span>{{ part.name }}<span
+                v-if="partCount(part)"
+                class="d-vi-visible-sr"
+              >, {{ partCount(part) }} items</span></span>
+              <template
+                v-if="partCount(part)"
+                #trailing
               >
-                <!-- The count follows the name with no space, so the tab is named "DtTab, 3 items". -->
-                <span>{{ part.name }}<span
-                  v-if="partCount(part)"
-                  class="d-vi-visible-sr"
-                >, {{ partCount(part) }} items</span></span>
-                <dt-badge
-                  v-if="partCount(part)"
-                  kind="count"
-                  :text="String(partCount(part))"
-                  aria-hidden="true"
-                  data-qa="dtc-part-count"
-                />
-              </dt-stack>
+                <!-- The trailing slot sits in the button's padding; this gives the badge room at the end. -->
+                <dt-box
+                  as="span"
+                  padding-inline-end="150"
+                >
+                  <dt-badge
+                    kind="count"
+                    :text="String(partCount(part))"
+                    aria-hidden="true"
+                    data-qa="dtc-part-count"
+                  />
+                </dt-box>
+              </template>
             </dt-tab>
           </template>
         </dt-tab-group>
@@ -357,6 +360,7 @@ import DtIconRefresh from '@dialpad/dialtone-icons/vue/refresh';
 import DtIconLayoutGrid from '@dialpad/dialtone-icons/vue/layout-grid';
 import {
   DtBadge,
+  DtBox,
   DtButton,
   DtStack,
   DtTab,
