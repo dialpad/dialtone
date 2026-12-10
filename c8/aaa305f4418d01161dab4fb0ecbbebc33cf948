@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_83ab8f9dbb3ae5::t_ee6d87fe60c054 219-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c8aaa305f4418d01161dab4fb0ecbbebc33cf948",
+  "prompts": {},
+  "sessions": {
+    "s_83ab8f9dbb3ae5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "846ea7d1-57d1-4ed1-a05d-c35dea72e57c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
