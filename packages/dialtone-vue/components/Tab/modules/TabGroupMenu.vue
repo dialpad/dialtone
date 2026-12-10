@@ -146,7 +146,8 @@ const menu = useOverflowMenu({
   // overflowMenuProps.appendTo: TabGroup passes only 'parent' or 'body'.
   appendTo: () => props.menuProps.appendTo,
   name: 'DtTabGroup',
-  rowItemId: el => (isRow(el) ? el.dataset.tabId : null),
+  isRow,
+  rowItemId: el => el.dataset.tabId,
   rowId,
   focusItem: id => props.focusTab(tabsById().get(id)),
   hasItem: id => tabsById().has(id),

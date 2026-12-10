@@ -40,8 +40,8 @@ const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && '
  * @param {() => string|undefined} options.appendTo 'parent' keeps the menu in More's wrapper; otherwise it renders
  *   in the body.
  * @param {string} options.name The group's name, for warnings.
- * @param {(el: Element) => string|null|undefined} options.rowItemId The id of the item a menu row stands for, or
- *   nothing when the element isn't a row.
+ * @param {(el: Element) => boolean} options.isRow Whether an element is one of the menu's rows.
+ * @param {(el: Element) => string|undefined} options.rowItemId The id of the item a menu row stands for.
  * @param {(id: string) => string} options.rowId A row's element id.
  * @param {(id: string) => void} options.focusItem Focuses an item in the row.
  * @param {(id: string) => boolean} options.hasItem Whether an item with this id is mounted now.
@@ -164,9 +164,11 @@ export function useOverflowMenu (options) {
     refocusTrigger = false;
     if (refocus) return { trigger: true, refocus: true };
     if (!active || (!container.value?.contains(active) && !menuEl()?.contains(active))) return {};
-    const rowItem = options.rowItemId(active);
-    if (rowItem != null && !open.value) return { trigger: true };
-    if (rowItem != null) return { row: rowItem, rowIndex: layout.menu.indexOf(rowItem) };
+    if (options.isRow(active) && !open.value) return { trigger: true };
+    if (options.isRow(active)) {
+      const rowItem = options.rowItemId(active);
+      return { row: rowItem, rowIndex: layout.menu.indexOf(rowItem) };
+    }
     if (wrapper.value?.contains(active)) return { trigger: true };
     return { item: itemIdOf(active) };
   }
