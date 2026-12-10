@@ -469,7 +469,7 @@ describe('DtAvatarGroup Tests', () => {
         expect(wrapper.find('[data-qa="dt-avatar-group-overflow-count"]').exists()).toBe(false);
       });
 
-      it('replaces the content with the overflow slot, scoped with hiddenItems, hiddenCount and total', () => {
+      it('replaces the content with the overflow slot, scoped with hiddenItems, hiddenCount, total and text', () => {
         let bindings;
         const list = people(5);
         mockProps = { items: list, max: 2, total: 9, overflowClass: 'my-overflow' };
@@ -477,7 +477,21 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(tileText().text()).toBe('custom');
         expect(tileText().classes()).toContain('my-overflow');
-        expect(bindings).toEqual({ hiddenItems: list.slice(2), hiddenCount: 7, total: 9 });
+        expect(bindings).toEqual({ hiddenItems: list.slice(2), hiddenCount: 7, total: 9, text: '+7' });
+      });
+
+      it.each([
+        { case: 'a count', props: { total: 12 }, text: '+9' },
+        { case: 'a compact count', props: { total: 1253 }, text: '+1.2K' },
+        { case: 'the total, when no avatar is shown', props: { max: 0, total: 12 }, text: '12' },
+        { case: '"+1" for one person who is not in items', props: { total: 4 }, text: '+1' },
+      ])('gives the overflow slot the tile\'s own text for $case', ({ props, text }) => {
+        let bound;
+        mockProps = props;
+        mockSlots = { overflow: ({ text: shown }) => { bound = shown; return shown; } };
+        updateWrapper();
+        expect(bound).toBe(text);
+        expect(tileText().text()).toBe(text);
       });
     });
 
@@ -802,14 +816,15 @@ describe('DtAvatarGroup Tests', () => {
         }));
       });
 
-      it('emits overflow-click with the event and the hidden items', async () => {
+      it('emits overflow-click with the hidden items first, then the event, like avatar-click', async () => {
         const list = people(6);
         mockProps = { items: list, overflowInteractive: true };
         updateWrapper();
         await tile().trigger('click');
-        const [[event, hiddenItems]] = wrapper.emitted('overflow-click');
-        expect(event).toBeInstanceOf(Event);
+        const [[hiddenItems, event, ...rest]] = wrapper.emitted('overflow-click');
         expect(hiddenItems).toEqual(list.slice(3));
+        expect(event).toBeInstanceOf(Event);
+        expect(rest).toEqual([]);
       });
 
       it('leaves an unnamed item out of the sentence and warns', () => {

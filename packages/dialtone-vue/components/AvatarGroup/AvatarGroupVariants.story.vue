@@ -194,7 +194,7 @@ export default {
   },
 
   methods: {
-    openHiddenPeople (event, hiddenItems) {
+    openHiddenPeople (hiddenItems) {
       this.hiddenPeople = hiddenItems;
       this.isPopoverOpen = !this.isPopoverOpen;
     },

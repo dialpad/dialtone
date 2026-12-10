@@ -26,7 +26,7 @@
         @slot One avatar. Bind avatarProps to one DtAvatar; nothing else focusable. Only it takes clicks and hover.
         @binding {object} item The item.
         @binding {number} index Its index in items.
-        @binding {object} avatar-props Size and classes for the avatar, plus the button props when interactive.
+        @binding {object} avatarProps Size and classes for the avatar, plus the button props when interactive.
       -->
       <slot
         name="avatar"
@@ -72,15 +72,17 @@
           >
             <!--
               @slot Replaces the visible "+N", which reads left to right. Screen readers don't hear it.
-              @binding {Array} hidden-items The items that aren't shown.
-              @binding {number} hidden-count How many people the tile stands for, including any not in items.
+              @binding {Array} hiddenItems The items that aren't shown.
+              @binding {number} hiddenCount How many people the tile stands for, including any not in items.
               @binding {number} total Everyone: total, or the number of items.
+              @binding {string} text What the tile shows: "+9", "+1.2K", or "12" when no avatar is shown.
             -->
             <slot
               name="overflow"
               :hidden-items="hiddenItems"
               :hidden-count="counts.hiddenCount"
               :total="counts.total"
+              :text="tile.text"
             ><span
               dir="ltr"
               data-qa="dt-avatar-group-overflow-count"
@@ -298,8 +300,8 @@ const emit = defineEmits([
   /**
    * The "+N" button was clicked. Only with overflowInteractive.
    * @event overflow-click
-   * @property {PointerEvent | KeyboardEvent} event The click event.
    * @property {Array} hiddenItems The items that aren't shown.
+   * @property {PointerEvent | KeyboardEvent} event The click event.
    */
   'overflow-click',
 ]);
@@ -428,7 +430,7 @@ function pinLeavingItem (el) {
 }
 
 function onOverflowClick (event) {
-  emit('overflow-click', event, hiddenItems.value);
+  emit('overflow-click', hiddenItems.value, event);
 }
 
 // Each shown item's element, for the development checks of what #avatar rendered.

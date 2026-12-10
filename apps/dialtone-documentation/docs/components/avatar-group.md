@@ -132,7 +132,7 @@ The space between avatars is transparent, so the group works on any background. 
 
 ### "+N" button
 
-Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. The event's second argument is the items that aren't shown. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
+Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
 
 To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. If that change leaves nobody hidden, the "+N" button goes while it has focus, and the group takes focus, so keyboard users stay in place (see [Accessibility](#accessibility)).
 
@@ -170,7 +170,7 @@ const participants = ref([
 const isPopoverOpen = ref(false);
 const hiddenPeople = ref([]);
 
-function showHiddenPeople (event, hiddenItems) {
+function showHiddenPeople (hiddenItems) {
   hiddenPeople.value = hiddenItems;
   isPopoverOpen.value = !isPopoverOpen.value;
 }
@@ -202,7 +202,7 @@ watch(participants, () => {
 </template>
 ```
 
-The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `hiddenCount` and `total`. Screen readers don't hear it: the group says the count itself.
+The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `hiddenCount`, `total` and `text`, which is what the tile shows by default: "+9", "+1.2K", or "12" when no avatar is shown. Screen readers don't hear it: the group says the count itself.
 
 ### Interactive avatars
 
@@ -467,7 +467,7 @@ const callMembers = [
 const isPopoverOpen = ref(false);
 const hiddenPeople = ref([]);
 
-function showHiddenPeople (event, hiddenItems) {
+function showHiddenPeople (hiddenItems) {
   hiddenPeople.value = hiddenItems;
   isPopoverOpen.value = !isPopoverOpen.value;
 }

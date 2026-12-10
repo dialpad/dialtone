@@ -115,7 +115,7 @@ export const argTypesData = {
   },
   overflow: {
     control: false,
-    description: 'Replaces the tile\'s visible content. Scoped with hiddenItems, hiddenCount and total.',
+    description: 'Replaces the tile\'s visible content. Scoped with hiddenItems, hiddenCount, total and text.',
     table: { category: 'slots', type: { summary: 'VNode' } },
   },
 
@@ -131,7 +131,7 @@ export const argTypesData = {
     table: { category: 'events', type: { summary: '(item, index, PointerEvent | KeyboardEvent)' } },
   },
   'overflow-click': {
-    table: { category: 'events', type: { summary: '(PointerEvent | KeyboardEvent, hiddenItems)' } },
+    table: { category: 'events', type: { summary: '(hiddenItems, PointerEvent | KeyboardEvent)' } },
   },
 
   // Action Event Handlers
