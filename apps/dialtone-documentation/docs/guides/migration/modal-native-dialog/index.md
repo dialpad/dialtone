@@ -1,5 +1,5 @@
 ---
-title: DtModal Native Dialog Migration
+title: DtModal native dialog migration
 description: DtModal now uses a native <dialog> element. This changes the DOM structure, backdrop behavior, and focus management. Popovers and tooltips inside modals also auto-append to the dialog.
 keywords: ["backdrop", "focus trap", "popover", "tooltip", "native element"]
 ---

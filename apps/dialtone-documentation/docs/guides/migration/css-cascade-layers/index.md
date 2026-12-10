@@ -1,5 +1,5 @@
 ---
-title: CSS Cascade Layers
+title: CSS cascade layers
 description: Dialtone now uses CSS Cascade Layers to organize all styles into a predictable hierarchy, improving specificity control and making overrides more predictable.
 keywords: ["css layers", "@layer", "specificity", "imports", "overrides"]
 ---
@@ -248,7 +248,7 @@ If you need to support older browsers, use the [no-layers build](#no-layers-buil
 
 ## Learn more
 
-- [CSS Cascade Layers in Dialtone](/guides/css-layers/)
+- [CSS cascade layers in Dialtone](/guides/css-layers/)
 - [MDN: CSS Cascade Layers](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@layer)
 - [CSS Cascade Layers Explainer](https://css.oddbird.net/layers/explainer/)
 

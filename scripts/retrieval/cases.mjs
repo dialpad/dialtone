@@ -217,7 +217,7 @@ export const cases = [
     'documentation',
     'hideOnClick closeOnClick',
     [
-      order(['Migrating Component Props, Events, and Slots > hideOnClick → closeOnClick on DtPopover']),
+      order(['Migrating component props, events, and slots > hideOnClick → closeOnClick on DtPopover']),
       contains('prop-rename', 'hideOnClick on dt-popover is now closeOnClick'),
     ],
     {
