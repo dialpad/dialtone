@@ -32,14 +32,24 @@ instance inside it:
 - `buildPartView` reads the picked instance's values for the controls.
 - A control edit goes through `patchPartMember`, which rewrites one attribute
   of that instance, or one slot's content, and leaves the rest of the string as
-  written. A slot template's body changes in place, keeping its directives and
-  scope; one that declares no scope gets the one its new content uses. New
-  content goes before the first child or after the last, at the parser's
-  boundaries. The result goes through the same `update:options` path as a code
-  panel edit.
-- What a patch can't change safely stays read-only with a note: an attribute
-  bound to an expression, and every prop and attribute of an instance with a
-  `v-bind` object, which can override them.
+  written. A plain slot template's body changes in place, keeping how it's
+  spelled and its scope; one that declares no scope gets the one its new
+  content uses. New content goes before the first child or after the last, at
+  the parser's boundaries. The result goes through the same `update:options`
+  path as a code panel edit.
+- What a patch can't change safely stays read-only with a note:
+  - an attribute bound to an expression;
+  - every prop and attribute of an instance with a `v-bind` object or a
+    computed attribute name, either of which can set them;
+  - a slot whose template has other directives (`v-if`, `v-else`, `v-for`), or
+    a scope that does more than name bindings (`{ iconSize: size }`,
+    `slotProps`);
+  - every slot of an instance with a computed slot name;
+  - default content that's more than one run of text: elements, `{{ }}`
+    expressions, or text a comment splits.
+
+  Plain slots, such as text content or `#startIcon="{ iconSize }"`, and props
+  stay editable.
 
 Presets, Reset, `?preset=` links, copied code, thumbnails and generated preset
 examples read the same slot string as before, so they don't change.
@@ -50,13 +60,15 @@ array with that entry's key set or removed. An entry that isn't an object (one
 the array control just added) reads as having no keys. While the parent's
 `shadowedBy` slot has content, the array isn't rendered and the tab says so.
 
-Markup typed into a child's slot control doesn't parse until it's finished.
-While it doesn't, the rail keeps its controls on the instance and markup that
-edit patched, so the field being typed in stays. An instance picked meanwhile
-takes over once the markup parses; the draft never moves to it. A preset,
-Reset or new component drops the draft. When the slot doesn't parse for another
-reason, such as a code panel edit, or the preset has no instance of the child,
-the child's rail says so instead of showing controls.
+A slot edit the markup can't take isn't written. Markup typed into a slot field
+doesn't parse until it's finished, and markup that closes the instance and
+opens another would add or remove an instance. Either way the code keeps the
+last markup that worked, and the field keeps the typed text with a note saying
+why. Edits to the instance's other members still land. The field text belongs to
+that part and instance; a code change from anywhere else, a preset, Reset or new
+component drops it. When the slot doesn't parse for another reason, such as a
+code panel edit, or the preset has no instance of the child, the child's rail
+says so instead of showing controls.
 
 ## Instance picker
 

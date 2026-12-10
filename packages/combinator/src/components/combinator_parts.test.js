@@ -203,43 +203,72 @@ describe('Combinator part tabs', function () {
       expect(firstItem).toContain('label="Compact view"');
     });
 
-    it('keeps the item controls while typed markup is unfinished', async function () {
+    const field = (panel = ITEM_PANEL, slot = 'default') => ({
+      value: optionBar(panel).props('options').slots[slot],
+      note: optionBar(panel).props('info').slots.find(member => member.name === slot).note,
+    });
+    const UNFINISHED = /^Unfinished markup: .+\. The code keeps the last markup that parsed\.$/;
+
+    it('keeps markup that doesn\'t parse in its field, with the error, and out of the code', async function () {
       await mountSegmentedControl();
-      const rail = () => optionBar(ITEM_PANEL).exists() && optionBar(ITEM_PANEL).element;
-      const before = rail();
-      for (const text of ['All <b', 'All <b>new', 'All <b>new</b>']) {
-        await editItem(model => { model.slots.default = text; });
-        expect(rail()).toBe(before);
-      }
-      expect(copiedCode()).toContain('value="all">All <b>new</b></dt-segmented-control-item>');
+      const code = copiedCode();
+      const rail = optionBar(ITEM_PANEL).element;
+      await editItem(model => { model.slots.default = 'All <b'; });
+      expect(copiedCode()).toBe(code);
+      expect(optionBar(ITEM_PANEL).element).toBe(rail);
+      expect(field().value).toBe('All <b');
+      expect(field().note).toMatch(UNFINISHED);
     });
 
-    const pick = async index => {
-      rails()[ITEM_PANEL].findAllComponents({ name: 'DtcOptionBarPicker' })
-        .find(picker => picker.props('label') === 'Editing').vm.$emit('select', index);
-      await flushPromises();
-    };
-
-    it('keeps unfinished markup with the item it was typed into', async function () {
+    it('takes another edit to the item while its field\'s markup is unfinished', async function () {
       await mountSegmentedControl();
+      const favorites = copiedCode().split('\n').find(line => line.includes('value="favorites"'));
       await editItem(model => { model.slots.default = 'All <b'; });
-      await pick(1);
-      // The rail stays on the item being typed into until its markup parses, then moves to the picked one.
-      expect(optionBar(ITEM_PANEL).props('options').slots.default).toBe('All <b');
+      await editItem(model => { model.props.label = 'Everything'; });
+      expect(copiedCode()).toContain('value="all" label="Everything">All</dt-segmented-control-item>');
+      expect(field().value).toBe('All <b');
       await editItem(model => { model.slots.default = 'All <b>new</b>'; });
-      expect(optionBar(ITEM_PANEL).props('options').slots.default).toBe('Favorites');
-      expect(copiedCode()).toContain('value="all">All <b>new</b></dt-segmented-control-item>');
-      expect(copiedCode()).toContain('value="favorites">Favorites</dt-segmented-control-item>');
+      expect(copiedCode()).toContain('value="all" label="Everything">All <b>new</b></dt-segmented-control-item>');
+      expect(copiedCode()).toContain(favorites);
+      expect(field().note).toBe('It has markup in it. Edit it in the code.');
     });
 
-    it('drops unfinished markup on Reset', async function () {
+    it('keeps one part\'s unfinished field while another part is edited', async function () {
+      await mountPlayground('DtTabGroup');
+      await editPart(2, model => { model.slots.default = 'First <b'; });
+      await editPart(1, model => { model.props.tabPanelClass = 'edited-panel'; });
+      expect(field(2)).toMatchObject({ value: 'First <b', note: expect.stringMatching(UNFINISHED) });
+    });
+
+    it('shows the parse error for code that doesn\'t parse, without bringing back old field text', async function () {
+      await mountSegmentedControl();
+      const code = wrapper.vm.options.slots.default;
+      await editItem(model => { model.slots.default = 'All <b'; });
+      await editCode(model => { model.slots.default = code.replace('>All<', '>Everything<'); });
+      expect(field().value).toBe('Everything');
+      await editCode(model => { model.slots.default = code.replace('>All<', '>All <b<'); });
+      expect(optionBar(ITEM_PANEL).exists()).toBe(false);
+      expect(rails()[ITEM_PANEL].text()).toContain('doesn\'t parse');
+      await editCode(model => { model.slots.default = code; });
+      expect(field()).toEqual({ value: 'All', note: undefined });
+    });
+
+    it('drops unfinished field text on Reset', async function () {
       await mountSegmentedControl();
       await editItem(model => { model.slots.default = 'All <b'; });
-      const unfinished = wrapper.vm.options.slots.default;
       wrapper.vm.resetOptions();
       await flushPromises();
-      await editCode(model => { model.slots.default = unfinished; });
-      expect(optionBar(ITEM_PANEL).exists()).toBe(false);
+      expect(field()).toEqual({ value: 'All', note: undefined });
+    });
+
+    it('refuses markup that adds or removes an item, and says why', async function () {
+      await mountSegmentedControl();
+      const code = copiedCode();
+      await editItem(model => {
+        model.slots.default = 'All</dt-segmented-control-item><dt-segmented-control-item value="x">X';
+      });
+      expect(copiedCode()).toBe(code);
+      expect(field().note).toBe('This adds or removes a DtSegmentedControlItem. Edit it in the code.');
     });
   });
 
