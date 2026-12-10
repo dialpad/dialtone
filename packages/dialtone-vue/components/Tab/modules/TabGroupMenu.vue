@@ -149,7 +149,12 @@ const menu = useOverflowMenu({
   rowItemId: el => (isRow(el) ? el.dataset.tabId : null),
   rowId,
   focusItem: id => props.focusTab(tabsById().get(id)),
+  hasItem: id => tabsById().has(id),
   selectedId: () => selectedTabId(),
+  // More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
+  // activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
+  onHome: () => emit('home'),
+  onRove: id => emit('rove', id),
   rowListeners: { keydown: onRowKeydownCapture, auxclick: onRowAuxclick },
 });
 const {
@@ -261,8 +266,8 @@ function selectedTabId (tabs = props.getTabs()) {
 
 /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
 function apply (allTabs = props.getTabs()) {
-  if (!measure.isMeasured(allTabs.map(tab => tab.id))) return;
-  const { sizes, reserve } = measure;
+  if (!measure.isMeasured(allTabs)) return;
+  const { sizes, available, reserve, band, floor } = measure;
   // The tabs with a box: one the consumer hides is neither in the row nor in the menu.
   const tabs = allTabs.filter(tab => sizes.get(tab.id) > 0);
   const order = tabs.map(tab => tab.id);
@@ -273,11 +278,11 @@ function apply (allTabs = props.getTabs()) {
   const result = layoutOverflow({
     order,
     sizes,
-    available: measure.available,
+    available,
     gap,
     reserve,
-    band: measure.band,
-    floor: measure.floor,
+    band,
+    floor,
     selected,
     spread: isVertical.value ? 'none' : props.spread,
     canTruncate: !isVertical.value,
@@ -402,19 +407,11 @@ function afterPick (id, key) {
   });
 }
 
-// More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
-// activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
-const rowCycle = {
-  hasItem: id => tabsById().has(id),
-  onHome: () => emit('home'),
-  onRove: id => emit('rove', id),
-};
-
 // Enter and Space on a row reach the group before DtListItem, so each input has one path. Enter on a link row is the
 // browser's: it clicks the link, which comes back through onRowClick. Space doesn't activate a link row (DLT-3997).
 // Runs in capture, before DtDropdown opens the menu on a column's Up.
 function onRowKeydownCapture (event) {
-  if (menu.onTriggerArrow(event, rowCycle)) return;
+  if (menu.onTriggerArrow(event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const row = event.target;
   if (!isRow(row)) return;

@@ -44,7 +44,11 @@ const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && '
  *   nothing when the element isn't a row.
  * @param {(id: string) => string} options.rowId A row's element id.
  * @param {(id: string) => void} options.focusItem Focuses an item in the row.
+ * @param {(id: string) => boolean} options.hasItem Whether an item with this id is mounted now.
  * @param {() => string|null} options.selectedId The selected item's id.
+ * @param {() => void} options.onHome Home on More: the group's Home in the row.
+ * @param {(id: string) => void} options.onRove An arrow on More onto an item in the row: the group moves to it as its
+ *   own arrows do.
  * @param {{ keydown: Function, auxclick: Function }} options.rowListeners The group's own listeners on More's
  *   wrapper, which the rows of a menu in the body are outside: the menu gets them too (keydown in capture).
  */
@@ -311,7 +315,8 @@ export function useOverflowMenu (options) {
   // More is Home in the row (onHome, with the group's activation); End stays on More, the cycle's end. The arrows move
   // as the row's arrows do too (onRove: the group focuses the item and, with automatic activation, selects it).
   // Returns true when it handled the key.
-  function onTriggerArrow (event, { hasItem, onHome, onRove }) {
+  function onTriggerArrow (event) {
+    const { hasItem, onHome, onRove } = options;
     if (open.value || !layout.overflow || layout.collapsed || !options.triggerButton()?.contains(event.target)) {
       return false;
     }
@@ -380,13 +385,11 @@ export function useOverflowMenu (options) {
 
   return {
     open,
-    isRtl,
     inBody,
     menuMode,
     defaultPlacement,
     defaultFallbackPlacements,
     menuEl,
-    activeElement,
     focusTrigger,
     canFocusTrigger,
     captureFocus,

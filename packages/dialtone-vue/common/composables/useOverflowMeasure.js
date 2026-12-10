@@ -215,8 +215,8 @@ export function useOverflowMeasure (options) {
     get reserve () { return reserve; },
     get band () { return band; },
     get floor () { return floor; },
-    /** Whether the room and every one of these items have been measured. */
-    isMeasured: ids => available > 0 && ids.every(id => sizes.has(id)),
+    /** Whether the room and every one of these items ({ id }) have been measured. */
+    isMeasured: items => available > 0 && items.every(item => sizes.has(item.id)),
     /** More's next measurement replaces the reserve instead of growing it (a new size or orientation). */
     replaceReserve: () => { reserveStale = true; },
     readTokens,

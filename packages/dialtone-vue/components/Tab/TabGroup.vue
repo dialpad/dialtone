@@ -693,8 +693,7 @@ export default {
     // records match what's on screen, including attributes passed through to the tab.
     getTabChildren () {
       return this.getMenuTabs()
-        .map(tab => tab.$el)
-        .map(el => {
+        .map(({ $el: el }) => {
           return ({
             context: el,
             panelId: el.getAttribute('aria-controls')?.replace('dt-panel-', ''),
