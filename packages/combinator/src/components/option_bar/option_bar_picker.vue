@@ -6,6 +6,7 @@
     class="dtc-option-bar-picker"
   >
     <template #anchor="{ attrs }">
+      <!-- d-wmn0 lets the value truncate; Dialtone has no current min-inline-size utility for a label class. -->
       <dt-button
         v-dt-tooltip="label"
         v-bind="attrs"

@@ -2,6 +2,7 @@
   <section
     class="d-ps-relative d-d-flex d-fd-column"
   >
+    <!-- d-hmn0 lets the panels scroll; Dialtone has no current min-block-size utility. -->
     <dt-tab-group
       :size="100"
       borderless

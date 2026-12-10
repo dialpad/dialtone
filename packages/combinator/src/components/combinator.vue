@@ -232,6 +232,7 @@
                   gap="100"
                   align="center"
                 >
+                  <!-- d-wmn0 lets it shrink; Dialtone has no current min-inline-size utility. -->
                   <dtc-option-bar-picker
                     class="d-fl1 d-wmn0"
                     label="Preset"
@@ -279,6 +280,7 @@
                   />
                 </dt-stack>
               </dt-stack>
+              <!-- d-hmn0 lets the rail scroll inside the panel; Dialtone has no current min-block-size utility. -->
               <dtc-option-bar
                 v-if="rails[part.name]"
                 v-model:settings="settings"

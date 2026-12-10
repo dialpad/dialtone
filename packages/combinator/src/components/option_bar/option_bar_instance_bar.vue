@@ -2,6 +2,8 @@
   <!--
     Previous, the name and Next join into one control: the name keeps both borders as the seams, and the
     arrows drop the border and corners they share with it. Logical utilities, so RTL mirrors.
+    d-wmn0 (here and below) lets the name truncate. Dialtone has no current min-inline-size utility, and
+    these are components, not DtBox wrappers.
   -->
   <dt-stack
     direction="row"
