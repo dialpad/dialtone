@@ -245,7 +245,7 @@ function placeHighlight () {
  */
 function revealHighlight () {
   if (typeof highlightRange.getBoundingClientRect !== 'function') return;
-  const panel = editor.value?.$el?.closest('.dtc-code-panel');
+  const panel = editor.value.$el.closest('.dtc-code-panel');
   const box = highlightRange.getBoundingClientRect();
   let scroller = highlightRange.startContainer.parentElement;
   while (scroller && scroller !== panel) {

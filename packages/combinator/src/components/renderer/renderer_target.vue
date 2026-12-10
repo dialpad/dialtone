@@ -79,7 +79,7 @@ const emit = defineEmits([
 ]);
 
 function onClickCapture (event) {
-  if (props.inertLinks && event.target.closest?.('a[href]')) event.preventDefault();
+  if (props.inertLinks && event.target.closest('a[href]')) event.preventDefault();
 }
 
 const slots = useSlots();

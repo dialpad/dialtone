@@ -82,8 +82,8 @@ function setRect (next) {
  */
 function measure () {
   frame = null;
-  const rendered = props.component ? collectInstances(props.renderer?.renderedVNode?.(), props.component) : [];
-  const element = rendered.length === props.count ? rendered[props.index]?.proxy?.$el : null;
+  const rendered = props.component ? collectInstances(props.renderer?.renderedVNode(), props.component) : [];
+  const element = rendered.length === props.count ? rendered[props.index]?.proxy.$el : null;
   const container = containerElement();
   // An instance that isn't shown, such as an unselected DtTabPanel, gets no outline.
   const hidden = element?.checkVisibility && !element.checkVisibility();

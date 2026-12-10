@@ -399,7 +399,7 @@ const searchOpen = ref(false);
  */
 const parts = computed(() => [
   { name: props.component.name },
-  ...getPartDefinitions(defaultInfo.value?.metadata).flatMap(definition => {
+  ...getPartDefinitions(defaultInfo.value.metadata).flatMap(definition => {
     const component = props.library[definition.component];
     const documentation = props.componentsDocumentation.find(doc => doc.displayName === definition.component);
     if (!component || !documentation) return [];
@@ -507,7 +507,7 @@ function clearPartTargets () {
  */
 function onPartEdit (part, edit) {
   const view = partViews.value[part.name];
-  if (!view?.instance) return;
+  if (!view.instance) return;
   const values = clone(view.values);
   edit(values);
   const { component } = part.definition;
