@@ -2094,6 +2094,29 @@
         "copy",
         "multiple"
       ],
+      "target": [
+        "logo",
+        "bullseye",
+        "deadline",
+        "projects",
+        "overview",
+        "work",
+        "productivity",
+        "result",
+        "outcome",
+        "objective",
+        "okr",
+        "goal",
+        "aim",
+        "focus",
+        "precision",
+        "achievement",
+        "success",
+        "kpi",
+        "milestone",
+        "strategy",
+        "dartboard"
+      ],
       "task": [
         "check"
       ],
