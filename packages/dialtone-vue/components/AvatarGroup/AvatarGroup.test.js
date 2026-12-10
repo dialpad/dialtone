@@ -1284,5 +1284,95 @@ describe('DtAvatarGroup Tests', () => {
       updateWrapper();
       items().forEach((item) => expect(item.classes()).not.toContain('d-avatar-group__item--enter-active'));
     });
+
+    describe('With nobody to show', () => {
+      const focusableIn = () => root().element.querySelectorAll('a, button, input, select, textarea, [tabindex]');
+
+      it('keeps the root mounted when animate is set, empty and with no role, name, text or focusable content', () => {
+        mockProps = { animate: true, items: [], overflowInteractive: true };
+        updateWrapper();
+        expect(root().exists()).toBe(true);
+        expect(root().classes()).toContain('d-avatar-group');
+        expect(root().attributes('role')).toBeUndefined();
+        expect(root().attributes('aria-label')).toBeUndefined();
+        expect(root().attributes('aria-labelledby')).toBeUndefined();
+        expect(root().text()).toBe('');
+        expect(items()).toHaveLength(0);
+        expect(tile().exists()).toBe(false);
+        expect(srText().exists()).toBe(false);
+        expect(srMore().exists()).toBe(false);
+        expect(focusableIn()).toHaveLength(0);
+      });
+
+      it('keeps an interactive root empty and unnamed too: a list with no role', () => {
+        mockProps = { animate: true, items: [], interactive: true };
+        updateWrapper();
+        expect(root().element.tagName).toBe('UL');
+        expect(root().attributes('role')).toBeUndefined();
+        expect(root().attributes('aria-label')).toBeUndefined();
+        expect(focusableIn()).toHaveLength(0);
+      });
+
+      it('does not render the root without animate, as before', () => {
+        mockProps = { items: [] };
+        updateWrapper();
+        expect(root().exists()).toBe(false);
+        mockProps = { items: [], overflowInteractive: true, interactive: true };
+        updateWrapper();
+        expect(root().exists()).toBe(false);
+      });
+
+      it('names the root again once somebody joins, and animates the first one in', async () => {
+        mockProps = { animate: true, items: [] };
+        updateWrapper();
+        const rootElement = root().element;
+        await wrapper.setProps({ items: people(1) });
+        expect(root().element).toBe(rootElement);
+        expect(root().attributes('role')).toBe('img');
+        expect(root().attributes('aria-label')).toBe(labelled('Person 1'));
+        expect(items()).toHaveLength(1);
+        expect(items()[0].classes()).toContain('d-avatar-group__item--enter-active');
+      });
+
+      it('keeps the root when the last person leaves, which fades out unread', async () => {
+        mockProps = { animate: true, items: people(1) };
+        updateWrapper();
+        const rootElement = root().element;
+        await wrapper.setProps({ items: [] });
+        expect(root().element).toBe(rootElement);
+        expect(root().attributes('role')).toBeUndefined();
+        expect(root().attributes('aria-label')).toBeUndefined();
+        expect(items()[0].classes()).toContain('d-avatar-group__item--leave-active');
+        expect(items()[0].attributes('aria-hidden')).toBe('true');
+        await vi.waitFor(() => expect(items()).toHaveLength(0));
+        expect(root().exists()).toBe(true);
+      });
+
+      it('does not hide a leaving avatar from screen readers while others remain', async () => {
+        mockProps = { animate: true, items: people(2) };
+        updateWrapper();
+        await wrapper.setProps({ items: people(1) });
+        const leaving = items().filter((item) => item.classes().includes('d-avatar-group__item--leave-active'));
+        expect(leaving).toHaveLength(1);
+        expect(leaving[0].attributes('aria-hidden')).toBeUndefined();
+      });
+
+      it('does not take focus at 0 people when the "+N" button went with it', async () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        wrapper.unmount();
+        wrapper = mount(DtAvatarGroup, {
+          props: { ...baseProps, items: [], total: 12, animate: true, overflowInteractive: true },
+          attachTo: host,
+          global: { stubs: { 'transition-group': false } },
+        });
+        tile().element.focus();
+        await wrapper.setProps({ total: 0 });
+        expect(root().attributes('tabindex')).toBeUndefined();
+        expect(document.activeElement).not.toBe(root().element);
+        wrapper.unmount();
+        host.remove();
+      });
+    });
   });
 });

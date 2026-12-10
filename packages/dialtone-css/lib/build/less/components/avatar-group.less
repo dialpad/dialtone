@@ -88,8 +88,10 @@
   &--expand-on-hover {
     transition: --avatar-group-spread var(--td200) var(--ttf-in-out);
 
+    //  Keyboard focus inside keeps the group spread; mouse focus doesn't. Clicking the "+N"
+    //  button focuses it, and :focus-within would keep the group spread after the pointer left.
     &:hover,
-    &:focus-within {
+    &:has(:focus-visible) {
       --avatar-group-spread: 1;
     }
 
@@ -296,6 +298,13 @@
   //  8.7px at 400 and 18.1px at 600. "AB", "KL" and "SR" are within 0.1em of "JD".
   //  "JD" leaves more room than half the corner radius (the padding before) at every
   //  size, so there is no floor.
+  //  The count's digits are tabular (font-variant-numeric), so counts as long as each other
+  //  are as wide as each other, and the tile doesn't change width as the count changes
+  //  between them. The side space above is the same with them, since it is set by "JD"
+  //  and not by the digits. The tile measures, in the same font stack: "+9" 32.7px at
+  //  300 and 40.6px at 400 (32.9px and 40.8px with proportional digits, a hair wider than the
+  //  32px and 40px avatars); "+10" and "+18" 43.1px at 300 and 52.2px at 400 (40.8px and 49.5px
+  //  for "+10", 40.9px and 49.7px for "+18", before, when the narrow "1" made them differ).
   &__overflow {
     // The text size the avatar sets its initials in. The tile's own small text at
     // 100 and 150 is set below, as it is the text the count uses there.
@@ -308,6 +317,7 @@
     color: var(--dt-color-foreground-secondary);
     font-weight: var(--dt-font-weight-bold);
     font-size: var(--avatar-size-text);
+    font-variant-numeric: tabular-nums;
     line-height: var(--dt-font-line-height-100);
     white-space: nowrap;
     background-color: var(--dt-color-surface-moderate);
@@ -328,6 +338,19 @@
         font-size: calc(var(--dt-font-size-100) * 0.75);
       }
     }
+  }
+
+  //  The "+N" button's hover and pressed fills, as other Dialtone buttons have: DtButton's muted
+  //  overlays, layered over the tile's grey fill as a background-image, so they shift it a step
+  //  in light and dark alike. Only a button is .d-avatar--clickable, so a tile that isn't one
+  //  doesn't change. The :where() keeps these at (0,1,0), and the pressed rule comes last, so
+  //  it wins while the pointer is still over the button.
+  :where(&__avatar.d-avatar--clickable:hover) &__overflow {
+    background-image: linear-gradient(var(--dt-action-color-background-muted-hover), var(--dt-action-color-background-muted-hover));
+  }
+
+  :where(&__avatar.d-avatar--clickable:active) &__overflow {
+    background-image: linear-gradient(var(--dt-action-color-background-muted-active), var(--dt-action-color-background-muted-active));
   }
 
   //  The #overflow slot's content can fill the tile, so a tooltip or popover anchored on

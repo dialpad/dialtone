@@ -74,7 +74,7 @@ When `items` has only some of the people, pass the real number as `total`. The t
 </dt-stack>
 ```
 
-From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". The tile widens when the count is wider than the room a regular avatar leaves for its initials, so a count is never cut off. A two-digit count already does at most sizes. The tile is in front of the last avatar, so nothing covers it. The count reads left to right in right-to-left pages too, as "+9" and not "9+".
+From 1,000 the tile uses a compact form, rounded down so it never shows more people than there are: 1,253 hidden people show as "+1.2K". The tile widens when the count is wider than the room a regular avatar leaves for its initials, so a count is never cut off. A two-digit count already does at most sizes. The digits are tabular, so counts with the same number of digits are the same width: the tile doesn't change width between "+10" and "+18" (about 43px at size 300 and 52px at size 400). The tile is in front of the last avatar, so nothing covers it. The count reads left to right in right-to-left pages too, as "+9" and not "9+".
 
 With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K". The one exception is a lone person: when `items` has exactly one person and the total is 1, that person's avatar shows instead of a "1" tile, as with any lone "+1". There is then no tile and no overflow button.
 
@@ -132,7 +132,7 @@ The space between avatars is transparent, so the group works on any background. 
 
 ### "+N" button
 
-Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
+Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. Like other Dialtone buttons, it has a hover fill and a pressed fill, which shift the tile's grey a step darker. A tile that isn't a button has none. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
 
 To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. If that change leaves nobody hidden, the "+N" button goes while it has focus, and the group takes focus, so keyboard users stay in place (see [Accessibility](#accessibility)).
 
@@ -310,7 +310,7 @@ To show a name when the pointer is over an avatar, put `v-dt-tooltip` on the `Dt
 
 Register the directive once with `app.use(DtTooltipDirective)`, as the [DtTooltip](/components/tooltip.md) page shows. The words "other" and "others" are English: translate them to follow your app's locale.
 
-The tile centres whatever you put in `#overflow` and gives it the tile's height to fill, so a tooltip on it opens above the tile, the same distance away as on an avatar. The element needs `d-h100p` to fill that height, as the example's span has, and `d-d-flex d-ai-center` to keep its text centred in it. Without `d-h100p` the element is only as tall as its text, and the tooltip sits lower than an avatar's. The tile's own padding (about 8px on each side at size 400) isn't part of that content, so hovering it doesn't open the tooltip.
+The tile centres whatever you put in `#overflow` and gives it the tile's height to fill, so a tooltip on it opens above the tile, the same distance away as on an avatar. The element needs `d-h100p` to fill that height, as the example's span has, and `d-d-flex d-ai-center` to keep its text centred in it. Without `d-h100p` the element is only as tall as its text, and the tooltip sits lower than an avatar's. The tile's own padding (about 9px on each side at size 400) isn't part of that content, so hovering it doesn't open the tooltip.
 
 ```vue demo
 <dt-avatar-group :items="participants" label="Participants" size="400" :max="3" :total="12">
@@ -378,7 +378,7 @@ Use this on a group that isn't `interactive` and has no `overflow-interactive`: 
 
 ### Expand on hover
 
-Set `expand-on-hover` to spread the avatars apart while the pointer is over the group, and while focus is inside it. A group with nothing focusable in it spreads on hover only.
+Set `expand-on-hover` to spread the avatars apart while the pointer is over the group, and while keyboard focus is inside it. Clicking the "+N" button focuses it, but that doesn't keep the group spread once the pointer leaves. A group with nothing focusable in it spreads on hover only.
 
 The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. While the group spreads, the avatar under the pointer is raised too, and the gap cut out of its neighbours closes as they move apart.
 
@@ -401,7 +401,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. With reduced motion, avatars only fade.
+Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. With reduced motion, avatars only fade. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
 
 ```vue demo
 <dt-stack gap="400">

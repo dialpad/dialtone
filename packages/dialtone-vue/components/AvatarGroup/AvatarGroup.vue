@@ -1,7 +1,7 @@
 <template>
   <component
     :is="rootTag"
-    v-if="counts.total > 0"
+    v-if="counts.total > 0 || animate"
     ref="rootRef"
     v-bind="rootAttrs()"
     data-qa="dt-avatar-group"
@@ -228,6 +228,8 @@ const props = defineProps({
   /**
    * Animates avatars joining, leaving and moving. Off for the first render and
    * for count changes on the tile. Only opacity changes with reduced motion.
+   * The group stays mounted with nobody to show, empty and with no role or name, so the
+   * last person to leave and the first to join animate too.
    * @values true, false
    */
   animate: {
@@ -236,7 +238,8 @@ const props = defineProps({
   },
 
   /**
-   * Spreads the avatars apart on hover, and when focus is inside the group. The first avatar
+   * Spreads the avatars apart on hover, and while keyboard focus is inside the group (a click
+   * that focuses the "+N" button doesn't keep it spread). The first avatar
    * stays put and the others move toward the inline end (aka right), so the spread group can
    * overflow its box there. The spread doesn't change the layout: the group keeps its size and
    * nothing around it moves, so leave room for the avatars. With reduced motion, it spreads at once.
@@ -391,7 +394,8 @@ const rootTag = computed(() => {
  * attrs (which aren't reactive) and the current locale on every render.
  */
 function rootAttrs () {
-  const semantics = {
+  // With animate and nobody to show, the root stays mounted, empty: nothing to name.
+  const semantics = counts.value.total === 0 ? {} : {
     image: { role: 'img', 'aria-label': text.imageSentence(entries.value, counts.value.hiddenCount) },
     text: {},
     list: { role: 'list', 'aria-label': props.label || undefined },
@@ -427,6 +431,8 @@ function pinLeavingItem (el) {
   el.style.setProperty('inset-inline-start', `${inlineStart}px`);
   el.style.setProperty('inset-block-start', `${el.offsetTop}px`);
   el.style.setProperty('margin', '0');
+  // The last one out leaves a root with no role or name, so nothing of it is read as it fades.
+  if (counts.value.total === 0) el.setAttribute('aria-hidden', 'true');
 }
 
 function onOverflowClick (event) {
