@@ -52,7 +52,16 @@ import {
   TOOLTIP_MAX_LEAVE_DELAY_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
-import { claimTooltip, claimTooltipIfFree, releaseTooltip, noneOpenedSinceNow } from './TooltipRegistry.js';
+import {
+  claimTooltip,
+  claimTooltipIfFree,
+  releaseTooltip,
+  noneOpenedSinceNow,
+  markLeaving,
+  markStaying,
+  waitForSlot,
+  stopWaiting,
+} from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
@@ -483,6 +492,7 @@ export default {
   },
 
   beforeUnmount () {
+    stopWaiting(this.closeNow);
     releaseTooltip(this.closeNow);
     clearTimeout(this.inTimer);
     this.clearHideTimer();
@@ -521,6 +531,7 @@ export default {
     onEnterAnchor (e) {
       if (!this.enabled) return;
       this.clearHideTimer();
+      markStaying(this.closeNow);
       if (this.internalShow) return;
       // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
       if (this.delay && this.inTimer === null && e.type !== 'focusin') {
@@ -547,8 +558,17 @@ export default {
           this.internalShow = true;
         }
       } else {
-        if (this.open === null) this.internalShow = true;
+        if (this.open === null) this.showOrWait();
       }
+    },
+
+    // While the open tooltip waits out its leave delay, a neighbor the pointer reaches waits for it
+    // to close instead of closing it, so the pointer can still cross the neighbor to that bubble.
+    showOrWait () {
+      const show = () => {
+        if (this.enabled && this.open === null) this.internalShow = true;
+      };
+      if (!waitForSlot(this.closeNow, show)) show();
     },
 
     onLeaveAnchor (e) {
@@ -558,6 +578,7 @@ export default {
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
+      stopWaiting(this.closeNow);
       // Focus loss and Escape hide at once; only the pointer gets the grace time.
       if (e.type === 'mouseleave') {
         this.scheduleHide();
@@ -578,6 +599,7 @@ export default {
 
     onEnterContent () {
       this.clearHideTimer();
+      markStaying(this.closeNow);
     },
 
     onLeaveContent (e) {
@@ -602,6 +624,7 @@ export default {
         this.triggerHide();
         return;
       }
+      markLeaving(this.closeNow);
       this.outTimer = setTimeout(() => {
         this.outTimer = null;
         this.triggerHide();
@@ -676,6 +699,7 @@ export default {
     closeNow () {
       clearTimeout(this.inTimer);
       this.inTimer = null;
+      stopWaiting(this.closeNow);
       this.clearHideTimer();
       this.internalShow = false;
     },

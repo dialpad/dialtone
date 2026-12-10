@@ -4,6 +4,7 @@ import {
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_DIRECTIONS,
   TOOLTIP_DELAY_MS,
+  TOOLTIP_LEAVE_DELAY_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -1128,6 +1129,40 @@ describe('DtTooltip one open at a time', () => {
     await flushPromises();
 
     expect(isVisible('Onboarding hint')).toBe(true);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should keep a hovered tooltip open when the pointer crosses a neighbor on its way to the bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS - 20);
+    await anchorOf(hold).trigger('mouseleave');
+    mute.vm.tip.popper.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should open the neighbor once the hovered tooltip closes when the pointer does not reach its bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS - 1);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(isVisible('Mute')).toBe(false);
     expect(isVisible('Hold')).toBe(true);
   });
 });

@@ -3,12 +3,18 @@
 // Tooltips controlled by the `open` prop stay out. The state is kept on globalThis, like the
 // tooltip directive's app, so two copies of the library on one page share it.
 const registry = (globalThis.__DtTooltipRegistry ??= { close: null, openings: 0 });
+// Set while the open tooltip waits out its leave delay, so the pointer can cross a neighbor on the
+// way to its bubble. A neighbor the pointer reaches meanwhile waits in `waiting` instead of closing it.
+registry.leaving ??= false;
+registry.waiting ??= null;
 
 // Takes a tooltip's close function and closes the tooltip that was open before it.
 export function claimTooltip (close) {
   registry.openings += 1;
   const previous = registry.close;
   registry.close = close;
+  registry.leaving = false;
+  registry.waiting = null;
   if (previous && previous !== close) previous();
 }
 
@@ -21,7 +27,38 @@ export function claimTooltipIfFree (close) {
 }
 
 export function releaseTooltip (close) {
-  if (registry.close === close) registry.close = null;
+  if (registry.close !== close) return;
+  const next = registry.waiting;
+  registry.close = null;
+  registry.leaving = false;
+  registry.waiting = null;
+  next?.show();
+}
+
+// The open tooltip started its leave delay: the pointer left its anchor or its bubble.
+export function markLeaving (close) {
+  if (registry.close === close) registry.leaving = true;
+}
+
+// The pointer came back to the open tooltip, so it stays and the waiting neighbor does not open.
+export function markStaying (close) {
+  if (registry.close !== close) return;
+  registry.leaving = false;
+  registry.waiting = null;
+}
+
+// A tooltip the pointer reaches while another is leaving waits for that one to close, then `show`
+// runs. Returns whether it waits; it does not when no other tooltip is leaving.
+export function waitForSlot (close, show) {
+  if (!registry.leaving || !registry.close || registry.close === close) return false;
+  registry.waiting = { close, show };
+  return true;
+}
+
+// Drops this tooltip's own wait, or the neighbor waiting on it. Escape and focus loss close a
+// tooltip at once, so the neighbor opens only when the leave delay runs out.
+export function stopWaiting (close) {
+  if (registry.waiting?.close === close || registry.close === close) registry.waiting = null;
 }
 
 // Returns a check that stays true until another tooltip opens. A tooltip waiting out its delay
