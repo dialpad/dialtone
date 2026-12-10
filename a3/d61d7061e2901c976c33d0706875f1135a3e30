@@ -1,0 +1,26 @@
+scripts/tests/vue-deprecated-values.test.mjs
+  s_f2c1efe13e9658::t_34fc9a1d9b718c 76-80,84-87
+scripts/tests/vue-doc-checks.test.mjs
+  s_f2c1efe13e9658::t_7b6164531f67cb 104-121
+scripts/lib/vue-deprecated-values.mjs
+  s_f2c1efe13e9658::t_004789532744ba 70-109,113-114,147
+  s_f2c1efe13e9658::t_9ac09ca5f28d4b 110-112
+scripts/lib/vue-doc-checks.mjs
+  s_f2c1efe13e9658::t_3d85ec0211c103 209-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a3d61d7061e2901c976c33d0706875f1135a3e30",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

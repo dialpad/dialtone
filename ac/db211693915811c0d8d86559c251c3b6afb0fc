@@ -1,0 +1,22 @@
+packages/dialtone-vue/components/Button/Button.test.js
+  s_4c012e148184cc::t_e87b324c637150 1182-1198
+packages/dialtone-vue/components/Button/Button.vue
+  s_4c012e148184cc::t_6cba7b05c7906f 510-522
+  s_4c012e148184cc::t_bcb29e648389e6 9,651,669
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "acdb211693915811c0d8d86559c251c3b6afb0fc",
+  "prompts": {},
+  "sessions": {
+    "s_4c012e148184cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7df9a11f-c163-41ea-86ee-f9a32ab1bf56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
