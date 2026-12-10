@@ -7,7 +7,7 @@ keywords: ["list style","bullet","ordered","unordered","ol","ul"]
 > [!WARNING]
 > Prefer [DtTextList](/components/text-list.md) for hand-authored Vue text lists. Keep these utilities for non-Vue markup and migration escape hatches.
 
-## Resetting a List
+## Resetting a list
 
 Use `d-ls-reset` to reset the margin, padding, and list-style-type of a list. Reseting a list applies to the parent `ol` or `ul`, any child `li` elements, and any child `ol` or `ul` elements.
 
@@ -34,7 +34,7 @@ Use `d-ls-reset` to reset the margin, padding, and list-style-type of a list. Re
 </ul>
 ```
 
-## Changing the List Style Type
+## Changing the list style type
 
 Use `d-lst-{none|disc|circle|decimal|content|none}` to change a list item's bullet styling.
 
@@ -70,7 +70,7 @@ Use `d-lst-{none|disc|circle|decimal|content|none}` to change a list item's bull
 </dt-stack>
 ```
 
-## Custom Starting Number
+## Custom starting number
 
 Use the `start` attribute for an `<ol>` to set its starting number.
 

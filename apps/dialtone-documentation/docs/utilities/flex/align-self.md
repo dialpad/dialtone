@@ -4,7 +4,7 @@ description: Utilities for setting how an element's is aligned along a parent's 
 keywords: ["flexbox", "cross axis", "override"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
+> [!WARNING] Use DtStack in favor of flex CSS utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Stretch
@@ -19,7 +19,7 @@ Use `d-as-stretch` to stretch an item along a parent's cross axis.
 </dt-stack>
 ```
 
-## Flex Start
+## Flex start
 
 Use `d-as-flex-start` to align an item to the start of the parent's cross axis.
 
@@ -43,7 +43,7 @@ Use `d-as-center` to align an item along the center of the parent's cross axis.
 </dt-stack>
 ```
 
-## Flex End
+## Flex end
 
 Use `d-as-flex-end` to align an item from the end of the parent's cross axis.
 

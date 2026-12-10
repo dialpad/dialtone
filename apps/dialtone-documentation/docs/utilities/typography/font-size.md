@@ -4,7 +4,7 @@ description: Utilities to change an element's font-size.
 keywords: ['text size', 'type size', 'type scale']
 ---
 
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 ## Usage
@@ -39,7 +39,7 @@ keywords: ['text size', 'type size', 'type scale']
   import ClampedTableWrapper from '@baseComponents/ClampedTableWrapper.vue';
 </script>
 
-## Classes by Platform
+## Classes by platform
 
 ### Product
 

@@ -4,12 +4,12 @@ description: Utilities to control the spacing between columns, rows, or both.
 keywords: ["flexbox","flex gap","spacing","gutter"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
+> [!WARNING] Use DtStack in favor of flex CSS utilities
 > Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 Use `d-g-{stop}` to set gap using spacing token stops. The number references the spacing token (`d-g-100` = `--dt-spacing-100` = 8px). These classes work with both flex and grid layouts.
 
-## Adding Universal Row and Column Gaps
+## Adding universal row and column gaps
 
 Use `d-g-{stop}` to universally change the row and column gap space.
 
@@ -22,7 +22,7 @@ Use `d-g-{stop}` to universally change the row and column gap space.
 </dt-stack>
 ```
 
-## Row Gap
+## Row gap
 
 Use `d-rg-{stop}` to change the row gap space.
 
@@ -35,7 +35,7 @@ Use `d-rg-{stop}` to change the row gap space.
 </dt-stack>
 ```
 
-## Column Gap
+## Column gap
 
 Use `d-cg-{stop}` to change the column gap space.
 
@@ -48,7 +48,7 @@ Use `d-cg-{stop}` to change the column gap space.
 </dt-stack>
 ```
 
-## Independently Changing Row and Column Gaps
+## Independently changing row and column gaps
 
 ```vue demo
 <dt-stack direction="row" class="d-fl-col2 d-fw-wrap d-rg-400 d-cg-100 d-bar-400 d-w100p d-bgc-bold">
