@@ -63,6 +63,7 @@ import {
   stopWaiting,
   cancelHandOff,
   closedRecently,
+  anotherIsLeaving,
   startWarmWindow,
 } from './TooltipRegistry.js';
 import {
@@ -273,8 +274,9 @@ export default {
      * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
      * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
      * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
-     * button or link does not show it. With `false`, a tooltip the pointer reaches while another one
-     * waits out its leave delay still waits, for that one to close or at most 300 ms.
+     * button or link does not show it. The pointer skips the delay while another tooltip waits out its
+     * leave delay, and for 300 ms after one closes. A tooltip the pointer reaches while another one
+     * waits out its leave delay waits for that one to close, or at most 300 ms, with either value.
      * @values true, false
      */
     delay: {
@@ -542,16 +544,25 @@ export default {
       return this.anchor.matches(':focus-visible');
     },
 
+    // The pointer is moving along the toolbar: another tooltip is waiting out its leave delay, or
+    // closed soon ago. The tooltip then skips the hover delay; while another is leaving, it waits for it.
+    pointerMovesAlong (e) {
+      return e.type !== 'focusin' && (closedRecently() || anotherIsLeaving(this.closeNow));
+    },
+
+    // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+    waitsHoverDelay (e) {
+      return this.delay && !this.instantShow && this.inTimer === null && e.type !== 'focusin';
+    },
+
     onEnterAnchor (e) {
       if (!this.enabled) return;
       this.clearHideTimer();
       // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
       if (e.type !== 'focusin' || this.hasVisibleFocus()) markStaying(this.closeNow);
       if (this.internalShow) return;
-      // Soon after another tooltip closed, the pointer is moving along the toolbar: show at once.
-      this.instantShow = e.type !== 'focusin' && closedRecently();
-      // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
-      if (this.delay && !this.instantShow && this.inTimer === null && e.type !== 'focusin') {
+      this.instantShow = this.pointerMovesAlong(e);
+      if (this.waitsHoverDelay(e)) {
         const noneOpenedSince = noneOpenedSinceNow();
         this.inTimer = setTimeout(() => {
           // the tooltip may have been disabled, or another opened, during the wait
@@ -579,10 +590,10 @@ export default {
       }
     },
 
-    // While the open tooltip waits out its leave delay, a neighbor with no delay that the pointer
-    // reaches waits for it to close instead of closing it, so the pointer can still cross the
-    // neighbor to that bubble. It waits no longer than the hover delay. A tooltip with a delay has
-    // already waited that long, so it opens now.
+    // While the open tooltip waits out its leave delay, a neighbor with no delay, or one that skipped
+    // it, that the pointer reaches waits for it to close instead of closing it, so the pointer can
+    // still cross the neighbor to that bubble. It waits no longer than the hover delay. A tooltip
+    // that waited out its delay has already waited that long, so it opens now.
     showOrWait () {
       const show = () => {
         if (!this.enabled || this.open !== null) return false;
@@ -594,7 +605,7 @@ export default {
         this.inTimer = null;
         if (!show()) stopWaiting(this.closeNow);
       };
-      if (this.delay || !waitForSlot(this.closeNow, showWhenFree)) {
+      if ((this.delay && !this.instantShow) || !waitForSlot(this.closeNow, showWhenFree)) {
         show();
         return;
       }
@@ -734,6 +745,8 @@ export default {
         stopWaiting(this.closeNow);
         clearTimeout(this.inTimer);
         this.inTimer = null;
+        // a neighbor the pointer crossed keeps its skipped fade; the app's show fades in as usual
+        this.instantShow = false;
         releaseTooltip(this.closeNow);
         this.noneOpenedSinceControl = noneOpenedSinceNow();
         return;

@@ -74,10 +74,15 @@ export function markStaying (close) {
   dropWaiting();
 }
 
+// Whether another tooltip holds the slot and is waiting out its leave delay.
+export function anotherIsLeaving (close) {
+  return registry.leaving !== null && registry.leaving === registry.close && registry.close !== close;
+}
+
 // A tooltip the pointer reaches while another is leaving waits for that one to close, then `show`
 // runs. Returns whether it waits; it does not when no other tooltip is leaving.
 export function waitForSlot (close, show) {
-  if (!registry.leaving || registry.leaving !== registry.close || registry.close === close) return false;
+  if (!anotherIsLeaving(close)) return false;
   // a neighbor the pointer reached earlier and has not left (its anchor holds this one) stops waiting
   if (registry.waiting && registry.waiting.close !== close) registry.waiting.close();
   registry.waiting = { close, show };
