@@ -1,5 +1,5 @@
 ---
-title: Font Color
+title: Font color
 description: Utilities to change an element's font-color.
 keywords: ["text color", "foreground color", "font colour"]
 ---

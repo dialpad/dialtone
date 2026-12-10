@@ -1,5 +1,5 @@
 ---
-title: Layout and Spacing
+title: Layout and spacing
 description: A unified system for dimensions, spacing, and scale.
 thumb: true
 keywords: ["padding","gap","spacing","dimensions","scale","layout"]
@@ -200,7 +200,7 @@ The triad covers most size and space needs. These utility classes remain availab
 | [Cross-axis alignment](/utilities/flex/align-items.html) | `d-ai-*` | [DtStack](/components/stack.md) `align` |
 | [Main-axis distribution](/utilities/flex/justify.html) | `d-jc-*` | [DtStack](/components/stack.md) `justify` |
 
-For the full set, view [Spacing Tokens](/tokens/#spacing), [Layout Tokens](/tokens/#layout), and [CSS Utilities](/utilities/).
+For the full set, view [Spacing Tokens](/tokens/#spacing), [Layout Tokens](/tokens/#layout), and [CSS utilities](/utilities/).
 
 ## Key takeaways
 

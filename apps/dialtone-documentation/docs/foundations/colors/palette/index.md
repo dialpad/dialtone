@@ -1,5 +1,5 @@
 ---
-title: Product Color Palette
+title: Product color palette
 shortTitle: palette
 description: Representative Design Tokens and CSS Utilities for foreground, surfaces, and border colors.
 figma_url: https://www.figma.com/design/VjrRh4vvfONSmBQxnZrL3u/DT9-Design-Tokens--Rebrand-2025-?node-id=7712-1472&t=D8g6K4TrMGXNsvLT-11

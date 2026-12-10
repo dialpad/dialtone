@@ -1,5 +1,5 @@
 ---
-title: Using our Logo
+title: Using our logo
 description: Guidelines for using the Dialpad logo in different contexts and themes.
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=17330-1170
 download_url: /downloads/#icon

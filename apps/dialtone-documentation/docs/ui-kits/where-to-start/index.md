@@ -1,12 +1,12 @@
 ---
-title: Where to Start
+title: Where to start
 description: Adding a UI Kit component to your project.
 keywords: ["ui kits", "getting started", "choose a kit", "adoption", "product design", "implementation"]
 ---
 
 ## 1. Install and add Dialtone
 
-Dialtone is a prerequesite for all UI Kits.See the Dialtone [Getting Started](/guides/getting-started/) guide for instructions on how to install and add Dialtone to your project.
+Dialtone is a prerequesite for all UI Kits.See the Dialtone [Getting started](/guides/getting-started/) guide for instructions on how to install and add Dialtone to your project.
 
 ## 2. Choose a kit
 

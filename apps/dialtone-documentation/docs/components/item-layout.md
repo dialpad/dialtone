@@ -1,5 +1,5 @@
 ---
-title: Item Layout
+title: Item layout
 description: Reusable layout foundation for list-style rows.
 status: ready
 thumb: true

@@ -1,5 +1,5 @@
 ---
-title: Theme and Mode
+title: Theme and mode
 description: Dialtone system to customize appearance and support light/dark modes.
 keywords: ["dark mode", "light mode"]
 ---
@@ -494,5 +494,5 @@ watch(highContrast, (on) => setContrast(on ? HighContrast : null));
 
 - [Design: Colors and Themes](/foundations/colors/themes/) - Visual examples of all themes
 - [Component: Mode Island](/components/mode-island.html) - Create mode sections within pages
-- [Getting Started](/guides/getting-started/) - Initial Dialtone setup
-- [Design Tokens](/tokens/) - Complete token catalog
+- [Getting started](/guides/getting-started/) - Initial Dialtone setup
+- [Design tokens](/tokens/) - Complete token catalog

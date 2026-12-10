@@ -1,5 +1,5 @@
 ---
-title: Font Size
+title: Font size
 description: Utilities to change an element's font-size.
 keywords: ['text size', 'type size', 'type scale']
 ---

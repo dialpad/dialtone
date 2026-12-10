@@ -1,5 +1,5 @@
 ---
-title: Chart Colors
+title: Chart colors
 description: Chart color guidance to communicate data clearly.
 keywords: ["data visualization","graph colors","chart palette"]
 ---

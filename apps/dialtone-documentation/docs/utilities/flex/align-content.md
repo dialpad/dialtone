@@ -1,11 +1,11 @@
 ---
-title: Align Content
+title: Align content
 description: Utilities for setting how rows are distributed along its cross axis. This property only works when a parent container has more than one line.
 keywords: ["flexbox", "cross axis", "flex wrap"]
 ---
 
 > [!WARNING] Use DtStack in favor of flex CSS utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Flex start
 

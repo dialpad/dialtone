@@ -1,5 +1,5 @@
 ---
-title: Font Variant Numeric
+title: Font variant numeric
 description: Utilities to change an element's font variant numeric.
 keywords: ["tabular", "lining", "oldstyle"]
 ---

@@ -186,6 +186,7 @@ const {
   },
   onPanelCollapse: (panelId, collapsed) => emit('panel-collapse', panelId, collapsed),
   updateSavedPanel: (panelId, updates) => group.updateSavedPanel(panelId, updates),
+  hasSavedPanel: panelId => group.hasSavedPanel(panelId),
 });
 
 // Returns true when the reset changed any panel size, so callers can skip

@@ -1,5 +1,5 @@
 ---
-title: Border Colors
+title: Border colors
 description: Utilities for controlling an element's border color.
 keywords: ["border colour"]
 ---

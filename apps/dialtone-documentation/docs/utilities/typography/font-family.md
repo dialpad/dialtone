@@ -1,5 +1,5 @@
 ---
-title: Font Family
+title: Font family
 description: Utilities to change an element's font-family.
 keywords: ["typeface", "sans serif", "monospace"]
 ---

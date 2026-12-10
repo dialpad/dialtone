@@ -1,5 +1,5 @@
 ---
-title: Background Attachment
+title: Background attachment
 description: Utilities for controlling the way an element's background image position is fixed within the viewport or scrolls with its containing block.
 keywords: ["bg attachment","scroll","fixed","background scroll"]
 ---

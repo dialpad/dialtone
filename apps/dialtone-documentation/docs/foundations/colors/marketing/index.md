@@ -1,5 +1,5 @@
 ---
-title: Color in Marketing
+title: Color in marketing
 description: Guidelines for using Dialpad's color palette in marketing and brand communications. Surfaces are light by default, with contrast from containers and shadows.
 status: ready
 keywords: ["brand colors","marketing colors","purple","light tan","tan","deep blue","surfaces","containers","dark mode"]

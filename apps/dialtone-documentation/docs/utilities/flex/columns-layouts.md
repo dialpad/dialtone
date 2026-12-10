@@ -1,11 +1,11 @@
 ---
-title: Columns & Layouts
+title: Columns & layouts
 description: Utilities for flex columns and common flex layouts.
 keywords: ["flexbox","flex columns","flex layout","column layout"]
 ---
 
 > [!WARNING] Use DtStack in favor of flex CSS utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Creating flex columns
 

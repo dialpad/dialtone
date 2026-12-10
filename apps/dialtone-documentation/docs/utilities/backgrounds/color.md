@@ -1,5 +1,5 @@
 ---
-title: Background Color
+title: Background color
 description: Utilities for setting the background color.
 keywords: ["bg color","background colour","bgc"]
 ---

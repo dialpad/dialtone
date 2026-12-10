@@ -1,5 +1,5 @@
 ---
-title: Migrating Border-Radius Utility Classes to Logical Names
+title: Migrating border-radius utility classes to logical names
 description: Physical-direction and legacy pixel-suffixed border-radius utilities are deprecated in favor of logical names. ESLint auto-fix and a migration script are available.
 keywords: ["rounded corners", "logical radius", "start end", "css utilities", "eslint", "codemod"]
 ---

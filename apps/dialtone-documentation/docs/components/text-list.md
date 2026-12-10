@@ -1,5 +1,5 @@
 ---
-title: Text List
+title: Text list
 description: Semantic lists authored in Vue, with ordered, nested, and custom-marker options.
 status: new
 thumb: true

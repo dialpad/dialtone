@@ -1,5 +1,5 @@
 ---
-title: For Developers
+title: For developers
 description: Design tokens guide for developers.
 status: planned
 keywords: ["css tokens","dev tokens","code tokens"]

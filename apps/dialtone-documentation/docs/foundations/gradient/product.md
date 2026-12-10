@@ -1,5 +1,5 @@
 ---
-title: Gradient in Product
+title: Gradient in product
 description: The limited places the legacy gradient appears in product UI, applied through Dialtone's gradient tokens and utility classes.
 status: ready
 download_url: /downloads/#gradient
@@ -38,4 +38,4 @@ In product, the gradient is limited to the app icon, AI treatments such as the A
 
 ## AI type
 
-AI-written words inside product UI can use the `gradient-in` mode of [Motion Text](/components/motion-text.html). Each word fades in on its slice of the gradient, then settles to solid ink. Use it for AI-generated text only, never for headlines or static text.
+AI-written words inside product UI can use the `gradient-in` mode of [Motion text](/components/motion-text.html). Each word fades in on its slice of the gradient, then settles to solid ink. Use it for AI-generated text only, never for headlines or static text.

@@ -16,7 +16,7 @@ keywords:
 
 The Dialtone CLI searches components, design tokens, CSS utility classes, icons, and documentation from your terminal. Run it from your project to use available installed package data. Missing data falls back to the CLI's bundled data; documentation always uses bundled content. Check the source line to see which data each lookup uses.
 
-Use the CLI for direct lookups, shell scripts, and compact context for coding agents. Use the [Dialtone MCP Server](/guides/mcp-server/) when you want an AI assistant to search Dialtone through Model Context Protocol (MCP) tools.
+Use the CLI for direct lookups, shell scripts, and compact context for coding agents. Use the [Dialtone MCP server](/guides/mcp-server/) when you want an AI assistant to search Dialtone through Model Context Protocol (MCP) tools.
 
 ## Installation
 
@@ -414,7 +414,7 @@ DIALTONE_DEBUG=1 dialtone component stack --prop gap
 
 ## Resources
 
-- [Dialtone MCP Server](/guides/mcp-server/)
+- [Dialtone MCP server](/guides/mcp-server/)
 - [Components](/components/)
 - [Design tokens](/tokens/)
 - [CSS utilities](/utilities/)

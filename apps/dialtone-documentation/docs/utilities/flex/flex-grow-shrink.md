@@ -1,11 +1,11 @@
 ---
-title: Flex, Grow, & Shrink
+title: Flex, grow, & shrink
 description: Utilities for setting an object's flex, grow, and shrink flex properties.
 keywords: ["flexbox", "flex shrink", "flex basis"]
 ---
 
 > [!WARNING] Use DtStack in favor of flex CSS utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Flex
 

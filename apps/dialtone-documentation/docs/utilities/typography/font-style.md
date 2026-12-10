@@ -1,5 +1,5 @@
 ---
-title: Font Style
+title: Font style
 description: Utilities to change an element's font styles.
 keywords: ["italic", "oblique", "normal"]
 ---

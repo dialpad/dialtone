@@ -1,11 +1,11 @@
 ---
-title: Justify Content
+title: Justify content
 description: Utilities for setting how an element's space around and between content is distributed along its main axis.
 keywords: ["flexbox", "main axis", "space between", "space around"]
 ---
 
 > [!WARNING] Use DtStack in favor of flex CSS utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Flex start
 

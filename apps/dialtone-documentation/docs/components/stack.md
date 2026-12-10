@@ -1103,7 +1103,7 @@ Resize your browser to see the justification change at different breakpoints.
 
 ## Migrating from flex CSS utilities
 
-View the [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+View the [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Examples
 

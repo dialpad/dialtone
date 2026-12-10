@@ -1,5 +1,5 @@
 ---
-title: Dialtone MCP Server
+title: Dialtone MCP server
 description: Search Dialtone's design system with AI assistants using the Model Context Protocol
 keywords:
   [
@@ -497,7 +497,7 @@ Now that you have the MCP server installed, explore these resources:
 - [Dialtone CLI](/guides/cli/) - Search Dialtone from your terminal or a script
 - [Getting Started with Dialtone](/guides/getting-started/) - Learn Dialtone basics
 - [Utility Classes](/utilities/) - Browse all utility classes
-- [Design Tokens](/tokens/) - Explore design tokens
+- [Design tokens](/tokens/) - Explore design tokens
 - [Components](/components/) - Discover Vue components
 - [Icons](/design/icons/) - View the icon library
 

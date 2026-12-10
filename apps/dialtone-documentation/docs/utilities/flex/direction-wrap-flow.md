@@ -1,11 +1,11 @@
 ---
-title: Direction, Wrap, & Flow
+title: Direction, wrap, & flow
 description: Utilities for setting an object's flex direction, wrap, and flow directions.
 keywords: ["flexbox","flex direction","flex wrap","flex flow","row","column"]
 ---
 
 > [!WARNING] Use DtStack in favor of flex CSS utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Flex direction
 

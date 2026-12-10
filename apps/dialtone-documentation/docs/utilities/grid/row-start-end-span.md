@@ -1,5 +1,5 @@
 ---
-title: Row Start / End / Span
+title: Row start / end / span
 description: Utilities for controlling how elements are placed across grid rows.
 keywords: ["css grid", "grid row", "row span", "row end"]
 ---

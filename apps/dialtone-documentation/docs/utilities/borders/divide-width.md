@@ -1,5 +1,5 @@
 ---
-title: Divide Width
+title: Divide width
 description: Utilities for controlling the divider width between an element's child items.
 keywords: ["divider width","separator width","divider size","divide inline size","divide block size"]
 ---

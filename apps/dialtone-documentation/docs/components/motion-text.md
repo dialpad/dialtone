@@ -1,5 +1,5 @@
 ---
-title: Motion Text
+title: Motion text
 description: Word-by-word text animation for reveal, gradient, and shimmer moments.
 keywords: ["animated text", "loading text", "gradient text", "shimmer", "slide in", "animation", "DtMotionText", "dt-motion-text"]
 status: new

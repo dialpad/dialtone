@@ -1,5 +1,5 @@
 ---
-title: Color in Product
+title: Color in product
 description: A systematic and accessible color palette that supports both functional needs and personalized experiences within our products.
 keywords: ["ui colors","semantic colors","text color","background color"]
 ---
@@ -93,7 +93,7 @@ Borders delineate content areas and components, using neutrals for subtle defini
 
 ### Charts
 
-View our [Chart Colors](../chart-colors/index.md) documentation for more information.
+View our [Chart colors](../chart-colors/index.md) documentation for more information.
 
 <div class="d-d-grid d-g-300 d-g-cols2">
   <div class="d-bgc-secondary d-bar-400">
