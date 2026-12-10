@@ -1,5 +1,5 @@
 ---
-title: Migrating Component Props, Events, and Slots
+title: Migrating component props, events, and slots
 description: Prop renames, value standardization, event consolidation, slot renames, and removal of rootClass/wrapperClass/containerClass. Automated migration script included.
 keywords: ["slots", "v-model", "component api", "Vue", "rootClass", "wrapperClass", "containerClass"]
 ---
@@ -84,7 +84,7 @@ Form-state events and props consolidate around the standard Vue `v-model` contra
 | --- | --- | --- | --- |
 | Any with these props | Prop name | `rootClass`, `root-class`, `wrapperClass`, `containerClass` | Apply classes directly on the component element. Script auto-migrates known components; a small number still require manual attention. |
 
-## `kind`, `type`, `tone`, and `validation-state` Value Renames
+## `kind`, `type`, `tone`, and `validation-state` value renames
 
 Prop values across the system map to a shared set of names. `danger` and `error` both become `critical`. `success` becomes `positive`.
 
@@ -130,7 +130,7 @@ Prop values across the system map to a shared set of names. `danger` and `error`
 </div>
 </div>
 
-## DtBox `surface` / `bc`, DtText `tone-strong`, and DtButton `link-kind` Value Renames
+## DtBox `surface` / `bc`, DtText `tone-strong`, and DtButton `link-kind` value renames
 
 DtBox, DtText, and DtButton each have severity-value props that the original DLT-3157 release missed. The migration script handles all of them.
 
@@ -185,7 +185,7 @@ DtBox, DtText, and DtButton each have severity-value props that the original DLT
 </div>
 </div>
 
-## `show` → `open` on Overlay Components
+## `show` → `open` on overlay components
 
 On overlay components, `show` is now `open` and `update:show` is now `update:open`. This matches the `v-model:open` convention already used by `dt-popover`, `dt-dropdown`, and `dt-combobox-with-popover`.
 
@@ -226,7 +226,7 @@ On overlay components, `show` is now `open` and `update:show` is now `update:ope
 </div>
 </div>
 
-## `hide-*` and `prevent-*` Props Renamed (Semantics Inverted)
+## `hide-*` and `prevent-*` props renamed (semantics inverted)
 
 Boolean props prefixed with `hide-` or `prevent-` are replaced with `show-` or `allow-` equivalents, with the default flipped to `true`. A bare `hide-close` (close button is hidden) becomes `:show-close="false"` (close button is not shown). Bare `prevent-typing` becomes `:allow-typing="false"`.
 
@@ -436,7 +436,7 @@ Boolean props prefixed with `hide-` or `prevent-` are replaced with `show-` or `
 </div>
 </div>
 
-## `@input` and `@change` Events Replaced by `@update:model-value`
+## `@input` and `@change` events replaced by `@update:model-value`
 
 Several form components emitted legacy `input` or `change` events alongside (or instead of) `update:modelValue`. The legacy events are gone. Use `@update:model-value` (or `v-model`) instead.
 
@@ -525,7 +525,7 @@ The migration script handles the following components automatically:
 > [!WARNING]
 > If you have both `:root-class="expr"` and `:class="…"` on the same component, the script cannot safely merge the two dynamic bindings. It warns and leaves the tag unchanged. Merge manually.
 
-## Slot Renames
+## Slot renames
 
 Three slots are renamed to drop the `Override` and `Slot` suffixes from an older naming convention.
 
@@ -584,7 +584,7 @@ Three slots are renamed to drop the `Override` and `Slot` suffixes from an older
 </div>
 </div>
 
-## Migration Script
+## Migration script
 
 `dialtone-migrate --only component-props` automates most of these changes across `.vue`, `.js`, `.ts`, `.html`, `.md`, `.jsx`, and `.tsx` files.
 

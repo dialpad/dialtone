@@ -217,7 +217,7 @@ export const cases = [
     'documentation',
     'hideOnClick closeOnClick',
     [
-      order(['Migrating Component Props, Events, and Slots > hideOnClick → closeOnClick on DtPopover']),
+      order(['Migrating component props, events, and slots > hideOnClick → closeOnClick on DtPopover']),
       contains('prop-rename', 'hideOnClick on dt-popover is now closeOnClick'),
     ],
     {
@@ -233,7 +233,7 @@ export const cases = [
     'documentation',
     'tooltip disabled',
     [
-      order(['Tooltip > Tooltip as a Component']),
+      order(['Tooltip > Tooltip as a component']),
       contains('span-literal', 'anchor the tooltip to a wrapper such as a `<span>`'),
       contains('conditional-focus', 'Give the wrapper a Tab stop only while disabled'),
       contains('accessible-focus-target', 'expose the action\'s name and disabled state'),

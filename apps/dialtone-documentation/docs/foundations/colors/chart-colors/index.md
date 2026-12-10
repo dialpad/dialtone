@@ -1,5 +1,5 @@
 ---
-title: Chart Colors
+title: Chart colors
 description: Chart color guidance to communicate data clearly.
 keywords: ["data visualization","graph colors","chart palette"]
 ---
@@ -22,9 +22,9 @@ These tokens are designed to:
 
 ## Types
 
-Chart Colors are available for one of four types: [Single Color](#single-color), [Semantic](#semantic), [Categorical](#categorical), and [Sequential](#sequential).
+Chart Colors are available for one of four types: [Single color](#single-color), [Semantic](#semantic), [Categorical](#categorical), and [Sequential](#sequential).
 
-### Single Color
+### Single color
 
 Use for data visualizations that only require comparing one or two data points, or a single data point against a series of adjacent neutral data. Use `chart.color.accent` as the default. To bring a data point to focus, use `chart.color.accent` for the focused data point and `chart.color.neutral` for the rest.
 
@@ -86,13 +86,13 @@ To represent data using progressive shades or tints of a single color, emphasizi
 - Heatmaps or density visualizations for a single metric.
 - Situations requiring a strong visual connection to the Dialpad brand.
 
-#### Sequential Range
+#### Sequential range
 
 Using sequential range tokens enable the ability to dynamically create varying number of color steps for a single data series with `start` and `end` tokens.
 
 <token-table :tokens="sequentialRangeTokens" :mode="resolvedMode" :show-value="false" />
 
-#### Sequential Default
+#### Sequential default
 
 The default range are a fixed number of 10 available colors for a single data series. If you need to create fewer or more colors, use the sequential range tokens.
 
@@ -110,7 +110,7 @@ Apply to chart elements (bars, lines, fills) via CSS Variables (e.g. `var(--dp-c
 - **Understanding Hover/Selected:** Remember that hover and selected states for specific chart series (single color, semantic, categorical, and sequential) have predetermined contrasting colors, ensuring consistent interaction feedback.
 - **Prototyping:** Use these tokens in your Figma prototypes to demonstrate interactive states and theme switching.
 
-## Do and Don'ts
+## Do and don'ts
 
 ### Use chart colors only for data
 
@@ -123,7 +123,7 @@ Apply to chart elements (bars, lines, fills) via CSS Variables (e.g. `var(--dp-c
   </template>
 </dialtone-usage>
 
-### Apply Categorical colors in numeric order
+### Apply categorical colors in numeric order
 
 <dialtone-usage>
   <template #do>
@@ -175,7 +175,7 @@ Apply to chart elements (bars, lines, fills) via CSS Variables (e.g. `var(--dp-c
   </template>
 </dialtone-usage>
 
-## Accessibility Guidelines
+## Accessibility guidelines
 
 Ensuring accessible data visualizations is a core tenet of Dialtone. When using these tokens:
 
@@ -187,7 +187,7 @@ Ensuring accessible data visualizations is a core tenet of Dialtone. When using 
   - Shapes/Stroke Styles: Varying shapes, line styles (dashed, dotted), or stroke widths.
 - **Theming Impact:** Token values are specifically defined for both light and dark modes to ensure optimal contrast and readability in any theme.
 
-## Known Issues & Troubleshooting
+## Known issues & troubleshooting
 
 While this system aims for robustness, be aware of potential challenges during implementation and adoption:
 

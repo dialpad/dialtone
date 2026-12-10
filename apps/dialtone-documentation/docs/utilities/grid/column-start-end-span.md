@@ -1,10 +1,10 @@
 ---
-title: Column Start / End / Span
+title: Column start / end / span
 description: Utilities for controlling how elements are placed across grid columns.
 keywords: ["css grid","layout","columns","rows"]
 ---
 
-## Spanning Columns
+## Spanning columns
 
 Use `d-gc{#}` to span an element across multiple columns. This can be combined with `d-gc{#}` classes to span a set of columns. Use `d-gce{#}` to set an element's ending point. A reminder that CSS grid columns start at 1 and end at the number of columns + 1. For example in a 3-column grid, the starting line would be 1 and the ending line would be 4.
 
@@ -22,7 +22,7 @@ Use `d-gc{#}` to span an element across multiple columns. This can be combined w
 </div>
 ```
 
-## Setting the Starting and Ending Column
+## Setting the starting and ending column
 
 Use `d-gcs{#}` to set the starting point for an element. This can be combined with `d-gc{#}` classes to span a set of columns.
 

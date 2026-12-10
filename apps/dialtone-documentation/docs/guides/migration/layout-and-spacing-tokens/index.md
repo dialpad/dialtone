@@ -1,5 +1,5 @@
 ---
-title: Migrating Layout and Spacing Tokens
+title: Migrating layout and spacing tokens
 description: The --dt-size-* and --dt-space-* token families are being replaced by two purpose-built systems — --dt-layout-* for structural sizing and --dt-spacing-* for whitespace.
 keywords: ["size tokens", "dimension tokens", "css variables", "whitespace", "structural sizing"]
 ---
@@ -17,7 +17,7 @@ keywords: ["size tokens", "dimension tokens", "css variables", "whitespace", "st
 
 The 8px and 64px bases are fixed Dialtone values. Migration changes which scale a value uses; it does not configure either scale per project.
 
-## Why Two Systems?
+## Why two systems?
 
 Spacing and layout have fundamentally different size requirements, and a single token scale can't serve both well at the same time.
 
@@ -121,7 +121,7 @@ Use spacing tokens for `padding`, `margin`, `gap`, `inset`, and similar whitespa
 
 Tokens at `--dt-space-720` (72px), `--dt-space-730` (84px), and `--dt-space-750` and above (96px+) have no spacing equivalent — values at this scale belong in `--dt-layout-*`. The migration tool leaves these unchanged for manual review.
 
-## Migration Tool
+## Migration tool
 
 Run each migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes these migrations need. The dry run lists the files it would change; run the same command without `--dry-run` to apply it, then review the diff. Files with three or fewer line breaks, such as minified files, are skipped; update those by hand. Run space-to-spacing first. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
 
@@ -139,6 +139,6 @@ The two migrations:
 
 **Note:** The previous `space-to-size` config has been removed. Tokens it produced (`--dt-size-*`) follow the size-to-layout mapping; `--dt-space-*` tokens follow space-to-spacing directly, with no `space-to-size` step.
 
-## Lint Rule
+## Lint rule
 
 The Stylelint rule `@dialpad/stylelint-plugin-dialtone/no-deprecated-size-tokens` warns on each remaining `--dt-size-*` occurrence and names the replacement for the declaration's property, or says there is none. It also reports `--dt-space-*` unless you set `includeSpaceTokens: false` and enable `no-deprecated-space-tokens` instead. The opt-in `@dialpad/stylelint-plugin-dialtone/recommended` preset sets that up. For inline styles, `:style` bindings and script strings, enable the ESLint rule `dialtone/deprecated-tokens`. See the [Stylelint guide](../../stylelint/).

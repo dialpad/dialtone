@@ -177,6 +177,34 @@ Set `:resizable="false"` to fix a panel at its `initial-size`. Fixed panels cann
 </dt-box>
 ```
 
+## Resizing a panel from code
+
+Call `resizePanel(id, pixels)` from a template ref or the default slot to set a panel's size. It works like dragging one of the panel's handles: the space comes from, or goes to, one neighbor. That is the next open panel, or the previous one when the next can't move. Collapsed and fixed panels are skipped, so a fixed panel between two panels keeps its size.
+
+- The move stops where either panel reaches its min or max size, so the panel can end up smaller or larger than asked.
+- Other panels keep their size. When no neighbor can move, nothing changes.
+- A panel alone in the group keeps filling it.
+- Both panels keep their new share as the container resizes, and `storage-key` saves their new sizes. It also saves the current size of every other open panel, so they keep the sizes they have; `panel-resize` fires only for the two panels that changed.
+
+```vue code-only
+<script setup>
+import { ref } from 'vue';
+
+const layout = ref(null);
+// Content gives the side panel the extra space.
+const widenSidePanel = () => layout.value.resizePanel('side', 400);
+</script>
+
+<template>
+  <dt-button @click="widenSidePanel">Widen side panel</dt-button>
+  <dt-resizable ref="layout">
+    <dt-resizable-panel id="content">Content</dt-resizable-panel>
+    <dt-resizable-handle />
+    <dt-resizable-panel id="side" initial-size="25p" user-min-size="10p">Side panel</dt-resizable-panel>
+  </dt-resizable>
+</template>
+```
+
 ## Collapsing panels
 
 ```vue demo-only
@@ -226,6 +254,20 @@ function onPanelCollapse (panelId, collapsed) {
 ```
 
 Listen to `@panel-collapse` to keep your local state in sync — the panel can also be collapsed by the system (auto-collapse rules, viewport resize). Always provide a visible control in a sibling panel to restore a collapsed panel.
+
+### Expanding at a size
+
+Pass `size` (in pixels) to `collapsePanel()` to open a panel at a specific width instead of the size it had before it collapsed:
+
+```js
+resizableRef.value.collapsePanel('sidebar', false, { size: 320 });
+```
+
+The size is clamped to the panel's min and max limits, the same way `resizePanel()` clamps, and the other panels share the rest of the room. Without `size`, the panel returns to the size it had before it collapsed (or to its `initial-size` if it started collapsed). `size` is ignored when you collapse a panel. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`.
+
+While the container is hidden (it measures 0 px), `collapsePanel()` and `resizePanel()` calls are queued and applied in call order once it is measured, so the layout matches a visible container: `panel-collapse` fires when you call, and `panel-resize` fires after the measurement with the final sizes.
+
+`resizePanel()` does nothing on a collapsed panel. In development it logs a warning (once per panel, and not for a size of 0) pointing you to `collapsePanel(id, false, { size })`.
 
 ### Dynamic constraints on collapse
 

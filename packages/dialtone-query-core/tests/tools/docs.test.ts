@@ -319,12 +319,12 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
     {
       id: 'TS-005',
       query: 'How do I migrate DtPopover hideOnClick to closeOnClick?',
-      allowlist: ['Migrating Component Props, Events, and Slots'],
+      allowlist: ['Migrating component props, events, and slots'],
     },
     {
       id: 'TS-006',
       query: 'Which Dialtone component should I use for a multi-select user picker?',
-      allowlist: ['Combobox Multi-Select'],
+      allowlist: ['Combobox multi-select'],
     },
     {
       id: 'TS-007',
@@ -374,6 +374,6 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
 
   test('OR logic: an unmatched term still returns matching migration guidance', () => {
     const { results } = searchDocumentation('hideOnClick xyzzy', documentation);
-    expect(results.map(r => (r.details as DocumentationRecord).docTitle)).toContain('Migrating Component Props, Events, and Slots');
+    expect(results.map(r => (r.details as DocumentationRecord).docTitle)).toContain('Migrating component props, events, and slots');
   });
 });

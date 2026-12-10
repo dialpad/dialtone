@@ -1,5 +1,5 @@
 ---
-title: Progress Bar
+title: Progress bar
 description: Horizontal indicator for upload or processing progress.
 keywords: ["linear progress", "loading bar", "upload progress", "indeterminate progress", "d-progress-bar", "DtProgressBar", "dt-progress-bar"]
 status: new
@@ -264,7 +264,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     aria-label="Uploading recording.mp3"
   />
   <div role="status" class="d-vi-visible-sr">{{ uploadDone ? 'Upload complete' : '' }}</div>
-  <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart Demo</dt-button>
+  <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart demo</dt-button>
 </dt-stack>
 <!-- @code -->
 <dt-stack gap="50" class="d-w100p">

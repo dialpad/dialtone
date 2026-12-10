@@ -1,5 +1,5 @@
 ---
-title: CSS Utilities
+title: CSS utilities
 description: A utility-first CSS framework for building user interfaces.
 keywords: ["utility classes", "helper classes", "css helpers"]
 thumb: true
@@ -18,7 +18,7 @@ While an atomic CSS approach comes with many advantages, we recognize it also of
 
 ## Example
 
-### Border Top
+### Border top
 
 `d-bt` applies a border (`b`) to the top (`t`) side. 1px is the default width, and the color is inherited from the foreground color (`currentColor`).
 
@@ -28,7 +28,7 @@ While an atomic CSS approach comes with many advantages, we recognize it also of
 </div>
 ```
 
-### Border Top Width
+### Border top width
 
 `d-btw4` applies a 4px (`4`) width (`w`) to the top (`t`).
 
@@ -38,7 +38,7 @@ While an atomic CSS approach comes with many advantages, we recognize it also of
 </div>
 ```
 
-### Border Color
+### Border color
 
 `d-bc-critical` applies a [critical](/design/colors/index.md#borders) border (`b`) color (`c`).
 
@@ -52,7 +52,7 @@ While an atomic CSS approach comes with many advantages, we recognize it also of
 
 A basic example styling a container by combining Dialtone's CSS utilities. Follow each step with this [Codepen template.](https://codepen.io/pen?template=dyKvvZB)
 
-### 1. Begin with an Unstyled Container
+### 1. Begin with an unstyled container
 
 ```vue demo
 <div>
@@ -60,7 +60,7 @@ A basic example styling a container by combining Dialtone's CSS utilities. Follo
 </div>
 ```
 
-### 2. Apply a Surface Color
+### 2. Apply a surface color
 
 Apply a [**Moderate** Surface Color](/utilities/backgrounds/color/index.md#classes).
 
@@ -70,7 +70,7 @@ Apply a [**Moderate** Surface Color](/utilities/backgrounds/color/index.md#class
 </div>
 ```
 
-### 3. Apply Color to the Foreground Text
+### 3. Apply color to the foreground text
 
 Let's use `d-fc-secondary` from the [font color utilities](/utilities/typography/color/index.md).
 
@@ -80,7 +80,7 @@ Let's use `d-fc-secondary` from the [font color utilities](/utilities/typography
 </div>
 ```
 
-### 4. Apply Some Padding
+### 4. Apply some padding
 
 Let's use `d-p-100` padding for all four sides, from the list of [padding utility classes](/utilities/spacing/padding/index.md).
 
@@ -90,7 +90,7 @@ Let's use `d-p-100` padding for all four sides, from the list of [padding utilit
 </div>
 ```
 
-### 5. List a Bunch of Boxes
+### 5. List a bunch of boxes
 
 Let's repeat them in a [Stack](/components/stack.md) component. Note that I've moved the surface and foreground colors to the parent container so they may inherit.
 
@@ -112,7 +112,7 @@ Let's repeat them in a [Stack](/components/stack.md) component. Note that I've m
 </dt-stack>
 ```
 
-### 6. Render Them Horizontally
+### 6. Render them horizontally
 
 Let's add the `direction` prop to make them flow horizontally.
 
@@ -134,7 +134,7 @@ Let's add the `direction` prop to make them flow horizontally.
 </dt-stack>
 ```
 
-### 7. Add Borders to Segment Each
+### 7. Add borders to segment each
 
 Add a border between each item with `d-divide-x`. Its default color is `currentColor`.
 
@@ -156,7 +156,7 @@ Add a border between each item with `d-divide-x`. Its default color is `currentC
 </dt-stack>
 ```
 
-### 8. And Change the Border Color
+### 8. And change the border color
 
 Since the border color inherits the color of the parent's foreground (implicitly `currentColor`), let's soften it with a bold border color `d-divide-bold`.
 
@@ -292,7 +292,7 @@ Add `d-bar-300` to each item for subtle rounded corners.
 </dt-stack>
 ```
 
-### Keep Exploring!
+### Keep exploring!
 
 View the final result in this [Codepen template](https://codepen.io/pen?template=XWYMMRY). Continue to explore using the variety of CSS utilities listed here.
 

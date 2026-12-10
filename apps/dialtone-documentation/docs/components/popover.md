@@ -46,7 +46,7 @@ The content slot will be rendered lazily when the popover is open. By default, t
 
 </dialtone-usage>
 
-### Logical Visibility and Transition Events
+### Logical visibility and transition events
 
 Set `:visibility-change-callback="handleVisibilityChange"` to receive the open boolean synchronously when logical visibility changes. With initial `open=true`, the callback runs during creation, before mount; the visible dialog starts with `aria-hidden="false"`. Without a callback, no logical notification is sent. Popover does not declare or emit `open-change`, so existing custom DOM listeners keep their fallthrough behavior.
 
@@ -58,7 +58,7 @@ A boolean `open` prop keeps default anchor toggling disabled. Anchor ArrowUp/Arr
 
 Vue batches prop updates: a same-flush rewrite back to the prior value is unchanged and does not request reopening. To reopen after dismissal while a leave transition runs, deliver `false`, let that update flush, then deliver `true` on a later tick.
 
-### Best Practices
+### Best practices
 
 - Popovers should be fairly small. If you are looking for more of a full size dialog solution see [Modal](modal.md)
 - Trigger using an anchor element, such as a button.
@@ -68,9 +68,9 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 - Close non-modal dialogs if they are scrolled out of visibility.
 - Set the z-index of the dialog to var(--zi-modal-element) if modal, var(--zi-popover) if not.
 
-## Variants and Examples
+## Variants and examples
 
-### Popover - Modal
+### Popover - modal
 
 ```vue demo
 <example-popover modal />
@@ -80,7 +80,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 >
   <template #anchor>
     <dt-button>
-       View Popover
+       View popover
     </dt-button>
   </template>
   <template
@@ -100,7 +100,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 </dt-popover>
 ```
 
-### Popover - Non Modal
+### Popover - non modal
 
 ```vue demo
 <example-popover />
@@ -111,7 +111,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 >
   <template #anchor>
     <dt-button>
-      View Popover
+      View popover
     </dt-button>
   </template>
   <template
@@ -131,7 +131,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 </dt-popover>
 ```
 
-### With Header - Modal
+### With header - modal
 
 ```vue demo
 <example-popover modal header>
@@ -145,7 +145,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 >
   <template #anchor>
     <dt-button>
-      View Popover
+      View popover
     </dt-button>
   </template>
   <template #headerContent>
@@ -170,7 +170,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 </dt-popover>
 ```
 
-### With Footer - Modal
+### With footer - modal
 
 ```vue demo
 <example-popover modal footer>
@@ -184,7 +184,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 >
   <template #anchor>
     <dt-button>
-      View Popover
+      View popover
     </dt-button>
   </template>
   <template
@@ -209,7 +209,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 </dt-popover>
 ```
 
-### Fallback Placements
+### Fallback placements
 
 The popover uses [headless-tippy](https://atomiks.github.io/tippyjs/v6/headless-tippy/) and
 [popper](https://popper.js.org/docs/v2/modifiers/flip/), if the popover opens in a placement where it will
@@ -258,7 +258,7 @@ Padding options for the popover content are provided via size classes "small", "
 >
   <template #anchor>
     <dt-button>
-       View Popover
+       View popover
     </dt-button>
   </template>
   <template
@@ -278,7 +278,7 @@ Padding options for the popover content are provided via size classes "small", "
 </dt-popover>
 ```
 
-### Force Close All Opened Instances
+### Force close all opened instances
 
 When the popover is open, it will attach an event listener into the window object, so you can close the instances dispatching the `dt-popover-close` event in the window object:
 
@@ -308,14 +308,14 @@ Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) on th
 </dt-popover>
 ```
 
-## Content Mode
+## Content mode
 
-Popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-popover content-mode="invert" placement="bottom-start" dialogClass="d-w-350">
   <template #anchor>
-    <dt-button :size="200" kind="muted" importance="outlined">Inverted Popover</dt-button>
+    <dt-button :size="200" kind="muted" importance="outlined">Inverted popover</dt-button>
   </template>
   <template #content="{ close }">
     <dt-text as="p">This Popover's content is in the <dt-text>inverted</dt-text> mode.</dt-text>
@@ -366,7 +366,7 @@ By default, the dialog content will be labeled by the entire anchor element. To 
 
 When you supply `aria-label` without `aria-labelledby`, the dialog’s computed accessible name now comes from `aria-label`. Previously, an unintended `aria-labelledby="false"` could resolve to an anchor with `id="false"` and name the dialog from that anchor instead. Both generated attributes are now omitted in this case. An explicit `aria-labelledby` continues to use the supplied ID and takes precedence over `aria-label`. Dropdown shares this naming behavior through Popover.
 
-### Keyboard Support
+### Keyboard support
 
 The below keyboard functionality is automatically implemented when using the popover component:
 

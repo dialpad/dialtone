@@ -1,5 +1,5 @@
 ---
-title: "DtAvatar: Visual Refresh Updates"
+title: "DtAvatar: visual refresh updates"
 description: "DtAvatar has been updated as part of the Dialtone visual refresh. Size prop moves to a numeric scale, group avatars gain full size support, iconSize is removed, and new color, iconOnly, and deactivated props are introduced."
 keywords: ["DtAvatar", "dt-avatar", "visual refresh", "initials", "image", "presence", "size"]
 ---
@@ -14,7 +14,7 @@ keywords: ["DtAvatar", "dt-avatar", "visual refresh", "initials", "image", "pres
 > - Group count badge capping is size-aware: sizes 100–250 cap at `9+`, sizes 300+ cap at `99+`
 > - Presence indicator only renders for sizes `100` - `500`
 
-## Size Prop
+## Size prop
 
 `DtAvatar`'s `size` prop now uses a numeric 100–900 scale. T-shirt size strings are still accepted but deprecated and will be removed in a future major version.
 
@@ -62,7 +62,7 @@ Additional sizes with no t-shirt equivalent: `150`, `250`, `400`, `600`, `700`, 
 <dt-avatar :size="avatarSize" />
 ```
 
-## Group Avatars
+## Group avatars
 
 Group avatars have two breaking changes.
 
@@ -110,7 +110,7 @@ The `iconSize` prop has been removed. Icon size is now computed automatically ba
 <dt-avatar icon="person" :size="300" />
 ```
 
-## New Props
+## New props
 
 The following props have been added and are available immediately — no migration required.
 
@@ -152,11 +152,11 @@ If you need explicit control over the exact color — for example, in a branded 
 <dt-avatar full-name="Dialpad" :family="5" :variant="4" />
 ```
 
-## Presence Indicator
+## Presence indicator
 
 The `presence` prop only renders for sizes **100–500**. Sizes 600 and above do not display presence regardless of the `presence` prop value.
 
-## How to Find Usages
+## How to find usages
 
 No automated migration tool. To find deprecated t-shirt size usages:
 

@@ -1,5 +1,5 @@
 ---
-title: Lazy Show
+title: Lazy show
 description: Defers rendering child content until it is first shown.
 status: ready
 thumb: true

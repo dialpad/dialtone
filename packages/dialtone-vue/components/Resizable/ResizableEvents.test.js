@@ -90,11 +90,11 @@ describe('Resizable events', () => {
   });
 
   describe('panel-resize', () => {
-    it('source api: resizePanel fires once with (id, px, api)', async () => {
+    it('source api: resizePanel fires once for the panel and once for the neighbor it trades with (id, px, api)', async () => {
       await mountLayout();
       resizable().vm.resizePanel('a', 300);
       await nextTick();
-      expect(events('panel-resize')).toEqual([['a', 300, 'api']]);
+      expect(events('panel-resize')).toEqual([['b', 450, 'api'], ['a', 300, 'api']]);
     });
 
     it('source drag: a drag end fires for each of the two panels with (id, px, drag)', async () => {
@@ -122,11 +122,11 @@ describe('Resizable events', () => {
       expect(fired.map(e => e[1])).toEqual([sizes.a, sizes.b]);
     });
 
-    it('resizePanel does not fire twice', async () => {
+    it('resizePanel does not fire twice per panel', async () => {
       await mountLayout();
       resizable().vm.resizePanel('b', 400);
       await nextTick();
-      expect(events('panel-resize')).toHaveLength(1);
+      expect(events('panel-resize')).toEqual([['c', 350, 'api'], ['b', 400, 'api']]);
     });
 
     it('a handle reset does not fire twice per panel', async () => {

@@ -29,7 +29,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Users should be able to tap on or click on either the text `label` or the checkbox element itself to toggle an option, aiding accessibility.
 - Options that are listed vertically are easier to read than those listed horizontally. Horizontal listings can make it difficult to tell which label pertains to which checkbox.
@@ -42,9 +42,9 @@ Checkboxes are an easily understandable way to indicate that users can select on
   - `unchecked`: all children are not checked.
   - `indeterminate`: children are a mix of checked and unchecked.
 
-## Variants and Examples
+## Variants and examples
 
-### Base Styles
+### Base styles
 
 ```vue demo
 <!-- @wrapper -->
@@ -104,7 +104,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 </dt-stack>
 ```
 
-### Stacked Group
+### Stacked group
 
 ```vue demo
 <dt-checkbox-group legend="Call Blocking & Spam Protection" :model-value="[]">
@@ -126,7 +126,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 </dt-checkbox-group>
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <dt-checkbox-group legend="Call Blocking & Spam Protection" :model-value="[]">
@@ -151,7 +151,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 </dt-checkbox-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <dt-checkbox-group legend="Call Blocking & Spam Protection" :model-value="[]">

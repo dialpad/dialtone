@@ -1,5 +1,5 @@
 ---
-title: Checkbox Group
+title: Checkbox group
 description: Related checkbox options with shared labeling and validation.
 status: ready
 thumb: true
@@ -26,7 +26,7 @@ Checkbox Groups are typically paired with a legend which identifies the group. I
 </dt-checkbox-group>
 ```
 
-### With Selected Values
+### With selected values
 
 ```vue demo
 <dt-checkbox-group
@@ -64,7 +64,7 @@ Checkbox Groups are typically paired with a legend which identifies the group. I
 </dt-checkbox-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <dt-stack gap="200">
@@ -132,7 +132,7 @@ Checkbox Groups are typically paired with a legend which identifies the group. I
 </dt-checkbox-group>
 ```
 
-### With Validation Messages Hidden
+### With validation messages hidden
 
 ```vue demo
 <dt-checkbox-group

@@ -2,6 +2,33 @@
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
 import { pairedMembers } from '@/src/lib/parts';
 
+// The overflow presets' tabs and panels, built from one list. The panels use DtBox props; DtBox has no border-style
+// prop, so d-bas-dashed stays.
+const OVERFLOW_VIEWS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings',
+  'Integrations', 'Members', 'Audit log', 'Templates', 'Workflows', 'Security', 'Archive', 'Exports', 'Notes',
+  'Schedules', 'Devices', 'Contacts', 'Feedback'];
+const overflowTabs = (trailing = () => '') => OVERFLOW_VIEWS
+  .map((view, i) => {
+    const slot = trailing(i + 1);
+    // 8px after a trailing badge: DtButton's trailing region has no end padding.
+    const attrs = slot ? ' trailing-class="d-pie-100"' : '';
+    return `<dt-tab id="tab-${i + 1}" panel-id="panel-${i + 1}"${attrs}>${view}${slot}</dt-tab>`;
+  })
+  .join('\n');
+const overflowPanels = (boxAttributes = '') => [
+  `<dt-box border-width="200" border-color="subtle"${boxAttributes} padding-block="800" padding-inline="200" class="d-bas-dashed">`,
+  ...OVERFLOW_VIEWS.map((view, i) => `<dt-tab-panel id="panel-${i + 1}" tab-id="tab-${i + 1}">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>${view}</strong> tab content panel </dt-text>\n</dt-tab-panel>`),
+  '</dt-box>',
+].join('\n');
+
+// Unread counts for 'overflow: menu, with counts', by tab id.
+const UNREAD = { 'tab-1': 3, 'tab-4': 5, 'tab-7': 2, 'tab-9': 4, 'tab-15': 6, 'tab-19': 2 };
+const unreadBadge = n => (UNREAD[`tab-${n}`]
+  ? `\n  <template #trailing><dt-badge kind="count" text="${UNREAD[`tab-${n}`]}" /></template>\n`
+  : '');
+// The hidden tabs' unread total, inline: the Combinator's slot template has the slot's bindings and no script.
+const UNREAD_TOTAL = `hiddenTabs.reduce((sum, tab) => sum + (${JSON.stringify(UNREAD).replaceAll('"', '\'')}[tab.id] || 0), 0)`;
+
 export default {
   defaults: {
     metadata: {
@@ -34,6 +61,16 @@ export default {
       when: { tabsClass: hasValue },
       ...disableAndClearProps(['tabListClass']),
     },
+    {
+      // The More menu, and its row slot, exist only with overflow="menu". The #overflow slot stays enabled: it shares
+      // its name with the overflow prop, and disabled members are tracked by name, so disabling it disables the prop.
+      when: { overflow: value => value !== 'menu' },
+      disable: {
+        props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'],
+        slots: ['overflowItem'],
+      },
+      clear: { props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
+    },
   ],
 
   default: {
@@ -47,6 +84,71 @@ export default {
       default: {
         initialValue: '<div class="d-ba d-baw2 d-bas-dashed d-bc-subtle d-w100p d-py-600">\n<dt-tab-panel id="panel-1" tab-id="tab-1">\n<dt-text as="p" variant="code-xs" tone="muted" align="center" class="d-p-200"> <strong>First</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-2" tab-id="tab-2">\n<dt-text as="p" variant="code-xs" tone="muted" align="center" class="d-p-200"> <strong>Second</strong> tab content panel </dt-text>\n</dt-tab-panel>\n<dt-tab-panel id="panel-3" tab-id="tab-3">\n<dt-text as="p" variant="code-xs" tone="muted" align="center" class="d-p-200"> <strong>Third</strong> tab content panel </dt-text>\n</dt-tab-panel>\n</div>',
       },
+    },
+  },
+
+  // One row that scrolls, with edge fades; the selected tab is far down the list.
+  'overflow: scroll': {
+    props: {
+      overflow: { initialValue: 'scroll' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // The tabs that fit, then More with the rest; the selected tab is far down the list.
+  'overflow: menu': {
+    props: {
+      overflow: { initialValue: 'menu' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // A column with More at its bottom; the menu opens beside it. A column needs a height: d-h-500 (320px) fits the
+  // preview.
+  'overflow: menu, vertical': {
+    attributes: {
+      class: { initialValue: 'd-h-500' },
+    },
+    props: {
+      overflow: { initialValue: 'menu' },
+      orientation: { initialValue: 'vertical' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels(' inline-size="100p"') },
+    },
+  },
+
+  // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
+  // More's label says how many tabs it holds and the unread total.
+  'overflow: menu, with counts': {
+    props: {
+      overflow: { initialValue: 'menu' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs(unreadBadge) },
+      overflow: {
+        initialValue: [
+          `<dt-tab-overflow :label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'" trailing-class="d-pie-100">`,
+          '  More',
+          '  <template #trailing="{ iconSize }">',
+          `    <dt-badge v-if="${UNREAD_TOTAL}" kind="count" aria-hidden="true" :text="String(${UNREAD_TOTAL})" />`,
+          '    <dt-icon-chevron-down :size="iconSize" />',
+          '  </template>',
+          '</dt-tab-overflow>',
+        ].join('\n'),
+      },
+      default: { initialValue: overflowPanels() },
     },
   },
 

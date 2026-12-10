@@ -1,5 +1,5 @@
 ---
-title: Layout and Spacing
+title: Layout and spacing
 description: A unified system for dimensions, spacing, and scale.
 thumb: true
 keywords: ["padding","gap","spacing","dimensions","scale","layout"]
@@ -9,7 +9,7 @@ keywords: ["padding","gap","spacing","dimensions","scale","layout"]
 
 Dialtone uses a unified set of `layout` and `spacing` design tokens for all dimensional values. These tokens define both the intrinsic dimensions of UI surfaces (e.g. `width`, `height`) and the spatial relationships between them (e.g. `padding`, `gap`, positioning).
 
-### Layout and Spacing Tokens
+### Layout and spacing tokens
 
 Layout and spacing tokens are CSS custom properties (a.k.a. CSS variables) generated from two fixed Dialtone base units:
 
@@ -36,7 +36,7 @@ Multiplier stops, including fractional stops, can be resolved from their base wi
 
 For the complete set, view [Spacing Tokens](/tokens/#spacing) and [Layout Tokens](/tokens/#layout). For the story behind why layout and spacing live in separate families, see [New Layout and Spacing Token Systems](/guides/migration/layout-and-spacing-tokens/).
 
-### The Primitive Triad
+### The primitive triad
 
 You rarely need these tokens directly. The **primitive triad** exposes them through three components:
 
@@ -147,7 +147,7 @@ The primitive triad handles layout and spacing declaratively. For example:
 </template>
 </dialtone-usage>
 
-### Guiding the Eye
+### Guiding the eye
 
 <dialtone-usage>
 <template #do>
@@ -164,7 +164,7 @@ The primitive triad handles layout and spacing declaratively. For example:
 </template>
 </dialtone-usage>
 
-### Text Rhythm
+### Text rhythm
 
 Typography is the third leg of the triad.
 
@@ -182,7 +182,7 @@ Typography is the third leg of the triad.
 </template>
 </dialtone-usage>
 
-## Related CSS Utilities
+## Related CSS utilities
 
 The triad covers most size and space needs. These utility classes remain available for cases the components don't cover.
 
@@ -200,9 +200,9 @@ The triad covers most size and space needs. These utility classes remain availab
 | [Cross-axis alignment](/utilities/flex/align-items.html) | `d-ai-*` | [DtStack](/components/stack.md) `align` |
 | [Main-axis distribution](/utilities/flex/justify.html) | `d-jc-*` | [DtStack](/components/stack.md) `justify` |
 
-For the full set, view [Spacing Tokens](/tokens/#spacing), [Layout Tokens](/tokens/#layout), and [CSS Utilities](/utilities/).
+For the full set, view [Spacing Tokens](/tokens/#spacing), [Layout Tokens](/tokens/#layout), and [CSS utilities](/utilities/).
 
-## Key Takeaways
+## Key takeaways
 
 - Let the triad do the work: [DtBox](/components/box.md) for the container, [DtStack](/components/stack.md) for arrangement, [DtText](/components/text.md) for content.
 - Reach for tokens, not magic numbers. `--dt-layout-*` and `--dt-spacing-*` keep sizing and spacing consistent without manual pixel math.
