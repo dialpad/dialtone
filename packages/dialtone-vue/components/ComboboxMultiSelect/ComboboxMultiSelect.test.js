@@ -576,6 +576,26 @@ describe('DtComboboxMultiSelect Tests', () => {
       expect(wrapper.emitted('remove')).toBeUndefined();
     });
 
+    // Catches an empty maxWidth from the combobox wiping the one in chipProps.style.
+    it('should keep a maxWidth from chipProps.style when chipMaxWidth is unset', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: { style: { maxWidth: '120px' } } };
+      await remount();
+      expect(wrapper.find('.d-combobox-multi-select__chip').element.style.maxWidth).toBe('120px');
+    });
+
+    it('should cap and truncate chips at chipMaxWidth, over a maxWidth in chipProps.style', async () => {
+      props = {
+        ...baseProps,
+        selectedItems: ['Ann'],
+        chipMaxWidth: '80px',
+        chipProps: { style: { maxWidth: '120px' } },
+      };
+      await remount();
+      const chip = wrapper.find('.d-combobox-multi-select__chip');
+      expect(chip.element.style.maxWidth).toBe('80px');
+      expect(chip.classes()).toContain('d-combobox-multi-select__chip--truncate');
+    });
+
     it('should merge a class from chipProps with the combobox chip class', async () => {
       props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { class: 'my-chip' } };
       await remount();
@@ -639,6 +659,12 @@ describe('DtComboboxMultiSelect Tests', () => {
       // Catches chip lookup that only finds the default chip: Backspace in the input then had no chip to focus.
       it('should focus the last chip when Backspace is pressed in the empty input', async () => {
         await input.trigger('keydown', { key: 'Backspace' });
+        expect(document.activeElement).toBe(chips.at(1).element);
+      });
+
+      // Catches a slotted chip that lost the combobox's keydown wiring.
+      it('should move to the next chip on ArrowRight', async () => {
+        await chips.at(0).trigger('keydown', { code: 'ArrowRight' });
         expect(document.activeElement).toBe(chips.at(1).element);
       });
     });
