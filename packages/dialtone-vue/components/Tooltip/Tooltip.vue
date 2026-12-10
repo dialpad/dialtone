@@ -533,7 +533,8 @@ export default {
     onEnterAnchor (e) {
       if (!this.enabled) return;
       this.clearHideTimer();
-      markStaying(this.closeNow);
+      // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
+      if (e.type !== 'focusin' || this.hasVisibleFocus()) markStaying(this.closeNow);
       if (this.internalShow) return;
       // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
       if (this.delay && this.inTimer === null && e.type !== 'focusin') {

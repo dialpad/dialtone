@@ -1166,6 +1166,36 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Hold')).toBe(true);
   });
 
+  it('should not open a neighbor the pointer left before the open tooltip closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(20);
+    await anchorOf(hold).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS - 20 + 1);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should still open a waiting neighbor when focus that is not from the keyboard lands on the open tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    // for example a popover handing focus back to its anchor
+    await anchorOf(mute).trigger('focusin');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
   it('should open a waiting neighbor after the hover delay when the open tooltip has a longer leave delay', async () => {
     const mute = mountTooltip('Mute', { leaveDelay: 2000 });
     const hold = mountTooltip('Hold', { delay: false });
