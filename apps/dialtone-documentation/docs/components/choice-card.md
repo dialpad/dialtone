@@ -440,6 +440,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
         <dt-stack gap="300">
           <dt-select-menu
             v-model="departmentLine"
+            name="department-line"
             label="Department or contact center"
             :options="[
               { value: 'sales', label: 'Sales +65 6555 0142' },
