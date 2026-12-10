@@ -75,6 +75,7 @@
 // @ts-nocheck
 import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
 import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../../Dropdown';
+import { resolveMenuScrollbar } from '../../Dropdown/dropdown_scrollbar_default';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
 import DtTabOverflowMenuRow, {
@@ -214,9 +215,9 @@ const lockStyle = computed(() => {
 });
 
 // The Dialtone scrollbar on the menu: the group's overflowMenuProps.scrollbar, else the app's dropdown switch when
-// it's provided as true or false, else on.
+// it's provided as true or false, else on, as for the other components' own menus.
 const appScrollbar = inject(DROPDOWN_SCROLLBAR_DEFAULT_KEY, undefined);
-const scrollbar = computed(() => props.menuProps.scrollbar ?? (typeof appScrollbar === 'boolean' ? appScrollbar : true));
+const scrollbar = computed(() => resolveMenuScrollbar(props.menuProps.scrollbar, appScrollbar));
 
 const placement = computed(() => {
   if (props.menuProps.placement) return props.menuProps.placement;
