@@ -150,7 +150,7 @@ defaults: {
           disabled: { from: 'disabled', resolve: 'either' },
           labelClass: { from: 'labelClass', resolve: 'own-first' },
         },
-        paired: { value: 'modelValue' },
+        paired: { value: 'model-value on DtSegmentedControl' },
       },
     ],
   },
@@ -166,7 +166,11 @@ defaults: {
   (the child's own value wins; the parent's applies when it has none). Add a reader for each rule in
   `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the rules against the
   rendered components.
-- `paired` lists child props that must match a parent prop. Their controls are read-only.
+- `paired` lists child props that must match another prop, on the parent or on a sibling part (a DtTab's
+  `panelId` and its DtTabPanel's `id`). Each value names the partner, for the control's note. Their controls
+  are read-only.
+- A parent can have several child parts, each in its own slot (DtTabGroup: DtTabPanel in `default`, DtTab
+  in `tabs`). Instances are found at any depth in the slot, but not inside another instance of the same part.
 - A preset's `metadata.partTargets` names the instance a child tab opens on, by index
   (`{ DtSegmentedControlItem: 1 }`); otherwise the first.
 

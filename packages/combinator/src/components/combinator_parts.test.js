@@ -4,29 +4,61 @@ import * as dialtone from '@dialpad/dialtone-vue';
 import * as icons from '@dialpad/dialtone-icons/vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import DtcCombinator from './combinator.vue';
-import segmentedControlVariants from '@/src/variants/variants_segmented_control';
 import { listVariantNames } from '@/src/lib/variant_state';
+import variants from '@/src/variants/variants';
 
 const library = markRaw({
   ...Object.fromEntries(Object.entries(dialtone).filter(([name, value]) => name.startsWith('Dt') && value?.name)),
   ...icons,
 });
+const banks = variants();
 const ITEM_PANEL = 1;
 let wrapper;
+
+// Per page with part tabs: for each child part (its rail's position), an edit made on its tab, how that edit
+// shows in the copied code and the preview, and a code edit that adds a class to the first instance in its slot.
+const PAGES = {
+  DtSegmentedControl: [{
+    panel: 1,
+    edit: model => {
+      model.props.label = 'Edited label';
+      model.props.disabled = !model.props.disabled;
+    },
+    code: /label="Edited label"/g,
+    preview: '[aria-label="Edited label"]',
+    raw: ['default', '<dt-segmented-control-item '],
+  }],
+  DtTabGroup: [{
+    panel: 1,
+    edit: model => { model.props.tabPanelClass = 'edited-panel'; },
+    code: /tab-panel-class="edited-panel"/g,
+    preview: '.edited-panel',
+    raw: ['default', '<dt-tab-panel '],
+  }, {
+    panel: 2,
+    edit: model => {
+      model.props.label = 'Edited label';
+      model.props.disabled = !model.props.disabled;
+    },
+    code: /label="Edited label"/g,
+    preview: '[aria-label="Edited label"]',
+    raw: ['tabs', '<dt-tab '],
+  }],
+};
 
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
 });
 
-async function mountSegmentedControl (preset) {
+async function mountPlayground (name, preset) {
   wrapper = mount(DtcCombinator, {
     attachTo: document.body,
     props: {
-      component: markRaw(dialtone.DtSegmentedControl),
-      documentation: allDocs.find(doc => doc.displayName === 'DtSegmentedControl'),
+      component: markRaw(dialtone[name]),
+      documentation: allDocs.find(doc => doc.displayName === name),
       componentsDocumentation: allDocs,
-      variants: segmentedControlVariants,
+      variants: banks[name],
       library,
       preset,
     },
@@ -36,16 +68,19 @@ async function mountSegmentedControl (preset) {
   return wrapper;
 }
 
+const mountSegmentedControl = preset => mountPlayground('DtSegmentedControl', preset);
 const partTabs = () => wrapper.findAll('[aria-label="Playground components"] [role="tab"]');
 const rails = () => wrapper.findAll('.dialtone-playground__panel');
 const optionBar = panel => rails()[panel].findComponent({ name: 'DtcOptionBar' });
 const previewRoot = () => wrapper.get('.dialtone-playground__component-content').element.firstElementChild;
 const copiedCode = () => wrapper.findComponent({ name: 'DtcCodeEditor' }).vm.copyText;
 
-async function editItem (edit) {
-  optionBar(ITEM_PANEL).vm.$emit('update:options', edit);
+async function editPart (panel, edit) {
+  optionBar(panel).vm.$emit('update:options', edit);
   await flushPromises();
 }
+
+const editItem = edit => editPart(ITEM_PANEL, edit);
 
 async function editCode (edit) {
   wrapper.findComponent({ name: 'DtcCodePanel' }).vm.$emit('update:options', edit);
@@ -90,29 +125,26 @@ describe('Combinator part tabs', function () {
   });
 
   describe('copied code', function () {
-    const childEdit = model => {
-      model.props.label = 'Edited label';
-      model.props.disabled = !model.props.disabled;
-    };
-    const rawEdit = model => {
-      const tag = '<dt-segmented-control-item ';
-      model.slots.default = model.slots.default.replace(tag, `${tag}class="raw-edit" `);
-    };
+    const cases = Object.entries(PAGES).flatMap(([name, parts]) => listVariantNames(banks[name]).flatMap(preset =>
+      parts.flatMap(part => [
+        [name, preset, part.panel, ['part']],
+        [name, preset, part.panel, ['code']],
+        [name, preset, part.panel, ['part', 'code']],
+        [name, preset, part.panel, ['code', 'part']],
+      ])));
 
-    it.each(listVariantNames(segmentedControlVariants).flatMap(preset => [
-      [preset, 'the item tab', [editItem], [childEdit]],
-      [preset, 'the code', [editCode], [rawEdit]],
-      [preset, 'the item tab, then the code', [editItem, editCode], [childEdit, rawEdit]],
-      [preset, 'the code, then the item tab', [editCode, editItem], [rawEdit, childEdit]],
-    ]))('renders as the preview after %s is edited in %s', async function (preset, _, editors, edits) {
-      await mountSegmentedControl(preset);
-      for (const [index, edit] of edits.entries()) await editors[index](edit);
+    it.each(cases)('%s %s renders as the preview after edits to part %s in %j', async (name, preset, panel, order) => {
+      const part = PAGES[name].find(entry => entry.panel === panel);
+      const [slot, tag] = part.raw;
+      const rawEdit = model => { model.slots[slot] = model.slots[slot].replace(tag, `${tag}class="raw-edit" `); };
+      await mountPlayground(name, preset);
+      for (const step of order) await (step === 'part' ? editPart(panel, part.edit) : editCode(rawEdit));
       const code = copiedCode();
-      if (edits.includes(childEdit)) {
-        expect(code.match(/label="Edited label"/g)).toHaveLength(1);
-        expect(previewRoot().querySelectorAll('[aria-label="Edited label"]')).toHaveLength(1);
+      if (order.includes('part')) {
+        expect(code.match(part.code)).toHaveLength(1);
+        expect(previewRoot().querySelectorAll(part.preview)).toHaveLength(1);
       }
-      if (edits.includes(rawEdit)) expect(code).toContain('class="raw-edit"');
+      if (order.includes('code')) expect(code).toContain('class="raw-edit"');
       expect(await renderCopiedCode()).toBe(normalize(previewRoot().outerHTML));
     });
   });

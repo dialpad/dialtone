@@ -2,6 +2,29 @@
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
 
 export default {
+  defaults: {
+    metadata: {
+      // DtTabPanel and DtTab tabs, in the page's API order. Tabs and panels pair by ID, so those stay read-only.
+      parts: [
+        {
+          component: 'DtTabPanel',
+          slot: 'default',
+          paired: { id: 'the panel-id of its DtTab', tabId: 'the id of its DtTab' },
+        },
+        {
+          component: 'DtTab',
+          slot: 'tabs',
+          inherited: { disabled: { from: 'disabled', resolve: 'either' } },
+          paired: {
+            id: 'the tab-id of its DtTabPanel',
+            panelId: 'the id of its DtTabPanel',
+            selected: 'selected on DtTabGroup, which it sets when it mounts',
+          },
+        },
+      ],
+    },
+  },
+
   exclusions: [
     {
       when: { tabsClass: hasValue },

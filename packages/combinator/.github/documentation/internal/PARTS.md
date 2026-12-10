@@ -53,7 +53,8 @@ A part's `inherited` rules mirror how the child resolves a member with a parent
 prop (`resolveInherited`). When the parent decides the value, the control shows
 the effective value with a note, such as "On, set by DtSegmentedControl", and
 locks for an `either` rule. The markup keeps the item's own value. `paired`
-members, which must match a parent prop, are read-only with a note.
+members, which must match a prop on the parent or a sibling part (a DtTab's
+`panelId` and its DtTabPanel's `id`), are read-only with a note.
 `src/lib/parts_inheritance.test.js` mounts each declared pair through every
 input and fails when a component's rule changes.
 
@@ -64,5 +65,6 @@ edited instance, positioned from outside the preview so the demo's markup and
 state stay as they are. It finds the instance in the rendered vnode tree, in
 render order, and draws nothing when the preview renders a different number of
 instances than the markup has (a `v-if` or `v-for`), since render order can't
-say which one is edited. The code panel highlights the instance's lines (see
+say which one is edited, or when the instance isn't shown (an unselected
+DtTabPanel). The code panel highlights the instance's lines (see
 [CODE_PANEL](CODE_PANEL.md)).

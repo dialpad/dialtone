@@ -11,11 +11,15 @@ const READERS = {
     labelClass: (item, candidates) => candidates
       .find(name => name && item.get('.d-segmented-control__item-label').classes().includes(name)),
   },
+  DtTab: {
+    disabled: tab => tab.attributes('aria-disabled') === 'true',
+  },
 };
 
 // The props each pair needs to render one child, before the rule's own values.
 const FIXTURES = {
   DtSegmentedControl: { parent: { modelValue: 'a', ariaLabel: 'Test' }, child: { value: 'a' } },
+  DtTabGroup: { parent: { selected: 'panel-a' }, child: { id: 'tab-a', panelId: 'panel-a' } },
 };
 
 // Inputs for each resolver: every pairing of a parent value with an own value, including unset.

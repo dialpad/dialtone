@@ -11,7 +11,7 @@ export default {
             disabled: { from: 'disabled', resolve: 'either' },
             labelClass: { from: 'labelClass', resolve: 'own-first' },
           },
-          paired: { value: 'modelValue' },
+          paired: { value: 'model-value on DtSegmentedControl' },
         },
       ],
     },

@@ -324,7 +324,7 @@ export function buildPartView ({ definition, info, template, target, parentProps
         note = `Bound to ${read.expression}. Edit it in the code.`;
       } else if (paired) {
         lockControl = true;
-        note = `Pairs with ${paired} on ${parentName}. Edit it in the code.`;
+        note = `Pairs with ${paired}. Edit it in the code.`;
       } else if (inherited) {
         const resolved = resolveInherited(inherited.resolve, parentProps?.[inherited.from], own);
         const parentValue = parentProps?.[inherited.from];

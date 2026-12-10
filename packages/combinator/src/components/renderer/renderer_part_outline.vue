@@ -76,7 +76,9 @@ function measure () {
   const instance = rendered.length === props.count ? rendered[props.index] : null;
   const element = instance?.proxy?.$el;
   const container = containerElement();
-  if (element?.nodeType !== Node.ELEMENT_NODE || !container) {
+  // An instance that isn't shown, such as an unselected DtTabPanel, gets no outline.
+  const hidden = element?.checkVisibility && !element.checkVisibility();
+  if (element?.nodeType !== Node.ELEMENT_NODE || !container || hidden) {
     rect.value = null;
     return;
   }
