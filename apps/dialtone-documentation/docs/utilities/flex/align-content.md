@@ -1,5 +1,5 @@
 ---
-title: Align Content
+title: Align content
 description: Utilities for setting how rows are distributed along its cross axis. This property only works when a parent container has more than one line.
 keywords: ["flexbox", "cross axis", "flex wrap"]
 ---

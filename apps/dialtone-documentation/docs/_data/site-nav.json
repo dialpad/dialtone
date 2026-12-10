@@ -16,7 +16,7 @@
           "link": "/dialtone/whats-new/"
         },
         {
-          "text": "Getting Started",
+          "text": "Getting started",
           "link": "/guides/getting-started/",
           "navigateToFirstChildWhenPersistent": true,
           "children": [
@@ -25,11 +25,11 @@
               "link": "/guides/getting-started/"
             },
             {
-              "text": "Theme and Mode",
+              "text": "Theme and mode",
               "link": "/guides/theme-and-mode/"
             },
             {
-              "text": "CSS Cascade Layers",
+              "text": "CSS cascade layers",
               "link": "/guides/css-layers/"
             },
             {
@@ -48,7 +48,7 @@
               "link": "/guides/cli/"
             },
             {
-              "text": "Dialtone MCP Server",
+              "text": "Dialtone MCP server",
               "link": "/guides/mcp-server/"
             },
             {
@@ -609,7 +609,7 @@
       ]
     },
     {
-      "text": "CSS Utilities",
+      "text": "CSS utilities",
       "link": "/utilities/",
       "navigateToFirstChildWhenPersistent": true,
       "icon": "tools",
@@ -691,11 +691,11 @@
           ]
         },
         {
-          "text": "Effects & Transitions",
+          "text": "Effects & transitions",
           "link": "/utilities/effects/box-shadow.html",
           "children": [
             {
-              "text": "Box Shadow",
+              "text": "Box shadow",
               "link": "/utilities/effects/box-shadow.html"
             },
             {
@@ -713,27 +713,27 @@
           "link": "/utilities/flex/align-content.html",
           "children": [
             {
-              "text": "Align Content",
+              "text": "Align content",
               "link": "/utilities/flex/align-content.html"
             },
             {
-              "text": "Align Items",
+              "text": "Align items",
               "link": "/utilities/flex/align-items.html"
             },
             {
-              "text": "Align Self",
+              "text": "Align self",
               "link": "/utilities/flex/align-self.html"
             },
             {
-              "text": "Columns and Gaps",
+              "text": "Columns and gaps",
               "link": "/utilities/flex/columns-layouts.html"
             },
             {
-              "text": "Direction, Wrap, and Flow",
+              "text": "Direction, wrap, and flow",
               "link": "/utilities/flex/direction-wrap-flow.html"
             },
             {
-              "text": "Flex, Grow, and Shrink",
+              "text": "Flex, grow, and shrink",
               "link": "/utilities/flex/flex-grow-shrink.html"
             },
             {
@@ -741,7 +741,7 @@
               "link": "/utilities/flex/gap.html"
             },
             {
-              "text": "Justify Content",
+              "text": "Justify content",
               "link": "/utilities/flex/justify.html"
             },
             {
@@ -763,11 +763,11 @@
               "link": "/utilities/grid/gap.html"
             },
             {
-              "text": "Justify Items",
+              "text": "Justify items",
               "link": "/utilities/grid/justify-items.html"
             },
             {
-              "text": "Justify Self",
+              "text": "Justify self",
               "link": "/utilities/grid/justify-self.html"
             },
             {
@@ -775,15 +775,15 @@
               "link": "/utilities/grid/layouts.html"
             },
             {
-              "text": "Place Content",
+              "text": "Place content",
               "link": "/utilities/grid/place-content.html"
             },
             {
-              "text": "Place Items",
+              "text": "Place items",
               "link": "/utilities/grid/place-items.html"
             },
             {
-              "text": "Place Self",
+              "text": "Place self",
               "link": "/utilities/grid/place-self.html"
             },
             {
@@ -805,7 +805,7 @@
               "link": "/utilities/interactivity/outline.html"
             },
             {
-              "text": "Pointer Events",
+              "text": "Pointer events",
               "link": "/utilities/interactivity/pointer-events.html"
             },
             {
@@ -819,7 +819,7 @@
           "link": "/utilities/layout/box-sizing.html",
           "children": [
             {
-              "text": "Box Sizing",
+              "text": "Box sizing",
               "link": "/utilities/layout/box-sizing.html"
             },
             {
@@ -843,7 +843,7 @@
               "link": "/utilities/layout/visibility.html"
             },
             {
-              "text": "Z-Index",
+              "text": "Z-index",
               "link": "/utilities/layout/z-index.html"
             }
           ]
@@ -867,11 +867,11 @@
               "link": "/utilities/sizing/height.html"
             },
             {
-              "text": "Max Height",
+              "text": "Max height",
               "link": "/utilities/sizing/max-height.html"
             },
             {
-              "text": "Min Height",
+              "text": "Min height",
               "link": "/utilities/sizing/min-height.html"
             },
             {
@@ -883,11 +883,11 @@
               "link": "/utilities/sizing/width.html"
             },
             {
-              "text": "Max Width",
+              "text": "Max width",
               "link": "/utilities/sizing/max-width.html"
             },
             {
-              "text": "Min Width",
+              "text": "Min width",
               "link": "/utilities/sizing/min-width.html"
             }
           ]
@@ -897,7 +897,7 @@
           "link": "/utilities/spacing/auto-spacing.html",
           "children": [
             {
-              "text": "Auto Spacing",
+              "text": "Auto spacing",
               "link": "/utilities/spacing/auto-spacing.html"
             },
             {
@@ -999,7 +999,7 @@
       ]
     },
     {
-      "text": "Design Tokens",
+      "text": "Design tokens",
       "link": "/tokens/",
       "icon": "token"
     },
@@ -1052,12 +1052,12 @@
       ]
     },
     {
-      "text": "Vue Utilities",
+      "text": "Vue utilities",
       "link": "/functions-and-utilities/",
       "icon": "code"
     },
     {
-      "text": "UI Kits",
+      "text": "UI kits",
       "link": "/ui-kits/",
       "navigateToFirstChildWhenPersistent": true,
       "icon": "package",
@@ -1068,15 +1068,15 @@
           "hideStatusInSidebar": true
         },
         {
-          "text": "What are UI Kits?",
+          "text": "What are UI kits?",
           "link": "/ui-kits/what-are-ui-kits/"
         },
         {
-          "text": "Where to Start",
+          "text": "Where to start",
           "link": "/ui-kits/where-to-start/"
         },
         {
-          "text": "How to Contribute",
+          "text": "How to contribute",
           "link": "/ui-kits/how-to-contribute/"
         }
       ]

@@ -1,5 +1,5 @@
 ---
-title: Columns & Layouts
+title: Columns & layouts
 description: Utilities for flex columns and common flex layouts.
 keywords: ["flexbox","flex columns","flex layout","column layout"]
 ---

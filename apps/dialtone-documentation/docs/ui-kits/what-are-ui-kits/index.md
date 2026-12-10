@@ -1,5 +1,5 @@
 ---
-title: What are UI Kits?
+title: What are UI kits?
 description: An introduction to UI Kits -- domain-specific components built with Dialtone.
 keywords: ["design kits", "product patterns", "composition", "templates", "domain components"]
 prev:

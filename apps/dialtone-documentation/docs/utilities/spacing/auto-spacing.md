@@ -1,5 +1,5 @@
 ---
-title: Auto Spacing
+title: Auto spacing
 description: Utilities for controlling the space between child elements.
 keywords: ["margin","padding","gap","whitespace"]
 ---

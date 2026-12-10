@@ -1,5 +1,5 @@
 ---
-title: Getting Started
+title: Getting started
 description: A quick start guide to add Dialtone to your project.
 keywords: ["install", "npm", "setup", "import", "less", "css"]
 ---
@@ -45,7 +45,7 @@ This gives you runtime switching across all four dimensions, brand-locked materi
 
 ## Usage
 
-Dialtone's CSS library offers a framework of [CSS Utilities](/utilities/) classes. Each class is a small, [atomic style](https://css-tricks.com/lets-define-exactly-atomic-css/) declaration that, when chained together, should mitigate most situations in which custom CSS must be written. Just write these classes right in your mark-up and you're all set!
+Dialtone's CSS library offers a framework of [CSS utilities](/utilities/) classes. Each class is a small, [atomic style](https://css-tricks.com/lets-define-exactly-atomic-css/) declaration that, when chained together, should mitigate most situations in which custom CSS must be written. Just write these classes right in your mark-up and you're all set!
 
 <code-well-header>
   <dt-stack
@@ -213,7 +213,7 @@ In `Backbone` we are not using `border-box` by default. Because Dialtone expects
 
 ## AI-assisted development
 
-Use the [Dialtone CLI](/guides/cli/) for explicit terminal lookups, or connect the [Dialtone MCP Server](/guides/mcp-server/#installation) to Claude Code or Codex. Follow the Dialtone MCP Server guide's installation and client configuration steps; installing a package alone does not connect an assistant or load its instructions.
+Use the [Dialtone CLI](/guides/cli/) for explicit terminal lookups, or connect the [Dialtone MCP server](/guides/mcp-server/#installation) to Claude Code or Codex. Follow the Dialtone MCP Server guide's installation and client configuration steps; installing a package alone does not connect an assistant or load its instructions.
 
 MCP uses bundled references unless you configure an absolute application data root. Check the selected source/version after connecting, and restart the server after configuration or dependency changes. Keep your project's existing assistant guidance and permission controls.
 

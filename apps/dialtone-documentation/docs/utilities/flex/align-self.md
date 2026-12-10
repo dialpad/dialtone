@@ -1,5 +1,5 @@
 ---
-title: Align Self
+title: Align self
 description: Utilities for setting how an element's is aligned along a parent's cross axis.
 keywords: ["flexbox", "cross axis", "override"]
 ---
