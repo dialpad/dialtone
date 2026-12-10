@@ -43,12 +43,14 @@
           description="Forward replies outside the team."
         >
           <template #details>
-            <dt-input
-              v-model="address"
-              label="Email address"
-              type="email"
-              size="200"
-            />
+            <dt-box max-inline-size="550">
+              <dt-input
+                v-model="address"
+                label="Email address"
+                type="email"
+                size="200"
+              />
+            </dt-box>
           </template>
         </dt-choice-card>
       </dt-choice-card-group>
@@ -134,6 +136,7 @@
 </template>
 
 <script>
+import { DtBox } from '@/components/Box';
 import { DtInput } from '@/components/Input';
 import { DtSelectMenu } from '@/components/SelectMenu';
 import { DtStack } from '@/components/Stack';
@@ -142,7 +145,7 @@ import { DtChoiceCardGroup, DtChoiceCard } from './';
 
 export default {
   name: 'DtChoiceCardDetails',
-  components: { DtChoiceCardGroup, DtChoiceCard, DtInput, DtSelectMenu, DtStack, DtText },
+  components: { DtChoiceCardGroup, DtChoiceCard, DtBox, DtInput, DtSelectMenu, DtStack, DtText },
   inheritAttrs: false,
 
   data () {
