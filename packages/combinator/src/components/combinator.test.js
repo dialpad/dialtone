@@ -320,6 +320,19 @@ describe('combinator.vue test', function () {
       }
     });
 
+    it('keeps the preset picker at its inline size in fullscreen', async function () {
+      const wrapper = mountButtonPlayground();
+      try {
+        const pickerButton = () => wrapper.findComponent({ name: 'DtcOptionBarPicker' }).get('button');
+        const inline = pickerButton().classes();
+        await wrapper.setProps({ fullScreen: true });
+        expect(document.querySelector('.dialtone-playground--fullscreen')).not.toBeNull();
+        expect(pickerButton().classes()).toEqual(inline);
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
     it('lists the presets as radio menu items, the current one checked', async function () {
       const wrapper = mountButtonPlayground();
       try {

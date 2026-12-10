@@ -244,7 +244,7 @@
                     :value="selectedVariant || 'custom'"
                     :options="variantOptions"
                     :selected="selectedVariant"
-                    :size="railSize"
+                    size="300"
                     @select="updateVariant"
                   />
                   <!--
@@ -256,7 +256,7 @@
                       aria-label="Reset"
                       kind="muted"
                       importance="clear"
-                      :size="railSize"
+                      size="300"
                       :disabled="!canReset"
                       class="d-mis-auto"
                       @click="resetOptions"
@@ -607,8 +607,7 @@ const rails = computed(() => Object.fromEntries(parts.value.map(part => {
   }];
 })));
 
-const railSize = computed(() => (isFullScreen.value ? '400' : '300'));
-// The instance bar sits one size under the rail's controls.
+// The instance bar grows with fullscreen; the preset picker above it stays at 300 either way.
 const barSize = computed(() => (isFullScreen.value ? '300' : '200'));
 
 /**

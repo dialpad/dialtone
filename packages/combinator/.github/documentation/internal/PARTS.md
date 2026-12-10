@@ -91,8 +91,8 @@ says so instead of showing controls.
 
 `DtcOptionBarInstanceBar`, under the preset picker in a child rail, picks the
 instance the tab edits: Previous, the instance's name and place ("Favorites
-2/3") with the box-select icon, and Next, joined into one control a size under
-the rail's controls. Previous and Next stop at the ends and move focus to the
+2/3") with the box-select icon, and Next, joined into one control (size 200,
+or 300 in fullscreen; the preset picker stays at 300 either way). Previous and Next stop at the ends and move focus to the
 name. The name opens a menu as wide as the button: one `menuitemradio` row per
 instance, the current one checked, each name ending in an ellipsis with the full
 name in the row's `title`, and marks for Disabled and for the directives that
