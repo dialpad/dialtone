@@ -280,7 +280,7 @@ export default {
 .dtc-renderer-part-outline {
   position: absolute;
   pointer-events: none;
-  border: var(--dt-size-border-200) dashed var(--dt-color-border-brand);
+  border: var(--dt-size-border-200) dashed var(--dt-color-border-focus);
 }
 
 /* The item the instance menu points at: the same mark, 1px thinner than the edited item's. */

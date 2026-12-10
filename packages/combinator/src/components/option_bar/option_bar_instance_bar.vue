@@ -44,10 +44,7 @@
           :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
         >
           <template #startIcon="{ iconSize }">
-            <dt-icon-box-select
-              :size="iconSize"
-              class="d-fc-brand"
-            />
+            <dt-icon-box-select :size="iconSize" />
           </template>
           <dt-text
             truncate
