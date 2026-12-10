@@ -2,6 +2,10 @@
 
 export default {
   defaults: {
+    props: {
+      // DtBreadcrumbs rejects an entry without a label and an href, so Add starts from one that has both.
+      breadcrumbs: { newItem: { label: 'Section', href: '#' } },
+    },
     metadata: {
       // The preview's links are demo links, so clicking one doesn't navigate the page.
       inertLinks: true,

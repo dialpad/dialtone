@@ -361,10 +361,11 @@ function patchSlot (source, instance, member, value) {
  * @returns {{ start: number, end: number }} The entry's offsets in the stringified array.
  */
 export function entryRange (array, index) {
-  // JSON5 writes an array as `[a,b,c]`, with no spaces.
+  // JSON5 writes an array as `[a,b,c]`, with no spaces, and an entry with no value as `null`.
+  const written = entry => stringifyDocValue([entry]).slice(1, -1);
   let start = 1;
-  for (const entry of array.slice(0, index)) start += stringifyDocValue(entry).length + 1;
-  return { start, end: start + stringifyDocValue(array[index]).length };
+  for (const entry of array.slice(0, index)) start += written(entry).length + 1;
+  return { start, end: start + written(array[index]).length };
 }
 
 function describeValue (value) {

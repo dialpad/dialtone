@@ -29,12 +29,13 @@
 </template>
 
 <script setup>
+import { toRaw } from 'vue';
 import DtcControlIterable from './control_iterable.vue';
 import DtcControlDynamic from './control_dynamic.vue';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
 import { serializeControlValue, deserializeControlValue } from '@/src/lib/control';
 
-defineProps({
+const props = defineProps({
   value: {
     type: Array,
     default: () => ([]),
@@ -43,12 +44,19 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  /**
+   * The entry Add appends, from the bank member's `newItem`. Without it, Add appends an empty entry.
+   */
+  newItem: {
+    type: null,
+    default: undefined,
+  },
 });
 
 const emit = defineEmits([VALUE_UPDATE_EVENT]);
 
 function generateItem () {
-  return undefined;
+  return structuredClone(toRaw(props.newItem));
 }
 </script>
 

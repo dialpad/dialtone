@@ -107,7 +107,9 @@ component APIs. A preset whose value falls off the grid, such as Pagination's
   required, clearable, and default-value behavior to the string control.
 - `null`: selects `null` or intentional `undefined`.
 - `boolean`, `number`, `string`: primitive controls.
-- `array`, `object`, `iterable`, `dynamic`: nested value controls.
+- `array`, `object`, `iterable`, `dynamic`: nested value controls. The array
+  control's Add appends a copy of the bank member's `newItem`, or an empty entry
+  when the member has none.
 - `slot`: edits slot template strings.
 - `event`: displays event data when used by latent event-console code.
 - `selection`: searchable value selection.

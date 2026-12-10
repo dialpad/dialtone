@@ -33,6 +33,7 @@
           clearable: member.clearable,
           validator: member.validator,
           sliderConfig: member.sliderConfig,
+          newItem: member.newItem,
         }"
         @update:value="e => updateMember(e, key)"
         @update:control="e => updateControl(e, key)"

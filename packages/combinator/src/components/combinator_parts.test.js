@@ -83,7 +83,19 @@ const PAGES = {
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
+  vi.unstubAllGlobals();
 });
+
+// jsdom has no CSS Custom Highlight API; a stand-in registry shows which ranges the editor paints.
+function stubHighlights () {
+  vi.stubGlobal('Highlight', class extends Set {});
+  vi.stubGlobal('CSS', { highlights: new Map() });
+}
+
+const highlighted = () => [...(CSS.highlights.get('dtc-code-part') ?? [])].map(range => range.toString());
+const previewCrumbs = () => [
+  ...document.querySelectorAll('.dialtone-playground__component [data-qa="breadcrumb-item"]'),
+].map(link => link.textContent.trim());
 
 async function mountPlayground (name, preset) {
   wrapper = mount(DtcCombinator, {
@@ -271,12 +283,30 @@ describe('Combinator part tabs', function () {
         .toEqual(['Root', 'Section', 'Section', 'Section', 'Here']);
     });
 
-    it('keeps the playground when the array gains an empty entry', async function () {
+    it('adds a breadcrumb that renders, then edits it on the item tab', async function () {
+      stubHighlights();
+      await mountPlayground('DtBreadcrumbs');
+      const arrayControl = optionBar(0).findComponent({ name: 'DtcControlArray' });
+      await arrayControl.findAllComponents({ name: 'DtButton' }).at(-1).trigger('click');
+      await flushPromises();
+      expect(wrapper.text()).not.toContain('Invalid combination');
+      expect(previewCrumbs()).toEqual(['Root', 'Section', 'Section', 'Section', 'Current Page', 'Section']);
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      expect(highlighted()).toEqual(['{label:\'Section\',href:\'#\'}']);
+      await editItem(model => { model.props.label = 'New page'; });
+      expect(previewCrumbs().at(-1)).toBe('New page');
+    });
+
+    it('keeps the playground and the highlight when an entry is cleared to no value', async function () {
+      stubHighlights();
       await mountPlayground('DtBreadcrumbs');
       await editPart(0, model => { model.props.breadcrumbs = [...model.props.breadcrumbs, undefined]; });
-      expect(partTabs()).toHaveLength(2);
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
       const picker = rails()[ITEM_PANEL].findComponent({ name: 'DtcOptionBarPicker' });
       expect(picker.props('value')).toBe('Item 6, 6 of 6');
+      expect(highlighted()).toEqual(['null']);
     });
 
     it('writes an entry\'s own off value when the parent turns it on', async function () {
@@ -303,14 +333,7 @@ describe('Combinator part tabs', function () {
   });
 
   describe('the code highlight', function () {
-    // jsdom has no CSS Custom Highlight API; a stand-in registry shows which ranges the editor paints.
-    beforeEach(() => {
-      vi.stubGlobal('Highlight', class extends Set {});
-      vi.stubGlobal('CSS', { highlights: new Map() });
-    });
-    afterEach(() => vi.unstubAllGlobals());
-
-    const highlighted = () => [...(CSS.highlights.get('dtc-code-part') ?? [])].map(range => range.toString());
+    beforeEach(stubHighlights);
 
     it('highlights the edited item again after a round trip through the spec sheet', async function () {
       await mountSegmentedControl();

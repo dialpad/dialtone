@@ -105,6 +105,11 @@ defaults: {
 strings against `packages/combinator/src/lib/tokens.js` and existing variant
 files before adding a new form.
 
+For an array prop whose component validates its entries, set `newItem` to the
+entry the array control's Add appends, for example
+`breadcrumbs: { newItem: { label: 'Section', href: '#' } }`. Without it, Add
+appends an empty entry.
+
 ## Optional preview and copy metadata
 
 `defaults.metadata` holds bank policy separately from component members. A named
