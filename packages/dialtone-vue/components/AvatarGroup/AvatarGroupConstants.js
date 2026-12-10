@@ -39,6 +39,15 @@ export const AVATAR_GROUP_CUT_END_CLASS = 'd-avatar-group__canvas--cut-end';
 // wider than an avatar to fit its count.
 export const AVATAR_GROUP_TILE_CANVAS_CLASS = 'd-avatar-group__tile-canvas';
 
+// The classes TransitionGroup sets on an item as it joins, leaves and moves, with animate.
+export const AVATAR_GROUP_ENTER_LEAVE_CLASSES = {
+  enterFromClass: 'd-avatar-group__item--enter-from',
+  enterActiveClass: 'd-avatar-group__item--enter-active',
+  leaveActiveClass: 'd-avatar-group__item--leave-active',
+  leaveToClass: 'd-avatar-group__item--leave-to',
+  moveClass: 'd-avatar-group__item--move',
+};
+
 export default {
   AVATAR_GROUP_SIZES,
   AVATAR_GROUP_DEFAULT_SIZE,
@@ -51,4 +60,5 @@ export default {
   AVATAR_GROUP_AVATAR_CLASS,
   AVATAR_GROUP_CUT_END_CLASS,
   AVATAR_GROUP_TILE_CANVAS_CLASS,
+  AVATAR_GROUP_ENTER_LEAVE_CLASSES,
 };

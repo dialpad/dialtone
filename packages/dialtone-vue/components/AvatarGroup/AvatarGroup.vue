@@ -8,8 +8,10 @@
   >
     <span
       v-if="hasSrText"
+      :id="srTextId"
       :key="SR_TEXT_KEY"
       class="sr-only"
+      aria-hidden="true"
       data-qa="dt-avatar-group-sr-text"
     >{{ text.textSentence(entries) }}</span>
     <component
@@ -60,6 +62,7 @@
         :canvas-class="tile.canvasClass"
         :icon-class="tile.iconClass"
         :aria-label="tile.interactive ? text.overflowButtonName(counts.hiddenCount, plainTotal) : undefined"
+        :aria-describedby="tile.describedBy"
         :aria-hidden="tile.saysMore ? 'true' : undefined"
         data-qa="dt-avatar-group-overflow"
         @click="onOverflowClick"
@@ -104,9 +107,11 @@
 import { TransitionGroup, computed, onMounted, onUpdated, ref, useAttrs, watchEffect } from 'vue';
 import { DtAvatar } from '@/components/Avatar';
 import { ordinalSizeValidator } from '@/common/validators';
+import { getUniqueString } from '@/common/utils';
 import {
   AVATAR_GROUP_DEFAULT_MAX,
   AVATAR_GROUP_DEFAULT_SIZE,
+  AVATAR_GROUP_ENTER_LEAVE_CLASSES,
   AVATAR_GROUP_SIZES,
   AVATAR_GROUP_OVERLAP,
 } from './AvatarGroupConstants';
@@ -260,7 +265,8 @@ const props = defineProps({
 
   /**
    * Makes the "+N" tile a button that emits overflow-click, for example to open
-   * a popover listing everyone.
+   * a popover listing everyone. With no focusable avatars, the group's sentence (the label
+   * and the names) describes the button, so a screen reader that goes straight to it reads it too.
    * @values true, false
    */
   overflowInteractive: {
@@ -270,7 +276,8 @@ const props = defineProps({
 
   /**
    * Attributes bound onto the "+N" button, such as DtPopover's anchor attrs
-   * (aria-expanded, aria-controls, aria-haspopup).
+   * (aria-expanded, aria-controls, aria-haspopup). An aria-describedby here is kept,
+   * and the group's own sentence is added after it.
    * Only applies when the `overflowInteractive` prop is true.
    */
   overflowButtonAttrs: {
@@ -317,14 +324,9 @@ const emit = defineEmits([
 // Symbols, so no item key can collide with them.
 const SR_TEXT_KEY = Symbol('sr-text');
 const OVERFLOW_KEY = Symbol('overflow');
-
-const ENTER_LEAVE_CLASSES = {
-  enterFromClass: 'd-avatar-group__item--enter-from',
-  enterActiveClass: 'd-avatar-group__item--enter-active',
-  leaveActiveClass: 'd-avatar-group__item--leave-active',
-  leaveToClass: 'd-avatar-group__item--leave-to',
-  moveClass: 'd-avatar-group__item--move',
-};
+// A unique id per group, for the sentence the "+N" button is described by. The sentence is aria-hidden:
+// aria-describedby still reads it for the button, and it isn't read again as text before it.
+const srTextId = getUniqueString('dt-avatar-group-sr-text-');
 
 const attrs = useAttrs();
 const text = useAvatarGroupText(props);
@@ -378,6 +380,7 @@ const tile = computed(() => (hasTile.value
     structure: structure.value,
     visualCount: visualCount.value,
     plain: plainTotal.value,
+    sentenceId: hasSrText.value ? srTextId : undefined,
   })
   : null));
 
@@ -424,7 +427,8 @@ function rootAttrs () {
   if (expands.value) Object.assign(own, hover.listeners(attrs));
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';
-  return { ...own, tag, ...ENTER_LEAVE_CLASSES, onBeforeLeave: (el) => pinLeavingItem(el, counts.value.total === 0) };
+  const onBeforeLeave = (el) => pinLeavingItem(el, counts.value.total === 0);
+  return { ...own, tag, ...AVATAR_GROUP_ENTER_LEAVE_CLASSES, onBeforeLeave };
 }
 
 function onOverflowClick (event) {

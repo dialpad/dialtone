@@ -72,11 +72,24 @@ export function useAvatarGroupItems (props, emit) {
   }
 
   /**
+   * The ids the "+N" button is described by: a consumer's own aria-describedby from
+   * overflowButtonAttrs, then the group's sentence. None when the tile isn't a button, and no
+   * sentence id (there is no sentence) leaves just the consumer's.
+   */
+  function describedBy (sentenceId) {
+    if (!props.overflowInteractive) return undefined;
+    const own = props.overflowButtonAttrs?.['aria-describedby'];
+    return [own, sentenceId].filter(Boolean).join(' ') || undefined;
+  }
+
+  /**
    * The "+N" tile. Its screen-reader strings are added at render time, since they
    * read the current locale. In C, a tile that isn't a button is hidden next to "N more".
    * The tile canvas class lets it grow wider than an avatar to fit its count.
+   * sentenceId is the id of the group's hidden sentence, when it renders one (B): the button
+   * is described by it, since a screen reader that goes straight to the button wouldn't read it.
    */
-  function buildTile ({ hiddenCount, structure, visualCount, plain = false }) {
+  function buildTile ({ hiddenCount, structure, visualCount, plain = false, sentenceId }) {
     const shown = visualCount - 1;
     const layout = itemLayout({ index: shown, shown, hasTile: true });
     const isButton = props.overflowInteractive;
@@ -88,6 +101,7 @@ export function useAvatarGroupItems (props, emit) {
       avatarClass: layout.avatarClass,
       canvasClass: [layout.canvasClass, AVATAR_GROUP_TILE_CANVAS_CLASS],
       interactive: isButton,
+      describedBy: describedBy(sentenceId),
       saysMore: structure === 'list' && !isButton,
       text: overflowText(hiddenCount, plain),
       iconClass: ['d-avatar-group__overflow', { 'd-avatar-group__overflow--small-text': smallText }],

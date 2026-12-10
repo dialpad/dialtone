@@ -823,6 +823,57 @@ describe('DtAvatarGroup Tests', () => {
         }));
       });
 
+      describe('Description', () => {
+        const sentenceElement = () => wrapper.element.querySelector(`#${tile().attributes('aria-describedby').split(' ').pop()}`);
+
+        it('describes the button by the group\'s sentence, which is an element with that text', () => {
+          const id = tile().attributes('aria-describedby');
+          expect(id).toMatch(/^dt-avatar-group-sr-text-\d+$/);
+          expect(srText().attributes('id')).toBe(id);
+          expect(sentenceElement().textContent).toBe(labeled('Person 1, Person 2, and Person 3'));
+        });
+
+        it('hides the sentence from reading order, so it is read once, as the description', () => {
+          expect(srText().attributes('aria-hidden')).toBe('true');
+          expect(srText().classes()).toContain('sr-only');
+        });
+
+        it('gives each group its own id', () => {
+          const first = tile().attributes('aria-describedby');
+          updateWrapper();
+          expect(tile().attributes('aria-describedby')).not.toBe(first);
+        });
+
+        it('keeps a consumer\'s own aria-describedby, and adds the sentence after it', () => {
+          mockProps = { total: 137, overflowInteractive: true, overflowButtonAttrs: { 'aria-describedby': 'my-help' } };
+          updateWrapper();
+          const [own, sentence, ...rest] = tile().attributes('aria-describedby').split(' ');
+          expect(own).toBe('my-help');
+          expect(sentence).toBe(srText().attributes('id'));
+          expect(rest).toEqual([]);
+        });
+
+        it('keeps a consumer\'s own aria-describedby alone when the group has no sentence', () => {
+          mockProps = { items: [], label: undefined, total: 10, overflowInteractive: true, overflowButtonAttrs: { 'aria-describedby': 'my-help' } };
+          updateWrapper();
+          expect(srText().exists()).toBe(false);
+          expect(tile().attributes('aria-describedby')).toBe('my-help');
+        });
+
+        it('has no aria-describedby when there is no sentence to point at', () => {
+          mockProps = { items: [], label: undefined, total: 10, overflowInteractive: true };
+          updateWrapper();
+          expect(tile().element.tagName).toBe('BUTTON');
+          expect(tile().attributes('aria-describedby')).toBeUndefined();
+        });
+
+        it('points at the sentence with animate too', () => {
+          mockProps = { total: 137, overflowInteractive: true, animate: true };
+          updateWrapper();
+          expect(tile().attributes('aria-describedby')).toBe(srText().attributes('id'));
+        });
+      });
+
       it('emits overflow-click with the hidden items first, then the event, like avatar-click', async () => {
         const list = people(6);
         mockProps = { items: list, overflowInteractive: true };
@@ -857,6 +908,30 @@ describe('DtAvatarGroup Tests', () => {
         mockProps = { items: [{ id: 'a' }, { id: 'b' }], total: 10, overflowInteractive: true };
         updateWrapper();
         expect(srText().text()).toBe(labeled(`${fsi(2)} people`));
+      });
+    });
+
+    describe('No aria-describedby when the tile is not a button', () => {
+      it('has none on a tile that is not a button, with no sentence in the DOM', () => {
+        mockProps = { total: 10 };
+        updateWrapper();
+        expect(tile().element.tagName).not.toBe('BUTTON');
+        expect(tile().attributes('aria-describedby')).toBeUndefined();
+        expect(srText().exists()).toBe(false);
+      });
+
+      it('ignores an aria-describedby in overflowButtonAttrs, which only applies to a button', () => {
+        mockProps = { total: 10, overflowButtonAttrs: { 'aria-describedby': 'my-help' } };
+        updateWrapper();
+        expect(tile().attributes('aria-describedby')).toBeUndefined();
+      });
+
+      it('has none in a list (interactive), where the sentence is not rendered, even when the tile is a button', () => {
+        mockProps = { total: 10, interactive: true, overflowInteractive: true, size: 400 };
+        updateWrapper();
+        expect(tile().element.tagName).toBe('BUTTON');
+        expect(tile().attributes('aria-describedby')).toBeUndefined();
+        expect(srText().exists()).toBe(false);
       });
     });
 
