@@ -183,7 +183,10 @@ describe('Combinator part tabs', function () {
       await mountSegmentedControl();
       expect(badge(partTabs()[0]).exists()).toBe(false);
       expect(badge(partTabs()[1]).text()).toBe('3');
-      expect(partTabs()[1].text()).toContain('3 items');
+      // The tab's text as a screen reader gets it: the badge is aria-hidden.
+      const named = partTabs()[1].element.cloneNode(true);
+      named.querySelectorAll('[aria-hidden="true"]').forEach(hidden => hidden.remove());
+      expect(named.textContent.replace(/\s+/g, ' ').trim()).toBe('DtSegmentedControlItem, 3 items');
       const recent = /<dt-segmented-control-item value="recent">.*?<\/dt-segmented-control-item>/;
       await editCode(model => { model.slots.default = model.slots.default.replace(recent, ''); });
       expect(badge(partTabs()[1]).text()).toBe('2');

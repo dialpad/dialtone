@@ -37,16 +37,18 @@
                 gap="50"
                 align="center"
               >
-                {{ part.name }}
-                <template v-if="partCount(part)">
-                  <dt-badge
-                    kind="count"
-                    :text="String(partCount(part))"
-                    aria-hidden="true"
-                    data-qa="dtc-part-count"
-                  />
-                  <span class="d-vi-visible-sr">, {{ partCount(part) }} items</span>
-                </template>
+                <!-- The count follows the name with no space, so the tab is named "DtTab, 3 items". -->
+                <span>{{ part.name }}<span
+                  v-if="partCount(part)"
+                  class="d-vi-visible-sr"
+                >, {{ partCount(part) }} items</span></span>
+                <dt-badge
+                  v-if="partCount(part)"
+                  kind="count"
+                  :text="String(partCount(part))"
+                  aria-hidden="true"
+                  data-qa="dtc-part-count"
+                />
               </dt-stack>
             </dt-tab>
           </template>
