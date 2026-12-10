@@ -1,6 +1,5 @@
 <template>
   <dt-stack
-    ref="barRef"
     direction="row"
     gap="50"
     align="center"
@@ -23,7 +22,7 @@
     <dt-dropdown
       navigation-type="arrow-keys"
       placement="bottom-start"
-      :max-width="menuWidth"
+      content-width="anchor"
       class="d-fl1 d-wmn0"
       @opened="onOpened"
     >
@@ -45,9 +44,7 @@
             border-width="200"
             border-color="brand"
             border-radius="200"
-            inline-size="25"
-            block-size="25"
-            class="d-bas-dashed d-fl-shrink0"
+            class="d-w12 d-h12 d-bas-dashed d-fl-shrink0"
             aria-hidden="true"
           />
           <dt-text
@@ -231,9 +228,7 @@ const emit = defineEmits([
   'reveal',
 ]);
 
-const barRef = ref(null);
 const nameRef = ref(null);
-const menuWidth = ref('');
 const current = computed(() => props.instances[props.index] ?? props.instances[0]);
 
 // Said after a step or a pick, so a screen reader hears where the controls moved to.
@@ -264,13 +259,9 @@ function preview (index) {
   emit('preview', index);
 }
 
-// The menu is as wide as its rows need, up to the bar's width; a longer name ends in an ellipsis.
+// A closed menu points at no row.
 function onOpened (open) {
-  if (open) {
-    menuWidth.value = `${barRef.value?.$el.getBoundingClientRect().width || 0}px`;
-  } else {
-    preview(null);
-  }
+  if (!open) preview(null);
 }
 </script>
 
