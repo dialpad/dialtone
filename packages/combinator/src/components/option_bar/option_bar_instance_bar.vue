@@ -19,7 +19,7 @@
       :aria-label="`Previous ${part}`"
       @click="step(-1, $event)"
     >
-      <template #icon="{ iconSize }">
+      <template #startIcon="{ iconSize }">
         <dt-icon-chevron-left :size="iconSize" />
       </template>
     </dt-button>
@@ -38,8 +38,8 @@
           importance="outlined"
           kind="muted"
           :size="size"
-          class="dtc-option-bar-instance-bar__step d-w100p d-bar0"
-          label-class="d-d-flex d-ai-center d-gg8 d-w100p d-wmn0 d-jc-start"
+          class="dtc-option-bar-instance-bar__step d-w100p d-bar-0"
+          label-class="d-d-flex d-ai-center d-g-100 d-w100p d-wmn0 d-jc-start"
           data-qa="dtc-instance-bar-name"
           :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
         >
@@ -138,7 +138,7 @@
       :aria-label="`Next ${part}`"
       @click="step(1, $event)"
     >
-      <template #icon="{ iconSize }">
+      <template #startIcon="{ iconSize }">
         <dt-icon-chevron-right :size="iconSize" />
       </template>
     </dt-button>

@@ -51,6 +51,15 @@ describe('DtcOptionBarInstanceBar', function () {
     expect(nameButton().attributes('aria-label')).toBe(`${PART}: Favorites, 2 of 3. Choose another`);
   });
 
+  it('uses current Dialtone names: the start icon slot, d-g-100 and d-bar-0', async function () {
+    await mountBar(1);
+    for (const label of [`Previous ${PART}`, `Next ${PART}`]) {
+      expect(button(label).find('[data-qa="dt-button-start-icon"]').exists()).toBe(true);
+    }
+    expect(nameButton().classes()).toContain('d-bar-0');
+    expect(nameButton().get('.d-btn__label').classes()).toContain('d-g-100');
+  });
+
   it('steps with Previous and Next, and stops at the ends with focus on the name', async function () {
     await mountBar(1);
     await button(`Next ${PART}`).trigger('click');
