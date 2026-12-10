@@ -24,7 +24,13 @@
             {{ label }}:
           </dt-text>
         </template>
-        <span class="d-to-ellipsis d-of-hidden d-ws-nowrap">{{ value }}</span>
+        <dt-text
+          truncate
+          strength="normal"
+          class="d-fs-inherit"
+        >
+          {{ value }}
+        </dt-text>
         <template #endIcon="{ iconSize }">
           <dt-icon-chevrons-up-down
             class="d-fc-muted"

@@ -249,6 +249,7 @@ describe('combinator.vue test', function () {
         const controlTabs = panel.get('[role="tablist"]');
         const precedes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
         expect(picker.text()).toContain('Preset:');
+        expect(picker.get('.d-text--fw-normal').text()).toBe('default');
         expect(precedes(picker.element, controlTabs.element)).toBe(true);
         expect(panel.find('[aria-label="Reset"]').exists()).toBe(false);
         expect(picker.classes()).toContain('d-fl1');

@@ -43,6 +43,8 @@ describe('DtcOptionBarInstanceBar', function () {
   it('names the edited item and its place, marked with the outline\'s icon', async function () {
     await mountBar(1);
     expect(nameButton().find('svg.d-icon--box-select').classes()).toContain('d-fc-brand');
+    // Normal weight, like the preset picker's value, instead of the button's own.
+    expect(nameButton().findAll('.d-text--fw-normal')).toHaveLength(2);
     expect(nameButton().text()).toContain('Favorites');
     expect(nameButton().text()).toContain('2/3');
     expect(nameButton().attributes('aria-label')).toBe(`${PART}: Favorites, 2 of 3. Choose another`);

@@ -52,6 +52,7 @@
           <dt-text
             truncate
             tone="primary"
+            strength="normal"
             :density="TEXT_DENSITY"
             class="d-fl1 d-wmn0 d-ta-left"
           >
@@ -60,6 +61,7 @@
           <dt-text
             numeric
             tone="tertiary"
+            strength="normal"
             :density="TEXT_DENSITY"
             class="d-fl-shrink0"
           >

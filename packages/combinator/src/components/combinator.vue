@@ -196,7 +196,7 @@
               :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
             >
               <dt-stack
-                gap="175"
+                gap="100"
                 class="dialtone-playground__rail-header"
               >
                 <dt-stack
@@ -1217,7 +1217,7 @@ export default {
     min-block-size: 0;
   }
 
-  // The preset row and the instance bar, one stack step apart so the bar reads as part of the preset.
+  // The preset row and the instance bar, close together (the stack's gap) so the bar reads as part of the preset.
   &__rail-header {
     padding-block-start: var(--dt-spacing-200);
     padding-inline: var(--dt-spacing-50) var(--dt-spacing-200);
