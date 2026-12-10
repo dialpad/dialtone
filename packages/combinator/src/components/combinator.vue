@@ -128,7 +128,7 @@
       <!-- eslint-disable vuejs-accessibility/mouse-events-have-key-events -->
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
       <div
-        class="dialtone-playground__start"
+        :class="['dialtone-playground__start', { 'dialtone-playground__start--picking': altHover !== null }]"
         @click.capture="onPreviewClick"
         @mousemove="onPreviewPointer"
         @mouseleave="onPreviewPointer"
@@ -247,7 +247,7 @@
                     :size="barSize"
                     :note="index === activePart ? OUTLINE_NOTES[outlineState] : ''"
                     :revealable="outlineState === 'revealable'"
-                    hint="Alt-click an item in the preview to edit it"
+                    :hint="`${PICK_KEY}-click an item in the preview to edit it`"
                     @reveal="outlineRef?.reveal()"
                     @select="partTargets[part.name] = $event"
                     @preview="partPreview = $event"
@@ -711,7 +711,12 @@ function onPreviewClick (event) {
   partTargets[parts.value[activePart.value].name] = index;
 }
 
-// While Alt is held, the item an Alt-click would pick gets the menu's lighter outline.
+// The key the shortcut is named by: Option on Apple platforms, Alt elsewhere (the docs site renders on the
+// server too, where there's no navigator).
+const PICK_KEY = typeof navigator !== 'undefined'
+  && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform ?? navigator.platform) ? 'Option' : 'Alt';
+
+// While Alt is held, the item an Alt-click would pick gets the menu's lighter outline, and the arrow cursor.
 const altHover = ref(null);
 let altHeld = false;
 let pointerTarget = null;
@@ -1241,6 +1246,13 @@ export default {
       border-block-end: var(--dt-size-border-100) solid
         var(--dt-color-border-subtle);
     }
+  }
+
+  // While Alt (Option) is held over an item Alt-click can pick, the click picks it rather than using the demo,
+  // so the demo's own cursors (a button's pointer) give way to the arrow. A utility would reach only this element.
+  &__start--picking,
+  &__start--picking * {
+    cursor: default;
   }
 
   &__end {

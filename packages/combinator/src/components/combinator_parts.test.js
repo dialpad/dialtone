@@ -410,6 +410,16 @@ describe('Combinator part tabs', function () {
       expect(previewed().exists()).toBe(false);
     });
 
+    it.each([
+      ['MacIntel', 'Option-click an item in the preview to edit it'],
+      ['Win32', 'Alt-click an item in the preview to edit it'],
+    ])('names the shortcut for the platform (%s) in the bar\'s tooltip', async function (platform, hint) {
+      vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+      await mountSegmentedControl();
+      expect(instanceBar().props('hint')).toBe(hint);
+      vi.restoreAllMocks();
+    });
+
     it('edits the item an Alt-click in the preview lands on; a plain click is the demo\'s', async function () {
       await mountSegmentedControl();
       await partTabs()[0].trigger('keydown.right');
@@ -479,9 +489,13 @@ describe('Combinator part tabs', function () {
       move(true);
       await flushPromises();
       expect(previewed().classes()).toContain('dtc-renderer-part-outline--preview');
+      // The arrow cursor while Alt-click would pick, instead of the demo's pointer.
+      const picking = () => wrapper.get('.dialtone-playground__start').classes('dialtone-playground__start--picking');
+      expect(picking()).toBe(true);
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
       await flushPromises();
       expect(previewed().exists()).toBe(false);
+      expect(picking()).toBe(false);
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }));
       await flushPromises();
       expect(previewed().exists()).toBe(true);
