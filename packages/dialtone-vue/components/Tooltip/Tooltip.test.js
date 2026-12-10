@@ -1327,4 +1327,47 @@ describe('DtTooltip one open at a time', () => {
 
     expect(isVisible('Hold')).toBe(true);
   });
+
+  it('should not open a waiting tooltip after the app takes control and hands it back', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await hold.setProps({ open: false });
+    await flushPromises();
+    await hold.setProps({ open: null });
+    await flushPromises();
+    await focusByKeyboard(park);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should not let the anchor of a removed tooltip stop a waiting neighbor', async () => {
+    const external = document.createElement('button');
+    document.body.appendChild(external);
+    const removed = mount(DtTooltip, {
+      props: { appendTo: document.body, delay: false, externalAnchorElement: external },
+      slots: { default: 'Removed' },
+      global: { stubs: { transition: false } },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    removed.unmount();
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    external.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Hold')).toBe(true);
+    external.remove();
+  });
 });

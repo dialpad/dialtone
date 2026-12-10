@@ -723,7 +723,10 @@ export default {
     // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
     onControlChange (open) {
       if (open !== null) {
+        // Drop a pending hover show too, so it can't open the tooltip after the app hands it back.
         stopWaiting(this.closeNow);
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
         releaseTooltip(this.closeNow);
         this.noneOpenedSinceControl = noneOpenedSinceNow();
         return;
@@ -844,21 +847,22 @@ export default {
       };
     },
 
+    // Add and remove the same bound methods, so unmounting removes the listeners.
     addExternalAnchorEventListeners () {
       ['focusin', 'mouseenter'].forEach(listener => {
-        this.anchor?.addEventListener(listener, (event) => this.onEnterAnchor(event));
+        this.anchor?.addEventListener(listener, this.onEnterAnchor);
       });
       ['focusout', 'mouseleave', 'keydown'].forEach(listener => {
-        this.anchor?.addEventListener(listener, (event) => this.onLeaveAnchor(event));
+        this.anchor?.addEventListener(listener, this.onLeaveAnchor);
       });
     },
 
     removeExternalAnchorEventListeners () {
       ['focusin', 'mouseenter'].forEach(listener => {
-        this.anchor?.removeEventListener(listener, (event) => this.onEnterAnchor(event));
+        this.anchor?.removeEventListener(listener, this.onEnterAnchor);
       });
       ['focusout', 'mouseleave', 'keydown'].forEach(listener => {
-        this.anchor?.removeEventListener(listener, (event) => this.onLeaveAnchor(event));
+        this.anchor?.removeEventListener(listener, this.onLeaveAnchor);
       });
     },
   },
