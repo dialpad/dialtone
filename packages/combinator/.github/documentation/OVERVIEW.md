@@ -4,8 +4,10 @@ Dialtone Combinator is a Vue playground for Dialtone Vue components. It takes
 component documentation, a target component, optional library components, and
 optional variant presets, then renders:
 
+- a tablist of the component's parts: the component, then any child components its
+  variant bank names;
 - a live component preview;
-- an option bar for editable props, slots, and classes;
+- an option bar for editable props, slots, and classes, one per part;
 - a code panel that generates Vue template text from the current state.
 
 For consumer integration, see [USAGE](USAGE.md).
@@ -28,6 +30,7 @@ For consumer integration, see [USAGE](USAGE.md).
 - [OPTION_BAR](internal/OPTION_BAR.md)
 - [CODE_PANEL](internal/CODE_PANEL.md)
 - [CONTROLS](internal/CONTROLS.md)
+- [PARTS](internal/PARTS.md)
 - [EXCLUSIONS](internal/EXCLUSIONS.md)
 - [SETTINGS](internal/SETTINGS.md)
 - [TESTING](internal/TESTING.md)
@@ -96,16 +99,17 @@ follow-up.
 - `disabledMembers`, a computed set from exclusions, prop dependencies, and
   slot-class dependencies.
 
-The mounted UI has three main areas:
+The mounted UI has these areas:
 
+- The header: a `DtTabGroup` named "Playground components" with one tab per
+  part, and the spec sheet and fullscreen buttons at the inline end. A component
+  without child parts shows one tab.
 - `DtcRenderer` renders the target component.
-- `DtcOptionBar` edits props, slots, and classes.
+- The rail: one panel per part tab, each with the preset picker and Reset above
+  its `DtcOptionBar`, which edits props, slots, and classes.
 - `DtcCodePanel` shows generated Vue template code.
 
-The root toolbar also owns the variant preset picker, reset button, and
-fullscreen button.
-
-See [SYSTEM](internal/SYSTEM.md).
+See [SYSTEM](internal/SYSTEM.md) and, for child part tabs, [PARTS](internal/PARTS.md).
 
 ## Component support
 

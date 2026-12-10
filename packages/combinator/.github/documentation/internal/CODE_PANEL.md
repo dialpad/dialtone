@@ -78,6 +78,12 @@ uses `#anchor="anchorAttrs"`. Bind the needed fields explicitly; forwarding the
 whole object can also forward Vue-reserved fields such as `ref`. Slots without
 `scopeName` retain their existing destructured bindings.
 
+On a child part's tab, `DtcCodeEditor` receives a `highlight` range in one slot
+and marks the lines that hold the edited instance. The marked text stays in the
+same editable span, so typing and the caret behave as with plain text. When the
+tab or instance changes, the highlight scrolls into view inside the code panel,
+never the page. See [PARTS](PARTS.md).
+
 ## Copy behavior
 
 The Copy button writes `copyText`, a plain-text template built from `info` and

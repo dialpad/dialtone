@@ -1,0 +1,63 @@
+# Parts
+
+A part is a component the playground has a tab for. Every playground has one
+part, the target component. A variant bank adds child parts under
+`defaults.metadata.parts`; see the
+[bank authoring rule](../../../../../.agents/resources/rules/combinator-variants.md#child-part-tabs)
+for the shape.
+
+## Tabs
+
+`DtcCombinator` renders the part tabs in a `DtTabGroup` named
+"Playground components", with automatic activation, so the arrow keys move
+between tabs and select them in one step. The tab group wraps only the tabs.
+Each part's rail is a `role="tabpanel"` region with the ID `DtTab` points to,
+so the preview and code panel sit outside any tab panel and a tab switch never
+touches them. Tab and panel IDs come from `useId()`, per playground.
+
+A child part gets a tab when the host's `library` has its component and
+`componentsDocumentation` has its docgen record.
+
+## State
+
+The parent's slot markup is the only state. A child tab is a view over one
+instance inside it:
+
+- `readPartInstances` (`src/lib/parts.js`) parses the slot with Vue's compiler
+  (`@vue/compiler-dom`) and lists each instance of the child with its source
+  range, attributes and slot blocks.
+- `buildPartView` reads the picked instance's values for the controls.
+- A control edit goes through `patchPartMember`, which rewrites one attribute
+  or slot block of that instance and leaves the rest of the string as written.
+  The result goes through the same `update:options` path as a code panel edit.
+
+Presets, Reset, `?preset=` links, copied code, thumbnails and generated preset
+examples read the same slot string as before, so they don't change.
+
+When the slot doesn't parse, or the preset has no instance of the child, the
+child's rail says so instead of showing controls.
+
+## Instance picker
+
+The "Editing" picker in a child rail chooses the instance by its text and
+position ("Favorites, 2 of 3"). Clicking an item in the preview doesn't change
+it. A preset can name the default instance in `metadata.partTargets`; a preset
+selection or Reset returns to it.
+
+## Inherited and paired values
+
+A part's `inherited` rules mirror how the child resolves a member with a parent
+prop (`resolveInherited`). When the parent decides the value, the control shows
+the effective value with a note, such as "On, set by DtSegmentedControl", and
+locks for an `either` rule. The markup keeps the item's own value. `paired`
+members, which must match a parent prop, are read-only with a note.
+`src/lib/parts_inheritance.test.js` mounts each declared pair through every
+input and fails when a component's rule changes.
+
+## Outline and code highlight
+
+On a child tab, `DtcRendererPartOutline` draws a dashed outline over the
+edited instance, positioned from outside the preview so the demo's markup and
+state stay as they are. It finds the instance in the rendered vnode tree, in
+render order. The code panel highlights the instance's lines and scrolls them
+into view within the code panel when the tab or instance changes.

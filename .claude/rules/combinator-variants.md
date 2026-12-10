@@ -110,7 +110,7 @@ files before adding a new form.
 
 ## Optional preview and copy metadata
 
-Follow the [shared preview and copy metadata rules](../../.agents/resources/rules/combinator-variants.md#optional-preview-and-copy-metadata) for `previewIdentity` and `copyNotice`. For owned `metadata.lookupExclude` annotations, follow the [shared materialization and delivery lifecycle](../../.agents/resources/documentation-examples.md#combinator-presets). These fields are bank metadata, separate from component members.
+Follow the [shared preview and copy metadata rules](../../.agents/resources/rules/combinator-variants.md#optional-preview-and-copy-metadata) for `previewIdentity` and `copyNotice`, and the [child part tab rules](../../.agents/resources/rules/combinator-variants.md#child-part-tabs) for `parts` and `partTargets`. For owned `metadata.lookupExclude` annotations, follow the [shared materialization and delivery lifecycle](../../.agents/resources/documentation-examples.md#combinator-presets). These fields are bank metadata, separate from component members.
 
 ## Search keywords
 

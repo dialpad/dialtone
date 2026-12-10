@@ -10,6 +10,12 @@ The renderer displays the target component in its current `options` state.
 `DtcNode` renders slot template strings and can resolve components from the
 `library` prop.
 
+On a child part's tab, `DtcCombinator` also mounts `DtcRendererPartOutline`
+beside the renderer. It finds the edited instance in the vnode tree that
+`DtcRendererTarget` renders and draws a dashed outline over it, re-measuring when
+the preview's DOM or size changes. It adds nothing to the preview itself. See
+[PARTS](PARTS.md).
+
 ## Target rendering
 
 `DtcRendererTarget` uses Vue's `h(...)` and `render(...)` APIs rather than a

@@ -14,7 +14,13 @@ members. `DtcCombinator` mounts it unless `blueprint` mode is on.
 The Class tab contains the native `class` attribute and props whose names end in
 `Class`. The option bar separates class props from the main Props tab.
 
-The option bar also has a search toggle. Search normalizes member names,
+`DtcCombinator` mounts one option bar per part tab and keeps each mounted, so
+each part keeps its own Props, Slots or Class selection. The `idPrefix` prop
+gives each option bar's tabs and panels their own IDs.
+
+The option bar also has a search toggle. Its open state and query are
+`v-model:search-open` and `v-model:search-query`; `DtcCombinator` binds them so
+one search applies on every part tab. Search normalizes member names,
 variant `searchKeywords`, and logical aliases, so physical terms such as
 `left`, `right`, `top`, and `bottom` can find logical names such as
 `inlineStart` and `blockEnd`.
@@ -34,12 +40,17 @@ their badge, and disabled controls remain disabled.
 
 ## Presets
 
-`DtcCombinator` owns the preset dropdown, not `DtcOptionBar`. The root toolbar
-shows it when the `variants` prop has more than one selectable preset. The
-dropdown does not show `defaults` and `exclusions` as preset options.
+`DtcCombinator` owns the preset picker and Reset, not `DtcOptionBar`. Each
+part's rail shows them above the option bar: the picker when the `variants` prop
+has more than one selectable preset, and Reset always, disabled until a value
+differs from the initial preset. The picker does not show `defaults` and
+`exclusions` as preset options. In `blueprint` mode, which has no rail, the
+picker sits in the header.
 
-Selecting a preset resets `options` from the active variant metadata. Manual
-edits clear the selected preset label and show the state as custom.
+The preset list covers the whole composition, child parts included, and is the
+same on every part tab. Selecting a preset resets `options` from the active
+variant metadata, and Reset returns everything to the initial preset, from any
+tab. Manual edits clear the selected preset label and show the state as custom.
 
 ## Member groups
 

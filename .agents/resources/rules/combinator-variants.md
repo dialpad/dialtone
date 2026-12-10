@@ -133,6 +133,46 @@ example when interaction requires state or handlers absent from the snapshot.
 Do not claim a static snapshot is an interactive example. Leave banks without
 a notice unchanged.
 
+## Child part tabs
+
+Every playground shows a tablist of its parts. A bank adds a tab for a child
+component by listing it under `defaults.metadata.parts`, in the order the page's
+Vue API sections use:
+
+```js
+defaults: {
+  metadata: {
+    parts: [
+      {
+        component: 'DtSegmentedControlItem',
+        slot: 'default',
+        inherited: {
+          disabled: { from: 'disabled', resolve: 'either' },
+          labelClass: { from: 'labelClass', resolve: 'own-first' },
+        },
+        paired: { value: 'modelValue' },
+      },
+    ],
+  },
+},
+```
+
+- `component` is the child's export name. Its instances are found in the parent's `slot` markup.
+- The slot markup stays the only state. The child tab parses it and patches one attribute or slot
+  block of the picked instance, so presets, Reset, `?preset=` links, copied code, thumbnails and
+  generated preset examples keep reading the same string.
+- `inherited` declares how the child resolves a member with a parent prop, copied from the child's
+  source: `either` (on when either is on, the control locks while the parent is on) or `own-first`
+  (the child's own value wins; the parent's applies when it has none). Add a reader for each rule in
+  `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the rules against the
+  rendered components.
+- `paired` lists child props that must match a parent prop. Their controls are read-only.
+- A preset's `metadata.partTargets` names the instance a child tab opens on, by index
+  (`{ DtSegmentedControlItem: 1 }`); otherwise the first.
+
+A child part appears only when the host passes its docgen record in `componentsDocumentation` and
+the `library` includes it.
+
 ## Search keywords
 
 Use `searchKeywords` only when likely user search terms are not already covered
