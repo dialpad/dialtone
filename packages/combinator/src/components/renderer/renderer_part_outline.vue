@@ -15,10 +15,12 @@
       class="dtc-renderer-part-outline__tag d-d-flex"
     >
       <dt-text
-        kind="label"
+        variant="label-md"
+        :size="75"
         strength="semibold"
         density="100"
-        class="d-fc-primary-inverted d-fs-75 d-ws-nowrap"
+        wrap="nowrap"
+        class="d-fc-primary-inverted"
       >
         {{ tag }}
       </dt-text>

@@ -51,7 +51,8 @@
             tone="primary"
             strength="normal"
             :density="TEXT_DENSITY"
-            class="d-fl1 d-wmn0 d-ta-left"
+            align="start"
+            class="d-fl1 d-wmn0"
           >
             {{ current.label }}
           </dt-text>
@@ -92,7 +93,7 @@
             direction="row"
             gap="100"
             align="center"
-            :class="['d-px-100 d-py-50 d-wmn0', ROW_FONT[size]]"
+            class="d-px-100 d-py-50 d-wmn0"
           >
             <dt-text
               numeric
@@ -105,6 +106,8 @@
             </dt-text>
             <dt-text
               truncate
+              variant="body-md"
+              :size="ROW_SIZE[size]"
               class="d-fl1 d-wmn0"
             >
               {{ instance.label }}
@@ -248,7 +251,7 @@ const nameRef = ref(null);
 // The name's line height, set so the name button is as tall as the arrow buttons beside it.
 const TEXT_DENSITY = '100';
 // Menu rows in the name button's type size: 13px beside a size 200 bar. The menu's own 16px matches size 300.
-const ROW_FONT = { 200: 'd-fs-125' };
+const ROW_SIZE = { 200: 125 };
 const current = computed(() => props.instances[props.index] ?? props.instances[0]);
 
 // Said after a step or a pick, so a screen reader hears where the controls moved to.
