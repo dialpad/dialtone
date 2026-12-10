@@ -411,10 +411,14 @@ describe('Combinator part tabs', function () {
     });
 
     it.each([
-      ['MacIntel', 'Tip: Option click in preview to select.'],
-      ['Win32', 'Tip: Alt click in preview to select.'],
-    ])('names the shortcut for the platform (%s) in the bar\'s tooltip', async function (platform, hint) {
+      ['MacIntel', undefined, 'Tip: Option click in preview to select.'],
+      // Chromium on a Mac reports userAgentData.platform as "macOS", which takes precedence.
+      ['MacIntel', 'macOS', 'Tip: Option click in preview to select.'],
+      ['Win32', undefined, 'Tip: Alt click in preview to select.'],
+      ['Win32', 'Windows', 'Tip: Alt click in preview to select.'],
+    ])('names the shortcut for the platform (%s, %s) in the bar\'s tooltip', async function (platform, ua, hint) {
       vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+      if (ua) vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { userAgentData: { platform: ua } }));
       await mountSegmentedControl();
       expect(instanceBar().props('hint')).toBe(hint);
       vi.restoreAllMocks();

@@ -714,7 +714,7 @@ function onPreviewClick (event) {
 // The key the shortcut is named by: Option on Apple platforms, Alt elsewhere (the docs site renders on the
 // server too, where there's no navigator).
 const PICK_KEY = typeof navigator !== 'undefined'
-  && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform ?? navigator.platform) ? 'Option' : 'Alt';
+  && /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform) ? 'Option' : 'Alt';
 
 // While Alt is held, the item an Alt-click would pick gets the menu's lighter outline, and the arrow cursor.
 const altHover = ref(null);
