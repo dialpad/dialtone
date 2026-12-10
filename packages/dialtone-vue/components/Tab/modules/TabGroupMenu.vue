@@ -77,17 +77,15 @@ import { computed, inject, markRaw, onBeforeUnmount, onMounted, onUpdated, provi
 import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../../Dropdown';
 import { resolveMenuScrollbar } from '../../Dropdown/dropdown_scrollbar_default';
 import { DialtoneLocalization } from '@/localization';
-import { layoutOverflow } from '@/common/composables/overflowLayout';
-import { useOverflowMeasure } from '@/common/composables/useOverflowMeasure';
-import { useOverflowMenu } from '@/common/composables/useOverflowMenu';
+import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
 import DtTabOverflowMenuRow, {
   plainMessage, readVisibleText, rowId, tabDisabled, tabName, tabPanelId, tabRecord,
 } from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
-// Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More (useOverflowMeasure),
-// decides which tabs show (overflowLayout), and owns the More menu (useOverflowMenu). The group keeps selection, focus
-// and events.
+// Internal to DtTabGroup: rendered only when `overflow` is `menu`. The shared overflow core (useOverflowGroup) measures
+// the tabs and More, decides which tabs show, and runs the More menu; this component supplies the tabs, the trigger's
+// state and the menu's rows. The group keeps selection, focus and events.
 defineOptions({ name: 'DtTabGroupMenu' });
 
 const props = defineProps({
@@ -125,39 +123,61 @@ const headEl = ref(null);
 const moreEl = ref(null);
 const dropdownRef = ref(null);
 const menuId = getUniqueString('dt-tab-overflow-menu-');
-const pending = ref(true);
 const columnMenuOffset = ref(FALLBACK_MENU_OFFSET);
-const layout = reactive({
-  order: [], visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
-});
 const isVertical = computed(() => props.orientation === 'vertical');
 
 // By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
 const triggerButton = () => moreEl.value?.querySelector('.d-tablist__more');
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
+// The core's item record for a tab.
+const tabRecords = tabs => tabs.map(tab => ({ id: tab.id, el: tab.$el, tab }));
 
-const menu = useOverflowMenu({
+const group = useOverflowGroup({
   container: headEl,
-  wrapper: moreEl,
-  dropdown: dropdownRef,
-  layout,
-  triggerButton,
+  trigger: moreEl,
+  // The tablist.
+  list: () => headEl.value?.firstElementChild,
+  items: () => tabRecords(props.getTabs()),
+  selectedId: records => selectedTabId(records.map(record => record.tab)),
   isVertical: () => isVertical.value,
-  // overflowMenuProps.appendTo: TabGroup passes only 'parent' or 'body'.
-  appendTo: () => props.menuProps.appendTo,
+  spread: () => (isVertical.value ? 'none' : props.spread),
+  canTruncate: () => !isVertical.value,
+  contextKeys: () => [props.spread, props.orientation],
+  // With spread, a tab's content can change size while its grown box doesn't.
+  observesContent: () => props.spread !== 'none' && !isVertical.value,
+  // A grown (spread) or shortened (the truncated selected tab) tab's box isn't its natural size.
+  sizedByContent: () => {
+    const truncatedId = group.layout.truncate ? selectedTabId() : null;
+    return id => !isVertical.value && (props.spread !== 'none' || id === truncatedId);
+  },
+  tokens: { band: '--tablist-overflow-band', floor: '--tablist-overflow-floor' },
+  rowLockPadding: 'var(--tablist-padding-bottom)',
   name: 'DtTabGroup',
-  isRow,
-  rowItemId: el => el.dataset.tabId,
-  rowId,
-  focusItem: id => props.focusTab(tabsById().get(id)),
-  hasItem: id => tabsById().has(id),
-  selectedId: () => selectedTabId(),
-  // More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
-  // activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
-  onHome: () => emit('home'),
-  onRove: id => emit('rove', id),
-  rowListeners: { keydown: onRowKeydownCapture, auxclick: onRowAuxclick },
+  menu: {
+    dropdown: dropdownRef,
+    triggerButton,
+    // overflowMenuProps.appendTo: TabGroup passes only 'parent' or 'body'.
+    appendTo: () => props.menuProps.appendTo,
+    name: 'DtTabGroup',
+    isRow,
+    rowItemId: el => el.dataset.tabId,
+    rowId,
+    focusItem: id => props.focusTab(tabsById().get(id)),
+    hasItem: id => tabsById().has(id),
+    selectedId: () => selectedTabId(),
+    // More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
+    // activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
+    onHome: () => emit('home'),
+    onRove: id => emit('rove', id),
+    rowListeners: { keydown: onRowKeydownCapture, auxclick: onRowAuxclick },
+  },
+  onLayout: ({ records, selected, changed, order, result }) => {
+    syncTrigger(records.map(record => record.tab), selected);
+    if (changed) emit('layout', { order, visible: result.visible, menu: result.menu, truncate: result.truncate, selected });
+  },
 });
+// refresh: for changes the observer doesn't see (the selection, the tab set or order, spread, orientation).
+const { layout, pending, menu, lockStyle, refresh } = group;
 const {
   open, inBody, menuMode, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened, onMenuKeydown,
   onWrapperFocusout,
@@ -180,31 +200,6 @@ const trigger = reactive({
 });
 provide('tabOverflowTrigger', trigger);
 
-const measuredItems = tabs => tabs.map(tab => ({ id: tab.id, el: tab.$el }));
-const measure = useOverflowMeasure({
-  container: headEl,
-  trigger: moreEl,
-  // The tablist.
-  list: () => headEl.value?.firstElementChild,
-  items: () => measuredItems(props.getTabs()),
-  isVertical: () => isVertical.value,
-  isOverflowing: () => layout.overflow,
-  isCollapsed: () => layout.collapsed,
-  // With spread, a tab's content can change size while its grown box doesn't.
-  observesContent: () => props.spread !== 'none' && !isVertical.value,
-  // A grown (spread) or shortened (the truncated selected tab) tab's box isn't its natural size.
-  sizedByContent: () => {
-    const truncatedId = layout.truncate ? selectedTabId() : null;
-    return id => !isVertical.value && (props.spread !== 'none' || id === truncatedId);
-  },
-  tokens: { band: '--tablist-overflow-band', floor: '--tablist-overflow-floor' },
-  name: 'DtTabGroup',
-  onMeasured: () => apply(),
-  onListChange: () => refresh(),
-});
-const { rowLock, columnLock } = measure;
-let gap = 0;
-let memo = null;
 // Enter was pressed on a link row: the browser's click that follows is a keyboard pick.
 let enterOnLinkRow = false;
 
@@ -232,21 +227,6 @@ const hiddenTabs = computed(() => {
   const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
   return tabs.map(tabRecord);
 });
-// The row's height lock: the tallest tab measured, so a tall tab moving into More doesn't make the row jump. It's
-// measured, not a per-size value: tab heights vary with icons, slot content and zoom.
-// A column's width lock, while tabs are in the menu: the column's width when every tab was in it, as without overflow.
-// Otherwise hiding a tab narrows the column, which resizes the hidden tabs measured at its width, and the observer
-// loops. Exact, not rounded: a fraction of a pixel's change inside the observer's callback is a loop too. With More
-// alone the column holds that width, so More's label ends in an ellipsis instead of widening the column.
-const lockStyle = computed(() => {
-  if (isVertical.value) {
-    if (!layout.overflow || !columnLock.value) return undefined;
-    const width = `${columnLock.value}px`;
-    return layout.collapsed ? { inlineSize: width, minInlineSize: width } : { minInlineSize: width };
-  }
-  return rowLock.value ? { minBlockSize: `calc(${rowLock.value}px + var(--tablist-padding-bottom))` } : undefined;
-});
-
 // The Dialtone scrollbar on the menu: the group's overflowMenuProps.scrollbar, else the app's dropdown switch when
 // it's provided as true or false, else on, as for the other components' own menus.
 const appScrollbar = inject(DROPDOWN_SCROLLBAR_DEFAULT_KEY, undefined);
@@ -263,61 +243,6 @@ const fallbackPlacements = computed(() => props.menuProps.fallbackPlacements || 
 
 function selectedTabId (tabs = props.getTabs()) {
   return tabs.find(tab => tabPanelId(tab) === props.selectedPanelId)?.id ?? null;
-}
-
-/** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
-function apply (allTabs = props.getTabs()) {
-  if (!measure.isMeasured(allTabs)) return;
-  const { sizes, available, reserve, band, floor } = measure;
-  // The tabs with a box: one the consumer hides is neither in the row nor in the menu.
-  const tabs = allTabs.filter(tab => sizes.get(tab.id) > 0);
-  const order = tabs.map(tab => tab.id);
-  const tablist = headEl.value?.firstElementChild;
-  gap = tablist ? parseFloat(getComputedStyle(tablist)[isVertical.value ? 'rowGap' : 'columnGap']) || 0 : 0;
-
-  const selected = selectedTabId(tabs);
-  const result = layoutOverflow({
-    order,
-    sizes,
-    available,
-    gap,
-    reserve,
-    band,
-    floor,
-    selected,
-    spread: isVertical.value ? 'none' : props.spread,
-    canTruncate: !isVertical.value,
-    previous: memo,
-    // Everything but the available size: the band only holds while none of it changes.
-    context: [selected, order.map(id => `${id}:${sizes.get(id)}`).join(), props.spread, props.orientation, reserve, gap]
-      .join('|'),
-  });
-  memo = result.memo;
-
-  const focus = menu.captureFocus(el => tabs.find(tab => tab.$el === el)?.id);
-  const next = {
-    order,
-    visible: result.visible,
-    menu: result.menu,
-    overflow: result.overflow,
-    pinned: result.pinned,
-    collapsed: result.collapsed,
-    truncate: result.truncate,
-  };
-  // The order is part of it: a reorder that keeps the same arrangement still moves the tabs' places in the set.
-  const changed = JSON.stringify(next) !== JSON.stringify(layout);
-  if (changed) Object.assign(layout, next);
-  pending.value = false;
-  syncTrigger(tabs, selected);
-  if (changed) emit('layout', { order, visible: result.visible, menu: result.menu, truncate: result.truncate, selected });
-  menu.followFocus(focus, result);
-}
-
-// Changes the observer doesn't see: the selection, the tab set or order, spread, orientation.
-function refresh () {
-  const tabs = props.getTabs();
-  measure.observe(measuredItems(tabs));
-  apply(tabs);
 }
 
 function syncTrigger (tabs, selected) {
@@ -357,9 +282,7 @@ watch(() => props.size, value => { trigger.size = value; });
 // More's reserve holds within one size and orientation; a new one measures More afresh, at the total count.
 watch(() => [props.size, props.orientation], ([, orientation], [, previousOrientation]) => {
   // The menu's rows can go while the group remeasures (a column shows every tab): it closes.
-  menu.closeForRemeasure();
-  measure.replaceReserve();
-  memo = null;
+  group.restart();
   trigger.count = props.getTabs().length;
   // A column is measured with every tab in it, as on mount, so its width lock is its width without overflow. So is a
   // row where only More shows: More alone takes the row, so it can't be measured for the new reserve until it's back.
@@ -367,14 +290,8 @@ watch(() => [props.size, props.orientation], ([, orientation], [, previousOrient
   if (isVertical.value || layout.collapsed || orientation !== previousOrientation) showEveryTab();
 });
 
-// As on mount: every tab in the row (or column), and no layout until the observer measures it again. The cached sizes
-// are for the old size or orientation, so a layout from them (on the next update) would hide tabs again at once.
 function showEveryTab () {
-  const order = props.getTabs().map(tab => tab.id);
-  measure.remeasure();
-  Object.assign(layout, {
-    order, visible: order, menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
-  });
+  const order = group.showEveryItem();
   // More follows the layout: from More alone, it's measured again as More, not at the selected tab's label.
   const tabs = props.getTabs();
   syncTrigger(tabs, selectedTabId(tabs));
@@ -473,17 +390,17 @@ function onRowAuxclick (event) {
 
 onMounted(() => {
   const style = getComputedStyle(headEl.value);
-  measure.readTokens(style);
+  group.measure.readTokens(style);
   columnMenuOffset.value = parseFloat(style.getPropertyValue('--tablist-overflow-menu-offset')) || FALLBACK_MENU_OFFSET;
   if (typeof ResizeObserver === 'undefined') return;
   // More is measured hidden at the total count and every tab, its widest, before any decision uses it.
   layout.order = props.getTabs().map(tab => tab.id);
   trigger.count = layout.order.length;
-  measure.start();
+  group.measure.start();
 });
 
 onBeforeUnmount(() => {
-  measure.stop();
+  group.measure.stop();
   menu.stop();
 });
 

@@ -1,0 +1,163 @@
+import { computed, reactive, ref } from 'vue';
+import { layoutOverflow } from './overflowLayout';
+import { useOverflowMeasure } from './useOverflowMeasure';
+import { useOverflowMenu } from './useOverflowMenu';
+
+// Internal to the overflow core (DtTabGroup's overflow="menu"): a group's whole overflow cycle. It measures the items
+// (useOverflowMeasure), decides the row (overflowLayout), and owns the More menu (useOverflowMenu), with focus kept on
+// its item through each new layout. The group supplies its items, its selection and what to do with each layout.
+
+/**
+ * @param {object} options
+ * @param {import('vue').Ref<HTMLElement|null>} options.container The row (or column).
+ * @param {import('vue').Ref<HTMLElement|null>} options.trigger More's wrapper.
+ * @param {() => Element|null|undefined} options.list The element holding the items: its gap is the items' gap.
+ * @param {() => { id: string, el: HTMLElement }[]} options.items The items as records, in written order. A record can
+ *   carry more fields for the group's own use.
+ * @param {(records: object[]) => string|null} options.selectedId The selected item's id among these records.
+ * @param {() => boolean} options.isVertical Whether the items stack in a column.
+ * @param {() => string} options.spread overflowLayout's spread.
+ * @param {() => boolean} options.canTruncate Whether the selected item may be shortened to fit beside More.
+ * @param {() => boolean} [options.canCollapse] Whether only More may show. Default true.
+ * @param {() => Array} options.contextKeys What else the band depends on, besides the selection, sizes, reserve and gap.
+ * @param {() => boolean} options.observesContent See useOverflowMeasure.
+ * @param {() => (id: string) => boolean} options.sizedByContent See useOverflowMeasure.
+ * @param {{ band: string, floor: string }} options.tokens See useOverflowMeasure.
+ * @param {string} [options.rowLockPadding] Added to the row's height lock, as a CSS length.
+ * @param {string} options.name The group's name, for warnings.
+ * @param {object} options.menu useOverflowMenu's options, other than container, wrapper, layout and isVertical.
+ * @param {(update: { records: object[], selected: string|null, changed: boolean, order: string[], result: object })
+ *   => void} options.onLayout Runs after each layout (overflowLayout's result), before focus follows its item.
+ */
+export function useOverflowGroup (options) {
+  const layout = reactive({
+    order: [], visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+  });
+  // Until the first layout, which waits for valid measurements.
+  const pending = ref(true);
+  let gap = 0;
+  let memo = null;
+
+  const menu = useOverflowMenu({
+    ...options.menu,
+    container: options.container,
+    wrapper: options.trigger,
+    layout,
+    isVertical: options.isVertical,
+  });
+
+  const measure = useOverflowMeasure({
+    container: options.container,
+    trigger: options.trigger,
+    list: options.list,
+    items: options.items,
+    isVertical: options.isVertical,
+    isOverflowing: () => layout.overflow,
+    isCollapsed: () => layout.collapsed,
+    observesContent: options.observesContent,
+    sizedByContent: options.sizedByContent,
+    tokens: options.tokens,
+    name: options.name,
+    onMeasured: () => apply(),
+    onListChange: () => refresh(),
+  });
+
+  // The row's height lock: the tallest item measured, so a tall item moving into More doesn't make the row jump. It's
+  // measured, not a per-size value: item heights vary with icons, slot content and zoom.
+  // A column's width lock, while items are in the menu: the column's width when every item was in it, as without
+  // overflow. Otherwise hiding an item narrows the column, which resizes the hidden items measured at its width, and
+  // the observer loops. Exact, not rounded: a fraction of a pixel's change inside the observer's callback is a loop
+  // too. With More alone the column holds that width, so More's label ends in an ellipsis instead of widening it.
+  const lockStyle = computed(() => {
+    const { rowLock, columnLock } = measure;
+    if (options.isVertical()) {
+      if (!layout.overflow || !columnLock.value) return undefined;
+      const width = `${columnLock.value}px`;
+      return layout.collapsed ? { inlineSize: width, minInlineSize: width } : { minInlineSize: width };
+    }
+    if (!rowLock.value) return undefined;
+    const padding = options.rowLockPadding;
+    return { minBlockSize: padding ? `calc(${rowLock.value}px + ${padding})` : `${rowLock.value}px` };
+  });
+
+  /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
+  function apply (allRecords = options.items()) {
+    if (!measure.isMeasured(allRecords)) return;
+    const { sizes, available, reserve, band, floor } = measure;
+    // The items with a box: one the consumer hides is neither in the row nor in the menu.
+    const records = allRecords.filter(record => sizes.get(record.id) > 0);
+    const order = records.map(record => record.id);
+    const list = options.list();
+    gap = list ? parseFloat(getComputedStyle(list)[options.isVertical() ? 'rowGap' : 'columnGap']) || 0 : 0;
+
+    const selected = options.selectedId(records);
+    const result = layoutOverflow({
+      order,
+      sizes,
+      available,
+      gap,
+      reserve,
+      band,
+      floor,
+      selected,
+      spread: options.spread(),
+      canTruncate: options.canTruncate(),
+      canCollapse: options.canCollapse ? options.canCollapse() : true,
+      previous: memo,
+      // Everything but the available size: the band only holds while none of it changes.
+      context: [selected, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap]
+        .join('|'),
+    });
+    memo = result.memo;
+
+    const focus = menu.captureFocus(el => records.find(record => record.el === el)?.id);
+    const next = {
+      order,
+      visible: result.visible,
+      menu: result.menu,
+      overflow: result.overflow,
+      pinned: result.pinned,
+      collapsed: result.collapsed,
+      truncate: result.truncate,
+    };
+    // The order is part of it: a reorder that keeps the same arrangement still moves the items' places in the set.
+    const changed = JSON.stringify(next) !== JSON.stringify(layout);
+    if (changed) Object.assign(layout, next);
+    pending.value = false;
+    options.onLayout({ records, selected, changed, order, result });
+    menu.followFocus(focus, result);
+  }
+
+  // Changes the observer doesn't see: the selection, the item set or order, and the group's own settings.
+  function refresh () {
+    const records = options.items();
+    measure.observe(records);
+    apply(records);
+  }
+
+  /**
+   * Before a new size or orientation: closes the menu (its rows can go while the group remeasures), and lets More's
+   * next measurement replace its reserve and the band start over.
+   */
+  function restart () {
+    menu.closeForRemeasure();
+    measure.replaceReserve();
+    memo = null;
+  }
+
+  /**
+   * As on mount: every item in the row (or column), and no layout until the observer measures it again. The cached
+   * sizes are for the old size or orientation, so a layout from them (on the next update) would hide items again.
+   * @returns {string[]} The order.
+   */
+  function showEveryItem () {
+    const order = options.items().map(record => record.id);
+    measure.remeasure();
+    Object.assign(layout, {
+      order, visible: order, menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+    });
+    return order;
+  }
+
+  return { layout, pending, menu, measure, lockStyle, apply, refresh, restart, showEveryItem };
+}
