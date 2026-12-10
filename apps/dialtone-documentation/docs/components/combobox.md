@@ -9,7 +9,7 @@ keywords: ["autocomplete","typeahead","search select","d-combobox","DtCombobox",
 combinator: DtCombobox
 ---
 
-## Base Style
+## Base style
 
 A combobox provides accessibility controls and common functionality for search inputs with autocomplete and filtering. It does not render any functioning UI on its own, but it depends on the elements passed to it via slots. Use it to build a search box where typing filters a list of suggestions — the canonical pattern for autocomplete inputs in Dialtone.
 
@@ -64,7 +64,7 @@ This will usually be the [List Item component](/components/list-item.md).
 </dt-combobox>
 ```
 
-## With Empty List Item
+## With empty list item
 
 ```vue demo
 <!-- @class d-d-block -->
@@ -110,11 +110,11 @@ The input element should be fully accessible by keyboard. The easiest way to do 
 The list element mainly has to contain the correct ARIA attributes, which are passed as `listProps` slot prop of the list slot.
 The combobox has a prop `listAriaLabel` that should be passed as it is used to describe the contents of the list. The list itself can be a Dialtone component or a native HTML element, such as `<ol></ol>`.
 
-### List Item
+### List item
 
 The list item should be compatible with keyboard navigation. It is recommended to use `DtListItem` component as it supports all the necessary accessibility props and interactions.
 
-### Focus & Keyboard
+### Focus & keyboard
 
 A combobox has well defined standard keyboard interactions that it should support. Only the input element should receive focus and the list items are not focusable. However, while the input has focus `UP` and `DOWN` arrows move the highlighted selection between the list items. `HOME` and `END` keys will jump straight to the first or the last item. Once the beginning or the end of the list is reached the selection will move to the opposite end of the list by default. If you want custom behavior you can pass `onBeginningOfList` and `onEndOfList` methods as props.
 

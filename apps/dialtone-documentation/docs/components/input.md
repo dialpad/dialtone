@@ -29,7 +29,7 @@ This component combines both the `input` and `textarea` elements as options with
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - The length of the text input provides a hint to users as to how much text to enter.
 - Only show error validation messages or stylings after a user has interacted with a particular field.
@@ -58,7 +58,7 @@ We offer different sizes for instances in which the interface requires a smaller
 
 ## Examples
 
-### Base Styles
+### Base styles
 
 An input is normally paired with a label, but there are times when it can be used without a label.  Placeholder text should primarily be used as a content prompt and only provided when needed.
 
@@ -74,7 +74,7 @@ An input is normally paired with a label, but there are times when it can be use
 </div>
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <!-- @wrapper -->
@@ -84,7 +84,7 @@ An input is normally paired with a label, but there are times when it can be use
 </div>
 ```
 
-### With Validation States
+### With validation states
 
 Provides feedback to the user based on their interaction, or lack thereof, with an input. When a DtInput has an error message, it displays a red border to indicate the invalid state. The red border and error message appear when you pass a message with `type: "critical"` to the `messages` prop. Success states show a green border, and warnings show a yellow border.
 
@@ -100,13 +100,13 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 </div>
 ```
 
-### With Multiple Validation Messages
+### With multiple validation messages
 
 ```vue demo
 <dt-input label="Label" type="email" model-value="Value" :messages="multipleMessages" />
 ```
 
-### With Maximum Length Validation
+### With maximum length validation
 
 Adds validation for the input length. Make sure to provide the following props:
 
@@ -148,7 +148,7 @@ If the input is invalid due to the validation, the validation message will be sh
 />
 ```
 
-### With Custom Maximum Length Validation Message
+### With custom maximum length validation message
 
 ```vue demo
 <dt-input
@@ -222,7 +222,7 @@ Use `type="search"` with a clear button in the `icon` slot. When the input is no
 </dt-input>
 ```
 
-## Icon Support
+## Icon support
 
 ```vue demo
 <!-- @wrapper -->
@@ -266,7 +266,7 @@ Use `type="search"` with a clear button in the `icon` slot. When the input is no
 </div>
 ```
 
-### Icon Sizes
+### Icon sizes
 
 Each Text Input size has a default icon size, keeping it proportional. While rare, customizing the icon size is possible.
 

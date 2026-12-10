@@ -8,7 +8,7 @@ keywords: ["list layout","item structure","d-item-layout","DtItemLayout","dt-ite
 combinator: DtItemLayout
 ---
 
-## With Default Styling
+## With default styling
 
 By default, item layout includes custom styling, like paddings, sizes, colors, etc.
 
@@ -36,7 +36,7 @@ By default, item layout includes custom styling, like paddings, sizes, colors, e
 </div>
 ```
 
-## Without Styling
+## Without styling
 
 Setting the `unstyled` property will add `d-item-layout--custom` class. This will change the item-layout from flexbox to grid, removing all the custom styling while maintaining the slots positions.
 

@@ -39,7 +39,7 @@ In place of the `inverted` prop, use the [v-dt-mode directive](mode-island.html#
 </div>
 ```
 
-### Shortcut Size Variation
+### Shortcut size variation
 
 ```vue demo
 <dt-keyboard-shortcut
@@ -48,7 +48,7 @@ In place of the `inverted` prop, use the [v-dt-mode directive](mode-island.html#
 />
 ```
 
-### All Available Shortcut Aliases
+### All available shortcut aliases
 
 ```vue demo
 <dt-keyboard-shortcut
@@ -56,7 +56,7 @@ In place of the `inverted` prop, use the [v-dt-mode directive](mode-island.html#
 />
 ```
 
-### Inline with Text and Screen Reader Text
+### Inline with text and screen reader text
 
 ```vue demo
 <dt-text variant="body-md">
@@ -81,7 +81,7 @@ The auto-generated accessible text converts:
 
 For example, `{cmd}+Ctrl+X` will be announced as "Command plus Control plus X".
 
-### Customizing the Screen Reader Text
+### Customizing the screen reader text
 
 You can override the auto-generated accessible text by providing the `screenReaderText` prop with custom text.
 
@@ -94,7 +94,7 @@ Example:
 ```vue
 // This button can be activated by pressing control+shift+v, let's indicate that
 // to the screenreader by using aria-keyshortcuts.
-<button aria-keyshortcuts="control+shift+v">Press Me</button>
+<button aria-keyshortcuts="control+shift+v">Press me</button>
 ```
 
 Abbreviations / symbols should be spelled out in full for voiceover / screen readers, e.g. "Control" instead of "Ctrl".

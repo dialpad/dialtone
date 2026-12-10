@@ -94,7 +94,7 @@ export default {
 
 ## Variants
 
-### With Legend
+### With legend
 
 ```vue demo
 <dt-input-group
@@ -114,7 +114,7 @@ export default {
 </dt-input-group>
 ```
 
-### With Slotted Legend
+### With slotted legend
 
 ```vue demo
 <dt-input-group name="input-group-with-slotted-legend">
@@ -158,7 +158,7 @@ export default {
 </dt-input-group>
 ```
 
-### With Validation Messages
+### With validation messages
 
 ```vue demo
 <dt-stack gap="500">
@@ -214,7 +214,7 @@ export default {
 </dt-input-group>
 ```
 
-### With Validation Messages Hidden
+### With validation messages hidden
 
 ```vue demo
 <dt-input-group
