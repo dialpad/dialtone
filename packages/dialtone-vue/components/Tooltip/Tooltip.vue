@@ -570,12 +570,14 @@ export default {
     // already waited that long, so it opens now.
     showOrWait () {
       const show = () => {
-        if (this.enabled && this.open === null) this.internalShow = true;
+        if (!this.enabled || this.open !== null) return false;
+        this.internalShow = true;
+        return true;
       };
       const showWhenFree = () => {
         clearTimeout(this.inTimer);
         this.inTimer = null;
-        show();
+        if (!show()) stopWaiting(this.closeNow);
       };
       if (this.delay || !waitForSlot(this.closeNow, showWhenFree)) {
         show();

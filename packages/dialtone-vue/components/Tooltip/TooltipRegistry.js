@@ -41,7 +41,8 @@ export function releaseTooltip (close) {
   const next = registry.waiting;
   registry.close = null;
   registry.leaving = null;
-  registry.waiting = null;
+  // The waiter stays registered until it claims the slot, so a tooltip that opens first in the
+  // same update can still cancel it.
   next?.show();
 }
 
