@@ -1,0 +1,117 @@
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_461a8d4f26c9da::t_90d10ba8ac96c3 51,319-321,348,363-368,433,446,549-560,631
+  s_eab97d20474eeb::t_84762fb5373582 57,409,435-436,445,505-507,514-543
+  s_eab97d20474eeb::t_d13e27d2317fbb 544
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_461a8d4f26c9da::t_c4b739631296f7 223-224
+  s_eab97d20474eeb::t_84762fb5373582 201,213-221
+  s_eab97d20474eeb::t_b7a9d640261fc4 222
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_461a8d4f26c9da::t_b297a458249ed0 523-575
+  s_eab97d20474eeb::t_e74d7f3a6de68d 220-246,284-407
+packages/dialtone-vue/components/Tooltip/TooltipConstants.js
+  s_461a8d4f26c9da::t_394f76b92ad560 17-18
+  s_65ea2830ddacd2::t_b5f00714f1e000 12-16
+CHANGELOG.json
+  s_eab97d20474eeb::t_07b295a31146c0 1
+CHANGELOG.md
+  s_eab97d20474eeb::t_43c77bcd1e2757 1-44
+apps/dialtone-documentation/docs/.vuepress/baseComponents/CodeExampleTabs.vue
+  s_eab97d20474eeb::t_e85be65330ae0e 84,139-142
+apps/dialtone-documentation/docs/.vuepress/config.js
+  s_eab97d20474eeb::t_90cdc7ab794b88 82
+apps/dialtone-documentation/docs/components/pagination.md
+  s_eab97d20474eeb::t_6071e188045591 23-57,70-75
+package.json
+  s_eab97d20474eeb::t_3b489fadacf825 3
+packages/combinator/CHANGELOG.json
+  s_eab97d20474eeb::t_4094e56be12c8c 1
+packages/combinator/CHANGELOG.md
+  s_eab97d20474eeb::t_5f01b0f4d2dd1a 1-17
+packages/combinator/package.json
+  s_eab97d20474eeb::t_ba57e4861318ca 3
+packages/combinator/src/components/renderer/renderer_slot_compile.test.js
+  s_eab97d20474eeb::t_f7004cc05ac75c 1-90
+packages/combinator/src/components/tools/node.test.js
+  s_eab97d20474eeb::t_bdf59b657dc3d2 4,7-11,13-102
+packages/combinator/src/components/tools/node.vue
+  s_eab97d20474eeb::t_5efcd97b8d79b6 2-39,61-86
+packages/dialtone-cli/CHANGELOG.json
+  s_eab97d20474eeb::t_dc04ef65dc50c4 1
+packages/dialtone-cli/CHANGELOG.md
+  s_eab97d20474eeb::t_dc140efd8af830 1-43
+packages/dialtone-cli/package.json
+  s_eab97d20474eeb::t_8780e9a5840fd7 3
+packages/dialtone-css/CHANGELOG.json
+  s_eab97d20474eeb::t_2fe40725c3732d 1
+packages/dialtone-css/CHANGELOG.md
+  s_eab97d20474eeb::t_dbc95cb10df1f2 1-14
+packages/dialtone-css/package.json
+  s_eab97d20474eeb::t_16e663fa8cc800 3
+packages/dialtone-mcp-server/CHANGELOG.json
+  s_eab97d20474eeb::t_3b789b68de5e25 1
+packages/dialtone-mcp-server/CHANGELOG.md
+  s_eab97d20474eeb::t_6ebe3e57e1c51a 1-44
+packages/dialtone-mcp-server/package.json
+  s_eab97d20474eeb::t_a32577c74f2736 3
+packages/dialtone-vue/CHANGELOG.json
+  s_eab97d20474eeb::t_bad3648506b274 1
+packages/dialtone-vue/CHANGELOG.md
+  s_eab97d20474eeb::t_22a360585ed194 1-25
+packages/dialtone-vue/components/EmojiPicker/EmojiPicker.test.js
+  s_eab97d20474eeb::t_e7e0903912b0ff 2-3,337-357,401-447
+packages/dialtone-vue/components/EmojiPicker/Modules/EmojiSelector.vue
+  s_eab97d20474eeb::t_e628917086c61a 44,110,311-328
+packages/dialtone-vue/package.json
+  s_eab97d20474eeb::t_44ae5643f7ba35 3
+packages/eslint-plugin-dialtone/CHANGELOG.json
+  s_eab97d20474eeb::t_51cb63c7f6de97 1
+packages/eslint-plugin-dialtone/CHANGELOG.md
+  s_eab97d20474eeb::t_977a1b718e7ba5 1-8
+packages/eslint-plugin-dialtone/package.json
+  s_eab97d20474eeb::t_c94e0bd7d57e58 3
+packages/language-server/server/CHANGELOG.json
+  s_eab97d20474eeb::t_be819759b5777e 1
+packages/language-server/server/CHANGELOG.md
+  s_eab97d20474eeb::t_2c3e562d900e08 1-7
+packages/language-server/server/package.json
+  s_eab97d20474eeb::t_01cf557f75bd87 3
+packages/stylelint-plugin-dialtone/CHANGELOG.json
+  s_eab97d20474eeb::t_aaabb09120bdcd 1
+packages/stylelint-plugin-dialtone/CHANGELOG.md
+  s_eab97d20474eeb::t_6974f43c1b4919 1-7
+packages/stylelint-plugin-dialtone/package.json
+  s_eab97d20474eeb::t_9c24bb1638a60f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ff5c55019e2f0a021753495c627e9707e7a49d16",
+  "prompts": {},
+  "sessions": {
+    "s_461a8d4f26c9da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "06bd1c30-ca78-49fe-9254-dc58e3a45714",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_65ea2830ddacd2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9b9611d0-024a-42c1-a04f-5df8398eadf5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
