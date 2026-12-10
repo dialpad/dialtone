@@ -29,6 +29,8 @@
       navigation-type="arrow-keys"
       placement="bottom-start"
       content-width="anchor"
+      max-height="var(--dt-layout-550)"
+      :scrollbar="true"
       class="d-fl1 d-wmn0"
       @opened="onOpened"
     >

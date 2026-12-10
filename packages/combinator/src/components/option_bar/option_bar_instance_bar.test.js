@@ -96,6 +96,15 @@ describe('DtcOptionBarInstanceBar', function () {
     expect(wrapper.props('index')).toBe(2);
   });
 
+  it('opens the menu as wide as the name button, up to 352px tall, with the Dialtone scrollbar', async function () {
+    await mountBar(1);
+    expect(wrapper.findComponent({ name: 'DtDropdown' }).props()).toMatchObject({
+      contentWidth: 'anchor',
+      maxHeight: 'var(--dt-layout-550)',
+      scrollbar: true,
+    });
+  });
+
   it('previews the row under the pointer or keyboard while the menu is open, and stops after', async function () {
     await mountBar(0);
     await openMenu();
