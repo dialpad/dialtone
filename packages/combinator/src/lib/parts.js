@@ -354,12 +354,16 @@ export function buildPartView ({ definition, info, template, target, parentProps
       let note;
       const inherited = definition.inherited?.[member.name];
       const paired = definition.paired?.[member.name];
+      const requires = definition.requires?.[member.name];
       if ('expression' in read) {
         lockControl = true;
         note = `Bound to ${read.expression}. Edit it in the code.`;
       } else if (paired) {
         lockControl = true;
         note = `Pairs with ${paired}. Edit it in the code.`;
+      } else if (requires && parentProps?.[requires.from] !== requires.is) {
+        lockControl = true;
+        note = `Applies only when ${parentName} ${paramCase(requires.from)} is "${requires.is}".`;
       } else if (inherited) {
         const resolved = resolveInherited(inherited.resolve, parentProps?.[inherited.from], own, read.authored);
         const parentValue = parentProps?.[inherited.from];

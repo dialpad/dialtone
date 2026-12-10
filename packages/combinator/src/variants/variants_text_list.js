@@ -24,6 +24,17 @@ export default {
         searchKeywords: ['ordered list', 'numbering'],
       },
     },
+    metadata: {
+      // DtTextListItem gets its own tab: the list's direct items, not those of a list nested in an item.
+      parts: [
+        {
+          component: 'DtTextListItem',
+          slot: 'default',
+          inherited: { markerTone: { from: 'markerTone', resolve: 'own-first' } },
+          requires: { value: { from: 'type', is: 'ordered' } },
+        },
+      ],
+    },
   },
 
   exclusions: [

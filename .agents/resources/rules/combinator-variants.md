@@ -177,6 +177,9 @@ defaults: {
   are read-only.
 - A parent can have several child parts, each in its own slot (DtTabGroup: DtTabPanel in `default`, DtTab
   in `tabs`). Instances are found at any depth in the slot, but not inside another instance of the same part.
+- `requires` lists child props that apply only with one parent value, such as DtTextListItem's `value`
+  on an ordered list: `{ value: { from: 'type', is: 'ordered' } }`. Otherwise the control is read-only
+  with a note. The same test file checks each one against the rendered components.
 - A preset's `metadata.partTargets` names the instance a child tab opens on, by index
   (`{ DtSegmentedControlItem: 1 }`); otherwise the first.
 

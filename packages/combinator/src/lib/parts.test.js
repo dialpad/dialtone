@@ -90,6 +90,26 @@ describe('parts', function () {
     expect(view.values.props.disabled).toBe(true);
   });
 
+  it.each([
+    ['unordered', true, 'Applies only when DtTextList type is "ordered".'],
+    ['ordered', undefined, undefined],
+  ])('locks a value that only applies to some parents, for a %s list', function (type, lockControl, note) {
+    const view = buildPartView({
+      definition: {
+        component: 'DtTextListItem',
+        slot: 'default',
+        requires: { value: { from: 'type', is: 'ordered' } },
+      },
+      info: { props: [{ name: 'value', defaultValue: undefined }] },
+      template: '<dt-text-list-item :value="3">Three</dt-text-list-item>',
+      target: 0,
+      parentProps: { type },
+      parentName: 'DtTextList',
+    });
+    expect(view.info.props[0]).toMatchObject({ lockControl, note });
+    expect(view.values.props.value).toBe(3);
+  });
+
   it('edits a multi-line instance in place, removing an emptied slot with its line', function () {
     expect(patch(ICON_ITEM, 0, 'slots', { name: 'default' }, 'Night')).toBe(ICON_ITEM.replace('Dark', 'Night'));
     expect(patch(ICON_ITEM, 0, 'slots', { name: 'blockEndIcon' }, '')).toBe(`<dt-segmented-control-item value="dark">

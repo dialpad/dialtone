@@ -17,6 +17,20 @@ const READERS = {
   DtBreadcrumbItem: {
     inverted: item => item.props('inverted'),
   },
+  // The item's tone class comes after the list's, so it wins; without one, the list's tone applies.
+  DtTextListItem: {
+    markerTone: (item, candidates) => {
+      const tones = candidates.filter(Boolean);
+      const list = item.element.closest('.d-text-list');
+      return tones.find(tone => item.classes().includes(`d-text-list__item--marker-tone-${tone}`))
+        ?? tones.find(tone => list.classList.contains(`d-text-list--marker-tone-${tone}`));
+    },
+  },
+};
+
+// For each `requires` rule: a parent value it doesn't apply to, and how the member renders.
+const REQUIRED = {
+  'DtTextListItem.value': { other: 'unordered', read: item => item.attributes('value'), own: 3, rendered: '3' },
 };
 
 // The props each pair needs to render one child, before the rule's own values.
@@ -24,6 +38,7 @@ const FIXTURES = {
   DtSegmentedControl: { parent: { modelValue: 'a', ariaLabel: 'Test' }, child: { value: 'a' } },
   DtTabGroup: { parent: { selected: 'panel-a' }, child: { id: 'tab-a', panelId: 'panel-a' } },
   DtBreadcrumbs: { parent: {}, child: { label: 'Current', href: '#' } },
+  DtTextList: { parent: {}, child: {} },
 };
 
 // Inputs for each resolver: every pairing of a parent value with an own value, including unset.
@@ -84,6 +99,27 @@ describe('declared part inheritance', function () {
       const rendered = read(wrapper.findComponent(dialtone[part.component]), [parentValue, own]);
       // An empty class renders nothing, so neither candidate shows.
       expect(rendered).toBe(expected === '' ? undefined : expected);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+});
+
+const requirements = Object.entries(bank).flatMap(([parent, parentBank]) =>
+  getPartDefinitions(parentBank.defaults?.metadata).flatMap(part =>
+    Object.entries(part.requires ?? {}).flatMap(([member, rule]) =>
+      [true, false].map(applies => [parent, part, member, rule, applies]))));
+
+describe('declared part requirements', function () {
+  it.each(requirements)('%s > %o %s, rule %j, applies %s', function (parent, part, member, rule, applies) {
+    const required = REQUIRED[`${part.component}.${member}`];
+    expect(required).toBeTypeOf('object');
+    const fixture = FIXTURES[parent];
+    const parentProps = { ...fixture.parent, [rule.from]: applies ? rule.is : required.other };
+    const wrapper = mountPair(parent, part, parentProps, { ...fixture.child, [member]: required.own });
+    try {
+      const rendered = required.read(wrapper.findComponent(dialtone[part.component]));
+      expect(rendered).toBe(applies ? required.rendered : undefined);
     } finally {
       wrapper.unmount();
     }

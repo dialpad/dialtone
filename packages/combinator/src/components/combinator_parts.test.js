@@ -69,6 +69,17 @@ const PAGES = {
     },
     rawCode: 'class:\'raw-edit\'',
   }],
+  DtTextList: [{
+    panel: 1,
+    edit: model => { model.props.markerTone = 'critical'; },
+    code: /marker-tone="critical"/g,
+    preview: count('.d-text-list__item--marker-tone-critical'),
+    // Some presets' items already have a class, so this marks the item with an attribute no preset uses.
+    raw: model => {
+      model.slots.default = model.slots.default.replace('<dt-text-list-item', '<dt-text-list-item data-raw-edit');
+    },
+    rawCode: '<dt-text-list-item data-raw-edit',
+  }],
 };
 
 afterEach(() => {
