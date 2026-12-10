@@ -52,6 +52,7 @@ import {
   TOOLTIP_MAX_LEAVE_DELAY_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
+import { claimTooltip, claimTooltipIfFree, releaseTooltip, noneOpenedSinceNow } from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
@@ -257,7 +258,10 @@ export default {
     },
 
     /**
-     * Whether the tooltip will have a delay when being focused or moused over.
+     * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
+     * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
+     * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
+     * button or link does not show it.
      * @values true, false
      */
     delay: {
@@ -434,6 +438,7 @@ export default {
         if (open !== null && this.enabled) {
           this.internalShow = open;
         }
+        this.onControlChange(open);
       },
 
       immediate: true,
@@ -441,6 +446,7 @@ export default {
 
     internalShow (value) {
       this.toggleEscapeListener(value);
+      if (!value) releaseTooltip(this.closeNow);
       if (!this.tip || !this.anchor) return;
 
       if (value) {
@@ -477,6 +483,7 @@ export default {
   },
 
   beforeUnmount () {
+    releaseTooltip(this.closeNow);
     clearTimeout(this.inTimer);
     this.clearHideTimer();
     this.listenOnBubble(false);
@@ -515,9 +522,12 @@ export default {
       if (!this.enabled) return;
       this.clearHideTimer();
       if (this.internalShow) return;
-      if (this.delay && this.inTimer === null) {
+      // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+      if (this.delay && this.inTimer === null && e.type !== 'focusin') {
+        const noneOpenedSince = noneOpenedSinceNow();
         this.inTimer = setTimeout(() => {
-          this.triggerShow(e);
+          // the tooltip may have been disabled, or another opened, during the wait
+          if (this.enabled && noneOpenedSince()) this.triggerShow(e);
         }, TOOLTIP_DELAY_MS);
       } else {
         this.triggerShow(e);
@@ -623,9 +633,7 @@ export default {
       // empty content cancels the show but leaves internalShow true; let the key through
       if (!this.tip?.state.isVisible) return;
       if (this.open === null) {
-        clearTimeout(this.inTimer);
-        this.inTimer = null;
-        this.internalShow = false;
+        this.closeNow();
       } else {
         this.$emit('update:open', false);
         // one Escape per opening: a parent that keeps the tooltip open must not trap later ones
@@ -637,6 +645,39 @@ export default {
     triggerHide () {
       this.clearHideTimer();
       if (this.open === null) this.internalShow = false;
+    },
+
+    // The bubble is on screen, not only asked to show: empty content can stop a show.
+    isShowing () {
+      return Boolean(this.internalShow && this.tip?.state.isVisible);
+    },
+
+    // A tooltip handed back stays only if it has content and no other tooltip opened meanwhile. A
+    // tooltip mounted open is shown before the content check is installed, so it can be empty here.
+    keepOnHandBack () {
+      return this.tooltipHasContent(this.tip) &&
+        (this.noneOpenedSinceControl?.() ?? true) &&
+        claimTooltipIfFree(this.closeNow);
+    },
+
+    // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
+    onControlChange (open) {
+      if (open !== null) {
+        releaseTooltip(this.closeNow);
+        this.noneOpenedSinceControl = noneOpenedSinceNow();
+        return;
+      }
+      if (!this.isShowing()) return;
+      if (!this.keepOnHandBack()) this.closeNow();
+    },
+
+    // Closes an uncontrolled tooltip and cancels its pending show and hide. Escape uses it, and so
+    // does the registry when another tooltip opens; it does not reopen when that one closes.
+    closeNow () {
+      clearTimeout(this.inTimer);
+      this.inTimer = null;
+      this.clearHideTimer();
+      this.internalShow = false;
     },
 
     // Same shape as DtMotionText's watcher.
@@ -667,6 +708,9 @@ export default {
       if (!this.tooltipHasContent(tooltipInstance)) {
         return false;
       }
+      // One open at a time: a tooltip the user opens closes the others once it is sure to show.
+      // Controlled ones stay out.
+      if (callingMethod === 'onShow' && this.open === null) claimTooltip(this.closeNow);
       if (this.transition && callingMethod === 'onShow') {
         return;
       }

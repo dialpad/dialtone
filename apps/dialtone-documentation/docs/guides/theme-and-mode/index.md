@@ -8,7 +8,7 @@ keywords: ["dark mode", "light mode"]
 
 Dialtone has four theming tiers (mode, brand, material, and contrast) overlaid on a core token bundle that loads once.
 
-### Quick Start
+### Quick start
 
 Install the required packages:
 
@@ -27,7 +27,7 @@ initDialtoneTheme(Dp, 'light');
 
 Done. Your app now has theming with light mode and the Dialpad base theme.
 
-## Understanding the Theming System
+## Understanding the theming system
 
 ### 1. Mode
 
@@ -42,7 +42,7 @@ Controls the color palette and identity layer applied on top of the base tokens:
 
 - Base theme: `dp` (Dialpad) — every other theme layers on top of it
 - Partner theme: `tmo` (T-Mobile)
-- Standard themes: 45 brand themes, see [Available Themes](#available-themes)
+- Standard themes: 45 brand themes, see [Available themes](#available-themes)
 - Accessibility themes: `prota-deuter`, `trita`
 
 ### 3. Material
@@ -71,7 +71,7 @@ All functions live at `@dialpad/dialtone/themes/config`. Theme modules live at `
 | `hasBrandMaterialLock(brandTheme)` | Boolean form of `getBrandMaterial` for picker logic. | — |
 | `resetBrand(rootNode?)` | Remove all theme styles and attributes. Allows re-`init`. | — |
 
-`rootNode` defaults to `document.documentElement`. In Web Components, pass the host element instead — see [Web Components and Shadow DOM](#web-components-and-shadow-dom).
+`rootNode` defaults to `document.documentElement`. In Web Components, pass the host element instead — see [Web components and shadow DOM](#web-components-and-shadow-dom).
 
 The active state is reflected on the root element as data attributes:
 
@@ -82,9 +82,9 @@ The active state is reflected on the root element as data attributes:
 | `data-dt-material` | `sandstone`, `steel`, `graphite`, `iron`, `amethyst`, `jade` |
 | `data-dt-contrast` | `default`, `high` |
 
-## Basic Usage
+## Basic usage
 
-### Toggle Light/Dark Mode
+### Toggle light/dark mode
 
 ```js
 import { setMode } from '@dialpad/dialtone/themes/config';
@@ -93,7 +93,7 @@ setMode('dark');  // Switch to dark mode
 setMode('light'); // Switch to light mode
 ```
 
-### Switch Brand
+### Switch brand
 
 ```js
 import { initDialtoneTheme, setBrand } from '@dialpad/dialtone/themes/config';
@@ -109,7 +109,7 @@ setBrand(null);  // clear overlay; back to dp
 setBrand(Dp);    // same as null — dp IS the base, no diff needed
 ```
 
-### Enable High Contrast
+### Enable high contrast
 
 ```js
 import { setContrast } from '@dialpad/dialtone/themes/config';
@@ -119,7 +119,7 @@ setContrast(HighContrast); // Enable high contrast
 setContrast(null);          // Disable high contrast
 ```
 
-### Switch Material
+### Switch material
 
 ```js
 import { setMaterial } from '@dialpad/dialtone/themes/config';
@@ -133,7 +133,7 @@ setMaterial(null);    // Reset to sandstone (the default)
 > [!INFO] Material is root-level by design
 > Material applies at the document root only — there's no per-subtree override. Material is paired to brand for visual coherence (see [Brand-locked materials](#brand-locked-materials)), and mixing materials within a page would break that pairing. Mode (light/dark) is the only theming dimension with per-subtree override (via DtModeIsland and `v-dt-mode`).
 
-## Available Themes
+## Available themes
 
 Dialtone provides 50 themes. Import any theme from `@dialpad/dialtone/themes/{theme-name}`:
 
@@ -176,7 +176,7 @@ import ProtaDeuter from '@dialpad/dialtone/themes/prota-deuter';
 
 <!-- [Browse all themes with visual examples →](/foundations/colors/themes/) -->
 
-## Advanced Usage
+## Advanced usage
 
 ### Brand-locked materials
 
@@ -212,7 +212,7 @@ If a brand declares an unknown material name (typo in token JSON, removed materi
 
 `setMaterial` itself is not lock-aware: it applies what you pass regardless of the active brand. The picker UI enforces the lock (via `hasBrandMaterialLock`); the runtime API does not. Direct overrides still work, which is useful for catalog previews.
 
-### Web Components and Shadow DOM
+### Web components and shadow DOM
 
 When using Dialtone in web components, pass the host element as the third parameter. The function will automatically access the shadowRoot.
 
@@ -248,7 +248,7 @@ class MyElement extends HTMLElement {
 
 **Important:** Pass the host element (the custom element itself), not `this.shadowRoot`. The theme functions handle shadowRoot access internally.
 
-### CSS-Only Approach (No JavaScript)
+### CSS-only approach (no JavaScript)
 
 For environments where JavaScript module imports aren't available, use CSS imports. The `layered/` CSS files are only published from `@dialpad/dialtone-tokens`, so add it as a direct dependency for this path:
 
@@ -270,7 +270,7 @@ Then set data attributes manually:
 
 Switch themes by changing the brand CSS import and updating the `data-dt-brand` attribute.
 
-### Mode Sections
+### Mode sections
 
 Use the `v-dt-mode` directive to create sections with different modes within a page.
 Apply it to any existing element — no wrapper needed:
@@ -285,7 +285,7 @@ When no container element exists, the [Mode Island component](/components/mode-i
 creates one for you. See the [Mode Island page](/components/mode-island.html) for full
 documentation on both approaches.
 
-### Micro-frontends (Separate Bundles)
+### Micro-frontends (separate bundles)
 
 Each micro-frontend has its own JavaScript bundle with separate config.js instance:
 
@@ -318,7 +318,7 @@ disconnectedCallback() {
 }
 ```
 
-## Migrating from Legacy `setTheme`
+## Migrating from legacy `setTheme`
 
 `setTheme()` is kept as a deprecated alias for `setBrand()` — existing callers continue to work without changes. The legacy format ships complete per-theme bundles (e.g. `DpLight`, `DpDark`, `TmoLight`); `setBrand` auto-detects it via the presence of a `base` property. New code should use the layered API instead, which loads core tokens once and overlays smaller per-dimension overrides.
 
@@ -337,7 +337,7 @@ setMode('dark');
 
 ## Troubleshooting
 
-### Themes Not Applying in Web Components
+### Themes not applying in web components
 
 **Problem:** Initialized theme but styles don't apply inside custom element.
 
@@ -349,7 +349,7 @@ initDialtoneTheme(Dp, 'light', this);
 
 **Why:** Without the rootNode parameter, styles inject into `document.documentElement` instead of your component's shadowRoot.
 
-### Multiple Init Warnings
+### Multiple init warnings
 
 **Problem:** Console warns about multiple calls to `initDialtoneTheme()` on same element.
 
@@ -365,7 +365,7 @@ initDialtoneTheme(Dp, 'light');
 initDialtoneTheme(Dp, 'dark'); // Don't re-init!
 ```
 
-### Embedded App Overwriting Parent Theme
+### Embedded app overwriting parent theme
 
 **Problem:** Micro-frontend overwrites parent application's theme.
 
@@ -379,7 +379,7 @@ initDialtoneTheme(Dp, 'dark', myContainer);
 
 **Why:** Default parameter is `document.documentElement`, which affects the entire page.
 
-### Invalid Mode Error
+### Invalid mode error
 
 **Problem:** TypeError about invalid mode value.
 
@@ -395,7 +395,7 @@ setMode('Light');  // Wrong capitalization
 setMode(true);     // Wrong type
 ```
 
-### Why is the Material picker disabled when I switch brands?
+### Why is the material picker disabled when I switch brands?
 
 **Problem:** Material options are unselectable after switching to a non-`dp`/non-`tmo` brand.
 
@@ -403,15 +403,15 @@ setMode(true);     // Wrong type
 
 **Why:** Most brands declare a `shell.base.material` token that pairs the brand with a hue-aligned material. `setBrand` auto-applies the locked material, and `hasBrandMaterialLock` returns `true` so the picker disables. See [Brand-locked materials](#brand-locked-materials) for the full API.
 
-## Complete Example
+## Complete example
 
-Vue 3 app with mode, brand, material, and contrast pickers. The Material picker disables when the active brand declares a lock.
+Vue 3 app with mode, brand, material, and contrast pickers. The material picker disables when the active brand declares a lock.
 
 ```vue
 <template>
   <dt-stack gap="100">
     <dt-button @click="toggleMode">
-      Switch to {{ isDark ? 'Light' : 'Dark' }} Mode
+      Switch to {{ isDark ? 'light' : 'dark' }} mode
     </dt-button>
     <dt-select-menu
       v-model="currentBrand"
@@ -427,7 +427,7 @@ Vue 3 app with mode, brand, material, and contrast pickers. The Material picker 
     />
     <dt-checkbox
       v-model="highContrast"
-      label="High Contrast"
+      label="High contrast"
     />
   </dt-stack>
 </template>

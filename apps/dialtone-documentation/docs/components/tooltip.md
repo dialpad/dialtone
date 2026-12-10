@@ -75,12 +75,19 @@ Vue.use(DtTooltipDirective);
 
 ## Tooltip as a Component
 
-The tooltip, also known as infotip or hint, is a common graphical user interface element in which, when hovering over a
-screen element or component, a text box displays information about that element (such as a description of a button's
-function, or what an abbreviation stands for). The tooltip is displayed continuously as long as the user hovers over the
-element.
+A tooltip shows brief help on hover or keyboard focus.
 
-When placing DtTooltip on a disabled DtButton, wrap the button in a `<span>` element — disabled elements do not fire mouse events, so the tooltip anchor must be on the wrapper, not on the disabled button itself.
+To explain why a `DtButton` is disabled, anchor the tooltip to a wrapper such as a `<span>`. Give the wrapper a Tab stop only while disabled and expose the action's name and disabled state.
+
+For tooltips needed in both states, anchor to the keyboard focus target. `DtTooltip` binds its anchor on mount. Replace the instance if the anchor changes.
+
+When the button changes state, move focus to the new target only if the previous one held it.
+
+While the button is disabled, give the wrapper `tabindex="0"`, `role="button"`, an accessible name matching the action, and `aria-disabled="true"`. If the wrapper stays rendered when the button is enabled, remove those attributes so the button is the only Tab stop. When enabling the button, remove `aria-hidden="true"` from it before moving focus to it.
+
+Use the button's native `disabled` attribute to prevent activation. Native disabled buttons are skipped during keyboard navigation, and browsers may suppress mouse events on them. A focusable wrapper lets the tooltip respond to hover and keyboard focus. For keyboard focus, `DtTooltip` checks `:focus-visible` on the anchor itself.
+
+The [disabled Button example](./button.md#disabled) applies `v-dt-tooltip` to the wrapper and uses the visible button text as the wrapper's accessible name. The inner button uses `disabled` and `aria-hidden="true"` because the wrapper already conveys the action's name and state.
 
 A tooltip has two slots:
 
@@ -211,10 +218,17 @@ pointer can cross the gap between them. Use a number from 0 to 2147483647. Null,
 one is ignored and the default of 100 is used instead. The `delay` prop does not skip it. Pressing `ESC` or moving
 focus away still closes the tooltip at once, and a controlled tooltip (`open` set) ignores it.
 
+Only one tooltip is open at a time. When hover or keyboard focus opens a tooltip, any other open one closes, and it
+does not reopen when the new one closes. A tooltip that is still waiting out its delay stays closed if another one
+opens first. Tooltips controlled by the `open` prop are left out: they stay open while others open, and opening them
+closes nothing.
+
 ### Focus & Keyboard
 
-Due to the different contexts in which a tooltip can be used, focus management and
-keyboard shortcut `ESC` is provided.
+Keyboard focus shows the tooltip at once, without the hover delay. This holds when the element that takes focus is
+the first element in the anchor slot, which is the one the tooltip checks. On buttons and links, focus that comes from
+a mouse click does not show it. Text inputs also match `:focus-visible` when clicked, so clicking into an input shows
+the tooltip at once too. If focus lands on an element nested deeper in the slot, the tooltip does not show on focus.
 You are encouraged to consult the ARIA documentation for the particular role.
 
 Pressing `Esc` closes a visible tooltip wherever focus is. The tooltip marks the key press as handled

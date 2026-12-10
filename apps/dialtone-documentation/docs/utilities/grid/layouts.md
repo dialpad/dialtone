@@ -8,7 +8,7 @@ keywords: ["css grid","grid layout","grid template","columns","rows"]
 
 Use `.d-gl-sidebar` to create a simple 2-column layout with a sidebar and main content area.
 
-### CSS Variables
+### CSS variables
 
 | CSS Var | Output |
 | --- | --- |
@@ -30,7 +30,7 @@ Use `.d-gl-sidebar` to create a simple 2-column layout with a sidebar and main c
 
 Use `.d-gl-header` to create a simple 2-row layout with a header area and main content area. Usually this is nested within a `.d-gl-sidebar` content area.
 
-### CSS Variables
+### CSS variables
 
 | CSS Var | Output |
 | --- | --- |
@@ -97,7 +97,7 @@ Use `.d-g-cols{n}` to create a multi-column layout.
 </div>
 ```
 
-## Nesting Grids
+## Nesting grids
 
 Unlike some CSS, CSS grid does not cascade beyond the parent and its direct children (`parent-element > *`). We can use this to our advantage by being able to nest grids within each other without cascade errors.
 

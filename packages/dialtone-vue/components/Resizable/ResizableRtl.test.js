@@ -72,7 +72,9 @@ async function key (index, name) {
 
 function pointer (type, x, y) {
   const target = type === 'pointerdown' ? wrapper.findAll('.d-resizable-handle')[0].element : document;
-  target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true }));
+  // A move during a drag has the primary button held.
+  const buttons = type === 'pointermove' ? 1 : 0;
+  target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, buttons, bubbles: true }));
 }
 
 /** Drag handle 1 from the pointer x `from` to `to`. */

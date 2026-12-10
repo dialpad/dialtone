@@ -7,6 +7,7 @@ import { DtTooltip } from '@/components/Tooltip';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises } from '@/common/utils';
 import SrOnlyCloseButtonComponent from '@/common/sr_only_close_button.vue';
+import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 
 const MOCK_DEFAULT_SLOT_MESSAGE = 'Message';
 const MOCK_HEADER_CONTENT = 'Popover Title';
@@ -1389,6 +1390,489 @@ describe('DtPopover Tests', () => {
       expect(popover.vm.initTippyInstance).not.toHaveBeenCalled();
 
       wrapper.unmount();
+    });
+  });
+
+  // The Dialtone scrollbar on the content region. The scrollbar itself (OverlayScrollbars) has its own tests;
+  // here a stand-in adapter records what DtPopover asks of it, and when.
+  describe('scrollbar prop', () => {
+    let frames;
+    let resizeCallbacks;
+    let observed;
+    let unobserved;
+    let scrollbarWrapper;
+
+    const makeAdapter = ({ stylesheet = true } = {}) => ({
+      // Whether overlayscrollbars.css is loaded where the element renders.
+      hasStylesheet: vi.fn(() => stylesheet),
+      create: vi.fn((el) => {
+        const bar = document.createElement('div');
+        bar.className = 'os-scrollbar';
+        el.append(bar);
+        return { bars: [bar], destroy: vi.fn(() => bar.remove()) };
+      }),
+    });
+
+    const mountWithScrollbar = (props = {}, { adapter = makeAdapter(), transitionStubbed = true } = {}) => {
+      scrollbarWrapper = mount(DtPopover, {
+        props: { ...baseProps, open: true, scrollbar: true, ...props },
+        slots: { ...baseSlots, content: '<ul data-qa="list"><li tabindex="-1" data-qa="row">One</li></ul>' },
+        global: {
+          plugins: [DtFocustrapDirective],
+          provide: adapter ? { [SCROLLBAR_ADAPTER_KEY]: adapter } : {},
+          stubs: { transition: transitionStubbed },
+        },
+        attachTo: document.body,
+      });
+      return adapter;
+    };
+
+    // The dialog is teleported: reach it through its component.
+    const content = () => scrollbarWrapper.findComponent({ ref: 'content' }).find('[data-qa="dt-popover-content"]');
+    const dialog = () => content().element.parentElement;
+    const overflow = (el = content().element) => {
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 400 });
+      Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 });
+    };
+    // Lets Vue apply pending updates, then runs `count` animation frames, then lets the creation task run.
+    const runFrames = async (count) => {
+      for (let i = 0; i < count; i++) {
+        await nextTick();
+        frames.splice(0).forEach(callback => callback(performance.now()));
+      }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    };
+    // The popover's enter transition ends (Vue's after-enter), then the creation task runs.
+    const enter = async () => {
+      scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-enter');
+      await runFrames(3);
+    };
+    // The popover's leave transition ends (Vue's after-leave; the transition is stubbed here).
+    const leave = async () => {
+      scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await runFrames(0);
+    };
+
+    beforeEach(() => {
+      frames = [];
+      resizeCallbacks = [];
+      observed = [];
+      unobserved = [];
+      vi.stubGlobal('ScrollTimeline', class {});
+      vi.stubGlobal('requestAnimationFrame', (callback) => frames.push(callback));
+      vi.stubGlobal('cancelAnimationFrame', (id) => { frames[id - 1] = () => {}; });
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { resizeCallbacks.push(callback); }
+        observe (target, options) { observed.push({ target, options }); }
+        unobserve (target) { unobserved.push(target); }
+        disconnect () {}
+      });
+    });
+
+    afterEach(() => {
+      scrollbarWrapper?.unmount();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    describe('When scrollbar is not set', () => {
+      it('should leave the content element exactly as today', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = mountWithScrollbar({ scrollbar: false });
+        overflow();
+        await runFrames(4);
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+        expect(content().classes()).not.toContain('d-scrollbar');
+        expect(adapter.create).not.toHaveBeenCalled();
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When scrollbar is on', () => {
+      // overlayscrollbars.css hides the native scrollbar on this attribute, so a classic scrollbar's gutter is
+      // never there to disappear when the Dialtone bar is created.
+      it('should hide the native scrollbar before the popover first paints', async () => {
+        mountWithScrollbar();
+        await nextTick();
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeDefined();
+      });
+
+      it('should create the scrollbar on the content element once the enter transition has ended', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        await runFrames(3);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+
+        await enter();
+
+        expect(adapter.create).toHaveBeenCalledWith(content().element);
+      });
+
+      // Vue's after-enter waits for every property's transition; the opacity's own end can come first.
+      it('should not start on the fade\'s end while another property is still moving', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        // jsdom doesn't expand the transition shorthand: the longhands, as `opacity .1s, transform .3s` gives.
+        dialog().style.transitionProperty = 'opacity, transform';
+        dialog().style.transitionDuration = '0.1s, 0.3s';
+        await runFrames(1);
+        dialog().dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'opacity' }));
+        await runFrames(0);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+
+      it('should create it once the popover\'s real enter transition reports its end', async () => {
+        const adapter = mountWithScrollbar({ open: false }, { transitionStubbed: false });
+        await scrollbarWrapper.setProps({ open: true });
+        overflow();
+        // Vue's Transition finds no CSS duration in jsdom and ends after its next frames.
+        await runFrames(4);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should add the Dialtone scrollbar theme once created', async () => {
+        mountWithScrollbar();
+        overflow();
+        await enter();
+
+        expect(content().classes()).toContain('d-scrollbar');
+      });
+
+      // Creating it inside a ResizeObserver callback would resize what it observes ("ResizeObserver loop" errors).
+      it('should wait for the content to overflow, then create it in a task of its own', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+
+        expect(adapter.create).not.toHaveBeenCalled();
+
+        overflow();
+        resizeCallbacks.forEach(callback => callback([]));
+
+        expect(adapter.create).not.toHaveBeenCalled();
+
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should create nothing if the popover closes before the enter transition ends', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        await scrollbarWrapper.setProps({ open: false });
+        await enter();
+
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+
+      it('should keep the scrollbar through a close and reopen', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        await enter();
+        await scrollbarWrapper.setProps({ open: false });
+        await scrollbarWrapper.setProps({ open: true });
+        await enter();
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+        expect(adapter.create.mock.results[0].value.destroy).not.toHaveBeenCalled();
+      });
+
+      it('should keep focus on the focused row when creating the scrollbar moves the rows', async () => {
+        const adapter = makeAdapter();
+        const create = adapter.create.getMockImplementation();
+        // OverlayScrollbars re-appends the element's children when it initializes, which drops focus.
+        adapter.create.mockImplementation((el) => {
+          el.append(...el.children);
+          return create(el);
+        });
+        mountWithScrollbar({}, { adapter });
+        overflow();
+        const row = content().find('[data-qa="row"]').element;
+        row.focus();
+        await enter();
+
+        expect(document.activeElement).toBe(row);
+      });
+    });
+
+    describe('When scrollbar is turned off after the scrollbar was created', () => {
+      it('should remove it and give the native scrollbar back', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        await enter();
+        await scrollbarWrapper.setProps({ scrollbar: false });
+
+        expect(adapter.create.mock.results[0].value.destroy).toHaveBeenCalledTimes(1);
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+        expect(content().classes()).not.toContain('d-scrollbar');
+      });
+    });
+
+    describe('When the popover unmounts', () => {
+      it('should remove the scrollbar', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        await enter();
+        scrollbarWrapper.unmount();
+        scrollbarWrapper = null;
+
+        expect(adapter.create.mock.results[0].value.destroy).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('When the browser has no scroll-driven animations', () => {
+      it('should keep the native scrollbar and log nothing', async () => {
+        vi.stubGlobal('ScrollTimeline', undefined);
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = mountWithScrollbar();
+        overflow();
+        await enter();
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+        expect(adapter.create).not.toHaveBeenCalled();
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the prop is on but the app never installed DtScrollbarDirective', () => {
+      it('should render the same content element as with the prop off', async () => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWithScrollbar({ scrollbar: false }, { adapter: null });
+        await runFrames(3);
+        const off = content().html();
+        scrollbarWrapper.unmount();
+        mountWithScrollbar({ scrollbar: true }, { adapter: null });
+        await runFrames(3);
+
+        expect(content().html()).toBe(off);
+      });
+
+      // One note for the whole app, naming what the reader set: DtDropdown's prop, DtPopover's, or the app default.
+      it('should say once per app what is missing, naming DtDropdown and the app default', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        scrollbarWrapper = mount({
+          components: { DtPopover },
+          template: `<div>
+            <dt-popover v-for="n in 2" :key="n" :id="'p' + n" open scrollbar>
+              <template #anchor="{ attrs }"><button v-bind="attrs">Open</button></template>
+              <template #content><p>Content</p></template>
+            </dt-popover>
+          </div>`,
+        }, { global: { plugins: [DtFocustrapDirective] }, attachTo: document.body });
+        await runFrames(3);
+
+        expect(info).toHaveBeenCalledTimes(1);
+        expect(info.mock.calls[0][0]).toMatch(/DtDropdown/);
+        expect(info.mock.calls[0][0]).toMatch(/DROPDOWN_SCROLLBAR_DEFAULT_KEY/);
+      });
+    });
+
+    describe('When the app never installed DtScrollbarDirective', () => {
+      it('should keep the native scrollbar and say what is missing', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWithScrollbar({}, { adapter: null });
+        overflow();
+        await runFrames(3);
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+        expect(info).toHaveBeenCalledWith(expect.stringContaining('DtScrollbarDirective'));
+      });
+    });
+
+    // Creating the scrollbar moves the content's children (an iframe would reload): without the stylesheet,
+    // nothing is created at all.
+    describe('When the app has the directive but not its stylesheet', () => {
+      it('should keep the native scrollbar without creating it and say what is missing', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = mountWithScrollbar({}, { adapter: makeAdapter({ stylesheet: false }) });
+        overflow();
+        await enter();
+
+        expect(adapter.create).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(expect.stringContaining('overlayscrollbars.css'));
+      });
+
+      // Invariant: no creation without the stylesheet, and the native scrollbar stays. A stylesheet that arrives
+      // later would otherwise hide the native scrollbar on the initialize attribute with no Dialtone bar to replace it.
+      it('should drop the initialize attribute, then create it on a later open once the stylesheet is there', async () => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = makeAdapter();
+        adapter.hasStylesheet.mockReturnValueOnce(false);
+        mountWithScrollbar({}, { adapter });
+        overflow();
+        await enter();
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+
+        await scrollbarWrapper.setProps({ open: false });
+        await leave();
+        await scrollbarWrapper.setProps({ open: true });
+        await enter();
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      // A close and reopen in one task isn't a new open: the content never hid, so the native scrollbar stays until a
+      // real one, and no scrollbar at all is never the result.
+      it('should keep the native scrollbar through a close and reopen in one task after the stylesheet arrives', async () => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = makeAdapter();
+        adapter.hasStylesheet.mockReturnValueOnce(false);
+        mountWithScrollbar({ open: null }, { adapter });
+        const anchor = scrollbarWrapper.find('[data-qa="dt-button"]').element;
+        anchor.click();
+        await nextTick();
+        overflow();
+        await enter();
+        anchor.click();
+        anchor.click();
+        await runFrames(3);
+
+        expect(content().attributes('data-overlayscrollbars-initialize')).toBeUndefined();
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+    });
+
+    // Invariant: a creation that throws leaves the popover native: no error escapes, focus stays, nothing is logged.
+    describe('When creating the scrollbar throws', () => {
+      it('should keep the native scrollbar and the focused row', async () => {
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        const adapter = makeAdapter();
+        adapter.create.mockImplementation(() => { throw new TypeError('unsupported keyframes'); });
+        mountWithScrollbar({}, { adapter });
+        overflow();
+        const row = content().find('[data-qa="row"]').element;
+        row.focus();
+        await enter();
+
+        expect(document.activeElement).toBe(row);
+        expect(content().classes()).not.toContain('d-scrollbar');
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the browser has no scroll-driven animations and the app never installed the directive', () => {
+      it('should log nothing', async () => {
+        vi.stubGlobal('ScrollTimeline', undefined);
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWithScrollbar({}, { adapter: null });
+        await runFrames(3);
+
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the scheduling races the popover', () => {
+      // The creation task is posted when the enter transition ends; a close before it runs ends that open cycle.
+      it('should create nothing if the popover closes after creation is queued', async () => {
+        const adapter = mountWithScrollbar();
+        overflow();
+        scrollbarWrapper.findComponent({ ref: 'content' }).vm.$emit('after-enter');
+        await scrollbarWrapper.setProps({ open: false });
+        await runFrames(3);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+
+      // Invariant: nothing is created for an open cycle that has ended. The content's change is seen before Vue
+      // has applied the close, so the open state is read from the popover itself, not from the last render.
+      it('should create nothing when the content changes in the same task as a close', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        content().element.append(document.createElement('div'));
+        overflow();
+        scrollbarWrapper.setProps({ open: false });
+        await runFrames(0);
+
+        expect(adapter.create).not.toHaveBeenCalled();
+      });
+    });
+
+    // While the prop is on, the native scrollbar is hidden from the start: the Dialtone one must follow even when no
+    // new enter transition comes.
+    describe('When the popover stays shown without a new enter transition', () => {
+      it('should create it when the prop turns on while the popover is open', async () => {
+        const adapter = mountWithScrollbar({ scrollbar: false });
+        overflow();
+        await enter();
+        await scrollbarWrapper.setProps({ scrollbar: true });
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      // v-show sees no change after a close and reopen in one task, so there's no enter transition to wait for.
+      it('should still create it after a close and reopen in one task', async () => {
+        const adapter = mountWithScrollbar({ open: null });
+        const anchor = scrollbarWrapper.find('[data-qa="dt-button"]').element;
+        anchor.click();
+        await enter();
+        anchor.click();
+        anchor.click();
+        await runFrames(0);
+        content().element.append(document.createElement('div'));
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    // Invariant: content that starts to overflow after the popover opened creates it.
+    describe('When the content starts to overflow after opening', () => {
+      it('should create it when a child added later makes the content overflow', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        // Already at its height limit: the element's own box doesn't change when a row is added.
+        content().element.append(document.createElement('div'));
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should create it when text changed in place makes the content overflow', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        content().find('[data-qa="row"]').element.firstChild.data = 'A label long enough to wrap';
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      it('should create it when a row added inside a child makes the content overflow', async () => {
+        const adapter = mountWithScrollbar();
+        await enter();
+        content().find('[data-qa="list"]').element.append(document.createElement('li'));
+        overflow();
+        await runFrames(0);
+
+        expect(adapter.create).toHaveBeenCalledTimes(1);
+      });
+
+      // A child's padding or border can grow while its content box stays the same.
+      it('should watch each child\'s border box', async () => {
+        mountWithScrollbar();
+        await enter();
+        const list = content().find('[data-qa="list"]').element;
+
+        expect(observed).toContainEqual({ target: list, options: { box: 'border-box' } });
+      });
+
+      it('should stop watching a child once it is removed', async () => {
+        mountWithScrollbar();
+        await enter();
+        const list = content().find('[data-qa="list"]').element;
+        list.remove();
+        await runFrames(0);
+
+        expect(unobserved).toContain(list);
+      });
     });
   });
 });

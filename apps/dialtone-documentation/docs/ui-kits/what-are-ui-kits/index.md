@@ -14,7 +14,7 @@ prev:
 
 UI Kits are reusable compositions that combine multiple atomic Dialtone components into production-ready patterns. While Dialtone provides the "atoms" (like buttons and inputs), UI Kits aim to provide the "compositions" specific to certain product domains, such as Messaging or Analytics. UI Kits are built with Vue 3 and are available as npm packages.
 
-## Component Grouping
+## Component grouping
 
 Individual components (e.g., `DtDropdownField`, `DtInputTextField`) are grouped into kits (e.g., `FormKit`) based on their primary use case and are managed by the product teams closest to the feature domain.
 
@@ -25,11 +25,11 @@ import "@dialpad/formkit/vue3/css";
 import { DtInputTextField } from "@dialpad/formkit/vue3";
 ```
 
-## Component Classification
+## Component classification
 
 Product teams are encouraged to treat kits an an incubator for domain-specific components that have the potential to be reused by other teams. Once a component is widely adopted and reused, it can be considered for promotion into the core Dialtone design system.
 
-### Design System vs. UI Kit Components
+### Design system vs. UI kit components
 
 - In atomic design, is it an atom or small molecule? → Likely Design System.
 - Does it combine many atoms + HTML + domain logic? → UI Kit.
@@ -48,7 +48,7 @@ Product teams are encouraged to treat kits an an incubator for domain-specific c
 | **Adoption signal** | Adopted or requested by multiple teams. | Primarily used by one team/feature until proven. |
 | **Accessibility & i18n** | Meets full accessibility and internationalization standards. | Accessibility handled contextually, may be lighter. |
 
-## History & Benefits
+## History & benefits
 
 Many UI Kit components began as "Dialtone recipes", while others were created by product teams to solve specific problems. We are evolving our component architecture to better serve Dialpad’s scaling product needs via:
 

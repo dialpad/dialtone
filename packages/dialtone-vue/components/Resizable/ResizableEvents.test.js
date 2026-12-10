@@ -73,7 +73,7 @@ async function drag (from, to, index = 0) {
   const handle = wrapper.findAll('.d-resizable-handle')[index].element;
   handle.dispatchEvent(new MouseEvent('pointerdown', { clientX: from, clientY: 200, bubbles: true, cancelable: true }));
   await nextTick();
-  document.dispatchEvent(new MouseEvent('pointermove', { clientX: to, clientY: 200, bubbles: true }));
+  document.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: to, clientY: 200, bubbles: true }));
   document.dispatchEvent(new MouseEvent('pointerup', { clientX: to, clientY: 200, bubbles: true }));
   await nextTick();
 }

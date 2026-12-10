@@ -12,7 +12,7 @@ keywords: ["size prop", "t-shirt sizes", "numeric scale", "xs", "sm", "md"]
 - Icon-family `size` props (`DtIcon`, `DtLoader`, `DtEmoji`, `DtEmojiTextWrapper`, `DtProgressCircle`, `DtBadge`'s `iconSize`) now also accept a `Number`, matching every other component.
 - **Breaking change**: `DtModal`'s `size` prop (`default` / `full`) is removed and replaced by a `fullscreen` boolean. See [migration script](#migration-script).
 
-## Why Numeric?
+## Why numeric?
 
 - **Extensible.** Need a size between `sm` and `md`? Use `250`. No naming gymnastics like "smedium."
 - **Consistent.** Same 100-unit convention as `dt-spacing-*`, `dt-layout-*`, `dt-icon-size-*`, and color scales.
@@ -57,7 +57,7 @@ keywords: ["size prop", "t-shirt sizes", "numeric scale", "xs", "sm", "md"]
 </div>
 </div>
 
-## Size Mapping
+## Size mapping
 
 | T-shirt | Numeric | Description |
 | --- | --- | --- |
@@ -69,17 +69,17 @@ keywords: ["size prop", "t-shirt sizes", "numeric scale", "xs", "sm", "md"]
 | `2xl` | `600` | Text headline only |
 | `3xl` | `700` | Text headline only |
 
-## What's Affected
+## What's affected
 
 [DtButton](/components/button.html), [DtInput](/components/input.html), [DtSelectMenu](/components/select-menu.html), [DtSegmentedControl](/components/segmented-control.html), [DtText](/components/text.html), [DtToggle](/components/toggle.html), [DtChip](/components/chip.html), DtCodeblock, [DtEmptyState](/components/empty-state.html), [DtSkeleton](/components/skeleton.html), [DtSplitButton](/components/split-button.html), [DtFilterPill](/components/filter-pill.html), [DtCombobox](/components/combobox.html), [DtComboboxMultiSelect](/components/combobox-multi-select.html), [DtComboboxWithPopover](/components/combobox-with-popover.html), [DtTabGroup](/components/tab-group.html)
 
-## What's NOT Affected
+## What's not affected
 
 - **Icon sizes** — the `100`-`800` icon scale itself is unchanged; icon-family components just now also accept `Number` values on the same scale (see below).
 - **DtAvatar** — already migrated to numeric in a prior release.
 - **CSS utility classes** — no changes. Numeric prop values map to the same CSS classes as before.
 
-## Icon-Family `size` Props Now Accept `Number`
+## Icon-family `size` props now accept `Number`
 
 `DtIcon`, `DtLoader`, `DtEmoji`, `DtEmojiTextWrapper`, `DtProgressCircle`, and `DtBadge`'s `iconSize` prop previously only accepted `size="500"` (a string). They now also accept `:size="500"` (a number), matching every other Dialtone component. Existing string usage is unaffected.
 
@@ -100,7 +100,7 @@ keywords: ["size prop", "t-shirt sizes", "numeric scale", "xs", "sm", "md"]
 
 The [migration script](#migration-script) below handles this transform alongside the t-shirt-to-numeric conversion.
 
-## ESLint Rule
+## ESLint rule
 
 `deprecated-tshirt-sizes` flags t-shirt size usage on Dialtone components and usually auto-fixes to numeric. For `DtText`, a supported static `kind + size` pair becomes a composed `variant` instead; both legacy props are removed. For example, `kind="body" size="sm"` becomes `variant="body-sm"`.
 
@@ -134,23 +134,23 @@ For Text, any explicit `variant` prevents autofixing its `size` prop; other size
 
 For Text with `kind` or `variant`, template-literal text such as ``:size="`sm`"`` is not reported. Review these bindings manually.
 
-## Migration Script
+## Migration script
 
 `dialtone-migrate --only tshirt-to-numeric` batch-transforms t-shirt sizes to numeric across your codebase.
 
-### Preview Changes
+### Preview changes
 
 ```bash
 npx dialtone-migrate --only tshirt-to-numeric --dry-run --cwd ./src
 ```
 
-### Apply Changes
+### Apply changes
 
 ```bash
 npx dialtone-migrate --only tshirt-to-numeric --cwd ./src
 ```
 
-### Apply All Without Prompting
+### Apply all without prompting
 
 ```bash
 npx dialtone-migrate --only tshirt-to-numeric --yes --cwd ./src
@@ -169,7 +169,7 @@ npx dialtone-migrate --only tshirt-to-numeric --yes --cwd ./src
 - Non-Dialtone components
 - Non-scale size props (`button-width-size`, `background-size`, `font-size`)
 
-## Dynamic Bindings
+## Dynamic bindings
 
 The ESLint rule flags quoted t-shirt string literals inside dynamic bindings (`:size="'sm'"`, `:size="condition ? 'sm' : 'md'"`), but cannot auto-fix them. The migration script skips dynamic bindings entirely. Both require manual review.
 

@@ -15,13 +15,13 @@ keywords: ["rounded corners", "logical radius", "start end", "css utilities", "e
 - Run [`dialtone-migrate --only border-radius`](#migration-script) for a radius-only batch migration, then use the [ESLint rule](#eslint-rule) to catch reintroductions in Vue templates.
 - If you're already running `dialtone-migration-helper`, its `utility-class-to-token-stops` config covers these rewrites.
 
-## Why Logical?
+## Why logical?
 
 - **RTL and internationalization.** Logical names respect writing direction: `inline-start` means the start edge regardless of locale. In other words, `left` becomes `inline-start` in LTR.
 - **CSS alignment.** The class names align with CSS logical properties such as `border-start-start-radius` and `border-end-end-radius`.
 - **Token consistency.** Numeric suffixes now reference the `--dt-size-radius-{stop}` token scale instead of legacy pixel suffixes.
 
-## What Changed
+## What changed
 
 Border-radius utilities now use token stops and logical class roots. The generated CSS co-selects the legacy and new selectors, so both currently resolve to the same declaration, e.g...
 
@@ -35,7 +35,7 @@ Border-radius utilities now use token stops and logical class roots. The generat
 
 Single-corner utilities (`d-bssr-*`, `d-bser-*`, `d-besr-*`, `d-beer-*`) are also available. They have no legacy physical equivalent.
 
-## Pair-Prefix Mapping
+## Pair-prefix mapping
 
 | Legacy physical prefix | New logical prefix | CSS properties | Visible side in LTR |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Single-corner utilities (`d-bssr-*`, `d-bser-*`, `d-besr-*`, `d-beer-*`) are als
 | `blr` (left) | `bisr` (inline-start) | `border-start-start-radius`, `border-end-start-radius` | Left |
 | `brr` (right) | `bier` (inline-end) | `border-start-end-radius`, `border-end-end-radius` | Right |
 
-## Numeric Stop Mapping
+## Numeric stop mapping
 
 All-corners classes and side-pair classes use the same radius stop scale:
 
@@ -63,7 +63,7 @@ All-corners classes and side-pair classes use the same radius stop scale:
 
 ## Examples
 
-### All-Corners Numeric
+### All-corners numeric
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -90,7 +90,7 @@ All-corners classes and side-pair classes use the same radius stop scale:
 </div>
 </div>
 
-### Top Pair to Block-Start Pair
+### Top pair to block-start pair
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -117,7 +117,7 @@ All-corners classes and side-pair classes use the same radius stop scale:
 </div>
 </div>
 
-### Bottom Pair to Block-End Pair
+### Bottom pair to block-end pair
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -144,7 +144,7 @@ All-corners classes and side-pair classes use the same radius stop scale:
 </div>
 </div>
 
-### Left Pair to Inline-Start Pair
+### Left pair to inline-start pair
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -171,7 +171,7 @@ All-corners classes and side-pair classes use the same radius stop scale:
 </div>
 </div>
 
-### Right Pair to Inline-End Pair
+### Right pair to inline-end pair
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -198,7 +198,7 @@ All-corners classes and side-pair classes use the same radius stop scale:
 </div>
 </div>
 
-### Mixed Usage
+### Mixed usage
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -227,14 +227,14 @@ All-corners classes and side-pair classes use the same radius stop scale:
 </div>
 </div>
 
-## What's Not Affected
+## What's not affected
 
 - **All-corners keyword classes** (`d-bar-pill`, `d-bar-circle`, `d-bar-unset`) keep their names.
 - **Already-logical side-pair classes** (`d-bbsr-*`, `d-bber-*`, `d-bisr-*`, `d-bier-*`) are already canonical.
 - **Single-corner logical classes** (`d-bssr-*`, `d-bser-*`, `d-besr-*`, `d-beer-*`) are canonical and have no old physical equivalent.
 - **CSS custom properties** are not renamed by this border-radius migration. This page covers utility classes.
 
-## Migration Script
+## Migration script
 
 For radius-only migrations:
 
@@ -291,7 +291,7 @@ const headerClass = `d-bbsr-350 ${extraClass}`;
 </div>
 </div>
 
-### Broader Utility-Class Migration
+### Broader utility-class migration
 
 The `dialtone-migration-helper` `utility-class-to-token-stops` config also includes these border-radius rewrites. Use it if you're already migrating sizing, spacing, gap, and position classes in the same pass:
 
@@ -302,7 +302,7 @@ npx dialtone-migration-helper --cwd ./src
 
 Unlike the radius-only script, it also scans `.mdx`, `.less`, and `.css` and covers other utility families.
 
-## ESLint Rule
+## ESLint rule
 
 `deprecated-radius-utility-classes` flags deprecated radius classes in static Vue template `class` attributes and auto-fixes them to the canonical names.
 
@@ -330,7 +330,7 @@ npx eslint --fix "src/**/*.vue"
 
 The rule handles static `class` attributes in Vue templates and preserves double quotes, single quotes, or unquoted attributes. It's a Vue-template guardrail, not a codemod replacement: it skips `:class` bindings, JS/TS strings, Markdown, and stylesheet files.
 
-## What Requires Manual Review
+## What requires manual review
 
 The tools are intentionally conservative. Search for the remaining patterns below after the automated pass.
 

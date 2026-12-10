@@ -23,6 +23,11 @@
   </div>
 </template>
 
+<script>
+// Module scope, so the deprecation warns once per page and not once per instance.
+let hasWarnedSpaceAllocationStrategy = false;
+</script>
+
 <script setup>
 import {
   ref,
@@ -30,6 +35,7 @@ import {
   watch,
   onUnmounted,
   provide,
+  getCurrentInstance,
 } from 'vue';
 import { RESIZABLE_CONTEXT_KEY, buildHandleId } from './ResizableConstants';
 import {
@@ -73,7 +79,10 @@ const props = defineProps({
     default: () => [],
   },
   /**
-   * Strategy for redistributing space when panels open/close.
+   * @deprecated Has no effect and will be removed in the next major version.
+   * The layout engine always allocates space the same way: fixed panels keep
+   * their size, panels the user resized keep their share, and the rest split
+   * what is left.
    * @values 'proportional', 'preserve-manual'
    */
   spaceAllocationStrategy: {
@@ -119,6 +128,20 @@ const emit = defineEmits(
    */
   ['panel-resize', 'panel-collapse', 'resize-start', 'resize-end'],
 );
+
+if (process.env.NODE_ENV !== 'production') {
+  const passedProps = getCurrentInstance()?.vnode.props;
+  if (
+    !hasWarnedSpaceAllocationStrategy &&
+    passedProps &&
+    ('spaceAllocationStrategy' in passedProps || 'space-allocation-strategy' in passedProps)
+  ) {
+    hasWarnedSpaceAllocationStrategy = true;
+    console.warn(
+      '[DtResizable] The spaceAllocationStrategy prop has no effect and will be removed in the next major version.',
+    );
+  }
+}
 
 const containerRef = ref(null);
 
@@ -247,8 +270,13 @@ const drag = useResizableDrag({
   },
 });
 
-function startResize (handleId) { drag.startDrag(handleId); }
-function stopResize () { drag.cancelDrag(); }
+function startResize (handleId, startPoint) { drag.startDrag(handleId, startPoint); }
+// Ends a drag without committing it. cancelDrag does not touch the active state.
+function stopResize () {
+  drag.cancelDrag();
+  isResizing.value = false;
+  activeHandleId.value = undefined;
+}
 function savePanelsToStorage () { saveToStorage(group.syncedPanels.value); }
 function emitPanelResize (panelId, size, source = 'api') { emit('panel-resize', panelId, size, source); }
 
@@ -296,7 +324,8 @@ provide(RESIZABLE_CONTEXT_KEY, {
   activeHandleId: computed(() => activeHandleId.value),
   isInitializing: computed(() => isInitializing.value),
   messages: props.messages,
-  startResize: (handleId) => startResize(handleId),
+  startResize: (handleId, startPoint) => startResize(handleId, startPoint),
+  stopResize: () => stopResize(),
   resetPanels,
   registerHandle,
   unregisterHandle,

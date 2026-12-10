@@ -62,11 +62,36 @@
   }
 }
 
+// The bars of an element that is its own viewport (v-dt-scrollbar's `viewport: 'self'`, DtPopover's and DtDropdown's
+// `scrollbar` prop), which mark them with `data-dt-scrollbar-self`. Every other v-dt-scrollbar is left as it was,
+// including one nested in another one's viewport, whose bars also sit directly in a viewport.
+.os-scrollbar[data-dt-scrollbar-self] {
+  // Forced colors (Windows High Contrast) would draw the handle in the menu's own Canvas color.
+  @media (forced-colors: active) {
+    .os-scrollbar-handle {
+      &,
+      &:hover,
+      &:active {
+        forced-color-adjust: none;
+        background: CanvasText;
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 // put this class on html element to disable the scrollbar on body (useful for modals)
 .d-scrollbar-disabled {
   overflow: hidden !important;
 
-  & .os-scrollbar {
+  // The page's bars only. An element that is its own viewport (DtPopover's `scrollbar` prop, v-dt-scrollbar's
+  // `viewport: 'self'`) keeps its bars, marked `data-dt-scrollbar-self`: a modal menu locks the page behind it, not
+  // itself.
+  & .os-scrollbar:where(:not([data-dt-scrollbar-self])) {
     display: none;
   }
 }

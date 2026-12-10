@@ -6,7 +6,7 @@ download_url: /downloads/#icon
 keywords: ["logo usage","logo guidelines","brand guidelines"]
 ---
 
-## For Brand
+## For brand
 
 <dt-stack gap="600" class="d-mbs-600">
   <div class="d-d-grid d-g-600 d-g-cols1 md:d-g-cols2 d-ai-center">
@@ -46,7 +46,7 @@ keywords: ["logo usage","logo guidelines","brand guidelines"]
     <div>
       <h2 class="d-docsite--header-3">Clear space</h2>
       <p class="d-docsite--paragraph">When using the Dialpad logo mark, always use the proper minimum clear space and sizing.</p>
-      <h3 class="d-docsite--header-4">Digital Minimum Size </h3>
+      <h3 class="d-docsite--header-4">Digital minimum size</h3>
       <p class="d-docsite--paragraph">
         32 x 64px with clear space<br>
         16 x 48px without clear space
@@ -77,7 +77,7 @@ keywords: ["logo usage","logo guidelines","brand guidelines"]
   </div>
 </dt-stack>
 
-## In Product
+## In product
 
 Choose the proper logo variant based on its context and theme.
 
@@ -87,7 +87,7 @@ Choose the proper logo variant based on its context and theme.
 
 <icons illustration kind="brand-logos" size="large"></icons>
 
-### Color Options
+### Color options
 
 Logos are available in a fixed set of color options to suit different backgrounds, contexts, and theme needs.
 

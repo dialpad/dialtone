@@ -358,7 +358,7 @@ Use `--bundled` when you want to ignore installed packages and query the CLI's b
 dialtone --bundled search "button"
 ```
 
-## CLI or MCP Server
+## CLI or MCP server
 
 The CLI and MCP server use the same Dialtone search engine. Choose the interface that fits the task.
 
