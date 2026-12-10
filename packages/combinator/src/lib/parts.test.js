@@ -196,7 +196,7 @@ describe('parts', function () {
         .toBe('It uses iconSize, which its slot scope doesn\'t declare. Edit it in the code.');
     });
 
-    it('adds a marker to a one-line Text List item without touching its text', function () {
+    it('adds a marker to a one-line text list item without touching its text', function () {
       const template = '<dt-text-list-item>Collaborative inboxes</dt-text-list-item>';
       const marker = { name: 'marker' };
       const [instance] = readPartInstances(template, 'DtTextListItem').instances;

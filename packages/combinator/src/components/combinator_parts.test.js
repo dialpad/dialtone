@@ -321,7 +321,7 @@ describe('Combinator part tabs', function () {
 
     // The rail's Reset button is commented out; its eligibility and logic stay.
     it('lets Reset clear unfinished field text when it\'s the only change', async function () {
-      // Text List's demo writes nothing back on mount, so Reset starts unavailable.
+      // The Text list demo writes nothing back on mount, so Reset starts unavailable.
       await mountPlayground('DtTextList');
       const text = field().value;
       expect(wrapper.vm.canReset).toBe(false);
