@@ -14,7 +14,7 @@
       importance="outlined"
       kind="muted"
       :size="size"
-      class="dtc-option-bar-instance-bar__step d-brw0 d-bier-0"
+      class="dtc-option-bar-instance-bar__step d-ps-relative d-brw0 d-bier-0"
       :disabled="index === 0"
       :aria-label="`Previous ${part}`"
       @click="step(-1, $event)"
@@ -38,7 +38,7 @@
           importance="outlined"
           kind="muted"
           :size="size"
-          class="dtc-option-bar-instance-bar__step d-w100p d-bar-0"
+          class="dtc-option-bar-instance-bar__step d-ps-relative d-w100p d-bar-0"
           label-class="d-d-flex d-ai-center d-g-100 d-w100p d-wmn0 d-jc-start"
           data-qa="dtc-instance-bar-name"
           :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
@@ -133,7 +133,7 @@
       importance="outlined"
       kind="muted"
       :size="size"
-      class="dtc-option-bar-instance-bar__step d-blw0 d-bisr-0"
+      class="dtc-option-bar-instance-bar__step d-ps-relative d-blw0 d-bisr-0"
       :disabled="index === instances.length - 1"
       :aria-label="`Next ${part}`"
       @click="step(1, $event)"
@@ -298,10 +298,6 @@ export default {
 <style>
 /* Joined buttons share edges, so the focused one rises above its neighbors to show its whole focus ring, as
    Dialtone's split button does. No utility applies a z-index on focus only. */
-.dtc-option-bar-instance-bar__step {
-  position: relative;
-}
-
 .dtc-option-bar-instance-bar__step:focus-visible {
   z-index: var(--zi-active);
 }

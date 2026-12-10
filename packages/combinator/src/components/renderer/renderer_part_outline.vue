@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="rect"
-    class="dtc-renderer-part-outline"
+    class="dtc-renderer-part-outline d-ps-absolute d-pe-none d-baw2 d-bas-dashed d-bc-focus"
     data-qa="dtc-renderer-part-outline"
     aria-hidden="true"
     :style="placement(rect)"
@@ -26,7 +26,7 @@
   </div>
   <div
     v-if="previewRect"
-    class="dtc-renderer-part-outline dtc-renderer-part-outline--preview"
+    class="dtc-renderer-part-outline--preview d-ps-absolute d-pe-none d-baw1 d-bas-dashed d-bc-focus"
     data-qa="dtc-renderer-part-outline-preview"
     aria-hidden="true"
     :style="placement(previewRect)"
@@ -277,18 +277,8 @@ export default {
 </script>
 
 <style>
-.dtc-renderer-part-outline {
-  position: absolute;
-  pointer-events: none;
-  border: var(--dt-size-border-200) dashed var(--dt-color-border-focus);
-}
-
-/* The item the instance menu points at: the same mark, 1px thinner than the edited item's. */
-.dtc-renderer-part-outline--preview {
-  border-width: var(--dt-size-border-100);
-}
-
-/* Sits on the outline's block-start edge (aka top), at its inline-start corner (aka left). */
+/* Sits on the outline's block-start edge (aka top), at its inline-start corner (aka left). No utility places a
+   child relative to its parent's border. */
 .dtc-renderer-part-outline__tag {
   position: absolute;
   inset-block-end: calc(100% + var(--dt-size-border-200));

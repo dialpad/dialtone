@@ -13,14 +13,20 @@
         },
       ]"
     >
-      <div class="dialtone-playground__header">
+      <dt-stack
+        direction="row"
+        align="end"
+        gap="200"
+        class="dialtone-playground__header d-px-200 d-bb d-bc-subtle"
+      >
         <!-- Wraps only the tabs. Each rail below is a tab's panel, linked by ID; the preview is in no panel. -->
+        <!-- d-wmn0 lets the tabs shrink; Dialtone has no current min-inline-size utility, and this isn't a DtBox. -->
         <dt-tab-group
           label="Playground components"
           activation-mode="auto"
           borderless
           :selected="partIds[activePart].panel"
-          class="dialtone-playground__parts"
+          class="dialtone-playground__parts d-fl1 d-wmn0 d-pbs-100"
           @change="onPartChange"
         >
           <template #tabs>
@@ -59,7 +65,7 @@
         <dt-stack
           direction="row"
           gap="100"
-          class="dialtone-playground__actions"
+          class="dialtone-playground__actions d-as-center d-py-100"
         >
           <dtc-option-bar-picker
             v-if="blueprint && viewMode === 'single' && variantOptions.length > 1"
@@ -119,7 +125,7 @@
             </template>
           </dt-button>
         </dt-stack>
-      </div>
+      </dt-stack>
       <!--
         Alt-click is a pointer shortcut for the instance bar, which keyboard users have; plain clicks go to the
         demo.
@@ -128,7 +134,10 @@
       <!-- eslint-disable vuejs-accessibility/mouse-events-have-key-events -->
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
       <div
-        :class="['dialtone-playground__start', { 'dialtone-playground__start--picking': altHover !== null }]"
+        :class="[
+          'dialtone-playground__start d-ps-relative',
+          { 'dialtone-playground__start--picking': altHover !== null },
+        ]"
         @click.capture="onPreviewClick"
         @mousemove="onPreviewPointer"
         @mouseleave="onPreviewPointer"
@@ -182,25 +191,26 @@
           as tall as the tallest rail, so a tab switch doesn't move the preview.
           The IDs follow DtTab's aria-controls and DtTabPanel's own naming.
         -->
-        <div class="dialtone-playground__rails">
+        <div class="dialtone-playground__rails d-d-grid">
           <div
             v-for="(part, index) in parts"
             :id="`dt-panel-${partIds[index].panel}`"
             :key="part.name"
             role="tabpanel"
             :aria-labelledby="`dt-tab-${partIds[index].tab}`"
-            class="dialtone-playground__panel"
+            class="dialtone-playground__panel d-d-flex"
             :style="index === activePart ? null : { visibility: 'hidden' }"
           >
             <div
               v-if="!blueprint"
               v-show="viewMode === 'single'"
-              class="dialtone-playground__controls"
+              class="dialtone-playground__controls d-d-flex d-fd-column"
               :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
             >
+              <!-- The preset row and the instance bar, close together so the bar reads as part of the preset. -->
               <dt-stack
                 gap="100"
-                class="dialtone-playground__rail-header"
+                class="d-pbs-200 d-pis-50 d-pie-200"
               >
                 <dt-stack
                   direction="row"
@@ -1191,50 +1201,20 @@ export default {
     border-radius: 0;
   }
 
-  &__header {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--dt-spacing-200);
-    padding-inline: var(--dt-spacing-200);
-    border-block-end: var(--dt-size-border-100) solid var(--dt-color-border-subtle);
+  // The stock selected-tab text (brand purple) measures 4.36:1 on this secondary surface in light mode.
+  // Its hover shade keeps it purple and above 4.5:1; the underline stays stock. DtTab's internal variable.
+  &__parts [role="tab"][aria-selected="true"] {
+    --button-color-text: var(--dt-action-color-foreground-base-hover);
   }
 
-  &__parts {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    padding-block-start: var(--dt-spacing-100);
-
-    // The stock selected-tab text (brand purple) measures 4.36:1 on this secondary surface in light mode.
-    // Its hover shade keeps it purple and above 4.5:1; the underline stays stock.
-    [role="tab"][aria-selected="true"] {
-      --button-color-text: var(--dt-action-color-foreground-base-hover);
-    }
-  }
-
-  &__actions {
-    align-self: center;
-    padding-block: var(--dt-spacing-100);
-  }
-
-  &__rails {
-    display: grid;
-  }
-
+  // The rails share one grid cell, so the playground is as tall as the tallest rail. Without the zero minimum,
+  // the grid row grows to the rail's full height in fullscreen, and the rail can't scroll.
   &__panel {
-    display: flex;
     grid-area: 1 / 1;
-    // Without this, the grid row grows to the rail's full height in fullscreen, and the rail can't scroll.
     min-block-size: 0;
   }
 
-  // The preset row and the instance bar, close together (the stack's gap) so the bar reads as part of the preset.
-  &__rail-header {
-    padding-block-start: var(--dt-spacing-200);
-    padding-inline: var(--dt-spacing-50) var(--dt-spacing-200);
-  }
-
   &__start {
-    position: relative;
     flex-grow: 1;
 
     @media screen and (min-width: 640px) {
@@ -1305,8 +1285,6 @@ export default {
   }
 
   &__controls {
-    display: flex;
-    flex-direction: column;
     inline-size: var(--dt-layout-450);
     max-inline-size: var(--dt-layout-800);
     flex-shrink: 0;
