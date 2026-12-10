@@ -4,7 +4,7 @@ description: Utilities for controlling an element's border style.
 keywords: ["solid", "dashed", "dotted", "none"]
 ---
 
-## Dashed Borders
+## Dashed borders
 
 Use `d-b{a|t|r|b|l}s-dashed` to change the border style to dashed on your element.
 
@@ -19,7 +19,7 @@ Use `d-b{a|t|r|b|l}s-dashed` to change the border style to dashed on your elemen
 </dt-stack>
 ```
 
-## Dotted Borders
+## Dotted borders
 
 Use `d-b{a|t|r|b|l}s-dotted` to change the border style to dotted on your element.
 

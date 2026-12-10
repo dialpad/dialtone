@@ -11,7 +11,7 @@ keywords: ["logical properties", "inline", "block", "start", "end", "rtl", "alph
 - Use the [ESLint rule](#eslint-rule) or [migration script](#migration-script) to update your code.
 - **Manual migration required**: The `#icon` slot on `dt-button`. See [below](#manual-migration-dt-button-icon-slot).
 
-## Why Logical?
+## Why logical?
 
 - **RTL and internationalization.** Logical names respect writing direction: `start` means the inline-start edge regardless of locale.
 - **CSS alignment.** Matches CSS logical properties (`margin-inline-start`, `padding-block-end`) that Dialtone already uses internally.
@@ -111,7 +111,7 @@ keywords: ["logical properties", "inline", "block", "start", "end", "rtl", "alph
 </div>
 </div>
 
-### Prop Values
+### Prop values
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -171,7 +171,7 @@ keywords: ["logical properties", "inline", "block", "start", "end", "rtl", "alph
 </div>
 </div>
 
-## Manual Migration: dt-button #icon Slot
+## Manual migration: dt-button #icon slot
 
 The `#icon` slot on `dt-button` is ambiguous: its position depends on the `iconPosition` prop. The migration tools skip this case. Replace `#icon` with the slot matching your intended position:
 
@@ -213,13 +213,13 @@ The `#icon` slot on `dt-button` is ambiguous: its position depends on the `iconP
 </div>
 </div>
 
-## What's Affected
+## What's affected
 
 **Components:** [DtBadge](/components/badge.html), [DtButton](/components/button.html), [DtInput](/components/input.html), [DtTab](/components/tab-group.html), [DtSplitButton](/components/split-button.html), [DtItemLayout](/components/item-layout.html), [DtRootLayout](/components/root-layout.html)
 
 **Recipes:** Callbox, Contact Centers Row, General Row, Top Banner Info, Grouped Chip
 
-## ESLint Rule
+## ESLint rule
 
 `deprecated-physical-naming` flags all deprecated physical slot, prop, prop value, and event usage on Dialtone components.
 
@@ -239,7 +239,7 @@ export default [
 ];
 ```
 
-## Migration Script
+## Migration script
 
 Run the migration helper from your project root:
 

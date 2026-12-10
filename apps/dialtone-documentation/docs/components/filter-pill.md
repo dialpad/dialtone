@@ -668,6 +668,8 @@ out of the box — ideal for single-select filter patterns. Use `role="menuitemr
 </dt-filter-pill>
 ```
 
+The dropdown shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) when its items overflow, on by default in apps with the scrollbar set up; set `:dropdown-scrollbar="false"` to keep the native scrollbar.
+
 ## Slots
 
 ### Default

@@ -21,7 +21,7 @@ Use `d-fco{n}` to change a font-color's opacity. You can also change font-color'
 <p class="d-fc-critical d-fco0">The quick brown fox jumps over the lazy dog.</p>
 ```
 
-### Inheritance Constraints
+### Inheritance constraints
 
 Text opacity CSS Utilities won't be inherited by its children. A font-color utility class must be present on the same element to work.
 

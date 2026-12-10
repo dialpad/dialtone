@@ -118,20 +118,20 @@ Like headlines, buttons need to be clear and concise. Users should be able to an
 * Labels should provide enough context for users
 * Use a “verb” + “noun” formula except for common action scenarios (e.g., “Done”, “Close”, “Cancel”)
 * Avoid unnecessary words and articles such as “the”, “an”, or “a”
-* Buttons should always be written in title case
+* Buttons should always be written in sentence case, capitalizing the first word and proper nouns only
 
 <dialtone-usage>
 <template #do>
 
-* Visit Help Center
-* Schedule Meeting
-* View Submission
-* Create Holiday
+* Visit help center
+* Schedule meeting
+* View submission
+* Create holiday
 
 </template>
 <template #dont>
 
-* View help center
+* Visit Help Center
 * Schedule a meeting
 * Submission
 * Create new holiday
@@ -320,12 +320,12 @@ Secondary action:
 <dialtone-usage>
 <template #do>
 
-* Keep Editing
+* Keep editing
 
 </template>
 <template #dont>
 
-* Go Back
+* Go back
 * Cancel
 
 </template>
@@ -338,7 +338,7 @@ Primary action:
 <dialtone-usage>
 <template #do>
 
-* Leave Page
+* Leave page
 
 </template>
 <template #dont>
@@ -359,10 +359,10 @@ Secondary action:
 </template>
 <template #dont>
 
-* Go Back
+* Go back
 * Cancel
 * Discard
-* Keep Editing
+* Keep editing
 
 </template>
 </dialtone-usage>
@@ -633,7 +633,7 @@ Use the verb “switch” when it’s important for users to know what they’re
 <dialtone-usage>
 <template #do>
 
-<img alt="Picture shows a Switch Account button next to the current user's name" src="/assets/images/content/switch-accounts@2x.png" class="d-w100p" />
+<img alt="Picture shows a Switch account button next to the current user's name" src="/assets/images/content/switch-accounts@2x.png" class="d-w100p" />
 
 * Switch phone number
 * Switch account
@@ -653,8 +653,8 @@ Use the verb “create” when encouraging users to generate something from scra
 <dialtone-usage>
 <template #do>
 
-* Create Router
-* Create Office
+* Create router
+* Create office
 
 </template>
 <template #dont>
@@ -670,14 +670,14 @@ Use the verb “add” when encouraging users to extend something that already e
 <dialtone-usage>
 <template #do>
 
-* Add Contact
-* Add Response
+* Add contact
+* Add response
 
 </template>
 <template #dont>
 
-* Create Contact
-* Create Response
+* Create contact
+* Create response
 
 </template>
 </dialtone-usage>

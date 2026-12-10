@@ -13,7 +13,7 @@ In product, the gradient is limited to the app icon, AI treatments such as the A
 <dt-stack gap="650" class="d-my-600">
   <div class="d-d-grid d-g-600 d-g-cols1 md:d-g-cols3 d-ai-center">
     <div>
-      <h2 class="d-docsite--header-3">App Icon</h2>
+      <h2 class="d-docsite--header-3">App icon</h2>
       <p class="d-docsite--paragraph"><dt-link to="/foundations/icons/?search=dialpad">Icons</dt-link></p>
     </div>
     <div class="d-gc2">

@@ -20,7 +20,7 @@ Use `d-td-dotted` to apply a dotted underline style to the text.
 <p class="d-td-dotted">The quick brown fox jumps over the lazy dog.</p>
 ```
 
-## Line Through
+## Line through
 
 Use `d-td-line-through` to apply a line through the text.
 
@@ -28,7 +28,7 @@ Use `d-td-line-through` to apply a line through the text.
 <p class="d-td-line-through">The quick brown fox jumps over the lazy dog.</p>
 ```
 
-## No Decorations
+## No decorations
 
 Use `d-td-none` to remove text decorations.
 
@@ -60,7 +60,7 @@ Use `f:d-td-{n}` to change an element's :focus and :focus-within state text deco
 </dt-button>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-td-{n}` to change an element's :focus-visible state text decoration [only when focused by keyboard].
 
