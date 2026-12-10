@@ -192,14 +192,14 @@
                 v-if="part.definition && rails[part.name]"
                 class="dialtone-playground__rail-header"
               >
-                <dtc-option-bar-picker
-                  class="d-w100p"
-                  label="Editing"
-                  :value="partViews[part.name].label"
-                  :options="partViews[part.name].instanceOptions"
-                  :selected="partViews[part.name].index"
-                  :size="railSize"
+                <dtc-option-bar-instance-bar
+                  :part="part.name"
+                  :instances="partViews[part.name].instanceOptions"
+                  :index="partViews[part.name].index"
+                  :size="barSize"
+                  hint="Alt-click an item in the preview to edit it"
                   @select="partTargets[part.name] = $event"
+                  @preview="partPreview = $event"
                 />
               </dt-stack>
               <dtc-option-bar
@@ -249,6 +249,7 @@
 <script setup>
 import DtcOptionBar from './option_bar/option_bar.vue';
 import DtcOptionBarPicker from './option_bar/option_bar_picker.vue';
+import DtcOptionBarInstanceBar from './option_bar/option_bar_instance_bar.vue';
 import DtcRenderer from './renderer/renderer.vue';
 import DtcRendererSpecSheet from './renderer/renderer_spec_sheet.vue';
 import DtcRendererPartOutline from './renderer/renderer_part_outline.vue';
@@ -270,6 +271,7 @@ import {
   buildPartView,
   checkSlotPatch,
   getPartDefinitions,
+  instanceMarks,
   patchPartMember,
   readPartInstances,
 } from '@/src/lib/parts';
@@ -417,6 +419,8 @@ const parts = computed(() => [
 const activePart = ref(0);
 // The instance each part tab edits, by part name. Unset follows the preset's `partTargets`, else the first.
 const partTargets = reactive({});
+// The instance the open tab's menu points at, outlined in the preview while the menu is open.
+const partPreview = ref(null);
 // What each part's slot fields hold that the markup doesn't, by part name: `{ template, targets }`, where
 // `targets` maps each instance to its slots, and each slot to the text typed into it and, when the code
 // couldn't take it, a `note` saying why. It applies while the markup is still `template`: code edited anywhere
@@ -478,14 +482,16 @@ const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ 
   const previousInfo = lastPartInfo.get(name);
   const viewInfo = previousInfo && sameAnnotations(view.info, previousInfo) ? previousInfo : view.info;
   lastPartInfo.set(name, viewInfo);
-  const describe = instance => `${instance.label}, ${instance.index + 1} of ${view.instances.length}`;
   return [name, {
     ...view,
     info: viewInfo,
     read: view.values,
     values,
-    label: describe(view.instance),
-    instanceOptions: view.instances.map(instance => ({ value: instance.index, label: describe(instance) })),
+    instanceOptions: view.instances.map(instance => ({
+      index: instance.index,
+      label: instance.label,
+      marks: instanceMarks(instance),
+    })),
   }];
 })));
 
@@ -509,6 +515,8 @@ const rails = computed(() => Object.fromEntries(parts.value.map(part => {
 })));
 
 const railSize = computed(() => (isFullScreen.value ? '400' : '300'));
+// The instance bar sits one size under the rail's controls.
+const barSize = computed(() => (isFullScreen.value ? '300' : '200'));
 
 /**
  * Why a child part's rail has no controls.

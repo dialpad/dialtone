@@ -1,0 +1,86 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import DtcOptionBarInstanceBar from './option_bar_instance_bar.vue';
+
+const PART = 'DtSegmentedControlItem';
+const INSTANCES = [
+  { index: 0, label: 'All' },
+  { index: 1, label: 'Favorites', marks: ['Disabled'] },
+  { index: 2, label: 'Recent' },
+];
+
+let wrapper;
+
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+  document.body.innerHTML = '';
+});
+
+async function mountBar (index) {
+  wrapper = mount(DtcOptionBarInstanceBar, {
+    attachTo: document.body,
+    props: {
+      part: PART,
+      instances: INSTANCES,
+      index,
+      // The rail sets the index from the bar's choice, as the combinator does.
+      onSelect: next => wrapper.setProps({ index: next }),
+    },
+  });
+  await flushPromises();
+}
+
+const button = label => wrapper.get(`[aria-label="${label}"]`);
+const nameButton = () => wrapper.get('[data-qa="dtc-instance-bar-name"]');
+const rows = () => [...document.querySelectorAll('[role="menuitemradio"]')];
+
+async function openMenu () {
+  await nameButton().trigger('click');
+  await flushPromises();
+}
+
+describe('DtcOptionBarInstanceBar', function () {
+  it('names the edited item and its place', async function () {
+    await mountBar(1);
+    expect(nameButton().text()).toContain('Favorites');
+    expect(nameButton().text()).toContain('2/3');
+    expect(nameButton().attributes('aria-label')).toBe(`${PART}: Favorites, 2 of 3. Choose another`);
+  });
+
+  it('steps with Previous and Next, and stops at the ends with focus on the name', async function () {
+    await mountBar(1);
+    await button(`Next ${PART}`).trigger('click');
+    await flushPromises();
+    expect(wrapper.props('index')).toBe(2);
+    expect(button(`Next ${PART}`).element.disabled).toBe(true);
+    expect(document.activeElement).toBe(nameButton().element);
+    await button(`Previous ${PART}`).trigger('click');
+    await button(`Previous ${PART}`).trigger('click');
+    await flushPromises();
+    expect(wrapper.props('index')).toBe(0);
+    expect(button(`Previous ${PART}`).element.disabled).toBe(true);
+    expect(document.activeElement).toBe(nameButton().element);
+  });
+
+  it('lists the items as radio menu items, the edited one checked, each on one line', async function () {
+    await mountBar(1);
+    await openMenu();
+    expect(rows().map(row => row.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    expect(rows().map(row => row.querySelector('.d-truncate')?.textContent.trim()))
+      .toEqual(['All', 'Favorites', 'Recent']);
+    expect(rows()[1].textContent).toContain('Disabled');
+    rows()[2].click();
+    await flushPromises();
+    expect(wrapper.props('index')).toBe(2);
+  });
+
+  it('previews the row under the pointer or keyboard while the menu is open, and stops after', async function () {
+    await mountBar(0);
+    await openMenu();
+    rows()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    rows()[1].dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    rows()[1].dispatchEvent(new MouseEvent('mouseleave'));
+    await flushPromises();
+    expect(wrapper.emitted('preview')).toEqual([[2], [1], [null]]);
+  });
+});

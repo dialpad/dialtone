@@ -1,0 +1,244 @@
+<template>
+  <dt-stack
+    ref="barRef"
+    direction="row"
+    gap="50"
+    align="center"
+    class="d-w100p d-wmn0"
+    role="group"
+    :aria-label="`${part} to edit`"
+  >
+    <dt-button
+      importance="outlined"
+      kind="muted"
+      :size="size"
+      :disabled="index === 0"
+      :aria-label="`Previous ${part}`"
+      @click="step(-1, $event)"
+    >
+      <template #icon="{ iconSize }">
+        <dt-icon-chevron-left :size="iconSize" />
+      </template>
+    </dt-button>
+    <dt-dropdown
+      navigation-type="arrow-keys"
+      placement="bottom-start"
+      :max-width="menuWidth"
+      class="d-fl1 d-wmn0"
+      @opened="onOpened"
+    >
+      <template #anchor="{ attrs }">
+        <dt-button
+          ref="nameRef"
+          v-dt-tooltip="hint"
+          v-bind="attrs"
+          importance="outlined"
+          kind="muted"
+          :size="size"
+          class="d-w100p"
+          label-class="d-d-flex d-ai-center d-g100 d-w100p d-wmn0 d-jc-start"
+          data-qa="dtc-instance-bar-name"
+          :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
+        >
+          <dt-box
+            as="span"
+            border-width="200"
+            border-color="brand"
+            border-radius="200"
+            inline-size="150"
+            block-size="150"
+            class="d-bas-dashed d-fl-shrink0"
+            aria-hidden="true"
+          />
+          <dt-text
+            truncate
+            tone="primary"
+            class="d-fl1 d-wmn0 d-ta-left"
+          >
+            {{ current.label }}
+          </dt-text>
+          <dt-text
+            numeric
+            tone="tertiary"
+            class="d-fl-shrink0"
+          >
+            {{ index + 1 }}/{{ instances.length }}
+          </dt-text>
+          <template #endIcon="{ iconSize }">
+            <dt-icon-chevron-down
+              class="d-fc-muted"
+              :size="iconSize"
+            />
+          </template>
+        </dt-button>
+      </template>
+      <template #list="{ close }">
+        <dt-list-item
+          v-for="instance in instances"
+          :key="instance.index"
+          role="menuitemradio"
+          navigation-type="arrow-keys"
+          :selected="instance.index === index"
+          @click="choose(instance.index, close)"
+          @mousemove="preview(instance.index)"
+          @mouseleave="preview(null)"
+          @focusin="preview(instance.index)"
+          @focusout="preview(null)"
+        >
+          <template #start>
+            <dt-text
+              numeric
+              tone="tertiary"
+              :size="100"
+            >
+              {{ instance.index + 1 }}
+            </dt-text>
+          </template>
+          <dt-text truncate>
+            {{ instance.label }}
+          </dt-text>
+          <template
+            v-if="instance.marks?.length"
+            #end
+          >
+            <dt-stack
+              direction="row"
+              gap="50"
+            >
+              <dt-badge
+                v-for="mark in instance.marks"
+                :key="mark"
+                :text="mark"
+              />
+            </dt-stack>
+          </template>
+        </dt-list-item>
+      </template>
+    </dt-dropdown>
+    <dt-button
+      importance="outlined"
+      kind="muted"
+      :size="size"
+      :disabled="index === instances.length - 1"
+      :aria-label="`Next ${part}`"
+      @click="step(1, $event)"
+    >
+      <template #icon="{ iconSize }">
+        <dt-icon-chevron-right :size="iconSize" />
+      </template>
+    </dt-button>
+    <span
+      class="d-vi-visible-sr"
+      aria-live="polite"
+    >{{ announcement }}</span>
+  </dt-stack>
+</template>
+
+<script setup>
+import { computed, nextTick, ref, watch } from 'vue';
+import { DtBadge, DtBox, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
+import DtIconChevronLeft from '@dialpad/dialtone-icons/vue/chevron-left';
+import DtIconChevronRight from '@dialpad/dialtone-icons/vue/chevron-right';
+import DtIconChevronDown from '@dialpad/dialtone-icons/vue/chevron-down';
+
+const props = defineProps({
+  /**
+   * The child component whose instances the bar steps through, for names and labels.
+   */
+  part: {
+    type: String,
+    required: true,
+  },
+  /**
+   * The instances, in markup order, as `{ index, label, marks }`; `marks` are short states for the menu
+   * (`Disabled`, `v-if`).
+   */
+  instances: {
+    type: Array,
+    required: true,
+  },
+  /**
+   * The edited instance.
+   */
+  index: {
+    type: Number,
+    required: true,
+  },
+  size: {
+    type: String,
+    default: '200',
+  },
+  /**
+   * A tip on the name button, such as the preview's Alt-click shortcut.
+   */
+  hint: {
+    type: String,
+    default: '',
+  },
+});
+
+const emit = defineEmits([
+  /**
+   * The instance to edit.
+   * @type {number}
+   */
+  'select',
+  /**
+   * The instance the open menu points at (hovered or focused), or null when it points at none.
+   * @type {number|null}
+   */
+  'preview',
+]);
+
+const barRef = ref(null);
+const nameRef = ref(null);
+const menuWidth = ref('');
+const current = computed(() => props.instances[props.index] ?? props.instances[0]);
+
+// Said after a step or a pick, so a screen reader hears where the controls moved to.
+const announcement = ref('');
+watch(() => props.index, () => {
+  announcement.value = `Editing ${current.value.label}, ${props.index + 1} of ${props.instances.length}`;
+});
+
+// No wrap: an arrow turns off at the end, and the browser would drop its focus to the page, so the name
+// takes it instead.
+async function step (by, event) {
+  const arrow = event.currentTarget;
+  emit('select', Math.min(props.instances.length - 1, Math.max(0, props.index + by)));
+  await nextTick();
+  if (arrow.disabled) nameRef.value?.$el.focus();
+}
+
+function choose (index, close) {
+  emit('select', index);
+  close();
+}
+
+// The menu focuses a row as the pointer moves onto it, so a row can be pointed at twice in a row.
+let previewed = null;
+function preview (index) {
+  if (index === previewed) return;
+  previewed = index;
+  emit('preview', index);
+}
+
+// The menu is as wide as its rows need, up to the bar's width; a longer name ends in an ellipsis.
+function onOpened (open) {
+  if (open) {
+    menuWidth.value = `${barRef.value?.$el.getBoundingClientRect().width || 0}px`;
+  } else {
+    preview(null);
+  }
+}
+</script>
+
+<script>
+/**
+ * Steps through a child part's instances and picks the one its tab edits: Previous, the edited instance's
+ * name and place (which opens a menu of all of them), Next.
+ */
+export default {
+  name: 'DtcOptionBarInstanceBar',
+};
+</script>

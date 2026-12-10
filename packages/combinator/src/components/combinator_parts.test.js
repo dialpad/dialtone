@@ -118,7 +118,14 @@ const mountSegmentedControl = preset => mountPlayground('DtSegmentedControl', pr
 const partTabs = () => wrapper.findAll('[aria-label="Playground components"] [role="tab"]');
 const rails = () => wrapper.findAll('.dialtone-playground__panel');
 const optionBar = panel => rails()[panel].findComponent({ name: 'DtcOptionBar' });
-const previewRoot = () => wrapper.get('.dialtone-playground__component-content').element.firstElementChild;
+const instanceBar = (panel = ITEM_PANEL) => rails()[panel].findComponent({ name: 'DtcOptionBarInstanceBar' });
+// What the instance bar names as edited, and where it is: "Favorites, 2 of 3".
+const editing = (panel = ITEM_PANEL) => {
+  const bar = instanceBar(panel);
+  const instances = bar.props('instances');
+  return `${instances[bar.props('index')].label}, ${bar.props('index') + 1} of ${instances.length}`;
+};
+const previewRoot = () =>wrapper.get('.dialtone-playground__component-content').element.firstElementChild;
 const copiedCode = () => wrapper.findComponent({ name: 'DtcCodeEditor' }).vm.copyText;
 
 async function editPart (panel, edit) {
@@ -209,8 +216,7 @@ describe('Combinator part tabs', function () {
     });
     const UNFINISHED = /^Unfinished markup: .+\. The code keeps the last markup that worked\.$/;
     // Picks the instance the item tab edits, as the instance bar does.
-    const partTargets = index => rails()[ITEM_PANEL].findAllComponents({ name: 'DtcOptionBarPicker' })
-      .find(picker => picker.props('label') === 'Editing').vm.$emit('select', index);
+    const partTargets = index => instanceBar().vm.$emit('select', index);
 
     it('keeps markup that doesn\'t parse in its field, with the error, and out of the code', async function () {
       await mountSegmentedControl();
@@ -351,8 +357,7 @@ describe('Combinator part tabs', function () {
   describe('parts rendered from an array prop', function () {
     it('opens on the last breadcrumb and edits that entry only', async function () {
       await mountPlayground('DtBreadcrumbs');
-      const picker = rails()[ITEM_PANEL].findComponent({ name: 'DtcOptionBarPicker' });
-      expect(picker.props('value')).toBe('Current Page, 5 of 5');
+      expect(editing()).toBe('Current Page, 5 of 5');
       expect(optionBar(ITEM_PANEL).props('info').slots).toEqual([]);
       await editItem(model => { model.props.label = 'Here'; });
       expect(wrapper.vm.options.props.breadcrumbs.map(entry => entry.label))
@@ -380,8 +385,7 @@ describe('Combinator part tabs', function () {
       await editPart(0, model => { model.props.breadcrumbs = [...model.props.breadcrumbs, undefined]; });
       await partTabs()[0].trigger('keydown.right');
       await flushPromises();
-      const picker = rails()[ITEM_PANEL].findComponent({ name: 'DtcOptionBarPicker' });
-      expect(picker.props('value')).toBe('Item 6, 6 of 6');
+      expect(editing()).toBe('Item 6, 6 of 6');
       expect(highlighted()).toEqual(['null']);
     });
 

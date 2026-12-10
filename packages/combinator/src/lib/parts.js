@@ -247,8 +247,23 @@ function readInstance (node, source, index) {
       || (duplicateSlot && 'It declares a slot twice. Edit it in the code.')
       || null,
     slots,
+    // Directives that decide whether, or how often, the instance renders.
+    conditions: node.props.filter(prop => prop.type === NodeTypes.DIRECTIVE
+      && ['if', 'else-if', 'else', 'show', 'for'].includes(prop.name)).map(prop => prop.rawName),
     label: instanceLabel([text, named('label')?.value, named('value')?.value], index),
   };
+}
+
+/**
+ * Short states of an instance for a list of them: `Disabled` when its markup or entry sets `disabled`, and
+ * the directives that decide whether it renders (`v-if`, `v-show`).
+ *
+ * @param {object} instance - An instance from `readPartInstances`.
+ * @returns {Array<string>} The marks.
+ */
+export function instanceMarks (instance) {
+  const { value } = readPartValue(instance, 'props', 'disabled');
+  return [...(value === true || value === '' ? ['Disabled'] : []), ...(instance.conditions ?? [])];
 }
 
 /**
