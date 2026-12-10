@@ -17,8 +17,10 @@ registry.waiting ??= null;
 registry.warmTimer ??= null;
 registry.warmBy ??= null;
 registry.warmUntil ??= 0;
-// Whether the pointer opened the tooltip in `leaving`. Only then may a neighbor skip its hover delay.
-registry.leavingByPointer ??= false;
+// The close function of the leaving tooltip when the pointer opened it. Only then may a neighbor skip
+// its hover delay. It names its owner like `leaving`, so an older copy of the library that never sets
+// it can't leave a stale value that counts for its own leaving tooltip.
+registry.leavingByPointer ??= null;
 
 // Closes the waiting neighbor, which also cancels its own fallback timer. A neighbor that opens
 // some other way (keyboard focus) only stops waiting.
@@ -84,7 +86,7 @@ export function closedRecently () {
 export function markLeaving (close, byPointer) {
   if (registry.close !== close) return;
   registry.leaving = close;
-  registry.leavingByPointer = byPointer;
+  registry.leavingByPointer = byPointer ? close : null;
 }
 
 // The pointer or keyboard focus came back to the open tooltip, so it stays and the neighbor
@@ -103,7 +105,7 @@ export function anotherIsLeaving (close) {
 // Whether another tooltip the pointer opened is waiting out its leave delay: the pointer is moving
 // along the toolbar. A tooltip opened by keyboard focus still makes a neighbor wait, but not skip.
 export function anotherPointerTooltipIsLeaving (close) {
-  return anotherIsLeaving(close) && registry.leavingByPointer;
+  return anotherIsLeaving(close) && registry.leavingByPointer === registry.leaving;
 }
 
 // A tooltip the pointer reaches while another is leaving waits for that one to close, then `show`
