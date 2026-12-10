@@ -4,7 +4,7 @@ description: Utilities for controlling how elements are placed across grid rows.
 keywords: ["css grid", "grid row", "row span", "row end"]
 ---
 
-## Spanning Rows
+## Spanning rows
 
 Use `d-gr{#}` to span an element across multiple rows. This can be combined with `d-gc{#}` classes to span a set of columns.
 
@@ -17,7 +17,7 @@ Use `d-gr{#}` to span an element across multiple rows. This can be combined with
 </div>
 ```
 
-## Setting the Starting and Ending Rows
+## Setting the starting and ending rows
 
 Use `d-grs{#}` to set the starting point for an element. This can be combined with `d-gc{#}` classes to span a set of columns.
 

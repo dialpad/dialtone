@@ -6,7 +6,7 @@ thumb: true
 keywords: ["scrollable", "d-scrollbar", "v-dt-scrollbar", "DtScrollbarDirective", "custom scrollbar", "scroll container", "scroll area", "directive"]
 ---
 
-## Scrollbar Directive
+## Scrollbar directive
 
 Allows to add overlay scrollbars that will look the same for every browser. The directive sets up the scrollbars from the library [OverlayScrollbars](https://kingsora.github.io/OverlayScrollbars/).
 
@@ -41,7 +41,7 @@ To add a custom overlay scrollbar to a scrollable region, apply the `v-dt-scroll
 This parent element should have one and only one child. In the case where there are siblings, the scrollable element should be wrapped inside a new `<div>` tag with the directive attached by adding `<div v-dt-scrollbar></div>` around the element.
 There is no need to explicitly add an `overflow` property. If the section overflows the available vertical space, a vertical scrollbar will be present. Similarly, if it exceeds the horizontal space, a horizontal scrollbar will appear.
 
-With `viewport: 'self'` there's no wrapper; see [Self Viewport](#self-viewport). For a DtDropdown or DtPopover menu, set their `scrollbar` prop instead of wrapping the list.
+With `viewport: 'self'` there's no wrapper; see [Self viewport](#self-viewport). For a DtDropdown or DtPopover menu, set their `scrollbar` prop instead of wrapping the list.
 
 ## Characteristics
 
@@ -56,7 +56,7 @@ With `viewport: 'self'` there's no wrapper; see [Self Viewport](#self-viewport).
 
 To customize the behavior of the scrollbar, you can use different show modes with the directive. The allowed values are `'enter'` (default), `'always'`, `'scroll'`, and `'move'`.
 
-### Enter (Default)
+### Enter (default)
 
 Show the scrollbar when the mouse enters the scrollable area. This is the default option, so no configuration is needed.
 
@@ -120,11 +120,11 @@ Show the scrollbar when the mouse moves inside the scrollable area.
 </div>
 ```
 
-## Configuration Object
+## Configuration object
 
 In addition to using directive arguments for scrollbar visibility (`:always`, `:scroll`, `:move`), you can pass a configuration object to the directive that supports additional options like offsets, CSS classes, and explicit show behavior.
 
-### Basic Syntax
+### Basic syntax
 
 ```vue code-only
 <div v-dt-scrollbar="{ showScrollbar: 'always', offset: { blockStart: 64 } }">
@@ -132,7 +132,7 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 </div>
 ```
 
-### Configuration Properties
+### Configuration properties
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -144,9 +144,9 @@ In addition to using directive arguments for scrollbar visibility (`:always`, `:
 | `offset.inlineEnd` | `number \| string` | `undefined` | Insets vertical scrollbar from the inline-end (aka right) edge |
 | `blockClasses` | `string` | `undefined` | CSS classes to apply to the vertical scrollbar |
 | `inlineClasses` | `string` | `undefined` | CSS classes to apply to the horizontal scrollbar |
-| `viewport` | `'child' \| 'self'` | `'child'` | Which element scrolls. `'child'`: the element's only child. `'self'`: the element itself, with no wrapper; see [Self Viewport](#self-viewport). Read when the directive mounts |
+| `viewport` | `'child' \| 'self'` | `'child'` | Which element scrolls. `'child'`: the element's only child. `'self'`: the element itself, with no wrapper; see [Self viewport](#self-viewport). Read when the directive mounts |
 
-### Self Viewport
+### Self viewport
 
 With `viewport: 'self'`, the element the directive is on is the one that scrolls. Its children aren't wrapped or changed, though creating the scrollbar can move them out and back (an `iframe` among them can reload once, then; removing the scrollbar moves nothing). Use it on an element that already scrolls (`overflow: auto` and a height limit) when a wrapper would break its structure, as in a menu; on a list, put it on the scrolling element around the list, as DtDropdown and DtPopover do. The two scrollbars are added as its last children, are hidden from assistive technology, and stay in place as the element scrolls. A wheel over a scrollbar scrolls the element as the browser would. Under reduced motion, a click on the track jumps to the clicked point instead of paging. In a browser without scroll-driven animations the element keeps its native scrollbar. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) and [DtPopover](/components/popover.md#scrollbar) use it through their `scrollbar` prop.
 
@@ -169,7 +169,7 @@ With `viewport: 'self'`, the element the directive is on is the one that scrolls
 
 Put it on an element that can hold the two scrollbar `div` elements, not directly on a list.
 
-### Offset Option
+### Offset option
 
 The `offset` option allows you to adjust the positioning of scrollbars to accommodate fixed headers, footers, or other UI elements that overlap with the scrollable region. This eliminates the need for manual CSS overrides.
 
@@ -183,7 +183,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### Offset Properties
+#### Offset properties
 
 | Property | Type | Description |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 | `inlineStart` | `number \| string` | Insets horizontal scrollbar from the inline-start (aka left) edge |
 | `inlineEnd` | `number \| string` | Insets vertical scrollbar from the inline-end (aka right) edge |
 
-#### Numeric Values (Auto-converted to px)
+#### Numeric values (auto-converted to px)
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 64, blockEnd: 32 } }">
@@ -200,7 +200,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### String Values (Supports any CSS unit)
+#### String values (supports any CSS unit)
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: '4rem', blockEnd: '2em' } }">
@@ -208,7 +208,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### CSS Variables
+#### CSS variables
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 'var(--header-height)' } }">
@@ -216,7 +216,7 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-#### Calc() Expressions
+#### `calc()` expressions
 
 ```vue code-only
 <div v-dt-scrollbar="{ offset: { blockStart: 'calc(100% - 64px)' } }">
@@ -224,11 +224,11 @@ The `offset` option allows you to adjust the positioning of scrollbars to accomm
 </div>
 ```
 
-### CSS Classes
+### CSS classes
 
 The directive supports applying custom CSS classes to scrollbar elements, allowing you to use utility classes or custom styles for scrollbar appearance.
 
-#### Block Axis (Vertical) Scrollbar Classes
+#### Block axis (vertical) scrollbar classes
 
 ```vue demo
 <div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ blockClasses: 'd-w12 d-bgc-purple-300', showScrollbar: 'always' }">
@@ -240,7 +240,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-#### Inline Axis (Horizontal) Scrollbar Classes
+#### Inline axis (horizontal) scrollbar classes
 
 ```vue code-only
 <div v-dt-scrollbar="{ inlineClasses: 'd-h8 d-bgc-blue-300' }">
@@ -248,7 +248,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-#### Both Scrollbars
+#### Both scrollbars
 
 ```vue code-only
 <div v-dt-scrollbar="{
@@ -259,7 +259,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-#### Combined with Offset
+#### Combined with offset
 
 ```vue demo
 <div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ offset: { blockStart: 20, blockEnd: 20 }, blockClasses: 'd-w12 d-bgc-magenta-300', showScrollbar: 'always' }">
@@ -271,7 +271,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 </div>
 ```
 
-### ShowScrollbar Validation
+### `showScrollbar` validation
 
 The `showScrollbar` property is validated to ensure only valid values are used. If an invalid value is provided, the directive will log an informational message and fall back to the default `'enter'` mode.
 
@@ -285,9 +285,9 @@ The `showScrollbar` property is validated to ensure only valid values are used. 
 <div v-dt-scrollbar="{ showScrollbar: 'invalid' }"></div>
 ```
 
-### Common Use Cases
+### Common use cases
 
-#### Fixed Header
+#### Fixed header
 
 When you have a fixed header that overlaps the scrollable region:
 
@@ -300,7 +300,7 @@ When you have a fixed header that overlaps the scrollable region:
 </div>
 ```
 
-#### Fixed Header and Footer
+#### Fixed header and footer
 
 When you have both fixed header and footer:
 
@@ -314,7 +314,7 @@ When you have both fixed header and footer:
 </div>
 ```
 
-#### Dynamic Offsets (Reactive)
+#### Dynamic offsets (reactive)
 
 Offsets can be reactive and will update automatically:
 

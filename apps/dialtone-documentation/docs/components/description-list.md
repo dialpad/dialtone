@@ -9,7 +9,7 @@ keywords: ["definition list", "key value", "dl", "d-description-list", "DtDescri
 combinator: DtDescriptionList
 ---
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 
@@ -24,7 +24,7 @@ combinator: DtDescriptionList
 </div>
 ```
 
-### Column Direction
+### Column direction
 
 ```vue demo
 <!-- @wrapper -->
@@ -37,7 +37,7 @@ combinator: DtDescriptionList
 </div>
 ```
 
-### Long Text
+### Long text
 
 ```vue demo
 <!-- @wrapper -->
@@ -50,7 +50,7 @@ combinator: DtDescriptionList
 </div>
 ```
 
-### With Term and Description Styles
+### With term and description styles
 
 ```vue demo
 <!-- @wrapper -->

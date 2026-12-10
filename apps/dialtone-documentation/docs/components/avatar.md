@@ -71,7 +71,7 @@ The component prioritizes different sources for content display, sequentially ch
     </tbody>
 </table>
 
-## Variants and Examples
+## Variants and examples
 
 ### Icon
 

@@ -387,7 +387,7 @@ A real-world pattern: the callbar container already exists as a semantic element
 <dt-text as="p" variant="label-sm" tone="muted" class="d-mbs-100">* Not real, still just an example</dt-text>
 ```
 
-### Positioned Components
+### Positioned components
 
 [Popovers](/components/popover.html), [Dropdowns](/components/dropdown.html), [Modals](/components/modal.html), and [Hovercards](/components/hovercard.html) render their content *outside* the normal DOM tree, so `v-dt-mode` on the component itself won't reach the positioned element. Use their `content-mode` prop (`contentMode` in JavaScript) to apply the mode directly to the positioned content.
 
@@ -600,7 +600,7 @@ A real-world pattern: the callbar container already exists as a semantic element
 </dt-dropdown>
 ```
 
-## Mode Island component
+## Mode island component
 
 > [!INFO] Prefer the directive
 > Use `v-dt-mode` by default, including on a new native container. Choose `DtModeIsland` when you deliberately want its container and automatic primary surface together, or cannot install the current directive plugin.

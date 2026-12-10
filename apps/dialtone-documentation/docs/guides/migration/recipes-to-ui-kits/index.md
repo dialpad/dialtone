@@ -11,7 +11,7 @@ keywords: ["ui kits", "replacement", "patterns", "packages"]
 - If you haven't migrated yet, refer to the migration mapping and automated script below — originally published as part of the [Migrating Recipes to UI Kits](#migration-mapping) deprecation guide.
 - Any `DtRecipe*` imports remaining in your codebase will break after upgrading to this major version.
 
-## New Packages
+## New packages
 
 Each kit is individually published to npm and can be installed independently:
 
@@ -25,7 +25,7 @@ npm install @dialpad/workflowkit
 
 Storybook for UI-Kits: <https://uikits.dialpad.com/>
 
-## Migration Mapping
+## Migration mapping
 
 | Old (DtRecipe) | New | Package |
 |----------------|-----|---------|
@@ -55,7 +55,7 @@ Storybook for UI-Kits: <https://uikits.dialpad.com/>
 
 CSS classes also change: `dt-recipe-*` → `dp-*`
 
-## CSS Imports
+## CSS imports
 
 Import the CSS for each kit you install:
 
@@ -72,7 +72,7 @@ Import the CSS for each kit you install:
 - `DtRecipe*` components were deprecated in a previous release and have now been **fully removed** in this major version.
 - If you have not yet migrated, you **must** do so before upgrading.
 
-## Automated Migration Script
+## Automated migration script
 
 The Node.js script automatically updates your codebase — no manual find-and-replace needed. It handles:
 
@@ -93,7 +93,7 @@ curl -s https://raw.githubusercontent.com/dialpad/dialtone/staging/scripts/migra
 
 After running, install the new packages your project needs and verify with your lint + test suite.
 
-## What You Need to Do
+## What you need to do
 
 1. `npm install` whichever UI Kit packages you need
 2. Import the CSS for whichever packages you need

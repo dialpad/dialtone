@@ -7,7 +7,7 @@ keywords: ["margin","padding","gap","whitespace"]
 > [!CRITICAL] Deprecated
 > `d-stack` and `d-flow` utilities are deprecated. Please use the [Stack](/components/stack) component with the equivalent `gap` prop instead. New usages are flagged by the [`deprecated-stack-flow-classes`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-stack-flow-classes.md) ESLint rule, which includes a px to `gap` prop mapping.
 
-## Adding Space Vertically
+## Adding space vertically
 
 ```vue demo
 <div class="d-bgc-bold d-stack16 d-bar-400 lg:d-w-150 d-w-200">
@@ -17,7 +17,7 @@ keywords: ["margin","padding","gap","whitespace"]
 </div>
 ```
 
-## Adding Space Horizontally
+## Adding space horizontally
 
 ```vue demo
 <div class="d-fl-center d-bgc-bold d-flow24 d-bar-400 d-ta-center">

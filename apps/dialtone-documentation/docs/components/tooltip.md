@@ -12,7 +12,7 @@ keywords: ["hint", "help text", "d-tooltip", "DtTooltip", "dt-tooltip"]
 <dt-button v-dt-tooltip="`Simple tooltip`">Hover me</dt-button>
 ```
 
-## Tooltip as a Directive
+## Tooltip as a directive
 
 ### Usage
 
@@ -24,29 +24,29 @@ Default tooltip directive uses top as default placement
 <dt-button v-dt-tooltip="`Tooltip text`">Hover me</dt-button>
 ```
 
-#### With Placement
+#### With placement
 
 It's possible to change the tooltip default placement with directive arguments, possible values: bottom, bottom-start, bottom-end, right, right-start, right-end, left, left-start, left-end, top, top-start, top-end.
 
 <!-- @example {"key":"placement"} -->
 
 ```vue demo
-<dt-button v-dt-tooltip:bottom-start="`Tooltip text`">Placeholder Button</dt-button>
+<dt-button v-dt-tooltip:bottom-start="`Tooltip text`">Placeholder button</dt-button>
 ```
 
-#### With Object Syntax
+#### With object syntax
 
 It's possible to change any property of the tooltip with object syntax. Object syntax also accepts `showArrow: false` to hide the tooltip arrow.
 
 <!-- @example {"key":"options"} -->
 
 ```vue demo
-<dt-button v-dt-tooltip="{ message: 'Tooltip text', placement: 'bottom-start', delay: false }">Placeholder Button</dt-button>
+<dt-button v-dt-tooltip="{ message: 'Tooltip text', placement: 'bottom-start', delay: false }">Placeholder button</dt-button>
 ```
 
-#### Content Mode
+#### Content mode
 
-Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` modifier or object property to apply a color mode to the tooltip content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` modifier or object property to apply a color mode to the tooltip content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 <!-- @example {"key":"inverted"} -->
 
@@ -54,8 +54,8 @@ Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode`
 <!-- @wrapper -->
 <!-- @bg d-bgc-contrast d-py-800 -->
 <dt-stack direction="row" gap="100">
-  <dt-button v-dt-tooltip.invert="`Tooltip`">Invert via Modifier</dt-button>
-  <dt-button v-dt-tooltip="{ message: 'Tooltip', contentMode: 'invert' }">Invert via Object</dt-button>
+  <dt-button v-dt-tooltip.invert="`Tooltip`">Invert via modifier</dt-button>
+  <dt-button v-dt-tooltip="{ message: 'Tooltip', contentMode: 'invert' }">Invert via object</dt-button>
 </dt-stack>
 ```
 
@@ -73,7 +73,7 @@ Install the directive into vue instance
 Vue.use(DtTooltipDirective);
 ```
 
-## Tooltip as a Component
+## Tooltip as a component
 
 A tooltip shows brief help on hover or keyboard focus.
 
@@ -94,7 +94,7 @@ A tooltip has two slots:
 1. **the anchor** required slot
 2. **the default** slot (which could be replaced with prop message)
 
-### Base Styles
+### Base styles
 
 ```vue demo
 <dt-tooltip message="tooltip">
@@ -106,7 +106,7 @@ A tooltip has two slots:
 </dt-tooltip>
 ```
 
-### Without Arrow
+### Without arrow
 
 Set `showArrow` to `false` to hide the tooltip arrow.
 
@@ -167,16 +167,16 @@ Set `showArrow` to `false` to hide the tooltip arrow.
 </dt-tooltip>
 ```
 
-### Fallback Placements
+### Fallback placements
 
 The tooltip uses [headless-tippy](https://atomiks.github.io/tippyjs/v6/headless-tippy/) and
 [popper](https://popper.js.org/docs/v2/modifiers/flip/), if the tooltip opens in a placement where it will
 be clipped, it will move to a new position. It will do this automatically by default, but if you want to
 manually specify which position it will move to in what order you can do so via the fallbackPlacements prop.
 
-### Content Mode
+### Content mode
 
-Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` prop to apply a color mode to the tooltip content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Tooltip content renders outside the DOM tree via Tippy.js. Use the `contentMode` prop to apply a color mode to the tooltip content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <!-- @bg d-bgc-contrast -->
@@ -218,7 +218,12 @@ pointer can cross the gap between them. Use a number from 0 to 2147483647. Null,
 one is ignored and the default of 100 is used instead. The `delay` prop does not skip it. Pressing `ESC` or moving
 focus away still closes the tooltip at once, and a controlled tooltip (`open` set) ignores it.
 
-### Focus & Keyboard
+Only one tooltip is open at a time. When hover or keyboard focus opens a tooltip, any other open one closes, and it
+does not reopen when the new one closes. A tooltip that is still waiting out its delay stays closed if another one
+opens first. Tooltips controlled by the `open` prop are left out: they stay open while others open, and opening them
+closes nothing.
+
+### Focus & keyboard
 
 Keyboard focus shows the tooltip at once, without the hover delay. This holds when the element that takes focus is
 the first element in the anchor slot, which is the one the tooltip checks. On buttons and links, focus that comes from

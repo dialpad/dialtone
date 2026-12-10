@@ -29,7 +29,7 @@ combinator: DtButton
 </template>
 </dialtone-usage>
 
-## Writing Guidelines
+## Writing guidelines
 
 Button labels should be clear and predictable so users have confidence in their actions.
 
@@ -374,7 +374,7 @@ If you have existing `<a class="d-btn">` or `<router-link class="d-btn">` workar
   target="_blank"
   rel="noopener noreferrer"
 >
-  Link Text
+  Link text
 </a>
 
 <!-- After: DtButton with href prop -->
@@ -385,7 +385,7 @@ If you have existing `<a class="d-btn">` or `<router-link class="d-btn">` workar
   importance="outlined"
   :size="200"
 >
-  Link Text
+  Link text
 </dt-button>
 ```
 
@@ -395,12 +395,12 @@ If you have existing `<a class="d-btn">` or `<router-link class="d-btn">` workar
   class="d-btn d-btn--primary d-btn--sm"
   :to="roomPath"
 >
-  Join Room
+  Join room
 </router-link>
 
 <!-- After: DtButton with to prop -->
 <dt-button :to="roomPath" :size="200">
-  Join Room
+  Join room
 </dt-button>
 ```
 
@@ -447,12 +447,12 @@ The default button size is `300`, but does not need to be explicitly specified.
 </dt-stack>
 ```
 
-## Icon Support
+## Icon support
 
 > [!INFO] Note
 > `startIcon` and `endIcon` slots replace the previous `icon` slot and `icon-position` prop, which are deprecated and will be sunset.
 
-### Start and End
+### Start and end
 
 Place icons before and/or after inline of the label with `startIcon` and `endIcon` slots.
 
@@ -489,7 +489,7 @@ Place icons before and/or after inline of the label with `startIcon` and `endIco
 </dt-stack>
 ```
 
-### Top and Bottom
+### Top and bottom
 
 Place icons above or below the label with `blockStartIcon` and `blockEndIcon` slots.
 
@@ -518,7 +518,7 @@ Place icons above or below the label with `blockStartIcon` and `blockEndIcon` sl
 </dt-stack>
 ```
 
-### Icon Only
+### Icon only
 
 Icon-only buttons are commonly used for toggling actions, navigation, or closing UI elements.
 
@@ -807,7 +807,7 @@ The width of the button remains determined by the length of the label, which is 
 </dt-button>
 ```
 
-## Leading & Trailing
+## Leading & trailing
 
 Use the `#leading` and `#trailing` slots to render freeform content at the start or end of a button — outside the label area but inside the button's border. Common use cases include badges, count indicators, or keyboard shortcut hints. Use `leading-class` and `trailing-class` to add padding or styling to the slot containers.
 
@@ -839,7 +839,7 @@ Use the `#leading` and `#trailing` slots to render freeform content at the start
 </dt-button>
 ```
 
-## Split Button
+## Split button
 
 > [!INFO]
 > [DtSplitButton](split-button.html) is its own component containing multiple DtButtons.

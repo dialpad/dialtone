@@ -11,13 +11,13 @@ keywords: ["inner spacing", "inset", "padding top", "padding right", "padding bo
 
 Use `d-p-{stop}` to set padding using spacing token stops. The number references the spacing token (`d-p-100` = `--dt-spacing-100` = 8px).
 
-## Add Padding to All Sides
+## Add padding to all sides
 
 ```vue demo
 <div class="d-size-200 d-p-200 d-bar-400 d-bgc-bold d-of-hidden"><dt-stack direction="row" align="center" justify="center" class="d-fl1 d-h100p d-bgc-moderate d-bar-300 d-code--md">d-p-200</dt-stack></div>
 ```
 
-## Add Padding to a Single Side
+## Add padding to a single side
 
 ```vue demo
 <!-- @wrapper -->
@@ -29,13 +29,13 @@ Use `d-p-{stop}` to set padding using spacing token stops. The number references
 </dt-stack>
 ```
 
-## Add Horizontal Padding
+## Add horizontal padding
 
 ```vue demo
 <div class="d-as-center d-px-200 d-bar-400 d-bgc-bold d-of-hidden"><dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate d-code--md">d-px-200</dt-stack></div>
 ```
 
-## Add Vertical Padding
+## Add vertical padding
 
 ```vue demo
 <div class="d-as-center d-py-300 d-bar-400 d-bgc-bold d-of-hidden"><dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate d-code--md">d-py-300</dt-stack></div>

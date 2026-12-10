@@ -26,7 +26,7 @@ The layered API separates these four orthogonal dimensions:
 
 You can now switch any dimension independently, which reduces bundle work, enables runtime contrast toggles without a full theme reload, and maps cleanly to user preferences (OS dark-mode + a brand choice + an accessibility setting + a material preference are four separate controls).
 
-## What Changed
+## What changed
 
 | | Before | After |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ You can now switch any dimension independently, which reduces bundle work, enabl
 > [!INFO] setTheme still works
 > `setTheme()` is not removed. It continues to work with both legacy theme objects and the new layered format. Deprecation means it will be removed in a future major release. The migration script handles the rewrite automatically.
 
-## Quick Checklist
+## Quick checklist
 
 1. Run the migration script: `npx dialtone-migration-helper --cwd ./src` and select **theme to mode**.
 2. Review any `data-dt-theme="invert"` patterns the script flagged — decide whether each should adopt `v-dt-mode` (see [Manual Review](#manual-review-for-v-dt-mode-candidates)).
@@ -180,7 +180,7 @@ setContrast(null);
 </div>
 </div>
 
-## Manual Review for v-dt-mode Candidates
+## Manual review for v-dt-mode candidates
 
 The script flags `data-dt-theme="invert"` patterns with a comment rather than auto-rewriting them:
 
@@ -225,6 +225,6 @@ For full directive documentation see the [v-dt-mode Storybook page](https://dial
 > [!INFO] Dynamic bindings and template literals
 > The script only rewrites static `data-dt-theme="invert"` string literals. Vue dynamic bindings (`:data-dt-theme="expr"`) and JavaScript template literals are not covered. After running the script, grep your codebase for any remaining `data-dt-theme` references: `grep -r 'data-dt-theme' ./src`.
 
-## Need Help?
+## Need help?
 
 If you have any troubles, please let us know in the **#dialtone** Dialpad channel.

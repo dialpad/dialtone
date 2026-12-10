@@ -17,7 +17,7 @@ Use `d-bgc-{name}` to control which box an element's background is clipped by.
 </dt-stack>
 ```
 
-## Clipping Text
+## Clipping text
 
 Use `d-bgc-text` to clip the background color(s) within the foreground text.
 

@@ -77,7 +77,7 @@ The selected tab renders with an outlined border instead of a filled style.
 </dt-tab-group>
 ```
 
-### Muted Outlined
+### Muted outlined
 
 Combines muted kind with outlined selected state.
 
@@ -334,7 +334,7 @@ This example places the Overview icon above its label and the Activity icon belo
 </div>
 ```
 
-### Leading & Trailing
+### Leading & trailing
 
 Use the `#leading` and `#trailing` slots on `dt-tab` to render content like badges or count indicators alongside tab labels. Use `leading-class` and `trailing-class` to adjust padding.
 
@@ -911,9 +911,9 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 - **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.
 - **Replacing a workaround:** if you keep tabs on one row with your own `nowrap` or scroll styles, remove them and set `overflow="scroll"`; the group then keeps the selected tab in view and the fades in step.
 
-## Advanced Usages
+## Advanced usages
 
-### Automatic Mode
+### Automatic mode
 
 By default, tabs use manual activation — the user must press `Enter` or `Space` after focusing a tab to select it. Set `activation-mode="auto"` to select tabs immediately on focus via arrow keys, following the <a class="d-link" href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" target="_blank">WAI-ARIA Tabs pattern</a>.
 
@@ -929,7 +929,7 @@ By default, tabs use manual activation — the user must press `Enter` or `Space
 </dt-tab-group>
 ```
 
-### Validation Before Changing Tabs
+### Validation before changing tabs
 
 If you need to do some validation before changing tabs, you can use the `before-change` event. If the event handler is prevented, the tab change will be cancelled.
 
@@ -996,11 +996,11 @@ To create accessible tabs, be sure to implement the <a class="d-link" href="http
 
 ## Vue API
 
-### Tab Group
+### Tab group
 
 <component-vue-api component-name="tabgroup" :also-import="['tab', 'tabpanel', 'taboverflow']" />
 
-### Tab Panel
+### Tab panel
 
 <component-vue-api component-name="tabpanel" :show-import="false" />
 
@@ -1008,7 +1008,7 @@ To create accessible tabs, be sure to implement the <a class="d-link" href="http
 
 <component-vue-api component-name="tab" :show-import="false" />
 
-### Tab Overflow
+### Tab overflow
 
 Your own More trigger, in DtTabGroup's `#overflow` slot with `overflow="menu"`.
 

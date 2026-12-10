@@ -11,7 +11,7 @@ combinator: DtCollapsible
 
 The collapsible component consists of two parts: the anchor and the content. If the anchor slot is not filled, the anchor will default to a basic button with text. The content must be provided and is the element that can be hidden or shown when the anchor is clicked.
 
-### Basic Usage Without Anchor Slot
+### Basic usage without anchor slot
 
 ```vue demo
 <!-- @class d-d-block -->
@@ -36,14 +36,14 @@ The collapsible component consists of two parts: the anchor and the content. If 
 </div>
 ```
 
-### With Anchor Slot
+### With anchor slot
 
 ```vue demo
 <!-- @class d-d-block -->
 <dt-collapsible :open="isOpen">
   <template #anchor>
     <dt-button @click="toggleIsOpen">
-      Click Me!
+      Click me!
     </dt-button>
   </template>
   <template #content>

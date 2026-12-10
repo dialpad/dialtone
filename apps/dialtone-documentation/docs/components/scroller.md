@@ -176,7 +176,7 @@ Defaults to `vertical`. Set to `horizontal` for a horizontal scroller.
 </div>
 ```
 
-#### Infinite Scroll
+#### Infinite scroll
 
 Use the `after` slot for a loading indicator that scrolls with the list, and `scroll-end` to fetch
 the next page. `scroll-end` fires when the last item enters the rendered view pool — at least one
