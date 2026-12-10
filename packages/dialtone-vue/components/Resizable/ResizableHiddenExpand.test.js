@@ -59,36 +59,51 @@ async function measure (next) {
   await nextTick();
 }
 
-async function mountAt (initialWidth, props = {}) {
-  width = initialWidth;
-  wrapper = mount(Layout, { props, attachTo: document.body });
-  await nextTick();
-  await nextTick();
-}
-
-beforeEach(() => {
-  // Installed here because the shared test setup replaces ResizeObserver per test.
-  global.ResizeObserver = class {
-    constructor (cb) { observerCallback = cb; }
-    observe () {}
-    unobserve () {}
-    disconnect () {}
-  };
-  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get () { return width; } });
-});
-
-afterEach(() => {
-  wrapper?.unmount();
-  if (originalClientWidth) {
-    Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
-  } else {
-    delete HTMLElement.prototype.clientWidth;
-  }
-});
-
 describe('collapsePanel(id, false, { size }) while the container is hidden', () => {
+  // Fixture values for the next mount; afterEach puts them back.
+  let mockWidth = 0;
+  let mockProps = {};
+
+  const updateWrapper = async () => {
+    // A test that remounts replaces the previous fixture here, not in afterEach.
+    wrapper?.unmount();
+    width = mockWidth;
+    wrapper = mount(Layout, { props: { ...mockProps }, attachTo: document.body });
+    await nextTick();
+    await nextTick();
+  };
+
+  // An explicit remount at another width or with other props, for the paired visible and hidden cases.
+  const remountAt = async (initialWidth, props = {}) => {
+    mockWidth = initialWidth;
+    mockProps = props;
+    await updateWrapper();
+  };
+
+  beforeEach(async () => {
+    // Installed here because the shared test setup replaces ResizeObserver per test.
+    global.ResizeObserver = class {
+      constructor (cb) { observerCallback = cb; }
+      observe () {}
+      unobserve () {}
+      disconnect () {}
+    };
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get () { return width; } });
+    await updateWrapper();
+  });
+
+  afterEach(() => {
+    mockWidth = 0;
+    mockProps = {};
+    if (originalClientWidth) {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+    } else {
+      delete HTMLElement.prototype.clientWidth;
+    }
+  });
+
   it('opens at the requested size once the container is measured', async () => {
-    await mountAt(0);
+    await remountAt(0);
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     await measure(1000);
@@ -100,7 +115,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
   });
 
   it('keeps the requested size through a hide and show', async () => {
-    await mountAt(1000);
+    await remountAt(1000);
     await measure(0);
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
@@ -110,7 +125,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
   });
 
   it('keeps the requested size when the container comes back at another width', async () => {
-    await mountAt(0);
+    await remountAt(0);
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     await measure(2000);
@@ -121,7 +136,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
   });
 
   it('expands a panel that was collapsed, then hidden, at the requested size', async () => {
-    await mountAt(1000, { bCollapsible: true });
+    await remountAt(1000, { bCollapsible: true });
     api().collapsePanel('b', true);
     await nextTick();
     await measure(0);
@@ -134,15 +149,13 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
 
   it('ends at 167/533/300 when two sizes are requested while hidden, as when visible', async () => {
     // Visible reference: the later expansion rebalances the siblings.
-    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    await remountAt(1000, { bCollapsible: true, bCollapsed: true });
     api().collapsePanel('b', false, { size: 800 });
     await nextTick();
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     expect(sizes()).toEqual({ a: 167, b: 533, c: 300 });
-    wrapper.unmount();
-
-    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    await remountAt(0, { bCollapsible: true, bCollapsed: true });
     api().collapsePanel('b', false, { size: 800 });
     await nextTick();
     api().collapsePanel('c', false, { size: 300 });
@@ -156,7 +169,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
   });
 
   it('keeps a later resizePanel over the size requested while hidden', async () => {
-    await mountAt(0);
+    await remountAt(0);
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     api().resizePanel('c', 400);
@@ -174,13 +187,11 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     };
 
     // The resize comes after c's expansion and trades with c, the next open panel.
-    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    await remountAt(1000, { bCollapsible: true, bCollapsed: true });
     steps();
     await nextTick();
     expect(sizes()).toEqual({ a: 167, b: 400, c: 433 });
-    wrapper.unmount();
-
-    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    await remountAt(0, { bCollapsible: true, bCollapsed: true });
     steps();
     await nextTick();
     await measure(1000);
@@ -195,16 +206,14 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     };
 
     // Visible reference: collapsing c clears the shares, so a and b stay proportional.
-    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    await remountAt(1000, { bCollapsible: true, bCollapsed: true });
     steps();
     await nextTick();
     const visible = sizes();
     expect(visible.c).toBe(0);
     expect(visible.a + visible.b).toBe(1000);
     expect(visible.b).toBeLessThan(800);
-    wrapper.unmount();
-
-    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    await remountAt(0, { bCollapsible: true, bCollapsed: true });
     steps();
     await nextTick();
     await measure(1000);
@@ -217,7 +226,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
 
   it('drops a size requested while hidden when all panels are reset', async () => {
     // a=25p, b=50p, c collapsed: the reset layout is a 333 / b 667.
-    await mountAt(1000, { bCollapsible: true });
+    await remountAt(1000, { bCollapsible: true });
     api().collapsePanel('b', true);
     await nextTick();
     await measure(0);
@@ -233,7 +242,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
   });
 
   it('keeps a size requested while hidden when a reset names a panel it does not change', async () => {
-    await mountAt(0);
+    await remountAt(0);
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     // The pair needs two panels; with the second one missing the reset does nothing.
@@ -252,13 +261,11 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
       api().collapsePanel('c', false);
     };
 
-    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    await remountAt(1000, { bCollapsible: true, bCollapsed: true });
     steps();
     await nextTick();
     expect(sizes()).toEqual({ a: 167, b: 533, c: 300 });
-    wrapper.unmount();
-
-    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    await remountAt(0, { bCollapsible: true, bCollapsed: true });
     steps();
     await nextTick();
     await measure(1000);
@@ -276,15 +283,13 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     };
 
     // Visible reference: c opens at 300, then a is resized to 200 and trades with b.
-    await mountAt(1000, { bCollapsible: true });
+    await remountAt(1000, { bCollapsible: true });
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     api().resizePanel('a', 200);
     await nextTick();
     expect(sizes()).toEqual({ a: 200, b: 500, c: 300 });
-    wrapper.unmount();
-
-    await mountAt(0, { bCollapsible: true });
+    await remountAt(0, { bCollapsible: true });
     api().collapsePanel('c', false, { size: 300 });
     await nextTick();
     const stop = watch(() => api().state.containerSize, size => {
@@ -303,7 +308,7 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
   });
 
   it('reports panel-resize for a resize made while hidden when the container is measured', async () => {
-    await mountAt(0);
+    await remountAt(0);
     api().resizePanel('a', 200);
     await nextTick();
     expect(wrapper.findComponent(DtResizable).emitted('panel-resize')).toBeUndefined();
@@ -319,13 +324,11 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
       api().collapsePanel('b', false);
     };
 
-    await mountAt(1000, { bCollapsible: true });
+    await remountAt(1000, { bCollapsible: true });
     steps();
     await nextTick();
     expect(sizes()).toEqual({ a: 333, b: 667, c: 0 });
-    wrapper.unmount();
-
-    await mountAt(0, { bCollapsible: true });
+    await remountAt(0, { bCollapsible: true });
     steps();
     await nextTick();
     await measure(1000);
@@ -342,15 +345,13 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
       api().collapsePanel('d', false, { size: 300 });
     };
 
-    await mountAt(1000);
+    await remountAt(1000);
     api().resizePanel('a', 200);
     await lateSteps();
     await nextTick();
     const visible = sizes();
     expect(visible.d).toBe(300);
-    wrapper.unmount();
-
-    await mountAt(0);
+    await remountAt(0);
     api().resizePanel('a', 200);
     await lateSteps();
     await nextTick();
