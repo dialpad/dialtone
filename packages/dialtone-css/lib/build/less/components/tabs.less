@@ -316,4 +316,541 @@
     }
 }
 
+//  Shared by the overflow modes (mixins, so they emit nothing themselves).
+//  The divider under a scroll row or a menu head, drawn by that element rather than the tablist.
+.tablist-overflow-divider(@z-index) {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: @z-index;
+    block-size: var(--dt-size-border-100);
+    background-color: var(--dt-color-border-default);
+    content: '';
+}
+
+//  In a column, the divider runs down the column's inline end.
+.tablist-overflow-divider-vertical() {
+    inset-block: var(--dt-size-border-100);
+    inset-inline: auto var(--dt-size-border-100);
+    block-size: auto;
+    inline-size: var(--dt-size-border-100);
+}
+
+//  Out of flow and unseen, but still measurable.
+.tablist-overflow-measurable-hidden() {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+//  A label that ends in an ellipsis. The label's own text sets its direction, so text in another script than the page
+//  ends in the ellipsis.
+.tablist-overflow-label-ellipsis() {
+    display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+}
+
+//  OVERFLOW: SCROLL
+//  DtTabGroup with overflow="scroll": the scroll element holds the state classes; inside it the scrollbar's host
+//  wraps a viewport, which wraps the tablist. Modifiers come after the elements they override.
+.d-tablist__scroll {
+    //  --  CSS VARS: edge fades. Each fade is 0% until the row can scroll toward that edge.
+    --tablist-scroll-fade: var(--dt-layout-50);
+    --tablist-fade-start: 0%;
+    --tablist-fade-end: 0%;
+    --tablist-fade-direction: to right;
+
+    position: relative;
+    isolation: isolate;
+    min-block-size: 0;
+    min-inline-size: 0;
+    //  The row's width comes from the group's parent, never from its tabs, so it scrolls in a flex or grid parent too.
+    contain: inline-size;
+
+    //  Right to left, the fades mirror. Set here, where the variable lives, so the vertical modifier still wins.
+    &:where(:dir(rtl)) {
+        --tablist-fade-direction: to left;
+    }
+
+    //  The divider runs the whole row and doesn't fade: this element draws it under the viewport, not the tablist.
+    &::after {
+        .tablist-overflow-divider(var(--zi-hide));
+    }
+
+    &-host {
+        min-inline-size: 0;
+    }
+
+    &-viewport {
+        overflow: auto hidden;
+        overscroll-behavior-inline: contain;
+        scroll-padding-inline: calc(var(--tablist-scroll-fade) + var(--dt-spacing-200));
+        //  Without the scrollbar plugin, a thin native scrollbar in the overlay scrollbar's colors.
+        scrollbar-color: oklch(from var(--dt-color-surface-contrast) l c h / var(--dt-opacity-700)) transparent;
+        scrollbar-width: thin;
+        mask-image: linear-gradient(
+            var(--tablist-fade-direction),
+            transparent 0,
+            black var(--tablist-fade-start),
+            black calc(100% - var(--tablist-fade-end)),
+            transparent 100%
+        );
+    }
+
+    &--fade-start {
+        --tablist-fade-start: var(--tablist-scroll-fade);
+    }
+
+    &--fade-end {
+        --tablist-fade-end: var(--tablist-scroll-fade);
+    }
+
+    &--inverted::after {
+        background-color: var(--dt-color-foreground-primary-inverted);
+    }
+
+    &--no-border::after {
+        content: none;
+    }
+
+    //  With the scrollbar plugin, the overlay scrollbar starts on the first pointer over the row. Until then
+    //  there's no native scrollbar either: the edge fades show that the row continues.
+    &--overlay :where(.d-tablist__scroll-viewport) {
+        scrollbar-width: none;
+
+        @media (forced-colors: active) {
+            scrollbar-width: thin;
+        }
+    }
+
+    &--vertical {
+        --tablist-fade-direction: to bottom;
+
+        flex-shrink: 0;
+        contain: none;
+
+        &::after {
+            .tablist-overflow-divider-vertical();
+        }
+
+        //  The column scrolls within the height the group's parent gives it.
+        :where(.d-tablist__scroll-host) {
+            block-size: 100%;
+        }
+
+        :where(.d-tablist__scroll-viewport) {
+            max-block-size: 100%;
+            overflow: hidden auto;
+            overscroll-behavior-inline: auto;
+            scroll-padding-block: calc(var(--tablist-scroll-fade) + var(--dt-spacing-200));
+            scroll-padding-inline: 0;
+        }
+    }
+}
+
+//  The tablist inside the scroll viewport: one row (or column) at its natural size, so the viewport scrolls it.
+.d-tablist--overflow-scroll {
+    --tablist-border-opacity: 0;
+
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    inline-size: max-content;
+    min-inline-size: 100%;
+
+    > :where(.d-tablist__item) {
+        flex-shrink: 0;
+        min-inline-size: auto;
+        white-space: nowrap;
+    }
+
+    &:where(.d-tablist--xs) {
+        --tablist-padding-bottom: var(--dt-spacing-75);
+    }
+
+    //  Spread equal shares only spare room: every tab is at least as wide as the widest one.
+    &:where(.d-tablist--spread-equal) {
+        display: grid;
+        grid-auto-columns: 1fr;
+        grid-auto-flow: column;
+    }
+
+    &:where(.d-tablist--vertical) {
+        --tablist-padding-bottom: 0;
+
+        inline-size: auto;
+        min-inline-size: 0;
+        padding-block-end: 0;
+        padding-inline-end: var(--dt-spacing-100);
+    }
+}
+
+//  OVERFLOW: MENU
+//  DtTabGroup with overflow="menu": the head holds the tablist and More, side by side. The tabs that don't fit stay
+//  mounted, out of flow and hidden, so they keep their natural size for measuring.
+.d-tablist__head {
+    //  --  CSS VARS: read by the group (registered below, so they resolve to pixels).
+    --tablist-overflow-band: var(--dt-spacing-200);
+    --tablist-overflow-floor: var(--dt-layout-100);
+    //  In a column, the menu opens beside More clear of the divider, so the pinned tab's indicator stays in view:
+    //  More's inline-end padding, the divider, and one gap.
+    --tablist-overflow-menu-offset: calc(var(--dt-spacing-100) + var(--dt-size-border-100) + var(--dt-spacing-50));
+
+    position: relative;
+    display: flex;
+    //  One tab gap before More, as the layout budgets it.
+    gap: var(--dt-spacing-50);
+    //  More's bottom lines up with the tabs', in a row of tall (block-icon) tabs and when More shows alone.
+    align-items: flex-end;
+    inline-size: 100%;
+    min-inline-size: 0;
+    //  The row's width comes from the group's parent, never from its tabs.
+    contain: inline-size;
+
+    //  The divider runs under the tablist and More: the head draws it, at the tablist's own divider level, so the
+    //  selected tab's underline sits on it. No stacking context here: the open menu must stack over what follows.
+    &::after {
+        .tablist-overflow-divider(var(--zi-base1));
+    }
+
+    &-more {
+        display: flex;
+        flex: none;
+        gap: var(--dt-spacing-50);
+        //  More's bottom edge lines up with the tabs' bottom edge, not the tablist's.
+        padding-block-end: var(--tablist-padding-bottom);
+    }
+
+    //  Nothing overflows: More stays measurable (its size is reserved), but out of the row and unseen.
+    &-more--hidden {
+        .tablist-overflow-measurable-hidden();
+    }
+
+    //  The tablist is the head's child, not the wrapper's: the extra-small bottom padding is set here, for the tablist
+    //  and More alike.
+    &:where(:has(> .d-tablist--xs)) {
+        --tablist-padding-bottom: var(--dt-spacing-75);
+    }
+
+    &:has(> .d-tablist--inverted)::after {
+        background-color: var(--dt-color-foreground-primary-inverted);
+    }
+
+    &:has(> .d-tablist--no-border)::after {
+        content: none;
+    }
+}
+
+//  initial-value can't take var(): these are --dt-spacing-200, --dt-layout-100 and the menu offset, which the head
+//  sets.
+/* stylelint-disable meowtec/no-px */
+@property --tablist-overflow-band { syntax: '<length>'; inherits: true; initial-value: 16px; }
+
+@property --tablist-overflow-floor { syntax: '<length>'; inherits: true; initial-value: 64px; }
+
+@property --tablist-overflow-menu-offset { syntax: '<length>'; inherits: true; initial-value: 13px; }
+/* stylelint-enable meowtec/no-px */
+
+//  The tablist in the head: one row that never wraps; the head clips what doesn't fit.
+.d-tablist--overflow-menu {
+    --tablist-border-opacity: 0;
+
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-inline-size: 0;
+    //  clip, not hidden: the other axis stays visible, so the selected underline isn't cut.
+    overflow: clip visible;
+
+    //  Only More shows: the tablist leaves the row and the accessibility tree, but its tabs stay measurable.
+    &.d-tablist--overflow-collapsed {
+        .tablist-overflow-measurable-hidden();
+    }
+
+    &:where(.d-tablist--spread-grow, .d-tablist--spread-equal) {
+        flex-grow: 1;
+    }
+
+    //  In a row, tabs keep their width on one line: a long tab doesn't wrap to fit, it goes to the menu, or when
+    //  selected, is shortened (--overflow-truncated, which can shrink). A column's labels wrap at its width.
+    &:where(:not(.d-tablist--vertical)) > :where(.d-tablist__item) {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}
+
+.d-tablist__item {
+    //  A tab in the menu: out of the row at its natural size. visibility, not aria-hidden: it also leaves the focus
+    //  order and the accessibility tree.
+    &--overflow-hidden {
+        .tablist-overflow-measurable-hidden();
+
+        inline-size: max-content;
+    }
+
+    //  The selected tab, shortened to fit beside More: the label ends in an ellipsis; icons and badges keep their size.
+    &--overflow-truncated {
+        flex-shrink: 1;
+        justify-content: flex-start;
+        min-inline-size: 0;
+
+        > :where(.d-btn__label) {
+            .tablist-overflow-label-ellipsis();
+        }
+    }
+}
+
+//  More: drawn as an unselected tab of the group (kind and importance come from DtTabOverflow).
+.d-tablist__more {
+    white-space: nowrap;
+    //  Instant state changes, like the tabs beside it.
+    transition: none;
+
+    //  A badge and a chevron in #trailing sit as far apart as a tab's label and its badge: DtButton's gap plus the
+    //  trailing region's own start margin.
+    > :where(.d-btn__trailing) {
+        gap: calc(var(--button-gap) + var(--dt-spacing-25));
+    }
+
+    //  Visually hidden, as d-vi-visible-sr, on one line.
+    &-name {
+        position: absolute;
+        inline-size: var(--dt-spacing-1);
+        block-size: var(--dt-spacing-1);
+        margin: var(--dt-spacing-1-negative);
+        padding: var(--dt-spacing-0);
+        overflow: hidden;
+        white-space: nowrap;
+        overflow-wrap: normal;
+        border: none;
+        clip-path: inset(50%);
+    }
+
+    @media (forced-colors: active) {
+        &:focus-visible {
+            outline: var(--dt-size-border-200) solid Highlight;
+            outline-offset: var(--dt-spacing-25);
+        }
+
+        &[aria-expanded='true'] {
+            color: HighlightText;
+            background-color: Highlight;
+            forced-color-adjust: none;
+        }
+
+        &:is(:disabled, .d-btn--disabled) {
+            color: GrayText;
+        }
+    }
+}
+
+//  A column: More at the bottom, full width like a vertical tab; the divider at the column's inline end. The column
+//  scrolls nothing: its height comes from the group's parent, and the tabs that don't fit go to the menu.
+.d-tablist__head--vertical {
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: stretch;
+    inline-size: auto;
+    block-size: 100%;
+    min-block-size: 0;
+    contain: none;
+
+    &::after {
+        .tablist-overflow-divider-vertical();
+    }
+
+    > :where(.d-tablist--overflow-menu) {
+        --tablist-padding-bottom: 0;
+
+        flex: 0 1 auto;
+        min-block-size: 0;
+        padding-block-end: 0;
+        padding-inline-end: var(--dt-spacing-100);
+        overflow: visible clip;
+    }
+
+    //  Stacked, so the dropdown's wrappers, and More inside them, take the column's width.
+    :where(.d-tablist__head-more) {
+        flex-direction: column;
+        padding-block-end: 0;
+        padding-inline-end: var(--dt-spacing-100);
+    }
+
+    //  Aligned like a vertical tab's label (tabs.less, .d-tablist__item--vertical).
+    :where(.d-tablist__more) {
+        justify-content: flex-start;
+        inline-size: 100%;
+
+        > :where(.d-btn__label) {
+            justify-content: flex-start;
+        }
+    }
+
+    //  Measured at the column's content width, so a hidden tab's label wraps as it would in the column. Out of flow,
+    //  100% would be the padding box: the end inset matches the tablist's end padding.
+    :where(.d-tablist__item--overflow-hidden) {
+        inset-inline: 0 var(--dt-spacing-100);
+        inline-size: auto;
+    }
+
+    //  Only More shows: the hidden tablist spans the head, so its tabs aren't measured at the tablist's padding alone.
+    > :where(.d-tablist--overflow-collapsed) {
+        inset-inline: 0;
+    }
+
+    :where(.d-tablist__more-chevron:dir(rtl)) {
+        transform: scaleX(-1);
+    }
+}
+
+//  When the More menu mounts in More's wrapper (appendTo 'parent', or always inside a shadow root), its positioned
+//  root would shrink to the head's width (narrow when only More shows). It sizes to its rows instead, up to the menu's
+//  max width.
+.d-tablist__head-more > :where([data-tippy-root]) {
+    inline-size: max-content;
+}
+
+//  Forced colors: a highlighted or focused row's background and focus ring both vanish, so it gets an outline.
+@media (forced-colors: active) {
+    //  The head's and the scroll row's dividers are backgrounds, which forced colors turn into Canvas: they keep a
+    //  system line color, inverted too (whose own rules outrank the plain ones, so they're listed).
+    .d-tablist__head::after,
+    .d-tablist__head:has(> .d-tablist--inverted)::after,
+    .d-tablist__scroll::after,
+    .d-tablist__scroll--inverted::after {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    //  Not :where(): DtListItem's own :focus-visible rule removes the outline and would win.
+    .d-tablist__menu .d-list-item:is(.d-list-item--highlighted, :focus-visible) {
+        outline: var(--dt-size-border-200) solid Highlight;
+        outline-offset: calc(var(--dt-size-border-200) * -1);
+    }
+}
+
+//  Only More shows: it takes the row, and a long label (the selected tab's, by default) ends in an ellipsis.
+.d-tablist__head--collapsed {
+    :where(.d-tablist__head-more) {
+        flex: 0 1 auto;
+        min-inline-size: 0;
+
+        //  The menu's root, a flex item: without this it keeps the label's full width.
+        > :where(*) {
+            min-inline-size: 0;
+        }
+    }
+
+    :where(.d-tablist__more) {
+        max-inline-size: 100%;
+
+        //  The selected tab's icon keeps its size; the label ellipsizes first.
+        > :where(.d-btn__icon) {
+            flex-shrink: 0;
+        }
+
+        > :where(.d-btn__label) {
+            .tablist-overflow-label-ellipsis();
+        }
+    }
+}
+
+//  A More menu row's start or end region: several slots in a line, in DtButton's order.
+.d-tablist__menu-region {
+    display: inline-flex;
+    gap: var(--dt-spacing-100);
+    align-items: center;
+}
+
+//  Before JavaScript (a server render): whole tabs, in written order, on one clipped row. More shows only where
+//  scroll-driven animations can tell that the row overflows; elsewhere it waits for the group to measure.
+.d-tablist__head--pending {
+    timeline-scope: --dt-tablist-pending;
+
+    //  A row only: before JavaScript a column shows its tabs clipped, and More waits for the group.
+    > :where(.d-tablist--overflow-menu:not(.d-tablist--vertical)) {
+        --tablist-pending-font: var(--dt-typography-button-md);
+        --tablist-pending-padding-y: calc(var(--dt-spacing-100) - var(--dt-size-border-100));
+        //  A block-start icon over the label adds DtButton's icon size and its gap, half the button's inline padding.
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-300) + (var(--dt-spacing-150) - var(--dt-size-border-100)) / 2);
+        --tablist-pending-icon: var(--dt-spacing-0);
+
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        //  The next row starts below the clip, not inside the bottom padding.
+        row-gap: var(--tablist-padding-bottom);
+        max-block-size: calc(
+            1lh + var(--tablist-pending-icon) + 2 * var(--tablist-pending-padding-y) + 2 * var(--dt-size-border-100) +
+            var(--tablist-padding-bottom)
+        );
+        overflow: hidden;
+        font: var(--tablist-pending-font);
+        scroll-timeline: --dt-tablist-pending block;
+    }
+
+    //  Each size's tab height comes from DtButton, whose sizes tabs.less doesn't repeat.
+    > :where(.d-tablist--xs) {
+        --tablist-pending-font: var(--dt-typography-button-xs);
+        --tablist-pending-padding-y: calc(var(--dt-spacing-75) - var(--dt-spacing-1) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-200) + (var(--dt-spacing-100) - var(--dt-size-border-100)) / 2);
+    }
+
+    > :where(.d-tablist--sm) {
+        --tablist-pending-font: var(--dt-typography-button-sm);
+        --tablist-pending-padding-y: calc(var(--dt-spacing-75) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-200) + (var(--dt-spacing-150) - var(--dt-size-border-100)) / 2);
+    }
+
+    > :where(.d-tablist--lg) {
+        --tablist-pending-font: var(--dt-typography-button-lg);
+        --tablist-pending-padding-y: calc(var(--dt-spacing-100) + var(--dt-spacing-25) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-400) + (var(--dt-spacing-200) - var(--dt-size-border-100)) / 2);
+    }
+
+    > :where(.d-tablist--xl) {
+        --tablist-pending-font: var(--dt-typography-button-xl);
+        --tablist-pending-padding-y: calc(var(--dt-spacing-150) - var(--dt-size-border-100));
+        --tablist-pending-icon-block: calc(var(--dt-icon-size-500) + (var(--dt-spacing-200) - var(--dt-size-border-100)) / 2);
+    }
+
+    > :where(.d-tablist--overflow-menu:has(> .d-tablist__item.d-btn--vertical)) {
+        --tablist-pending-icon: var(--tablist-pending-icon-block);
+    }
+
+    //  Natural widths, so whole tabs wrap to the next (clipped) row instead of squeezing onto the first.
+    > :where(.d-tablist--spread-equal) > :where(.d-tablist__item) {
+        flex-basis: auto;
+        min-inline-size: auto;
+    }
+
+    :where(.d-tablist__head-more) {
+        position: static;
+        inline-size: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+}
+
+//  Without the guard, a browser with no animation-timeline runs the reveal as a zero-length animation and shows More
+//  whether or not anything overflows.
+@supports (animation-timeline: --a) {
+    .d-tablist__head--pending :where(.d-tablist__head-more) {
+        animation: d-tablist-pending-reveal linear both;
+        animation-timeline: --dt-tablist-pending;
+    }
+}
+
+@keyframes d-tablist-pending-reveal {
+    from,
+    to {
+        inline-size: auto;
+        overflow: visible;
+        visibility: visible;
+    }
+}
+
 } // end @layer

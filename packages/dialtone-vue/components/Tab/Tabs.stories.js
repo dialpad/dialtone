@@ -1,10 +1,18 @@
 import { action } from 'storybook/actions';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import DtTabGroup from './TabGroup.vue';
 
 import DtTabsDefaultTemplate from './TabsDefault.story.vue';
 import DtTabsVariantsTemplate from './TabsVariants.story.vue';
-import { TAB_LIST_SIZES, TAB_SPREADS } from './TabsConstants';
+import DtTabsScrollTemplate from './TabsScroll.story.vue';
+import DtTabsOverflowPlaygroundTemplate from './TabsOverflowPlayground.story.vue';
+import DtTabsMenuTemplate from './TabsMenu.story.vue';
+import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
+import DtTabsMenuClippedTemplate from './TabsMenuClipped.story.vue';
+import DtTabsMenuLongTemplate from './TabsMenuLong.story.vue';
+import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
+import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
 
 // Default Prop Values
 export const argsData = {
@@ -43,6 +51,15 @@ export const argTypesData = {
     options: TAB_SPREADS,
     control: {
       type: 'select',
+    },
+  },
+  overflow: {
+    options: TAB_OVERFLOWS,
+    control: {
+      type: 'select',
+    },
+    table: {
+      type: { summary: 'string' },
     },
   },
 
@@ -86,6 +103,36 @@ const VariantsTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   argTypes,
   DtTabsVariantsTemplate,
 );
+const ScrollTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsScrollTemplate,
+);
+const MenuTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuTemplate,
+);
+const MenuVerticalTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuVerticalTemplate,
+);
+const MenuClippedTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuClippedTemplate,
+);
+const MenuLongTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuLongTemplate,
+);
+const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsOverflowPlaygroundTemplate,
+);
 
 export const Default = {
   render: DefaultTemplate,
@@ -96,4 +143,262 @@ export const Variants = {
   render: VariantsTemplate,
   args: {},
   parameters: { options: { showPanel: false }, controls: { disable: true } },
+};
+
+// Checks each scroll row in the story: arriving on a tab far down the row, then a keyboard move.
+const scrollPlay = async ({ canvasElement }) => {
+  const doc = canvasElement.ownerDocument;
+  const view = doc.defaultView;
+  // A page that can scroll, scrolled a little, so the checks can tell if the keyboard moves it.
+  doc.body.style.minBlockSize = '200vh';
+  view.scrollTo(0, 10);
+  try {
+    for (const viewport of canvasElement.querySelectorAll('[data-qa="dt-tab-group-scroll-viewport"]')) {
+      const vertical = viewport.querySelector('[role="tablist"]').getAttribute('aria-orientation') === 'vertical';
+      const style = view.getComputedStyle(viewport);
+      const rtl = !vertical && style.direction === 'rtl';
+      const inset = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart);
+      const position = () => Math.abs(vertical ? viewport.scrollTop : viewport.scrollLeft);
+      const max = () => (vertical
+        ? viewport.scrollHeight - viewport.clientHeight
+        : viewport.scrollWidth - viewport.clientWidth);
+      // A tab's distance from the viewport's logical start and end edges.
+      const gaps = tab => {
+        const t = tab.getBoundingClientRect();
+        const v = viewport.getBoundingClientRect();
+        if (vertical) return { start: t.top - v.top, end: v.bottom - t.bottom };
+        if (rtl) return { start: v.right - t.right, end: t.left - v.left };
+        return { start: t.left - v.left, end: v.right - t.right };
+      };
+      // Clear of both fades, unless the row is scrolled all the way toward that edge.
+      const clearOfFades = tab => {
+        const { start, end } = gaps(tab);
+        return (position() <= 1 || start >= inset - 1) && (position() >= max() - 1 || end >= inset - 1);
+      };
+
+      // The row scrolls: in a flex row it shrinks to fit, and a column never scrolls sideways.
+      expect(max()).toBeGreaterThan(0);
+      if (vertical) expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth);
+
+      const selected = viewport.querySelector('[aria-selected="true"]');
+      await waitFor(() => expect(clearOfFades(selected)).toBe(true));
+
+      // Focusing may bring the row into view; the keyboard move after it mustn't move the page.
+      selected.focus();
+      const pageScroll = [view.scrollX, view.scrollY];
+      await userEvent.keyboard(vertical ? '{ArrowDown}' : (rtl ? '{ArrowLeft}' : '{ArrowRight}'));
+      const focused = doc.activeElement;
+      expect(focused).not.toBe(selected);
+      expect(clearOfFades(focused)).toBe(true);
+      expect([view.scrollX, view.scrollY]).toEqual(pageScroll);
+    }
+  } finally {
+    doc.body.style.minBlockSize = '';
+    view.scrollTo(0, 0);
+  }
+};
+
+// overflow="scroll": a row, and a column beside a full-width panel, each arriving on a tab far down.
+export const OverflowScroll = {
+  render: ScrollTemplate,
+  args: {},
+  parameters: { controls: { include: ['size', 'spread'] } },
+  play: scrollPlay,
+};
+
+// The same, right to left.
+export const OverflowScrollRightToLeft = {
+  render: ScrollTemplate,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size', 'spread'] } },
+  play: scrollPlay,
+};
+
+// overflow="menu": the default More, the trigger recipes and link tabs. More alone (collapsed) is in the playground.
+const menuExample = (canvasElement, name) => canvasElement.querySelector(`[data-qa="tabs-menu-${name}"]`);
+const visibleTabs = group => [...group.querySelectorAll('[role="tab"]')]
+  .filter(tab => getComputedStyle(tab).visibility !== 'hidden');
+// The group's open menu, which renders in the body by default: found through More's aria-controls.
+const menuOf = group => group.ownerDocument
+  .getElementById(group.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-controls'));
+const menuRows = group => [...(menuOf(group)?.querySelectorAll('[data-qa="dt-tab-overflow-item"]') ?? [])];
+const openMenuWith = async (group, key) => {
+  // More shows once the group has measured its tabs.
+  const more = group.querySelector('[data-qa="dt-tab-group-more"]');
+  await waitFor(() => expect(getComputedStyle(more).visibility).toBe('visible'));
+  group.querySelector('[data-qa="dt-tab-overflow"]').focus();
+  await userEvent.keyboard(key);
+  await waitFor(() => expect(group.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-expanded')).toBe('true'));
+};
+
+export const OverflowMenu = {
+  render: MenuTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    const group = menuExample(canvasElement, 'default');
+    const more = group.querySelector('[data-qa="dt-tab-overflow"]');
+
+    // The selected tab, far down the list, is pinned last in the row, with its place in the whole set.
+    await waitFor(() => expect(visibleTabs(group).at(-1).getAttribute('aria-selected')).toBe('true'));
+    expect(visibleTabs(group).at(-1).getAttribute('aria-posinset')).toBe('9');
+
+    // Down opens on the first row, Up on the last; Escape returns to More.
+    await openMenuWith(group, '{ArrowDown}');
+    await waitFor(() => expect(doc.activeElement).toBe(menuRows(group)[0]));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(doc.activeElement).toBe(more));
+    await openMenuWith(group, '{ArrowUp}');
+    await waitFor(() => expect(doc.activeElement).toBe(menuRows(group).at(-1)));
+    await userEvent.keyboard('{Escape}');
+
+    // A resize that hides the focused tab hands focus to More: it never lands on the page.
+    const groupEl = group.querySelector('[data-qa="dt-tab-group"]');
+    visibleTabs(group)[0].focus();
+    groupEl.style.inlineSize = '160px';
+    try {
+      await waitFor(() => expect(doc.activeElement).toBe(more));
+    } finally {
+      groupEl.style.inlineSize = '';
+    }
+  },
+};
+
+// A group in a box that clips: by default the menu renders in the body and shows whole; with overflowMenuProps appendTo
+// 'parent' it stays in More's wrapper and the box cuts it off. The play opens each menu, checks which rows a pointer
+// reaches, and closes it.
+const reachableRows = (doc, menu) => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].filter(row => {
+  const r = row.getBoundingClientRect();
+  return row.contains(doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+});
+export const OverflowMenuClipped = {
+  render: MenuClippedTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    const counts = {};
+    for (const name of ['body', 'parent', 'column']) {
+      const box = canvasElement.querySelector(`[data-qa="tabs-clip-${name}"]`);
+      await openMenuWith(box, '{ArrowDown}');
+      const menu = menuOf(box);
+      await waitFor(() => expect(menuRows(box).length).toBeGreaterThan(0));
+      const rows = menuRows(box).length;
+      counts[name] = { inBox: box.contains(menu), rows, reachable: reachableRows(doc, menu).length };
+      await userEvent.keyboard('{Escape}');
+    }
+    // In the body every row is in reach; kept in More's wrapper, the box clips the menu.
+    expect(counts.parent.inBox).toBe(true);
+    expect(counts.parent.reachable).toBeLessThan(counts.parent.rows);
+    expect(counts.body.inBox).toBe(false);
+    expect(counts.body.reachable).toBe(counts.body.rows);
+    expect(counts.column.inBox).toBe(false);
+    expect(counts.column.reachable).toBe(counts.column.rows);
+  },
+};
+
+// A More menu with more rows than fit: by default it gets the Dialtone scrollbar (created after the fade-in), and
+// with overflowMenuProps.scrollbar false it keeps the native one. Either way End reaches the last row, scrolled into
+// view, and Escape returns focus to More.
+export const OverflowMenuLong = {
+  render: MenuLongTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    for (const name of ['scrollbar', 'native']) {
+      const box = canvasElement.querySelector(`[data-qa="tabs-long-${name}"]`);
+      await openMenuWith(box, '{ArrowDown}');
+      await waitFor(() => expect(doc.activeElement).toBe(menuRows(box)[0]));
+      // The menu (More's aria-controls) holds the popover's content region, which scrolls.
+      const content = menuOf(box).querySelector('.d-popover__content');
+      expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      // A browser without scroll-driven animations (Firefox today) keeps the native scrollbar, as designed.
+      if (name === 'scrollbar' && 'ScrollTimeline' in doc.defaultView) {
+        await waitFor(() => expect(content.hasAttribute('data-overlayscrollbars')).toBe(true), { timeout: 3000 });
+      } else if (name === 'native') {
+        expect(content.hasAttribute('data-overlayscrollbars')).toBe(false);
+      }
+
+      await userEvent.keyboard('{End}');
+      const last = menuRows(box).at(-1);
+      await waitFor(() => expect(doc.activeElement).toBe(last));
+      const row = last.getBoundingClientRect();
+      const view = content.getBoundingClientRect();
+      expect(row.top >= view.top - 1 && row.bottom <= view.bottom + 1).toBe(true);
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(doc.activeElement).toBe(box.querySelector('[data-qa="dt-tab-overflow"]')));
+    }
+  },
+};
+
+// overflow="menu" in a column: More at the bottom; its menu opens beside the column, on the inline-end side.
+const menuVerticalPlay = async ({ canvasElement }) => {
+  const group = canvasElement.querySelector('[data-qa="tabs-menu-vertical"]');
+  const rtl = getComputedStyle(group).direction === 'rtl';
+  // The selected tab, far down the list, is pinned last in the column.
+  await waitFor(() => expect(visibleTabs(group).at(-1).getAttribute('aria-selected')).toBe('true'));
+
+  // Down opens on the first row, beside the column. (Up on More goes back to the column's last tab.)
+  await openMenuWith(group, '{ArrowDown}');
+  const doc = canvasElement.ownerDocument;
+  await waitFor(() => expect(doc.activeElement).toBe(menuRows(group)[0]));
+  // Beside the column, clear of its divider (the tablist's inline-end edge), so the pinned tab's indicator shows.
+  const list = group.querySelector('[role="tablist"]').getBoundingClientRect();
+  const menu = menuOf(group).getBoundingClientRect();
+  expect(rtl ? menu.right <= list.left - 1 : menu.left >= list.right + 1).toBe(true);
+};
+
+export const OverflowMenuVertical = {
+  render: MenuVerticalTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: menuVerticalPlay,
+};
+
+export const OverflowMenuVerticalRightToLeft = {
+  render: MenuVerticalTemplate,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size'] } },
+  play: menuVerticalPlay,
+};
+
+// A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.
+export const OverflowPlayground = {
+  render: OverflowPlaygroundTemplate,
+  args: {
+    overflow: 'scroll',
+    orientation: 'horizontal',
+    size: 300,
+    spread: 'none',
+    rtl: false,
+    tabCount: 12,
+    labelLength: 'short',
+    selectedPosition: 'far down',
+    disabledTabs: false,
+    linkTabs: false,
+    icons: false,
+    counts: false,
+    trigger: 'default',
+  },
+  argTypes: {
+    overflow: { options: ['unset', ...TAB_OVERFLOWS], control: { type: 'select' } },
+    orientation: { options: TAB_ORIENTATIONS, control: { type: 'select' } },
+    rtl: { control: 'boolean', description: 'Right-to-left (dir="rtl" on the container).' },
+    tabCount: { control: { type: 'range', min: 1, max: 20, step: 1 }, description: 'How many tabs.' },
+    labelLength: { options: TAB_LABEL_LENGTHS, control: { type: 'select' }, description: 'Tab label lengths.' },
+    selectedPosition: { options: TAB_SELECTED_POSITIONS, control: { type: 'select' }, description: 'Which tab starts selected.' },
+    disabledTabs: { control: 'boolean', description: 'Every fourth tab disabled.' },
+    linkTabs: { control: 'boolean', description: 'Tabs are links (href).' },
+    icons: { control: 'boolean', description: 'A start icon in each tab.' },
+    counts: { control: 'boolean', description: 'A count badge in some tabs.' },
+    trigger: {
+      options: ['default', 'combined', 'kebab'],
+      control: { type: 'select' },
+      description: 'For overflow="menu": the default More, More with the hidden tabs\' unread total as a badge, or an icon-only More.',
+    },
+  },
+  parameters: { options: { showPanel: true } },
 };

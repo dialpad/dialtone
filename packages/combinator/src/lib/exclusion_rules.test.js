@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { shouldExclude, shouldDisable, shouldClear, getDisabledValues } from './exclusion_rules';
+import { computeDisabledMembers } from './variant_state';
 import variantsAvatar from '@/src/variants/variants_avatar';
 import variantsBadge from '@/src/variants/variants_badge';
 import variantsBox, { INSET_PROPS } from '@/src/variants/variants_box';
@@ -234,6 +235,28 @@ describe('exclusion_rules', function () {
         externalAnchorElement: document.createElement('button'),
       });
       expectDisabledAndCleared('tabListClass', variantsTabGroup.exclusions, { tabsClass: 'd-w100p' });
+    });
+
+    it('should keep the DtTabGroup More menu props and slots inactive unless overflow is menu', function () {
+      expect.hasAssertions();
+      expectDisabledAndCleared('overflowClass', variantsTabGroup.exclusions, { overflow: 'scroll' });
+      expectDisabledAndCleared('overflowMenuProps', variantsTabGroup.exclusions, {});
+      expectEnabled('overflowItemClass', variantsTabGroup.exclusions, { overflow: 'menu' });
+      expect([
+        shouldDisable('overflowItem', 'slots', variantsTabGroup.exclusions, { overflow: 'scroll' }, {}),
+        shouldDisable('overflowItem', 'slots', variantsTabGroup.exclusions, { overflow: 'menu' }, {}),
+      ]).toEqual([true, false]);
+    });
+
+    it('should keep the DtTabGroup overflow prop enabled when its menu slots are off', function () {
+      const info = {
+        exclusions: variantsTabGroup.exclusions,
+        props: [{ name: 'overflow' }, { name: 'overflowClass' }],
+        slots: [{ name: 'overflow' }, { name: 'overflowItem' }],
+      };
+
+      expect([...computeDisabledMembers(info, { overflow: 'scroll' }, {})].sort())
+        .toEqual(['overflowClass', 'overflowItem']);
     });
 
     it('should keep DtItemLayout deprecated class aliases inactive', function () {
