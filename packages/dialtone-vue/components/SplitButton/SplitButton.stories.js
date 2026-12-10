@@ -178,6 +178,14 @@ export const argTypesData = {
     },
   },
 
+  dropdownScrollbar: {
+    control: 'boolean',
+    table: {
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else on)' },
+    },
+  },
+
   // Deprecated props
   alphaActive: {
     table: { category: 'Deprecated' },
@@ -293,6 +301,34 @@ export const WithLink = {
     startTarget: '_blank',
     startRel: 'noopener noreferrer',
     default: 'Visit Dialpad',
+  },
+
+  decorators: [
+    () => ({
+      template: `<dt-stack direction="row" justify="center" align="center" class="d-h-250"><story /></dt-stack>`,
+    }),
+  ],
+};
+
+export const WithDropdownScrollbar = {
+  render: DefaultTemplate,
+
+  args: {
+    ...argsData,
+    dropdownOptions: Array.from({ length: 40 }, (_, index) => `Option ${index + 1}`),
+  },
+
+  argTypes: { dropdownOptions: { table: { disable: true } } },
+
+  parameters: {
+    // The menu is closed in a snapshot, so it would only repeat Default.
+    percy: { skip: true },
+    docs: {
+      description: {
+        story: 'A menu taller than the viewport shows the Dialtone scrollbar once it opens. It is on by default; ' +
+          'turn `dropdownScrollbar` off to compare with the native scrollbar.',
+      },
+    },
   },
 
   decorators: [

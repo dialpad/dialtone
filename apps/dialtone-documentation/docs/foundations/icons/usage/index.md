@@ -50,7 +50,7 @@ import { DtIconCreditCard } from '@dialpad/dialtone-icons/vue';
 <dt-icon-credit-card size="500" aria-label="Description" />
 ```
 
-## Choosing the Right Icon
+## Choosing the right icon
 
 Some icons are linked to specific actions, like the Settings gear <dt-icon name="settings" size="200" /> or the Edit pencil <dt-icon name="edit" size="200" />. For actions without a dedicated icon, avoid reusing icons that are already associated with other actions, this helps prevent confusion and ensures clear understanding. Instead, select an existing icon from the Icon Catalog without a specific action meaning or consider [creating a new one](/foundations/icons/crafting-an-icon/) that clearly represents the intended action.
 

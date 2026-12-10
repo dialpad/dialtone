@@ -271,6 +271,33 @@ describe('computeLayout — constraint enforcement', () => {
     expect(getPanel(result, 'b').width).toBeGreaterThanOrEqual(300);
   });
 
+  // These two cases are the ones the "Space allocation" docs section describes.
+  it('splits space freed or taken by a limited panel equally, not in proportion', () => {
+    const result = computeLayout({
+      panels: [
+        panel('a', { initialSize: '20p', userMaxSize: '10p' }),
+        panel('b', { initialSize: '30p' }),
+        panel('c', { initialSize: '50p' }),
+      ],
+      containerSize: 1000,
+    });
+    expect(getPanel(result, 'a').width).toBe(100);
+    expect(getPanel(result, 'b').width).toBe(350);
+    expect(getPanel(result, 'c').width).toBe(550);
+  });
+
+  it('lets the last panel pass its max when the others are at a limit, a min or a max', () => {
+    const result = computeLayout({
+      panels: [
+        panel('a', { initialSize: '20p', userMinSize: '30p' }),
+        panel('b', { initialSize: '80p', userMaxSize: '20p' }),
+      ],
+      containerSize: 1000,
+    });
+    expect(getPanel(result, 'a').width).toBe(300);
+    expect(getPanel(result, 'b').width).toBe(700);
+  });
+
   it('constraints stored in PanelPosition.constraints match resolved values', () => {
     const result = computeLayout({
       panels: [panel('a', { initialSize: '50p', userMinSize: '200' })],

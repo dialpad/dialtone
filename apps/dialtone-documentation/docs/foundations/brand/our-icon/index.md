@@ -36,7 +36,7 @@ keywords: ["app icon","favicon","brand mark"]
 
   <div class="d-d-grid d-g-600 d-g-cols1 md:d-g-cols3 d-ai-center">
     <div>
-      <h2 class="d-docsite--header-3 d-mbs-0">In Product</h2>
+      <h2 class="d-docsite--header-3 d-mbs-0">In product</h2>
       <p class="d-docsite--paragraph">Use the icon as a logomark to identify the application in headers, as an app icon, or favicon.</p>
       <p class="d-docsite--paragraph"><dt-link to="/downloads/#icon">View Dialtone Icon</dt-link></p>
     </div>

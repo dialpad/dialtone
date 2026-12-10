@@ -350,6 +350,10 @@ The `#leading` and `#trailing` slots are forwarded to the start button. Use `sta
 </dt-stack>
 ```
 
+## Dropdown scrollbar
+
+The `dropdownList` menu shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) when its items overflow, on by default in apps with the scrollbar set up; set `:dropdown-scrollbar="false"` to keep the native scrollbar.
+
 ## Accessibility
 
 In addition to the [Button component's](button.md#accessibility) accessibility documentation:

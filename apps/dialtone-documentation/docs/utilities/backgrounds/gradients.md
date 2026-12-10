@@ -4,7 +4,7 @@ description: Utilities for creating an background gradient and controlling its s
 keywords: ["linear gradient", "bg gradient", "color stops"]
 ---
 
-## Starting Color
+## Starting color
 
 Use `d-bgg-from-{color}` to declare the gradient starting color stop.
 
@@ -12,7 +12,7 @@ Use `d-bgg-from-{color}` to declare the gradient starting color stop.
 <div class="d-w100p d-h-200 d-bar-400 d-bgg-to-br d-bgg-from-purple-600"></div>
 ```
 
-## Ending Color
+## Ending color
 
 Use `d-bgg-to-{color}` to declare the gradient ending color stop.
 
@@ -36,7 +36,7 @@ Use `f:d-bgg-{from|to}-{color}` to change an element's background gradient start
 <dt-button kind="unstyled" class="d-p-200 d-bar-300 d-fs-200 d-bgg-to-r d-bgg-from-purple-400 h:d-bgg-from-purple-400 d-bgg-to-magenta-100 f:d-bgg-to-magenta-400 d-baw0">Focus me</dt-button>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-bgg-{from|to}-{color}` to change an element's background gradient starting and ending stops in `:focus-visible` state [only when focused by keyboard].
 
@@ -44,7 +44,7 @@ Use `fv:d-bgg-{from|to}-{color}` to change an element's background gradient star
 <dt-button kind="unstyled" class="d-p-200 d-bar-300 d-fs-200 d-bgg-to-r d-bgg-from-purple-400 h:d-bgg-from-purple-400 d-bgg-to-magenta-100 fv:d-bgg-to-magenta-400 d-baw0">Keyboard focus me</dt-button>
 ```
 
-## Changing Opacities
+## Changing opacities
 
 Use `d-bgg-(from|to)-o{n}` to change the opacity values of each gradient color stop. You can also change the opacity values of each gradient color stop on `:hover`, `:focus`, `:focus-visible` by using the respective `h:d-bgg-(from|to)-o{n}`, `f:d-bgg-(from|to)-o{n}`, `fv:d-bgg-(from|to)-o{n}` prefixes.
 
@@ -79,7 +79,7 @@ To create a background gradient, first declare the desired gradient and, if appl
   </template>
 </utility-class-table>
 
-## Color Stops
+## Color stops
 
 The starting stop (`d-bgg-from-{color}`) should be declared. Optionally an ending stop (`d-bgg-to-{color}`) can also be declared.
 

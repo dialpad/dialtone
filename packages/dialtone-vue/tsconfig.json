@@ -12,6 +12,7 @@
   ],
   "exclude": [
     "**/*.story.vue",
+    "**/*.story.js",
     "**/*.stories.js",
     "**/*.test.js",
     "**/*.d.ts",

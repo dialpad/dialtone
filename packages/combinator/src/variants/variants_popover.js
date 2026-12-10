@@ -66,6 +66,41 @@ export default {
     },
   },
 
+  'with scrollbar': {
+    metadata: {
+      copyNotice: 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css stylesheet ' +
+        'in the app; see https://dialtone.dialpad.com/components/popover.html#scrollbar.',
+      lookupExclude: {
+        reason: 'Generated example apps install no directive plugins or stylesheets yet, so the copy would show ' +
+          'the native scrollbar. Include it once the generator can set up DtScrollbarDirective and its stylesheet.',
+        owner: 'Combinator preset example generator',
+      },
+    },
+    props: {
+      open: { initialValue: true },
+      placement: { initialValue: 'bottom' },
+      modal: { initialValue: false },
+      scrollbar: { initialValue: true },
+      maxHeight: { initialValue: '160px' },
+    },
+    slots: {
+      anchor: { initialValue: `<dt-button
+  importance="clear"
+  kind="muted"
+>
+  Label
+  <template #endIcon="{ iconSize }">
+    <dt-icon-chevron-down :size="iconSize" />
+  </template>
+</dt-button>` },
+      content: { initialValue: `<p>Popover content that is taller than the popover's max height.</p>
+<p>The Dialtone scrollbar shows once the popover has opened, so people can see there is more below.</p>
+<p>Scroll to read the rest.</p>
+<p>More content.</p>
+<p>The end.</p>` },
+    },
+  },
+
   'small padding': {
     props: {
       open: { initialValue: true },
