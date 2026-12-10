@@ -225,6 +225,9 @@ the leave delay waits: it opens when the first tooltip closes, or after 300 ms, 
 moves on first, for example to the first tooltip's bubble, the neighbor stays closed. Tooltips controlled by the
 `open` prop are left out: they stay open while others open, and opening them closes nothing.
 
+After the pointer moves off a tooltip and it closes, the next tooltip the pointer reaches within 300 ms shows at once,
+with no fade, so moving along a toolbar doesn't wait at every button.
+
 ### Focus & keyboard
 
 Keyboard focus shows the tooltip at once, without the hover delay. This holds when the element that takes focus is

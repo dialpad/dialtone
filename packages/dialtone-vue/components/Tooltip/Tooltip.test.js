@@ -5,6 +5,7 @@ import {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_DELAY_MS,
   TOOLTIP_LEAVE_DELAY_MS,
+  TOOLTIP_WARM_WINDOW_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -282,6 +283,8 @@ describe('DtTooltip tests', () => {
         });
 
         afterEach(() => {
+          // let a warm window run out, so it doesn't reach the next test
+          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -346,6 +349,8 @@ describe('DtTooltip tests', () => {
         };
 
         afterEach(() => {
+          // let a warm window run out, so it doesn't reach the next test
+          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -386,6 +391,8 @@ describe('DtTooltip tests', () => {
         });
 
         afterEach(() => {
+          // let a warm window run out, so it doesn't reach the next test
+          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -431,6 +438,8 @@ describe('DtTooltip tests', () => {
           });
 
           afterEach(() => {
+            // let a warm window run out, so it doesn't reach the next test
+            vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
             vi.useRealTimers();
           });
 
@@ -486,6 +495,8 @@ describe('DtTooltip tests', () => {
         });
 
         afterEach(() => {
+          // let a warm window run out, so it doesn't reach the next test
+          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -921,8 +932,10 @@ describe('DtTooltip one open at a time', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     wrappers.splice(0).forEach(wrapper => wrapper.unmount());
+    // let the warm window from a closed tooltip run out, so it doesn't reach the next test
+    await vi.advanceTimersByTimeAsync(TOOLTIP_WARM_WINDOW_MS);
     vi.useRealTimers();
   });
 
@@ -1236,6 +1249,37 @@ describe('DtTooltip one open at a time', () => {
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should show a tooltip at once, with no fade, when the pointer reaches it soon after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+    expect(isVisible('Mute')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(100);
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(isVisible('Hold')).toBe(true);
+    expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).toBe('0ms');
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches well after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS + 400);
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
     expect(isVisible('Hold')).toBe(true);
   });
 });

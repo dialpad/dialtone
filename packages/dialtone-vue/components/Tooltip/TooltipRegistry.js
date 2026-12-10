@@ -1,3 +1,5 @@
+import { TOOLTIP_WARM_WINDOW_MS } from './TooltipConstants.js';
+
 // Only one tooltip the user opened (by hover or keyboard focus) is open at a time: opening one
 // closes the last one, so a tooltip opened by focus and one opened by the pointer never overlap.
 // Tooltips controlled by the `open` prop stay out. The state is kept on globalThis, like the
@@ -9,6 +11,8 @@ const registry = (globalThis.__DtTooltipRegistry ??= { close: null, openings: 0 
 // holds the slot, even if another copy of the library changed the slot.
 registry.leaving ??= null;
 registry.waiting ??= null;
+// Runs for the warm window after the pointer moves off the open tooltip and it closes.
+registry.warmTimer ??= null;
 
 // Closes the waiting neighbor, which also cancels its own fallback timer. A neighbor that opens
 // some other way (keyboard focus) only stops waiting.
@@ -43,6 +47,17 @@ export function releaseTooltip (close) {
   registry.leaving = null;
   registry.waiting = null;
   next?.show();
+}
+
+// A tooltip closed because the pointer moved on: the next one the pointer reaches soon shows at once.
+export function startWarmWindow () {
+  clearTimeout(registry.warmTimer);
+  registry.warmTimer = setTimeout(() => { registry.warmTimer = null; }, TOOLTIP_WARM_WINDOW_MS);
+}
+
+// Whether the pointer moved off a tooltip that closed less than the warm window ago.
+export function closedRecently () {
+  return registry.warmTimer !== null;
 }
 
 // The open tooltip started its leave delay: the pointer left its anchor or its bubble.
