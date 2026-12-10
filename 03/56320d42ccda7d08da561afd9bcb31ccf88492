@@ -1,0 +1,70 @@
+packages/dialtone-react/common/owned_classes.ts
+  s_96bf10e7b435b2::t_29c0de15613580 1-32
+packages/dialtone-react/common/utils.test.ts
+  s_f72ee4a7e9285d::t_c094de68b6f91f 1-46
+packages/dialtone-react/common/utils.ts
+  s_96bf10e7b435b2::t_fe32701e2b919d 2,48-83
+packages/dialtone-react/components/Dropdown/Dropdown.tsx
+  s_f72ee4a7e9285d::t_7852a432582dce 53-55
+packages/dialtone-react/components/FilterPill/FilterPill.stories.tsx
+  s_f72ee4a7e9285d::t_2c264b6d2c7175 974-979,1008,1011,1022-1029,1045-1048
+packages/dialtone-react/components/FilterPill/FilterPill.tsx
+  s_f72ee4a7e9285d::t_055df940b3b323 354-355
+packages/dialtone-react/components/Modal/Modal.test.tsx
+  s_96bf10e7b435b2::t_72300bfe0c2099 5,7,408-501
+packages/dialtone-react/components/Modal/Modal.tsx
+  s_f72ee4a7e9285d::t_dfc0169049c374 20,253-256,282-283,285,312-315,318-319,323
+packages/dialtone-react/components/Popover/Popover.test.tsx
+  s_6ae25166713d81::t_db972fad6aede7 1057-1108,1168-1235,1237
+  s_0a48e45def5faf::t_d4f67e21dc05cb 2,1109-1126
+  h_65afbd07a56b87 1127-1167
+packages/dialtone-react/components/Popover/Popover.tsx
+  s_f72ee4a7e9285d::t_31e52cf2518f4e 21-22,87-88,299-303,444-447,450-454,711,717-721,782,784,801-804,809-810,922,927-932,935-936,940-941,943-948,950-953,1015,1017
+  s_0a48e45def5faf::t_aa27993581a783 448-449,759-762,764,783
+  h_65afbd07a56b87 742-750,763
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0356320d42ccda7d08da561afd9bcb31ccf88492",
+  "prompts": {},
+  "humans": {
+    "h_65afbd07a56b87": {
+      "author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  },
+  "sessions": {
+    "s_0a48e45def5faf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7abdf840-33a3-4dd0-8868-1a5190becb95",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_6ae25166713d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c9d8b7f6-0cc6-4e99-abbb-776c96992a6a",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_96bf10e7b435b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d160704-3214-41f5-b66b-3f2155f1f55c",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_f72ee4a7e9285d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "772988a6-8337-4e14-88e7-0ab131bee8e0",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

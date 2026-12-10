@@ -1,0 +1,507 @@
+packages/dialtone-cli/src/commands/utility.ts
+  s_a3a32e90ed562a::t_64d068227548e9 5,52-59
+  s_a3a32e90ed562a::t_f1f72c1e266e4a 39
+packages/dialtone-cli/README.md
+  s_a3a32e90ed562a::t_16f4c7fe0b09a9 86
+packages/dialtone-cli/tests/formatters.test.ts
+  s_a3a32e90ed562a::t_fe5df647406a70 190-216
+packages/dialtone-cli/src/formatters.ts
+  s_a3a32e90ed562a::t_f0c08e9b17a096 55-65
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_a3a32e90ed562a::t_16faa90c016c18 247-250,256
+  s_a3a32e90ed562a::t_5bf930412bd3cf 251-255
+  s_aeb05131ed80f2::t_9891564743c860 221-222
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_a3a32e90ed562a::t_2261b508fb6bcc 249
+  s_60ba2c2f325046::t_b385d66d7b1f13 361
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_aeb05131ed80f2::t_83eeda918d350a 78
+  s_60ba2c2f325046::t_989522c4427bbe 182
+packages/dialtone-mcp-server/scripts/acceptance-scenarios.json
+  s_aeb05131ed80f2::t_6cdb0d975303f8 10,12,18,24,29
+  s_aeb05131ed80f2::t_fd8bd15205c514 23
+  s_aeb05131ed80f2::t_83eeda918d350a 28,30
+  s_aeb05131ed80f2::t_783459c1897d0f 22
+packages/dialtone-query-core/tests/tools/docs.test.ts
+  s_aeb05131ed80f2::t_fd8bd15205c514 322
+  s_aeb05131ed80f2::t_6cdb0d975303f8 14,30,46,311,327
+  s_aeb05131ed80f2::t_83eeda918d350a 326
+  s_aeb05131ed80f2::t_42cc1d2b6292cd 375-376
+  s_aeb05131ed80f2::t_0c3523c07dd457 377
+  s_aeb05131ed80f2::t_783459c1897d0f 321
+  s_aeb05131ed80f2::t_18b3219ce33d29 60
+scripts/retrieval/cases.mjs
+  s_aeb05131ed80f2::t_fd8bd15205c514 218,220-221,227
+  s_aeb05131ed80f2::t_d981f1117c1ff9 171-183
+  s_aeb05131ed80f2::t_49512b7cda390a 170
+  s_aeb05131ed80f2::t_803cb8b6e2129e 237-241
+  s_60ba2c2f325046::t_3742f8dca60f70 236
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ButtonVariantsTable.vue
+  s_aeb05131ed80f2::t_322b8f6a9aeab6 20
+  s_aeb05131ed80f2::t_18b3219ce33d29 12
+apps/dialtone-documentation/docs/components/combobox.md
+  s_aeb05131ed80f2::t_39a636c50e01b5 14
+apps/dialtone-documentation/docs/components/button.md
+  s_aeb05131ed80f2::t_458c8303f981da 698
+  s_aeb05131ed80f2::t_d981f1117c1ff9 59-62
+  s_aeb05131ed80f2::t_4ae9dcbd849573 58
+  s_aeb05131ed80f2::t_18b3219ce33d29 152,192
+  s_aeb05131ed80f2::t_9891564743c860 154,165-173
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_aeb05131ed80f2::t_39a636c50e01b5 235-236
+  s_aeb05131ed80f2::t_803cb8b6e2129e 234,237-239,241-243
+  s_aeb05131ed80f2::t_ee1ddad06557af 244
+  s_aeb05131ed80f2::t_d825563ce563b9 240
+  s_8e02f87e188e92::t_158d21d4f2ba78 233
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_aeb05131ed80f2::t_0664bc67dc9cbc 81
+  s_aeb05131ed80f2::t_18b3219ce33d29 81
+  s_aeb05131ed80f2::t_9891564743c860 90
+  s_aeb05131ed80f2::t_803cb8b6e2129e 78,80,82-85
+  s_aeb05131ed80f2::t_4acb36f42ead8e 88
+  s_aeb05131ed80f2::t_f4283bd53963ee 87
+  s_aeb05131ed80f2::t_d825563ce563b9 86
+  s_38fdc68a40c7ba::t_51fea4cdded9a2 15,27,34,37,44,47,57-58,76,97,109,170,177,226
+  s_60ba2c2f325046::t_dc6824fad619a2 49,179
+  s_60ba2c2f325046::t_18ca923b569f5c 221-225
+scripts/retrieval/README.md
+  s_aeb05131ed80f2::t_18b3219ce33d29 11
+packages/dialtone-docs/tests/documentation-examples.test.js
+  s_aeb05131ed80f2::t_e7153bfe136eeb 47-53
+  s_aeb05131ed80f2::t_9891564743c860 59
+apps/dialtone-documentation/docs/components/modal.md
+  s_38fdc68a40c7ba::t_cb95da97488448 42,64,66,102,181,220,259,307,352,358
+  s_60ba2c2f325046::t_42d4514cd74cbc 354
+apps/dialtone-documentation/docs/components/mode-island.md
+  s_06e351f5e842b9::t_b6838638ac0bc6 390,603
+apps/dialtone-documentation/docs/components/motion-text.md
+  s_38fdc68a40c7ba::t_af680f28666e74 27,75,109,122,139,149,166,183,196,207,215
+apps/dialtone-documentation/docs/components/notice.md
+  s_06e351f5e842b9::t_759c622ce822ed 16,18,282
+apps/dialtone-documentation/docs/components/pagination.md
+  s_06e351f5e842b9::t_4c97d9a05208c2 14,58
+apps/dialtone-documentation/docs/components/popover.md
+  s_38fdc68a40c7ba::t_bf2f45e0bededc 49,61,71,73,83,103,114,134,148,173,187,212,261,281,311,318,369
+  s_60ba2c2f325046::t_29763bcefbbbdb 313
+  s_60ba2c2f325046::t_b31855cee24b28 290-310
+apps/dialtone-documentation/docs/components/presence.md
+  s_06e351f5e842b9::t_4ed043d8bd0f34 18,40
+apps/dialtone-documentation/docs/components/radio-group.md
+  s_06e351f5e842b9::t_b6993c64a2bd30 27,47,61,77,93
+apps/dialtone-documentation/docs/components/radio.md
+  s_06e351f5e842b9::t_ae643b76ad9142 34,41,43,54,63,91,102
+apps/dialtone-documentation/docs/components/rich-text-editor.md
+  s_06e351f5e842b9::t_d1752f9b3c9017 14,32,51,76,96
+apps/dialtone-documentation/docs/components/root-layout.md
+  s_06e351f5e842b9::t_94c77b48c0062f 37,70,72
+apps/dialtone-documentation/docs/components/scrollbar.md
+  s_06e351f5e842b9::t_f5f495972fdd6f 9,59,123,127,135,172,186,195,203,211,227,231,243,251,262,288,290,303,317
+  s_60ba2c2f325046::t_c211619159abf5 219,274
+  s_60ba2c2f325046::t_a3ca893236c5bc 28,44-45,147-170,360
+apps/dialtone-documentation/docs/components/scroller.md
+  s_06e351f5e842b9::t_e9011d28123992 179
+apps/dialtone-documentation/docs/components/segmented-control.md
+  s_06e351f5e842b9::t_c08d0a3bfa9eb4 17,89,107,231,279,358,360,402,406
+apps/dialtone-documentation/docs/components/select-menu.md
+  s_06e351f5e842b9::t_ada8eb1e73412a 33,77,96,154,216,241,266
+apps/dialtone-documentation/docs/components/skeleton.md
+  s_06e351f5e842b9::t_801c1f3355b066 17,128,156,167,178,195
+apps/dialtone-documentation/docs/components/slider.md
+  s_06e351f5e842b9::t_6893c5fe05b706 32,40
+apps/dialtone-documentation/docs/components/split-button.md
+  s_06e351f5e842b9::t_b18ccf49a65373 147,201,218,233,235,267,284,300,323
+  s_60ba2c2f325046::t_98e589bbb8084a 45,53,61,77,85,93,108-110,119-120,155,163,335,345
+  s_60ba2c2f325046::t_7e6b4264926ead 353-356
+apps/dialtone-documentation/docs/components/stack.md
+  s_06e351f5e842b9::t_9aa135afcf56c1 71,101,811,849,892,996,1037,1104,1110,1165
+apps/dialtone-documentation/docs/components/table.md
+  s_06e351f5e842b9::t_68127a730a5250 10,12,38
+apps/dialtone-documentation/docs/components/tabs.md
+  s_06e351f5e842b9::t_b391afbc1d138d 80,337,382,384,400,437,441
+apps/dialtone-documentation/docs/components/text-list.md
+  s_06e351f5e842b9::t_a7a6c8be0909af 153,215,219
+apps/dialtone-documentation/docs/components/text.md
+  s_06e351f5e842b9::t_d062f551a39def 411,492,530,585
+apps/dialtone-documentation/docs/components/toast.md
+  s_38fdc68a40c7ba::t_b81cad4dfac930 12,20,55,61,93
+apps/dialtone-documentation/docs/components/toggle.md
+  s_06e351f5e842b9::t_16618bd952ba14 31,39,41,112
+apps/dialtone-documentation/docs/.vuepress/exampleComponents/ExamplePopover.vue
+  s_60ba2c2f325046::t_f88113e1b7d776 76
+apps/dialtone-documentation/docs/components/combobox-with-popover.md
+  s_60ba2c2f325046::t_a69f3a802a6b78 129
+apps/dialtone-documentation/docs/components/dropdown.md
+  s_60ba2c2f325046::t_44c7222a0dc6f2 178
+  s_60ba2c2f325046::t_f301b348750f7e 8,129-175
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_60ba2c2f325046::t_c1f5e118eaf833 795
+  s_60ba2c2f325046::t_c9d6458205f32d 671-672
+apps/dialtone-documentation/docs/components/hovercard.md
+  s_60ba2c2f325046::t_f8a2cb53397571 86
+apps/dialtone-documentation/docs/components/progress-bar.md
+  s_60ba2c2f325046::t_633e023f84be64 267
+apps/dialtone-documentation/docs/components/progress-circle.md
+  s_60ba2c2f325046::t_d5b279298599de 258
+.agents/resources/rules/vue-components.md
+  s_60ba2c2f325046::t_3d63f962e3102a 137
+apps/dialtone-documentation/docs/.vuepress/theme/components/PageHeader.vue
+  s_60ba2c2f325046::t_47c33293646f19 329-330
+apps/dialtone-documentation/docs/.vuepress/theme/index.js
+  s_60ba2c2f325046::t_3785d56718916a 10,326
+apps/dialtone-documentation/docs/.vuepress/theme/utils/componentSourceUrl.js
+  s_60ba2c2f325046::t_4a464470d2fe80 1-35
+apps/dialtone-documentation/docs/.vuepress/theme/utils/componentSourceUrl.test.mjs
+  s_60ba2c2f325046::t_e0f40db9582fba 1-52
+apps/dialtone-documentation/docs/about/dialtone.md
+  s_60ba2c2f325046::t_1665c161305236 6,21,58
+apps/dialtone-documentation/docs/components/resizable.md
+  s_60ba2c2f325046::t_8fe1f59d8c4826 333,335,337-343
+apps/dialtone-documentation/docs/design/icons/index.md
+  s_60ba2c2f325046::t_8a65abcd688158 52,98,133
+apps/dialtone-documentation/docs/foundations/brand/index.md
+  s_60ba2c2f325046::t_cf2b2645c3a9c4 19
+apps/dialtone-documentation/docs/foundations/brand/our-icon/index.md
+  s_60ba2c2f325046::t_4643fd7aca8750 39
+apps/dialtone-documentation/docs/foundations/brand/using-our-logo/index.md
+  s_60ba2c2f325046::t_5a20409c3bfc40 9,49,80,90
+apps/dialtone-documentation/docs/foundations/colors/chart-colors/index.md
+  s_60ba2c2f325046::t_59bf295b632944 25,27,89,95,113,126,178,190
+apps/dialtone-documentation/docs/foundations/colors/palette/index.md
+  s_60ba2c2f325046::t_812cdb7374c097 31,83,89,132
+apps/dialtone-documentation/docs/foundations/colors/themes/index.md
+  s_60ba2c2f325046::t_c62eb389ca0ba0 27,273,277,285
+apps/dialtone-documentation/docs/foundations/colors/usage/index.md
+  s_60ba2c2f325046::t_87c4b674c6a233 21,41,48,53,113,115,132,149
+apps/dialtone-documentation/docs/foundations/gradient/product.md
+  s_60ba2c2f325046::t_3ca6f7d5fe48b3 16
+apps/dialtone-documentation/docs/foundations/icons/usage/index.md
+  s_60ba2c2f325046::t_739bc7a3a276e7 53
+apps/dialtone-documentation/docs/foundations/motion/index.md
+  s_60ba2c2f325046::t_ce207d21b6c3aa 53,57
+apps/dialtone-documentation/docs/foundations/size-and-space/index.md
+  s_60ba2c2f325046::t_c4d51b612faf56 12,39,150,167,185,205
+apps/dialtone-documentation/docs/foundations/typography/index.md
+  s_60ba2c2f325046::t_8c51624b69b6ae 9,11,22,33,51,72,83,228
+apps/dialtone-documentation/docs/guides/accessibility/index.md
+  s_60ba2c2f325046::t_aa31c6d2b7e0bb 70,83,97,101,150,152,174,226,247,253,263,275,295,312,320,324,328,332,342,346,350
+apps/dialtone-documentation/docs/guides/content/action-language/index.md
+  s_60ba2c2f325046::t_941e3874cceb29 121,126-129,134,323,328,341,362,365,636,656-657,673-674,679-680
+apps/dialtone-documentation/docs/guides/content/grammar-and-mechanics/index.md
+  s_60ba2c2f325046::t_f0088d94b4de30 48,50,52,110,979,986
+apps/dialtone-documentation/docs/guides/contributing/index.md
+  s_60ba2c2f325046::t_5e75c28edd077d 7,19,21,25,29,33,55
+apps/dialtone-documentation/docs/guides/css-layers/index.md
+  s_60ba2c2f325046::t_be08ee6c4a7f48 7,17,36,43,68,70,72,79,83,98,112,114,128,145,161,181,183,221,223,246,257,280,332
+apps/dialtone-documentation/docs/guides/getting-started/index.md
+  s_60ba2c2f325046::t_b15ecb304ae8f2 7,27,122,126,132,136,139,206,214,236,257,275
+apps/dialtone-documentation/docs/guides/mcp-server/index.md
+  s_60ba2c2f325046::t_4c22746abfbb72 17,27,44,63,135,137,161,329,331,341,352,364,375,386,404,424,432,465,469,476,493
+apps/dialtone-documentation/docs/guides/migration/avatar-updates/index.md
+  s_60ba2c2f325046::t_5933fab44d9d0c 17,65,113,155,159
+apps/dialtone-documentation/docs/guides/migration/border-radius/index.md
+  s_60ba2c2f325046::t_70ac1efad51413 18,24,38,47,66,93,120,147,174,201,230,237,294,305,333
+apps/dialtone-documentation/docs/guides/migration/chip-interactive/index.md
+  s_60ba2c2f325046::t_8567783a72bd74 14,54
+apps/dialtone-documentation/docs/guides/migration/color-stops/index.md
+  s_60ba2c2f325046::t_a35da6e137a6b6 29,83,160,177,184,190,199,284,307,366
+apps/dialtone-documentation/docs/guides/migration/component-props/index.md
+  s_60ba2c2f325046::t_4e0b35613f1745 87,133,188,229,439,528,587
+apps/dialtone-documentation/docs/guides/migration/component-sizes/index.md
+  s_60ba2c2f325046::t_69c6a77743bf6a 15,60,72,76,82,103,137,141,147,153,172
+apps/dialtone-documentation/docs/guides/migration/css-cascade-layers/index.md
+  s_60ba2c2f325046::t_a68e80a686bb55 15,23,30,32,41,50,52,60,70,107,146,160,162,184,208,217,227,238,249,255,257,275
+apps/dialtone-documentation/docs/guides/migration/flex-to-stack/index.md
+  s_60ba2c2f325046::t_a2cd2c91236205 18,100,116,118,181,201,219-220,250,292,298,304,310,389,403,423,425,430,434,455,475,504
+apps/dialtone-documentation/docs/guides/migration/hsl-to-oklch/index.md
+  s_60ba2c2f325046::t_f89890913a78d2 34,71,73,168,178,204,228,253,260
+apps/dialtone-documentation/docs/guides/migration/index.md
+  s_60ba2c2f325046::t_a3ab692b280245 14,18,53,158
+apps/dialtone-documentation/docs/guides/migration/layout-and-spacing-tokens/index.md
+  s_60ba2c2f325046::t_be6b5f252f0f4b 20,124,142
+apps/dialtone-documentation/docs/guides/migration/link-and-button-navigation/index.md
+  s_60ba2c2f325046::t_11bdf21c063909 21,92,156,202,226,230
+apps/dialtone-documentation/docs/guides/migration/logical-naming/index.md
+  s_60ba2c2f325046::t_e8c5ec54d59bc3 14,114,174,216,222,242
+apps/dialtone-documentation/docs/guides/migration/modal-native-dialog/index.md
+  s_60ba2c2f325046::t_8e1f6d63e44c6d 15,17,111,124
+apps/dialtone-documentation/docs/guides/migration/recipes-to-ui-kits/index.md
+  s_60ba2c2f325046::t_75bbc52d7add7b 14,28,58,75,96
+apps/dialtone-documentation/docs/guides/migration/scrollbar-always/index.md
+  s_60ba2c2f325046::t_9ff706b04d73b7 16
+apps/dialtone-documentation/docs/guides/migration/success-to-positive/index.md
+  s_60ba2c2f325046::t_fcfa2f491125bb 417
+apps/dialtone-documentation/docs/guides/migration/theme-to-mode/index.md
+  s_60ba2c2f325046::t_43bcd2cc66e2d0 29,48,183,228
+apps/dialtone-documentation/docs/guides/migration/typography/index.md
+  s_60ba2c2f325046::t_3d5f9eabf07519 27,117,124,134,151,172,174,190,202,220,234,265,271,277,283,305,324,332,355,357,388,396,404,406,411,415,432,437,449,453,470,472,510
+apps/dialtone-documentation/docs/guides/migration/vue2-removal/index.md
+  s_60ba2c2f325046::t_6103ccf2a705c6 20,24,33,40
+apps/dialtone-documentation/docs/guides/theme-and-mode/index.md
+  s_60ba2c2f325046::t_f4345c5c12698c 11,30,45,74,85,87,96,112,122,136,179,215,251,273,288,321,340,352,368,382,398,406,408,414,430
+apps/dialtone-documentation/docs/ui-kits/what-are-ui-kits/index.md
+  s_60ba2c2f325046::t_de456a32a003fc 17,28,32,51
+apps/dialtone-documentation/docs/ui-kits/where-to-start/index.md
+  s_60ba2c2f325046::t_01bffda7430755 11,40
+apps/dialtone-documentation/docs/utilities/backgrounds/clip.md
+  s_60ba2c2f325046::t_3150605c5257f3 20
+apps/dialtone-documentation/docs/utilities/backgrounds/color.md
+  s_60ba2c2f325046::t_ce4a9852413558 42,52
+apps/dialtone-documentation/docs/utilities/backgrounds/gradients.md
+  s_60ba2c2f325046::t_1250ec050f34bf 7,15,39,47,82
+apps/dialtone-documentation/docs/utilities/borders/color.md
+  s_60ba2c2f325046::t_fe10f2fe49996d 59,76
+apps/dialtone-documentation/docs/utilities/borders/direction.md
+  s_60ba2c2f325046::t_1a42c669190bab 7,21
+apps/dialtone-documentation/docs/utilities/borders/divide-color.md
+  s_60ba2c2f325046::t_82ef43514aaeb5 7,19
+apps/dialtone-documentation/docs/utilities/borders/divide-width.md
+  s_60ba2c2f325046::t_3c34ece14b1b32 7,24,49
+apps/dialtone-documentation/docs/utilities/borders/radius.md
+  s_60ba2c2f325046::t_0072aaeace3a1d 21,41,62
+apps/dialtone-documentation/docs/utilities/borders/style.md
+  s_60ba2c2f325046::t_ba4a3836fb29f4 7,22
+apps/dialtone-documentation/docs/utilities/borders/width.md
+  s_60ba2c2f325046::t_0bfb51801ce33b 7,21
+apps/dialtone-documentation/docs/utilities/effects/box-shadow.md
+  s_60ba2c2f325046::t_6a10040184f485 7,22,50
+apps/dialtone-documentation/docs/utilities/effects/opacity.md
+  s_60ba2c2f325046::t_db8cf4d1f54025 38
+apps/dialtone-documentation/docs/utilities/effects/transition.md
+  s_60ba2c2f325046::t_f50163214252fe 7,15,31,39-42,46
+apps/dialtone-documentation/docs/utilities/flex/align-content.md
+  s_60ba2c2f325046::t_03e6ca1c8cfd5b 7,10,38,52,66,80
+apps/dialtone-documentation/docs/utilities/flex/align-items.md
+  s_60ba2c2f325046::t_bfd3470558ab69 7,22,46
+apps/dialtone-documentation/docs/utilities/flex/align-self.md
+  s_60ba2c2f325046::t_23af1484dac220 7,22,46
+apps/dialtone-documentation/docs/utilities/flex/columns-layouts.md
+  s_60ba2c2f325046::t_2d88950163bb8b 7,10,157,262
+apps/dialtone-documentation/docs/utilities/flex/direction-wrap-flow.md
+  s_60ba2c2f325046::t_e50757410e2f90 7,10,50,85
+apps/dialtone-documentation/docs/utilities/flex/flex-grow-shrink.md
+  s_60ba2c2f325046::t_f74e94eef7b408 7,49,87
+apps/dialtone-documentation/docs/utilities/flex/gap.md
+  s_60ba2c2f325046::t_f1e4446726fb9a 7,12,25,38,51
+apps/dialtone-documentation/docs/utilities/flex/justify.md
+  s_60ba2c2f325046::t_2555e263182c8f 7,10,34,46,58,70
+apps/dialtone-documentation/docs/utilities/flex/order.md
+  s_60ba2c2f325046::t_975e3c225a0062 7
+apps/dialtone-documentation/docs/utilities/grid/column-start-end-span.md
+  s_60ba2c2f325046::t_9b730237997b78 7,25
+apps/dialtone-documentation/docs/utilities/grid/gap.md
+  s_60ba2c2f325046::t_afcd5c6ad73050 9,22
+apps/dialtone-documentation/docs/utilities/grid/layouts.md
+  s_60ba2c2f325046::t_d48dc3cf7b8204 11,33,100
+apps/dialtone-documentation/docs/utilities/grid/place-content.md
+  s_60ba2c2f325046::t_b358cc9050fdca 59,72,85
+apps/dialtone-documentation/docs/utilities/grid/row-start-end-span.md
+  s_60ba2c2f325046::t_ae88682e3b6794 7,20
+apps/dialtone-documentation/docs/utilities/index.md
+  s_60ba2c2f325046::t_69d5ba2dd88e8d 21,31,41,55,63,73,83,93,115,137,159,295
+apps/dialtone-documentation/docs/utilities/interactivity/outline.md
+  s_60ba2c2f325046::t_d1123293c7d7ca 43
+apps/dialtone-documentation/docs/utilities/interactivity/pointer-events.md
+  s_60ba2c2f325046::t_fe30e6f5864002 7,18
+apps/dialtone-documentation/docs/utilities/layout/coordinates.md
+  s_60ba2c2f325046::t_fae99cbba8d2a8 7,10,74
+apps/dialtone-documentation/docs/utilities/layout/display.md
+  s_60ba2c2f325046::t_e00101806d7d45 43,45
+apps/dialtone-documentation/docs/utilities/layout/position.md
+  s_60ba2c2f325046::t_8c673cd8089d83 7
+apps/dialtone-documentation/docs/utilities/responsive/breakpoints.md
+  s_60ba2c2f325046::t_73df0aaaf1acd9 7,15,65,71,101,110,145
+apps/dialtone-documentation/docs/utilities/spacing/auto-spacing.md
+  s_60ba2c2f325046::t_451750fd7cca6d 10,20
+apps/dialtone-documentation/docs/utilities/spacing/margin.md
+  s_60ba2c2f325046::t_e927aa7a0b85e6 13,19,31,37,43,55
+apps/dialtone-documentation/docs/utilities/spacing/padding.md
+  s_60ba2c2f325046::t_6877e5db98bb2c 14,20,32,38
+apps/dialtone-documentation/docs/utilities/typography/font-color.md
+  s_60ba2c2f325046::t_8a0a3ebe0fe79a 7,60,121
+apps/dialtone-documentation/docs/utilities/typography/font-family.md
+  s_60ba2c2f325046::t_c5df6a3f98b1cb 7,10,39
+apps/dialtone-documentation/docs/utilities/typography/font-size.md
+  s_60ba2c2f325046::t_168c01be998691 7,42
+apps/dialtone-documentation/docs/utilities/typography/font-style.md
+  s_60ba2c2f325046::t_c39252a3474d3e 7,26
+apps/dialtone-documentation/docs/utilities/typography/font-variant-numeric.md
+  s_60ba2c2f325046::t_eff688844e0547 7,12,28,61,94
+apps/dialtone-documentation/docs/utilities/typography/font-weight.md
+  s_60ba2c2f325046::t_8b791fc777edaf 7
+apps/dialtone-documentation/docs/utilities/typography/line-clamp.md
+  s_60ba2c2f325046::t_3b346d64bb91f7 7
+apps/dialtone-documentation/docs/utilities/typography/line-height.md
+  s_60ba2c2f325046::t_b0389c3b081b39 7,10,47,116
+apps/dialtone-documentation/docs/utilities/typography/lists.md
+  s_60ba2c2f325046::t_582b46e1e27557 10,37,73
+apps/dialtone-documentation/docs/utilities/typography/text-align.md
+  s_60ba2c2f325046::t_8e81ad665f2fe2 7
+apps/dialtone-documentation/docs/utilities/typography/text-decoration.md
+  s_60ba2c2f325046::t_5087c3dacd5914 23,31,63
+apps/dialtone-documentation/docs/utilities/typography/text-opacity.md
+  s_60ba2c2f325046::t_8abf2707119763 24
+apps/dialtone-documentation/docs/utilities/typography/vertical-align.md
+  s_60ba2c2f325046::t_d802fd03f639b6 63,77
+apps/dialtone-documentation/docs/utilities/typography/whitespace.md
+  s_60ba2c2f325046::t_121b4be0076cb0 17,37,47,57
+apps/dialtone-documentation/docs/utilities/typography/word-break.md
+  s_60ba2c2f325046::t_f6623cf757e12b 17,29,41
+apps/dialtone-documentation/project.json
+  s_60ba2c2f325046::t_298888156d12d5 61,95
+packages/combinator/src/control_drift_exceptions.json
+  s_60ba2c2f325046::t_64b9387fdaf300 2-15
+packages/combinator/src/lib/variant_state.test.js
+  s_60ba2c2f325046::t_4e1349bf1ac726 14,17,124-150
+packages/combinator/src/main.js
+  s_60ba2c2f325046::t_6d7e0580631c2c 22-23,25,27-28
+packages/combinator/src/variants/variants_dropdown.js
+  s_60ba2c2f325046::t_8b5531e61f48d6 69-114
+packages/combinator/src/variants/variants_filter_pill.js
+  s_60ba2c2f325046::t_cb2eb8e3b66d5d 82-84
+packages/combinator/src/variants/variants_popover.js
+  s_60ba2c2f325046::t_fc5ececb7bc871 69-103
+packages/combinator/src/variants/variants_split_button.js
+  s_60ba2c2f325046::t_82af31e2d384f6 12-14,107-120
+packages/dialtone-css/lib/build/less/components/popover.less
+  s_60ba2c2f325046::t_9177100f5302c1 64-69
+packages/dialtone-css/lib/build/less/components/scrollbar.less
+  s_60ba2c2f325046::t_0fdb1868a39ab6 65-86,91-94
+packages/dialtone-docs/src/content/reference/reference-accessibility-checklist.md
+  s_60ba2c2f325046::t_4bac49b2e3061f 4,6,65
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_60ba2c2f325046::t_a914faa28a4506 23,198-250
+packages/dialtone-vue/components/Dropdown/Dropdown.stories.js
+  s_60ba2c2f325046::t_3ca8e18483d01f 10-12,119-128,254-301
+packages/dialtone-vue/components/Dropdown/Dropdown.test.js
+  s_60ba2c2f325046::t_81c2d1cd8f48e5 10,116-176
+packages/dialtone-vue/components/Dropdown/Dropdown.vue
+  s_60ba2c2f325046::t_012ce2c125701e 19,75,104-108,212-227,397-400
+packages/dialtone-vue/components/Dropdown/DropdownConstants.js
+  s_60ba2c2f325046::t_50e2a5420cdcdc 7-15,18
+packages/dialtone-vue/components/Dropdown/DropdownDefault.story.vue
+  s_60ba2c2f325046::t_ac443184b3e042 10
+packages/dialtone-vue/components/Dropdown/DropdownScrollbar.story.vue
+  s_60ba2c2f325046::t_b57345b20a2660 1-48
+packages/dialtone-vue/components/Dropdown/DropdownScrollbarChecks.story.js
+  s_60ba2c2f325046::t_25d8da49421f65 1-132
+packages/dialtone-vue/components/Dropdown/DropdownScrollbarChecks.story.vue
+  s_60ba2c2f325046::t_f05a1b6cb54758 1-77
+packages/dialtone-vue/components/Dropdown/dropdown_scrollbar_default.js
+  s_60ba2c2f325046::t_c34197f0833505 1-12
+packages/dialtone-vue/components/Dropdown/index.js
+  s_60ba2c2f325046::t_e2d74af32c97da 3
+packages/dialtone-vue/components/FilterPill/FilterPill.stories.js
+  s_60ba2c2f325046::t_2f4b07177d51b5 91-97,166-185
+packages/dialtone-vue/components/FilterPill/FilterPill.test.js
+  s_60ba2c2f325046::t_67ca58f1e04ab3 8,747-771
+packages/dialtone-vue/components/FilterPill/FilterPill.vue
+  s_60ba2c2f325046::t_ad3e20bf4ad12e 478-479,517-520,799-814,915
+packages/dialtone-vue/components/FilterPill/FilterPillDefault.story.vue
+  s_60ba2c2f325046::t_4e53dbcf8a9732 21
+packages/dialtone-vue/components/Popover/Popover.test.js
+  s_60ba2c2f325046::t_b14bfe174b95f3 10,1395-1877
+packages/dialtone-vue/components/Popover/Popover.vue
+  s_60ba2c2f325046::t_8aa432b1eb4c7b 97,99,103,161-165,183-186,189-193,517-530,706-713,732-763,771-773,778-780,783-787,918-920,956-966
+packages/dialtone-vue/components/Popover/popover_scrollbar.js
+  s_60ba2c2f325046::t_c0f90096b28596 1-204
+packages/dialtone-vue/components/Resizable/Composables/ComputeLayout.test.js
+  s_60ba2c2f325046::t_1f0c0a54dcf03f 274-300
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_60ba2c2f325046::t_e0777abbe613e9 41-52
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_60ba2c2f325046::t_d9c59d9df35bcd 43
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_60ba2c2f325046::t_ce588925a78011 26-30,38,82-85,132-145
+packages/dialtone-vue/components/Resizable/ResizableAllocation.test.js
+  s_60ba2c2f325046::t_5cbff482b19334 1-76,80-94,96-139
+packages/dialtone-vue/components/SplitButton/SplitButton.stories.js
+  s_60ba2c2f325046::t_3665eb08f42dfc 181-188,313-340
+packages/dialtone-vue/components/SplitButton/SplitButton.test.js
+  s_60ba2c2f325046::t_9877a655a53481 4,116-131
+packages/dialtone-vue/components/SplitButton/SplitButton.vue
+  s_60ba2c2f325046::t_f76ec27fe42522 87,156-157,170-173,376-390,625-628
+packages/dialtone-vue/components/SplitButton/SplitButtonDefault.story.vue
+  s_60ba2c2f325046::t_fb1f92679195ec 13,58
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_60ba2c2f325046::t_5b58c0c1c5eca4 877-1133
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_60ba2c2f325046::t_ef4c0072fe0500 55,441,449,486,527,529-530,636,650-682,711-713
+packages/dialtone-vue/components/Tooltip/TooltipRegistry.js
+  s_60ba2c2f325046::t_0184502a6fefc6 1-32
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar.js
+  s_60ba2c2f325046::t_727bcfeb416b4d 2-3,6-15,63-66,71-91,95,130-132,134
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar.mdx
+  s_60ba2c2f325046::t_902eaf6cefac37 63-67,71-72
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar.test.js
+  s_60ba2c2f325046::t_375165b0f983bc 2,4,18,21,23-24,64-66,318-417
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_adapter_key.js
+  s_60ba2c2f325046::t_0d2bae6647ad42 1-5
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_dependency.test.js
+  s_60ba2c2f325046::t_786cc62c27ef02 1-27
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_self_viewport.js
+  s_60ba2c2f325046::t_2dc9fa1a2c5a9e 1-264
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_self_viewport.test.js
+  s_60ba2c2f325046::t_0c1759b1d09a58 1-426
+packages/dialtone-vue/tsconfig.json
+  s_60ba2c2f325046::t_4d8d9702e39bb4 15
+packages/dialtone-vue/vite.config.js
+  s_60ba2c2f325046::t_fa727a76b33fd8 11,147
+scripts/tests/dialtone-recommendations.test.mjs
+  s_60ba2c2f325046::t_a2ec1965c7a4df 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2fdc807ecc1b2ce030702130449e58e54f61c4f0",
+  "prompts": {},
+  "sessions": {
+    "s_06e351f5e842b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6a4d1778-ac07-43cb-94b1-f9e3a8c37969",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_38fdc68a40c7ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90abbdee-6ac8-4e38-800a-bd5fbbe909d7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_8e02f87e188e92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d81b4c8-9e95-4b7a-93b6-3455aa55d0a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

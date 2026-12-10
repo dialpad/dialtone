@@ -1,0 +1,31 @@
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_dependency.test.js
+  s_24d1a327fa2a27::t_032f11d98ace30 15-16
+packages/dialtone-vue/percy.config.cjs
+  s_24d1a327fa2a27::t_1403f0afd96697 20-22
+packages/dialtone-vue/components/Dropdown/DropdownScrollbarChecks.story.vue
+  s_24d1a327fa2a27::t_25ca7d246e0d3f 1-49,51-53
+  s_24d1a327fa2a27::t_97bf33df26de35 50
+packages/dialtone-vue/components/Dropdown/Dropdown.stories.js
+  s_24d1a327fa2a27::t_4e7248b98dbe99 268-273,275,277
+  s_24d1a327fa2a27::t_c73bde34730d6e 12
+  s_24d1a327fa2a27::t_b4a9adf17d25d7 11
+  s_24d1a327fa2a27::t_65eb74a0477582 266-267,274,276
+packages/dialtone-vue/components/Dropdown/DropdownScrollbarChecks.js
+  s_24d1a327fa2a27::t_77e5ff50a66ace 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8528a6d98fdcb8cc5b8d2277ae8139c4f0479a12",
+  "prompts": {},
+  "sessions": {
+    "s_24d1a327fa2a27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f484ba69-dd2b-46f6-a935-ebce9623596c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

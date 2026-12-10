@@ -1,0 +1,21 @@
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_622ca1a979f2be::t_058f17912f502c 76
+packages/dialtone-mcp-server/src/install-skill.ts
+  s_622ca1a979f2be::t_9f5a7863b2b9bf 2-3,110-112,114-121,134,136-146,149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "756dcfad9f78fd7ca87f5099d00a7e4769d3e54f",
+  "prompts": {},
+  "sessions": {
+    "s_622ca1a979f2be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41518e26-63a4-4256-96b7-05dd649e5cc2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
