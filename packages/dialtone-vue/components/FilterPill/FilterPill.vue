@@ -475,7 +475,8 @@ import { DtIconChevronDown, DtIconClose, DtIconCheck } from '@dialpad/dialtone-i
 import { DialtoneLocalization } from '@/localization';
 import { DtCheckbox } from '@/components/Checkbox';
 import { DtCheckboxGroup } from '@/components/CheckboxGroup';
-import { DtDropdown } from '@/components/Dropdown';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
+import { resolveMenuScrollbar } from '@/components/Dropdown/dropdown_scrollbar_default';
 import { DtListItem } from '@/components/ListItem';
 import { DtStack } from '@/components/Stack';
 import { DtText } from '@/components/Text';
@@ -512,6 +513,10 @@ export default {
   },
 
   mixins: [ControlledSelection],
+
+  inject: {
+    appDropdownScrollbar: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: undefined },
+  },
 
   props: {
     /**
@@ -792,6 +797,22 @@ export default {
     },
 
     /**
+     * Shows the Dialtone scrollbar on the dropdown menu when its items overflow; `false` keeps the native scrollbar.
+     * Unset, it follows the app's `DROPDOWN_SCROLLBAR_DEFAULT_KEY` when that's provided as true or false, and is on
+     * otherwise. Sets DtDropdown's `scrollbar` prop and needs the same app setup: without
+     * app.use(DtScrollbarDirective) or the overlayscrollbars stylesheet, or in a browser without scroll-driven
+     * animations, the native scrollbar stays.
+     * Only applies when useDropdown is true.
+     * @values true, false
+     * @default undefined
+     */
+    dropdownScrollbar: {
+      type: Boolean,
+      // undefined, not true: "not set" has to differ from an explicit choice.
+      default: undefined,
+    },
+
+    /**
      * Applies a color mode to the positioned content element.
      * @values light, dark, invert
      * @default null
@@ -891,6 +912,7 @@ export default {
       }
       if (this.overlayUseDropdown) {
         props['list-class'] = this.dropdownListClass;
+        props.scrollbar = resolveMenuScrollbar(this.dropdownScrollbar, this.appDropdownScrollbar);
       } else {
         const defaultPadding = this.popoverPadding === undefined;
         props.padding = defaultPadding ? 'none' : this.popoverPadding;
