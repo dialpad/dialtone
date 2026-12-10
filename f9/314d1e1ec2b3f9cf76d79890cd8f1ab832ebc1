@@ -1,0 +1,18 @@
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  h_810e3c66cd5a95 461-462
+apps/dialtone-documentation/docs/components/tooltip.md
+  h_810e3c66cd5a95 210-211
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  h_810e3c66cd5a95 6,258-299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9314d1e1ec2b3f9cf76d79890cd8f1ab832ebc1",
+  "prompts": {},
+  "humans": {
+    "h_810e3c66cd5a95": {
+      "author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
