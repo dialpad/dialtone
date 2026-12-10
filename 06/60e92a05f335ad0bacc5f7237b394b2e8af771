@@ -1,0 +1,56 @@
+.agents/skills/commit/SKILL.md
+  s_48c43663cb462a::t_9cd8dd94524fa5 3,14,39,41-57,60-71
+.agents/skills/merge-next/SKILL.md
+  s_48c43663cb462a::t_37a77695c64ab9 66
+  s_48c43663cb462a::t_9b42d62f4bea47 3,12,16,20,33,51,58-65,67-72,92-93,99-100,128,136
+.agents/skills/review/SKILL.md
+  s_48c43663cb462a::t_08e3e130764bdd 3,14,33,37-49
+.agents/README.md
+  s_48c43663cb462a::t_2a0d9b59962439 3,11-12,14-16,18-20
+.agents/resources/agent-tooling-parity.md
+  s_48c43663cb462a::t_14bf8961d48553 16,39,81-85,90
+.agents/skills/pr-comments/SKILL.md
+  s_48c43663cb462a::t_70e4f56b1f7291 3,14-15
+.agents/skills/pr-complete/SKILL.md
+  s_48c43663cb462a::t_e5a39976ba296d 3,14
+.agents/skills/pr-create/SKILL.md
+  s_48c43663cb462a::t_13bdda04f49267 3,14
+.agents/skills/project-start/SKILL.md
+  s_48c43663cb462a::t_66c5819513eb94 3,14,24-25
+.agents/skills/validate/SKILL.md
+  s_48c43663cb462a::t_53adc7ed5c65f4 3,14
+.claude/skills/commit/SKILL.md
+  s_48c43663cb462a::t_ef927c829dcb9f 1-6
+.claude/skills/merge-next/SKILL.md
+  s_48c43663cb462a::t_7b95e5832ce7ad 2-3,6
+.claude/skills/pr-comments/SKILL.md
+  s_48c43663cb462a::t_631c0ed3e38c24 1-6
+.claude/skills/pr-complete/SKILL.md
+  s_48c43663cb462a::t_95c3930485377e 1-6
+.claude/skills/pr-create/SKILL.md
+  s_48c43663cb462a::t_4d8d498b02a6e3 1-6
+.claude/skills/project-start/SKILL.md
+  s_48c43663cb462a::t_c0fa49d00eda30 1-6
+.claude/skills/review/SKILL.md
+  s_48c43663cb462a::t_52cb918204eda3 2-3,6
+.claude/skills/validate/SKILL.md
+  s_48c43663cb462a::t_8cf2a15a721fa3 1-6
+CLAUDE.md
+  s_48c43663cb462a::t_f385a1cea154a0 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0660e92a05f335ad0bacc5f7237b394b2e8af771",
+  "prompts": {},
+  "sessions": {
+    "s_48c43663cb462a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd864cf4-b6ca-422d-8733-1afd66cc216e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

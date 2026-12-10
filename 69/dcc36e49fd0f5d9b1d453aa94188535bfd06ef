@@ -1,0 +1,22 @@
+packages/dialtone-icons/src/svg/icons/brand/ai-transcript.svg
+  s_b51c4378adea77::t_dc0f73a4cbdbea 2
+  s_b51c4378adea77::t_a35208e32a9478 1,3
+packages/dialtone-icons/src/keywords-icons.json
+  s_b51c4378adea77::t_96ff0ed5169d92 350-356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69dcc36e49fd0f5d9b1d453aa94188535bfd06ef",
+  "prompts": {},
+  "sessions": {
+    "s_b51c4378adea77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d444e1b6-89e1-4e43-b636-2e44f54b576a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "bhawkins-dialpad <bradley.hawkins@dialpad.com>"
+    }
+  }
+}
