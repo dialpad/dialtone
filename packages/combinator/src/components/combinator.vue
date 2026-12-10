@@ -205,17 +205,20 @@
               :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
             >
               <!-- The preset row and the instance bar, close together so the bar reads as part of the preset. -->
+              <!-- Only when it has something to show: no empty padding above Props, Slots and Class. -->
               <dt-stack
+                v-if="variantOptions.length > 1 || (part.definition && rails[part.name])"
                 gap="100"
                 class="d-pbs-200 d-pis-50 d-pie-200"
+                data-qa="dtc-rail-header"
               >
                 <dt-stack
+                  v-if="variantOptions.length > 1"
                   direction="row"
                   gap="100"
                   align="center"
                 >
                   <dtc-option-bar-picker
-                    v-if="variantOptions.length > 1"
                     class="d-fl1 d-wmn0"
                     label="Preset"
                     :value="selectedVariant || 'custom'"
@@ -226,7 +229,8 @@
                   />
                   <!--
                     The rail's Reset is off for now: choosing the preset again does the same (updateVariant).
-                    Its logic stays (resetOptions, canReset); to bring it back, restore this button.
+                    Its logic stays (resetOptions, canReset); to bring it back, restore this button, and render
+                    this row and the header whenever the rail has controls.
                     <dt-button
                       v-dt-tooltip="`Reset`"
                       aria-label="Reset"

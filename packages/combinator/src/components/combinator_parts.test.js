@@ -176,6 +176,17 @@ describe('Combinator part tabs', function () {
     });
   });
 
+  describe('the rail header', function () {
+    const header = panel => rails()[panel].find('[data-qa="dtc-rail-header"]');
+
+    it('isn\'t rendered when it has nothing to show, and is when it has the instance bar', async function () {
+      // DtBreadcrumbs has one preset, so no preset picker.
+      await mountPlayground('DtBreadcrumbs');
+      expect(header(0).exists()).toBe(false);
+      expect(header(ITEM_PANEL).exists()).toBe(true);
+    });
+  });
+
   describe('the count on child part tabs', function () {
     const badge = tab => tab.find('[data-qa="dtc-part-count"]');
 
