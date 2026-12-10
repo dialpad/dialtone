@@ -24,7 +24,7 @@ A mode defines a visual style that applies across all themes. It determines the 
 
 A theme represents the core color scheme. It applies a unique set of colors to themeable regions, and it works in conjunction with a mode. For example, the default "Dialpad" theme accent may be purple, while a "Sunflower" theme's is a deep yellow.
 
-### Theme List
+### Theme list
 
 <div class="d-bb d-bc-default">
   <table class="d-table">
@@ -270,11 +270,11 @@ A theme represents the core color scheme. It applies a unique set of colors to t
   </table>
 </div>
 
-## Theming with Shell Tokens
+## Theming with shell tokens
 
 The shell tokens are a specialized set of tokens for theming the topbar and sidebar. They are designed to be easily customized while maintaining a coherent color scheme.
 
-### Shell Base Tokens
+### Shell base tokens
 
 These are the core reference colors for the shell. They are directly linked to the base tokens and determine the overall color palette of the topbar and sidebar. These base tokens are the only ones that should be modified when creating a custom theme.
 
@@ -282,7 +282,7 @@ These are the core reference colors for the shell. They are directly linked to t
 
 <div class="d-m-400"></div>
 
-### Shell Modifier Tokens
+### Shell modifier tokens
 
 These tokens, such as `shell-action...`, `shell-status...` `shell-mention...`, inherit their values from the shell base tokens. For example, they use modifiers to create variations or color states (e.g., `hover`, `active`, `disabled`).
 

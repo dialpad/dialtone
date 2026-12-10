@@ -6,9 +6,9 @@ thumb: true
 keywords: ["font family", "font weight", "font size", "line height", "system font", "san francisco", "roboto", "ui font"]
 ---
 
-## Font Properties
+## Font properties
 
-### Font Family
+### Font family
 
 Dialtone's product UI font stack defers to the user's default system font, ensuring a seamless native experience.
 
@@ -19,7 +19,7 @@ Dialtone's product UI font stack defers to the user's default system font, ensur
   <svg-loader class="d-fl1" name="ff-linux" />
 </dt-stack>
 
-### Font Weight
+### Font weight
 
 Four weights for clear hierarchy and visual contrast among different elements.
 
@@ -30,7 +30,7 @@ Four weights for clear hierarchy and visual contrast among different elements.
   <svg-loader name="fw-bold" />
 </dt-stack>
 
-### Font Size
+### Font size
 
 Dictates the scale of text, enhancing readability and defining information hierarchy across content.
 
@@ -48,7 +48,7 @@ Dictates the scale of text, enhancing readability and defining information hiera
   </dt-stack>
 </dt-stack>
 
-### Line Height
+### Line height
 
 Adjusts vertical spacing between lines of text, optimizing legibility and text flow.
 
@@ -69,7 +69,7 @@ Adjusts vertical spacing between lines of text, optimizing legibility and text f
 
 Product UI text can be characterized as one of **Headline**, **Body**, **Label**, or **Code**.
 
-### Vue Component
+### Vue component
 
 > [!INFO]
 > Use the [DtText](/components/text.html) component as the primary way to compose text style.
@@ -80,7 +80,7 @@ Product UI text can be characterized as one of **Headline**, **Body**, **Label**
 <dt-text variant="headline--XX|body--XX|label--XX|code--XX" {{props}}>...</dt-text>
 ```
 
-### CSS Utility
+### CSS utility
 
 Text Style CSS utilities should be considered a last resort or as a fallback for non-Vue contexts.
 
@@ -225,7 +225,7 @@ Code snippets, technical commands, or data values rendered as a monospaced font.
 
 ## Examples
 
-### Profile Card
+### Profile card
 
 <code-well-header>
   <ExampleProfileCard />
