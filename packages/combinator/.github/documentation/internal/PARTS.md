@@ -13,7 +13,10 @@ for the shape.
 between tabs and select them in one step. The tab group wraps only the tabs.
 Each part's rail is a `role="tabpanel"` region with the ID `DtTab` points to,
 so the preview and code panel sit outside any tab panel and a tab switch never
-touches them. Tab and panel IDs come from `useId()`, per playground.
+touches them. Tab and panel IDs come from `useId()`, per playground. The rails
+share one grid cell and an inactive one is hidden with `visibility`, so the
+playground stays as tall as the tallest rail and a switch doesn't move the
+preview.
 
 A child part gets a tab when the host's `library` has its component and
 `componentsDocumentation` has its docgen record.

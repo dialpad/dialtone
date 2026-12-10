@@ -137,88 +137,94 @@
           @pointerdown="startResize"
           @dblclick="optionBarWidth = null"
         />
-        <!-- The IDs follow DtTab's aria-controls and DtTabPanel's own naming. -->
-        <div
-          v-for="(part, index) in parts"
-          v-show="index === activePart"
-          :id="`dt-panel-${partIds[index].panel}`"
-          :key="part.name"
-          role="tabpanel"
-          :aria-labelledby="`dt-tab-${partIds[index].tab}`"
-          class="dialtone-playground__panel"
-        >
+        <!--
+          The rails share one grid cell, and an inactive one is hidden but keeps its size. The playground stays
+          as tall as the tallest rail, so a tab switch doesn't move the preview.
+          The IDs follow DtTab's aria-controls and DtTabPanel's own naming.
+        -->
+        <div class="dialtone-playground__rails">
           <div
-            v-if="!blueprint"
-            v-show="viewMode === 'single'"
-            class="dialtone-playground__controls"
-            :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
+            v-for="(part, index) in parts"
+            :id="`dt-panel-${partIds[index].panel}`"
+            :key="part.name"
+            role="tabpanel"
+            :aria-labelledby="`dt-tab-${partIds[index].tab}`"
+            class="dialtone-playground__panel"
+            :style="index === activePart ? null : { visibility: 'hidden' }"
           >
-            <dt-stack
-              direction="row"
-              gap="100"
-              class="dialtone-playground__rail-header"
+            <div
+              v-if="!blueprint"
+              v-show="viewMode === 'single'"
+              class="dialtone-playground__controls"
+              :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
             >
-              <dtc-option-bar-picker
-                v-if="variantOptions.length > 1"
-                class="d-fl1 d-wmn0"
-                label="Preset"
-                :value="selectedVariant || 'custom'"
-                :options="variantOptions"
-                :selected="selectedVariant"
-                :size="railSize"
-                @select="updateVariant"
-              />
-              <dt-button
-                v-dt-tooltip="`Reset`"
-                aria-label="Reset"
-                kind="muted"
-                importance="clear"
-                :size="railSize"
-                :disabled="!hasChanges"
-                class="d-mis-auto"
-                @click="resetOptions"
+              <dt-stack
+                direction="row"
+                gap="100"
+                class="dialtone-playground__rail-header"
               >
-                <template #icon="{ iconSize }">
-                  <dt-icon-refresh :size="iconSize" />
-                </template>
-              </dt-button>
-            </dt-stack>
-            <dt-stack
-              v-if="part.definition && rails[part.name]"
-              class="dialtone-playground__rail-header"
-            >
-              <dtc-option-bar-picker
-                class="d-w100p"
-                label="Editing"
-                :value="partViews[part.name].label"
-                :options="partViews[part.name].instanceOptions"
-                :selected="partViews[part.name].index"
-                :size="railSize"
-                @select="partTargets[part.name] = $event"
+                <dtc-option-bar-picker
+                  v-if="variantOptions.length > 1"
+                  class="d-fl1 d-wmn0"
+                  label="Preset"
+                  :value="selectedVariant || 'custom'"
+                  :options="variantOptions"
+                  :selected="selectedVariant"
+                  :size="railSize"
+                  @select="updateVariant"
+                />
+                <dt-button
+                  v-dt-tooltip="`Reset`"
+                  aria-label="Reset"
+                  kind="muted"
+                  importance="clear"
+                  :size="railSize"
+                  :disabled="!hasChanges"
+                  class="d-mis-auto"
+                  @click="resetOptions"
+                >
+                  <template #icon="{ iconSize }">
+                    <dt-icon-refresh :size="iconSize" />
+                  </template>
+                </dt-button>
+              </dt-stack>
+              <dt-stack
+                v-if="part.definition && rails[part.name]"
+                class="dialtone-playground__rail-header"
+              >
+                <dtc-option-bar-picker
+                  class="d-w100p"
+                  label="Editing"
+                  :value="partViews[part.name].label"
+                  :options="partViews[part.name].instanceOptions"
+                  :selected="partViews[part.name].index"
+                  :size="railSize"
+                  @select="partTargets[part.name] = $event"
+                />
+              </dt-stack>
+              <dtc-option-bar
+                v-if="rails[part.name]"
+                v-model:settings="settings"
+                v-model:search-query="searchQuery"
+                v-model:search-open="searchOpen"
+                class="d-fl1 d-hmn0"
+                :id-prefix="partIds[index].panel"
+                :options="rails[part.name].options"
+                :component="rails[part.name].component"
+                :info="rails[part.name].info"
+                @update:options="rails[part.name].edit"
               />
-            </dt-stack>
-            <dtc-option-bar
-              v-if="rails[part.name]"
-              v-model:settings="settings"
-              v-model:search-query="searchQuery"
-              v-model:search-open="searchOpen"
-              class="d-fl1 d-hmn0"
-              :id-prefix="partIds[index].panel"
-              :options="rails[part.name].options"
-              :component="rails[part.name].component"
-              :info="rails[part.name].info"
-              @update:options="rails[part.name].edit"
-            />
-            <dt-text
-              v-else
-              as="p"
-              tone="muted"
-              :size="200"
-            >
-              {{ partViews[part.name].error
-                ? `The ${part.definition.slot} slot doesn't parse. Fix it in the code to edit ${part.name}.`
-                : `This preset has no ${part.name}.` }}
-            </dt-text>
+              <dt-text
+                v-else
+                as="p"
+                tone="muted"
+                :size="200"
+              >
+                {{ partViews[part.name].error
+                  ? `The ${part.definition.slot} slot doesn't parse. Fix it in the code to edit ${part.name}.`
+                  : `This preset has no ${part.name}.` }}
+              </dt-text>
+            </div>
           </div>
         </div>
       </div>
@@ -1010,9 +1016,13 @@ export default {
     padding-block: var(--dt-spacing-100);
   }
 
-  // v-show hides an unselected panel with an inline display: none, which wins over this.
+  &__rails {
+    display: grid;
+  }
+
   &__panel {
     display: flex;
+    grid-area: 1 / 1;
   }
 
   &__rail-header {
