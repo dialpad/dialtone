@@ -236,6 +236,14 @@ describe('Combinator part tabs', function () {
         .toEqual(['Root', 'Section', 'Section', 'Section', 'Here']);
     });
 
+    it('keeps the playground when the array gains an empty entry', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      await editPart(0, model => { model.props.breadcrumbs = [...model.props.breadcrumbs, undefined]; });
+      expect(partTabs()).toHaveLength(2);
+      const picker = rails()[ITEM_PANEL].findComponent({ name: 'DtcOptionBarPicker' });
+      expect(picker.props('value')).toBe('Item 6, 6 of 6');
+    });
+
     it('keeps preview links from navigating the page', async function () {
       await mountPlayground('DtBreadcrumbs');
       const click = new MouseEvent('click', { bubbles: true, cancelable: true });

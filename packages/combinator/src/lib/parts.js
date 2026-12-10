@@ -92,11 +92,11 @@ const PARSED_TEMPLATES_KEPT = 50;
 export function readPartInstances (template, componentName) {
   if (Array.isArray(template)) {
     return {
-      instances: template.map((entry, index) => ({
-        index,
-        entry,
-        label: instanceLabel([entry?.label, entry?.value], index),
-      })),
+      instances: template.map((value, index) => {
+        // An array control adds an empty (undefined) entry before it's filled in; it has no keys yet.
+        const entry = value && typeof value === 'object' ? value : {};
+        return { index, entry, label: instanceLabel([entry.label, entry.value], index) };
+      }),
     };
   }
   const key = `${componentName}\n${template}`;
