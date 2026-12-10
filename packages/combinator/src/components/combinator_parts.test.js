@@ -176,6 +176,25 @@ describe('Combinator part tabs', function () {
     });
   });
 
+  describe('the count on child part tabs', function () {
+    const badge = tab => tab.find('[data-qa="dtc-part-count"]');
+
+    it('shows how many of each child the composition has, and follows edits', async function () {
+      await mountSegmentedControl();
+      expect(badge(partTabs()[0]).exists()).toBe(false);
+      expect(badge(partTabs()[1]).text()).toBe('3');
+      expect(partTabs()[1].text()).toContain('3 items');
+      const recent = /<dt-segmented-control-item value="recent">.*?<\/dt-segmented-control-item>/;
+      await editCode(model => { model.slots.default = model.slots.default.replace(recent, ''); });
+      expect(badge(partTabs()[1]).text()).toBe('2');
+    });
+
+    it('counts each child type on its own tab', async function () {
+      await mountPlayground('DtTabGroup');
+      expect(partTabs().slice(1).map(tab => badge(tab).text())).toEqual(['3', '3']);
+    });
+  });
+
   describe('copied code', function () {
     const cases = Object.entries(PAGES).flatMap(([name, parts]) => listVariantNames(banks[name]).flatMap(preset =>
       parts.flatMap(part => [

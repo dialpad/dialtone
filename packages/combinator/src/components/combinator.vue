@@ -31,7 +31,23 @@
               :panel-id="partIds[index].panel"
               :selected="index === activePart"
             >
-              {{ part.name }}
+              <dt-stack
+                as="span"
+                direction="row"
+                gap="50"
+                align="center"
+              >
+                {{ part.name }}
+                <template v-if="partCount(part)">
+                  <dt-badge
+                    kind="count"
+                    :text="String(partCount(part))"
+                    aria-hidden="true"
+                    data-qa="dtc-part-count"
+                  />
+                  <span class="d-vi-visible-sr">, {{ partCount(part) }} items</span>
+                </template>
+              </dt-stack>
             </dt-tab>
           </template>
         </dt-tab-group>
@@ -330,6 +346,7 @@ import DtIconExpand from '@dialpad/dialtone-icons/vue/expand';
 import DtIconRefresh from '@dialpad/dialtone-icons/vue/refresh';
 import DtIconLayoutGrid from '@dialpad/dialtone-icons/vue/layout-grid';
 import {
+  DtBadge,
   DtButton,
   DtStack,
   DtTab,
@@ -542,6 +559,16 @@ const rails = computed(() => Object.fromEntries(parts.value.map(part => {
 const railSize = computed(() => (isFullScreen.value ? '400' : '300'));
 // The instance bar sits one size under the rail's controls.
 const barSize = computed(() => (isFullScreen.value ? '300' : '200'));
+
+/**
+ * How many instances of a child part the composition has, for its tab's badge; 0 for the parent's tab.
+ *
+ * @param {object} part - The part.
+ * @returns {number} The count.
+ */
+function partCount ({ name, definition }) {
+  return definition ? partViews.value[name]?.instances.length ?? 0 : 0;
+}
 
 /**
  * Why a child part's rail has no controls.
