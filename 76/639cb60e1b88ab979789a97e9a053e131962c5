@@ -1,0 +1,19 @@
+packages/dialtone-react/components/FilterPill/FilterPillControlled.test.tsx
+  s_1cc1baae54ebb6::t_fdb887866a415c 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76639cb60e1b88ab979789a97e9a053e131962c5",
+  "prompts": {},
+  "sessions": {
+    "s_1cc1baae54ebb6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e790ab3c-75ba-4923-aab9-24e5d92f4189",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

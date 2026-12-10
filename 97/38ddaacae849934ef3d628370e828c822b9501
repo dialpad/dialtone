@@ -1,0 +1,47 @@
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_54484623cd45d7::t_d8646bb5c7df61 221-225
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_54484623cd45d7::t_e2153e77e5c923 877-1009,1122-1133
+  s_54484623cd45d7::t_92ccf0a3d977c6 1010-1026
+  s_54484623cd45d7::t_6dc7bf9fec8e3c 1027-1054
+  s_54484623cd45d7::t_0b1b35a2536f03 1055-1082
+  s_54484623cd45d7::t_78757af7bed7fc 1083-1094
+  s_54484623cd45d7::t_a753b8b682fd18 1095-1107
+  s_54484623cd45d7::t_a6933a2095becc 1108-1121
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_54484623cd45d7::t_a3e0d8f0f41a47 486,636,674-682
+  s_54484623cd45d7::t_edb9883a1b7009 55,441,449,527,663-669,672-673,711-713
+  s_54484623cd45d7::t_272cdf2fb69516 650-654,670
+  s_54484623cd45d7::t_588cee855e95f5 650,652-660,671
+  s_54484623cd45d7::t_2b48662a9c4be3 529-530
+  s_44c977852c8e27::t_1668b5bc736ebf 674-675
+packages/dialtone-vue/components/Tooltip/TooltipRegistry.js
+  s_54484623cd45d7::t_36cdd25acb1145 1-14,23-26,30-32
+  s_54484623cd45d7::t_6922ed38769d73 17-18,20-22
+  s_54484623cd45d7::t_1177bfc94794e9 27-29
+  s_54484623cd45d7::t_c7bd7d1b6cd347 15-16,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9738ddaacae849934ef3d628370e828c822b9501",
+  "prompts": {},
+  "sessions": {
+    "s_44c977852c8e27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0b82a11-7bbb-4f37-8d71-6db487dbe67b",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_54484623cd45d7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9fa8a0fb-5dd8-4dc1-9cbc-eb523dd2cce9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
