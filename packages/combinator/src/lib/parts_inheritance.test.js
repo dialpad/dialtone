@@ -43,7 +43,7 @@ const FIXTURES = {
 
 // Inputs for each resolver: every pairing of a parent value with an own value, including unset.
 const INPUTS = {
-  either: [[false, false], [false, true], [true, false], [true, true]],
+  either: [[false, undefined], [true, undefined], [false, false], [false, true], [true, false], [true, true]],
   'own-first': [
     ['', undefined],
     ['parent-class', undefined],
@@ -52,7 +52,7 @@ const INPUTS = {
     ['parent-class', 'own-class'],
   ],
   // An entry with the key, even null, wins; so does its false over the parent's true.
-  'entry-first': [[false, undefined], [true, undefined], [true, null], [false, true], [true, false]],
+  'entry-first': [[false, undefined], [true, undefined], [true, null], [false, true], [true, false], [true, true]],
 };
 
 const bank = variants();
@@ -90,6 +90,7 @@ describe('declared part inheritance', function () {
   it.each(rules)('%s > %o %s, rule %j, parent %j, own %j', function (parent, part, member, rule, parentValue, own) {
     const read = READERS[part.component]?.[member];
     expect(read).toBeTypeOf('function');
+    expect(Object.keys(FIXTURES)).toContain(parent);
     const fixture = FIXTURES[parent];
     const childProps = { ...fixture.child };
     if (own !== undefined) childProps[member] = own;
@@ -114,6 +115,7 @@ describe('declared part requirements', function () {
   it.each(requirements)('%s > %o %s, rule %j, applies %s', function (parent, part, member, rule, applies) {
     const required = REQUIRED[`${part.component}.${member}`];
     expect(required).toBeTypeOf('object');
+    expect(Object.keys(FIXTURES)).toContain(parent);
     const fixture = FIXTURES[parent];
     const parentProps = { ...fixture.parent, [rule.from]: applies ? rule.is : required.other };
     const wrapper = mountPair(parent, part, parentProps, { ...fixture.child, [member]: required.own });
