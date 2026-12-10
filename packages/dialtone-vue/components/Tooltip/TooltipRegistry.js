@@ -65,15 +65,20 @@ export function markLeaving (close) {
   if (registry.close === close) registry.leaving = close;
 }
 
-// The pointer came back to the open tooltip, so it stays.
+// The pointer or keyboard focus came back to the open tooltip, so it stays and the neighbor
+// waiting on it does not open.
 export function markStaying (close) {
-  if (registry.leaving === close) registry.leaving = null;
+  if (registry.leaving !== close) return;
+  registry.leaving = null;
+  dropWaiting();
 }
 
 // A tooltip the pointer reaches while another is leaving waits for that one to close, then `show`
 // runs. Returns whether it waits; it does not when no other tooltip is leaving.
 export function waitForSlot (close, show) {
   if (!registry.leaving || registry.leaving !== registry.close || registry.close === close) return false;
+  // a neighbor the pointer reached earlier and has not left (its anchor holds this one) stops waiting
+  if (registry.waiting && registry.waiting.close !== close) registry.waiting.close();
   registry.waiting = { close, show };
   return true;
 }
