@@ -278,7 +278,6 @@ export default {
   position: absolute;
   pointer-events: none;
   border: var(--dt-size-border-200) dashed var(--dt-color-border-brand);
-  border-radius: var(--dt-size-radius-400);
 }
 
 /* The item the instance menu points at: the same mark, 1px thinner than the edited item's. */
