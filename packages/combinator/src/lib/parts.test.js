@@ -1,4 +1,6 @@
-import { buildPartView, checkSlotPatch, patchPartMember, readPartInstances, readPartValue } from './parts';
+import {
+  buildPartView, checkSlotPatch, instanceMarks, patchPartMember, readPartInstances, readPartValue,
+} from './parts';
 
 const ITEM = 'DtSegmentedControlItem';
 const ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
@@ -32,6 +34,16 @@ describe('parts', function () {
     expect(readPartValue(dark, 'slots', 'default')).toEqual({ authored: true, value: 'Dark' });
     expect(readPartValue(dark, 'slots', 'blockEndIcon'))
       .toEqual({ authored: true, value: '<dt-icon-moon :size="iconSize" />' });
+  });
+
+  it('marks an instance only with the directives that decide whether it renders, not Disabled', function () {
+    const template = `${ITEMS}
+<dt-segmented-control-item v-if="showRecent" value="recent">Recent</dt-segmented-control-item>
+<dt-segmented-control-item v-for="item in more" :key="item" :value="item" v-show="open">
+  More
+</dt-segmented-control-item>`;
+    const marks = readPartInstances(template, ITEM).instances.map(instanceMarks);
+    expect(marks).toEqual([[], [], ['v-if'], ['v-for', 'v-show']]);
   });
 
   it('reports markup that does not parse instead of guessing at instances', function () {

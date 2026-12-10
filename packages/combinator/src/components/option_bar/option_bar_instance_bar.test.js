@@ -4,7 +4,7 @@ import DtcOptionBarInstanceBar from './option_bar_instance_bar.vue';
 const PART = 'DtSegmentedControlItem';
 const INSTANCES = [
   { index: 0, label: 'All' },
-  { index: 1, label: 'Favorites', marks: ['Disabled'] },
+  { index: 1, label: 'Favorites', marks: ['v-if', 'v-show'] },
   { index: 2, label: 'Recent' },
 ];
 
@@ -82,7 +82,12 @@ describe('DtcOptionBarInstanceBar', function () {
     expect(rows().map(row => row.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
     expect(rows().map(row => row.querySelector('.d-truncate')?.textContent.trim()))
       .toEqual(['All', 'Favorites', 'Recent']);
-    expect(rows()[1].textContent).toContain('Disabled');
+    // Render directives as quiet code text on the row's line, not badges.
+    const marks = rows()[1].querySelector('[data-qa="dtc-instance-bar-marks"]');
+    expect(marks.textContent.trim()).toBe('v-if v-show');
+    expect([...marks.classList])
+      .toEqual(expect.arrayContaining(['d-text-code--xs', 'd-text--tone-secondary', 'd-truncate']));
+    expect(rows()[1].querySelector('.d-badge')).toBeNull();
     // A long name ends in an ellipsis in its row; the browser's own tooltip shows all of it.
     expect(rows().map(row => row.getAttribute('title'))).toEqual(['All', 'Favorites', 'Recent']);
     expect(rows()[1].querySelector('.d-truncate').parentElement.classList).toContain('d-wmn0');

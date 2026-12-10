@@ -110,22 +110,31 @@
               truncate
               variant="body-md"
               :size="ROW_SIZE[size]"
-              class="d-fl1 d-wmn0"
+              :class="['d-wmn0', instance.marks?.length ? 'd-fl0' : 'd-fl1']"
             >
               {{ instance.label }}
             </dt-text>
-            <dt-stack
+            <!--
+              The render directives, as quiet code text. With no width of their own they take only the space the
+              name leaves, so they cut off before the name does.
+            -->
+            <dt-box
               v-if="instance.marks?.length"
-              direction="row"
-              gap="50"
-              class="d-fl-shrink0"
+              inline-size="0"
+              min-inline-size="0"
+              class="d-fl-grow1"
             >
-              <dt-badge
-                v-for="mark in instance.marks"
-                :key="mark"
-                :text="mark"
-              />
-            </dt-stack>
+              <dt-text
+                kind="code"
+                :size="100"
+                tone="secondary"
+                truncate
+                class="d-d-block"
+                data-qa="dtc-instance-bar-marks"
+              >
+                {{ instance.marks.join(' ') }}
+              </dt-text>
+            </dt-box>
             <dt-icon-check
               size="200"
               :class="['d-fl-shrink0', instance.index === index ? 'd-o100' : 'd-o0']"
@@ -175,7 +184,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
-import { DtBadge, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
+import { DtBox, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
 import DtIconBoxSelect from '@dialpad/dialtone-icons/vue/box-select';
 import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 import DtIconChevronLeft from '@dialpad/dialtone-icons/vue/chevron-left';
@@ -191,8 +200,8 @@ const props = defineProps({
     required: true,
   },
   /**
-   * The instances, in markup order, as `{ index, label, marks }`; `marks` are short states for the menu
-   * (`Disabled`, `v-if`).
+   * The instances, in markup order, as `{ index, label, marks }`; `marks` are the directives that decide
+   * whether it renders (`v-if`, `v-show`, `v-for`), shown after the name in the menu.
    */
   instances: {
     type: Array,

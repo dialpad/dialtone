@@ -283,15 +283,14 @@ function readInstance (node, source, index) {
 }
 
 /**
- * Short states of an instance for a list of them: `Disabled` when its markup or entry sets `disabled`, and
- * the directives that decide whether it renders (`v-if`, `v-show`).
+ * Marks for an instance in a list of them: the directives that decide whether it renders (`v-if`, `v-show`,
+ * `v-for`), as written.
  *
  * @param {object} instance - An instance from `readPartInstances`.
  * @returns {Array<string>} The marks.
  */
 export function instanceMarks (instance) {
-  const { value } = readPartValue(instance, 'props', 'disabled');
-  return [...(value === true || value === '' ? ['Disabled'] : []), ...(instance.conditions ?? [])];
+  return instance.conditions ?? [];
 }
 
 /**

@@ -95,8 +95,10 @@ instance the tab edits: Previous, the instance's name and place ("Favorites
 or 300 in fullscreen; the preset picker stays at 300 either way). Previous and Next stop at the ends and move focus to the
 name. The name opens a menu as wide as the button: one `menuitemradio` row per
 instance, the current one checked, each name ending in an ellipsis with the full
-name in the row's `title`, and marks for Disabled and for the directives that
-decide whether it renders (`v-if`, `v-else-if`, `v-else`, `v-show`, `v-for`). While the menu is open,
+name in the row's `title`. After the name, in quiet secondary code text on the
+same line, come the directives that decide whether it renders (`v-if`,
+`v-else-if`, `v-else`, `v-show`, `v-for`); they take only the space the name
+leaves, so they cut off first. While the menu is open,
 the row under the pointer or keyboard outlines its instance in the preview
 (`preview`).
 
