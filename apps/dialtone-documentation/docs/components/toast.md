@@ -9,7 +9,7 @@ keywords: ["notification", "snackbar", "alert", "message", "d-toast", "DtToast",
 combinator: DtToast
 ---
 
-## Variants and Examples
+## Variants and examples
 
 ```vue demo
 <dt-stack direction="row" gap="200" class="d-w100p">
@@ -17,7 +17,7 @@ combinator: DtToast
     <dt-select-menu :show-label="false" label="Style" :options="toastOptions" v-model="selectedKind" />
   </div>
   <dt-checkbox value="important" @update:model-value="toggleImportant">Important</dt-checkbox>
-  <dt-button @click="toggleToast">Toggle Example</dt-button>
+  <dt-button @click="toggleToast">Toggle example</dt-button>
 </dt-stack>
 <!-- @code -->
 <dt-toast
@@ -52,13 +52,13 @@ combinator: DtToast
   @close="toggleToast"
 />
 
-### With Duration
+### With duration
 
 It's recommended to use a time of at least 6000 ms (minimum duration validated in the component) to give users enough time to read the toast. Take into account that the time necessary to read and comprehend the message could vary in users. For instance, users using assistive technology, or users with language barriers could potentially need more time to read and understand the message.
 If the duration is not provided the toast won't disappear automatically.
 
 ```vue demo
-<dt-button @click="toggleDurationToast(true)">Show Example</dt-button>
+<dt-button @click="toggleDurationToast(true)">Show example</dt-button>
 <example-toast
   class="d-zi-notification"
   :open="showDurationToast"
@@ -90,7 +90,7 @@ If the duration is not provided the toast won't disappear automatically.
 </dt-toast>
 ```
 
-### With Self-Positioning
+### With self-positioning
 
 If you need to self-position the toast at the top center, use the `d-toast-wrapper` Dialtone class:
 

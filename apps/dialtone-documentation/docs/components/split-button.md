@@ -42,7 +42,7 @@ In addition to the [Button component's](button.md) documentation:
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
   <dt-split-button end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -50,7 +50,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="outlined" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -58,7 +58,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="clear" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -74,7 +74,7 @@ In addition to the [Button component's](button.md) documentation:
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
   <dt-split-button kind="critical" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -82,7 +82,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="outlined" kind="critical" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -90,7 +90,7 @@ In addition to the [Button component's](button.md) documentation:
     </template>
   </dt-split-button>
   <dt-split-button importance="clear" kind="critical" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -105,9 +105,9 @@ In addition to the [Button component's](button.md) documentation:
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-    <dt-split-button kind="positive" end-tooltip-text="More calling options"> Place Call </dt-split-button>
-    <dt-split-button importance="outlined" kind="positive" end-tooltip-text="More calling options"> Place Call </dt-split-button>
-    <dt-split-button importance="clear" kind="positive" end-tooltip-text="More calling options"> Place Call </dt-split-button>
+    <dt-split-button kind="positive" end-tooltip-text="More calling options"> Place call </dt-split-button>
+    <dt-split-button importance="outlined" kind="positive" end-tooltip-text="More calling options"> Place call </dt-split-button>
+    <dt-split-button importance="clear" kind="positive" end-tooltip-text="More calling options"> Place call </dt-split-button>
 </dt-stack>
 ```
 
@@ -116,8 +116,8 @@ In addition to the [Button component's](button.md) documentation:
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
-    <dt-split-button importance="outlined" kind="muted" end-tooltip-text="More calling options"> Place Call </dt-split-button>
-    <dt-split-button importance="clear" kind="muted" end-tooltip-text="More calling options"> Place Call </dt-split-button>
+    <dt-split-button importance="outlined" kind="muted" end-tooltip-text="More calling options"> Place call </dt-split-button>
+    <dt-split-button importance="clear" kind="muted" end-tooltip-text="More calling options"> Place call </dt-split-button>
 </dt-stack>
 ```
 
@@ -144,7 +144,7 @@ Use the `disabled` prop to disable both buttons, or use `start-disabled` and `en
 </dt-stack>
 ```
 
-### No Divider
+### No divider
 
 Use `:show-divider="false"` to hide the vertical divider between the start and end buttons. This is only available for the `clear` importance variant.
 
@@ -152,7 +152,7 @@ Use `:show-divider="false"` to hide the vertical divider between the start and e
 <!-- @wrapper -->
 <dt-stack direction="row" gap="100">
   <dt-split-button importance="clear" kind="muted" :show-divider="false" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -160,7 +160,7 @@ Use `:show-divider="false"` to hide the vertical divider between the start and e
     </template>
   </dt-split-button>
   <dt-split-button importance="clear" :show-divider="false" end-tooltip-text="More calling options">
-    Place Call
+    Place call
     <template #dropdownList>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 1 </dt-list-item>
       <dt-list-item role="menuitem" navigation-type="arrow-keys"> Option 2 </dt-list-item>
@@ -198,7 +198,7 @@ Use `:show-divider="false"` to hide the vertical divider between the start and e
 
 The start button supports navigation via `start-href` (renders as `<a>`) or `start-to` (renders as `<router-link>`). Navigation only applies to the start button — the end button is a dropdown trigger.
 
-### External Link
+### External link
 
 ```vue demo
 <dt-split-button
@@ -215,7 +215,7 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 </dt-split-button>
 ```
 
-### Router Link
+### Router link
 
 ```vue demo
 <dt-split-button
@@ -230,9 +230,9 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 </dt-split-button>
 ```
 
-## Icon Support
+## Icon support
 
-### Icon and Label
+### Icon and label
 
 ```vue demo
 <!-- @wrapper -->
@@ -264,7 +264,7 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 </dt-stack>
 ```
 
-### Dual Icons on Start Button
+### Dual icons on start button
 
 Use `#startIcon` and `#startEndIcon` together to place icons at both the start and end positions
 within the start button. This uses the same dual-icon pattern as [DtButton](/components/button.html#start-and-end-icons).
@@ -281,7 +281,7 @@ within the start button. This uses the same dual-icon pattern as [DtButton](/com
 </dt-split-button>
 ```
 
-### Custom End Button Icon
+### Custom end button icon
 
 Use `#endIcon` to replace the default chevron icon on the end (omega) button.
 
@@ -297,7 +297,7 @@ Use `#endIcon` to replace the default chevron icon on the end (omega) button.
 </dt-split-button>
 ```
 
-### Icon Only
+### Icon only
 
 ```vue demo
 <!-- @wrapper -->
@@ -320,7 +320,7 @@ Use `#endIcon` to replace the default chevron icon on the end (omega) button.
 </dt-stack>
 ```
 
-## Leading & Trailing
+## Leading & trailing
 
 The `#leading` and `#trailing` slots are forwarded to the start button. Use `start-leading-class` and `start-trailing-class` to style the containers.
 
@@ -332,7 +332,7 @@ The `#leading` and `#trailing` slots are forwarded to the start button. Use `sta
     end-tooltip-text="More calling options"
     start-trailing-class="d-pie-100"
   >
-    Place Call
+    Place call
     <template #trailing>
       <dt-keyboard-shortcut shortcut="{cmd}+N" />
     </template>
@@ -342,7 +342,7 @@ The `#leading` and `#trailing` slots are forwarded to the start button. Use `sta
     end-tooltip-text="More calling options"
     start-leading-class="d-pis-100"
   >
-    Place Call
+    Place call
     <template #leading>
       <dt-badge kind="count" text="3" />
     </template>
@@ -350,7 +350,7 @@ The `#leading` and `#trailing` slots are forwarded to the start button. Use `sta
 </dt-stack>
 ```
 
-## Dropdown Scrollbar
+## Dropdown scrollbar
 
 The `dropdownList` menu shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) when its items overflow, on by default in apps with the scrollbar set up; set `:dropdown-scrollbar="false"` to keep the native scrollbar.
 

@@ -83,7 +83,7 @@ After opening one hovercard, quickly moving to another skips the entrance delay.
 
 ## Content mode
 
-Hovercard content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Hovercard content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-stack direction="row" gap="100">

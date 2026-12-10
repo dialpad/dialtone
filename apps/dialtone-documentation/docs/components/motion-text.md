@@ -24,7 +24,7 @@ combinator: DtMotionText
 
 Every effect except `shimmer` works on whole words, never individual characters. Words animate in reading order, each starting a moment after the one before it. `shimmer` instead sweeps one dimmed band left to right across the whole text, so it reads well even on a single word. The gradient effects place one continuous purple-to-orange gradient behind all of the words, so each word shows its own slice of the same sweep rather than a gradient of its own. The gradient is the `--dt-color-gradient-orange-red-magenta-purple` token, a horizontal span of the AI gradient used by AI surfaces and borders.
 
-### Animation Modes
+### Animation modes
 
 | Mode | Effect |
 | --- | --- |
@@ -72,7 +72,7 @@ Select a mode to play it. **Loop** is on, so each effect keeps repeating; turn i
 </dt-text>
 ```
 
-### Speed Control
+### Speed control
 
 `speed` scales every timing in the effect proportionally. The default, `300`, plays each effect at its designed timing. Lower values are faster and higher values are slower: `100` runs at 0.3× the designed timing, `200` at 0.6×, `400` at 1.5×, and `500` at 2.1×.
 
@@ -106,7 +106,7 @@ Select a mode to play it. **Loop** is on, so each effect keeps repeating; turn i
 </dt-text>
 ```
 
-### Manual Control
+### Manual control
 
 Set `:auto-start="false"` to start the effect on your own trigger, then drive it with the `start()`, `pause()`, `resume()`, `reset()`, and `skipToEnd()` methods. Switching `auto-start` to `true` later also starts the effect.
 
@@ -119,7 +119,7 @@ Until `start()` is called, the reveal modes (`gradient-in`, `fade-in`, `slide-in
     <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.pause()">Pause</dt-button>
     <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.resume()">Resume</dt-button>
     <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.reset()">Reset</dt-button>
-    <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.skipToEnd()">Skip to End</dt-button>
+    <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.skipToEnd()">Skip to end</dt-button>
   </dt-stack>
   <dt-text variant="headline-2xl">
     <dt-motion-text
@@ -136,7 +136,7 @@ Until `start()` is called, the reveal modes (`gradient-in`, `fade-in`, `slide-in
 <dt-button @click="$refs.textRef.pause()">Pause</dt-button>
 <dt-button @click="$refs.textRef.resume()">Resume</dt-button>
 <dt-button @click="$refs.textRef.reset()">Reset</dt-button>
-<dt-button @click="$refs.textRef.skipToEnd()">Skip to End</dt-button>
+<dt-button @click="$refs.textRef.skipToEnd()">Skip to end</dt-button>
 <dt-motion-text
   ref="textRef"
   text="Welcome to Dialtone Motion Text"
@@ -146,7 +146,7 @@ Until `start()` is called, the reveal modes (`gradient-in`, `fade-in`, `slide-in
 />
 ```
 
-### Looping Animation
+### Looping animation
 
 Set `loop` to repeat the effect continuously. When a cycle finishes, the text holds at rest for a moment, then every word resets together and the cycle plays again. The hold is fixed, so the length of each cycle depends on how many words there are. For a six-word line at speed `300`, the reveal modes repeat every 2 seconds and `gradient-sweep` every 2.65 seconds. `shimmer` repeats back to back every 3 seconds, whatever the length of the text.
 
@@ -163,7 +163,7 @@ Each cycle emits `start` when it begins and `complete` when its last word settle
 />
 ```
 
-### Using Slots
+### Using slots
 
 You can pass the text through the default slot instead of the `text` prop.
 
@@ -180,7 +180,7 @@ Whitespace between words, including line breaks, is kept, so `white-space: pre-w
 
 ## Accessibility
 
-### Reduced Motion Support
+### Reduced motion support
 
 By default, `DtMotionText` follows the user's `prefers-reduced-motion` system setting. When reduced motion is requested, the text renders at rest with no movement or gradient, and the `start` and `complete` events still fire.
 
@@ -193,7 +193,7 @@ Set `:respects-reduced-motion="false"` only when the motion itself carries meani
 />
 ```
 
-### Screen Reader Support
+### Screen reader support
 
 Each word is real text separated by real spaces, so screen readers read the sentence as written. When the visible text isn't a good spoken equivalent, such as text with emoji or symbols, provide `screen-reader-text`:
 
@@ -204,7 +204,7 @@ Each word is real text separated by real spaces, so screen readers read the sent
 />
 ```
 
-### ARIA Attributes
+### ARIA attributes
 
 `DtMotionText` sets these attributes automatically:
 
@@ -212,7 +212,7 @@ Each word is real text separated by real spaces, so screen readers read the sent
 - Without `screen-reader-text`, the animated words stay available to assistive technology at all times, including while they animate.
 - With `screen-reader-text`, the component adds an `aria-label` and a visually hidden copy of that text, and marks the animated words `aria-hidden="true"`.
 
-## Best Practices
+## Best practices
 
 1. **Match the effect to the moment**: Reserve the gradient modes (`gradient-in`, `slide-in-gradient`, and `gradient-sweep`) for AI-generated text inside product UI. Don't use them on brand headlines or hero sections (see [Gradient](/foundations/gradient/)). Use `fade-in` or `slide-in` for quieter reveals and body text, and a looping `gradient-sweep` or `shimmer` for thinking and loading states.
 2. **Keep the gradient brief**: The lightest gradient stops fall below 4.5:1 contrast on light surfaces and the darkest below 3:1 on dark surfaces. The reveal modes show the gradient only briefly before the text settles to solid ink, so avoid holding text on the gradient where people need to read it.

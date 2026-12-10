@@ -34,7 +34,7 @@ class="d-w100p d-h-500"
 </dt-root-layout>
 ```
 
-## Base Style
+## Base style
 
 A root layout consists of a header, body, sidebar and footer. Content can optionally be passed into the slots which
 will be displayed in the respective area. The sidebar is designed to be responsive and will reposition above the
@@ -67,9 +67,9 @@ class="d-w100p d-h-500"
 </dt-root-layout>
 ```
 
-## Variants and Examples
+## Variants and examples
 
-### Header Sticky
+### Header sticky
 
 <!-- @example {"exclude":{"reason":"Demo scaffolding uses deprecated base color utilities (d-bgc-purple-100, d-bgc-black-100, d-bgc-green-100, d-bgc-gold-100), which the consumer deprecation check rejects. Deliver after replacing them with supported background utilities.","owner":"Dialtone documentation maintainers"}} -->
 

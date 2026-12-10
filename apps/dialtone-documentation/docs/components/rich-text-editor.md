@@ -11,7 +11,7 @@ combinator: DtRichTextEditor
 > [!INFO]
 > Not a standalone component. For a complete message input experience, use `DpEditor` / `DpMessageInput` from `@dialpad/chatkit` instead
 
-## Base Style
+## Base style
 
 The editor itself is without any styling and the intention is to wrap it with another component, such as Message Input, that provides the UI.
 
@@ -29,7 +29,7 @@ The editor itself is without any styling and the intention is to wrap it with an
 />
 ```
 
-## With Links
+## With links
 
 ```vue demo-only
 <example-rich-text-editor
@@ -48,7 +48,7 @@ editorRef.value.forceLinkifyPendingText();
 const html = editorRef.value.editor.getHTML();
 ```
 
-## Output Format
+## Output format
 
 There are 3 defined output formats currently for the input text.
 
@@ -73,7 +73,7 @@ Provide prop `outputFormat: 'html'`
 
 the input will be formatted as native html that can then be consumed by product.
 
-## Tiptap Plugins Used
+## Tiptap plugins used
 
 ### [HardBreak](https://tiptap.dev/api/nodes/hard-break)
 
@@ -93,7 +93,7 @@ Provides support to enable placeholder support
 The tiptap Mention plugin is apt for our use case of mentioning users or channels within the editor.
 It also creates the respective nodes with ability for user to customize the trigger character.
 
-#### How to Use the Mention Plugin:
+#### How to use the mention plugin:
 
 When using the Rich Text editor, the developer would have to pass in the suggestion object prop
 which MUST contain an items function that takes in a query and returns a list of object with the properties:
