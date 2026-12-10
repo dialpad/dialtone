@@ -171,14 +171,15 @@ describe('Restoring a saved layout', () => {
     await mountLayout();
     api().resizePanel('a', 300);
     await nextTick();
-    expect(sizes()).toEqual({ a: 300, b: 467, c: 233 });
+    // a trades with b only (450 after the 50 it gave), so c keeps its 250.
+    expect(sizes()).toEqual({ a: 300, b: 450, c: 250 });
     wrapper.unmount();
 
     // Same storage key, remounted at 800. A live resize of this layout to 800
-    // gives a = 30% of 800 = 240, and b and c split the other 560 as 467 : 233.
+    // gives a = 30% of 800 = 240 and b = 45% = 360; c keeps what is left, 200.
     containerWidth = 800;
     await mountLayout();
-    expectWithin(sizes(), { a: 240, b: 373, c: 187 }, 2);
+    expectWithin(sizes(), { a: 240, b: 360, c: 200 }, 2);
   });
 
   it('keeps the size the app set (a = 300) when panel c mounts after the layout was restored', async () => {
@@ -192,8 +193,8 @@ describe('Restoring a saved layout', () => {
     await wrapper.setData({ showC: true });
     await nextTick();
     await nextTick();
-    // a keeps its 300; b and c, the panels nobody sized, split the other 700 by their initial sizes.
-    expectWithin(sizes(), { a: 300, b: 467, c: 233 });
+    // a keeps its 300 and b the 450 it got when a traded with it; c, which nobody sized, takes the other 250.
+    expectWithin(sizes(), { a: 300, b: 450, c: 250 });
   });
 
   it('fills the group when a saved panel is not shown at load', async () => {
@@ -297,12 +298,13 @@ describe('Restoring a saved layout', () => {
     });
 
     it('fits the group after a reload when two saved shares add up to more than the group', async () => {
-      await mountPair();
-      api().resizePanel('conv', 600);
-      await nextTick();
-      api().resizePanel('side', 600);
-      await nextTick();
-      wrapper.unmount();
+      // resizePanel now trades within the pair, so it can no longer save two 0.6 shares in a
+      // two-panel group. The overflowing layout is stored directly, as an older version or
+      // another tab could have left it.
+      localStorage.setItem(`${KEY}-pair`, JSON.stringify([
+        { id: 'conv', pixelSize: 600, manualTargetRatio: 0.6 },
+        { id: 'side', pixelSize: 600, manualTargetRatio: 0.6 },
+      ]));
       const saved = JSON.parse(localStorage.getItem(`${KEY}-pair`));
       expect(saved.map(p => p.manualTargetRatio)).toEqual([0.6, 0.6]);
 
