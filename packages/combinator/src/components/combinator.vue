@@ -1051,6 +1051,8 @@ export default {
   &__panel {
     display: flex;
     grid-area: 1 / 1;
+    // Without this, the grid row grows to the rail's full height in fullscreen, and the rail can't scroll.
+    min-block-size: 0;
   }
 
   &__rail-header {
