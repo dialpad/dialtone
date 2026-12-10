@@ -953,15 +953,15 @@ export default {
    ******************/
   methods: {
 
-    // Names every way it may have been turned on, including the menus that have it on without the reader asking:
-    // DtDropdown's prop, DtPopover's, the app default, or DtSplitButton's and DtFilterPill's menus.
+    // Names every way it may have been turned on, including a component's menu that has it on by default, which the
+    // reader never asked for. Generic on purpose: a list of those components here would go stale.
     notifyScrollbar (missing) {
       if (scrollbarNotified.has(this.$root)) return;
       scrollbarNotified.add(this.$root);
       console.info('[Dialtone] The scrollbar on DtDropdown or DtPopover (their `scrollbar` prop, the ' +
-        'DROPDOWN_SCROLLBAR_DEFAULT_KEY app default, or a DtSplitButton or DtFilterPill menu, where it is on by ' +
-        `default) needs ${missing}. Keeping the native scrollbar. Provide DROPDOWN_SCROLLBAR_DEFAULT_KEY as false ` +
-        'to turn the default off.');
+        'DROPDOWN_SCROLLBAR_DEFAULT_KEY app default, or a component menu that has it on by default) needs ' +
+        `${missing}. Keeping the native scrollbar. Provide DROPDOWN_SCROLLBAR_DEFAULT_KEY as false to turn the ` +
+        'default off.');
     },
 
     getCloseButtonElement () {

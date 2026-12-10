@@ -11,9 +11,10 @@ import {
   buildVariantInfo,
   buildVariantState,
 } from './variant_state';
-import { DtButton, DtFilterPill } from '@dialpad/dialtone-vue';
+import { DtButton, DtFilterPill, DtSplitButton } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import filterPillVariants from '@/src/variants/variants_filter_pill';
+import splitButtonVariants from '@/src/variants/variants_split_button';
 import { serializeExampleTemplate } from './code_copy';
 import { presetExampleId } from '@workspaceRoot/scripts/lib/preset-example-id.mjs';
 
@@ -121,6 +122,16 @@ describe('variant_state', function () {
     expect(disabled.has('popoverFooterClass')).toBe(false);
     expect(disabled.has('dropdownListClass')).toBe(true);
     expect(disabled.has('dropdownScrollbar')).toBe(true);
+  });
+
+  it.each([
+    ['default', false],
+    ['with start icon', true],
+  ])('disables SplitButton dropdownScrollbar in %s unless the built-in menu renders', (preset, expected) => {
+    const { info, options } = buildVariantState(DtSplitButton,
+      allDocs.find(doc => doc.displayName === 'DtSplitButton'), splitButtonVariants, preset);
+    const disabled = computeDisabledMembers(info, options.props, options.slots);
+    expect(disabled.has('dropdownScrollbar')).toBe(expected);
   });
 
   it('keeps bank metadata separate from component members and applies named overrides', () => {

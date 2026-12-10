@@ -101,6 +101,19 @@ export default {
       whenSlots: { omega: hasValue },
       ...disableAndClearProps(END_ALIAS_PROPS),
     },
+    // The built-in menu renders only with a dropdownList slot and no end or omega slot.
+    {
+      whenSlots: { dropdownList: hasNoValue },
+      ...disableAndClearProps(['dropdownScrollbar']),
+    },
+    {
+      whenSlots: { end: hasValue },
+      ...disableAndClearProps(['dropdownScrollbar']),
+    },
+    {
+      whenSlots: { omega: hasValue },
+      ...disableAndClearProps(['dropdownScrollbar']),
+    },
     {
       when: { kind: 'muted' },
       disableValues: { props: { importance: ['primary'] } },

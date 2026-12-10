@@ -106,7 +106,7 @@ export default {
     },
     {
       when: { useDropdown: v => !v },
-      disable: { props: ['dropdownListClass', 'dropdownScrollbar'] },
+      disable: { props: ['dropdownListClass'] },
     },
     {
       when: { options: Array.isArray, useDropdown: value => !value },
