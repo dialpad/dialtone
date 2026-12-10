@@ -101,14 +101,18 @@ follow-up.
 
 The mounted UI has these areas:
 
-- The header: a `DtTabGroup` named "Playground components" with one tab per
-  part (a child part's tab carries a count of its instances), and at the inline
-  end a `DtSegmentedControl` named "View" (Playground or Spec sheet) and the
-  fullscreen button. A component without child parts shows one tab.
+- The header row (the root's own markup, not the latent `header/` component): a
+  `DtTabGroup` named "Playground components" with one tab per part (a child
+  part's tab carries a count of its instances, when it has any), and at the
+  inline end a `DtSegmentedControl` named "View" (Playground or Spec sheet) and
+  the fullscreen button. Reset is there too for `previewIdentity` banks in the
+  spec sheet, and the picker and Reset in `blueprint` mode. A component without
+  child parts shows one tab.
 - `DtcRenderer` renders the target component.
-- The rail: one panel per part tab, each with the preset picker above its
-  `DtcOptionBar`, which edits props, slots, and classes. A child part's rail
-  adds the instance bar under the picker.
+- The rail: one panel per part tab, each with the preset picker (when there's
+  more than one preset) above its `DtcOptionBar`, which edits props, slots, and
+  classes. Blueprint mode has no rail. A child part's rail adds the instance bar
+  under the picker, or says why it has no controls.
 - `DtcCodePanel` shows generated Vue template code.
 
 See [SYSTEM](internal/SYSTEM.md) and, for child part tabs, [PARTS](internal/PARTS.md).

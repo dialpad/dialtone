@@ -70,8 +70,8 @@ examples read the same slot string as before, so they don't change.
 
 A part rendered from an array prop (DtBreadcrumbs' `breadcrumbs`) works the
 same way over the array: each entry is an instance, and an edit writes a new
-array with that entry's key set or removed. An entry that isn't an object (one
-the array control just added) reads as having no keys. While the parent's
+array with that entry's key set or removed. An entry that isn't an object (the
+empty entry Add appends when the member has no `newItem`) reads as having no keys. While the parent's
 `shadowedBy` slot has content, the array isn't rendered and the tab says so.
 
 A slot edit that fails the check isn't written. Markup typed into a slot field
@@ -95,7 +95,8 @@ instance the tab edits: Previous, the instance's name and place ("Favorites
 the rail's controls. Previous and Next stop at the ends and move focus to the
 name. The name opens a menu as wide as the button: one `menuitemradio` row per
 instance, the current one checked, each name ending in an ellipsis with the full
-name in the row's `title`, and Disabled or `v-if` marks. While the menu is open,
+name in the row's `title`, and marks for Disabled and for the directives that
+decide whether it renders (`v-if`, `v-else-if`, `v-else`, `v-show`, `v-for`). While the menu is open,
 the row under the pointer or keyboard outlines its instance in the preview
 (`preview`).
 
@@ -111,8 +112,8 @@ state only, and not offered when that control is disabled), or rendered instance
 `v-for`).
 
 A preset can name the default instance in `metadata.partTargets`; a preset
-selection or Reset returns to it. Each child part tab carries a count badge of
-its instances in its trailing slot; screen readers hear it in the tab's name
+selection or Reset returns to it. Each child part tab with instances carries a
+count badge of them in its trailing slot; screen readers hear it in the tab's name
 ("DtSegmentedControlItem, 3 items").
 
 ## Inherited and paired values

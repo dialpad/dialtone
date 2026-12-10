@@ -105,8 +105,8 @@ defaults: {
 strings against `packages/combinator/src/lib/tokens.js` and existing variant
 files before adding a new form.
 
-For an array prop whose component validates its entries, set `newItem` to the
-entry the array control's Add appends, for example
+For an array prop whose component validates its entries, set `newItem` on the
+member in `defaults.props` to the entry the array control's Add appends, for example
 `breadcrumbs: { newItem: { label: 'Section', href: '#' } }`. Without it, Add
 appends an empty entry.
 
@@ -173,18 +173,17 @@ groups are decided with those page merges.
 - The slot markup stays the only state. The child tab parses it and patches one attribute, or one
   slot's content, of the picked instance, so presets, Reset, `?preset=` links, copied code,
   thumbnails and generated preset examples keep reading the same string. What a patch can't change
-  safely stays read-only with a note: an expression binding, members a `v-bind` object or computed
-  name can set, a slot with a renaming scope, and every slot of an instance with a computed slot
-  name, a slot declared twice or `v-slot` on its own tag. Every other slot edit is checked before
-  it's written (it must compile, change nothing else and read back as typed) and refused with a
-  note when it fails.
+  safely stays read-only with a note, and every other slot edit is checked before it's written and
+  refused with a note when it fails; see
+  [PARTS](../../../packages/combinator/.github/documentation/internal/PARTS.md#state).
 - A parent that renders the child from an array prop (DtBreadcrumbs' `breadcrumbs`) names the prop
   instead of a slot: `{ component: 'DtBreadcrumbItem', prop: 'breadcrumbs' }`. Each entry is an
   instance, its keys are the child's props and attributes, and the tab has no Slots. When the parent
   renders a slot in place of the array, name it in `shadowedBy` (`'default'` for DtBreadcrumbs): while
   that slot has content, the tab says so instead of offering controls.
-- `defaults` holds member metadata for the child, as a bank's own `defaults` does (`tokenCategory`,
-  `lockControl`, and a `note` shown under the control).
+- `defaults` holds control metadata for the child (`tokenCategory`, `lockControl`, and a `note` shown
+  under the control). Values come from the markup, so `initialValue` doesn't apply here. `from` names
+  the parent prop as docgen lists it (`labelClass`, not `label-class`).
 - `inherited` declares how the child resolves a member with a parent prop, copied from the child's
   source: `either` (on when either is on, the control locks while the parent is on), `own-first`
   (the child's own value wins; the parent's applies when it's null or unset, as `??` does) or
@@ -193,7 +192,8 @@ groups are decided with those page merges.
   `packages/combinator/src/lib/parts_inheritance.test.js`, add a reader for each rule (`READERS`) and,
   for a new parent, the props one parent and child need to render (`FIXTURES`). For each `requires`
   member, add its `REQUIRED` entry. The test mounts the real components through each resolver's inputs
-  and fails when a rule, reader or fixture is missing. Run it with
+  and fails when a rule, reader or fixture is missing. Its `own-first` inputs are strings: an
+  `own-first` rule on a member of another type needs inputs of that type there. Run it with
   `pnpm --dir packages/combinator exec vitest run src/lib/parts_inheritance.test.js`.
 - Child props that must match another prop, on the parent or a sibling part (a DtTab's `panelId` and its
   DtTabPanel's `id`), are read-only: `defaults: pairedMembers({ panelId: 'the id of its DtTabPanel' })`

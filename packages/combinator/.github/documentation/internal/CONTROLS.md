@@ -6,8 +6,8 @@ Controls edit one member value. They are reusable Vue components under
 The control map lives in `src/lib/control.js`.
 
 A member can carry a `note`, shown under its control. Child part tabs use it,
-with `lockControl`, for values the parent decides, values paired with a parent
-prop, and attributes bound to an expression in the markup. See [PARTS](PARTS.md).
+often with `lockControl`, to say where a value comes from or why a control is
+read-only. See [PARTS](PARTS.md).
 
 ## Control map contract
 

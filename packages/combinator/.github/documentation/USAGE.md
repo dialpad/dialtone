@@ -74,14 +74,17 @@ const library = {
 ## Child part tabs
 
 A variant bank can name child components that get their own tab (see
-[PARTS](internal/PARTS.md)). Pass the docgen records with
-`components-documentation` so the Combinator can build their controls; a child
-part shows only when both its record and its `library` component are present.
+[PARTS](internal/PARTS.md)). Pass the variant bank that names the parts
+(`variantBank` is imported as in [Variants](#variants)), and the docgen records
+with `components-documentation` so the Combinator can build their controls; a
+child part shows only when both its record and its `library` component are
+present.
 
 ```vue
 <dtc-combinator
   :component="dialtoneVue.DtSegmentedControl"
   :documentation="componentDocumentation"
+  :variants="variantBank().DtSegmentedControl"
   :components-documentation="documentation"
   :library="library"
 />

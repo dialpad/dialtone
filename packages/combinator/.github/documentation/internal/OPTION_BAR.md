@@ -1,7 +1,8 @@
 # Option bar
 
-The option bar lets users edit the target component's props, slots, and class
-members. `DtcCombinator` mounts it unless `blueprint` mode is on.
+The option bar lets users edit the props, slots, and class members of the target
+component or, on a child part's tab, of the picked instance (see
+[PARTS](PARTS.md)). `DtcCombinator` mounts it unless `blueprint` mode is on.
 
 ## Mounted layout
 
@@ -14,7 +15,8 @@ members. `DtcCombinator` mounts it unless `blueprint` mode is on.
 The Class tab contains the native `class` attribute and props whose names end in
 `Class`. The option bar separates class props from the main Props tab.
 
-`DtcCombinator` mounts one option bar per part tab and keeps each mounted, so
+`DtcCombinator` mounts one option bar per part tab that has something to edit,
+and keeps each mounted, so
 each part keeps its own Props, Slots or Class selection. The `idPrefix` prop
 gives each option bar's tabs and panels their own IDs.
 
@@ -51,8 +53,8 @@ and `blueprint` mode, which shows the picker there too.
 
 The preset list covers the whole composition, child parts included, and is the
 same on every part tab. Selecting a preset resets `options` from the active
-variant metadata, and Reset returns everything to the initial preset, from any
-tab. Manual edits clear the selected preset label and show the state as custom.
+variant metadata, and Reset, where it shows, returns everything to the initial
+preset whichever tab is open. Manual edits clear the selected preset label and show the state as custom.
 
 ## Member groups
 
@@ -118,6 +120,7 @@ args include:
 - `propValues`
 - `disabledValues`
 - `clearable`
+- `newItem` (array control)
 
 ## Updates
 

@@ -108,14 +108,14 @@ defaults: {
 strings against `packages/combinator/src/lib/tokens.js` and existing variant
 files before adding a new form.
 
-For an array prop whose component validates its entries, set `newItem` to the
-entry the array control's Add appends, for example
+For an array prop whose component validates its entries, set `newItem` on the
+member in `defaults.props` to the entry the array control's Add appends, for example
 `breadcrumbs: { newItem: { label: 'Section', href: '#' } }`. Without it, Add
 appends an empty entry.
 
 ## Optional preview and copy metadata
 
-Follow the [shared preview and copy metadata rules](../../.agents/resources/rules/combinator-variants.md#optional-preview-and-copy-metadata) for `previewIdentity` and `copyNotice`, and the [child part tab rules](../../.agents/resources/rules/combinator-variants.md#child-part-tabs) for `parts` and `partTargets`. For owned `metadata.lookupExclude` annotations, follow the [shared materialization and delivery lifecycle](../../.agents/resources/documentation-examples.md#combinator-presets). These fields are bank metadata, separate from component members.
+Follow the [shared preview and copy metadata rules](../../.agents/resources/rules/combinator-variants.md#optional-preview-and-copy-metadata) for `previewIdentity` and `copyNotice`, and the [child part tab rules](../../.agents/resources/rules/combinator-variants.md#child-part-tabs) for `parts`, `partTargets`, `shadowedBy`, `requires` and `inertLinks`. For owned `metadata.lookupExclude` annotations, follow the [shared materialization and delivery lifecycle](../../.agents/resources/documentation-examples.md#combinator-presets). These fields are bank metadata, separate from component members.
 
 ## Search keywords
 
