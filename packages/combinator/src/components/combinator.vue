@@ -220,9 +220,7 @@
                 tone="muted"
                 :size="200"
               >
-                {{ partViews[part.name].error
-                  ? `The ${part.definition.slot} slot doesn't parse. Fix it in the code to edit ${part.name}.`
-                  : `This preset has no ${part.name}.` }}
+                {{ railMessage(part) }}
               </dt-text>
             </div>
           </div>
@@ -438,6 +436,11 @@ function sameAnnotations (info, previous) {
  */
 const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ name, definition, info: partInfo }) => {
   const template = partSource(definition);
+  // The parent renders something else in place of the part's instances.
+  if (definition.shadowedBy && options.value.slots?.[definition.shadowedBy]) {
+    const { shadowedBy } = definition;
+    return [name, { instances: [], instance: null, shadowedBy, source: template, info: partInfo }];
+  }
   const ownEdit = typeof template === 'string' && lastPartEdit?.name === name && lastPartEdit.template === template
     ? lastPartEdit
     : null;
@@ -500,6 +503,21 @@ const rails = computed(() => Object.fromEntries(parts.value.map(part => {
 
 const railSize = computed(() => (isFullScreen.value ? '400' : '300'));
 
+/**
+ * Why a child part's rail has no controls.
+ *
+ * @param {object} part - The part.
+ * @returns {string} The message.
+ */
+function railMessage ({ name, definition }) {
+  const view = partViews.value[name];
+  if (view.shadowedBy) {
+    return `The ${view.shadowedBy} slot replaces ${definition.prop}. Clear it to edit ${name}.`;
+  }
+  if (view.error) return `The ${definition.slot} slot doesn't parse. Fix it in the code to edit ${name}.`;
+  return `This preset has no ${name}.`;
+}
+
 function clearPartTargets () {
   for (const name of Object.keys(partTargets)) delete partTargets[name];
 }
@@ -523,7 +541,13 @@ function onPartEdit (part, edit) {
     for (const member of part.info[group] ?? []) {
       const value = values[group][member.name];
       if (areOptionValuesEqual(value, view.read[group][member.name])) continue;
-      template = patchPartMember(template, instance, { group, member, value });
+      template = patchPartMember(template, instance, {
+        group,
+        member,
+        value,
+        definition: part.definition,
+        parentProps: options.value.props,
+      });
       // A patch that leaves the markup unfinished stops here; the next edit patches `source` again.
       instance = readPartInstances(template, component).instances[view.index];
       if (!instance) break;

@@ -165,13 +165,16 @@ defaults: {
   generated preset examples keep reading the same string.
 - A parent that renders the child from an array prop (DtBreadcrumbs' `breadcrumbs`) names the prop
   instead of a slot: `{ component: 'DtBreadcrumbItem', prop: 'breadcrumbs' }`. Each entry is an
-  instance, its keys are the child's props and attributes, and the tab has no Slots.
+  instance, its keys are the child's props and attributes, and the tab has no Slots. When the parent
+  renders a slot in place of the array, name it in `shadowedBy` (`'default'` for DtBreadcrumbs): while
+  that slot has content, the tab says so instead of offering controls.
 - `defaults` holds member metadata for the child, as a bank's own `defaults` does (`tokenCategory`,
   `lockControl`, and a `note` shown under the control).
 - `inherited` declares how the child resolves a member with a parent prop, copied from the child's
   source: `either` (on when either is on, the control locks while the parent is on), `own-first`
   (the child's own value wins; the parent's applies when it's null or unset, as `??` does) or
-  `entry-first` (an array entry spread over the parent's value wins whenever it has the key). Add a
+  `entry-first` (an array entry spread over the parent's value wins whenever it has the key, so an edit
+  keeps the key when its value differs from the parent's). Add a
   reader for each rule in `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the
   rules against the rendered components.
 - Child props that must match another prop, on the parent or a sibling part (a DtTab's `panelId` and its

@@ -39,7 +39,9 @@ examples read the same slot string as before, so they don't change.
 
 A part rendered from an array prop (DtBreadcrumbs' `breadcrumbs`) works the
 same way over the array: each entry is an instance, and an edit writes a new
-array with that entry's key set or removed.
+array with that entry's key set or removed. An entry that isn't an object (one
+the array control just added) reads as having no keys. While the parent's
+`shadowedBy` slot has content, the array isn't rendered and the tab says so.
 
 Markup typed into a child's slot control doesn't parse until it's finished.
 While it doesn't, the rail keeps its controls on the markup that edit patched,
@@ -73,7 +75,8 @@ input, for both kinds of rule, and fails when a component's behavior changes.
 On a child tab, `DtcRendererPartOutline` draws a dashed outline over the
 edited instance, positioned from outside the preview so the demo's markup and
 state stay as they are. It finds the instance in the rendered vnode tree, in
-render order, and draws nothing when the preview renders a different number of
+render order, counting only instances that aren't inside another one (as the
+markup is read), and draws nothing when the preview renders a different number of
 instances than the markup has (a `v-if` or `v-for`), since render order can't
 say which one is edited, or when the instance isn't shown (an unselected
 DtTabPanel). The code panel highlights the instance's lines (see

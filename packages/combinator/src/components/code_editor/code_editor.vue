@@ -100,7 +100,7 @@ import { DtIconCheck, DtIconCopy, DtIconBraces } from '@dialpad/dialtone-icons/v
 import { DtButton, DtStack } from '@dialpad/dialtone-vue';
 
 import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY } from '@/src/lib/constants';
-import { ref, computed, onBeforeUnmount, provide, watch } from 'vue';
+import { ref, computed, nextTick, onBeforeUnmount, onMounted, provide, watch } from 'vue';
 import { paramCase } from 'change-case';
 import { serializeExampleTemplate } from '@/src/lib/code_copy';
 import { stringifyDocValue } from '@/src/lib/parse';
@@ -260,20 +260,33 @@ function revealHighlight () {
 
 const editor = ref(null);
 
+/**
+ * Paints the highlight, or clears it, and scrolls it into view when it moves to another instance.
+ *
+ * @param {object|null} highlight - The current highlight.
+ * @param {object|null} previous - The highlight it replaces.
+ */
+function updateHighlight (highlight, previous) {
+  const placed = placeHighlight();
+  if (placed) highlightRanges().add(highlightRange);
+  else if (highlightRange) highlightRanges().delete(highlightRange);
+  if (placed && highlight.key !== previous?.key) revealHighlight();
+}
+
 watch(
   () => [
     props.highlight,
     props.options.slots?.[props.highlight?.slot],
     props.options.props?.[props.highlight?.attribute],
   ],
-  ([highlight], [previous] = []) => {
-    const placed = placeHighlight();
-    if (placed) highlightRanges().add(highlightRange);
-    else if (highlightRange) highlightRanges().delete(highlightRange);
-    if (placed && highlight.key !== previous?.key) revealHighlight();
-  },
-  { flush: 'post', immediate: true },
+  ([highlight], [previous]) => updateHighlight(highlight, previous),
+  { flush: 'post' },
 );
+
+// The code's elements exist only once mounted, as when the code panel returns from the spec sheet. The code
+// panel's v-dt-scrollbar wraps them in its viewport from its own mounted hook, after this one in the same
+// flush, and that move would collapse a range placed now; place it once the flush is done.
+onMounted(() => nextTick(() => updateHighlight(props.highlight, null)));
 
 onBeforeUnmount(() => {
   if (highlightRange) highlightRanges().delete(highlightRange);

@@ -54,11 +54,15 @@ let mutationObserver;
 let resizeObserver;
 let frame = null;
 
-// Rendered instances of a component, in render order, found in the preview's vnode tree.
+// Rendered instances of a component, in render order, found in the preview's vnode tree. Like the markup's
+// instances, those inside another instance (a list nested in a list item) don't count.
 function collectInstances (vnode, type, found = []) {
   if (!vnode) return found;
   if (vnode.component) {
-    if (vnode.type === type) found.push(vnode.component);
+    if (vnode.type === type) {
+      found.push(vnode.component);
+      return found;
+    }
     return collectInstances(vnode.component.subTree, type, found);
   }
   if (Array.isArray(vnode.children)) vnode.children.forEach(child => collectInstances(child, type, found));
@@ -114,9 +118,9 @@ function observe () {
     setRect(null);
     return;
   }
-  // Re-measure when the demo re-renders or the playground's layout changes.
+  // Re-measure when the demo re-renders, including when the renderer replaces its element, or the layout changes.
   mutationObserver = new MutationObserver(scheduleMeasure);
-  mutationObserver.observe(props.renderer.$el, {
+  mutationObserver.observe(container, {
     subtree: true,
     childList: true,
     attributes: true,
@@ -131,8 +135,7 @@ function observe () {
 
 onMounted(observe);
 
-// The renderer's element changes when it re-keys its target, so observe the new one.
-watch(() => [props.renderer?.$el, props.component, props.index, props.count], () => nextTick(observe));
+watch(() => [props.renderer, props.component, props.index, props.count], () => nextTick(observe));
 
 onBeforeUnmount(() => {
   if (frame !== null) cancelAnimationFrame(frame);

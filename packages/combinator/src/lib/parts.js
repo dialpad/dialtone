@@ -417,13 +417,24 @@ export function buildPartView ({ definition, info, template, target, parentProps
  *
  * @param {string|Array<object>} source - The slot template, or the array prop.
  * @param {object} instance - An instance read from this exact `source`.
- * @param {{ group: string, member: object, value: * }} edit - The member (docgen shape) and its new value.
+ * @param {object} edit - The edit.
+ * @param {string} edit.group - The member group.
+ * @param {object} edit.member - The member (docgen shape).
+ * @param {*} edit.value - The new value.
+ * @param {object} [edit.definition] - The part definition, for members it resolves with the parent.
+ * @param {object} [edit.parentProps] - The parent's current prop values.
  * @returns {string|Array<object>} The patched template, or a new array.
  */
-export function patchPartMember (source, instance, { group, member, value }) {
+export function patchPartMember (source, instance, { group, member, value, definition, parentProps }) {
   if (Array.isArray(source)) {
     const entry = { ...source[instance.index] };
-    if (isOmitted(value, member)) delete entry[member.name];
+    // An entry spread over the parent's value (`entry-first`) keeps a value that differs from the parent's:
+    // removing the key would hand the value back to the parent.
+    const inherited = definition?.inherited?.[member.name];
+    const parentValue = parentProps?.[inherited?.from];
+    const explicit = inherited?.resolve === 'entry-first' && !isUnset(parentValue) && !isUnset(value)
+      && value !== parentValue;
+    if (!explicit && isOmitted(value, member)) delete entry[member.name];
     else entry[member.name] = value;
     return source.map((current, index) => (index === instance.index ? entry : current));
   }

@@ -214,6 +214,13 @@ describe('Combinator part tabs', function () {
       expect(outline().exists()).toBe(true);
     });
 
+    it('outlines a list item that holds a nested list', async function () {
+      await mountPlayground('DtTextList', 'nested');
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      expect(outline().exists()).toBe(true);
+    });
+
     it('draws no outline when rendered items don\'t match the markup one to one', async function () {
       await mountSegmentedControl();
       await editCode(model => {
@@ -244,11 +251,50 @@ describe('Combinator part tabs', function () {
       expect(picker.props('value')).toBe('Item 6, 6 of 6');
     });
 
+    it('writes an entry\'s own off value when the parent turns it on', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      await editPart(0, model => { model.props.inverted = true; });
+      await editItem(model => { model.props.inverted = true; });
+      await editItem(model => { model.props.inverted = false; });
+      expect(wrapper.vm.options.props.breadcrumbs.at(-1)).toMatchObject({ inverted: false });
+    });
+
+    it('offers no item controls while the default slot replaces the array', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      await editPart(0, model => { model.slots.default = '<dt-breadcrumb-item label="Slotted" />'; });
+      expect(optionBar(ITEM_PANEL).exists()).toBe(false);
+      expect(rails()[ITEM_PANEL].text()).toContain('The default slot replaces breadcrumbs');
+    });
+
     it('keeps preview links from navigating the page', async function () {
       await mountPlayground('DtBreadcrumbs');
       const click = new MouseEvent('click', { bubbles: true, cancelable: true });
       wrapper.get('.dialtone-playground__component a[href]').element.dispatchEvent(click);
       expect(click.defaultPrevented).toBe(true);
+    });
+  });
+
+  describe('the code highlight', function () {
+    // jsdom has no CSS Custom Highlight API; a stand-in registry shows which ranges the editor paints.
+    beforeEach(() => {
+      vi.stubGlobal('Highlight', class extends Set {});
+      vi.stubGlobal('CSS', { highlights: new Map() });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const highlighted = () => [...(CSS.highlights.get('dtc-code-part') ?? [])].map(range => range.toString());
+
+    it('highlights the edited item again after a round trip through the spec sheet', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      const lines = highlighted();
+      expect(lines).toEqual(['<dt-segmented-control-item value="all">All</dt-segmented-control-item>']);
+      wrapper.vm.toggleViewMode();
+      await flushPromises();
+      wrapper.vm.toggleViewMode();
+      await flushPromises();
+      expect(highlighted()).toEqual(lines);
     });
   });
 

@@ -10,6 +10,8 @@ export default {
         {
           component: 'DtBreadcrumbItem',
           prop: 'breadcrumbs',
+          // DtBreadcrumbs renders the array only when its default slot is empty.
+          shadowedBy: 'default',
           inherited: { inverted: { from: 'inverted', resolve: 'entry-first' } },
         },
       ],
