@@ -1,0 +1,36 @@
+packages/combinator/.github/documentation/internal/SYSTEM.md
+  s_222227f0373bc5::t_bbfba157ffc3e0 80-83
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ComponentCombinator.test.js
+  s_222227f0373bc5::t_606f84025aaad1 58-59,62-72
+  s_222227f0373bc5::t_e2686e1a6100b0 60-61
+packages/combinator/src/lib/variant_state.js
+  s_222227f0373bc5::t_bbfba157ffc3e0 194
+packages/combinator/src/components/combinator_presets.test.js
+  s_222227f0373bc5::t_bbfba157ffc3e0 123
+  s_222227f0373bc5::t_606f84025aaad1 104-122,124-125
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_222227f0373bc5::t_bbfba157ffc3e0 6,76
+packages/combinator/src/lib/variant_state.test.js
+  s_222227f0373bc5::t_e2686e1a6100b0 159
+  s_222227f0373bc5::t_606f84025aaad1 2,158,160-177
+packages/combinator/src/components/combinator.vue
+  s_222227f0373bc5::t_bbfba157ffc3e0 208
+packages/combinator/.github/documentation/USAGE.md
+  s_222227f0373bc5::t_bbfba157ffc3e0 123-125,129-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c94a73d588be8de127d3b83f6a4bfe23b66f8f5",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_9826c7b13d79c9::t_1f6ef0ace7d60d 26-30
+  s_9826c7b13d79c9::t_dd2f7436e52887 38,82-85,132-145
+apps/dialtone-documentation/docs/components/resizable.md
+  s_9826c7b13d79c9::t_294fd5b1b1cdc4 301,303,305-311
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_9826c7b13d79c9::t_d7d577c2fc0cd7 42
+packages/dialtone-vue/components/Resizable/ResizableAllocation.test.js
+  s_a6aa63fec59c47::t_4b7a9826cd4ace 1-138
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_9826c7b13d79c9::t_12f1d05ded994a 41-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12eb6ff8c92a4f0f0953b841b7740a623b8c2aa8",
+  "prompts": {},
+  "sessions": {
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_a6aa63fec59c47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9c39b47-f4a5-448a-9ee3-2f778b075b30",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
