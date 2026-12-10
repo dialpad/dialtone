@@ -704,6 +704,7 @@ export default {
     // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
     onControlChange (open) {
       if (open !== null) {
+        stopWaiting(this.closeNow);
         releaseTooltip(this.closeNow);
         this.noneOpenedSinceControl = noneOpenedSinceNow();
         return;

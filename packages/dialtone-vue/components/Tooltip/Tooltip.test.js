@@ -1238,4 +1238,49 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Mute')).toBe(false);
     expect(isVisible('Hold')).toBe(true);
   });
+
+  it('should keep the open tooltip when keyboard focus returns to it while a neighbor waits', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await focusByKeyboard(mute);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should not open a neighbor that stopped waiting when the pointer reached one inside it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    // Park's anchor sits inside Hold's: the pointer enters both without leaving Hold
+    await anchorOf(hold).trigger('mouseenter');
+    await anchorOf(park).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should keep a waiting tooltip open once the app takes control of it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await hold.setProps({ open: true });
+    await flushPromises();
+    await focusByKeyboard(park);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Hold')).toBe(true);
+  });
 });
