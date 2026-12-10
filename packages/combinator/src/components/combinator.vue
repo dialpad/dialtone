@@ -43,7 +43,7 @@
                 <!-- The trailing slot sits in the button's padding; this gives the badge room at the end. -->
                 <dt-box
                   as="span"
-                  padding-inline-end="150"
+                  padding-inline-end="100"
                 >
                   <dt-badge
                     kind="count"
