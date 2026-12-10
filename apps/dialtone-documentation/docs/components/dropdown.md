@@ -161,7 +161,7 @@ Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) when 
 
 The app needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage). Without either, the menu keeps its native scrollbar and the console gets one note per app saying what's missing. In a browser without scroll-driven animations the menu keeps its native scrollbar silently.
 
-To turn it on for every DtDropdown in an app, provide the default once. A dropdown that sets `:scrollbar="false"` opts out. Dropdowns inside other components follow the app default too: the menu of a DtSplitButton, and of a DtFilterPill with `useDropdown`.
+To turn it on for every DtDropdown in an app, provide the default once. A dropdown that sets `:scrollbar="false"` opts out.
 
 ```javascript
 import { DtScrollbarDirective, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from "@dialpad/dialtone/vue";
@@ -170,6 +170,8 @@ import "overlayscrollbars/overlayscrollbars.css";
 app.use(DtScrollbarDirective);
 app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
 ```
+
+The menus inside other components have it on by default: a DtSplitButton's, and a DtFilterPill's with `useDropdown`. Set their `dropdownScrollbar` prop to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own `dropdownScrollbar`, or a dropdown's own `scrollbar`, still wins.
 
 ## Content Mode
 

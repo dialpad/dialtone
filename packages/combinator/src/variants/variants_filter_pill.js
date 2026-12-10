@@ -79,6 +79,9 @@ export default {
   defaults: {
     props: {
       overlayMinInlineSize: { tokenCategory: 'layout' },
+      // Unset resolves to on. Seed the switch on, with on as its default, so it reads as the menu behaves and copied
+      // code prints only an opt-out.
+      dropdownScrollbar: { initialValue: true, defaultValue: true },
     },
     metadata: {
       initialPreset: 'controlled default',

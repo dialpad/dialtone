@@ -10,6 +10,7 @@
     :assertive-on-focus="$attrs.assertiveOnFocus"
     :disabled="$attrs.disabled"
     :dropdown-placement="$attrs.dropdownPlacement"
+    :dropdown-scrollbar="$attrs.dropdownScrollbar"
     :importance="$attrs.importance"
     :kind="$attrs.kind"
     :end-active="$attrs.endActive"
@@ -54,7 +55,7 @@
     </template>
     <template #dropdownList="{ close }">
       <dt-list-item
-        v-for="option in options"
+        v-for="option in $attrs.dropdownOptions ?? options"
         :key="option"
         role="menuitem"
         navigation-type="arrow-keys"
