@@ -19,6 +19,11 @@
 //  they move together while the group spreads.
 @property --avatar-group-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
 
+//  Where an item is in the group (Vue sets it on each item). Registered so it can transition while
+//  the list changes with animate: the spread moves each item by its index, so a plain index would
+//  make a spread group jump a full step when an item joins or leaves (see MOTION).
+@property --avatar-group-item-index { syntax: "<number>"; inherits: true; initial-value: 0; }
+
 //  One notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
 //  @side and @corner-x are the names of the custom properties that pick the
@@ -378,6 +383,24 @@
   //  ----------------------------------------------------------------------------
   //  Classes set by TransitionGroup when animate is on. Vue pins a leaving
   //  item's inline-start and block-start before it leaves the flow.
+  //
+  //  A spread group moves each avatar by a translation computed from its index, which a
+  //  list change changes in one frame, while Vue's move only animates the item's transform
+  //  (the change in its layout position). So with animate, the index transitions too, over the
+  //  move's duration and easing: the spread offset then moves with the item. This is only the
+  //  index: the spread's own transition (above) is on --avatar-group-spread and doesn't change,
+  //  and a group that is collapsed has no spread offset to animate. The transition is on the item
+  //  all the time and not only with the move class, since Vue adds that after the DOM changes,
+  //  when the new index is already in effect and a transition could no longer start; the move
+  //  rule repeats it, as its transition would otherwise cancel this one. With reduced motion
+  //  the index doesn't transition (it is behind no-preference, so the enter and leave rules
+  //  below keep their fade). The :where() keeps it at (0,1,0) and it comes before them, which win.
+  @media (prefers-reduced-motion: no-preference) {
+    :where(&--animate) &__item {
+      transition: --avatar-group-item-index var(--td200) var(--ttf-in-out);
+    }
+  }
+
   &__item--enter-active {
     transition:
       opacity var(--td200) var(--ttf-out),
@@ -398,7 +421,9 @@
   }
 
   &__item--move {
-    transition: transform var(--td200) var(--ttf-in-out);
+    transition:
+      transform var(--td200) var(--ttf-in-out),
+      --avatar-group-item-index var(--td200) var(--ttf-in-out);
   }
 
   //  Reduced motion: fade only.

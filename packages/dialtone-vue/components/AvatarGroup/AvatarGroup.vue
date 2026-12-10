@@ -413,6 +413,7 @@ function rootAttrs () {
       {
         'd-avatar-group--compact': props.overlap === 'compact',
         'd-avatar-group--no-overlap': !overlaps.value,
+        'd-avatar-group--animate': props.animate,
         'd-avatar-group--expand-on-hover': expands.value,
         'd-avatar-group--avatar-hovered': expands.value && hover.avatarHovered.value,
       },

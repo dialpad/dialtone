@@ -86,6 +86,13 @@ describe('DtAvatarGroup Tests', () => {
       expect(root().attributes('data-test')).toBe('x');
     });
 
+    it('sets the animate class on the root only with animate', () => {
+      expect(root().classes()).not.toContain('d-avatar-group--animate');
+      mockProps = { animate: true };
+      updateWrapper();
+      expect(root().classes()).toContain('d-avatar-group--animate');
+    });
+
     it('sets the overlap and expand classes on the root', () => {
       mockProps = { overlap: 'compact', expandOnHover: true };
       updateWrapper();
