@@ -1,0 +1,51 @@
+packages/dialtone-cli/src/formatters.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 6,50-54,59,187-188
+packages/dialtone-query-core/src/index.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 81-82
+packages/dialtone-cli/tests/formatters.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 2,5,119-136
+  s_77fcffe60046ab::t_41127fbf14c819 137-138
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 34,38,136,140-142,216-240,247-249,254,365
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 94-104
+packages/dialtone-cli/README.md
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 43-44
+packages/dialtone-query-core/tests/node-data-resolver.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 8,204-241
+apps/dialtone-documentation/docs/guides/mcp-server/index.md
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 217,237
+packages/dialtone-query-core/tests/deprecation-entry.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 1-8,62-85
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 3-6,10,27-41,52-54,58-66,73-74,114-151,166-171,175-176,179-180,185-186,205,210-219
+packages/dialtone-query-core/src/tools/components.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 9,200-210,237,407,564
+packages/dialtone-query-core/tests/tools/components.test.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 330-371
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 168-176
+packages/dialtone-query-core/README.md
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 54-55,97,138,142
+  s_77fcffe60046ab::t_c0b3c9df1e4012 143
+packages/dialtone-cli/src/commands/component.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 6,8,14
+packages/dialtone-query-core/src/types.ts
+  s_77fcffe60046ab::t_fdd8843c1fe8d0 5,57-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f28455f4a3194ca3641ea1ee75ba8c941b6a903c",
+  "prompts": {},
+  "sessions": {
+    "s_77fcffe60046ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33112979-682f-4c64-98ad-f333fd6bd777",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

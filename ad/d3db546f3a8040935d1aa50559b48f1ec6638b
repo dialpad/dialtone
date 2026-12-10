@@ -1,0 +1,39 @@
+apps/dialtone-documentation/docs/utilities/layout/coordinates.md
+  s_60ba2c2f325046::t_c7bc22cd448a46 7
+apps/dialtone-documentation/docs/utilities/layout/position.md
+  s_60ba2c2f325046::t_5259f0ad662644 7
+apps/dialtone-documentation/docs/utilities/typography/font-color.md
+  s_60ba2c2f325046::t_8e07d01bb55db9 7
+apps/dialtone-documentation/docs/utilities/typography/font-family.md
+  s_60ba2c2f325046::t_4f901a270020c0 7
+apps/dialtone-documentation/docs/utilities/typography/font-size.md
+  s_60ba2c2f325046::t_395535296161e8 7
+apps/dialtone-documentation/docs/utilities/typography/font-style.md
+  s_60ba2c2f325046::t_2b64e198fcb101 7
+apps/dialtone-documentation/docs/utilities/typography/font-variant-numeric.md
+  s_60ba2c2f325046::t_5c19f8b5ae76b9 7
+apps/dialtone-documentation/docs/utilities/typography/font-weight.md
+  s_60ba2c2f325046::t_418dbec756c4f0 7
+apps/dialtone-documentation/docs/utilities/typography/line-clamp.md
+  s_60ba2c2f325046::t_8ffbf30f488b71 7
+apps/dialtone-documentation/docs/utilities/typography/line-height.md
+  s_60ba2c2f325046::t_b039e01fe75fca 7
+apps/dialtone-documentation/docs/utilities/typography/text-align.md
+  s_60ba2c2f325046::t_5c43dc2667350e 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "add3db546f3a8040935d1aa50559b48f1ec6638b",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
