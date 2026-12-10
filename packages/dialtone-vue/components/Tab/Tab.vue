@@ -106,6 +106,7 @@
 
 <script>
 import { DtButton } from '../Button';
+import { useOverflowItem } from '@/common/composables/useOverflowRegistry';
 
 /**
  * Tabs allow users to navigation between grouped content in different views while within the same page context.
@@ -120,7 +121,6 @@ export default {
   inject: {
     groupContext: { from: 'groupContext' },
     setFocus: { from: 'setFocus' },
-    tabRegistry: { from: 'tabRegistry', default: null },
     overflowContext: { from: 'tabOverflowContext', default: null },
   },
 
@@ -235,6 +235,11 @@ export default {
      */
     'click',
   ],
+
+  setup () {
+    // Registers with DtTabGroup, which reads its tabs in written order.
+    useOverflowItem('tabRegistry');
+  },
 
   computed: {
     tabListeners () {
@@ -356,18 +361,12 @@ export default {
     if (this.selected) {
       this.groupContext.selected = this.panelId;
     }
-    this.tabRegistry?.register(this);
   },
 
   beforeUnmount () {
     if (this.groupContext.focusedTabId === this.id) {
       this.setFocus(null);
     }
-  },
-
-  // After unmount, not before: a tab leaving through a transition is still in the tablist until it ends.
-  unmounted () {
-    this.tabRegistry?.unregister(this);
   },
 
   methods: {
