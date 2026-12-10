@@ -513,6 +513,13 @@ describe('Combinator part tabs', function () {
       expect(highlighted()).toEqual(['null']);
     });
 
+    it('copies a label with quotes and an ampersand so the copy renders like the preview', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      await editItem(model => { model.props.label = 'A "quote" & co'; });
+      expect(previewCrumbs().at(-1)).toBe('A "quote" & co');
+      expect(await renderCopiedCode()).toBe(normalize(previewRoot().outerHTML));
+    });
+
     it('writes an entry\'s own off value when the parent turns it on', async function () {
       await mountPlayground('DtBreadcrumbs');
       await editPart(0, model => { model.props.inverted = true; });

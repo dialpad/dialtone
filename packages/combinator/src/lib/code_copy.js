@@ -40,7 +40,10 @@ export function serializeExampleTemplate ({ info, options, disabledMembers, verb
     const isBind = typeof v !== 'string';
     const prefix = isBind ? ':' : '';
     const str = isBind ? stringifyDocValue(v) : v.toString();
-    return pad + prefix + member.label + '="' + str + '"';
+    // A `"` would end the value, and an `&` that starts a character reference (`&amp;`, `&#38;`) would be
+    // decoded. An `&` before anything else (`Mentions & Reactions`) reads back as written, so it stays.
+    const escaped = str.replace(/&(?=[#a-zA-Z0-9])/g, '&amp;').replace(/"/g, '&quot;');
+    return pad + prefix + member.label + '="' + escaped + '"';
   });
 
   // Visible slots
