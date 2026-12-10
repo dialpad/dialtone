@@ -239,6 +239,8 @@ export default {
   setup () {
     // Registers with DtTabGroup, which reads its tabs in written order.
     useOverflowItem('tabRegistry');
+    // Nothing for the template: an empty object keeps the component's declared type as it was without setup.
+    return {};
   },
 
   computed: {

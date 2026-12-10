@@ -424,9 +424,7 @@ export default {
     const indicator = useIndicatorAnimation(
       tabs, '--tab-indicator-duration', '--tab-indicator-easing',
     );
-    // The DtTab instances that registered with this group.
-    const registry = useOverflowRegistry();
-    return { tabs, indicator, registry };
+    return { tabs, indicator };
   },
 
   data () {
@@ -609,6 +607,12 @@ export default {
     menuTabStopId (id) {
       this.overflowContext.tabStopId = id;
     },
+  },
+
+  created () {
+    // The DtTab instances that registered with this group. Not returned from setup, so it stays out of the
+    // component's public instance type.
+    this.registry = useOverflowRegistry();
   },
 
   mounted () {
