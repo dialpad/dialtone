@@ -628,6 +628,29 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(warned('focusable')).toBe(false);
       });
+
+      it.each([
+        { case: 'a button', extra: () => h('button', 'Badge') },
+        { case: 'a link', extra: () => h('a', { href: '#profile' }, 'Profile') },
+        { case: 'an element with a tabindex', extra: () => h('span', { tabindex: 0 }, 'Badge') },
+      ])('warns in development about $case next to the avatar\'s own button when the group is interactive', ({ extra }) => {
+        mockProps = { interactive: true, size: 400 };
+        mockSlots = { avatar: ({ avatarProps }) => [h(DtAvatar, avatarProps), extra()] };
+        updateWrapper();
+        expect(warned('An avatar has something focusable in it besides its own button')).toBe(true);
+        expect(warned('the group isn\'t interactive')).toBe(false);
+      });
+
+      it('warns about a second button in an interactive group after an update', async () => {
+        const extra = { value: false };
+        mockProps = { interactive: true, size: 400 };
+        mockSlots = { avatar: ({ avatarProps }) => [h(DtAvatar, avatarProps), extra.value ? h('button', 'Badge') : null] };
+        updateWrapper();
+        expect(warned('besides its own button')).toBe(false);
+        extra.value = true;
+        await wrapper.setProps({ items: people(2) });
+        expect(warned('besides its own button')).toBe(true);
+      });
     });
   });
 
@@ -825,6 +848,111 @@ describe('DtAvatarGroup Tests', () => {
     it('does not emit avatar-click when the group is not interactive', async () => {
       await avatars()[0].trigger('click');
       expect(wrapper.emitted('avatar-click')).toBeUndefined();
+    });
+
+    describe('Focus when the "+N" button goes', () => {
+      let host;
+
+      // Focus only exists in the document, so these groups are attached to it.
+      const mountAttached = (props = {}, attrs = {}) => {
+        wrapper.unmount();
+        host = document.createElement('div');
+        document.body.appendChild(host);
+        wrapper = mount(DtAvatarGroup, {
+          props: { ...baseProps, items: people(6), overflowInteractive: true, ...props },
+          attrs,
+          attachTo: host,
+          global: { stubs: { 'transition-group': false } },
+        });
+      };
+
+      afterEach(() => {
+        wrapper.unmount();
+        host.remove();
+      });
+
+      it('has no tabindex at rest, or while the "+N" button is focused', async () => {
+        mountAttached();
+        expect(root().attributes('tabindex')).toBeUndefined();
+        tile().element.focus();
+        await wrapper.setProps({ items: people(7) });
+        expect(document.activeElement).toBe(tile().element);
+        expect(root().attributes('tabindex')).toBeUndefined();
+      });
+
+      it('moves focus to the root when the count drops to nothing hidden', async () => {
+        mountAttached();
+        tile().element.focus();
+        expect(document.activeElement).toBe(tile().element);
+        await wrapper.setProps({ items: people(3) });
+        expect(tile().exists()).toBe(false);
+        expect(document.activeElement).toBe(root().element);
+        expect(root().attributes('tabindex')).toBe('-1');
+      });
+
+      it('names the root when it takes focus, with the updated sentence', async () => {
+        mountAttached();
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(document.activeElement).toBe(root().element);
+        expect(root().attributes('role')).toBe('img');
+        expect(root().attributes('aria-label')).toBe(labelled('Person 1, Person 2, and Person 3'));
+      });
+
+      it('names an interactive root by its label when it takes focus', async () => {
+        mountAttached({ interactive: true, size: 400 });
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(document.activeElement).toBe(root().element);
+        expect(root().attributes('role')).toBe('list');
+        expect(root().attributes('aria-label')).toBe('Participants');
+      });
+
+      it('moves focus to the root when the tile stays but stops being a button', async () => {
+        mountAttached();
+        tile().element.focus();
+        await wrapper.setProps({ overflowInteractive: false });
+        expect(tile().element.tagName).toBe('DIV');
+        expect(document.activeElement).toBe(root().element);
+        expect(root().attributes('tabindex')).toBe('-1');
+      });
+
+      it('removes the tabindex again when focus leaves the root', async () => {
+        mountAttached();
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(root().attributes('tabindex')).toBe('-1');
+        root().element.blur();
+        expect(root().attributes('tabindex')).toBeUndefined();
+        expect(document.activeElement).not.toBe(root().element);
+      });
+
+      it('moves focus to the root of an animated group too', async () => {
+        mountAttached({ animate: true });
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(document.activeElement).toBe(root().element);
+        expect(root().attributes('tabindex')).toBe('-1');
+      });
+
+      it('leaves focus alone when it was not in the tile', async () => {
+        mountAttached();
+        const outside = document.createElement('button');
+        host.appendChild(outside);
+        outside.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(document.activeElement).toBe(outside);
+        expect(root().attributes('tabindex')).toBeUndefined();
+      });
+
+      it('leaves a tabindex the consumer set on the root as it is', async () => {
+        mountAttached({}, { tabindex: '0' });
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(document.activeElement).toBe(root().element);
+        root().element.blur();
+        expect(root().attributes('tabindex')).toBe('0');
+      });
     });
 
     describe('Interactive (C)', () => {
@@ -1049,7 +1177,11 @@ describe('DtAvatarGroup Tests', () => {
         { case: 'interactive at 300', size: 300, overlap: 'default', interactive: true, warns: false },
         { case: 'interactive at 300 compact', size: 300, overlap: 'compact', interactive: true, warns: true },
         { case: 'interactive at 400 compact', size: 400, overlap: 'compact', interactive: true, warns: false },
-        { case: 'overflowInteractive at 200', size: 200, overlap: 'default', overflow: true, warns: true },
+        { case: 'overflowInteractive at 200', size: 200, overlap: 'default', overflow: true, warns: false },
+        { case: 'overflowInteractive at 150', size: 150, overlap: 'default', overflow: true, warns: true },
+        { case: 'overflowInteractive at 150 compact', size: 150, overlap: 'compact', overflow: true, warns: true },
+        { case: 'overflowInteractive at 200 compact', size: 200, overlap: 'compact', overflow: true, warns: false },
+        { case: 'interactive and overflowInteractive at 250', size: 250, overlap: 'default', interactive: true, overflow: true, warns: true },
         { case: 'nothing focusable at 100', size: 100, overlap: 'default', warns: false },
         { case: 'interactive at 150 with no overlap (20px)', size: 150, overlap: 'none', interactive: true, warns: true },
         { case: 'interactive at 200 with no overlap (24px)', size: 200, overlap: 'none', interactive: true, warns: false },
@@ -1060,17 +1192,24 @@ describe('DtAvatarGroup Tests', () => {
       ])('warns for $case: $warns', ({ size, overlap, interactive, overflow, warns }) => {
         mockProps = { size, overlap, total: 10, interactive: !!interactive, overflowInteractive: !!overflow };
         updateWrapper();
-        expect(warned('need size')).toBe(warns);
+        expect(warned('needs size')).toBe(warns);
       });
 
       it.each([
-        { overlap: 'default', size: 250, text: 'interactive or overflowInteractive need size 300 or larger with overlap="default".' },
-        { overlap: 'compact', size: 300, text: 'interactive or overflowInteractive need size 400 or larger with overlap="compact".' },
-        { overlap: 'none', size: 150, text: 'interactive or overflowInteractive need size 200 or larger with overlap="none".' },
+        { overlap: 'default', size: 250, text: 'interactive needs size 300 or larger with overlap="default".' },
+        { overlap: 'compact', size: 300, text: 'interactive needs size 400 or larger with overlap="compact".' },
+        { overlap: 'none', size: 150, text: 'interactive needs size 200 or larger with overlap="none".' },
       ])('names the size and the overlap: $overlap', ({ overlap, size, text }) => {
         mockProps = { size, overlap, total: 10, interactive: true };
         updateWrapper();
         expect(warned(text)).toBe(true);
+      });
+
+      it('names the size for the "+N" button alone, whatever the overlap', () => {
+        mockProps = { size: 150, overlap: 'compact', total: 10, overflowInteractive: true };
+        updateWrapper();
+        expect(warned('overflowInteractive needs size 200 or larger.')).toBe(true);
+        expect(warned('overlap=')).toBe(false);
       });
     });
   });

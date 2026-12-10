@@ -17,10 +17,11 @@ export const AVATAR_GROUP_SMALL_TEXT_FROM = 100;
 // Counts from here on use compact notation ("+1.2K").
 export const AVATAR_GROUP_COMPACT_FROM = 1000;
 
-// Smallest size at which focusable avatars and the "+N" button keep a usable
-// target, per overlap. Overlap covers part of each avatar, so default and compact
-// need more. With none the whole avatar is the target, so the limit is the 24px
-// target size: 200 is the smallest DtAvatar size at or above 24px (150 is 20px).
+// Smallest size at which button avatars keep a usable target, per overlap. Overlap
+// covers part of each avatar, so default and compact need more. With none the whole
+// avatar is the target, so the limit is the 24px target size: 200 is the smallest
+// DtAvatar size at or above 24px (150 is 20px). The "+N" button alone is never
+// covered, so it uses the none limit whatever the overlap.
 // Update it if DtAvatar's sizes change.
 export const AVATAR_GROUP_MIN_INTERACTIVE_SIZE = {
   default: 300,

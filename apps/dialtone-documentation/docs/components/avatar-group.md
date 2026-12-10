@@ -134,7 +134,7 @@ The space between avatars is transparent, so the group works on any background. 
 
 Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. The event's second argument is the items that aren't shown. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
 
-To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change.
+To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. If that change leaves nobody hidden, the "+N" button goes while it has focus, and the group takes focus, so keyboard users stay in place (see [Accessibility](#accessibility)).
 
 ```vue demo
 <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
@@ -235,7 +235,7 @@ Set `interactive` to make every avatar a button, for example to open each person
 
 To render avatars yourself, for example to show a device as an icon or to use your app's own avatar component, use the `#avatar` slot. It gets the `item`, its `index` and `avatarProps`.
 
-The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges or other controls in it. A tooltip is fine when it comes from `v-dt-tooltip` on the `DtAvatar` itself, which adds no element (see [Tooltips](#tooltips)). In development, the group warns when an avatar didn't get `avatarProps`, and when something in a group that isn't `interactive` can be focused.
+The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges or other controls in it. A tooltip is fine when it comes from `v-dt-tooltip` on the `DtAvatar` itself, which adds no element (see [Tooltips](#tooltips)). In development, the group warns when an avatar didn't get `avatarProps`, and when an avatar has anything focusable in it besides its own button: in a group that isn't `interactive`, anything at all; in one that is, a second button, a link or an element with a `tabindex`.
 
 ```vue demo
 <dt-avatar-group :items="callMembers" label="On the call" size="400">
@@ -431,7 +431,9 @@ How the group is built depends on what can be focused in it:
 
 The group isn't a live region: changes to who is shown aren't announced.
 
-Overlap covers part of each avatar, so `interactive` and `overflow-interactive` need a size of 300 or larger with the default overlap, or 400 or larger with `overlap="compact"`. With `overlap="none"` the whole avatar is the target, so they need a size of 200 or larger (24px, the smallest size at or above the 24px target size). The group warns in development when it's smaller.
+When the "+N" button goes while it has focus, because the count drops until nobody is hidden or because `overflow-interactive` is turned off, focus would fall to the page and keyboard users would lose their place. The group takes focus instead, so a screen reader reads the updated group: the single image with its new sentence, or the list with its `label`. The group gets `tabindex="-1"` only for this: it is added when focus moves to the group, and removed as soon as focus leaves it, so a group at rest has no `tabindex` and isn't a tab stop. A `tabindex` you put on the group yourself is left as it is.
+
+Overlap covers part of each avatar button, so `interactive` needs a size of 300 or larger with the default overlap, or 400 or larger with `overlap="compact"`. With `overlap="none"` the whole avatar is the target, so it needs a size of 200 or larger (24px, the smallest size at or above the 24px target size). The "+N" button of `overflow-interactive` alone is last, in front and never covered, so it needs a size of 200 or larger with any overlap. The group warns in development when it's smaller.
 
 The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocalization`. If your app changes locale only through `@dialpad/i18n`, a group can keep the previous locale's punctuation until it next renders.
 

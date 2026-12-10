@@ -6,6 +6,19 @@ import {
 
 export const isDevelopment = () => process.env.NODE_ENV !== 'production';
 
+// What can take focus in an item: links, frames, enabled form controls and anything with a tabindex.
+// The same set as findFirstFocusableNode's, which can only return the first.
+const FOCUSABLE_SELECTOR = [
+  'a',
+  'frame',
+  'iframe',
+  'input:not([type=hidden]):not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  'button:not(:disabled)',
+  '*[tabindex]',
+].join(',');
+
 /**
  * Dev-only warnings, each logged once per instance. Guarded by NODE_ENV like
  * DtTextList and DtSlider, so consumers' production builds don't log.
@@ -52,13 +65,21 @@ export function useAvatarGroupWarnings (props) {
     warn(`An item has no name and ${effect}. Give each item a name, or set itemName.`);
   }
 
-  // Overlap covers part of each focusable avatar, so small sizes leave too small a target.
+  // Overlap covers part of each avatar button, so small sizes leave too small a target.
   // With overlap none the whole avatar is the target, so only the 24px target size limits it.
+  // The "+N" button alone isn't covered by anything: it is last, so in front, and never cut.
+  // It needs the whole-target size whatever the overlap; only avatar buttons use the overlap's.
   function warnAboutTargetSize () {
-    if (!props.interactive && !props.overflowInteractive) return;
-    const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.overlap] ?? AVATAR_GROUP_MIN_INTERACTIVE_SIZE.default;
-    if (Number(props.size) < minSize) {
-      warn(`interactive or overflowInteractive need size ${minSize} or larger with overlap="${props.overlap}".`);
+    if (props.interactive) {
+      const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.overlap] ?? AVATAR_GROUP_MIN_INTERACTIVE_SIZE.default;
+      if (Number(props.size) < minSize) {
+        warn(`interactive needs size ${minSize} or larger with overlap="${props.overlap}".`);
+      }
+    } else if (props.overflowInteractive) {
+      const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE.none;
+      if (Number(props.size) < minSize) {
+        warn(`overflowInteractive needs size ${minSize} or larger.`);
+      }
     }
   }
 
@@ -70,7 +91,14 @@ export function useAvatarGroupWarnings (props) {
     if (!element.querySelector(`.d-avatar.${AVATAR_GROUP_AVATAR_CLASS}`)) {
       warn('An avatar didn\'t get avatarProps. In the #avatar slot, bind avatarProps onto a DtAvatar, or onto a wrapper that forwards them to one.');
     }
-    if (!props.interactive && findFirstFocusableNode(element)) {
+    if (props.interactive) {
+      // The avatar's own button is the one DtAvatar root that avatarProps classed. Anything
+      // else focusable in the item is a second tab stop, which a list of buttons has no room for.
+      const own = element.querySelector(`.d-avatar.${AVATAR_GROUP_AVATAR_CLASS}`);
+      if (own && [...element.querySelectorAll(FOCUSABLE_SELECTOR)].some((node) => node !== own)) {
+        warn('An avatar has something focusable in it besides its own button. Render one DtAvatar per item and nothing else focusable.');
+      }
+    } else if (findFirstFocusableNode(element)) {
       warn('An avatar has something focusable in it, but the group isn\'t interactive. Render one DtAvatar per item and nothing else focusable, or set interactive.');
     }
   }

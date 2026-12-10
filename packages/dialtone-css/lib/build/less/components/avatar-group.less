@@ -179,6 +179,17 @@
     &--first {
       margin-inline-start: var(--dt-spacing-0);
     }
+
+    //  DtAvatar draws its focus ring as a box-shadow, which forced colors remove, leaving
+    //  no focus indicator. Draw it as an outline there, in the system's highlight color.
+    //  __avatar is on every DtAvatar the group renders, the "+N" tile's included, so this
+    //  covers the avatar buttons and the "+N" button.
+    @media (forced-colors: active) {
+      &:focus-visible {
+        outline: var(--dt-size-border-200) solid Highlight;
+        outline-offset: var(--dt-size-border-100);
+      }
+    }
   }
 
   //  The covered avatar's canvas loses a notch shaped like its neighbour, grown

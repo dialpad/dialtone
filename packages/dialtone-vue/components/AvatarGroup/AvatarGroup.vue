@@ -2,6 +2,7 @@
   <component
     :is="rootTag"
     v-if="counts.total > 0"
+    ref="rootRef"
     v-bind="rootAttrs()"
     data-qa="dt-avatar-group"
   >
@@ -46,6 +47,7 @@
       :is="itemTag"
       v-if="tile"
       :key="OVERFLOW_KEY"
+      ref="tileItemRef"
       :class="['d-avatar-group__item', tile.itemClass]"
       :style="tile.style"
       data-qa="dt-avatar-group-overflow-item"
@@ -97,7 +99,7 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { TransitionGroup, computed, onMounted, onUpdated, useAttrs, watchEffect } from 'vue';
+import { TransitionGroup, computed, onMounted, onUpdated, ref, useAttrs, watchEffect } from 'vue';
 import { DtAvatar } from '@/components/Avatar';
 import { ordinalSizeValidator } from '@/common/validators';
 import {
@@ -108,6 +110,7 @@ import {
 } from './AvatarGroupConstants';
 import { indexKey, isCount, resolveAvatarGroupCounts, resolveItemName } from './Utils';
 import { useAvatarGroupItems } from './Composables/UseAvatarGroupItems';
+import { useAvatarGroupFocus } from './Composables/UseAvatarGroupFocus';
 import { useAvatarGroupText } from './Composables/UseAvatarGroupText';
 import { isDevelopment, useAvatarGroupWarnings } from './Composables/UseAvatarGroupWarnings';
 
@@ -150,8 +153,9 @@ const props = defineProps({
 
   /**
    * Size of every avatar and of the "+N" tile.
-   * interactive or overflowInteractive need 300 or larger (400 when overlap is compact,
-   * 200 when it is none).
+   * interactive needs 300 or larger (400 when overlap is compact, 200 when it is none), since overlap
+   * covers part of each avatar's button. overflowInteractive alone needs 200 or larger: the "+N" button
+   * is last, in front and never covered.
    * @values 100, 150, 200, 250, 300, 400, 500, 600
    * @default 300
    */
@@ -366,6 +370,10 @@ const tile = computed(() => (hasTile.value
     plain: plainTotal.value,
   })
   : null));
+
+const rootRef = ref(null);
+const tileItemRef = ref(null);
+useAvatarGroupFocus({ rootRef, tileItemRef, tile, counts });
 
 const itemTag = computed(() => (structure.value === 'list' ? 'li' : 'span'));
 const itemsHidden = computed(() => (structure.value === 'text' ? 'true' : undefined));
