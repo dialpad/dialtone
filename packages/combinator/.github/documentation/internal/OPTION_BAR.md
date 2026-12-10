@@ -41,11 +41,13 @@ their badge, and disabled controls remain disabled.
 ## Presets
 
 `DtcCombinator` owns the preset picker and Reset, not `DtcOptionBar`. Each
-part's rail shows them above the option bar: the picker when the `variants` prop
-has more than one selectable preset, and Reset always, disabled until a value
-differs from the initial preset. The picker does not show `defaults` and
-`exclusions` as preset options. In `blueprint` mode, which has no rail, the
-picker and Reset sit in the header.
+part's rail shows the picker above the option bar, filling its row, when the
+`variants` prop has more than one selectable preset. The picker does not show
+`defaults` and `exclusions` as preset options. The rail's Reset button is
+commented out for now, since choosing the preset again does the same; its logic
+(`resetOptions`, `canReset`) stays for when it comes back. The header keeps
+Reset where there's no rail: the spec sheet for banks with `previewIdentity`,
+and `blueprint` mode, which shows the picker there too.
 
 The preset list covers the whole composition, child parts included, and is the
 same on every part tab. Selecting a preset resets `options` from the active

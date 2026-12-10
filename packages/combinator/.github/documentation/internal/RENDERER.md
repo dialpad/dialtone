@@ -16,9 +16,11 @@ the vnode it renders (`renderedVNode()`, forwarded by `DtcRenderer`).
 
 On a child part's tab, `DtcCombinator` also mounts `DtcRendererPartOutline`
 beside the renderer. It finds the edited instance in that vnode tree and draws
-a dashed outline over it, re-measuring when
-the preview's DOM or size changes. It adds nothing to the preview itself, and
-draws nothing when the rendered instances don't match the markup one to one. See
+a dashed outline flush with it, plus a lighter one on a previewed instance,
+re-measuring when the preview's DOM or size changes. It adds nothing to the
+preview itself, and draws nothing when the rendered instances don't match the
+markup one to one. It also tells which instance an element belongs to
+(`instanceAt`, for Alt-click) and shows a hidden one (`reveal`). See
 [PARTS](PARTS.md).
 
 ## Target rendering

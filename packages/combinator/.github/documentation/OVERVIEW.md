@@ -102,11 +102,13 @@ follow-up.
 The mounted UI has these areas:
 
 - The header: a `DtTabGroup` named "Playground components" with one tab per
-  part, and the spec sheet and fullscreen buttons at the inline end. A component
-  without child parts shows one tab.
+  part (a child part's tab carries a count of its instances), and the spec sheet
+  and fullscreen buttons at the inline end. A component without child parts shows
+  one tab.
 - `DtcRenderer` renders the target component.
-- The rail: one panel per part tab, each with the preset picker and Reset above
-  its `DtcOptionBar`, which edits props, slots, and classes.
+- The rail: one panel per part tab, each with the preset picker above its
+  `DtcOptionBar`, which edits props, slots, and classes. A child part's rail
+  adds the instance bar under the picker.
 - `DtcCodePanel` shows generated Vue template code.
 
 See [SYSTEM](internal/SYSTEM.md) and, for child part tabs, [PARTS](internal/PARTS.md).

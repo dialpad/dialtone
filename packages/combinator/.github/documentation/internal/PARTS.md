@@ -81,17 +81,38 @@ the instance's other members still land, and an edit tries only the fields it
 changed, so refused text isn't tried again by another control's edit. The field
 text belongs to that part and
 instance, and each instance keeps its own; a code change from anywhere else, a
-preset, Reset or new component drops it. The rail's Reset is on while any field
-holds text the code couldn't take. When the slot doesn't parse for another reason, such as a
+preset, Reset or new component drops it. Reset counts that text as a change
+(`canReset`). When the slot doesn't parse for another reason, such as a
 code panel edit, or the preset has no instance of the child, the child's rail
 says so instead of showing controls.
 
-## Instance picker
+## Instance bar
 
-The "Editing" picker in a child rail chooses the instance by its text and
-position ("Favorites, 2 of 3"). Clicking an item in the preview doesn't change
-it. A preset can name the default instance in `metadata.partTargets`; a preset
-selection or Reset returns to it.
+`DtcOptionBarInstanceBar`, under the preset picker in a child rail, picks the
+instance the tab edits: Previous, the instance's name and place ("Favorites
+2/3") with the box-select icon, and Next, joined into one control a size under
+the rail's controls. Previous and Next stop at the ends and move focus to the
+name. The name opens a menu as wide as the button: one `menuitemradio` row per
+instance, the current one checked, each name ending in an ellipsis with the full
+name in the row's `title`, and Disabled or `v-if` marks. While the menu is open,
+the row under the pointer or keyboard outlines its instance in the preview
+(`preview`).
+
+Alt-click (Option-click on a Mac) on an instance in the preview picks it, and
+the demo doesn't see the click; holding the key over an instance outlines it
+and shows the arrow cursor first. Plain clicks go to the demo. The name
+button's tooltip names the shortcut for the platform.
+
+When the preview doesn't show the edited instance, a 12px note under the bar
+says so: an unselected tab's panel ("Not shown in the preview", with Show it,
+which clicks the control that names it in `aria-controls`, such as its tab; demo
+state only), or rendered instances that don't match the markup (a `v-if` or
+`v-for`).
+
+A preset can name the default instance in `metadata.partTargets`; a preset
+selection or Reset returns to it. Each child part tab carries a count badge of
+its instances in its trailing slot; screen readers hear it in the tab's name
+("DtSegmentedControlItem, 3 items").
 
 ## Inherited and paired values
 
@@ -109,9 +130,12 @@ input, for both kinds of rule, and fails when a component's behavior changes.
 
 ## Outline and code highlight
 
-On a child tab, `DtcRendererPartOutline` draws a dashed outline over the
-edited instance, positioned from outside the preview so the demo's markup and
-state stay as they are. It finds the instance in the rendered vnode tree, in
+On a child tab, `DtcRendererPartOutline` draws a square, dashed 2px outline
+flush with the edited instance's box, with a small tag on its top edge holding
+the name (9 characters, then an ellipsis), and a 1px outline on the instance the
+menu or an Alt-hover points at. It's positioned from outside the preview, in
+physical coordinates as measured, so the demo's markup and state stay as they
+are and RTL places it correctly. It finds the instance in the rendered vnode tree, in
 render order, counting only instances that aren't inside another one (as the
 markup is read), and draws nothing when the preview renders a different number of
 instances than the markup has (a `v-if` or `v-for`), since render order can't
