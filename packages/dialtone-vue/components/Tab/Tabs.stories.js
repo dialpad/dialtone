@@ -314,9 +314,10 @@ export const OverflowMenuLong = {
       // The menu (More's aria-controls) holds the popover's content region, which scrolls.
       const content = menuOf(box).querySelector('.d-popover__content');
       expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
-      if (name === 'scrollbar') {
+      // A browser without scroll-driven animations (Firefox today) keeps the native scrollbar, as designed.
+      if (name === 'scrollbar' && 'ScrollTimeline' in doc.defaultView) {
         await waitFor(() => expect(content.hasAttribute('data-overlayscrollbars')).toBe(true), { timeout: 3000 });
-      } else {
+      } else if (name === 'native') {
         expect(content.hasAttribute('data-overlayscrollbars')).toBe(false);
       }
 
