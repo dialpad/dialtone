@@ -1,5 +1,5 @@
 ---
-title: Filter Pill
+title: Filter pill
 description: Filter control with selectable options in a popover.
 status: new
 thumb: true

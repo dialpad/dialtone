@@ -1,5 +1,5 @@
 ---
-title: Segmented Control
+title: Segmented control
 description: Single-select control for switching views, scopes, or modes.
 status: new
 thumb: true

@@ -1,5 +1,5 @@
 ---
-title: Rich Text Editor
+title: Rich text editor
 description: Text editing surface with formatting, links, and mention support.
 status: ready
 thumb: true

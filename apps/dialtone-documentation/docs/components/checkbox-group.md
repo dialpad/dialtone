@@ -1,5 +1,5 @@
 ---
-title: Checkbox Group
+title: Checkbox group
 description: Related checkbox options with shared labeling and validation.
 status: ready
 thumb: true

@@ -1,5 +1,5 @@
 ---
-title: Progress Circle
+title: Progress circle
 description: Circular indicator for upload or processing progress.
 keywords: ["loader", "loading", "spinner", "upload", "processing", "circular progress", "progress ring", "indeterminate progress", "DtProgressCircle", "dt-progress-circle"]
 status: new
