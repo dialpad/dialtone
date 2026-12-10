@@ -20,7 +20,7 @@
     <section>
       <h2>Overlap</h2>
       <p>
-        With none, the avatars sit side by side with a gap of an eighth of their size (4px at size 300).
+        With none, the avatars sit side by side with a 4px gap.
         Hover an avatar in the other two to raise it in front of its neighbours.
       </p>
       <dt-stack gap="300">
