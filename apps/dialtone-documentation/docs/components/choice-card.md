@@ -75,7 +75,7 @@ The default. `v-model` holds the chosen card's `value`, or `null`.
 
 ### Multiple
 
-`multiple` renders checkboxes, and `v-model` holds an array of the chosen values, in card order. It's fixed for the life of the group.
+`multiple` renders checkboxes, and `v-model` holds an array of the chosen values. When someone changes the selection, the array follows card order; a value the parent sets keeps its own order. It's fixed for the life of the group.
 
 ```vue demo
 <!-- @wrapper -->
