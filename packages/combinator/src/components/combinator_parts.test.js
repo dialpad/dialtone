@@ -587,6 +587,29 @@ describe('Combinator part tabs', function () {
   describe('the code highlight', function () {
     beforeEach(stubHighlights);
 
+    it('keeps the highlight when the page moves the playground to another container', async function () {
+      // A stand-in ResizeObserver that this test fires, as a browser does when the moved code panel lays out.
+      const observers = [];
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { this.callback = callback; observers.push(this); }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      const lines = highlighted();
+      expect(lines).toEqual(['<dt-segmented-control-item value="all">All</dt-segmented-control-item>']);
+      const dock = document.createElement('div');
+      document.body.append(dock);
+      dock.append(document.querySelector('.dialtone-playground'));
+      expect(highlighted()).not.toEqual(lines);
+      observers.forEach(observer => observer.callback([]));
+      await flushPromises();
+      expect(highlighted()).toEqual(lines);
+    });
+
     it('keeps the highlight when the playground moves into fullscreen and back', async function () {
       await mountSegmentedControl();
       await partTabs()[0].trigger('keydown.right');

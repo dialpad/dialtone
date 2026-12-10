@@ -297,7 +297,17 @@ watch(
 // flush, and that move would collapse a range placed now; place it once the flush is done.
 onMounted(() => nextTick(() => updateHighlight(props.highlight, null)));
 
+// The page can move the playground too (the docs site's inline and wide docks, a Teleport), which collapses the
+// range with no prop change. The code lays out again in its new place, so a resize places the highlight again.
+let layoutObserver;
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !editor.value?.$el) return;
+  layoutObserver = new ResizeObserver(() => updateHighlight(props.highlight, props.highlight));
+  layoutObserver.observe(editor.value.$el);
+});
+
 onBeforeUnmount(() => {
+  layoutObserver?.disconnect();
   if (highlightRange) highlightRanges().delete(highlightRange);
 });
 
