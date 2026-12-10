@@ -1,5 +1,5 @@
 ---
-title: Combobox With Popover
+title: Combobox with popover
 description: Searchable input paired with popover-rendered option content.
 keywords: ["dropdown", "select", "autocomplete", "typeahead", "listbox", "append to body", "DtComboboxWithPopover", "dt-combobox-with-popover"]
 status: ready
@@ -126,7 +126,7 @@ You can add header and footer content to the popover using the `header` and `foo
 
 ## Content mode
 
-Combobox popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Combobox popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 <ClientOnly>
 

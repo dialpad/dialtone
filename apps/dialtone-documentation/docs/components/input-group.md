@@ -1,5 +1,5 @@
 ---
-title: Input Group
+title: Input group
 description: Related inputs grouped with shared state or context.
 status: deprecated
 thumb: true

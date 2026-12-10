@@ -324,7 +324,7 @@ describe('Acceptance scenarios — real queries against the full corpus', () => 
     {
       id: 'TS-006',
       query: 'Which Dialtone component should I use for a multi-select user picker?',
-      allowlist: ['Combobox Multi-Select'],
+      allowlist: ['Combobox multi-select'],
     },
     {
       id: 'TS-007',

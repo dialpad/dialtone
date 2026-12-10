@@ -1,5 +1,5 @@
 ---
-title: Text List
+title: Text list
 description: Semantic lists authored in Vue, with ordered, nested, and custom-marker options.
 status: new
 thumb: true
@@ -150,7 +150,7 @@ Use `marker` for visual marker style. Unset markers progress automatically as li
 </dt-stack>
 ```
 
-### Custom Markers
+### Custom markers
 
 Use the item `marker` slot to replace an item's visual marker while preserving `ul` or `ol` semantics. The `marker` slot is freeform, so you can use icons, images, or any other content. Use `marker-tone` to control the color of the marker.
 
@@ -212,11 +212,11 @@ Custom marker wrappers are considered decorative and will not be announced to as
 
 ## Vue API
 
-### Text List
+### Text list
 
 <component-vue-api component-name="textlist" :also-import="['textlistitem']" />
 
-### Text List Item
+### Text list item
 
 <component-vue-api component-name="textlistitem" :show-import="false" />
 

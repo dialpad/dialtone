@@ -1,5 +1,5 @@
 ---
-title: Image Viewer
+title: Image viewer
 description: Full-screen preview for browsing image attachments.
 status: ready
 thumb: true

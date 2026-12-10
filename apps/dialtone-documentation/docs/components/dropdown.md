@@ -175,7 +175,7 @@ The menus inside other components have it on by default: a DtSplitButton's, and 
 
 ## Content mode
 
-Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-dropdown content-mode="invert" navigation-type="arrow-keys" placement="bottom-start">
@@ -313,7 +313,7 @@ The dropdown surface has `role="menu"`; action rows use `menuitem` and persisten
 
 ### List
 
-The positioned surface supplies `role="menu"`. Its `<ul role="none">` list wrapper adds no implicit list role between that menu and its rows. Use `menuitem` for actions and `menuitemradio` for persistent mutually exclusive choices; optional ListItemGroup headings keep their labelled `group` context. Use [List Item](/components/list-item.md) for the row interactions.
+The positioned surface supplies `role="menu"`. Its `<ul role="none">` list wrapper adds no implicit list role between that menu and its rows. Use `menuitem` for actions and `menuitemradio` for persistent mutually exclusive choices; optional ListItemGroup headings keep their labelled `group` context. Use [List item](/components/list-item.md) for the row interactions.
 
 ### Focus & keyboard
 

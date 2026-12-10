@@ -1,5 +1,5 @@
 ---
-title: Button Group
+title: Button group
 description: Grouped actions with shared context and visual alignment.
 status: ready
 thumb: true

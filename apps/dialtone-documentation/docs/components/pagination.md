@@ -11,7 +11,7 @@ combinator: DtPagination
 
 ## Variants
 
-### With Active Page
+### With active page
 
 ```vue demo
 <dt-pagination
@@ -55,7 +55,7 @@ const activePage = ref(3)
 </script>
 ```
 
-### With Max-Visible
+### With max-visible
 
 ```vue demo
 <dt-pagination

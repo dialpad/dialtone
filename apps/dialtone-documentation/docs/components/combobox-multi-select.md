@@ -1,5 +1,5 @@
 ---
-title: Combobox Multi-Select
+title: Combobox multi-select
 description: Searchable input for selecting multiple options.
 keywords: ["filter", "dropdown", "listbox", "DtComboboxMultiSelect", "dt-combobox-multi-select"]
 status: ready
@@ -179,7 +179,7 @@ A screen reader visible only close button is added by default.
 - When a chip is focused, pressing `BACKSPACE` or `DELETE` key would remove the chip.
 - User can navigate the popover list pressing `UP` and `DOWN` key.
 
-See full [Keyboard Support](/components/popover.html#keyboard-support) for popover list.
+See full [Keyboard support](/components/popover.html#keyboard-support) for popover list.
 
 <script setup>
 import { ref } from 'vue';
