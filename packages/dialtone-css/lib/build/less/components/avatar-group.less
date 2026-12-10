@@ -22,7 +22,7 @@
 //  One notch of the cut-out, as the four mask layers that draw it: a straight
 //  strip between two corner circles, and a full-height strip past the circles.
 //  @side and @corner-x are the names of the custom properties that pick the
-//  side the notch is on and where its corner circles are centred.
+//  side the notch is on and where its corner circles are centered.
 .avatar-group-notch(@side, @corner-x) {
   @strip: ~"linear-gradient(to var(@{side}), transparent, #000 var(--avatar-group-cut-edge-fade)) var(@{side}) center / var(--avatar-group-cut-width) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
   @corner-start: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) var(--avatar-border-radius), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
@@ -129,14 +129,14 @@
 
     position: relative;
     // The item's box stays where the avatar was laid out, so spread, it would sit
-    // over a neighbour's avatar. Only the avatar and the strip below take the pointer.
+    // over a neighbor's avatar. Only the avatar and the strip below take the pointer.
     pointer-events: none;
 
     &:where(:dir(rtl)) {
       --avatar-group-direction: -1;
     }
 
-    // Keep a focused avatar's ring above its neighbours, and raise a hovered
+    // Keep a focused avatar's ring above its neighbors, and raise a hovered
     // avatar the same way, in any group that overlaps: the avatar takes the pointer
     // whether it is a button or not. The "+N" tile is already in front, so raising
     // it changes nothing. The :where() keeps the hover at (0,1,0), like the mask rule below.
@@ -194,8 +194,8 @@
     }
   }
 
-  //  The covered avatar's canvas loses a notch shaped like its neighbour, grown
-  //  by the gap, so the neighbour sits in a transparent gap. An item can be covered
+  //  The covered avatar's canvas loses a notch shaped like its neighbor, grown
+  //  by the gap, so the neighbor sits in a transparent gap. An item can be covered
   //  on both sides (see below), and loses one notch on each. Each notch's side and
   //  corner position are custom properties, so RTL only has to swap them.
   &__canvas {
@@ -250,8 +250,8 @@
   }
 
   //  While an avatar shows its focus ring or is hovered, it shows whole, in front
-  //  of its neighbours: the item is raised above, so only its inline-end notch
-  //  goes. Once raised, it covers part of its neighbours, so the pointer
+  //  of its neighbors: the item is raised above, so only its inline-end notch
+  //  goes. Once raised, it covers part of its neighbors, so the pointer
   //  stays on it until it leaves the avatar's whole circle: moving along the group
   //  raises one avatar at a time. It wins over the rules above by coming after them.
   :where(&__item:has(@{avatar-group-raised})) &__canvas--cut-end {
@@ -341,7 +341,7 @@
   }
 
   //  The "+N" button's hover and pressed fills, as other Dialtone buttons have: DtButton's muted
-  //  overlays, layered over the tile's grey fill as a background-image, so they shift it a step
+  //  overlays, layered over the tile's gray fill as a background-image, so they shift it a step
   //  in light and dark alike. Only a button is .d-avatar--clickable, so a tile that isn't one
   //  doesn't change. The :where() keeps these at (0,1,0), and the pressed rule comes last, so
   //  it wins while the pointer is still over the button.
@@ -355,9 +355,9 @@
 
   //  The #overflow slot's content can fill the tile, so a tooltip or popover anchored on
   //  it lines up with the tile, as it does on an avatar. Without this, the wrapper is a
-  //  block flex item of DtAvatar's icon wrapper, which centres it, so it is only as tall
+  //  block flex item of DtAvatar's icon wrapper, which centers it, so it is only as tall
   //  as its content, and a height: 100% inside it has nothing to resolve against.
-  //  Stretching makes its height definite. The default count is centred the same way.
+  //  Stretching makes its height definite. The default count is centered the same way.
   &__overflow-content {
     display: flex;
     flex-grow: 1;

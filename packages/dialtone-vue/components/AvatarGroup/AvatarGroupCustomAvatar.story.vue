@@ -10,6 +10,7 @@
       :item-name="contactName"
       :size="$attrs.size"
       :interactive="$attrs.interactive"
+      :max="4"
       :total="9"
       label="Members"
       @avatar-click="$attrs.onAvatarClick"

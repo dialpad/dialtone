@@ -21,7 +21,7 @@
       <h2>Overlap</h2>
       <p>
         With none, the avatars sit side by side with a 4px gap.
-        Hover an avatar in the other two to raise it in front of its neighbours.
+        Hover an avatar in the other two to raise it in front of its neighbors.
       </p>
       <dt-stack gap="300">
         <dt-avatar-group

@@ -9,7 +9,7 @@ import DtAvatarGroup from './AvatarGroup.vue';
 // @dialpad/i18n wraps each placeable in Unicode isolation marks.
 const fsi = (text) => `⁨${text}⁩`;
 const more = (count) => `${fsi(count)} more`;
-const labelled = (names, label = 'Participants') => `${fsi(label)}: ${fsi(names)}`;
+const labeled = (names, label = 'Participants') => `${fsi(label)}: ${fsi(names)}`;
 
 const person = (index, extra = {}) => ({ id: `p${index}`, name: `Person ${index}`, ...extra });
 const people = (count) => Array.from({ length: count }, (_, i) => person(i + 1));
@@ -188,7 +188,7 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(items()).toHaveLength(0);
         expect(tileText().text()).toBe('5');
-        expect(root().attributes('aria-label')).toBe(labelled(`${fsi(5)} people`));
+        expect(root().attributes('aria-label')).toBe(labeled(`${fsi(5)} people`));
       });
 
       it('does not render items past the shown ones at all', () => {
@@ -602,7 +602,7 @@ describe('DtAvatarGroup Tests', () => {
         expect(first.classes()).toEqual(expect.arrayContaining(['d-avatar-group__avatar', 'd-avatar-group__avatar--first', 'd-avatar--size-400']));
         expect(canvasOf(first).classList).toContain('d-avatar-group__canvas--cut-end');
         expect(canvasOf(second).classList).not.toContain('d-avatar-group__canvas--cut-end');
-        expect(root().attributes('aria-label')).toBe(labelled('Ada Lovelace and Alan Turing'));
+        expect(root().attributes('aria-label')).toBe(labeled('Ada Lovelace and Alan Turing'));
         expect(warned('avatarProps')).toBe(false);
       });
 
@@ -675,11 +675,11 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(root().attributes('role')).toBe('img');
         expect(root().attributes('aria-label'))
-          .toBe(labelled(`Person 1, Person 2, Person 3, and ${more(134)}`));
+          .toBe(labeled(`Person 1, Person 2, Person 3, and ${more(134)}`));
       });
 
       it('has no "more" part without a remainder', () => {
-        expect(root().attributes('aria-label')).toBe(labelled('Person 1, Person 2, and Person 3'));
+        expect(root().attributes('aria-label')).toBe(labeled('Person 1, Person 2, and Person 3'));
       });
 
       it('announces the exact remainder, not the compact one', () => {
@@ -687,20 +687,20 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(tileText().text()).toBe('+1.2K');
         expect(root().attributes('aria-label'))
-          .toBe(labelled(`Person 1, Person 2, Person 3, and ${more('1,253')}`));
+          .toBe(labeled(`Person 1, Person 2, Person 3, and ${more('1,253')}`));
       });
 
       it('names people with a custom itemName', () => {
         mockProps = { items: [{ id: 'a', displayName: 'Ada Lovelace' }], itemName: (item) => item.displayName };
         updateWrapper();
-        expect(root().attributes('aria-label')).toBe(labelled('Ada Lovelace'));
+        expect(root().attributes('aria-label')).toBe(labeled('Ada Lovelace'));
         expect(avatars()[0].text()).toBe('AL');
       });
 
       it('does not use other fields as a fallback name', () => {
         mockProps = { items: [{ id: 'a', fullName: 'Not Used', imageAlt: 'Not used' }] };
         updateWrapper();
-        expect(root().attributes('aria-label')).toBe(labelled(`${fsi(1)} person`));
+        expect(root().attributes('aria-label')).toBe(labeled(`${fsi(1)} person`));
       });
 
       it.each([
@@ -710,14 +710,14 @@ describe('DtAvatarGroup Tests', () => {
       ])('adds an item with $case to the remainder and warns', ({ item }) => {
         mockProps = { items: [person(1), item, person(3)] };
         updateWrapper();
-        expect(root().attributes('aria-label')).toBe(labelled(`Person 1, Person 3, and ${more(1)}`));
+        expect(root().attributes('aria-label')).toBe(labeled(`Person 1, Person 3, and ${more(1)}`));
         expect(warned('An item has no name and is counted in the remainder')).toBe(true);
       });
 
       it('counts people when nobody shown has a name', () => {
         mockProps = { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
         updateWrapper();
-        expect(root().attributes('aria-label')).toBe(labelled(`${fsi(3)} people`));
+        expect(root().attributes('aria-label')).toBe(labeled(`${fsi(3)} people`));
       });
 
       it('does not name the avatars themselves', () => {
@@ -768,7 +768,7 @@ describe('DtAvatarGroup Tests', () => {
           mockProps = { total: 137 };
           updateWrapper();
           expect(root().attributes('aria-label'))
-            .toBe(labelled(`Person 1, Person 2, Person 3 y ${more(134)}`));
+            .toBe(labeled(`Person 1, Person 2, Person 3 y ${more(134)}`));
         });
       });
     });
@@ -782,7 +782,7 @@ describe('DtAvatarGroup Tests', () => {
       it('has no role and says the names without the remainder', () => {
         expect(root().attributes('role')).toBeUndefined();
         expect(root().attributes('aria-label')).toBeUndefined();
-        expect(srText().text()).toBe(labelled('Person 1, Person 2, and Person 3'));
+        expect(srText().text()).toBe(labeled('Person 1, Person 2, and Person 3'));
         expect(srText().classes()).toContain('sr-only');
       });
 
@@ -830,7 +830,7 @@ describe('DtAvatarGroup Tests', () => {
       it('leaves an unnamed item out of the sentence and warns', () => {
         mockProps = { items: [person(1), { id: 'x' }], total: 10, overflowInteractive: true };
         updateWrapper();
-        expect(srText().text()).toBe(labelled('Person 1'));
+        expect(srText().text()).toBe(labeled('Person 1'));
         expect(warned('An item has no name and is left out of the announcement')).toBe(true);
       });
 
@@ -849,7 +849,7 @@ describe('DtAvatarGroup Tests', () => {
       it('says people when nobody shown has a name', () => {
         mockProps = { items: [{ id: 'a' }, { id: 'b' }], total: 10, overflowInteractive: true };
         updateWrapper();
-        expect(srText().text()).toBe(labelled(`${fsi(2)} people`));
+        expect(srText().text()).toBe(labeled(`${fsi(2)} people`));
       });
     });
 
@@ -911,7 +911,7 @@ describe('DtAvatarGroup Tests', () => {
         await wrapper.setProps({ items: people(3) });
         expect(document.activeElement).toBe(root().element);
         expect(root().attributes('role')).toBe('img');
-        expect(root().attributes('aria-label')).toBe(labelled('Person 1, Person 2, and Person 3'));
+        expect(root().attributes('aria-label')).toBe(labeled('Person 1, Person 2, and Person 3'));
       });
 
       it('names an interactive root by its label when it takes focus', async () => {
@@ -1295,7 +1295,7 @@ describe('DtAvatarGroup Tests', () => {
         expect(root().classes()).toContain('d-avatar-group');
         expect(root().attributes('role')).toBeUndefined();
         expect(root().attributes('aria-label')).toBeUndefined();
-        expect(root().attributes('aria-labelledby')).toBeUndefined();
+        expect(root().attributes('aria-labeledby')).toBeUndefined();
         expect(root().text()).toBe('');
         expect(items()).toHaveLength(0);
         expect(tile().exists()).toBe(false);
@@ -1329,7 +1329,7 @@ describe('DtAvatarGroup Tests', () => {
         await wrapper.setProps({ items: people(1) });
         expect(root().element).toBe(rootElement);
         expect(root().attributes('role')).toBe('img');
-        expect(root().attributes('aria-label')).toBe(labelled('Person 1'));
+        expect(root().attributes('aria-label')).toBe(labeled('Person 1'));
         expect(items()).toHaveLength(1);
         expect(items()[0].classes()).toContain('d-avatar-group__item--enter-active');
       });

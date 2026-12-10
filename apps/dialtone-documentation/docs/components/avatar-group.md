@@ -4,7 +4,7 @@ description: Overlapping avatars for showing who is in a group.
 status: new
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-avatar-group--default
-keywords: ["avatar group", "facepile", "face pile", "participants", "overflow count", "d-avatar-group", "DtAvatarGroup", "dt-avatar-group"]
+keywords: ["facepile", "face pile", "participants", "overflow count", "d-avatar-group"]
 combinator: DtAvatarGroup
 ---
 
@@ -17,7 +17,16 @@ Use `DtAvatarGroup` to show some of the people in a call, a team or a channel, a
 - The group sets the size of every avatar. It never shows presence, a group count or an overlay.
 
 ```vue demo
-<dt-avatar-group :items="participants.slice(0, 5)" label="Participants" />
+<dt-avatar-group
+  :items="[
+    { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },
+    { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+    { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+    { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+  ]"
+  label="Participants"
+/>
 <!-- @code -->
 <script setup>
 import { DtAvatarGroup } from '@dialpad/dialtone/vue';
@@ -69,8 +78,24 @@ When `items` has only some of the people, pass the real number as `total`. The t
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-group :items="participants.slice(0, 4)" label="Participants" />
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" :total="137" />
+  <dt-avatar-group
+    :items="[
+      { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+      { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+    ]"
+    label="Participants"
+  />
+  <dt-avatar-group
+    :items="[
+      { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    ]"
+    label="Participants"
+    :total="137"
+  />
 </dt-stack>
 ```
 
@@ -78,11 +103,29 @@ From 1,000 the tile uses a compact form, rounded down so it never shows more peo
 
 With `:max="0"`, or with no `items` and only a `total`, no avatar is shown and the tile stands for everyone, so it shows the total without "+", such as "12" or "1.2K". The one exception is a lone person: when `items` has exactly one person and the total is 1, that person's avatar shows instead of a "1" tile, as with any lone "+1". There is then no tile and no overflow button.
 
+<!-- @example {"key":"compact-count"} -->
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Attendees" :total="1256" />
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Attendees" size="150" :total="12" />
+  <dt-avatar-group
+    :items="[
+      { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    ]"
+    label="Attendees"
+    :total="1256"
+  />
+  <dt-avatar-group
+    :items="[
+      { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    ]"
+    label="Attendees"
+    size="150"
+    :total="12"
+  />
 </dt-stack>
 ```
 
@@ -93,14 +136,14 @@ The group takes DtAvatar's sizes from 100 to 600, and applies its size to every 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="300">
-  <dt-avatar-group :items="participants.slice(0, 3)" size="100" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="150" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="200" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="250" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="300" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="400" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="500" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" size="600" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="100" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="150" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="200" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="250" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="300" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="400" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="500" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" size="600" label="Participants" :total="12" />
 </dt-stack>
 ```
 
@@ -111,28 +154,27 @@ Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" overlap="compact" :total="12" />
-  <dt-avatar-group :items="participants.slice(0, 3)" label="Participants" overlap="none" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" label="Participants" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" label="Participants" overlap="compact" :total="12" />
+  <dt-avatar-group :items="[{ id: 'u1', name: 'Daniel Parker', seed: 'u1' }, { id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }]" label="Participants" overlap="none" :total="12" />
 </dt-stack>
 ```
 
-With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbours, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
+With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbors, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
 
 ### On a dark background
 
-The space between avatars is transparent, so the group works on any background. For a dark group on a light page, wrap it in an element with `data-dt-mode="dark"`.
+The space between avatars is transparent, so the group works on any background. For a dark group on a light page, wrap it in an element with the [`v-dt-mode:dark` directive](/components/mode-island.md), such as a `DtBox` with a primary surface.
 
 ```vue demo
-<!-- @wrapper -->
-<div data-dt-mode="dark" class="d-bgc-primary d-p-300 d-bar-400">
-  <dt-avatar-group :items="participants.slice(1, 4)" label="Participants" :total="12" />
-</div>
+<dt-box v-dt-mode:dark surface="primary" padding="300" border-radius="400">
+  <dt-avatar-group :items="[{ id: 'u2', name: 'Grace Okafor', seed: 'u2' }, { id: 'u3', name: 'Marcus Chen', seed: 'u3' }, { id: 'u4', name: 'Priya Raman', seed: 'u4' }]" label="Participants" :total="12" />
+</dt-box>
 ```
 
 ### "+N" button
 
-Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. Like other Dialtone buttons, it has a hover fill and a pressed fill, which shift the tile's grey a step darker. A tile that isn't a button has none. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
+Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. Like other Dialtone buttons, it has a hover fill and a pressed fill, which shift the tile's gray a step darker. A tile that isn't a button has none. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
 
 To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. If that change leaves nobody hidden, the "+N" button goes while it has focus, and the group takes focus, so keyboard users stay in place (see [Accessibility](#accessibility)).
 
@@ -206,12 +248,16 @@ The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `h
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Focusing an avatar raises it in front of its neighbours, the same way hovering does in any group that overlaps (see [Overlap](#overlap)): whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Focusing an avatar raises it in front of its neighbors, the same way hovering does in any group that overlaps (see [Overlap](#overlap)): whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
 
 ```vue demo
 <dt-stack gap="300">
   <dt-avatar-group
-    :items="participants.slice(0, 3)"
+    :items="[
+      { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    ]"
     label="Participants"
     size="400"
     :total="12"
@@ -238,7 +284,15 @@ To render avatars yourself, for example to show a device as an icon or to use yo
 The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges or other controls in it. A tooltip is fine when it comes from `v-dt-tooltip` on the `DtAvatar` itself, which adds no element (see [Tooltips](#tooltips)). In development, the group warns when an avatar didn't get `avatarProps`, and when an avatar has anything focusable in it besides its own button: in a group that isn't `interactive`, anything at all; in one that is, a second button, a link or an element with a `tabindex`.
 
 ```vue demo
-<dt-avatar-group :items="callMembers" label="On the call" size="400">
+<dt-avatar-group
+  :items="[
+    { id: 'u2', name: 'Grace Okafor' },
+    { id: 'room-1', name: 'Conference room phone', device: true },
+    { id: 'u3', name: 'Marcus Chen' },
+  ]"
+  label="On the call"
+  size="400"
+>
   <template #avatar="{ item, avatarProps }">
     <dt-avatar v-if="item.device" v-bind="avatarProps">
       <template #icon>
@@ -248,6 +302,32 @@ The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper
     <dt-avatar v-else v-bind="avatarProps" :full-name="item.name" :seed="item.id" />
   </template>
 </dt-avatar-group>
+<!-- @code -->
+<script setup>
+import { DtAvatar, DtAvatarGroup } from '@dialpad/dialtone/vue';
+import { DtIconDeskphone } from '@dialpad/dialtone-icons/vue';
+</script>
+
+<template>
+  <dt-avatar-group
+    :items="[
+      { id: 'u2', name: 'Grace Okafor' },
+      { id: 'room-1', name: 'Conference room phone', device: true },
+      { id: 'u3', name: 'Marcus Chen' },
+    ]"
+    label="On the call"
+    size="400"
+  >
+    <template #avatar="{ item, avatarProps }">
+      <dt-avatar v-if="item.device" v-bind="avatarProps">
+        <template #icon>
+          <dt-icon-deskphone />
+        </template>
+      </dt-avatar>
+      <dt-avatar v-else v-bind="avatarProps" :full-name="item.name" :seed="item.id" />
+    </template>
+  </dt-avatar-group>
+</template>
 ```
 
 The group names each person by `item-name` whatever the slot renders, so the device above is still named "Conference room phone".
@@ -306,14 +386,28 @@ const contacts = [
 
 ### Tooltips
 
-To show a name when the pointer is over an avatar, put `v-dt-tooltip` on the `DtAvatar` in the `#avatar` slot. The directive anchors the tooltip to the avatar itself, so the slot still renders one `DtAvatar` with `avatarProps`. For the "+N" tile, put it on the content of the `#overflow` slot, and list the hidden people from `hiddenItems` and `hiddenCount`: up to three names, then the rest as "and X others". `Intl.ListFormat` joins them, so the commas and the "and" follow the locale. `hiddenCount` also counts people who aren't in `items`, so they're part of X.
+To show a name when the pointer is over an avatar, put `v-dt-tooltip` on the `DtAvatar` in the `#avatar` slot. The directive anchors the tooltip to the avatar itself, so the slot still renders one `DtAvatar` with `avatarProps`. For the "+N" tile, put it on the content of the `#overflow` slot, show the tile's `text` in it, and list the hidden people from `hiddenItems` and `hiddenCount`: up to three names, then the rest as "and X others". `Intl.ListFormat` joins them, so the commas and the "and" follow the locale. `hiddenCount` also counts people who aren't in `items`, so they're part of X.
 
 Register the directive once with `app.use(DtTooltipDirective)`, as the [DtTooltip](/components/tooltip.md) page shows. The words "other" and "others" are English: translate them to follow your app's locale.
 
-The tile centres whatever you put in `#overflow` and gives it the tile's height to fill, so a tooltip on it opens above the tile, the same distance away as on an avatar. The element needs `d-h100p` to fill that height, as the example's span has, and `d-d-flex d-ai-center` to keep its text centred in it. Without `d-h100p` the element is only as tall as its text, and the tooltip sits lower than an avatar's. The tile's own padding (about 9px on each side at size 400) isn't part of that content, so hovering it doesn't open the tooltip.
+The tile centers whatever you put in `#overflow` and gives it the tile's height to fill, so a tooltip on it opens above the tile, the same distance away as on an avatar. The element needs `d-h100p` to fill that height, as the example's `DtStack` has, and `align="center"` to keep its text centered in it. Without `d-h100p` the element is only as tall as its text, and the tooltip sits lower than an avatar's. The tile's own padding (about 9px on each side at size 400) isn't part of that content, so hovering it doesn't open the tooltip.
 
 ```vue demo
-<dt-avatar-group :items="participants" label="Participants" size="400" :max="3" :total="12">
+<dt-avatar-group
+  :items="[
+    { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+    { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+    { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+    { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+    { id: 'u6', name: 'Sam Patel', seed: 'u6' },
+    { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
+  ]"
+  label="Participants"
+  size="400"
+  :max="3"
+  :total="12"
+>
   <template #avatar="{ item, avatarProps }">
     <dt-avatar
       v-bind="avatarProps"
@@ -322,27 +416,23 @@ The tile centres whatever you put in `#overflow` and gives it the tile's height 
       :seed="item.seed"
     />
   </template>
-  <template #overflow="{ hiddenItems, hiddenCount }">
-    <span
+  <template #overflow="{ hiddenItems, hiddenCount, text }">
+    <dt-stack
       v-dt-tooltip="hiddenTooltip(hiddenItems, hiddenCount)"
+      as="span"
+      direction="row"
+      align="center"
+      justify="center"
       dir="ltr"
-      class="d-h100p d-d-flex d-ai-center"
-    >+{{ hiddenCount }}</span>
+      class="d-h100p"
+    >
+      {{ text }}
+    </dt-stack>
   </template>
 </dt-avatar-group>
 <!-- @code -->
 <script setup>
-import { DtAvatar, DtAvatarGroup } from '@dialpad/dialtone/vue';
-
-const participants = [
-  { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
-  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
-  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
-  { id: 'u4', name: 'Priya Raman', seed: 'u4' },
-  { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
-  { id: 'u6', name: 'Sam Patel', seed: 'u6' },
-  { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
-];
+import { DtAvatar, DtAvatarGroup, DtStack } from '@dialpad/dialtone/vue';
 
 // Up to three hidden names, then "and X others" for the rest.
 function hiddenTooltip (hiddenItems, hiddenCount) {
@@ -354,7 +444,21 @@ function hiddenTooltip (hiddenItems, hiddenCount) {
 </script>
 
 <template>
-  <dt-avatar-group :items="participants" label="Participants" size="400" :max="3" :total="12">
+  <dt-avatar-group
+    :items="[
+      { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+      { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+      { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+      { id: 'u6', name: 'Sam Patel', seed: 'u6' },
+      { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
+    ]"
+    label="Participants"
+    size="400"
+    :max="3"
+    :total="12"
+  >
     <template #avatar="{ item, avatarProps }">
       <dt-avatar
         v-bind="avatarProps"
@@ -363,34 +467,57 @@ function hiddenTooltip (hiddenItems, hiddenCount) {
         :seed="item.seed"
       />
     </template>
-    <template #overflow="{ hiddenItems, hiddenCount }">
-      <span
+    <template #overflow="{ hiddenItems, hiddenCount, text }">
+      <dt-stack
         v-dt-tooltip="hiddenTooltip(hiddenItems, hiddenCount)"
+        as="span"
+        direction="row"
+        align="center"
+        justify="center"
         dir="ltr"
-        class="d-h100p d-d-flex d-ai-center"
-      >+{{ hiddenCount }}</span>
+        class="d-h100p"
+      >
+        {{ text }}
+      </dt-stack>
     </template>
   </dt-avatar-group>
 </template>
 ```
 
-Use this on a group that isn't `interactive` and has no `overflow-interactive`: the tooltips show on hover only, and keyboard users can't reach the avatars, since the group already gives screen readers every name. Don't use it with `interactive` or `overflow-interactive`. The directive adds `aria-describedby` to each avatar's button while its tooltip is open, and the tooltip repeats the name that button already has, so a screen reader hears "Jane Doe" twice. The "+N" tooltip is anchored to content inside its button, which gets no focus event, so it never opens from the keyboard.
+The group tells screen readers the names of the people it shows and how many more there are, and not the names of the hidden ones. So the hidden names in the "+N" tooltip reach mouse users only. When people who use a keyboard or a screen reader need them, make the tile a button with `overflow-interactive` and list the people when it's clicked (see the ["+N" button](#n-button) recipe). Use these tooltips on a group that isn't `interactive` and has no `overflow-interactive`: they show on hover only, and keyboard users can't reach the avatars. Don't use them with `interactive` or `overflow-interactive`. The directive adds `aria-describedby` to each avatar's button while its tooltip is open, and the tooltip repeats the name that button already has, so a screen reader hears "Jane Doe" twice. The "+N" tooltip is anchored to content inside its button, which gets no focus event, so it never opens from the keyboard.
 
 ### Expand on hover
 
 Set `expand-on-hover` to spread the avatars apart while the pointer is over the group, and while keyboard focus is inside it. Clicking the "+N" button focuses it, but that doesn't keep the group spread once the pointer leaves. A group with nothing focusable in it spreads on hover only.
 
-The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. While the group spreads, the avatar under the pointer is raised too, and the gap cut out of its neighbours closes as they move apart.
+The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. While the group spreads, the avatar under the pointer is raised too, and the gap cut out of its neighbors closes as they move apart.
 
 ```vue demo
-<dt-avatar-group :items="participants.slice(0, 4)" label="Participants" size="400" :total="12" expand-on-hover />
+<dt-avatar-group
+  :items="[
+    { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+    { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+    { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  ]"
+  label="Participants"
+  size="400"
+  :total="12"
+  expand-on-hover
+/>
 ```
 
 `expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. It is ignored with `overlap="none"` too, since the avatars don't overlap. In development, the group warns once in either case. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a group can spread and still open a list of everyone.
 
+<!-- @example {"key":"with-overflow-button"} -->
 ```vue demo
 <dt-avatar-group
-  :items="participants.slice(0, 4)"
+  :items="[
+    { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+    { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+    { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+    { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  ]"
   label="Participants"
   size="400"
   :total="12"
@@ -439,6 +566,7 @@ The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocal
 
 <script setup>
 import { ref } from 'vue';
+import { DtIconDeskphone } from '@dialpad/dialtone-icons/vue';
 
 const participants = [
   { id: 'u1', name: 'Daniel Parker', seed: 'u1', imageSrc: '/assets/images/person.png' },
@@ -457,12 +585,6 @@ function hiddenTooltip (hiddenItems, hiddenCount) {
   if (others > 0) names.push(`${others} ${others === 1 ? 'other' : 'others'}`);
   return new Intl.ListFormat(undefined, { type: 'conjunction' }).format(names);
 }
-
-const callMembers = [
-  participants[1],
-  { id: 'room-1', name: 'Conference room phone', device: true },
-  participants[2],
-];
 
 const isPopoverOpen = ref(false);
 const hiddenPeople = ref([]);

@@ -18,7 +18,7 @@
       <dt-avatar-group
         :items="people.slice(0, 5)"
         expand-on-hover
-        :size="400"
+        :size="$attrs.size"
         :total="12"
         label="Participants"
         overflow-interactive

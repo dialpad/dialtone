@@ -202,7 +202,7 @@ const props = defineProps({
 
   /**
    * How much avatars overlap: 25% of their size by default, 37.5% when compact. A hovered avatar
-   * is raised in front of its neighbours, whole, with a gap cut out of them on both sides. With none they
+   * is raised in front of its neighbors, whole, with a gap cut out of them on both sides. With none they
    * don't overlap: they sit side by side with a 4px gap, as separate
    * avatars would, and nothing is cut out or raised on hover or focus.
    * @values default, compact, none
@@ -215,7 +215,7 @@ const props = defineProps({
 
   /**
    * Makes every shown avatar a button named by itemName, which emits avatar-click.
-   * The group becomes a list named by label. A focused avatar is raised in front of its neighbours
+   * The group becomes a list named by label. A focused avatar is raised in front of its neighbors
    * like a hovered one, whole, with a gap cut out of them on both sides. It wins over expandOnHover,
    * which is ignored (and warns in development), since buttons can't spread apart.
    * @values true, false
