@@ -85,7 +85,10 @@ the CSS Custom Highlight API (`::highlight(dtc-code-part)`) and adds no markup:
 the editable slot text stays one text node, which the browser edits as before.
 Browsers without the API show no highlight. When the tab or instance changes,
 the highlighted lines scroll into view inside the code panel, never the page.
-See [PARTS](PARTS.md).
+Moving the code's elements collapses a `Range`, so the highlight is placed
+again after the code panel mounts (its `v-dt-scrollbar` wraps the code) and when
+the playground enters or leaves fullscreen (a `Teleport` moves it; the panel
+passes `fullScreen` to the editor). See [PARTS](PARTS.md).
 
 ## Copy behavior
 

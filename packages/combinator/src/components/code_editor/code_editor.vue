@@ -166,6 +166,14 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  /**
+   * Whether the playground is fullscreen. Entering or leaving it moves the code's elements (a Teleport), which
+   * collapses the highlight's range, so the highlight is placed again.
+   */
+  fullScreen: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits([
@@ -278,6 +286,7 @@ watch(
     props.highlight,
     props.options.slots?.[props.highlight?.slot],
     props.options.props?.[props.highlight?.attribute],
+    props.fullScreen,
   ],
   ([highlight], [previous]) => updateHighlight(highlight, previous),
   { flush: 'post' },

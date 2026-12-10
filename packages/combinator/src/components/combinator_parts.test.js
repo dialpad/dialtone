@@ -496,6 +496,20 @@ describe('Combinator part tabs', function () {
   describe('the code highlight', function () {
     beforeEach(stubHighlights);
 
+    it('keeps the highlight when the playground moves into fullscreen and back', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      const lines = highlighted();
+      expect(lines).toEqual(['<dt-segmented-control-item value="all">All</dt-segmented-control-item>']);
+      wrapper.vm.toggleFullScreen();
+      await flushPromises();
+      expect(highlighted()).toEqual(lines);
+      wrapper.vm.toggleFullScreen();
+      await flushPromises();
+      expect(highlighted()).toEqual(lines);
+    });
+
     it('highlights the edited item again after a round trip through the spec sheet', async function () {
       await mountSegmentedControl();
       await partTabs()[0].trigger('keydown.right');

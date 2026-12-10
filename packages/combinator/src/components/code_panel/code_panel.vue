@@ -21,6 +21,7 @@
           :dev-mode="devMode"
           :has-changes="hasChanges"
           :highlight="highlight"
+          :full-screen="fullScreen"
           @update:options="e => emit(OPTIONS_UPDATE_EVENT, e)"
         />
       </div>
