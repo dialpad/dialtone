@@ -1349,6 +1349,52 @@ describe('DtTooltip one open at a time', () => {
     expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).not.toBe('0ms');
   });
 
+  it('should wait the hover delay for a tooltip the pointer reaches soon after Escape closed another', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after leaving a controlled one', async () => {
+    const hint = mountTooltip('Onboarding hint', { open: true });
+    const hold = mountTooltip('Hold');
+    await flushPromises();
+    await anchorOf(hint).trigger('mouseenter');
+    await anchorOf(hint).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+    expect(isVisible('Onboarding hint')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should fade in a tooltip opened by keyboard focus soon after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    await focusByKeyboard(hold);
+
+    expect(isVisible('Hold')).toBe(true);
+    expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).not.toBe('0ms');
+  });
+
   it('should wait the hover delay for a tooltip the pointer reaches well after another closed', async () => {
     const mute = mountTooltip('Mute');
     const hold = mountTooltip('Hold');

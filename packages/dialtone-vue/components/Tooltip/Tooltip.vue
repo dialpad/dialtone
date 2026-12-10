@@ -683,7 +683,8 @@ export default {
     hideAfterPointerLeft () {
       const wasShowing = this.isShowing();
       this.triggerHide();
-      if (wasShowing) startWarmWindow();
+      // a controlled tooltip stays open, so the pointer isn't moving along from it
+      if (wasShowing && this.open === null) startWarmWindow();
     },
 
     clearHideTimer () {

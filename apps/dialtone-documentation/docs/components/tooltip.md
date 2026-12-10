@@ -226,9 +226,9 @@ moves on first, for example to the first tooltip's bubble, the neighbor stays cl
 `open` prop are left out: they stay open while others open, and opening them closes nothing.
 
 Moving along a toolbar doesn't wait at every button. A tooltip the pointer reaches while another is waiting out its
-leave delay skips the hover delay. It waits as described above and shows when the first one closes (100 ms by
-default, at most 300 ms), with no fade. After a tooltip closes, the next tooltip the pointer reaches within 300 ms
-shows at once, with no fade.
+leave delay skips the hover delay, waits for that one to close as described above, and shows with no fade. After the
+pointer moves off a tooltip and it closes, the next tooltip the pointer reaches within 300 ms shows at once, with no
+fade. Escape, focus loss and keyboard focus don't skip the delay or the fade.
 
 ### Focus & keyboard
 
