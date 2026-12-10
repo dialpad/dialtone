@@ -77,14 +77,14 @@ import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, onUpda
 import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../../Dropdown';
 import { resolveMenuScrollbar } from '../../Dropdown/dropdown_scrollbar_default';
 import { DialtoneLocalization } from '@/localization';
-import { layoutTabs } from './TabOverflowLayout';
+import { layoutOverflow } from '@/common/composables/overflowLayout';
 import DtTabOverflowMenuRow, {
   plainMessage, readVisibleText, rowId, tabDisabled, tabName, tabPanelId, tabRecord,
 } from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More, decides which tabs
-// show (TabOverflowLayout), and owns the More menu. The group keeps selection, focus and events.
+// show (overflowLayout), and owns the More menu. The group keeps selection, focus and events.
 defineOptions({ name: 'DtTabGroupMenu' });
 
 const props = defineProps({
@@ -373,7 +373,7 @@ function apply (allTabs = props.getTabs()) {
   gap = tablist ? parseFloat(getComputedStyle(tablist)[isVertical.value ? 'rowGap' : 'columnGap']) || 0 : 0;
 
   const selected = selectedTabId(tabs);
-  const result = layoutTabs({
+  const result = layoutOverflow({
     order,
     sizes,
     available,

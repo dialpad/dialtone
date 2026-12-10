@@ -1,4 +1,4 @@
-import { layoutTabs } from './TabOverflowLayout';
+import { layoutOverflow as layoutTabs } from './overflowLayout';
 
 const GAP = 4;
 const RESERVE = 70;
