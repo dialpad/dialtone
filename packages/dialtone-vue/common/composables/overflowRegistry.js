@@ -47,7 +47,7 @@ export function createOverflowRegistry () {
     return registered
       .filter(item => {
         const el = item.$el;
-        return el?.nodeType === Node.ELEMENT_NODE && accepts(el) && Boolean(container?.contains(el));
+        return el?.nodeType === Node.ELEMENT_NODE && accepts(el) && container?.contains(el);
       })
       .sort((a, b) => (a.$el.compareDocumentPosition(b.$el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   }

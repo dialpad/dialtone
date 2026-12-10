@@ -61,10 +61,8 @@ export function useOverflowMeasure (options) {
   let reserveStale = false;
   let band = FALLBACK_BAND;
   let floor = FALLBACK_FLOOR;
-  // The row's height lock: the tallest item measured, so a tall item moving into More doesn't make the row jump. It's
-  // measured, not a per-size value: item heights vary with icons, slot content and zoom.
+  // For the group's locks: the tallest item's block size, and a column's inline size while no item is in the menu.
   const rowLock = ref(0);
-  // A column's width while no item is in the menu.
   const columnLock = ref(0);
 
   const axisSize = box => (options.isVertical() ? box.blockSize : box.inlineSize);
