@@ -102,9 +102,9 @@ follow-up.
 The mounted UI has these areas:
 
 - The header: a `DtTabGroup` named "Playground components" with one tab per
-  part (a child part's tab carries a count of its instances), and the spec sheet
-  and fullscreen buttons at the inline end. A component without child parts shows
-  one tab.
+  part (a child part's tab carries a count of its instances), and at the inline
+  end a `DtSegmentedControl` named "View" (Playground or Spec sheet) and the
+  fullscreen button. A component without child parts shows one tab.
 - `DtcRenderer` renders the target component.
 - The rail: one panel per part tab, each with the preset picker above its
   `DtcOptionBar`, which edits props, slots, and classes. A child part's rail

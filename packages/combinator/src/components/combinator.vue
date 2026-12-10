@@ -87,22 +87,36 @@
               <dt-icon-refresh :size="iconSize" />
             </template>
           </dt-button>
-          <dt-button
+          <!-- The playground (the single, editable view) or the spec sheet of every preset.
+               Borderless keeps it the fullscreen button's height; the frame adds 6px. -->
+          <dt-segmented-control
             v-if="variantOptions.length > 1"
             ref="viewToggleRef"
-            v-dt-tooltip="viewMode === 'grid' ? 'Single view' : 'Spec sheet'"
-            aria-label="Toggle spec sheet view"
-            :aria-pressed="viewMode === 'grid'"
-            kind="muted"
-            importance="clear"
+            :model-value="viewMode"
+            aria-label="View"
             :size="200"
-            :active="viewMode === 'grid'"
-            @click="toggleViewMode"
+            borderless
+            @update:model-value="toggleViewMode"
           >
-            <template #icon="{ iconSize }">
-              <dt-icon-layout-grid :size="iconSize" />
-            </template>
-          </dt-button>
+            <dt-segmented-control-item
+              v-dt-tooltip="'Playground'"
+              value="single"
+              label="Playground"
+            >
+              <template #startIcon="{ iconSize }">
+                <dt-icon-sliders-horizontal :size="iconSize" />
+              </template>
+            </dt-segmented-control-item>
+            <dt-segmented-control-item
+              v-dt-tooltip="'Spec sheet'"
+              value="grid"
+              label="Spec sheet"
+            >
+              <template #startIcon="{ iconSize }">
+                <dt-icon-layout-grid :size="iconSize" />
+              </template>
+            </dt-segmented-control-item>
+          </dt-segmented-control>
           <dt-button
             v-dt-tooltip="`Fullscreen`"
             kind="muted"
@@ -370,10 +384,13 @@ import DtIconMinimize from '@dialpad/dialtone-icons/vue/minimize';
 import DtIconExpand from '@dialpad/dialtone-icons/vue/expand';
 import DtIconRefresh from '@dialpad/dialtone-icons/vue/refresh';
 import DtIconLayoutGrid from '@dialpad/dialtone-icons/vue/layout-grid';
+import DtIconSlidersHorizontal from '@dialpad/dialtone-icons/vue/sliders-horizontal';
 import {
   DtBadge,
   DtBox,
   DtButton,
+  DtSegmentedControl,
+  DtSegmentedControlItem,
   DtStack,
   DtTab,
   DtTabGroup,
@@ -1045,7 +1062,7 @@ function toggleViewMode() {
  *
  * Switching to the single view unmounts the spec sheet, destroying the cell
  * control that was just activated — which would drop focus to <body>. Restore
- * focus to the persistent view-toggle button so keyboard navigation continues.
+ * focus to the view control's selected item so keyboard navigation continues.
  *
  * @param {string} name - The variant to load.
  */
@@ -1054,7 +1071,7 @@ function onSelectVariant(name) {
   viewMode.value = 'single';
   nextTick(() => {
     try {
-      viewToggleRef.value?.$el?.focus({ preventScroll: true });
+      viewToggleRef.value?.$el?.querySelector('[role="radio"][aria-checked="true"]')?.focus({ preventScroll: true });
     } catch {
       // Element no longer focusable; ignore.
     }

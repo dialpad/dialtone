@@ -119,7 +119,7 @@ describe('combinator.vue test', function () {
       },
     });
     try {
-      await wrapper.get('[aria-label="Toggle spec sheet view"]').trigger('click');
+      await wrapper.get('[role="radiogroup"][aria-label="View"] [aria-label="Spec sheet"]').trigger('click');
       await nextTick();
       await nextTick();
       const cell = () => wrapper.findAllComponents({ name: 'DtcRendererSpecSheetCell' })
@@ -184,6 +184,33 @@ describe('combinator.vue test', function () {
         global: { directives: { 'dt-focustrap': {} }, stubs: { DtcCodePanel: true } },
       });
     }
+
+    it('switches between the playground and the spec sheet with a named, icon-only segmented control', async () => {
+      const wrapper = mountButtonPlayground();
+      try {
+        const view = wrapper.get('[role="radiogroup"][aria-label="View"]');
+        const radio = name => view.get(`[role="radio"][aria-label="${name}"]`);
+        const specSheet = () => wrapper.findComponent({ name: 'DtcRendererSpecSheet' }).exists();
+        const names = view.findAll('[role="radio"]').map(item => item.attributes('aria-label'));
+        expect(names).toEqual(['Playground', 'Spec sheet']);
+        expect(radio('Playground').attributes('aria-checked')).toBe('true');
+        expect(radio('Playground').find('svg.d-icon--sliders-horizontal').exists()).toBe(true);
+        expect(radio('Spec sheet').find('svg.d-icon--layout-grid').exists()).toBe(true);
+        expect(specSheet()).toBe(false);
+        await radio('Spec sheet').trigger('click');
+        await nextTick();
+        expect(radio('Spec sheet').attributes('aria-checked')).toBe('true');
+        expect(specSheet()).toBe(true);
+        // Arrow keys move the selection, as in any segmented control.
+        radio('Spec sheet').element.focus();
+        await radio('Spec sheet').trigger('keydown', { key: 'ArrowLeft' });
+        await nextTick();
+        expect(radio('Playground').attributes('aria-checked')).toBe('true');
+        expect(specSheet()).toBe(false);
+      } finally {
+        wrapper.unmount();
+      }
+    });
 
     it('names one tab per part in a labelled tablist, linked to the panel that holds the rail', async function () {
       const wrapper = mountButtonPlayground();
