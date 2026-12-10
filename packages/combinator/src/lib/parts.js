@@ -167,15 +167,34 @@ function trimmedRange (node, source) {
   return { start: start + text.length - text.trimStart().length, end: end - (text.length - text.trimEnd().length) };
 }
 
+// A scope that only names bindings, such as `{ iconSize }`: the form the slot controls write.
+const PLAIN_SCOPE = /^\{\s*[\w$]+(\s*,\s*[\w$]+)*\s*,?\s*\}$/;
+
+/**
+ * Why a slot template is read-only, or null when a patch can rewrite its body safely. Its other directives
+ * (`v-if`, `v-else`, `v-for`) and a scope that renames bindings depend on markup a patch doesn't write.
+ */
+function templateLock (template, directive) {
+  const others = template.props.filter(prop => prop !== directive)
+    .map(prop => (prop.type === NodeTypes.DIRECTIVE ? prop.rawName ?? `v-${prop.name}` : prop.name));
+  if (others.length) return `Its template has ${others.join(', ')}. Edit it in the code.`;
+  const scope = directive.exp?.content.trim();
+  if (scope && !PLAIN_SCOPE.test(scope)) return `Its slot scope is ${scope}. Edit it in the code.`;
+  return null;
+}
+
 function readInstance (node, source, index) {
   const slots = {};
   const defaultSegments = [];
+  let defaultMarkup = false;
+  let computedSlot = false;
   // Where the last child ends: new content added after the children goes here, outside any of them.
   let contentEnd = startTagEnd(node, source);
   for (const child of node.children) {
     contentEnd = Math.max(contentEnd, trimmedRange(child, source)?.end ?? contentEnd);
     if (isSlotTemplate(child)) {
       const directive = child.props.find(prop => prop.name === SLOT_DIRECTIVE);
+      if (directive.arg && !directive.arg.isStatic) computedSlot = true;
       const innerStart = startTagEnd(child, source);
       const innerEnd = closeTagStart(child, source);
       slots[directive.arg?.content ?? 'default'] = {
@@ -187,16 +206,21 @@ function readInstance (node, source, index) {
         // Where a scope can be added to a directive that declares none.
         scopeAt: directive.exp ? null : directive.loc.end.offset,
         value: source.slice(innerStart, innerEnd ?? innerStart).trim(),
+        lock: templateLock(child, directive),
       };
-    } else if (child.type !== NodeTypes.COMMENT) {
+    } else {
       const range = trimmedRange(child, source);
-      if (range) defaultSegments.push(range);
+      if (!range) continue;
+      // Anything but one run of text: elements, expressions, or text a comment splits.
+      if (child.type !== NodeTypes.TEXT || defaultSegments.length) defaultMarkup = true;
+      if (child.type !== NodeTypes.COMMENT) defaultSegments.push(range);
     }
   }
   if (!slots.default && defaultSegments.length) {
     slots.default = {
       segments: defaultSegments,
       value: defaultSegments.map(segment => source.slice(segment.start, segment.end)).join(' '),
+      lock: defaultMarkup ? 'It has markup in it. Edit it in the code.' : null,
     };
   }
   const attributes = node.props.map(readAttribute).filter(Boolean);
@@ -211,8 +235,12 @@ function readInstance (node, source, index) {
     closeStart: closeTagStart(node, source),
     contentEnd,
     attributes,
-    // A `v-bind` object can set any prop or attribute, and override what's written before it.
+    // A `v-bind` object, or a computed attribute name, can set any prop or attribute.
     spread: node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === BIND_DIRECTIVE && !prop.arg),
+    computedAttribute: node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === BIND_DIRECTIVE
+      && prop.arg && !prop.arg.isStatic),
+    // A computed slot name can fill any slot.
+    computedSlot,
     slots,
     label: instanceLabel([text, named('label')?.value, named('value')?.value], index),
   };
@@ -407,12 +435,21 @@ export function buildPartView ({ definition, info, template, target, parentProps
       let { lockControl, note } = member;
       const inherited = definition.inherited?.[member.name];
       const requires = definition.requires?.[member.name];
-      if ('expression' in read) {
+      const slotLock = group === 'slots' && (instance.computedSlot
+        ? 'A slot here has a computed name. Edit it in the code.'
+        : instance.slots?.[member.name]?.lock);
+      if (slotLock) {
+        lockControl = true;
+        note = slotLock;
+      } else if ('expression' in read) {
         lockControl = true;
         note = `Bound to ${read.expression}. Edit it in the code.`;
       } else if (instance.spread && group !== 'slots') {
         lockControl = true;
         note = 'Set by a v-bind object here. Edit it in the code.';
+      } else if (instance.computedAttribute && group !== 'slots') {
+        lockControl = true;
+        note = 'A computed attribute name here can set it. Edit it in the code.';
       } else if (requires && parentProps?.[requires.from] !== requires.is) {
         lockControl = true;
         note = `Applies only when ${parentName} ${paramCase(requires.from)} is "${requires.is}".`;

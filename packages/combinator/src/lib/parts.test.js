@@ -73,14 +73,59 @@ describe('parts', function () {
       .toBe(`${open}<template #startIcon="{ iconSize }">${icon}</template>${rest}`);
   });
 
+  it('keeps a plain slot template\'s spelling and scope when its content is edited', function () {
+    const item = body => `<dt-segmented-control-item value="all"><template v-slot:startIcon="{ iconSize }">${body}`
+      + '</template>All</dt-segmented-control-item>';
+    expect(patch(item('<dt-icon-sun :size="iconSize" />'), 0, 'slots', startIcon, '<dt-icon-moon :size="iconSize" />'))
+      .toBe(item('<dt-icon-moon :size="iconSize" />'));
+  });
+
+  // Markup a patch can't rewrite without changing what renders, or what the inspector shows, is read-only.
+  const endIcon = { name: 'endIcon', bindings: [{ name: 'icon-size' }] };
+  const lockView = (inner, attributes = '') => buildPartView({
+    definition: { component: ITEM, slot: 'default' },
+    info: { props: [label], slots: [startIcon, endIcon, { name: 'default' }] },
+    template: `<dt-segmented-control-item value="all"${attributes}>${inner}</dt-segmented-control-item>`,
+    target: 0,
+  }).info;
+  const locks = info => Object.fromEntries(['props', 'slots'].flatMap(group => info[group]
+    .filter(member => member.lockControl).map(member => [member.name, member.note])));
+
   it.each([
-    ['keeps a slot template\'s other directives', '#startIcon v-if="false"', '<dt-icon-sun />', '<dt-icon-moon />'],
-    ['keeps a slot template\'s scope alias', '#startIcon="{ iconSize: size }"', '<dt-icon-sun :size="size" />',
-      '<dt-icon-moon :size="size" />'],
-  ])('%s when its content is edited', function (_, directives, before, after) {
-    const item = body => `<dt-segmented-control-item value="all"><template ${directives}>${body}</template>`
-      + 'All</dt-segmented-control-item>';
-    expect(patch(item(before), 0, 'slots', startIcon, after)).toBe(item(after));
+    ['a scope alias', '<template #startIcon="{ iconSize: size }"><dt-icon-sun :size="size" /></template>All',
+      { startIcon: 'Its slot scope is { iconSize: size }. Edit it in the code.' }],
+    ['a named scope', '<template #startIcon="slotProps"><dt-icon-sun :size="slotProps.iconSize" /></template>All',
+      { startIcon: 'Its slot scope is slotProps. Edit it in the code.' }],
+    ['a self-closing conditional template', '<template #startIcon v-if="false" />All',
+      { startIcon: 'Its template has v-if. Edit it in the code.' }],
+    ['a v-if and v-else pair', '<template #startIcon v-if="true"><dt-icon-sun /></template>'
+      + '<template #endIcon v-else><dt-icon-moon /></template>All', {
+      startIcon: 'Its template has v-if. Edit it in the code.',
+      endIcon: 'Its template has v-else. Edit it in the code.',
+    }],
+    ['one slot\'s v-if and v-else', '<template #startIcon v-if="true"><dt-icon-sun /></template>'
+      + '<template #startIcon v-else><dt-icon-moon /></template>All',
+    { startIcon: 'Its template has v-else. Edit it in the code.' }],
+    ['a computed slot name', '<template #[\'startIcon\']><dt-icon-sun /></template>All', {
+      startIcon: 'A slot here has a computed name. Edit it in the code.',
+      endIcon: 'A slot here has a computed name. Edit it in the code.',
+      default: 'A slot here has a computed name. Edit it in the code.',
+    }],
+    ['markup in default content', 'All<b>!</b>', { default: 'It has markup in it. Edit it in the code.' }],
+    ['an expression in default content', '{{ count }} items',
+      { default: 'It has markup in it. Edit it in the code.' }],
+  ])('locks a slot with %s, and says why', function (_, inner, expected) {
+    expect(locks(lockView(inner))).toEqual(expected);
+  });
+
+  it('locks props and attributes a computed attribute name can set', function () {
+    expect(locks(lockView('All', ' label="Authored" :[\'label\']="\'Dynamic\'"')))
+      .toEqual({ label: 'A computed attribute name here can set it. Edit it in the code.' });
+  });
+
+  it('leaves plain slots editable', function () {
+    expect(locks(lockView('<template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>'
+      + '<template #endIcon />All'))).toEqual({});
   });
 
   it('adds default content after the last child, outside a slot template that ends the closing line', function () {

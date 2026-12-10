@@ -168,7 +168,9 @@ defaults: {
 - The slot markup stays the only state. The child tab parses it and patches one attribute, or one
   slot's content, of the picked instance, so presets, Reset, `?preset=` links, copied code,
   thumbnails and generated preset examples keep reading the same string. What a patch can't change
-  safely (an expression binding, members under a `v-bind` object) stays read-only with a note.
+  safely stays read-only with a note: an expression binding, members a `v-bind` object or computed
+  name can set, a slot template with other directives or a renaming scope, and default content with
+  markup in it. Plain slots and props stay editable.
 - A parent that renders the child from an array prop (DtBreadcrumbs' `breadcrumbs`) names the prop
   instead of a slot: `{ component: 'DtBreadcrumbItem', prop: 'breadcrumbs' }`. Each entry is an
   instance, its keys are the child's props and attributes, and the tab has no Slots. When the parent
