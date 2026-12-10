@@ -36,7 +36,7 @@
           kind="muted"
           :size="size"
           class="d-w100p"
-          label-class="d-d-flex d-ai-center d-g100 d-w100p d-wmn0 d-jc-start"
+          label-class="d-d-flex d-ai-center d-gg8 d-w100p d-wmn0 d-jc-start"
           data-qa="dtc-instance-bar-name"
           :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
         >
@@ -45,8 +45,8 @@
             border-width="200"
             border-color="brand"
             border-radius="200"
-            inline-size="150"
-            block-size="150"
+            inline-size="25"
+            block-size="25"
             class="d-bas-dashed d-fl-shrink0"
             aria-hidden="true"
           />
@@ -137,7 +137,7 @@
     direction="row"
     gap="50"
     align="center"
-    class="d-pis-50"
+    class="d-w100p d-pis-50"
     data-qa="dtc-instance-bar-note"
   >
     <dt-text
