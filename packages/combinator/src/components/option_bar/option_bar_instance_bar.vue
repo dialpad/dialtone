@@ -43,17 +43,16 @@
           data-qa="dtc-instance-bar-name"
           :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
         >
-          <dt-box
-            as="span"
-            border-width="200"
-            border-color="brand"
-            border-radius="200"
-            class="d-w12 d-h12 d-bas-dashed d-fl-shrink0"
-            aria-hidden="true"
-          />
+          <template #startIcon="{ iconSize }">
+            <dt-icon-box-select
+              :size="iconSize"
+              class="d-fc-brand"
+            />
+          </template>
           <dt-text
             truncate
             tone="primary"
+            :density="TEXT_DENSITY"
             class="d-fl1 d-wmn0 d-ta-left"
           >
             {{ current.label }}
@@ -61,6 +60,7 @@
           <dt-text
             numeric
             tone="tertiary"
+            :density="TEXT_DENSITY"
             class="d-fl-shrink0"
           >
             {{ index + 1 }}/{{ instances.length }}
@@ -161,7 +161,8 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
-import { DtBadge, DtBox, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
+import { DtBadge, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
+import DtIconBoxSelect from '@dialpad/dialtone-icons/vue/box-select';
 import DtIconChevronLeft from '@dialpad/dialtone-icons/vue/chevron-left';
 import DtIconChevronRight from '@dialpad/dialtone-icons/vue/chevron-right';
 import DtIconChevronDown from '@dialpad/dialtone-icons/vue/chevron-down';
@@ -234,6 +235,8 @@ const emit = defineEmits([
 ]);
 
 const nameRef = ref(null);
+// The name's line height, set so the name button is as tall as the arrow buttons beside it.
+const TEXT_DENSITY = '100';
 const current = computed(() => props.instances[props.index] ?? props.instances[0]);
 
 // Said after a step or a pick, so a screen reader hears where the controls moved to.

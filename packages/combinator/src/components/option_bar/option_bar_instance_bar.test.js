@@ -40,8 +40,9 @@ async function openMenu () {
 }
 
 describe('DtcOptionBarInstanceBar', function () {
-  it('names the edited item and its place', async function () {
+  it('names the edited item and its place, marked with the outline\'s icon', async function () {
     await mountBar(1);
+    expect(nameButton().find('svg.d-icon--box-select').classes()).toContain('d-fc-brand');
     expect(nameButton().text()).toContain('Favorites');
     expect(nameButton().text()).toContain('2/3');
     expect(nameButton().attributes('aria-label')).toBe(`${PART}: Favorites, 2 of 3. Choose another`);
