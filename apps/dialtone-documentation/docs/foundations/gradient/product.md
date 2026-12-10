@@ -1,5 +1,5 @@
 ---
-title: Gradient in Product
+title: Gradient in product
 description: The limited places the legacy gradient appears in product UI, applied through Dialtone's gradient tokens and utility classes.
 status: ready
 download_url: /downloads/#gradient

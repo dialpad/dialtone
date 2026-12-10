@@ -1,5 +1,5 @@
 ---
-title: Motion Principles
+title: Motion principles
 shortTitle: Motion
 description: Guidelines for marketing animation and motion design
 thumb: true

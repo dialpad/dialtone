@@ -1,5 +1,5 @@
 ---
-title: Product Themes
+title: Product themes
 description: Theme options that allow user customization of Dialpad products.
 no_preview: true
 keywords: ["dark mode","light mode","color scheme"]
