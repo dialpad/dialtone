@@ -212,10 +212,16 @@
             class="dialtone-playground__panel d-d-flex"
             :style="index === activePart ? null : { visibility: 'hidden' }"
           >
+            <!--
+              The spec sheet hides the rail but keeps it mounted, so it keeps its Props, Slots or Class tab. The
+              display utility does the hiding: its !important display would beat v-show's inline display: none.
+            -->
             <div
               v-if="!blueprint"
-              v-show="viewMode === 'single'"
-              class="dialtone-playground__controls d-d-flex d-fd-column"
+              :class="[
+                'dialtone-playground__controls d-fd-column',
+                viewMode === 'single' ? 'd-d-flex' : 'd-d-none',
+              ]"
               :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
             >
               <!-- The preset row and the instance bar, close together so the bar reads as part of the preset. -->

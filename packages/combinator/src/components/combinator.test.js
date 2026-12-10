@@ -212,6 +212,32 @@ describe('combinator.vue test', function () {
       }
     });
 
+    it('hides the rail and the code in the spec sheet, and the rail keeps its tab when it comes back', async () => {
+      const wrapper = mountButtonPlayground();
+      try {
+        const rail = () => wrapper.get('.dialtone-playground__controls');
+        const railTab = name => rail().findAll('[role="tab"]').find(tab => tab.text() === name);
+        const choose = async name => {
+          await wrapper.get(`[role="radiogroup"][aria-label="View"] [aria-label="${name}"]`).trigger('click');
+          await nextTick();
+        };
+        await railTab('Slots').trigger('click');
+        await choose('Spec sheet');
+        // jsdom applies no utility CSS. In a browser a d-d-* utility's !important display beats v-show's inline
+        // display: none, so the class decides whether the rail shows.
+        expect(rail().classes()).toContain('d-d-none');
+        expect(rail().classes()).not.toContain('d-d-flex');
+        expect(wrapper.findComponent({ name: 'DtcCodePanel' }).exists()).toBe(false);
+        await choose('Playground');
+        expect(rail().classes()).toContain('d-d-flex');
+        expect(rail().classes()).not.toContain('d-d-none');
+        expect(wrapper.findComponent({ name: 'DtcCodePanel' }).exists()).toBe(true);
+        expect(railTab('Slots').attributes('aria-selected')).toBe('true');
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
     it('names one tab per part in a labelled tablist, linked to the panel that holds the rail', async function () {
       const wrapper = mountButtonPlayground();
       try {
