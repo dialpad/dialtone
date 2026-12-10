@@ -1,0 +1,19 @@
+packages/dialtone-icons/.github/CONTRIBUTING.md
+  s_c048fe4f76f090::t_1f21cdadd63be7 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7e2443e0d74a367b4d1cc55231a7a698a42a4b55",
+  "prompts": {},
+  "sessions": {
+    "s_c048fe4f76f090": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97b7dc93-547f-4550-9091-53423a1a4abe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

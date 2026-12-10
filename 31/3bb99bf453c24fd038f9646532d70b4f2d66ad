@@ -1,0 +1,19 @@
+.agents/evals/deprecated-names.mjs
+  s_622ca1a979f2be::t_ce02db71539ea1 82-88,119-126,132-133,194-195,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "313bb99bf453c24fd038f9646532d70b4f2d66ad",
+  "prompts": {},
+  "sessions": {
+    "s_622ca1a979f2be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41518e26-63a4-4256-96b7-05dd649e5cc2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
