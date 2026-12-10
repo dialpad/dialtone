@@ -46,7 +46,10 @@
           :aria-label="`${part}: ${current.label} ${index + 1}/${instances.length}. Choose another`"
         >
           <template #startIcon="{ iconSize }">
-            <dt-icon-box-select :size="iconSize" />
+            <dt-icon-target
+              :size="iconSize"
+              class="d-fc-tertiary"
+            />
           </template>
           <dt-text
             truncate
@@ -185,7 +188,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { DtBox, DtButton, DtDropdown, DtListItem, DtStack, DtText } from '@dialpad/dialtone-vue';
-import DtIconBoxSelect from '@dialpad/dialtone-icons/vue/box-select';
+import DtIconTarget from '@dialpad/dialtone-icons/vue/target';
 import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 import DtIconChevronLeft from '@dialpad/dialtone-icons/vue/chevron-left';
 import DtIconChevronRight from '@dialpad/dialtone-icons/vue/chevron-right';

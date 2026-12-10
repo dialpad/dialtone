@@ -42,8 +42,8 @@ async function openMenu () {
 describe('DtcOptionBarInstanceBar', function () {
   it('names the edited item and its place, marked with the outline\'s icon', async function () {
     await mountBar(1);
-    // The icon takes the button's own text color.
-    expect(nameButton().find('svg.d-icon--box-select').classes()).not.toContain('d-fc-brand');
+    // The target icon in the tertiary color, like the preset picker's bookmark.
+    expect(nameButton().find('svg.d-icon--target').classes()).toContain('d-fc-tertiary');
     // Normal weight, like the preset picker's value, instead of the button's own.
     expect(nameButton().findAll('.d-text--fw-normal')).toHaveLength(2);
     expect(nameButton().text()).toContain('Favorites');
