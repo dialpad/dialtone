@@ -1,0 +1,44 @@
+packages/combinator/src/variants/variants_filter_pill.js
+  s_58a735aa29818b::t_7045b83f58f58f 82-84
+apps/dialtone-documentation/docs/components/dropdown.md
+  s_58a735aa29818b::t_ff26f1ea3fda36 174
+packages/dialtone-vue/components/FilterPill/FilterPill.test.js
+  s_58a735aa29818b::t_ef374f293c22ec 763-770
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_58a735aa29818b::t_4f05e04a00426f 232
+  s_58a735aa29818b::t_77f2004ff96041 235-237
+packages/combinator/src/variants/variants_split_button.js
+  s_58a735aa29818b::t_95e8c0fb144455 12-14
+  s_58a735aa29818b::t_beee245dc069dd 115,119
+  s_58a735aa29818b::t_a3ffcb2d8750df 107-108,111
+packages/dialtone-vue/components/FilterPill/FilterPill.vue
+  s_58a735aa29818b::t_f13ca005423884 802-804
+apps/dialtone-documentation/docs/components/split-button.md
+  s_58a735aa29818b::t_46ff9554d71940 353-356
+packages/combinator/src/lib/variant_state.test.js
+  s_58a735aa29818b::t_efbcb19e5f28ed 139-152
+  s_58a735aa29818b::t_64214f53e6b793 128-131,135
+  s_58a735aa29818b::t_8e6d37951a0030 132
+packages/dialtone-vue/components/SplitButton/SplitButton.vue
+  s_58a735aa29818b::t_de8626c059435c 379-381
+packages/dialtone-vue/components/Dropdown/DropdownConstants.js
+  s_58a735aa29818b::t_fd6fecb1869d70 10-11
+packages/combinator/src/control_drift_exceptions.json
+  s_58a735aa29818b::t_5b70c9065e6283 2-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "99abed03954f6d166bf8f49198e8975679332661",
+  "prompts": {},
+  "sessions": {
+    "s_58a735aa29818b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "149aad0d-d4dc-4ff9-8c19-4f27f92132aa",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+packages/dialtone-vue/components/SplitButton/SplitButtonStart.vue
+  s_a3a32e90ed562a::t_f3ad715e8e781b 43-44,47-56
+packages/dialtone-vue/components/SplitButton/SplitButtonEnd.vue
+  s_a3a32e90ed562a::t_54a811f71d4e8a 14
+packages/dialtone-vue/components/SplitButton/SplitButton.vue
+  s_a3a32e90ed562a::t_185a53fb719692 40,43,152,604-608
+packages/dialtone-vue/components/SplitButton/SplitButton.test.js
+  s_802baba721957a::t_ffe3071145711f 57,59,251-272
+packages/dialtone-vue/components/Button/ButtonVariants.story.vue
+  s_a3a32e90ed562a::t_5531992f3ebb4b 91,272,285
+packages/dialtone-vue/components/Button/Button.stories.js
+  s_a3a32e90ed562a::t_43897cdbb57a40 39,42
+packages/dialtone-vue/components/Button/ButtonConstants.js
+  s_a3a32e90ed562a::t_6fa66e14e460a0 46-57
+packages/dialtone-vue/components/Button/ButtonDefault.story.vue
+  s_a3a32e90ed562a::t_57bef5dbfa979b 41-42,81,87-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3cc51bb7c0391b8ca9ab79cc574fa5b99c5cc276",
+  "prompts": {},
+  "sessions": {
+    "s_802baba721957a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50ec4ab5-6613-4abb-ba18-b2f2394a85f5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

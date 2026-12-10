@@ -1,0 +1,39 @@
+packages/combinator/src/lib/control_emit.test.js
+  s_f2c1efe13e9658::t_803d03b7b82776 1-57,59-64
+  s_f2c1efe13e9658::t_037224746976d9 58
+packages/combinator/src/lib/control.test.js
+  s_f2c1efe13e9658::t_b4a589b833fef3 2,34-39
+  s_f2c1efe13e9658::t_ada6f4b03c36e0 40-42
+packages/combinator/src/lib/utils_vue.js
+  s_f2c1efe13e9658::t_15d7f3fd8e5249 163
+  s_f2c1efe13e9658::t_40db8143a744ed 4
+packages/combinator/src/components/controls/control_selection.vue
+  s_f2c1efe13e9658::t_15d7f3fd8e5249 195,270,367
+packages/combinator/src/components/option_bar/option_bar_member_group.vue
+  s_f2c1efe13e9658::t_15d7f3fd8e5249 302,307
+  s_f2c1efe13e9658::t_40db8143a744ed 50
+packages/combinator/src/lib/control_emit.js
+  s_f2c1efe13e9658::t_3e9341e553fffd 1-65
+packages/combinator/src/components/option_bar/option_bar.vue
+  s_f2c1efe13e9658::t_40db8143a744ed 207
+packages/combinator/src/lib/control.js
+  s_f2c1efe13e9658::t_40db8143a744ed 131-160
+packages/combinator/src/components/controls/control_segmented.vue
+  s_f2c1efe13e9658::t_15d7f3fd8e5249 51,112,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c75692fa308da2367cd27d5208e54a288f6a2ef5",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

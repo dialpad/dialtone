@@ -1,0 +1,24 @@
+packages/dialtone-vue/components/FilterPill/FilterPill.vue
+  s_8a486b6aa81ec5::t_4d74c7ffe55f11 521-522
+  s_8a486b6aa81ec5::t_437571b903788a 490
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_8a486b6aa81ec5::t_f698290b049a8e 112-114
+  s_8a486b6aa81ec5::t_502e338f96d4f5 11
+  s_8a486b6aa81ec5::t_8e4ef8bc0a9b7d 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3a790a260448adb6907109e0c2388afc9e00592",
+  "prompts": {},
+  "sessions": {
+    "s_8a486b6aa81ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d973ab-d2bf-4355-8d13-1986ba259bb4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

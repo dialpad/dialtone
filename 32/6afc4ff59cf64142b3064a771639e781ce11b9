@@ -1,0 +1,21 @@
+packages/dialtone-vue/components/Resizable/ResizableStorageRestore.test.js
+  s_4af5f1cfa13a46::t_b4ca8a935f32ca 174-175,179,182,196-197,301-307
+packages/dialtone-vue/components/Resizable/ResizableAllocation.test.js
+  s_4af5f1cfa13a46::t_b4ca8a935f32ca 77-79,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "326afc4ff59cf64142b3064a771639e781ce11b9",
+  "prompts": {},
+  "sessions": {
+    "s_4af5f1cfa13a46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18f13ede-28e0-410d-8555-e2887c0dadbb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
