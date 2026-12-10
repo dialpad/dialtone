@@ -129,9 +129,11 @@
   //  ------------------------------------------------------------------------
   //  Size 300 is DtAvatar's default, declared on its root and not in its size
   //  class, so the item has its own, and takes nothing from outside the group.
+  //  It is 32px, as DtAvatar's, but from the layout token DtAvatar's other sizes use
+  //  (half of --dt-layout-100, which is 64px), not a spacing token used as a dimension.
   //  The :where() keeps it at (0,0,0), so DtAvatar's size classes win at any size.
   :where(&__item) {
-    --avatar-size-shape: var(--dt-spacing-400);
+    --avatar-size-shape: calc(var(--dt-layout-100) * 0.5);
   }
 
   &__item {
