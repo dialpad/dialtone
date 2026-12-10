@@ -1,0 +1,23 @@
+packages/dialtone-react/components/Popover/Popover.tsx
+  s_feead791ad5487::t_8fc0859f36dfe8 650-651,653
+packages/dialtone-react/components/RichTextEditor/RichTextEditor.tsx
+  s_feead791ad5487::t_3e733132527dc8 1270
+packages/dialtone-react/components/Tooltip/Tooltip.tsx
+  s_feead791ad5487::t_de91327d885cf5 237-238,240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "59e9a5cc5bfa6c7c1ee31aa4ca247a6bacb70255",
+  "prompts": {},
+  "sessions": {
+    "s_feead791ad5487": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "439882f1-b911-4cca-9476-e9cc4fa56ccd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}
