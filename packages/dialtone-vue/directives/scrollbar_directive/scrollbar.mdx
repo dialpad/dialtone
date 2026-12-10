@@ -60,12 +60,16 @@ directive arguments. The directive does not read modifiers.
 
 ### Important
 
-The directive expects the scrollable content to be wrapped in a single child element,
-which becomes the OverlayScrollbars viewport.
+By default the directive expects the scrollable content to be wrapped in a single child element,
+which becomes the OverlayScrollbars viewport. With `{ viewport: 'self' }` the element itself
+scrolls and keeps its children, and only the two scrollbars are added. Don't wrap a DtDropdown
+or DtPopover list in `v-dt-scrollbar`: the wrapper puts `div` elements inside the `ul`, takes
+focus on open and drops the list's padding. Set their `scrollbar` prop instead.
 
 ## Object configuration and cleanup
 
-Bind an object with `showScrollbar`, `offset`, `blockClasses`, or `inlineClasses`.
+Bind an object with `showScrollbar`, `offset`, `blockClasses`, `inlineClasses`, or `viewport`
+(`'child'`, the default, or `'self'`; read when the directive mounts).
 `showScrollbar` takes precedence over the argument. `offset` supports logical
 `blockStart`, `blockEnd`, `inlineStart`, and `inlineEnd`, plus `block` and `inline`
 fallbacks; numbers become pixel lengths and strings are used as CSS lengths.

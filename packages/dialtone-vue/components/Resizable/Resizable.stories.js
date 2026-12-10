@@ -40,6 +40,7 @@ export const argTypesData = {
     },
   },
   spaceAllocationStrategy: {
+    description: 'Deprecated: has no effect and will be removed in the next major version.',
     options: ['proportional', 'preserve-manual'],
     control: {
       type: 'select',

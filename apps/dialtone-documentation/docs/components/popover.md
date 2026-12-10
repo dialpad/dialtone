@@ -16,8 +16,6 @@ If you are looking for a dialog that does not display relative to the anchor, se
 Some common examples of popover usage: dropdown list, emoji picker dialog, add comment dialog.
 A popover can be modal or non-modal. Below are some guidelines on when to use a modal vs non-modal popover.
 
-**Migration note:** `DtOldPopover` is deprecated. Replace all uses with `DtPopover` (this component). DtOldPopover will be removed in a future major version. See the [whats-new posts](/about/whats-new/) for migration details.
-
 Your popover should be modal when:
 
 - It contains scrollable content.
@@ -287,6 +285,27 @@ When the popover is open, it will attach an event listener into the window objec
 ```js
 const e = new Event('dt-popover-close');
 window.dispatchEvent(e);
+```
+
+### Scrollbar
+
+Set `scrollbar` to show the [Dialtone scrollbar](/components/scrollbar.md) on the content region when it overflows. There's no wrapper element: the content region scrolls itself. The scrollbar is created just after the popover first opens and fades in, and only once the content overflows. While `scrollbar` is on, the content region doesn't bounce at its ends, so scrolling past its end in either direction doesn't scroll the page behind it. It needs the same setup as the scrollbar directive; without it the native scrollbar stays, with one note per app in the console. In a browser without scroll-driven animations the native scrollbar stays silently. Creating it can move the content's children out and back, so an `iframe` in the content can reload once, then; removing it moves nothing. [DtDropdown](/components/dropdown.md#with-the-dialtone-scrollbar) passes its own `scrollbar` prop and the app default through.
+
+```vue code-only
+<dt-popover scrollbar max-height="160px">
+  <template #anchor="{ attrs }">
+    <dt-button v-bind="attrs">Open</dt-button>
+  </template>
+  <template #content>
+    <dt-stack gap="400">
+      <dt-text as="p">Popover content that is taller than the popover's max height.</dt-text>
+      <dt-text as="p">The Dialtone scrollbar shows once the popover has opened, so people can see there is more below.</dt-text>
+      <dt-text as="p">Scroll to read the rest.</dt-text>
+      <dt-text as="p">More content.</dt-text>
+      <dt-text as="p">The end.</dt-text>
+    </dt-stack>
+  </template>
+</dt-popover>
 ```
 
 ## Content Mode

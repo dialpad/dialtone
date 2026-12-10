@@ -243,7 +243,7 @@ export interface ResizableContext {
   offsetContentStyles: ComputedRef<Record<string, string>>;
 
   // Operations
-  startResize: (handleId: string) => void;
+  startResize: (handleId: string, startPoint?: { x: number; y: number }) => void;
   resetPanels: (
     beforePanelId?: string,
     afterPanelId?: string,

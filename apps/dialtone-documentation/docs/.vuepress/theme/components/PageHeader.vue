@@ -270,9 +270,6 @@ async function onCopyAsMarkdown (close) {
   }
 }
 
-const SLUG_OVERRIDES = { tabs: 'tab' };
-const EXCLUDED_SLUGS = new Set(['scrollbar', 'table']);
-const GITHUB_BASE = 'https://github.com/dialpad/dialtone/tree/staging/packages/dialtone-vue/components';
 const GITHUB_DOCS_BASE = 'https://github.com/dialpad/dialtone/blob/staging/apps/dialtone-documentation/docs';
 
 const RAW_SECTIONS = [
@@ -329,14 +326,8 @@ function onViewInGitHub (close) {
   }
 }
 
-const githubUrl = computed(() => {
-  const match = page.value.path.match(/^\/components\/([^/.]+)/);
-  if (!match) return null;
-  const slug = match[1];
-  if (EXCLUDED_SLUGS.has(slug)) return null;
-  const dir = SLUG_OVERRIDES[slug] ?? slug.replace(/-/g, '_');
-  return `${GITHUB_BASE}/${dir}/`;
-});
+// Resolved at build time from the real dialtone-vue folder names (see componentSourceUrl.js).
+const githubUrl = computed(() => page.value.componentSourceUrl);
 </script>
 
 <!-- TODO: validate that `storybook` and `figma` are URLS -->

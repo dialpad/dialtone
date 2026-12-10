@@ -168,6 +168,20 @@ export const cases = [
     'No icons found for "DLT3652MissingIcon".',
   ),
   baseline(
+    'button-primary-importance',
+    'documentation',
+    'DtButton primary',
+    [order(['Button > Variants'])],
+    {
+      limit: 1,
+      checksByAdapter: {
+        core: [contains('primary-importance', 'importance="primary"')],
+        cli: [contains('primary-importance', 'importance=\\"primary\\"')],
+        mcp: [contains('primary-importance', 'importance="primary"')],
+      },
+    },
+  ),
+  baseline(
     'modal-dismissal',
     'documentation',
     'modal outside click',
@@ -201,17 +215,16 @@ export const cases = [
   baseline(
     'popover-migration',
     'documentation',
-    'migrate DtOldPopover',
+    'hideOnClick closeOnClick',
     [
-      order(['Popover > Usage']),
-      contains('deprecated-name', 'DtOldPopover is deprecated'),
-      contains('replacement', 'DtPopover'),
+      order(['Migrating Component Props, Events, and Slots > hideOnClick → closeOnClick on DtPopover']),
+      contains('prop-rename', 'hideOnClick on dt-popover is now closeOnClick'),
     ],
     {
       limit: 1,
       mcp: {
         tool: 'get_documentation',
-        arguments: { id: 'components/popover#usage' },
+        arguments: { id: 'guides/migration/component-props/index#hideonclick-closeonclick-on-dtpopover' },
       },
     },
   ),
@@ -221,8 +234,11 @@ export const cases = [
     'tooltip disabled',
     [
       order(['Tooltip > Tooltip as a Component']),
-      contains('disabled-button', 'disabled DtButton'),
-      contains('span-literal', '<span>'),
+      contains('span-literal', 'anchor the tooltip to a wrapper such as a `<span>`'),
+      contains('conditional-focus', 'Give the wrapper a Tab stop only while disabled'),
+      contains('accessible-focus-target', 'expose the action\'s name and disabled state'),
+      contains('remount-when-anchor-changes', 'DtTooltip binds its anchor on mount. Replace the instance if the anchor changes'),
+      contains('restore-focus', 'move focus to the new target only if the previous one held it'),
     ],
     { limit: 1 },
   ),
