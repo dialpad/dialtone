@@ -13,7 +13,9 @@ export default {
             disabled: { from: 'disabled', resolve: 'either' },
             labelClass: { from: 'labelClass', resolve: 'own-first' },
           },
-          defaults: pairedMembers({ value: 'model-value on DtSegmentedControl' }),
+          defaults: pairedMembers({
+            value: 'model-value on DtSegmentedControl, which selects the item whose value matches it',
+          }),
         },
       ],
     },

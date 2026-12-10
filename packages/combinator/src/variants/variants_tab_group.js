@@ -10,7 +10,10 @@ export default {
         {
           component: 'DtTabPanel',
           slot: 'default',
-          defaults: pairedMembers({ id: 'the panel-id of its DtTab', tabId: 'the id of its DtTab' }),
+          defaults: pairedMembers({
+            id: 'the panel-id of its DtTab and selected on DtTabGroup',
+            tabId: 'the id of its DtTab',
+          }),
         },
         {
           component: 'DtTab',
@@ -18,7 +21,7 @@ export default {
           inherited: { disabled: { from: 'disabled', resolve: 'either' } },
           defaults: pairedMembers({
             id: 'the tab-id of its DtTabPanel',
-            panelId: 'the id of its DtTabPanel',
+            panelId: 'the id of its DtTabPanel and selected on DtTabGroup',
             selected: 'selected on DtTabGroup, which it sets when it mounts',
           }),
         },
