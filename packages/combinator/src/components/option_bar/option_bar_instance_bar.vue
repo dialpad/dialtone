@@ -96,21 +96,31 @@
           @focusout="preview(null)"
         >
           <!-- A custom row, so the name can shrink: it ends in an ellipsis, and the title shows all of it. -->
+          <!--
+            The number takes the place the target icon has in the name button, right-aligned in a column as wide
+            as that icon at this size, so every name starts where the button's name does, one digit or two.
+          -->
           <dt-stack
             direction="row"
-            gap="100"
+            gap="50"
             align="center"
-            class="d-px-100 d-py-50 d-wmn0"
+            class="d-pis-50 d-pie-100 d-py-50 d-wmn0"
           >
-            <dt-text
-              numeric
-              kind="body"
-              tone="tertiary"
-              :size="100"
+            <dt-box
+              :inline-size="NUMBER_WIDTH[size]"
               class="d-fl-shrink0"
             >
-              {{ instance.index + 1 }}
-            </dt-text>
+              <dt-text
+                numeric
+                kind="body"
+                tone="tertiary"
+                :size="100"
+                align="end"
+                class="d-d-block"
+              >
+                {{ instance.index + 1 }}
+              </dt-text>
+            </dt-box>
             <dt-text
               truncate
               variant="body-md"
@@ -268,6 +278,9 @@ const nameRef = ref(null);
 const TEXT_DENSITY = '100';
 // Menu rows in the name button's type size: 13px beside a size 200 bar. The menu's own 16px matches size 300.
 const ROW_SIZE = { 200: 125 };
+// The number column's width: the name button's icon at this bar size (14px at 200, 18px at 300), rounded to the
+// layout stop that holds a two-digit number. With the 4px start padding and gap, names line up with the button's.
+const NUMBER_WIDTH = { 200: '25', 300: '20px' };
 const current = computed(() => props.instances[props.index] ?? props.instances[0]);
 
 // Said after a step or a pick, so a screen reader hears where the controls moved to.
