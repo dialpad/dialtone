@@ -197,7 +197,7 @@ inject: {
 
 ## App-wide defaults
 
-Only DtDropdown's `scrollbar` does this today: an app sets it once, and each dropdown's own prop still wins. Don't add an app-wide default to another component unless its ticket asks for one; most props should stay per instance.
+Only the dropdown scrollbar does this today: an app sets it once, and each component's own prop still wins. Don't add an app-wide default to another component unless its ticket asks for one; most props should stay per instance.
 
 How DtDropdown does it:
 
@@ -217,6 +217,30 @@ props: {
 computed: {
   popoverScrollbar () {
     return this.scrollbar ?? this.appScrollbarDefault === true;
+  },
+},
+```
+
+### A component's own menu, on by default
+
+A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`) has the scrollbar on by default and its own `dropdownScrollbar` prop. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
+
+1. The component's own prop, when set.
+2. The app default, when provided as `true` or `false`; `false` turns these menus off app-wide.
+3. On.
+
+The component injects the key with an `undefined` default, so "not provided" differs from `false`, and passes the result to DtDropdown's `scrollbar` as an explicit boolean.
+
+```javascript
+inject: {
+  appDropdownScrollbar: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: undefined },
+},
+props: {
+  dropdownScrollbar: { type: Boolean, default: undefined },
+},
+computed: {
+  resolvedDropdownScrollbar () {
+    return resolveMenuScrollbar(this.dropdownScrollbar, this.appDropdownScrollbar);
   },
 },
 ```

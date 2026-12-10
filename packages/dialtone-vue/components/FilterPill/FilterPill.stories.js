@@ -88,6 +88,13 @@ export const argTypesData = {
   dropdownListClass: {
     control: 'text',
   },
+  dropdownScrollbar: {
+    control: 'boolean',
+    table: {
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else on)' },
+    },
+  },
 
   startTooltipText: {
     control: 'text',
@@ -154,6 +161,26 @@ export const Default = {
       template: `<div><story /></div>`,
     }),
   ],
+};
+
+export const DropdownScrollbar = {
+  render: DefaultTemplate,
+  args: {
+    useDropdown: true,
+    popoverMaxHeight: '160px',
+    modelValue: ['Orange', 'Apple', 'Avocado', 'Grapefruit', 'Strawberry', 'Banana', 'Cherry', 'Kiwi', 'Lemon',
+      'Mango', 'Peach', 'Pear'].map(name => ({ name })),
+  },
+  parameters: {
+    // The menu is closed in a snapshot, so it would only repeat Default.
+    percy: { skip: true },
+    docs: {
+      description: {
+        story: 'A dropdown with more options than fit shows the Dialtone scrollbar once it opens. It is on by ' +
+          'default; turn `dropdownScrollbar` off to compare with the native scrollbar.',
+      },
+    },
+  },
 };
 
 export const Variants = {

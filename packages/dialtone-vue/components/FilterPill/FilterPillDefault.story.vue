@@ -18,6 +18,7 @@
     :popover-footer-class="$attrs.popoverFooterClass"
     :popover-dialog-class="$attrs.popoverDialogClass"
     :dropdown-list-class="$attrs.dropdownListClass"
+    :dropdown-scrollbar="$attrs.dropdownScrollbar"
     :show-clear="$attrs.showClear"
     :defer-selection="$attrs.deferSelection"
     :read-only="$attrs.readOnly"

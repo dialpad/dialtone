@@ -120,6 +120,7 @@ describe('variant_state', function () {
     expect(disabled.has('deferSelection')).toBe(false);
     expect(disabled.has('popoverFooterClass')).toBe(false);
     expect(disabled.has('dropdownListClass')).toBe(true);
+    expect(disabled.has('dropdownScrollbar')).toBe(true);
   });
 
   it('keeps bank metadata separate from component members and applies named overrides', () => {
