@@ -692,7 +692,7 @@ export default {
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
     // records match what's on screen, including attributes passed through to the tab.
     getTabChildren () {
-      return this.getMenuTabs()
+      return this.registry.items(this.$refs.tabs, el => el.getAttribute('role') === 'tab')
         .map(({ $el: el }) => {
           return ({
             context: el,
@@ -714,7 +714,8 @@ export default {
 
     // The registered DtTab instances inside the tablist, in written (DOM) order.
     getMenuTabs () {
-      return this.registry.items(this.$refs.tabs, el => el.getAttribute('role') === 'tab');
+      const byElement = new Map(this.registry.all().map(tab => [tab.$el, tab]));
+      return this.getTabChildren().map(item => byElement.get(item.context)).filter(Boolean);
     },
 
     onMenuLayout ({ order, visible, menu, truncate, selected }) {

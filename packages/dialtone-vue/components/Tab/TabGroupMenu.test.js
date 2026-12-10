@@ -141,6 +141,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(visibleIds()).toEqual(['1', '2', '3', '9']);
     });
 
+    it('lays out a group whose tab renders another DtTab as its root', async () => {
+      // Built on DtTab with extends, it registers too, on the same element as the DtTab it renders.
+      const WrappedTab = { extends: DtTab, render: () => h(DtTab, { id: 'inner', panelId: 'p-inner' }, () => 'Inner') };
+      mockSlots = { tabs: () => [h(WrappedTab, { key: 'wrapped', id: 'outer', panelId: 'p-outer' }), ...tabs()] };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(wrapper.find('[data-qa="dt-tab-group-menu"]').classes()).not.toContain('d-tablist__head--pending');
+    });
+
     it('leaves a tab the consumer hides out of the layout, and keeps one tab stop', async () => {
       await updateWrapper();
 
