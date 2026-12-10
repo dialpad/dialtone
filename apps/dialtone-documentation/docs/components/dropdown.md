@@ -175,7 +175,7 @@ The menus inside other components have it on by default: a DtSplitButton's, and 
 
 ## Content mode
 
-Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-dropdown content-mode="invert" navigation-type="arrow-keys" placement="bottom-start">
