@@ -383,12 +383,12 @@
           "link": "/components/checkbox-group.html"
         },
         {
-          "text": "Choice card",
-          "link": "/components/choice-card.html"
-        },
-        {
           "text": "Chip",
           "link": "/components/chip.html"
+        },
+        {
+          "text": "Choice card",
+          "link": "/components/choice-card.html"
         },
         {
           "text": "Collapsible",

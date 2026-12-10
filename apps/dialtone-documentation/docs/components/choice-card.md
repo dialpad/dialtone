@@ -383,7 +383,7 @@ Slots combine. Here `start` holds an icon in a tinted square box, and `controlIn
 
 ## Details
 
-`details` shows only while its card is selected, for follow-up fields about that option. It opens like [DtCollapsible](collapsible.md), and a horizontal row keeps its height as the selection moves, so nothing below it shifts.
+`details` shows only while its card is selected, for follow-up fields about that option. It opens like [DtCollapsible](collapsible.md), and a horizontal row holds its height while the details change, then eases to the new height, so content below doesn't jump.
 
 ```vue demo
 <!-- @wrapper -->
