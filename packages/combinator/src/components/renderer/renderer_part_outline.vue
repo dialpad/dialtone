@@ -4,17 +4,37 @@
     class="dtc-renderer-part-outline"
     data-qa="dtc-renderer-part-outline"
     aria-hidden="true"
-    :style="{
-      insetInlineStart: `${rect.left}px`,
-      insetBlockStart: `${rect.top}px`,
-      inlineSize: `${rect.width}px`,
-      blockSize: `${rect.height}px`,
-    }"
+    :style="placement(rect)"
+  >
+    <dt-box
+      v-if="tag"
+      as="span"
+      surface="contrast"
+      border-radius="200"
+      padding-inline="50"
+      class="dtc-renderer-part-outline__tag"
+    >
+      <dt-text
+        kind="label"
+        strength="semibold"
+        class="d-fc-primary-inverted d-fs-75 d-ws-nowrap"
+      >
+        {{ tag }}
+      </dt-text>
+    </dt-box>
+  </div>
+  <div
+    v-if="previewRect"
+    class="dtc-renderer-part-outline dtc-renderer-part-outline--preview"
+    data-qa="dtc-renderer-part-outline-preview"
+    aria-hidden="true"
+    :style="placement(previewRect)"
   />
 </template>
 
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { DtBox, DtText } from '@dialpad/dialtone-vue';
 
 const props = defineProps({
   /**
@@ -46,9 +66,28 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  /**
+   * The edited instance's name, shown on a tag over its outline.
+   */
+  label: {
+    type: String,
+    default: '',
+  },
+  /**
+   * Another instance to outline more lightly, in render order: the one the instance menu points at.
+   */
+  previewIndex: {
+    type: Number,
+    default: null,
+  },
 });
 
+// Long names would cover the demo, so the tag keeps the first few characters.
+const TAG_LENGTH = 7;
+const tag = computed(() => (props.label.length > TAG_LENGTH ? `${props.label.slice(0, TAG_LENGTH)}…` : props.label));
+
 const rect = ref(null);
+const previewRect = ref(null);
 const OUTSET = 4;
 let mutationObserver;
 let resizeObserver;
@@ -75,34 +114,47 @@ function containerElement () {
   return props.renderer?.$el?.parentElement ?? null;
 }
 
-function setRect (next) {
-  const same = next && rect.value && Object.keys(next).every(key => next[key] === rect.value[key]);
-  if (!same) rect.value = next;
+function setRect (target, next) {
+  const same = next && target.value && Object.keys(next).every(key => next[key] === target.value[key]);
+  if (!same) target.value = next;
+}
+
+function placement ({ left, top, width, height }) {
+  return {
+    insetInlineStart: `${left}px`,
+    insetBlockStart: `${top}px`,
+    inlineSize: `${width}px`,
+    blockSize: `${height}px`,
+  };
+}
+
+// Where an instance sits in the container, or null when it isn't drawn: not shown (an unselected
+// DtTabPanel), or not an element.
+function rectOf (element, container) {
+  const hidden = element?.checkVisibility && !element.checkVisibility();
+  if (element?.nodeType !== Node.ELEMENT_NODE || !container || hidden) return null;
+  const box = element.getBoundingClientRect();
+  const bounds = container.getBoundingClientRect();
+  return {
+    left: box.left - bounds.left + container.scrollLeft - OUTSET,
+    top: box.top - bounds.top + container.scrollTop - OUTSET,
+    width: box.width + OUTSET * 2,
+    height: box.height + OUTSET * 2,
+  };
 }
 
 /**
- * Positions the outline over the part instance, relative to the element that contains the outline.
+ * Positions the outlines over the part instances, relative to the element that contains the outline.
  * The outline is drawn from outside the preview, so the demo's markup and state stay as they are.
  */
 function measure () {
   frame = null;
   const rendered = props.component ? collectInstances(props.renderer?.renderedVNode(), props.component) : [];
-  const element = rendered.length === props.count ? rendered[props.index]?.proxy.$el : null;
+  const elementAt = index => (rendered.length === props.count && index !== null ? rendered[index]?.proxy.$el : null);
   const container = containerElement();
-  // An instance that isn't shown, such as an unselected DtTabPanel, gets no outline.
-  const hidden = element?.checkVisibility && !element.checkVisibility();
-  if (element?.nodeType !== Node.ELEMENT_NODE || !container || hidden) {
-    setRect(null);
-    return;
-  }
-  const box = element.getBoundingClientRect();
-  const bounds = container.getBoundingClientRect();
-  setRect({
-    left: box.left - bounds.left + container.scrollLeft - OUTSET,
-    top: box.top - bounds.top + container.scrollTop - OUTSET,
-    width: box.width + OUTSET * 2,
-    height: box.height + OUTSET * 2,
-  });
+  setRect(rect, rectOf(elementAt(props.index), container));
+  // The previewed instance shows on its own, also when it's the edited one.
+  setRect(previewRect, props.previewIndex === props.index ? null : rectOf(elementAt(props.previewIndex), container));
 }
 
 // Measures once per frame, however many mutations and resizes arrive in it.
@@ -115,7 +167,8 @@ function observe () {
   resizeObserver?.disconnect();
   const container = containerElement();
   if (!container) {
-    setRect(null);
+    setRect(rect, null);
+    setRect(previewRect, null);
     return;
   }
   // Re-measure when the demo re-renders, including when the renderer replaces its element, or the layout changes.
@@ -136,6 +189,7 @@ function observe () {
 onMounted(observe);
 
 watch(() => [props.renderer, props.component, props.index, props.count], () => nextTick(observe));
+watch(() => props.previewIndex, measure);
 
 onBeforeUnmount(() => {
   if (frame !== null) cancelAnimationFrame(frame);
@@ -159,5 +213,18 @@ export default {
   pointer-events: none;
   border: var(--dt-size-border-200) dashed var(--dt-color-border-brand);
   border-radius: var(--dt-size-radius-400);
+}
+
+/* The item the instance menu points at: the same mark, 1px thinner than the edited item's. */
+.dtc-renderer-part-outline--preview {
+  border-width: var(--dt-size-border-100);
+}
+
+/* Sits on the outline's block-start edge (aka top), at its inline-start corner (aka left). */
+.dtc-renderer-part-outline__tag {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: calc(var(--dt-size-border-200) * -1);
+  line-height: var(--dt-font-line-height-300);
 }
 </style>

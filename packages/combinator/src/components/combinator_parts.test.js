@@ -343,6 +343,31 @@ describe('Combinator part tabs', function () {
       expect(outline().exists()).toBe(true);
     });
 
+    it('tags the edited item\'s outline with its name, cut to 7 characters', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      instanceBar().vm.$emit('select', 1);
+      await flushPromises();
+      expect(outline().text()).toBe('Favorit…');
+      expect(outline().attributes('aria-hidden')).toBe('true');
+      expect(copiedCode()).not.toContain('Favorit…');
+    });
+
+    it('outlines the item a menu row points at, with a thinner line, until it points at none', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      const previewed = () => wrapper.find('[data-qa="dtc-renderer-part-outline-preview"]');
+      expect(previewed().exists()).toBe(false);
+      instanceBar().vm.$emit('preview', 2);
+      await flushPromises();
+      expect(previewed().classes()).toContain('dtc-renderer-part-outline--preview');
+      instanceBar().vm.$emit('preview', null);
+      await flushPromises();
+      expect(previewed().exists()).toBe(false);
+    });
+
     it('draws no outline when rendered items don\'t match the markup one to one', async function () {
       await mountSegmentedControl();
       await editCode(model => {

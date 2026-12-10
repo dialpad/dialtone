@@ -129,6 +129,8 @@
           :component="library[parts[activePart].name]"
           :index="codeHighlight.index"
           :count="codeHighlight.count"
+          :label="codeHighlight.label"
+          :preview-index="partPreview"
         />
         <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
         <div
@@ -614,6 +616,7 @@ const codeHighlight = computed(() => {
     ...(prop ? { attribute: prop } : { slot, start: instance.start, end: instance.end }),
     index: instance.index,
     count: view.instances.length,
+    label: instance.label,
     key: `${part.name}:${instance.index}`,
   };
 });
