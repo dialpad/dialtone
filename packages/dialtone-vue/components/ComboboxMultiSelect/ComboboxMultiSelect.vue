@@ -659,7 +659,8 @@ export default {
           { 'd-combobox-multi-select__chip--truncate': !!this.chipMaxWidth },
         ],
 
-        style: { maxWidth: this.chipMaxWidth },
+        // An empty maxWidth would override the consumer's in the merge, so leave style unset without chipMaxWidth.
+        style: this.chipMaxWidth ? { maxWidth: this.chipMaxWidth } : undefined,
         size: this.chipSize,
         disabled: this.disabled,
         onKeydown: event => {
