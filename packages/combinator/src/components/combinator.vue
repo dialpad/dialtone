@@ -88,14 +88,13 @@
             </template>
           </dt-button>
           <!-- The playground (the single, editable view) or the spec sheet of every preset.
-               Borderless keeps it the fullscreen button's height; the frame adds 6px. -->
+               One size under the fullscreen button, so its frame keeps it close to that button's height. -->
           <dt-segmented-control
             v-if="variantOptions.length > 1"
             ref="viewToggleRef"
             :model-value="viewMode"
             aria-label="View"
-            :size="200"
-            borderless
+            :size="100"
             @update:model-value="toggleViewMode"
           >
             <dt-segmented-control-item
