@@ -392,7 +392,9 @@ Slots combine. Here `start` holds an icon in a tinted square box, and `controlIn
     <dt-choice-card value="inbox" label="Shared inbox" description="Everyone on the team sees replies." />
     <dt-choice-card value="address" label="Another address" description="Forward replies outside the team.">
       <template #details>
-        <dt-input label="Email address" type="email" size="200" />
+        <dt-box max-inline-size="550">
+          <dt-input label="Email address" type="email" size="200" />
+        </dt-box>
       </template>
     </dt-choice-card>
     <dt-choice-card value="sender" label="The sender only" description="Replies go back to whoever wrote in." />
@@ -416,13 +418,15 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
       </template>
       <template #details>
         <dt-stack gap="300">
-          <dt-stack class="d-fw-wrap" direction="row" gap="200" align="center" justify="space-between">
-            <dt-stack direction="row" gap="100" align="center">
-              <dt-icon-building size="300" />
-              <dt-text>Singapore main line</dt-text>
+          <dt-box max-inline-size="550">
+            <dt-stack class="d-fw-wrap" direction="row" gap="200" align="center" justify="space-between">
+              <dt-stack direction="row" gap="100" align="center">
+                <dt-icon-building size="300" />
+                <dt-text>Singapore main line</dt-text>
+              </dt-stack>
+              <dt-text class="d-ws-nowrap" tone="tertiary">+65 6555 0100</dt-text>
             </dt-stack>
-            <dt-text class="d-ws-nowrap" tone="tertiary">+65 6555 0100</dt-text>
-          </dt-stack>
+          </dt-box>
           <dt-radio-group v-model="openHours" name="open-hours" legend="During open hours">
             <dt-radio label-size="200" value="every">Answer every call</dt-radio>
             <dt-radio label-size="200" value="fallback">Answer when no agent is available</dt-radio>
@@ -438,16 +442,18 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
     <dt-choice-card value="department" label="Another department or contact center" description="Pick from your numbers.">
       <template #details>
         <dt-stack gap="300">
-          <dt-select-menu
-            v-model="departmentLine"
-            name="department-line"
-            label="Department or contact center"
-            :options="[
-              { value: 'sales', label: 'Sales +65 6555 0142' },
-              { value: 'support', label: 'Support contact center +65 6555 0199' },
-              { value: 'billing', label: 'Billing +65 6555 0177' },
-            ]"
-          />
+          <dt-box max-inline-size="550">
+            <dt-select-menu
+              v-model="departmentLine"
+              name="department-line"
+              label="Department or contact center"
+              :options="[
+                { value: 'sales', label: 'Sales +65 6555 0142' },
+                { value: 'support', label: 'Support contact center +65 6555 0199' },
+                { value: 'billing', label: 'Billing +65 6555 0177' },
+              ]"
+            />
+          </dt-box>
           <dt-radio-group v-model="departmentHours" name="department-hours" legend="When it answers">
             <dt-radio label-size="200" value="every">Answer every call</dt-radio>
             <dt-radio label-size="200" value="fallback">Answer when no agent is available</dt-radio>
