@@ -2,11 +2,10 @@
   <dt-stack
     direction="row"
     align="stretch"
-    gap="0"
     class="d-h100p"
   >
     <dt-box
-      v-if="viewport.atLeast('lg') && !$frontmatter.noSidebar"
+      v-if="hasSidebar"
       padding-block-end="250"
       padding-inline="75"
       min-inline-size="450"
@@ -26,7 +25,7 @@
       scrollbar-content-class="dialtone-doc-page-scroll-container"
       :padding-inline-start="viewport.pick({
         default: '250',
-        lg: $frontmatter.noSidebar ? false : '400',
+        lg: hasSidebar ? '400' : false,
       })"
       :padding-inline-end="viewport.pick({
         default: '300',
@@ -76,6 +75,7 @@ import { useViewportBreakpoints } from '../composables/useViewportBreakpoints.js
 import Sidebar from '../components/Sidebar.vue';
 import Page from '../components/Page.vue';
 import { computed, ref, watch } from 'vue';
+import { usePageData } from 'vuepress/client';
 
 const props = defineProps({
   prev: {
@@ -93,6 +93,8 @@ const props = defineProps({
 });
 
 const viewport = useViewportBreakpoints();
+const pageData = usePageData();
+const hasSidebar = computed(() => viewport.atLeast('lg') && !pageData.value.frontmatter.noSidebar);
 const isCombinatorFullScreen = ref(false);
 const showWideCombinator = computed(() => viewport.atLeast('xxxl'));
 const combinatorDockTarget = computed(() => {
