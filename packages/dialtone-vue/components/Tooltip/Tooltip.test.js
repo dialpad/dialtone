@@ -5,7 +5,6 @@ import {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_DELAY_MS,
   TOOLTIP_LEAVE_DELAY_MS,
-  TOOLTIP_WARM_WINDOW_MS,
 } from './TooltipConstants';
 
 const MOCK_GET_ROOT_NODE = () => document;
@@ -283,8 +282,6 @@ describe('DtTooltip tests', () => {
         });
 
         afterEach(() => {
-          // let a warm window run out, so it doesn't reach the next test
-          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -349,8 +346,6 @@ describe('DtTooltip tests', () => {
         };
 
         afterEach(() => {
-          // let a warm window run out, so it doesn't reach the next test
-          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -391,8 +386,6 @@ describe('DtTooltip tests', () => {
         });
 
         afterEach(() => {
-          // let a warm window run out, so it doesn't reach the next test
-          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -438,8 +431,6 @@ describe('DtTooltip tests', () => {
           });
 
           afterEach(() => {
-            // let a warm window run out, so it doesn't reach the next test
-            vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
             vi.useRealTimers();
           });
 
@@ -495,8 +486,6 @@ describe('DtTooltip tests', () => {
         });
 
         afterEach(() => {
-          // let a warm window run out, so it doesn't reach the next test
-          vi.advanceTimersByTime(TOOLTIP_WARM_WINDOW_MS);
           vi.useRealTimers();
         });
 
@@ -932,10 +921,8 @@ describe('DtTooltip one open at a time', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     wrappers.splice(0).forEach(wrapper => wrapper.unmount());
-    // let the warm window from a closed tooltip run out, so it doesn't reach the next test
-    await vi.advanceTimersByTimeAsync(TOOLTIP_WARM_WINDOW_MS);
     vi.useRealTimers();
   });
 
@@ -1424,6 +1411,118 @@ describe('DtTooltip one open at a time', () => {
 
     await vi.advanceTimersByTimeAsync(1);
     expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay once the tooltip the pointer just left is removed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+    mute.unmount();
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should keep a tooltip opened by keyboard focus when the pointer passes over a neighbor soon after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+    await focusByKeyboard(hold);
+
+    await anchorOf(park).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(50);
+    await anchorOf(park).trigger('mouseleave');
+
+    expect(isVisible('Hold')).toBe(true);
+    expect(isVisible('Park')).toBe(false);
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after Escape closed one that opened at once', async () => {
+    const one = mountTooltip('One');
+    const two = mountTooltip('Two');
+    const three = mountTooltip('Three');
+    await hover(one);
+    await anchorOf(one).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+    await anchorOf(two).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isVisible('Two')).toBe(true);
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await vi.advanceTimersByTimeAsync(20);
+    await anchorOf(two).trigger('mouseleave');
+    await anchorOf(three).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+    expect(isVisible('Three')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isVisible('Three')).toBe(true);
+  });
+
+  it('should show the next tooltip at once after the pointer leaves one with no leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 0 });
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay for a neighbor when the pointer leaves a tooltip opened by keyboard focus', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(mute);
+    await anchorOf(mute).trigger('mouseenter');
+    await anchorOf(mute).trigger('mouseleave');
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after leaving one opened by keyboard focus', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(mute);
+    await anchorOf(mute).trigger('mouseenter');
+    await anchorOf(mute).trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+    expect(isVisible('Mute')).toBe(false);
+
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should show a waiting tooltip with no fade when a click focuses its anchor', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    // jsdom never matches :focus-visible, so this is focus from a click
+    await anchorOf(hold).trigger('focusin');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isVisible('Hold')).toBe(true);
+    expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).toBe('0ms');
   });
 
   it('should keep the open tooltip when keyboard focus returns to it while a neighbor waits', async () => {

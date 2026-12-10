@@ -11,8 +11,14 @@ const registry = (globalThis.__DtTooltipRegistry ??= { close: null, openings: 0 
 // holds the slot, even if another copy of the library changed the slot.
 registry.leaving ??= null;
 registry.waiting ??= null;
-// Runs for the warm window after the pointer moves off the open tooltip and it closes.
+// Runs for the warm window after the pointer moves off the open tooltip and it closes. `warmBy`
+// names the tooltip that started it. `warmUntil` ends it on time even if the timer never fires (a
+// test that switches to real timers throws the timer away).
 registry.warmTimer ??= null;
+registry.warmBy ??= null;
+registry.warmUntil ??= 0;
+// Whether the pointer opened the tooltip in `leaving`. Only then may a neighbor skip its hover delay.
+registry.leavingByPointer ??= false;
 
 // Closes the waiting neighbor, which also cancels its own fallback timer. A neighbor that opens
 // some other way (keyboard focus) only stops waiting.
@@ -51,19 +57,34 @@ export function releaseTooltip (close) {
 }
 
 // A tooltip closed because the pointer moved on: the next one the pointer reaches soon shows at once.
-export function startWarmWindow () {
+export function startWarmWindow (close) {
   clearTimeout(registry.warmTimer);
+  registry.warmBy = close;
+  registry.warmUntil = Date.now() + TOOLTIP_WARM_WINDOW_MS;
   registry.warmTimer = setTimeout(() => { registry.warmTimer = null; }, TOOLTIP_WARM_WINDOW_MS);
 }
 
-// Whether the pointer moved off a tooltip that closed less than the warm window ago.
-export function closedRecently () {
-  return registry.warmTimer !== null;
+// Escape ends the window. Given a tooltip's close function, it ends only the window that tooltip
+// started: the tooltip is gone, so the window ends with it.
+export function endWarmWindow (close) {
+  if (close && registry.warmBy !== close) return;
+  clearTimeout(registry.warmTimer);
+  registry.warmTimer = null;
+  registry.warmBy = null;
 }
 
-// The open tooltip started its leave delay: the pointer left its anchor or its bubble.
-export function markLeaving (close) {
-  if (registry.close === close) registry.leaving = close;
+// Whether the pointer moved off a tooltip that closed less than the warm window ago. It counts only
+// while no tooltip holds the slot, so a pointer passing a button can't close one opened by focus.
+export function closedRecently () {
+  return registry.warmTimer !== null && Date.now() < registry.warmUntil && registry.close === null;
+}
+
+// The open tooltip started its leave delay: the pointer left its anchor or its bubble. `byPointer`
+// says whether the pointer opened it.
+export function markLeaving (close, byPointer) {
+  if (registry.close !== close) return;
+  registry.leaving = close;
+  registry.leavingByPointer = byPointer;
 }
 
 // The pointer or keyboard focus came back to the open tooltip, so it stays and the neighbor
@@ -77,6 +98,12 @@ export function markStaying (close) {
 // Whether another tooltip holds the slot and is waiting out its leave delay.
 export function anotherIsLeaving (close) {
   return registry.leaving !== null && registry.leaving === registry.close && registry.close !== close;
+}
+
+// Whether another tooltip the pointer opened is waiting out its leave delay: the pointer is moving
+// along the toolbar. A tooltip opened by keyboard focus still makes a neighbor wait, but not skip.
+export function anotherPointerTooltipIsLeaving (close) {
+  return anotherIsLeaving(close) && registry.leavingByPointer;
 }
 
 // A tooltip the pointer reaches while another is leaving waits for that one to close, then `show`
