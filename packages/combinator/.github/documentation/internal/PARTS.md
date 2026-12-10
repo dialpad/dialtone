@@ -32,24 +32,31 @@ instance inside it:
 - `buildPartView` reads the picked instance's values for the controls.
 - A control edit goes through `patchPartMember`, which rewrites one attribute
   of that instance, or one slot's content, and leaves the rest of the string as
-  written. A plain slot template's body changes in place, keeping how it's
-  spelled and its scope; one that declares no scope gets the one its new
-  content uses. New content goes before the first child or after the last, at
-  the parser's boundaries. The result goes through the same `update:options`
-  path as a code panel edit.
-- What a patch can't change safely stays read-only with a note:
+  written. A slot template's body changes in place, keeping how it's spelled,
+  its directives (`v-if`, `v-else`) and its scope; one that declares no scope
+  gets the one its new content uses, and a self-closing one opens up. Default
+  content is replaced from its first child to its last, so comments around it
+  stay. New content goes before the first child or after the last, at the
+  parser's boundaries. The result goes through the same `update:options` path
+  as a code panel edit.
+- Every slot patch is checked before it's written (`checkSlotPatch`): the
+  result must parse and compile, keep the same instances, change nothing
+  outside the edited slot of the edited instance (its other slots, attributes
+  and the slot template's directives included), and read the slot back exactly
+  as typed. A patch that fails isn't written (see below).
+- What the check can't protect stays read-only with a note:
   - an attribute bound to an expression;
   - every prop and attribute of an instance with a `v-bind` object or a
     computed attribute name, either of which can set them;
-  - a slot whose template has other directives (`v-if`, `v-else`, `v-for`), or
-    a scope that does more than name bindings (`{ iconSize: size }`,
-    `slotProps`);
-  - every slot of an instance with a computed slot name;
-  - default content that's more than one run of text: elements, `{{ }}`
-    expressions, or text a comment splits.
+  - a slot whose scope does more than name bindings (`{ iconSize: size }`,
+    `slotProps`): content using a binding it doesn't declare still compiles,
+    and renders without it;
+  - every slot of an instance with a computed slot name, a slot declared twice
+    (the demo's conditions pick which renders), or `v-slot` on its own tag
+    (its content is that slot, not Default).
 
-  Plain slots, such as text content or `#startIcon="{ iconSize }"`, and props
-  stay editable.
+  Other slots, including markup and conditional templates, and props stay
+  editable.
 
 Presets, Reset, `?preset=` links, copied code, thumbnails and generated preset
 examples read the same slot string as before, so they don't change.
@@ -60,13 +67,13 @@ array with that entry's key set or removed. An entry that isn't an object (one
 the array control just added) reads as having no keys. While the parent's
 `shadowedBy` slot has content, the array isn't rendered and the tab says so.
 
-A slot edit the markup can't take isn't written. Markup typed into a slot field
-doesn't parse until it's finished, and markup that closes the instance and
-opens another would add or remove an instance. Either way the code keeps the
-last markup that worked, and the field keeps the typed text with a note saying
-why. Edits to the instance's other members still land. The field text belongs to
-that part and instance; a code change from anywhere else, a preset, Reset or new
-component drops it. When the slot doesn't parse for another reason, such as a
+A slot edit that fails the check isn't written. Markup typed into a slot field
+doesn't parse until it's finished, for example. The code keeps the last markup
+that worked, and the field keeps the typed text with a note saying why. Edits to
+the instance's other members still land. The field text belongs to that part and
+instance, and each instance keeps its own; a code change from anywhere else, a
+preset, Reset or new component drops it. The rail's Reset is on while any field
+holds text the code couldn't take. When the slot doesn't parse for another reason, such as a
 code panel edit, or the preset has no instance of the child, the child's rail
 says so instead of showing controls.
 

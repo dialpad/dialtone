@@ -207,7 +207,10 @@ describe('Combinator part tabs', function () {
       value: optionBar(panel).props('options').slots[slot],
       note: optionBar(panel).props('info').slots.find(member => member.name === slot).note,
     });
-    const UNFINISHED = /^Unfinished markup: .+\. The code keeps the last markup that parsed\.$/;
+    const UNFINISHED = /^Unfinished markup: .+\. The code keeps the last markup that worked\.$/;
+    // Picks the instance the item tab edits, as the instance bar does.
+    const partTargets = index => rails()[ITEM_PANEL].findAllComponents({ name: 'DtcOptionBarPicker' })
+      .find(picker => picker.props('label') === 'Editing').vm.$emit('select', index);
 
     it('keeps markup that doesn\'t parse in its field, with the error, and out of the code', async function () {
       await mountSegmentedControl();
@@ -230,7 +233,25 @@ describe('Combinator part tabs', function () {
       await editItem(model => { model.slots.default = 'All <b>new</b>'; });
       expect(copiedCode()).toContain('value="all" label="Everything">All <b>new</b></dt-segmented-control-item>');
       expect(copiedCode()).toContain(favorites);
-      expect(field().note).toBe('It has markup in it. Edit it in the code.');
+      expect(field()).toEqual({ value: 'All <b>new</b>', note: undefined });
+    });
+
+    it('edits a Tabs panel\'s content, and copies what the preview shows', async function () {
+      await mountPlayground('DtTabGroup');
+      const content = '<dt-text as="p">Edited <strong>panel</strong></dt-text>';
+      await editPart(1, model => { model.slots.default = content; });
+      expect(copiedCode().match(/Edited <strong>panel<\/strong>/g)).toHaveLength(1);
+      expect(previewRoot().textContent).toContain('Edited panel');
+      expect(await renderCopiedCode()).toBe(normalize(previewRoot().outerHTML));
+      expect(field(1).note).toBeUndefined();
+    });
+
+    it('refuses a Tabs panel edit that would close the panel early, and keeps the code', async function () {
+      await mountPlayground('DtTabGroup');
+      const code = copiedCode();
+      await editPart(1, model => { model.slots.default = 'First</dt-tab-panel><p>Outside</p><dt-tab-panel>'; });
+      expect(copiedCode()).toBe(code);
+      expect(field(1).note).toMatch(/Edit it in the code\.$|The code keeps the last markup that worked\.$/);
     });
 
     it('keeps one part\'s unfinished field while another part is edited', async function () {
@@ -253,22 +274,48 @@ describe('Combinator part tabs', function () {
       expect(field()).toEqual({ value: 'All', note: undefined });
     });
 
-    it('drops unfinished field text on Reset', async function () {
-      await mountSegmentedControl();
-      await editItem(model => { model.slots.default = 'All <b'; });
-      wrapper.vm.resetOptions();
+    it('lets Reset clear unfinished field text when it\'s the only change', async function () {
+      // Text List's demo writes nothing back on mount, so Reset starts disabled.
+      await mountPlayground('DtTextList');
+      const reset = () => rails()[ITEM_PANEL].get('[aria-label="Reset"]');
+      const text = field().value;
+      expect(reset().element.disabled).toBe(true);
+      await editItem(model => { model.slots.default = `${text} <b`; });
+      expect(reset().element.disabled).toBe(false);
+      await reset().trigger('click');
       await flushPromises();
-      expect(field()).toEqual({ value: 'All', note: undefined });
+      expect(field()).toEqual({ value: text, note: undefined });
+      expect(reset().element.disabled).toBe(true);
     });
 
-    it('refuses markup that adds or removes an item, and says why', async function () {
+    it('keeps each item\'s unfinished text while another item is picked and edited', async function () {
+      await mountSegmentedControl();
+      const pick = async index => {
+        partTargets(index);
+        await flushPromises();
+      };
+      await editItem(model => { model.slots.default = 'All <b'; });
+      await pick(1);
+      await editItem(model => { model.slots.default = 'Favorites <i'; });
+      await pick(0);
+      expect(field()).toMatchObject({ value: 'All <b', note: expect.stringMatching(UNFINISHED) });
+      await pick(1);
+      expect(field()).toMatchObject({ value: 'Favorites <i', note: expect.stringMatching(UNFINISHED) });
+    });
+
+    it.each([
+      ['adds or removes an item', 'All</dt-segmented-control-item><dt-segmented-control-item value="x">X',
+        'This adds or removes a DtSegmentedControlItem. Edit it in the code.'],
+      ['fills another slot', 'All<template #trailing>99</template>',
+        'It would change more than this slot. Edit it in the code.'],
+      ['Vue can\'t compile', 'All <span v-else>New</span>',
+        expect.stringMatching(/^Vue can't compile it: .+\. The code keeps the last markup that worked\.$/)],
+    ])('refuses markup that %s, keeps the code, and says why', async function (_, value, note) {
       await mountSegmentedControl();
       const code = copiedCode();
-      await editItem(model => {
-        model.slots.default = 'All</dt-segmented-control-item><dt-segmented-control-item value="x">X';
-      });
+      await editItem(model => { model.slots.default = value; });
       expect(copiedCode()).toBe(code);
-      expect(field().note).toBe('This adds or removes a DtSegmentedControlItem. Edit it in the code.');
+      expect(field()).toEqual({ value, note });
     });
   });
 

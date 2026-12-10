@@ -1,4 +1,4 @@
-import { parse, NodeTypes } from '@vue/compiler-dom';
+import { compile, parse, NodeTypes } from '@vue/compiler-dom';
 import { camelCase, paramCase } from 'change-case';
 import { getSlotScope } from './code_copy';
 import { parseDocValue, stringifyDocValue } from './parse';
@@ -171,23 +171,20 @@ function trimmedRange (node, source) {
 const PLAIN_SCOPE = /^\{\s*[\w$]+(\s*,\s*[\w$]+)*\s*,?\s*\}$/;
 
 /**
- * Why a slot template is read-only, or null when a patch can rewrite its body safely. Its other directives
- * (`v-if`, `v-else`, `v-for`) and a scope that renames bindings depend on markup a patch doesn't write.
+ * Why a slot template is read-only, or null when its body can be patched and checked (`checkSlotPatch`).
+ * A scope that renames bindings is: content using a binding it doesn't declare still compiles, and renders
+ * without it, so the check can't catch it.
  */
-function templateLock (template, directive) {
-  const others = template.props.filter(prop => prop !== directive)
-    .map(prop => (prop.type === NodeTypes.DIRECTIVE ? prop.rawName ?? `v-${prop.name}` : prop.name));
-  if (others.length) return `Its template has ${others.join(', ')}. Edit it in the code.`;
+function templateLock (directive) {
   const scope = directive.exp?.content.trim();
-  if (scope && !PLAIN_SCOPE.test(scope)) return `Its slot scope is ${scope}. Edit it in the code.`;
-  return null;
+  return scope && !PLAIN_SCOPE.test(scope) ? `Its slot scope is ${scope}. Edit it in the code.` : null;
 }
 
 function readInstance (node, source, index) {
   const slots = {};
   const defaultSegments = [];
-  let defaultMarkup = false;
   let computedSlot = false;
+  let duplicateSlot = false;
   // Where the last child ends: new content added after the children goes here, outside any of them.
   let contentEnd = startTagEnd(node, source);
   for (const child of node.children) {
@@ -197,7 +194,9 @@ function readInstance (node, source, index) {
       if (directive.arg && !directive.arg.isStatic) computedSlot = true;
       const innerStart = startTagEnd(child, source);
       const innerEnd = closeTagStart(child, source);
-      slots[directive.arg?.content ?? 'default'] = {
+      const name = directive.arg?.content ?? 'default';
+      if (slots[name]) duplicateSlot = true;
+      slots[name] = {
         template: true,
         start: child.loc.start.offset,
         end: child.loc.end.offset,
@@ -206,21 +205,22 @@ function readInstance (node, source, index) {
         // Where a scope can be added to a directive that declares none.
         scopeAt: directive.exp ? null : directive.loc.end.offset,
         value: source.slice(innerStart, innerEnd ?? innerStart).trim(),
-        lock: templateLock(child, directive),
+        // The template's other attributes and directives (`v-if`, `v-else`), which an edit must keep.
+        directives: child.props.filter(prop => prop !== directive).map(prop => prop.loc.source),
+        lock: templateLock(directive),
       };
-    } else {
+    } else if (child.type !== NodeTypes.COMMENT) {
       const range = trimmedRange(child, source);
-      if (!range) continue;
-      // Anything but one run of text: elements, expressions, or text a comment splits.
-      if (child.type !== NodeTypes.TEXT || defaultSegments.length) defaultMarkup = true;
-      if (child.type !== NodeTypes.COMMENT) defaultSegments.push(range);
+      if (range) defaultSegments.push(range);
     }
   }
   if (!slots.default && defaultSegments.length) {
+    // From the first child to the last, as written: comments between them, but not before or after, are part
+    // of the content.
     slots.default = {
-      segments: defaultSegments,
-      value: defaultSegments.map(segment => source.slice(segment.start, segment.end)).join(' '),
-      lock: defaultMarkup ? 'It has markup in it. Edit it in the code.' : null,
+      start: defaultSegments[0].start,
+      end: defaultSegments.at(-1).end,
+      value: source.slice(defaultSegments[0].start, defaultSegments.at(-1).end),
     };
   }
   const attributes = node.props.map(readAttribute).filter(Boolean);
@@ -239,8 +239,13 @@ function readInstance (node, source, index) {
     spread: node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === BIND_DIRECTIVE && !prop.arg),
     computedAttribute: node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === BIND_DIRECTIVE
       && prop.arg && !prop.arg.isStatic),
-    // A computed slot name can fill any slot.
-    computedSlot,
+    // Slots a patch can't tell apart: a computed name can fill any slot, a slot declared twice renders the
+    // declaration the demo's conditions pick, and a `v-slot` on the tag itself takes the content as that slot.
+    slotsLock: (computedSlot && 'A slot here has a computed name. Edit it in the code.')
+      || (node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === SLOT_DIRECTIVE)
+        && 'Its tag takes a slot itself (v-slot). Edit it in the code.')
+      || (duplicateSlot && 'It declares a slot twice. Edit it in the code.')
+      || null,
     slots,
     label: instanceLabel([text, named('label')?.value, named('value')?.value], index),
   };
@@ -362,23 +367,21 @@ function insertChild (source, instance, line, first) {
 function patchSlot (source, instance, member, value) {
   const slot = instance.slots[member.name];
   if (member.name === 'default' && !slot?.template) {
-    const segments = slot?.segments ?? [];
-    if (!segments.length) return value ? insertChild(source, instance, value, false) : source;
-    let result = source;
-    for (const segment of segments.slice(1).reverse()) result = removeRange(result, segment.start, segment.end);
-    const [first] = segments;
-    return value ? splice(result, first.start, first.end, value) : removeRange(result, first.start, first.end);
+    if (!slot) return value ? insertChild(source, instance, value, false) : source;
+    return value ? splice(source, slot.start, slot.end, value) : removeRange(source, slot.start, slot.end);
   }
   if (!value) return slot ? removeRange(source, slot.start, slot.end) : source;
   const scope = getSlotScope(member, value);
-  if (slot?.inner) {
-    // The body changes in place, keeping the template's directives and scope; a template that declares no
-    // scope gets the one the new content uses. The scope sits before the body, so the body is patched first.
-    const patched = splice(source, slot.inner.start, slot.inner.end, value);
-    return scope && slot.scopeAt !== null ? splice(patched, slot.scopeAt, slot.scopeAt, `="${scope}"`) : patched;
+  if (!slot) {
+    const block = `<template #${member.name}${scope ? `="${scope}"` : ''}>${value}</template>`;
+    return insertChild(source, instance, block, true);
   }
-  const block = `<template #${member.name}${scope ? `="${scope}"` : ''}>${value}</template>`;
-  return slot ? splice(source, slot.start, slot.end, block) : insertChild(source, instance, block, true);
+  // The template keeps its directives and scope; one that declares no scope gets the one the new content
+  // uses. The scope sits before the body, so the body is patched first. A self-closing template opens up.
+  const { start, end } = slot.inner ?? slot;
+  const body = slot.inner ? value : `${source.slice(start, end).replace(/\s*\/>$/, '>')}${value}</template>`;
+  const patched = splice(source, start, end, body);
+  return scope && slot.scopeAt !== null ? splice(patched, slot.scopeAt, slot.scopeAt, `="${scope}"`) : patched;
 }
 
 /**
@@ -435,9 +438,7 @@ export function buildPartView ({ definition, info, template, target, parentProps
       let { lockControl, note } = member;
       const inherited = definition.inherited?.[member.name];
       const requires = definition.requires?.[member.name];
-      const slotLock = group === 'slots' && (instance.computedSlot
-        ? 'A slot here has a computed name. Edit it in the code.'
-        : instance.slots?.[member.name]?.lock);
+      const slotLock = group === 'slots' && (instance.slotsLock ?? instance.slots?.[member.name]?.lock);
       if (slotLock) {
         lockControl = true;
         note = slotLock;
@@ -501,4 +502,70 @@ export function patchPartMember (source, instance, { group, member, value, defin
   return group === 'slots'
     ? patchSlot(source, instance, member, value)
     : patchAttribute(source, instance, member, value);
+}
+
+const CHANGES_MORE = 'It would change more than this slot. Edit it in the code.';
+
+function withoutPeriod (message) {
+  return message.replace(/\.$/, '');
+}
+
+function compileError (template) {
+  const errors = [];
+  try {
+    compile(template, { onError: error => errors.push(error) });
+  } catch (error) {
+    errors.push(error);
+  }
+  return errors[0] ?? null;
+}
+
+// Everything a reader sees on an instance, but one slot.
+function instanceReading (instance, except) {
+  return JSON.stringify({
+    tag: instance.tag,
+    attributes: instance.attributes.map(({ name, value, expression, bound }) => [name, value, expression, bound]),
+    spread: instance.spread,
+    computedAttribute: instance.computedAttribute,
+    slotsLock: instance.slotsLock,
+    slots: Object.entries(instance.slots).filter(([name]) => name !== except)
+      .map(([name, slot]) => [name, slot.value, slot.lock]).sort(),
+  });
+}
+
+/**
+ * Checks a slot patch before it's written: the result must parse and compile, keep its instances, change
+ * nothing outside the edited slot of the edited instance, and read that slot back exactly as typed.
+ *
+ * @param {string} before - The slot template the patch was made from.
+ * @param {string} after - The patched template.
+ * @param {object} edit - The edit.
+ * @param {string} edit.component - The part component.
+ * @param {number} edit.index - The edited instance.
+ * @param {object} edit.member - The edited slot (docgen shape).
+ * @param {string} edit.value - The text typed into the slot's control.
+ * @returns {string|null} Why the code can't take the patch, for the field's note, or null when it can.
+ */
+export function checkSlotPatch (before, after, { component, index, member, value }) {
+  const { instances, error } = readPartInstances(after, component);
+  if (error) return `Unfinished markup: ${withoutPeriod(error.message)}. The code keeps the last markup that worked.`;
+  const previous = readPartInstances(before, component).instances;
+  if (instances.length !== previous.length) return `This adds or removes a ${component}. Edit it in the code.`;
+  const compiled = compileError(after);
+  if (compiled) {
+    return `Vue can't compile it: ${withoutPeriod(compiled.message)}. The code keeps the last markup that worked.`;
+  }
+  const was = previous[index];
+  const now = instances[index];
+  const outsideKept = before.slice(0, was.start) === after.slice(0, now.start)
+    && before.slice(was.end) === after.slice(now.end);
+  if (!outsideKept || instanceReading(was, member.name) !== instanceReading(now, member.name)) return CHANGES_MORE;
+  // The edited slot's template keeps its other directives, such as its `v-if`.
+  const kept = was.slots[member.name]?.directives;
+  const keeps = now.slots[member.name]?.directives;
+  if (kept && keeps && kept.join() !== keeps.join()) return CHANGES_MORE;
+  if ((now.slots[member.name]?.value ?? '') !== (value ?? '').trim()) {
+    return 'It wouldn\'t read back as typed. Edit it in the code.';
+  }
+  return null;
 }

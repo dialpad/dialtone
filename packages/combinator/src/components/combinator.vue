@@ -179,7 +179,7 @@
                   kind="muted"
                   importance="clear"
                   :size="railSize"
-                  :disabled="!hasChanges"
+                  :disabled="!canReset"
                   class="d-mis-auto"
                   @click="resetOptions"
                 >
@@ -268,6 +268,7 @@ import { cachedRef, computedModel } from '@/src/lib/utils_vue';
 import {
   MEMBER_GROUPS,
   buildPartView,
+  checkSlotPatch,
   getPartDefinitions,
   patchPartMember,
   readPartInstances,
@@ -416,10 +417,10 @@ const parts = computed(() => [
 const activePart = ref(0);
 // The instance each part tab edits, by part name. Unset follows the preset's `partTargets`, else the first.
 const partTargets = reactive({});
-// What each part's slot fields hold that the markup doesn't, by part name: `{ target, template, slots }`, where
-// `slots` maps a slot to the text typed into it and, when the code couldn't take it, a `note` saying why. It
-// applies while that instance is picked and the markup is still `template`: code edited anywhere else drops it,
-// and so do a preset, Reset or new component.
+// What each part's slot fields hold that the markup doesn't, by part name: `{ template, targets }`, where
+// `targets` maps each instance to its slots, and each slot to the text typed into it and, when the code
+// couldn't take it, a `note` saying why. It applies while the markup is still `template`: code edited anywhere
+// but the part's rail drops it, and so do a preset, Reset or new component.
 const partFields = reactive({});
 // The last info each part view gave its rail. Reused while no control's lock or note changes, so an edit
 // doesn't rebuild every rail's controls.
@@ -458,10 +459,10 @@ const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ 
   };
   if (!view.instance) return [name, view];
   const values = clone(view.values);
-  const fields = partFields[name];
-  if (fields?.template === template && fields.target === target) {
+  const fields = partFields[name]?.template === template && partFields[name].targets[view.index];
+  if (fields) {
     view.info = { ...view.info, slots: view.info.slots.map(member => {
-      const field = fields.slots[member.name];
+      const field = fields[member.name];
       // Text the code couldn't take stays in its field, with why. Text it took shows as typed, such as with a
       // trailing space the markup reads without.
       if (field?.note) {
@@ -532,22 +533,6 @@ function resetPartState () {
 }
 
 /**
- * Why the code can't take a slot patch, or null when it can: the markup must parse and keep its instances.
- *
- * @param {string} template - The patched slot template.
- * @param {string} component - The part component.
- * @param {number} count - How many instances the template held before the patch.
- * @returns {string|null} The field's note.
- */
-function refusedSlotPatch (template, component, count) {
-  const { instances, error } = readPartInstances(template, component);
-  if (error) {
-    return `Unfinished markup: ${error.message.replace(/\.$/, '')}. The code keeps the last markup that parsed.`;
-  }
-  return instances.length === count ? null : `This adds or removes a ${component}. Edit it in the code.`;
-}
-
-/**
  * Applies a control edit on a child part's tab by patching that member of the edited instance in the
  * parent's slot markup. The markup stays the only state, so the preview, code and presets read it as before.
  * A slot patch the markup can't take isn't written: its text stays in the field with a note, and the other
@@ -577,7 +562,7 @@ function onPartEdit (part, edit) {
         parentProps: options.value.props,
       });
       if (group === 'slots') {
-        const note = refusedSlotPatch(patched, component, view.instances.length);
+        const note = checkSlotPatch(template, patched, { component, index: view.index, member, value });
         fields[member.name] = { value, note };
         if (note) continue;
       }
@@ -585,7 +570,9 @@ function onPartEdit (part, edit) {
       instance = readPartInstances(template, component).instances[view.index];
     }
   }
-  partFields[part.name] = { target: view.target, template, slots: fields };
+  // The other instances' fields carry over: this edit changed only this instance.
+  const targets = partFields[part.name]?.template === view.source ? partFields[part.name].targets : {};
+  partFields[part.name] = { template, targets: { ...targets, [view.index]: fields } };
   if (template === view.source) return;
   const { prop, slot } = part.definition;
   onControlEdit(model => {
@@ -953,6 +940,10 @@ const hasChanges = computed(() => {
   }
   return false;
 });
+
+// The rail's Reset also clears field text the code couldn't take, which `options` doesn't hold.
+const canReset = computed(() => hasChanges.value || Object.values(partFields).some(({ targets }) =>
+  Object.values(targets).some(slots => Object.values(slots).some(field => field.note))));
 
 function resetOptions() {
   updateVariant(initialPreset.value);

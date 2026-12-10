@@ -1,4 +1,4 @@
-import { buildPartView, patchPartMember, readPartInstances, readPartValue } from './parts';
+import { buildPartView, checkSlotPatch, patchPartMember, readPartInstances, readPartValue } from './parts';
 
 const ITEM = 'DtSegmentedControlItem';
 const ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
@@ -96,26 +96,94 @@ describe('parts', function () {
       { startIcon: 'Its slot scope is { iconSize: size }. Edit it in the code.' }],
     ['a named scope', '<template #startIcon="slotProps"><dt-icon-sun :size="slotProps.iconSize" /></template>All',
       { startIcon: 'Its slot scope is slotProps. Edit it in the code.' }],
-    ['a self-closing conditional template', '<template #startIcon v-if="false" />All',
-      { startIcon: 'Its template has v-if. Edit it in the code.' }],
-    ['a v-if and v-else pair', '<template #startIcon v-if="true"><dt-icon-sun /></template>'
-      + '<template #endIcon v-else><dt-icon-moon /></template>All', {
-      startIcon: 'Its template has v-if. Edit it in the code.',
-      endIcon: 'Its template has v-else. Edit it in the code.',
-    }],
     ['one slot\'s v-if and v-else', '<template #startIcon v-if="true"><dt-icon-sun /></template>'
-      + '<template #startIcon v-else><dt-icon-moon /></template>All',
-    { startIcon: 'Its template has v-else. Edit it in the code.' }],
+      + '<template #startIcon v-else><dt-icon-moon /></template>All', {
+      startIcon: 'It declares a slot twice. Edit it in the code.',
+      endIcon: 'It declares a slot twice. Edit it in the code.',
+      default: 'It declares a slot twice. Edit it in the code.',
+    }],
     ['a computed slot name', '<template #[\'startIcon\']><dt-icon-sun /></template>All', {
       startIcon: 'A slot here has a computed name. Edit it in the code.',
       endIcon: 'A slot here has a computed name. Edit it in the code.',
       default: 'A slot here has a computed name. Edit it in the code.',
     }],
-    ['markup in default content', 'All<b>!</b>', { default: 'It has markup in it. Edit it in the code.' }],
-    ['an expression in default content', '{{ count }} items',
-      { default: 'It has markup in it. Edit it in the code.' }],
+    ['a slot declared twice, the second without a condition', '<template #startIcon v-if="on"><dt-icon-sun />'
+      + '</template><template #startIcon><dt-icon-moon /></template>All', {
+      startIcon: 'It declares a slot twice. Edit it in the code.',
+      endIcon: 'It declares a slot twice. Edit it in the code.',
+      default: 'It declares a slot twice. Edit it in the code.',
+    }],
   ])('locks a slot with %s, and says why', function (_, inner, expected) {
     expect(locks(lockView(inner))).toEqual(expected);
+  });
+
+  it('leaves conditional slot templates and markup in default content editable, for the check to guard', function () {
+    expect(locks(lockView('<template #startIcon v-if="true"><dt-icon-sun /></template>'
+      + '<template #endIcon v-else><dt-icon-moon /></template><!-- label -->All<b>!</b> {{ count }}'))).toEqual({});
+  });
+
+  describe('checking a slot patch before it\'s written', function () {
+    const check = (value, slot = { name: 'default' }, template = ITEMS) => {
+      const after = patch(template, 0, 'slots', slot, value);
+      return { after, note: checkSlotPatch(template, after, { component: ITEM, index: 0, member: slot, value }) };
+    };
+
+    it('takes an edit that reads back as typed and changes nothing else', function () {
+      expect(check('Everything').note).toBeNull();
+      expect(check('<dt-icon-sun :size="iconSize" />', startIcon).note).toBeNull();
+    });
+
+    const item = inner => `<dt-segmented-control-item value="all">${inner}</dt-segmented-control-item>`;
+
+    it.each([
+      ['fills a self-closing conditional template, keeping its v-if', startIcon, '<dt-icon-moon />',
+        '<template #startIcon v-if="false" />All', '<template #startIcon v-if="false"><dt-icon-moon /></template>All'],
+      ['edits a conditional template\'s body, keeping its v-if', startIcon, '<dt-icon-moon />',
+        '<template #startIcon v-if="on"><dt-icon-sun /></template><template #endIcon v-else>!</template>All',
+        '<template #startIcon v-if="on"><dt-icon-moon /></template><template #endIcon v-else>!</template>All'],
+      ['edits default content after a comment, keeping the comment', { name: 'default' }, 'Every<b>thing</b>',
+        '<!-- label -->All<b>!</b>', '<!-- label -->Every<b>thing</b>'],
+      ['edits default content with an expression', { name: 'default' }, '{{ count }} things',
+        '{{ count }} items', '{{ count }} things'],
+    ])('%s', function (_, slot, value, before, after) {
+      expect(check(value, slot, item(before))).toEqual({ after: item(after), note: null });
+    });
+
+    it('refuses clearing a v-if template whose v-else would be left alone', function () {
+      const before = item('<template #startIcon v-if="on"><dt-icon-sun /></template>'
+        + '<template #endIcon v-else><dt-icon-moon /></template>All');
+      expect(check('', startIcon, before).note).toMatch(/^Vue can't compile it: .+\./);
+    });
+
+    it('takes markup that reads back exactly, without adding a space', function () {
+      const { after, note } = check('All<b>!</b>');
+      expect(note).toBeNull();
+      expect(after).toContain('value="all">All<b>!</b></dt-segmented-control-item>');
+    });
+
+    it.each([
+      ['markup that doesn\'t parse', 'All <b',
+        /^Unfinished markup: .+\. The code keeps the last markup that worked\.$/],
+      ['markup Vue can\'t compile', 'All <span v-else>New</span>',
+        /^Vue can't compile it: .+\. The code keeps the last markup that worked\.$/],
+      ['a slot template typed into another slot', 'All<template #trailing>99</template>',
+        'It would change more than this slot. Edit it in the code.'],
+      ['a default template typed into the default content', '<template #default>All</template>',
+        'It wouldn\'t read back as typed. Edit it in the code.'],
+      ['markup that closes the item and opens another',
+        'All</dt-segmented-control-item><dt-segmented-control-item value="x">X',
+        'This adds or removes a DtSegmentedControlItem. Edit it in the code.'],
+    ])('refuses %s, and says why', function (_, value, note) {
+      expect(check(value).note).toEqual(typeof note === 'string' ? note : expect.stringMatching(note));
+    });
+  });
+
+  it('locks every slot of an instance whose own tag takes a slot (v-slot)', function () {
+    expect(locks(lockView('99', ' v-slot:trailing'))).toEqual({
+      startIcon: 'Its tag takes a slot itself (v-slot). Edit it in the code.',
+      endIcon: 'Its tag takes a slot itself (v-slot). Edit it in the code.',
+      default: 'Its tag takes a slot itself (v-slot). Edit it in the code.',
+    });
   });
 
   it('locks props and attributes a computed attribute name can set', function () {
