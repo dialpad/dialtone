@@ -1,5 +1,5 @@
 ---
-title: Text Decoration
+title: Text decoration
 description: Utilities to change an element's text decoration styles.
 keywords: ["underline", "strikethrough", "line through"]
 ---

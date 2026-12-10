@@ -1,5 +1,5 @@
 ---
-title: Line Height
+title: Line height
 description: Utilities to change an element's line-height.
 keywords: ["leading", "line spacing"]
 ---
