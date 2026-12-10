@@ -1,0 +1,19 @@
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_52be0803ad51f0::t_889aed4bf601e6 6,44,53-54,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6970136db6e5be27534a5ce422cf93c56bc20aa1",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

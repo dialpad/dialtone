@@ -1,0 +1,406 @@
+packages/dialtone-css/lib/build/less/dialtone.less
+  s_ae33630cf205de::t_e697d6b56fbb22 61
+packages/dialtone-vue/components/ProgressBar/ProgressBar.test.js
+  s_ae33630cf205de::t_df6638bb2b3a98 168,170-171,173-188,190-192,195-196,198,273-275,278-279
+  s_ae33630cf205de::t_a74a52a8645c59 1-5,11-14,20-22,27,30-32,38-39,44,48-49,135-137,144,154-155,161,167,169,172,194,277,281-283
+  s_ae33630cf205de::t_92b3a123acba5d 6-10,15-19,23-26,28-29,33,35,37,43,45-47,74,134,138-140,142-143,145-153,156-157,159-160,162-166,189,193,197,199,276,280
+  s_ae33630cf205de::t_f9aa87428b67c8 79-81,83-87,90-93,97,99,103-104,106-118,213-235,249,253,255-256,258-261
+  s_ae33630cf205de::t_f81b8486d0145d 262
+  s_ae33630cf205de::t_fb33af4c8853c7 75,251
+  s_ae33630cf205de::t_dace0aa7591afd 98
+  s_ae33630cf205de::t_443dd0adac0a7c 236-242,245-247
+  s_ae33630cf205de::t_bcc01a7879d8a3 243-244
+  s_ae33630cf205de::t_46c94d6b6701e4 40-42,76,88,250
+  s_ae33630cf205de::t_1e427fc54ab79e 51,53-55,57-61,63,65-72
+  s_ae33630cf205de::t_dff8755732e000 56
+  s_ae33630cf205de::t_40cb2c31043a4e 89
+  s_ae33630cf205de::t_47a406b2f81bcb 94,97-100,102-108,263-265,267-271
+  s_ae33630cf205de::t_82a6803a17d9de 272
+  s_ae33630cf205de::t_e850f71e2b0fe3 266
+  s_ae33630cf205de::t_b927a5d45c7610 119-121,123-131,134-135
+  s_ae33630cf205de::t_bb6b95ff686f4e 122,132-133
+  s_ae33630cf205de::t_4c8c65a076fc17 34,36,50,52,62,64,73,82,141,158,248,252,254,257
+  s_ae33630cf205de::t_a082a8cb3b6501 200-212
+  s_ae33630cf205de::t_929fa1c9f88e78 95-96,101
+packages/dialtone-vue/index.js
+  s_ae33630cf205de::t_e697d6b56fbb22 50
+packages/dialtone-vue/components/ProgressBar/ProgressBarVariants.story.vue
+  s_ae33630cf205de::t_8f503faca22aa5 1-11,13,15-27,29-30,32-44,46-62
+  s_ae33630cf205de::t_da42011a02e9bf 12,28,45
+  s_ae33630cf205de::t_f35a87aca88de3 14,31
+packages/dialtone-vue/components/ProgressBar/ProgressBarConstants.ts
+  s_ae33630cf205de::t_5d7dc7474009e8 13-26
+  s_ae33630cf205de::t_47a406b2f81bcb 3-4,6-8,9-10,12
+  s_ae33630cf205de::t_31adb05e1be7c5 1
+  s_ae33630cf205de::t_929fa1c9f88e78 2,5,11
+packages/dialtone-vue/components/ProgressBar/ProgressBarSurfaces.story.vue
+  s_ae33630cf205de::t_0ee390ded9e4e9 1-6,8-38,40-62
+  s_ae33630cf205de::t_7d5003fa507fa7 8
+  s_ae33630cf205de::t_4698a11b30f30e 7
+  s_ae33630cf205de::t_f35a87aca88de3 39
+packages/dialtone-vue/components/ProgressBar/ProgressBarInContext.story.vue
+  s_ae33630cf205de::t_0ee390ded9e4e9 22-26,87
+  s_ae33630cf205de::t_da42011a02e9bf 1-8,9-13,16-17,20,21,27-50,52-61,63-73,75-86,88-90
+  s_ae33630cf205de::t_c44b0e90da700e 15,19
+  s_ae33630cf205de::t_f35a87aca88de3 18,51,62,74
+  s_ae33630cf205de::t_b6c9dd7d236b34 14
+packages/dialtone-vue/components/ProgressBar/ProgressBarDefault.story.vue
+  s_ae33630cf205de::t_8f503faca22aa5 1-3,5,8-15
+  s_ae33630cf205de::t_4fa6bab0502e52 2-3,5,8-9,14
+  s_ae33630cf205de::t_b16e5189a367c8 7
+  s_ae33630cf205de::t_fe70c70abcd69c 6
+  s_ae33630cf205de::t_f35a87aca88de3 4
+packages/dialtone-vue/components/ProgressBar/ProgressBarRtl.story.vue
+  s_ae33630cf205de::t_ef9ae52e5897fc 13,15,26,44,46,57
+  s_ae33630cf205de::t_0ee390ded9e4e9 1-6,9-12,14,16-17,19-20,21-23,24-25,27-35,36-43,45,47-50,51-53,56,58-64,67-72,75-77,79-93
+  s_ae33630cf205de::t_a6d1977e068efc 53,56
+  s_ae33630cf205de::t_c44b0e90da700e 55
+  s_ae33630cf205de::t_f029d5ef42cb17 65-66,73-74
+  s_ae33630cf205de::t_f35a87aca88de3 18,54
+  s_ae33630cf205de::t_bce87b7f04ef6b 7-8,78
+packages/dialtone-vue/components/ProgressBar/ProgressBarMotion.story.vue
+  s_ae33630cf205de::t_3e28a0ef0c832a 9
+  s_ae33630cf205de::t_db333762b8e854 1-6,10-11,16-19,21-22,27,29-32,33-35,36-40,41-43,45,48-49
+  s_ae33630cf205de::t_32f5f6ba5aa06c 12-15,20,28
+  s_ae33630cf205de::t_fb33af4c8853c7 44,47
+  s_ae33630cf205de::t_0d6feefcf7c798 8,23-24,25-26
+  s_ae33630cf205de::t_bce87b7f04ef6b 7
+  s_ae33630cf205de::t_c070de30c4d352 46
+packages/dialtone-css/lib/build/less/components/progress_bar.less
+  s_ae33630cf205de::t_c73a896aa85943 75-76,77-82,85-90
+  s_ae33630cf205de::t_1ebb7570632d98 23
+  s_ae33630cf205de::t_b694956ef9961c 1-17,18-22,48-51,99-102,107-111,112-114,118,123-127,135-136,141,146-147,148-149,160,173-174,179-180,185-189,192,193-196,200-201,203-209
+  s_ae33630cf205de::t_f7efa0c1412865 197-199,202
+  s_ae33630cf205de::t_bf71db00e66248 146,173
+  s_ae33630cf205de::t_a9f362d7eaba03 174
+  s_ae33630cf205de::t_fb33af4c8853c7 103
+  s_ae33630cf205de::t_0c2ad0e3d55314 169
+  s_ae33630cf205de::t_fd1963f2f114c9 104,162
+  s_ae33630cf205de::t_ea6dabec935c05 75
+  s_ae33630cf205de::t_dff8755732e000 65-68,70-71
+  s_ae33630cf205de::t_b16e5189a367c8 58-59
+  s_ae33630cf205de::t_28bd97a60708ad 24-26
+  s_ae33630cf205de::t_5688c32e5d8dfd 64
+  s_ae33630cf205de::t_4698a11b30f30e 105
+  s_ae33630cf205de::t_d51ad4cd0defc0 83-84
+  s_ae33630cf205de::t_99988be21aeb41 46-47,142-143
+  s_ae33630cf205de::t_fe70c70abcd69c 36-37,75,106
+  s_ae33630cf205de::t_bb6b95ff686f4e 74
+  s_ae33630cf205de::t_929fa1c9f88e78 60-63
+  s_ae33630cf205de::t_17f31aa1943976 38-40
+  s_ae33630cf205de::t_e8530d04a0ed7f 121,128-132
+  s_ae33630cf205de::t_b216655b02873f 189,191-192
+  s_ae33630cf205de::t_1fdac7ed7bbfd7 35,91,93-94,97-98,133,144-145,150-159,161-172,175-178,181-184
+  s_ae33630cf205de::t_2ecaaf4b965d99 27,30,32-34,41-45,52-56,69,72,92,95-96,115-117,119-120,122,134,137-140,190
+  s_ae33630cf205de::t_58d32d167a6053 28-29,31
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_b69892cd67c479 1-2,4-8,10-19,30-31,36-37,38-49,52,54-68,89-90,92-101,113,123,125
+  s_ae33630cf205de::t_4cb2658043b609 3,70-71,73,86-88,102-103,105-107,111-112
+  s_ae33630cf205de::t_607d272b2c8c3d 32-33,50-51,114,116
+  s_ae33630cf205de::t_3cb8c66d776040 29
+  s_ae33630cf205de::t_31dbb27c07ce0e 106-108,111
+  s_ae33630cf205de::t_dff8755732e000 117-118
+  s_ae33630cf205de::t_47a406b2f81bcb 21,23-28,68,81-87,104
+  s_ae33630cf205de::t_d51ad4cd0defc0 89
+  s_ae33630cf205de::t_da123aecb29ba9 60
+  s_ae33630cf205de::t_a16a6b3a83cdaa 78
+  s_ae33630cf205de::t_ff5ac1861436d2 20,22,124
+  s_ae33630cf205de::t_2af37882f5edda 34-35
+  s_ae33630cf205de::t_fe70c70abcd69c 69-76
+  s_ae33630cf205de::t_2c62d151aa2732 68
+  s_ae33630cf205de::t_bb6b95ff686f4e 110
+  s_ae33630cf205de::t_f35a87aca88de3 9,53,115,121-122
+  s_ae33630cf205de::t_d34587f5d69edd 109
+  s_ae33630cf205de::t_7afcb51f64d4c8 23-28,84,91,95
+  s_ae33630cf205de::t_929fa1c9f88e78 79-80
+  s_ae33630cf205de::t_d8417aad03c739 119-120
+packages/dialtone-vue/components/ProgressBar/ProgressBar.stories.js
+  s_ae33630cf205de::t_41f2cccebd2dcc 1-2,9-10,12,14-18,21-23,25,28-31,53-55,57-78,80,82,84-87
+  s_ae33630cf205de::t_3e28a0ef0c832a 41-43
+  s_ae33630cf205de::t_cb74a8b11eb23a 32-35,37-40,45-47,56
+  s_ae33630cf205de::t_9c7e6e4ff19566 19,83
+  s_ae33630cf205de::t_b16e5189a367c8 3-8,11,27,48-52,79
+  s_ae33630cf205de::t_886461e801c845 13,81
+  s_ae33630cf205de::t_60365a38df82f4 44-47
+  s_ae33630cf205de::t_fe70c70abcd69c 26
+  s_ae33630cf205de::t_bb6b95ff686f4e 20,88
+  s_ae33630cf205de::t_f35a87aca88de3 24,36
+common/components_list.js
+  s_ae33630cf205de::t_e697d6b56fbb22 42
+packages/dialtone-vue/components/ProgressBar/ProgressBarJumpyUpload.story.vue
+  s_ae33630cf205de::t_db333762b8e854 1-7,9-29,31-39,42-90
+  s_ae33630cf205de::t_f029d5ef42cb17 40-41
+  s_ae33630cf205de::t_f35a87aca88de3 30
+  s_ae33630cf205de::t_d8417aad03c739 8
+packages/dialtone-vue/components/ProgressBar/index.js
+  s_ae33630cf205de::t_e697d6b56fbb22 1
+  s_ae33630cf205de::t_a53bf743b14aad 2-7
+packages/dialtone-vue/components/ProgressBar/ProgressBarIndeterminateToDeterminate.story.vue
+  s_ae33630cf205de::t_3e28a0ef0c832a 49
+  s_ae33630cf205de::t_da42011a02e9bf 1-7,9-17,18,21-22,23-35,38-43,46-48,50-87
+  s_ae33630cf205de::t_f029d5ef42cb17 36-37,44-45
+  s_ae33630cf205de::t_f35a87aca88de3 19
+  s_ae33630cf205de::t_79c17686c6d920 20
+  s_ae33630cf205de::t_d8417aad03c739 8
+packages/dialtone-css/lib/build/less/components/progress_circle.less
+  s_ae33630cf205de::t_fd1963f2f114c9 60
+  s_ae33630cf205de::t_1a8c3d968bdb25 61
+  s_ae33630cf205de::t_44321eeebb222d 42
+  s_ae33630cf205de::t_d8fb539302dfd4 72-73,96-100
+  s_ae33630cf205de::t_2d60d1152a04b1 20-22,44-45,48,77,78-85,89,93-95,101-103
+  s_ae33630cf205de::t_99988be21aeb41 23-25,46-47
+  s_ae33630cf205de::t_d8dbcd96e3e112 59,70-71,86,90
+  s_ae33630cf205de::t_f1c385fd049163 91
+  s_ae33630cf205de::t_462235607fbb2b 87-88,92
+packages/dialtone-vue/components/ProgressBar/ProgressBarValueReadout.story.vue
+  s_ae33630cf205de::t_9c489ed8b71328 1-24,26-30,32-43,45-56,58-68,70-82,84-104
+  s_ae33630cf205de::t_36d424b0f396e1 31
+  s_ae33630cf205de::t_7861f89bde14f0 44,69
+  s_ae33630cf205de::t_f35a87aca88de3 25,57,83
+packages/dialtone-vue/components/ProgressBar/ProgressBarSizes.story.vue
+  s_ae33630cf205de::t_3dff1e8b99d5b7 1-26,28-41,46-47,51-53
+  s_ae33630cf205de::t_f35a87aca88de3 27,48-50
+  s_ae33630cf205de::t_929fa1c9f88e78 42-45
+packages/dialtone-vue/components/ProgressBar/ProgressBarLowAndHighProgress.story.vue
+  s_ae33630cf205de::t_886461e801c845 1-36,38,39-56,59-60
+  s_ae33630cf205de::t_f35a87aca88de3 37
+  s_ae33630cf205de::t_929fa1c9f88e78 57-58
+packages/dialtone-vue/common/composables/useAccessibleNameWarning.js
+  s_ae33630cf205de::t_e3f22bd193a280 1-14,16-25
+  s_ae33630cf205de::t_26a5cad055532d 15
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.vue
+  s_ae33630cf205de::t_9f4f064e583fd0 9,23-27,80-81
+  s_ae33630cf205de::t_488322c21bc3bb 82-83
+  s_ae33630cf205de::t_d8fb539302dfd4 110,112
+  s_ae33630cf205de::t_d945e6340a7b55 55
+  s_ae33630cf205de::t_d3cbe47531125e 11-13,48-54,123,125-127,129-130,197,241,250
+  s_ae33630cf205de::t_101ebbc8c4b21f 56
+  s_ae33630cf205de::t_09da2e627ab579 14-15,18-19
+  s_ae33630cf205de::t_593c0b394997b7 16-17
+  s_ae33630cf205de::t_478f71a843e6c7 97-98
+  s_ae33630cf205de::t_b4aef078fded42 28-41,44,92-96,124,128,166,168,177,201
+  s_ae33630cf205de::t_f390d42941ef79 244,253
+  s_ae33630cf205de::t_accd293f40d764 150-164,182,185,207,210
+  s_ae33630cf205de::t_af2ae5a2d8a6ae 209
+  s_ae33630cf205de::t_4c5a5e5619cbb2 2-7
+  s_ae33630cf205de::t_7afcb51f64d4c8 60,64,71,75
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.test.js
+  s_ae33630cf205de::t_90e9ca91f8d735 5-6,9,18,154-172,181-185,205-213
+  s_ae33630cf205de::t_f7cee9dfcd82e3 25
+  s_ae33630cf205de::t_25bedd307d4f33 63,65,68-74,97-98
+  s_ae33630cf205de::t_5780ff402f94ca 187-189,192,194-195,197-198,200,202-204
+  s_ae33630cf205de::t_5aa16b51802d22 30,34-35,39-40,44-45,54,64,133,186,190-191,196,199
+  s_ae33630cf205de::t_3867a8520751e0 51,87,88-89,90,91-96
+  s_ae33630cf205de::t_e597e9f4012a40 97-98
+  s_ae33630cf205de::t_6a7fc3ca5f1d3f 75-84
+  s_ae33630cf205de::t_eb0863d82dc519 66-67
+  s_ae33630cf205de::t_af2ae5a2d8a6ae 193,201
+  s_ae33630cf205de::t_cc8b736cea4c89 173-180
+packages/dialtone-vue/components/ProgressCircle/ProgressCircleIndeterminate.story.vue
+  s_ae33630cf205de::t_817253f6781c12 1-153,156,158-161,163-173,180-184,185-190
+  s_ae33630cf205de::t_d8fb539302dfd4 154-155,177
+  s_ae33630cf205de::t_e975e3d998c279 157,162
+  s_ae33630cf205de::t_99988be21aeb41 174-176,178-179
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.stories.js
+  s_ae33630cf205de::t_af067276a6cfe2 6,33-34,42-43
+  s_ae33630cf205de::t_53b6fdafc5e355 44-46
+  s_ae33630cf205de::t_b6c9dd7d236b34 8,10
+packages/dialtone-vue/components/ProgressBar/ProgressBarNotRounded.story.vue
+  s_ae33630cf205de::t_bc637ada51bf62 1-24,26-58,62-74,77-78
+  s_ae33630cf205de::t_bb6b95ff686f4e 1-24,26-58,61-74,76-78
+  s_ae33630cf205de::t_f35a87aca88de3 25,59,75
+  s_ae33630cf205de::t_929fa1c9f88e78 60
+packages/dialtone-vue/components/ProgressCircle/ProgressCircleDefault.story.vue
+  s_ae33630cf205de::t_b6c9dd7d236b34 4
+packages/dialtone-vue/components/ProgressCircle/ProgressCircleVariants.story.vue
+  s_ae33630cf205de::t_b6c9dd7d236b34 21,43,65
+packages/dialtone-vue/percy.config.cjs
+  s_ae33630cf205de::t_858354e424f7d2 38,39
+  s_ae33630cf205de::t_d1c2406ba74fa0 77-78,80-81,83
+  s_ae33630cf205de::t_27b4d3bc110347 82
+  s_ae33630cf205de::t_dab3cc35b3d73d 36-37
+  s_ae33630cf205de::t_d8417aad03c739 79
+packages/combinator/src/variants/variants_progress_bar.js
+  s_15321ba27370d4::t_fa1d1ea93147f4 1-3,5-8,10-13,15-19,21-33,36-42,45-51,54-60,63-69,72-78,81-85,96,98-104
+  s_15321ba27370d4::t_c7f60228b9794f 86-88,91-94
+  s_15321ba27370d4::t_f584c1ebda4f0c 4,9,14,20,34,43,52,61,70,79,89,97
+  s_ae33630cf205de::t_929fa1c9f88e78 35,44,53,62,71,80,90
+  s_ae33630cf205de::t_693404c3890d21 95
+packages/combinator/src/variants/variants.js
+  s_15321ba27370d4::t_33053428ca7ebf 44,110
+packages/combinator/src/variants/variants_progress_circle.js
+  s_15321ba27370d4::t_7d5155d2fc3205 11-14,16-18,74-90,92-93,95-99
+  s_15321ba27370d4::t_a7068d1efb7662 4,10,15,21,33,42,51,60,69,94
+  s_ae33630cf205de::t_693404c3890d21 91
+apps/dialtone-documentation/thumbs/progress-bar.vue
+  s_15321ba27370d4::t_7f2f5178cfccab 1-4,6-9,12-15
+  s_15321ba27370d4::t_5e820c795aff8a 11
+  s_ae33630cf205de::t_929fa1c9f88e78 10
+  s_ae33630cf205de::t_bce87b7f04ef6b 5
+apps/dialtone-documentation/docs/_data/progress-bar.json
+  s_15321ba27370d4::t_2965da3623a9c6 1-8,10-45,52-64
+  s_15321ba27370d4::t_507e6905def7a5 48-52
+  s_ae33630cf205de::t_929fa1c9f88e78 9
+  s_ae33630cf205de::t_4dbcbb876555d3 46
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_15321ba27370d4::t_a6d6991060083d 513-516
+apps/dialtone-documentation/docs/components/index.md
+  s_15321ba27370d4::t_99fc9039f4c0f7 66-78
+apps/dialtone-documentation/docs/components/progress-bar.md
+  s_15321ba27370d4::t_8cf39f3cf5543e 1-12,14-19,22,24-37,39-45,47-50,52-57,60-62,65-67,70-74,76-81,83,85-88,94-98,100-107,109,111,119-122,125-126,129-130,133-134,149-151,159-160,162,164-167,170-171,174-175,178-179,182-184,189-194,196,198-199,207,208,211,212,215,220-222,228-229,230-231,233-234,237,239-244,246-253,256-258,268-269,271,272,276,277-282,284-289,293-300,304-305,307-314,318-319,321-323,325,327,329-330,337-340,342-345,348,350-364,366-370,372-383
+  s_15321ba27370d4::t_e179d437f4fe18 327,329-330
+  s_15321ba27370d4::t_4b524d5d9c6125 20-21,69,82,84,89-93,124,128,132,136,140,144,148,152-158,236,273,283,291,306,320,341,349
+  s_15321ba27370d4::t_629210453a6ef1 110
+  s_15321ba27370d4::t_cbf56801f37be6 38,46,51,58-59
+  h_c15b5755534093 23,63-64,68,108,197,200-206,209-210,213-214,216-219,223-227,235,238,245,254,259-263,265-266,270,274,290,292,301-303,315-317,324,328,331-336,346,371
+  s_15321ba27370d4::t_0d02ed93f5fab6 264,275
+  s_15321ba27370d4::t_84ea54c827a4f2 13,75,161-162,164-166,171-182,183-184,186-188,189-190,195,267,326,365
+  s_ae33630cf205de::t_a4c4538ac0a1a9 255
+  s_ae33630cf205de::t_929fa1c9f88e78 163,167-170,185
+  s_ae33630cf205de::t_0282adb82ad1b0 232
+  s_ae33630cf205de::t_4dbcbb876555d3 99,347
+  s_ae33630cf205de::t_db12ed60419765 112-119
+apps/dialtone-documentation/docs/_data/progress-circle.json
+  s_15321ba27370d4::t_71a76312c3876e 43-47
+apps/dialtone-documentation/docs/components/progress-circle.md
+  s_15321ba27370d4::t_c97ebec83dd327 4,14-15,22-23,28-30,36-37,39-45,47-50,52-57,60-62,68-72,83,85-86,92-94,98-99,101-107,124-125,141-142,151-157,159-164,190-194,197-203,226-227,277,281-284,287-289,295
+  s_15321ba27370d4::t_f1212150d13d40 20-21,67,80,82-83,87-91,100,126-132,196,280
+  s_15321ba27370d4::t_48b4f623f0598a 139-140,152-153
+  s_15321ba27370d4::t_6242057722c858 137
+  s_15321ba27370d4::t_26b675a1714ea9 38,46,51,58-59
+  h_c15b5755534093 13,31,66,73,95-97,111-112,122-136,154-158,160-162,165,168-171,173-176,178-181,183-198,202,208,211-212,215-216,219,221,226,230,232-233,235-236,239,242-257,259-274,285,299-303,305-313
+  s_15321ba27370d4::t_1ead17f1d3a975 113,138,166-167,172,177,182,206-207,228,258,292-293,304
+  s_15321ba27370d4::t_9e2209ef5638ec 286
+  s_ae33630cf205de::t_a4c4538ac0a1a9 238
+  s_ae33630cf205de::t_db12ed60419765 115-122
+apps/dialtone-documentation/docs/components/loader.md
+  s_15321ba27370d4::t_059c621510b21f 11,28,30,48
+  s_15321ba27370d4::t_d6be7b1715071e 29
+  s_15321ba27370d4::t_9fdd6ef869d6dd 13,20,27
+  s_15321ba27370d4::t_8aa6d143f2b3cc 16,47
+apps/dialtone-documentation/docs/scratch-color.md
+  s_15321ba27370d4::t_f6d80624f61758 350
+apps/dialtone-documentation/docs/components/skeleton.md
+  s_15321ba27370d4::t_72064b742aab36 19,26
+apps/dialtone-documentation/docs/components/slider.md
+  s_15321ba27370d4::t_3e73b059f91a53 27
+packages/dialtone-docs/src/content/reference/reference-accessibility-checklist.md
+  s_15321ba27370d4::t_3bd000e8da82c0 6,121
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_15321ba27370d4::t_aa119da95172c4 23,216,223
+scripts/build-dialtone-vue-docs.mjs
+  s_ae33630cf205de::t_dec8da06750b19 6
+  s_ae33630cf205de::t_6e5c4e68d2cccb 5
+  s_ae33630cf205de::t_9f03bc31aecde2 96-97
+.github/workflows/unit_tests.yml
+  s_ae33630cf205de::t_8ec5aefd2d0a5f 325
+scripts/tests/vue-default-tags.test.mjs
+  s_ae33630cf205de::t_efa14b90967e79 1-2,6-7,10-38
+  s_ae33630cf205de::t_4c1c0c5df25148 3-5,8-9,39-58
+  s_ae33630cf205de::t_3666365c22fa70 59
+scripts/lib/vue-default-tags.mjs
+  s_ae33630cf205de::t_60750878566675 1-15
+.agents/skills/pr-complete/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 41-44
+scripts/lib/vue-slot-bindings.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 31-44
+scripts/tests/vue-slot-bindings.test.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 4,58-83
+.agents/resources/rules/css-utilities.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 7,22
+.agents/skills/pr-prep/references/specialists/codemods.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 5-6
+packages/dialtone-css/postcss/dialtone-docs.cjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 52-54,90-115,123-124,128,134,138,143-151,174,305-307
+packages/dialtone-query-core/README.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 53-54
+packages/dialtone-vue/components/Text/modules/slide.js
+  s_ae33630cf205de::t_6e5c4e68d2cccb 93-94,99
+packages/dialtone-query-core/src/tools/components.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 15,319-340,353,386,409,417-428
+packages/dialtone-css/postcss/migration-metadata.cjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 4-11,14-21,44,50
+packages/dialtone-mcp-server/scripts/query-tools.test.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 19-20,25-31
+  s_ae33630cf205de::t_f193139a3ede0d 32
+.agents/resources/rules/design-tokens.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 9,13-16,21
+.agents/skills/pr-prep/references/specialists/css.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 8
+packages/dialtone-css/postcss/dialtone-docs.test.cjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 93-157
+.agents/evals/run-skill-contract-evals.mjs
+  s_ae33630cf205de::t_6e5c4e68d2cccb 161-187,190-192
+.agents/README.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 25,42-53
+  s_ae33630cf205de::t_793304d619b794 54
+.agents/resources/agent-tooling-parity.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 94
+packages/dialtone-vue/components/Text/Text.test.js
+  s_ae33630cf205de::t_6e5c4e68d2cccb 850-865
+.coderabbit.yaml
+  s_ae33630cf205de::t_6e5c4e68d2cccb 84-87,126-127,131-132,140-143,155-158
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 11,47
+.claude/rules/design-tokens.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 10-13,16,20,22,26-27,35,42-48,55
+packages/dialtone-query-core/src/index.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 53
+packages/dialtone-query-core/tests/tools/components.test.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 163-183,299-328
+  s_ae33630cf205de::t_56eac1b2f28c56 329
+packages/dialtone-query-core/tests/tools/search-ranking.test.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 310-326
+.agents/skills/migration-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-2,4-15,17-60,62-77,131-135,137-143,145,147-161
+.agents/skills/pr-prep/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 103
+.agents/skills/style-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-97
+.agents/resources/rule-map.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 45
+.agents/skills/component-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 26-28,48
+.claude/rules/css-utilities.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 10,16,46,61
+.github/workflows/send-blog-communications.yml
+  s_ae33630cf205de::t_6e5c4e68d2cccb 70-74,77,79,81,84-86,126-128,134-136,143-145,165-166,168-169,172-173,176-177,221-222,224-225,228,230-231
+.claude/skills/style-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-6
+packages/dialtone-mcp-server/src/query-tools.ts
+  s_ae33630cf205de::t_6e5c4e68d2cccb 18,439-440
+.claude/skills/migration-work/SKILL.md
+  s_ae33630cf205de::t_6e5c4e68d2cccb 1-2,4-6
+packages/dialtone-docs/src/content/development/development-component-workflow.md
+  s_ae33630cf205de::t_d57e3be34bd33f 6
+  s_ae33630cf205de::t_6d1b9c6e1688da 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f7f57df0ea11e1e49602e9779c3413a0fdab21cf",
+  "prompts": {},
+  "humans": {
+    "h_c15b5755534093": {
+      "author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  },
+  "sessions": {
+    "s_15321ba27370d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d855a6be-85ea-4835-a035-dd61bce77b65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
