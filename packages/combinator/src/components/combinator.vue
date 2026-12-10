@@ -104,12 +104,16 @@
         demo.
       -->
       <!-- eslint-disable vuejs-accessibility/click-events-have-key-events -->
+      <!-- eslint-disable vuejs-accessibility/mouse-events-have-key-events -->
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
       <div
         class="dialtone-playground__start"
         @click.capture="onPreviewClick"
+        @mousemove="onPreviewPointer"
+        @mouseleave="onPreviewPointer"
       >
         <!-- eslint-enable vuejs-accessibility/click-events-have-key-events -->
+        <!-- eslint-enable vuejs-accessibility/mouse-events-have-key-events -->
         <dtc-renderer
           v-if="viewMode === 'single'"
           ref="rendererRef"
@@ -141,7 +145,7 @@
           :index="codeHighlight.index"
           :count="codeHighlight.count"
           :label="codeHighlight.label"
-          :preview-index="partPreview"
+          :preview-index="partPreview ?? altHover"
           @state="outlineState = $event"
           @vue:unmounted="outlineState = null"
         />
@@ -277,6 +281,7 @@ import {
   computed,
   nextTick,
   onErrorCaptured,
+  onMounted,
   onUnmounted,
   reactive,
   ref,
@@ -664,6 +669,46 @@ function onPreviewClick (event) {
   event.stopPropagation();
   partTargets[parts.value[activePart.value].name] = index;
 }
+
+// While Alt is held, the item an Alt-click would pick gets the menu's lighter outline.
+const altHover = ref(null);
+let altHeld = false;
+let pointerTarget = null;
+
+function updateAltHover () {
+  altHover.value = altHeld && pointerTarget && outlineRef.value ? outlineRef.value.instanceAt(pointerTarget) : null;
+}
+
+/**
+ * Follows the pointer over the preview, and whether Alt is held, for the Alt-hover outline.
+ *
+ * @param {MouseEvent} event - A mousemove, or the mouseleave that ends it.
+ */
+function onPreviewPointer (event) {
+  pointerTarget = event.type === 'mouseleave' ? null : event.target;
+  altHeld = event.altKey;
+  updateAltHover();
+}
+
+// Pressing or releasing Alt over a still pointer changes the outline too; so does leaving the window.
+function onAltKey (event) {
+  if (event.type === 'blur') altHeld = false;
+  else if (event.key === 'Alt') altHeld = event.type === 'keydown';
+  else return;
+  updateAltHover();
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onAltKey);
+  window.addEventListener('keyup', onAltKey);
+  window.addEventListener('blur', onAltKey);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onAltKey);
+  window.removeEventListener('keyup', onAltKey);
+  window.removeEventListener('blur', onAltKey);
+});
 // Per instance, so two playgrounds, or a playground beside a Tabs demo, never share an ID.
 const instanceId = useId();
 const partIds = computed(() => parts.value.map((_, index) => ({

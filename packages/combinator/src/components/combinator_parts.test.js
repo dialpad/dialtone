@@ -424,6 +424,30 @@ describe('Combinator part tabs', function () {
       });
     });
 
+    it('outlines the item under the pointer while Alt is held, with the menu\'s thinner line', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      const previewed = () => wrapper.find('[data-qa="dtc-renderer-part-outline-preview"]');
+      const items = () => previewRoot().querySelectorAll('[data-qa="dt-segmented-control-item"]');
+      const move = altKey => items()[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true, altKey }));
+      move(false);
+      await flushPromises();
+      expect(previewed().exists()).toBe(false);
+      move(true);
+      await flushPromises();
+      expect(previewed().classes()).toContain('dtc-renderer-part-outline--preview');
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
+      await flushPromises();
+      expect(previewed().exists()).toBe(false);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }));
+      await flushPromises();
+      expect(previewed().exists()).toBe(true);
+      wrapper.get('.dialtone-playground__start').trigger('mouseleave');
+      await flushPromises();
+      expect(previewed().exists()).toBe(false);
+    });
+
     it('draws no outline when rendered items don\'t match the markup one to one', async function () {
       await mountSegmentedControl();
       await editCode(model => {
