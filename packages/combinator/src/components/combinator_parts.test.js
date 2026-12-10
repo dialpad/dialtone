@@ -183,10 +183,10 @@ describe('Combinator part tabs', function () {
       await mountSegmentedControl();
       expect(badge(partTabs()[0]).exists()).toBe(false);
       expect(badge(partTabs()[1]).text()).toBe('3');
-      // The tab's text as a screen reader gets it: the badge is aria-hidden.
-      const named = partTabs()[1].element.cloneNode(true);
-      named.querySelectorAll('[aria-hidden="true"]').forEach(hidden => hidden.remove());
-      expect(named.textContent.replace(/\s+/g, ' ').trim()).toBe('DtSegmentedControlItem, 3 items');
+      // The badge is aria-hidden; the tab's name carries the count, starting with its visible text.
+      expect(partTabs()[1].attributes('aria-label')).toBe('DtSegmentedControlItem, 3 items');
+      // DtTab renders an empty aria-label without a label, which leaves its text as its name.
+      expect(partTabs()[0].attributes('aria-label')).toBeFalsy();
       const recent = /<dt-segmented-control-item value="recent">.*?<\/dt-segmented-control-item>/;
       await editCode(model => { model.slots.default = model.slots.default.replace(recent, ''); });
       expect(badge(partTabs()[1]).text()).toBe('2');
@@ -195,6 +195,12 @@ describe('Combinator part tabs', function () {
     it('counts each child type on its own tab', async function () {
       await mountPlayground('DtTabGroup');
       expect(partTabs().slice(1).map(tab => badge(tab).text())).toEqual(['3', '3']);
+    });
+
+    it('names a single child as one item', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      await editPart(0, model => { model.props.breadcrumbs = [model.props.breadcrumbs[0]]; });
+      expect(partTabs()[1].attributes('aria-label')).toBe('DtBreadcrumbItem, 1 item');
     });
   });
 

@@ -36,12 +36,9 @@
               :key="part.name"
               :panel-id="partIds[index].panel"
               :selected="index === activePart"
+              :label="partLabel(part)"
             >
-              <!-- The count follows the name with no space, so the tab is named "DtTab, 3 items". -->
-              <span>{{ part.name }}<span
-                v-if="partCount(part)"
-                class="d-vi-visible-sr"
-              >, {{ partCount(part) }} items</span></span>
+              {{ part.name }}
               <template
                 v-if="partCount(part)"
                 #trailing
@@ -593,6 +590,18 @@ const barSize = computed(() => (isFullScreen.value ? '300' : '200'));
  */
 function partCount ({ name, definition }) {
   return definition ? partViews.value[name]?.instances.length ?? 0 : 0;
+}
+
+/**
+ * A counted tab's name for screen readers, which don't hear the aria-hidden badge: "DtTab, 3 items". It starts
+ * with the tab's visible text. Undefined for a tab without a count, which keeps its text as its name.
+ *
+ * @param {object} part - The part.
+ * @returns {string|undefined} The name.
+ */
+function partLabel (part) {
+  const count = partCount(part);
+  return count ? `${part.name}, ${count} ${count === 1 ? 'item' : 'items'}` : undefined;
 }
 
 /**
