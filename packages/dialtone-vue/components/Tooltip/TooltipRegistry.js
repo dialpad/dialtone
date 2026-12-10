@@ -10,13 +10,21 @@ const registry = (globalThis.__DtTooltipRegistry ??= { close: null, openings: 0 
 registry.leaving ??= null;
 registry.waiting ??= null;
 
+// Closes the waiting neighbor, which also cancels its own fallback timer. A neighbor that opens
+// some other way (keyboard focus) only stops waiting.
+function dropWaiting (opening) {
+  const waiting = registry.waiting;
+  registry.waiting = null;
+  if (waiting && waiting.close !== opening) waiting.close();
+}
+
 // Takes a tooltip's close function and closes the tooltip that was open before it.
 export function claimTooltip (close) {
   registry.openings += 1;
   const previous = registry.close;
   registry.close = close;
   registry.leaving = null;
-  registry.waiting = null;
+  dropWaiting(close);
   if (previous && previous !== close) previous();
 }
 
@@ -61,7 +69,7 @@ export function stopWaiting (close) {
 
 // Escape closes the open tooltip without opening the neighbor waiting on it.
 export function cancelHandOff (close) {
-  if (registry.close === close) registry.waiting = null;
+  if (registry.close === close) dropWaiting();
 }
 
 // Returns a check that stays true until another tooltip opens. A tooltip waiting out its delay

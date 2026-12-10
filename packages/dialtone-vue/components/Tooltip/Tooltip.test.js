@@ -1183,4 +1183,59 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Mute')).toBe(false);
     expect(isVisible('Hold')).toBe(true);
   });
+
+  it('should not hold back a neighbor with a delay when the open tooltip has a longer leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await hover(hold);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not open a waiting neighbor when Escape closes the open tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should not open a waiting neighbor once keyboard focus opens another tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await focusByKeyboard(park);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
+  it('should keep a waiting neighbor open once keyboard focus opens it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    await focusByKeyboard(hold);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
 });
