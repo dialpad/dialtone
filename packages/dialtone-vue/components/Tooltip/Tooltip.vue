@@ -532,9 +532,11 @@ export default {
 
     onEnterAnchor (e) {
       if (!this.enabled) return;
-      this.clearHideTimer();
       // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
-      if (e.type !== 'focusin' || this.hasVisibleFocus()) markStaying(this.closeNow);
+      if (e.type !== 'focusin' || this.hasVisibleFocus()) {
+        this.clearHideTimer();
+        markStaying(this.closeNow);
+      }
       if (this.internalShow) return;
       // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
       if (this.delay && this.inTimer === null && e.type !== 'focusin') {
@@ -580,7 +582,8 @@ export default {
         this.inTimer = null;
         if (!show()) stopWaiting(this.closeNow);
       };
-      if (this.delay || !waitForSlot(this.closeNow, showWhenFree)) {
+      // A tooltip with no content never shows, so it must not take the place of a waiting one.
+      if (this.delay || (this.tip && !this.tooltipHasContent(this.tip)) || !waitForSlot(this.closeNow, showWhenFree)) {
         show();
         return;
       }
