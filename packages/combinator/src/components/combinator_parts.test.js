@@ -484,6 +484,19 @@ describe('Combinator part tabs', function () {
         expect(copiedCode()).not.toContain('selected="tab-2"');
       });
 
+      it('offers Show it for a panel whose id holds a backslash', async function () {
+        await mountPlayground('DtTabGroup');
+        await editCode(model => {
+          model.slots.tabs = model.slots.tabs.replace('panel-id="panel-2"', 'panel-id="panel\\2"');
+          model.slots.default = model.slots.default.replace('id="panel-2"', 'id="panel\\2"');
+        });
+        await partTabs()[0].trigger('keydown.right');
+        await flushPromises();
+        instanceBar().vm.$emit('select', 1);
+        await flushPromises();
+        expect(note().find('button').text()).toBe('Show it');
+      });
+
       it('doesn\'t offer Show it when the panel\'s own tab is disabled', async function () {
         await mountPlayground('DtTabGroup');
         await editCode(model => {

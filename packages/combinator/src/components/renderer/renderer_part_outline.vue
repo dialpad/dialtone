@@ -190,8 +190,9 @@ function isHidden (element) {
 // DtTab of a DtTabPanel. A disabled one ignores the click, so it can't.
 function controllerOf (element) {
   if (!element?.id) return null;
-  const selector = `[aria-controls="${element.id.replace(/"/g, '\\"')}"]:not(:disabled, [aria-disabled="true"])`;
-  return containerElement()?.querySelector(selector) ?? null;
+  // Compared as tokens, not put in a selector, so any character an id can hold matches.
+  return [...containerElement()?.querySelectorAll('[aria-controls]:not(:disabled, [aria-disabled="true"])') ?? []]
+    .find(control => control.getAttribute('aria-controls').split(/\s+/).includes(element.id)) ?? null;
 }
 
 function editedElement () {
