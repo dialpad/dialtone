@@ -1,0 +1,52 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizableKeyboard.ts
+  s_71525da2a548b7::t_5909de164ac568 44-49,92,197,246-247,256
+packages/dialtone-vue/components/Resizable/ResizableV2.test.js
+  s_73e3d3e9551cd6::t_17b039245c5e3d 172-205
+packages/dialtone-vue/components/Resizable/ResizableDrag.test.js
+  s_9826c7b13d79c9::t_194b4b9e40eea2 83,107
+packages/dialtone-css/lib/build/less/components/resizable.less
+  s_9826c7b13d79c9::t_537021664f609a 107
+packages/dialtone-vue/components/Resizable/ResizableKeyboardLaterHandle.test.js
+  s_73e3d3e9551cd6::t_aca5139f42b535 141-142,149,157-159,161-164,166-170
+  s_71525da2a548b7::t_a298b5e18df850 1-140,143-148,150-156,160,165,171-172
+packages/dialtone-vue/components/Resizable/ResizableHandleFocus.test.js
+  s_9826c7b13d79c9::t_4ae08259f7eafd 1-208
+packages/dialtone-vue/components/Resizable/Composables/UseResizableCalculations.ts
+  s_73e3d3e9551cd6::t_5f62c8686be1f8 45-47,49,65-87,90-93,96-98
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_71525da2a548b7::t_8df33f384ae98d 201
+  s_9826c7b13d79c9::t_9585794c1ba776 13,187-191,248-249,251-272,289-291,300
+  s_9826c7b13d79c9::t_3f19a9d0e006dd 233,239-244,246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b60a9a42ff1f7dfc7b4b98fdca49f5271b91e4a3",
+  "prompts": {},
+  "sessions": {
+    "s_71525da2a548b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "594fb123-d4db-46dd-9b6b-f106a7336b72",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_73e3d3e9551cd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "766b1fa8-4532-4e8a-a316-18afa2aebc58",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

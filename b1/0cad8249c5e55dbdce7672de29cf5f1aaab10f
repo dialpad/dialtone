@@ -1,0 +1,30 @@
+packages/combinator/.github/documentation/internal/RENDERER.md
+  s_78293e8e12b517::t_488b2fe232ea96 59-61
+packages/combinator/src/components/combinator.test.js
+  s_78293e8e12b517::t_35aa523e31f255 258-281
+packages/combinator/src/components/renderer/renderer.vue
+  s_78293e8e12b517::t_3717b47e1a16ee 19
+  s_78293e8e12b517::t_682bf71caa9a83 82-84
+packages/combinator/src/components/tools/node.vue
+  s_78293e8e12b517::t_fb019d03a7b00e 136
+  s_78293e8e12b517::t_f3b7618fe2ca1d 96-103
+  s_78293e8e12b517::t_f5b5f32506bada 135
+packages/combinator/src/components/combinator.vue
+  s_78293e8e12b517::t_0827671d1327cf 344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b10cad8249c5e55dbdce7672de29cf5f1aaab10f",
+  "prompts": {},
+  "sessions": {
+    "s_78293e8e12b517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e35efe71-d040-479a-99d0-b0c62fb050c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

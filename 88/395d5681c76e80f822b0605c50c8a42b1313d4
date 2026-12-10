@@ -1,0 +1,21 @@
+packages/dialtone-vue/components/Resizable/ResizableHandlePairing.test.js
+  s_9826c7b13d79c9::t_7c3ad4beaf4e3e 1-254
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_9826c7b13d79c9::t_dc7726123fc1db 38,88-116,122-124,126-127,243,246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "88395d5681c76e80f822b0605c50c8a42b1313d4",
+  "prompts": {},
+  "sessions": {
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
