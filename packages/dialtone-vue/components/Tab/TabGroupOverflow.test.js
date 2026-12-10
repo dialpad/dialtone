@@ -136,10 +136,11 @@ describe('DtTabGroup overflow Tests', () => {
         .toEqual([0, 1, wrapper.find('[data-qa="dt-tab-group-scroll-host"]').element, 'move']);
     });
 
-    // The directive throws before it builds the overlay, for example where CSS.registerProperty doesn't exist.
+    // The directive throws before it builds the overlay, for example when CSS.registerProperty fails for a reason
+    // other than an already registered property.
     it('keeps the native scrollbar when the scrollbar directive fails to start', async () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.stubGlobal('CSS', {});
+      vi.stubGlobal('CSS', { registerProperty: () => { throw new TypeError('invalid property descriptor'); } });
       mockProps = { overflow: 'scroll' };
       mockGlobal = { plugins: [DtScrollbarDirective] };
       updateWrapper();

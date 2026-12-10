@@ -6,6 +6,7 @@ import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
 import DtTabOverflow from './TabOverflow.vue';
+import { DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
 
 // jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
 class ResizeObserverStub {
@@ -860,6 +861,38 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(wrapper.findComponent({ name: 'DtDropdown' }).props('placement')).toBe('bottom-start');
     });
 
+    // The More menu shows the Dialtone scrollbar unless the group opts out; the app's dropdown default doesn't change it.
+    it.each([
+      [undefined, true],
+      [{ scrollbar: false }, false],
+      [{ scrollbar: true }, true],
+    ])('gives the menu the Dialtone scrollbar by default, overflowMenuProps %o: %s', async (overflowMenuProps, expected) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockProps = { overflowMenuProps };
+      await updateWrapper();
+
+      expect([wrapper.findComponent({ name: 'DtDropdown' }).props('scrollbar'),
+        warn.mock.calls.filter(([message]) => String(message).includes('overflowMenuProps.scrollbar')).length])
+        .toEqual([expected, 0]);
+    });
+
+    // The app's dropdown switch, provided as false, turns the More menu's default off; the group's own setting wins.
+    it.each([
+      [false, undefined, false],
+      [true, undefined, true],
+      [false, { scrollbar: true }, true],
+    ])('follows the app\'s dropdown scrollbar switch %s when overflowMenuProps is %o', async (appDefault, overflowMenuProps, expected) => {
+      wrapper = mount(DtTabGroup, {
+        attachTo: document.body,
+        props: { ...baseProps, overflowMenuProps },
+        slots: { tabs },
+        global: { plugins: [DtFocustrapDirective], provide: { [DROPDOWN_SCROLLBAR_DEFAULT_KEY]: appDefault } },
+      });
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'DtDropdown' }).props('scrollbar')).toBe(expected);
+    });
+
     it('picks once for a second click on a closing menu\'s row', async () => {
       await updateWrapper();
       await resize(390);
@@ -1014,6 +1047,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         await keydown(row('6'), 'Tab', { shiftKey: true });
 
         expect([onTab === after, document.activeElement === trigger().element]).toEqual([true, true]);
+      });
+
+      // In More's wrapper, a menu that scrolls is itself a keyboard stop in Chromium: left to the browser, Shift+Tab
+      // from a row lands on the closing menu and focus falls to the page. It goes to More, as in the body.
+      it('moves Shift+Tab from the menu to More with appendTo parent', async () => {
+        mockProps = { overflowMenuProps: { appendTo: 'parent' } };
+        await updateWrapper();
+        await resize(390);
+        await openMenu();
+        row('6').focus();
+        const shiftTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+
+        row('6').dispatchEvent(shiftTab);
+        await flushPromises();
+
+        expect([shiftTab.defaultPrevented, document.activeElement === trigger().element, trigger().attributes('aria-expanded')])
+          .toEqual([true, true, 'false']);
       });
 
       // DtPopover places the menu as it opens; a change to appendTo while it's open waits for the next open.

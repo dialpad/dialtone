@@ -38,6 +38,7 @@
         :padding="menuProps.padding"
         :transition="menuProps.transition"
         :list-class="['d-tablist__menu', menuProps.listClass]"
+        :scrollbar="scrollbar"
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
@@ -72,8 +73,8 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
-import { DtDropdown } from '../../Dropdown';
+import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../../Dropdown';
 import { DialtoneLocalization } from '@/localization';
 import { layoutTabs } from './TabOverflowLayout';
 import DtTabOverflowMenuRow, {
@@ -211,6 +212,11 @@ const lockStyle = computed(() => {
   }
   return rowLock.value ? { minBlockSize: `calc(${rowLock.value}px + var(--tablist-padding-bottom))` } : undefined;
 });
+
+// The Dialtone scrollbar on the menu: the group's overflowMenuProps.scrollbar, else the app's dropdown switch when
+// it's provided as true or false, else on.
+const appScrollbar = inject(DROPDOWN_SCROLLBAR_DEFAULT_KEY, undefined);
+const scrollbar = computed(() => props.menuProps.scrollbar ?? (typeof appScrollbar === 'boolean' ? appScrollbar : true));
 
 const placement = computed(() => {
   if (props.menuProps.placement) return props.menuProps.placement;
@@ -637,12 +643,19 @@ function onMenuKeydown (event) {
     open.value = false;
   } else if (event.key === 'Tab') {
     open.value = false;
+    if (!inMenu) return;
+    // Shift+Tab goes to More wherever the menu renders. In More's wrapper a menu that scrolls is itself a keyboard
+    // stop in Chromium, so the browser's Shift+Tab would land on the closing menu and lose focus.
+    if (event.shiftKey) {
+      event.preventDefault();
+      focusTrigger();
+      return;
+    }
     // Non-modal: in More's wrapper focus moves on by itself. In the body, the page's next stop would follow the
-    // menu at the end of the page: Tab goes on from More, as in the wrapper, and Shift+Tab to More.
-    if (!inBody.value || !inMenu) return;
+    // menu at the end of the page: Tab goes on from More, as in the wrapper.
+    if (!inBody.value) return;
     event.preventDefault();
-    if (event.shiftKey) focusTrigger();
-    else focusAfterMore();
+    focusAfterMore();
   }
 }
 

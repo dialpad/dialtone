@@ -364,7 +364,10 @@ export default {
     /**
      * For overflow="menu": how the More menu looks and where it opens. Takes DtDropdown's maxHeight, maxWidth,
      * placement, fallbackPlacements (DtDropdown's physical placement names), padding, listClass and transition;
-     * the group owns the rest, and any other key is ignored with a warning. appendTo is where the menu renders:
+     * the group owns the rest, and any other key is ignored with a warning. scrollbar is on by default: a menu with
+     * more tabs than fit shows the Dialtone scrollbar (DtDropdown's scrollbar); false keeps the native one. Unset, it
+     * follows the app's dropdown switch (DROPDOWN_SCROLLBAR_DEFAULT_KEY) when the app provides true or false.
+     * appendTo is where the menu renders:
      * 'body' (the default) renders it in the page's body (inside a native dialog, in the dialog), so a container that
      * clips (overflow hidden or auto, a card, a dialog) doesn't cut it off; its rows then follow the page's content in
      * the reading order, while focus still moves from More into the menu and back, and the menu keeps the group's

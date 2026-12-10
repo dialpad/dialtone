@@ -10,6 +10,7 @@ import DtTabsOverflowPlaygroundTemplate from './TabsOverflowPlayground.story.vue
 import DtTabsMenuTemplate from './TabsMenu.story.vue';
 import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
 import DtTabsMenuClippedTemplate from './TabsMenuClipped.story.vue';
+import DtTabsMenuLongTemplate from './TabsMenuLong.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
 import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
 
@@ -121,6 +122,11 @@ const MenuClippedTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   DtTabsMenuClippedTemplate,
+);
+const MenuLongTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuLongTemplate,
 );
 const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
@@ -289,6 +295,41 @@ export const OverflowMenuClipped = {
     expect(counts.body.reachable).toBe(counts.body.rows);
     expect(counts.column.inBox).toBe(false);
     expect(counts.column.reachable).toBe(counts.column.rows);
+  },
+};
+
+// A More menu with more rows than fit: by default it gets the Dialtone scrollbar (created after the fade-in), and
+// with overflowMenuProps.scrollbar false it keeps the native one. Either way End reaches the last row, scrolled into
+// view, and Escape returns focus to More.
+export const OverflowMenuLong = {
+  render: MenuLongTemplate,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    for (const name of ['scrollbar', 'native']) {
+      const box = canvasElement.querySelector(`[data-qa="tabs-long-${name}"]`);
+      await openMenuWith(box, '{ArrowDown}');
+      await waitFor(() => expect(doc.activeElement).toBe(menuRows(box)[0]));
+      // The menu (More's aria-controls) holds the popover's content region, which scrolls.
+      const content = menuOf(box).querySelector('.d-popover__content');
+      expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      if (name === 'scrollbar') {
+        await waitFor(() => expect(content.hasAttribute('data-overlayscrollbars')).toBe(true), { timeout: 3000 });
+      } else {
+        expect(content.hasAttribute('data-overlayscrollbars')).toBe(false);
+      }
+
+      await userEvent.keyboard('{End}');
+      const last = menuRows(box).at(-1);
+      await waitFor(() => expect(doc.activeElement).toBe(last));
+      const row = last.getBoundingClientRect();
+      const view = content.getBoundingClientRect();
+      expect(row.top >= view.top - 1 && row.bottom <= view.bottom + 1).toBe(true);
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(doc.activeElement).toBe(box.querySelector('[data-qa="dt-tab-overflow"]')));
+    }
   },
 };
 

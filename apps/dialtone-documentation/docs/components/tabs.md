@@ -495,7 +495,61 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 </template>
 ```
 
-`overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass` and `transition`, and `appendTo` (see [Things to know](#things-to-know)). The group owns the rest.
+`overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass`, `transition` and `scrollbar`, and `appendTo` (see [Things to know](#things-to-know)). The group owns the rest.
+
+### Long menu
+
+A menu with more tabs than fit shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) by default, so people can see there are more tabs to scroll to; `:overflow-menu-props="{ scrollbar: false }"` keeps the native one, and an app that turns the dropdown scrollbar off with `DROPDOWN_SCROLLBAR_DEFAULT_KEY` turns it off here too. It needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage); without them the menu keeps the native scrollbar.
+
+```vue demo
+<dt-box inline-size="400">
+  <dt-tab-group label="Channels" overflow="menu" selected="channel-panel-0">
+    <template #tabs>
+      <dt-tab
+        v-for="(channel, i) in overflowChannels"
+        :id="`channel-tab-${i}`"
+        :key="channel"
+        :panel-id="`channel-panel-${i}`"
+      >
+        {{ channel }}
+      </dt-tab>
+    </template>
+    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(channel, i) in overflowChannels"
+        :id="`channel-panel-${i}`"
+        :key="channel"
+        :tab-id="`channel-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ channel }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+<!-- @code -->
+<script setup>
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
+
+const channels = Array.from({ length: 30 }, (_, i) => `Channel ${i + 1}`);
+</script>
+
+<template>
+  <dt-box inline-size="400">
+    <dt-tab-group label="Channels" overflow="menu" selected="panel-0">
+      <template #tabs>
+        <dt-tab v-for="(channel, i) in channels" :id="`tab-${i}`" :key="channel" :panel-id="`panel-${i}`">
+          {{ channel }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(channel, i) in channels" :id="`panel-${i}`" :key="channel" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ channel }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
+```
 
 ### Unread total on More
 
@@ -913,6 +967,8 @@ To create accessible tabs, be sure to implement the <a class="d-link" href="http
   // The Overflow examples' tabs, and each tab's unread count.
   const overflowViews = ref(['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log']);
   const overflowUnread = ref(['3', '0', '0', '5', '0', '0', '2', '0', '4', '0']);
+  // The long menu example's tabs: enough that the More menu scrolls.
+  const overflowChannels = Array.from({ length: 30 }, (_, i) => `Channel ${i + 1}`);
 
   // The hidden tabs' unread total: each tab's id ends in its index.
   function unreadTotal (hiddenTabs) {
