@@ -53,6 +53,25 @@ export function formatOverflowCount (count) {
 // A person's name, trimmed; empty when itemName gave no usable string.
 export const resolveItemName = (value) => (typeof value === 'string' ? value.trim() : '');
 
+/**
+ * Pins a leaving item where it is, so it fades out in place instead of jumping
+ * to the row's start when --leave-active takes it out of the flow. The item has
+ * no margin of its own; the overlap margin is on the avatar inside, which keeps
+ * its offset from the item, so it stays.
+ * @param {HTMLElement} el The leaving item.
+ * @param {boolean} last Whether it is the last one out: the root is left with no role or name,
+ *   so nothing of it is read as it fades.
+ */
+export function pinLeavingItem (el, last) {
+  const rtl = getComputedStyle(el).direction === 'rtl';
+  const parentWidth = el.offsetParent?.clientWidth ?? 0;
+  const inlineStart = rtl ? parentWidth - el.offsetLeft - el.offsetWidth : el.offsetLeft;
+  el.style.setProperty('inset-inline-start', `${inlineStart}px`);
+  el.style.setProperty('inset-block-start', `${el.offsetTop}px`);
+  el.style.setProperty('margin', '0');
+  if (last) el.setAttribute('aria-hidden', 'true');
+}
+
 // Dialtone's Spanish bundle is es-LA, but in Intl "LA" is Laos; es-419 is Latin American Spanish.
 const INTL_LOCALE_ALIASES = { 'es-LA': 'es-419' };
 const listFormats = new Map();

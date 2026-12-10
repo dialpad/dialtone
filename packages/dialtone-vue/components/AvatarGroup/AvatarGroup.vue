@@ -110,9 +110,10 @@ import {
   AVATAR_GROUP_SIZES,
   AVATAR_GROUP_OVERLAP,
 } from './AvatarGroupConstants';
-import { indexKey, isCount, resolveAvatarGroupCounts, resolveItemName } from './Utils';
+import { indexKey, isCount, pinLeavingItem, resolveAvatarGroupCounts, resolveItemName } from './Utils';
 import { useAvatarGroupItems } from './Composables/UseAvatarGroupItems';
 import { useAvatarGroupFocus } from './Composables/UseAvatarGroupFocus';
+import { useAvatarGroupHover } from './Composables/UseAvatarGroupHover';
 import { useAvatarGroupText } from './Composables/UseAvatarGroupText';
 import { isDevelopment, useAvatarGroupWarnings } from './Composables/UseAvatarGroupWarnings';
 
@@ -238,8 +239,11 @@ const props = defineProps({
   },
 
   /**
-   * Spreads the avatars apart on hover, and while keyboard focus is inside the group (a click
-   * that focuses the "+N" button doesn't keep it spread). The first avatar
+   * Spreads the avatars apart when the pointer is over a person's avatar, and while keyboard focus
+   * is inside the group (a click that focuses the "+N" button doesn't keep it spread). A pointer that
+   * enters the group on the "+N" tile doesn't spread it, so the tile stays under the pointer and
+   * clickable. Once spread, the group stays spread while the pointer is anywhere over it, the tile
+   * and the gaps included, and collapses when the pointer leaves. The first avatar
    * stays put and the others move toward the inline end (aka right), so the spread group can
    * overflow its box there. The spread doesn't change the layout: the group keeps its size and
    * nothing around it moves, so leave room for the avatars. With reduced motion, it spreads at once.
@@ -379,6 +383,7 @@ const tile = computed(() => (hasTile.value
 const rootRef = ref(null);
 const tileItemRef = ref(null);
 useAvatarGroupFocus({ rootRef, tileItemRef, tile, counts });
+const hover = useAvatarGroupHover({ tileItemRef });
 
 const itemTag = computed(() => (structure.value === 'list' ? 'li' : 'span'));
 const itemsHidden = computed(() => (structure.value === 'text' ? 'true' : undefined));
@@ -409,30 +414,15 @@ function rootAttrs () {
         'd-avatar-group--compact': props.overlap === 'compact',
         'd-avatar-group--no-overlap': !overlaps.value,
         'd-avatar-group--expand-on-hover': expands.value,
+        'd-avatar-group--avatar-hovered': expands.value && hover.avatarHovered.value,
       },
       attrs.class,
     ],
   };
+  if (expands.value) Object.assign(own, hover.listeners(attrs));
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';
-  return { ...own, tag, ...ENTER_LEAVE_CLASSES, onBeforeLeave: pinLeavingItem };
-}
-
-/**
- * Pins a leaving item where it is, so it fades out in place instead of jumping
- * to the row's start when --leave-active takes it out of the flow. The item has
- * no margin of its own; the overlap margin is on the avatar inside, which keeps
- * its offset from the item, so it stays.
- */
-function pinLeavingItem (el) {
-  const rtl = getComputedStyle(el).direction === 'rtl';
-  const parentWidth = el.offsetParent?.clientWidth ?? 0;
-  const inlineStart = rtl ? parentWidth - el.offsetLeft - el.offsetWidth : el.offsetLeft;
-  el.style.setProperty('inset-inline-start', `${inlineStart}px`);
-  el.style.setProperty('inset-block-start', `${el.offsetTop}px`);
-  el.style.setProperty('margin', '0');
-  // The last one out leaves a root with no role or name, so nothing of it is read as it fades.
-  if (counts.value.total === 0) el.setAttribute('aria-hidden', 'true');
+  return { ...own, tag, ...ENTER_LEAVE_CLASSES, onBeforeLeave: (el) => pinLeavingItem(el, counts.value.total === 0) };
 }
 
 function onOverflowClick (event) {

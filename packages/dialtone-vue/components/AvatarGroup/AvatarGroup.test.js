@@ -1138,6 +1138,79 @@ describe('DtAvatarGroup Tests', () => {
       });
     });
 
+    describe('expandOnHover spreads from the avatars, not the tile', () => {
+      const hoveredClass = 'd-avatar-group--avatar-hovered';
+
+      beforeEach(() => {
+        mockProps = { expandOnHover: true, overflowInteractive: true, total: 10, size: 400 };
+        updateWrapper();
+      });
+
+      it('does not mark the group while the pointer has not been over an avatar', () => {
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+
+      it('marks the group once the pointer is over a person\'s avatar', async () => {
+        await items()[1].trigger('mouseover');
+        expect(root().classes()).toContain(hoveredClass);
+      });
+
+      it('does not mark the group when the pointer enters on the "+N" tile', async () => {
+        await tileItem().trigger('mouseover');
+        await tile().trigger('mouseover');
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+
+      it('does not mark the group when the pointer is over the group itself, between its items', async () => {
+        await root().trigger('mouseover');
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+
+      it('keeps the group marked as the pointer moves from an avatar onto the tile', async () => {
+        await items()[2].trigger('mouseover');
+        await tile().trigger('mouseover');
+        expect(root().classes()).toContain(hoveredClass);
+      });
+
+      it('clears the mark when the pointer leaves the group, so entering on the tile later does not spread', async () => {
+        await items()[0].trigger('mouseover');
+        await root().trigger('mouseleave');
+        expect(root().classes()).not.toContain(hoveredClass);
+        await tile().trigger('mouseover');
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+
+      it('keeps a consumer\'s own mouseleave listener', async () => {
+        const onMouseleave = vi.fn();
+        mockAttrs = { onMouseleave };
+        updateWrapper();
+        await items()[0].trigger('mouseover');
+        await root().trigger('mouseleave');
+        expect(onMouseleave).toHaveBeenCalledTimes(1);
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+
+      it.each([
+        { name: 'expandOnHover is off', props: { expandOnHover: false } },
+        { name: 'interactive wins', props: { interactive: true } },
+        { name: 'overlap is none', props: { overlap: 'none' } },
+      ])('never marks the group when $name', async ({ props }) => {
+        mockProps = { expandOnHover: true, overflowInteractive: true, total: 10, size: 400, ...props };
+        updateWrapper();
+        await items()[0].trigger('mouseover');
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+
+      it('marks the group with animate too, where the root is a TransitionGroup', async () => {
+        mockProps = { expandOnHover: true, animate: true, total: 10, size: 400 };
+        updateWrapper();
+        await items()[0].trigger('mouseover');
+        expect(root().classes()).toContain(hoveredClass);
+        await root().trigger('mouseleave');
+        expect(root().classes()).not.toContain(hoveredClass);
+      });
+    });
+
     describe('expandOnHover with overlap none', () => {
       const expandClass = 'd-avatar-group--expand-on-hover';
       const warnedAboutNone = () => warnSpy.mock.calls.filter(([message]) => String(message).includes('expandOnHover has no effect'));

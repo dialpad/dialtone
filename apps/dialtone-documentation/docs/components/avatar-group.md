@@ -488,7 +488,7 @@ The group tells screen readers the names of the people it shows and how many mor
 
 ### Expand on hover
 
-Set `expand-on-hover` to spread the avatars apart while the pointer is over the group, and while keyboard focus is inside it. Clicking the "+N" button focuses it, but that doesn't keep the group spread once the pointer leaves. A group with nothing focusable in it spreads on hover only.
+Set `expand-on-hover` to spread the avatars apart when the pointer is over a person's avatar, and while keyboard focus is inside the group. Once spread, the group stays spread while the pointer is anywhere over it, the "+N" tile and the gaps between avatars included, and collapses when the pointer leaves. A pointer that enters the group on the "+N" tile doesn't spread it, so the tile stays under the pointer and clickable: it moves farther than its own width when the group spreads. Clicking the "+N" button focuses it, but that doesn't keep the group spread once the pointer leaves. A group with nothing focusable in it spreads on hover only.
 
 The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. While the group spreads, the avatar under the pointer is raised too, and the gap cut out of its neighbors closes as they move apart.
 

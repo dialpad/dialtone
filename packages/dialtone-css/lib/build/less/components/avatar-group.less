@@ -90,8 +90,15 @@
 
     //  Keyboard focus inside keeps the group spread; mouse focus doesn't. Clicking the "+N"
     //  button focuses it, and :focus-within would keep the group spread after the pointer left.
-    &:hover,
-    &:has(:focus-visible) {
+    //  The pointer spreads it from an avatar, not from the tile: the tile moves farther than its
+    //  own width, so a pointer that enters on it would end up over the avatar before it. Vue sets
+    //  --avatar-hovered once the pointer has been over an avatar and clears it when the pointer
+    //  leaves the group (CSS can't tell a pointer that came from an avatar from one that entered on
+    //  the tile, as both are :hover on the tile). While it is set, :hover keeps the group
+    //  spread over the tile and the gaps too, so moving from the last avatar onto the tile
+    //  doesn't flicker.
+    &:has(:focus-visible),
+    &.d-avatar-group--avatar-hovered:hover {
       --avatar-group-spread: 1;
     }
 
