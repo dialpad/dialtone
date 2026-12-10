@@ -171,7 +171,7 @@ app.use(DtScrollbarDirective);
 app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
 ```
 
-The menus inside other components have it on by default: a DtSplitButton's, and a DtFilterPill's with `useDropdown`. Set their `dropdownScrollbar` prop to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own `dropdownScrollbar`, or a dropdown's own `scrollbar`, still wins. Creating the scrollbar moves the menu's children out and back once, and an `iframe` in the menu reloads then: set `:dropdown-scrollbar="false"` on a menu that holds one.
+The menus inside other components have it on by default: a DtSplitButton's, and a DtFilterPill's with `useDropdown`. Set their `dropdownScrollbar` prop to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own `dropdownScrollbar`, or a dropdown's own `scrollbar`, still wins.
 
 ## Content Mode
 
