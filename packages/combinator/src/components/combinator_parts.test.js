@@ -411,8 +411,8 @@ describe('Combinator part tabs', function () {
     });
 
     it.each([
-      ['MacIntel', 'Option-click an item in the preview to edit it'],
-      ['Win32', 'Alt-click an item in the preview to edit it'],
+      ['MacIntel', 'Tip: Option click in preview to select.'],
+      ['Win32', 'Tip: Alt click in preview to select.'],
     ])('names the shortcut for the platform (%s) in the bar\'s tooltip', async function (platform, hint) {
       vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
       await mountSegmentedControl();

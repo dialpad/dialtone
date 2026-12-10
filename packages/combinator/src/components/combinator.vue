@@ -247,7 +247,7 @@
                     :size="barSize"
                     :note="index === activePart ? OUTLINE_NOTES[outlineState] : ''"
                     :revealable="outlineState === 'revealable'"
-                    :hint="`${PICK_KEY}-click an item in the preview to edit it`"
+                    :hint="`Tip: ${PICK_KEY} click in preview to select.`"
                     @reveal="outlineRef?.reveal()"
                     @select="partTargets[part.name] = $event"
                     @preview="partPreview = $event"
