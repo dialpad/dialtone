@@ -31,6 +31,9 @@ const tabs = () => ['1', '2', '3'].map(id => h(DtTab, { key: id, id, panelId: `p
 describe('DtTabGroup overflow Tests', () => {
   let wrapper;
   let warn;
+  // Restored in afterEach, so a failed assertion doesn't leave them on for the next test.
+  let resizeObserver;
+  let error;
 
   const updateWrapper = () => {
     wrapper = mount(DtTabGroup, {
@@ -52,6 +55,8 @@ describe('DtTabGroup overflow Tests', () => {
     wrapper?.unmount();
     wrapper = undefined;
     warn.mockRestore();
+    error?.mockRestore();
+    resizeObserver?.mockRestore();
     vi.unstubAllGlobals();
     mockProps = {};
     mockSlots = {};
@@ -61,7 +66,7 @@ describe('DtTabGroup overflow Tests', () => {
   describe('Presentation Tests', () => {
     // `wrap` is today's markup: nothing of the scroll mode renders, and nothing observes sizes.
     it.each([undefined, 'wrap'])('renders the tablist as the group\'s first child when overflow is %s', overflow => {
-      const resizeObserver = vi.spyOn(globalThis, 'ResizeObserver');
+      resizeObserver = vi.spyOn(globalThis, 'ResizeObserver');
       mockProps = { overflow };
       updateWrapper();
 
@@ -70,7 +75,6 @@ describe('DtTabGroup overflow Tests', () => {
         wrapper.find('[data-qa="dt-tab-group-scroll"]').exists(),
         resizeObserver.mock.calls.length,
       ]).toEqual(['tablist', false, 0]);
-      resizeObserver.mockRestore();
     });
 
     // The wrap tablist's markup is a consumer contract: an added attribute or class is a change for every app.
@@ -139,7 +143,7 @@ describe('DtTabGroup overflow Tests', () => {
     // The directive throws before it builds the overlay, for example when CSS.registerProperty fails for a reason
     // other than an already registered property.
     it('keeps the native scrollbar when the scrollbar directive fails to start', async () => {
-      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      error = vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.stubGlobal('CSS', { registerProperty: () => { throw new TypeError('invalid property descriptor'); } });
       mockProps = { overflow: 'scroll' };
       mockGlobal = { plugins: [DtScrollbarDirective] };
@@ -149,7 +153,6 @@ describe('DtTabGroup overflow Tests', () => {
       await host.trigger('pointerenter');
 
       expect([host.classes('d-tablist__scroll--overlay'), error.mock.calls.length]).toEqual([false, 1]);
-      error.mockRestore();
     });
 
     it('doesn\'t start the scrollbar on a touch', async () => {

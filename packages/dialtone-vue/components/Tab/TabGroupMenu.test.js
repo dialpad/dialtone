@@ -399,6 +399,18 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([inRow, visibleIds().length]).toEqual([4, 10]);
     });
 
+    // The column's sizes are heights: a row laid out from them before it's measured would hide the wrong tabs.
+    it('shows every tab again when a column turns into a row, until the row is measured', async () => {
+      mockProps = { orientation: 'vertical', selected: 'p9' };
+      await updateWrapper();
+      await resizeColumn(200);
+      const inColumn = visibleIds().length;
+
+      await wrapper.setProps({ orientation: 'horizontal' });
+
+      expect([inColumn < 10, visibleIds().length]).toEqual([true, 10]);
+    });
+
     // A row would shorten the selected tab to fit; a column doesn't, even with room to spare beside More.
     it('shows More alone as soon as the selected tab doesn\'t fit beside it', async () => {
       mockProps = { orientation: 'vertical', selected: 'p9' };
@@ -567,6 +579,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await flushPromises();
 
       expect(tabEl('4').getAttribute('aria-posinset')).toBe('1');
+    });
+
+    // Same invariant, renamed by a component inside the tabs slot, which updates without the group.
+    it('moves a hidden tab renamed by a component inside the tabs slot into the menu under its new id', async () => {
+      const ids = ref(LABELS.map((_, i) => `${i + 1}`));
+      // Keyed by place: a rename changes the id of the mounted tab.
+      const Wrapper = { render: () => ids.value.map((id, i) => h(DtTab, { key: i, id, panelId: `p${i + 1}` }, () => LABELS[i])) };
+      mockSlots = { tabs: () => h(Wrapper) };
+      await updateWrapper();
+      await resize(390);
+
+      ids.value = ids.value.map(id => (id === '6' ? '66' : id));
+      await flushPromises();
+      const inRow = visibleIds().includes('66');
+      await openMenu();
+
+      expect([inRow, row('66') !== undefined, row('6') === undefined]).toEqual([false, true, true]);
     });
 
     // Invariant: a tab keeps its measured size when its id changes under the same element, and two mounted tabs that
@@ -789,6 +818,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect(['href', 'target', 'rel', 'referrerpolicy'].map(name => row('6').getAttribute(name)))
         .toEqual(['#billing', '_blank', 'noopener', 'no-referrer']);
+    });
+
+    // A router link row renders an anchor too: a browser-owned opening (a middle click) uses its referrer policy.
+    it('gives a router link row the tab\'s referrer policy', async () => {
+      mockTabProps = { 6: { to: '/billing', referrerpolicy: 'no-referrer' } };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect([row('6').getAttribute('href'), row('6').getAttribute('referrerpolicy')]).toEqual(['/billing', 'no-referrer']);
     });
 
     // Space follows no link in a Dialtone menu (DLT-3997); Enter and a click do.

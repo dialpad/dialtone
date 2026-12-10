@@ -574,7 +574,7 @@ watch(() => props.disabled, value => {
 });
 watch(() => props.size, value => { trigger.size = value; });
 // More's reserve holds within one size and orientation; a new one measures More afresh, at the total count.
-watch(() => [props.size, props.orientation], () => {
+watch(() => [props.size, props.orientation], ([, orientation], [, previousOrientation]) => {
   // The menu's rows can go while the group remeasures (a column shows every tab): it closes.
   if (open.value) {
     if (menuEl()?.contains(activeElement())) {
@@ -588,7 +588,8 @@ watch(() => [props.size, props.orientation], () => {
   trigger.count = props.getTabs().length;
   // A column is measured with every tab in it, as on mount, so its width lock is its width without overflow. So is a
   // row where only More shows: More alone takes the row, so it can't be measured for the new reserve until it's back.
-  if (isVertical.value || layout.collapsed) showEveryTab();
+  // And any group that changes orientation: its cached sizes are on the other axis.
+  if (isVertical.value || layout.collapsed || orientation !== previousOrientation) showEveryTab();
 });
 
 // As on mount: every tab in the row (or column), and no layout until the observer measures it again. The cached sizes
@@ -873,9 +874,10 @@ onMounted(() => {
   const tablist = headEl.value.firstElementChild;
   if (tablist && typeof MutationObserver !== 'undefined') {
     mutationObserver = new MutationObserver(() => refresh());
-    // Text and aria-label changes too: More alone shows and names the selected tab by its label.
+    // Text and aria-label changes too: More alone shows and names the selected tab by its label. And id changes: a
+    // tab renamed on the same element keeps its measurement under its new id.
     mutationObserver.observe(tablist, {
-      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label'],
+      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'id'],
     });
   }
 });

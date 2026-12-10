@@ -110,7 +110,7 @@ export default {
 
     // DtButton's rule for a destination: `to`, else a non-empty `href`. A link's referrer policy goes with it.
     const destination = attrs.to
-      ? { to: attrs.to, replace: attrs.replace }
+      ? { to: attrs.to, replace: attrs.replace, referrerpolicy: attr(tab, 'referrerpolicy', 'referrerPolicy') }
       : (attrs.href
           ? { href: attrs.href, target: attrs.target, rel: attrs.rel, referrerpolicy: attr(tab, 'referrerpolicy', 'referrerPolicy') }
           : {});
