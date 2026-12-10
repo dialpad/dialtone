@@ -88,7 +88,6 @@ const tag = computed(() => (props.label.length > TAG_LENGTH ? `${props.label.sli
 
 const rect = ref(null);
 const previewRect = ref(null);
-const OUTSET = 4;
 let mutationObserver;
 let resizeObserver;
 let frame = null;
@@ -119,26 +118,27 @@ function setRect (target, next) {
   if (!same) target.value = next;
 }
 
+// Physical, as the measurements are (getBoundingClientRect): logical insets would mirror them in RTL.
 function placement ({ left, top, width, height }) {
   return {
-    insetInlineStart: `${left}px`,
-    insetBlockStart: `${top}px`,
-    inlineSize: `${width}px`,
-    blockSize: `${height}px`,
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
   };
 }
 
-// Where an instance sits in the container, or null when it isn't drawn: not shown (an unselected
-// DtTabPanel), or not an element.
+// Where an instance sits in the container, flush with its border box, or null when it isn't drawn: not shown
+// (an unselected DtTabPanel), or not an element.
 function rectOf (element, container) {
   if (element?.nodeType !== Node.ELEMENT_NODE || !container || isHidden(element)) return null;
   const box = element.getBoundingClientRect();
   const bounds = container.getBoundingClientRect();
   return {
-    left: box.left - bounds.left + container.scrollLeft - OUTSET,
-    top: box.top - bounds.top + container.scrollTop - OUTSET,
-    width: box.width + OUTSET * 2,
-    height: box.height + OUTSET * 2,
+    left: box.left - bounds.left + container.scrollLeft,
+    top: box.top - bounds.top + container.scrollTop,
+    width: box.width,
+    height: box.height,
   };
 }
 

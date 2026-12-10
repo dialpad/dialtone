@@ -358,6 +358,19 @@ describe('Combinator part tabs', function () {
       expect(outline().exists()).toBe(true);
     });
 
+    it('draws the outlines flush with the item, with no outset', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      instanceBar().vm.$emit('preview', 2);
+      await flushPromises();
+      // jsdom measures every element as an empty box at the origin, so a flush outline is one too.
+      for (const drawn of [outline(), wrapper.find('[data-qa="dtc-renderer-part-outline-preview"]')]) {
+        expect(drawn.element.style.left).toBe('0px');
+        expect(drawn.element.style.width).toBe('0px');
+      }
+    });
+
     it('outlines a list item that holds a nested list', async function () {
       await mountPlayground('DtTextList', 'nested');
       await partTabs()[0].trigger('keydown.right');
