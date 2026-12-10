@@ -95,7 +95,9 @@ describe('combinator.vue test', function () {
       await preset.trigger('click');
       expect(wrapper.get('input').element).toBe(input);
       expect(input.value).toBe('Beta');
-      await wrapper.get('[aria-label="Reset"]').trigger('click');
+      // The rail's Reset button is commented out; its logic stays.
+      wrapper.vm.resetOptions();
+      await nextTick();
       expect(wrapper.get('input').element).toBe(input);
       expect(input.value).toBe('Alpha');
     } finally {
@@ -152,7 +154,8 @@ describe('combinator.vue test', function () {
       await nextTick();
       await nextTick();
       const variantButton = () => wrapper.findAll('button').find(button => button.text().includes('Preset:'));
-      expect(wrapper.get('[aria-label="Reset"]').element.disabled).toBe(true);
+      // The rail's Reset button is commented out; its eligibility and logic stay.
+      expect(wrapper.vm.canReset).toBe(false);
       expect(variantButton().text()).toContain('controlled default');
       const anchor = () => wrapper.get('[data-qa="dt-filter-pill__button"]');
       const first = anchor().element;
@@ -161,11 +164,13 @@ describe('combinator.vue test', function () {
       await nextTick();
       expect(wrapper.get('.d-filter-pill__label-start').text()).toBe('Unread');
       expect(anchor().element).toBe(first);
-      await wrapper.get('[aria-label="Reset"]').trigger('click');
+      expect(wrapper.vm.canReset).toBe(true);
+      wrapper.vm.resetOptions();
+      await nextTick();
       expect(wrapper.get('.d-filter-pill__label-start').text()).toBe('All');
       expect(anchor().element).not.toBe(first);
       expect(variantButton().text()).toContain('controlled default');
-      expect(wrapper.get('[aria-label="Reset"]').element.disabled).toBe(true);
+      expect(wrapper.vm.canReset).toBe(false);
     } finally {
       wrapper.unmount();
     }
@@ -235,22 +240,23 @@ describe('combinator.vue test', function () {
       }
     });
 
-    it('puts the preset picker and Reset in the rail, above Props, Slots and Class', async function () {
+    // The rail's Reset button is commented out: choosing the preset again does the same. Its logic stays.
+    it('puts the preset picker in the rail, above Props, Slots and Class, filling its row', async function () {
       const wrapper = mountButtonPlayground();
       try {
         const panel = wrapper.get('[role="tabpanel"]');
         const picker = panel.findComponent({ name: 'DtcOptionBarPicker' });
-        const reset = panel.get('[aria-label="Reset"]');
         const controlTabs = panel.get('[role="tablist"]');
         const precedes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
         expect(picker.text()).toContain('Preset:');
         expect(precedes(picker.element, controlTabs.element)).toBe(true);
-        expect(precedes(reset.element, controlTabs.element)).toBe(true);
-        expect(reset.element.disabled).toBe(true);
+        expect(panel.find('[aria-label="Reset"]').exists()).toBe(false);
+        expect(picker.classes()).toContain('d-fl1');
+        expect(wrapper.vm.canReset).toBe(false);
         const optionBar = wrapper.findComponent({ name: 'DtcOptionBar' });
         optionBar.vm.$emit('update:options', model => { model.props.kind = 'danger'; });
         await nextTick();
-        expect(reset.element.disabled).toBe(false);
+        expect(wrapper.vm.canReset).toBe(true);
       } finally {
         wrapper.unmount();
       }

@@ -302,18 +302,18 @@ describe('Combinator part tabs', function () {
       expect(field()).toEqual({ value: 'All', note: undefined });
     });
 
+    // The rail's Reset button is commented out; its eligibility and logic stay.
     it('lets Reset clear unfinished field text when it\'s the only change', async function () {
-      // Text List's demo writes nothing back on mount, so Reset starts disabled.
+      // Text List's demo writes nothing back on mount, so Reset starts unavailable.
       await mountPlayground('DtTextList');
-      const reset = () => rails()[ITEM_PANEL].get('[aria-label="Reset"]');
       const text = field().value;
-      expect(reset().element.disabled).toBe(true);
+      expect(wrapper.vm.canReset).toBe(false);
       await editItem(model => { model.slots.default = `${text} <b`; });
-      expect(reset().element.disabled).toBe(false);
-      await reset().trigger('click');
+      expect(wrapper.vm.canReset).toBe(true);
+      wrapper.vm.resetOptions();
       await flushPromises();
       expect(field()).toEqual({ value: text, note: undefined });
-      expect(reset().element.disabled).toBe(true);
+      expect(wrapper.vm.canReset).toBe(false);
     });
 
     it('keeps each item\'s unfinished text while another item is picked and edited', async function () {

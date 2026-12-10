@@ -214,20 +214,24 @@
                     :size="railSize"
                     @select="updateVariant"
                   />
-                  <dt-button
-                    v-dt-tooltip="`Reset`"
-                    aria-label="Reset"
-                    kind="muted"
-                    importance="clear"
-                    :size="railSize"
-                    :disabled="!canReset"
-                    class="d-mis-auto"
-                    @click="resetOptions"
-                  >
-                    <template #icon="{ iconSize }">
-                      <dt-icon-refresh :size="iconSize" />
-                    </template>
-                  </dt-button>
+                  <!--
+                    The rail's Reset is off for now: choosing the preset again does the same (updateVariant).
+                    Its logic stays (resetOptions, canReset); to bring it back, restore this button.
+                    <dt-button
+                      v-dt-tooltip="`Reset`"
+                      aria-label="Reset"
+                      kind="muted"
+                      importance="clear"
+                      :size="railSize"
+                      :disabled="!canReset"
+                      class="d-mis-auto"
+                      @click="resetOptions"
+                    >
+                      <template #icon="{ iconSize }">
+                        <dt-icon-refresh :size="iconSize" />
+                      </template>
+                    </dt-button>
+                  -->
                 </dt-stack>
                 <dt-stack
                   v-if="part.definition && rails[part.name]"
@@ -1073,7 +1077,9 @@ const hasChanges = computed(() => {
   return false;
 });
 
-// The rail's Reset also clears field text the code couldn't take, which `options` doesn't hold.
+// The rail's Reset also clears field text the code couldn't take, which `options` doesn't hold. Kept for the
+// rail's Reset button, which is commented out for now.
+// eslint-disable-next-line no-unused-vars
 const canReset = computed(() => hasChanges.value || Object.values(partFields).some(({ targets }) =>
   Object.values(targets).some(slots => Object.values(slots).some(field => field.note))));
 
