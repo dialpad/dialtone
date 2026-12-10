@@ -159,7 +159,8 @@ const props = defineProps({
     default: false,
   },
   /**
-   * A range of one slot's code to highlight, `{ slot, start, end, key }`, widened to whole lines.
+   * What to highlight: a range of one slot's code, `{ slot, start, end, key }`, widened to whole lines, or
+   * one entry of an array prop, `{ attribute, index, key }`, inside that attribute's value.
    * The highlight scrolls into view when `key` changes.
    */
   highlight: {
@@ -231,7 +232,6 @@ function placeHighlight () {
     const entry = offset === -1 ? null : entryRange(array, index);
     range = entry && [offset + entry.start, offset + entry.end];
   } else {
-    element = codeText.slots[slot];
     element = codeText.slots[slot];
     const value = props.options.slots?.[slot];
     if (typeof value === 'string' && to <= value.length) {

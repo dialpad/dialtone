@@ -89,7 +89,8 @@ defineProps({
     default: false,
   },
   /**
-   * A range of one slot's code to highlight: `{ slot, start, end, key }`. See DtcCodeEditor.
+   * What to highlight: `{ slot, start, end, key }` for slot code, or `{ attribute, index, key }` for an array
+   * prop's entry. See DtcCodeEditor.
    */
   highlight: {
     type: Object,
