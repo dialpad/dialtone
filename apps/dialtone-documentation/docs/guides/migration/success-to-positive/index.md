@@ -1,5 +1,5 @@
 ---
-title: Migrating Success Tokens, Utility Classes, and Lint Rules to Positive
+title: Migrating success tokens, utility classes, and lint rules to positive
 description: "\"Success\"-named design tokens and utility classes have been renamed to \"positive\". A migration helper, ESLint rule, and Stylelint rule are available. Non-breaking at the CSS / token layer."
 keywords: ["status color", "semantic color", "token rename", "lint rules", "stylelint", "eslint"]
 ---
@@ -328,7 +328,7 @@ Each renamed token resolves to the same color value as its `success*` counterpar
 
 ## Component prop values
 
-Component prop-value renames (`kind="success"`, `type="success"`, `tone="success"`, `tone="success-strong"`, `validation-state="success"`, `banner-kind="success"`, `surface="success*"`, `bc="success*"`, `link-kind="success"`) are documented in [Migrating Component Props, Events, and Slots](../component-props/#severity-vocabulary). Run `dialtone-migrate --only component-props` to update those.
+Component prop-value renames (`kind="success"`, `type="success"`, `tone="success"`, `tone="success-strong"`, `validation-state="success"`, `banner-kind="success"`, `surface="success*"`, `bc="success*"`, `link-kind="success"`) are documented in [Migrating component props, events, and slots](../component-props/#severity-vocabulary). Run `dialtone-migrate --only component-props` to update those.
 
 ## Backwards compatibility
 

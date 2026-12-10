@@ -340,6 +340,6 @@ After adding or modifying layered styles:
 
 ## Resources
 
-- [Migration Guide: CSS Cascade Layers](../migration/css-cascade-layers/)
+- [Migration guide: CSS cascade layers](../migration/css-cascade-layers/)
 - [MDN: CSS Cascade Layers](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@layer)
 - [CSS Cascade Layers Explainer](https://css.oddbird.net/layers/explainer/)

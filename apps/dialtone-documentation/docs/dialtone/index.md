@@ -22,7 +22,7 @@ next:
         </DtStack>
       </DtBox>
       <DtStack>
-        <dt-text as="h3" kind="headline" size="200">What's New</dt-text>
+        <dt-text as="h3" kind="headline" size="200">What's new</dt-text>
         <dt-text as="p" kind="body" size="200" wrap="pretty">Updates, progress and planning for all things Dialtone.</dt-text>
       </DtStack>
     </DtStack>
@@ -41,8 +41,8 @@ next:
         </DtStack>
       </DtBox>
       <DtStack>
-        <dt-text as="h3" kind="headline" size="200">Migration Guide</dt-text>
-        <dt-text as="p" kind="body" size="200" wrap="pretty">Codemods and Linting for Dialtone Next</dt-text>
+        <dt-text as="h3" kind="headline" size="200">Migration guide</dt-text>
+        <dt-text as="p" kind="body" size="200" wrap="pretty">Codemods and linting for Dialtone Next</dt-text>
       </DtStack>
     </DtStack>
   </DtLink>
@@ -60,7 +60,7 @@ next:
         </DtStack>
       </DtBox>
       <DtStack>
-        <dt-text as="h3" kind="headline" size="200">Getting Started</dt-text>
+        <dt-text as="h3" kind="headline" size="200">Getting started</dt-text>
         <dt-text as="p" kind="body" size="200" wrap="pretty">Quick start guidelines for using Dialtone in your project.</dt-text>
       </DtStack>
     </DtStack>

@@ -66,7 +66,7 @@
           ]
         },
         {
-          "text": "Migration Guide",
+          "text": "Migration guide",
           "link": "/guides/migration/",
           "navigateToFirstChildWhenPersistent": true,
           "children": [
@@ -75,19 +75,19 @@
               "link": "/guides/migration/"
             },
             {
-              "text": "Visual Changes",
+              "text": "Visual changes",
               "link": "/guides/migration/visual-changes/"
             },
             {
-              "text": "Border-Radius Logical Names",
+              "text": "Border-radius logical names",
               "link": "/guides/migration/border-radius/"
             },
             {
-              "text": "CSS Cascade Layers",
+              "text": "CSS cascade layers",
               "link": "/guides/migration/css-cascade-layers/"
             },
             {
-              "text": "Color Stops",
+              "text": "Color stops",
               "link": "/guides/migration/color-stops/"
             },
             {
@@ -95,11 +95,11 @@
               "link": "/guides/migration/hsl-to-oklch/"
             },
             {
-              "text": "Layout & Spacing Tokens",
+              "text": "Layout & spacing tokens",
               "link": "/guides/migration/layout-and-spacing-tokens/"
             },
             {
-              "text": "Success to Positive",
+              "text": "Success to positive",
               "link": "/guides/migration/success-to-positive/"
             },
             {
@@ -107,27 +107,27 @@
               "link": "/guides/migration/flex-to-stack/"
             },
             {
-              "text": "Link and Button Navigation",
+              "text": "Link and button navigation",
               "link": "/guides/migration/link-and-button-navigation/"
             },
             {
-              "text": "Component Sizes",
+              "text": "Component sizes",
               "link": "/guides/migration/component-sizes/"
             },
             {
-              "text": "Avatar Updates",
+              "text": "Avatar updates",
               "link": "/guides/migration/avatar-updates/"
             },
             {
-              "text": "Logical Naming",
+              "text": "Logical naming",
               "link": "/guides/migration/logical-naming/"
             },
             {
-              "text": "Removal of Dialtone Recipes",
+              "text": "Removal of Dialtone recipes",
               "link": "/guides/migration/recipes-to-ui-kits/"
             },
             {
-              "text": "Component Props & Events",
+              "text": "Component props & events",
               "link": "/guides/migration/component-props/"
             },
             {
@@ -139,19 +139,19 @@
               "link": "/guides/migration/scrollbar-always/"
             },
             {
-              "text": "Theme to Mode",
+              "text": "Theme to mode",
               "link": "/guides/migration/theme-to-mode/"
             },
             {
-              "text": "DtModal Native Dialog",
+              "text": "DtModal native dialog",
               "link": "/guides/migration/modal-native-dialog/"
             },
             {
-              "text": "Typography Utilities to DtText",
+              "text": "Typography utilities to DtText",
               "link": "/guides/migration/typography/"
             },
             {
-              "text": "Vue 2 Removal",
+              "text": "Vue 2 removal",
               "link": "/guides/migration/vue2-removal/"
             }
           ]

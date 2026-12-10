@@ -1,5 +1,5 @@
 ---
-title: Typography Utilities to DtText
+title: Typography utilities to DtText
 description: Guide and migration tool for replacing legacy typography utility classes (d-headline--*, d-body--*, d-label--*, d-code--md, d-fw-*, d-fc-*, d-lh-*, d-truncate, d-ta-*, d-ff-mono) with DtText variant and modifier props. Covers automatic migration, edge cases, and class-to-prop mapping.
 keywords: ["text utilities", "font", "type scale", "truncate", "d-headline", "d-body"]
 status: ready

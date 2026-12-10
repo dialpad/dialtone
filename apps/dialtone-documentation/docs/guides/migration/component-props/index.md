@@ -1,5 +1,5 @@
 ---
-title: Migrating Component Props, Events, and Slots
+title: Migrating component props, events, and slots
 description: Prop renames, value standardization, event consolidation, slot renames, and removal of rootClass/wrapperClass/containerClass. Automated migration script included.
 keywords: ["slots", "v-model", "component api", "Vue", "rootClass", "wrapperClass", "containerClass"]
 ---

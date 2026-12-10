@@ -36,7 +36,7 @@ When aligned to `end`, the `primary` button is on the **right** side of the grou
 </dt-button-group>
 ```
 
-### Space-Between
+### Space-between
 
 When set to `space-between`, the elements are evenly distributed within the row, creating a directional flow where the `primary` button is either on the **left** (regressive) or on the **right** (progressive).
 
