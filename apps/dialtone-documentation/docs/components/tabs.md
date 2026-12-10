@@ -381,7 +381,7 @@ Set `orientation="vertical"` to stack tabs vertically alongside the panel.
 
 ## Overflow
 
-When the tabs don't fit their container, `overflow` sets what happens. Unset, the group behaves as it always has (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. Set `scroll` or `menu` to keep one row.
+When the tabs don't fit their container, `overflow` sets what happens. Unset, the group wraps (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. Set `scroll` or `menu` to keep one row.
 
 Choose `scroll` first. Every tab stays in the tablist, so arrow keys, screen readers and the selected tab work as they do without overflow. The W3C ARIA Authoring Practices task force names horizontal scrolling the preferred solution with ARIA 1.2, and a More menu the most complex one for accessibility ([w3c/aria-practices #2438](https://github.com/w3c/aria-practices/issues/2438)). Keep `menu` for view switchers with many destinations, where the row has to stay short. Leave `overflow` unset (`wrap`) when a second row of tabs is acceptable. In a vertical column, prefer `scroll`.
 
