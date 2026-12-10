@@ -1347,6 +1347,27 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Hold')).toBe(false);
   });
 
+  it('should keep a keyboard-opened tooltip when the open one is removed in the same moment', async () => {
+    const park = mountTooltip('Park');
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+
+    // The app moves keyboard focus and removes the open tooltip before Vue updates
+    const button = park.find('button').element;
+    vi.spyOn(button, 'matches').mockImplementation(selector => selector === ':focus-visible');
+    anchorOf(park).trigger('focusin');
+    wrappers.splice(wrappers.indexOf(mute), 1);
+    mute.unmount();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(isVisible('Park')).toBe(true);
+    expect(isVisible('Hold')).toBe(false);
+  });
+
   it('should not let the anchor of a removed tooltip stop a waiting neighbor', async () => {
     const external = document.createElement('button');
     document.body.appendChild(external);
