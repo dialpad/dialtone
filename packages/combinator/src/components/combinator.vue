@@ -142,6 +142,8 @@
           :count="codeHighlight.count"
           :label="codeHighlight.label"
           :preview-index="partPreview"
+          @state="outlineState = $event"
+          @vue:unmounted="outlineState = null"
         />
         <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
         <div
@@ -203,6 +205,7 @@
               </dt-stack>
               <dt-stack
                 v-if="part.definition && rails[part.name]"
+                gap="50"
                 class="dialtone-playground__rail-header"
               >
                 <dtc-option-bar-instance-bar
@@ -210,7 +213,10 @@
                   :instances="partViews[part.name].instanceOptions"
                   :index="partViews[part.name].index"
                   :size="barSize"
+                  :note="index === activePart ? OUTLINE_NOTES[outlineState] : ''"
+                  :revealable="outlineState === 'revealable'"
                   hint="Alt-click an item in the preview to edit it"
+                  @reveal="outlineRef?.reveal()"
                   @select="partTargets[part.name] = $event"
                   @preview="partPreview = $event"
                 />
@@ -633,6 +639,14 @@ const codeHighlight = computed(() => {
 });
 const rendererRef = ref(null);
 const outlineRef = ref(null);
+// Why the preview has no outline for the edited instance (the outline's `state`), and what the bar says then.
+const outlineState = ref(null);
+const OUTLINE_NOTES = {
+  hidden: 'Not shown in the preview.',
+  revealable: 'Not shown in the preview.',
+  unmatched: 'The preview renders these items differently from the markup (v-if, v-for), so it can\'t point '
+    + 'to this one.',
+};
 
 /**
  * On a child part's tab, an Alt-click on one of its items in the preview makes that item the one the tab

@@ -131,8 +131,7 @@ function placement ({ left, top, width, height }) {
 // Where an instance sits in the container, or null when it isn't drawn: not shown (an unselected
 // DtTabPanel), or not an element.
 function rectOf (element, container) {
-  const hidden = element?.checkVisibility && !element.checkVisibility();
-  if (element?.nodeType !== Node.ELEMENT_NODE || !container || hidden) return null;
+  if (element?.nodeType !== Node.ELEMENT_NODE || !container || isHidden(element)) return null;
   const box = element.getBoundingClientRect();
   const bounds = container.getBoundingClientRect();
   return {
@@ -161,7 +160,50 @@ function instanceAt (element) {
   return index === -1 ? null : index;
 }
 
-defineExpose({ instanceAt });
+const emit = defineEmits([
+  /**
+   * Why the edited instance has no outline: `unmatched` (render order can't say which it is), `hidden` (not
+   * shown), `revealable` (not shown, and something in the preview, such as its tab, shows it), or null when
+   * it's outlined.
+   * @type {string|null}
+   */
+  'state',
+]);
+
+let reported;
+function report (state) {
+  if (state === reported) return;
+  reported = state;
+  emit('state', state);
+}
+
+function isHidden (element) {
+  return Boolean(element?.checkVisibility && !element.checkVisibility());
+}
+
+// The element in the preview that shows a hidden one: a control that names it in aria-controls, such as the
+// DtTab of a DtTabPanel.
+function controllerOf (element) {
+  if (!element?.id) return null;
+  return containerElement()?.querySelector(`[aria-controls="${element.id.replace(/"/g, '\\"')}"]`) ?? null;
+}
+
+function editedElement () {
+  const rendered = renderedInstances();
+  return rendered.length === props.count ? rendered[props.index]?.proxy.$el ?? null : null;
+}
+
+/**
+ * Shows the edited instance when the preview hides it, the way a click on its control does (selecting its
+ * tab, for example). That's demo state; the markup doesn't change.
+ */
+async function reveal () {
+  controllerOf(editedElement())?.click();
+  await nextTick();
+  measure();
+}
+
+defineExpose({ instanceAt, reveal });
 
 /**
  * Positions the outlines over the part instances, relative to the element that contains the outline.
@@ -172,7 +214,11 @@ function measure () {
   const rendered = renderedInstances();
   const elementAt = index => (rendered.length === props.count && index !== null ? rendered[index]?.proxy.$el : null);
   const container = containerElement();
-  setRect(rect, rectOf(elementAt(props.index), container));
+  const edited = elementAt(props.index);
+  setRect(rect, rectOf(edited, container));
+  if (rendered.length !== props.count) report('unmatched');
+  else if (isHidden(edited)) report(controllerOf(edited) ? 'revealable' : 'hidden');
+  else report(null);
   // The previewed instance shows on its own, also when it's the edited one.
   setRect(previewRect, props.previewIndex === props.index ? null : rectOf(elementAt(props.previewIndex), container));
 }

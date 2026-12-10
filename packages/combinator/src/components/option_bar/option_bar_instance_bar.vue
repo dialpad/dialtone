@@ -132,6 +132,29 @@
       aria-live="polite"
     >{{ announcement }}</span>
   </dt-stack>
+  <dt-stack
+    v-if="note"
+    direction="row"
+    gap="50"
+    align="center"
+    class="d-pis-50"
+    data-qa="dtc-instance-bar-note"
+  >
+    <dt-text
+      tone="secondary"
+      :size="100"
+    >
+      {{ note }}
+    </dt-text>
+    <dt-button
+      v-if="revealable"
+      link
+      :size="100"
+      @click="emit('reveal')"
+    >
+      Show it
+    </dt-button>
+  </dt-stack>
 </template>
 
 <script setup>
@@ -175,6 +198,20 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  /**
+   * Says why the preview doesn't point to the edited instance, under the bar.
+   */
+  note: {
+    type: String,
+    default: '',
+  },
+  /**
+   * Offers Show it with the note, for an instance the preview can show (a hidden tab's panel).
+   */
+  revealable: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits([
@@ -188,6 +225,10 @@ const emit = defineEmits([
    * @type {number|null}
    */
   'preview',
+  /**
+   * Show it: show the edited instance in the preview.
+   */
+  'reveal',
 ]);
 
 const barRef = ref(null);

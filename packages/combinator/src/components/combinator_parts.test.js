@@ -387,6 +387,43 @@ describe('Combinator part tabs', function () {
       expect(altClick.defaultPrevented).toBe(true);
     });
 
+    describe('an item the preview doesn\'t show', function () {
+      // jsdom has no checkVisibility; this stand-in hides what `display: none` hides, as DtTabPanel's v-show does.
+      beforeEach(() => {
+        Element.prototype.checkVisibility = function () { return !this.closest('[style*="display: none"]'); };
+      });
+      afterEach(() => { delete Element.prototype.checkVisibility; });
+
+      const note = () => rails()[ITEM_PANEL].find('[data-qa="dtc-instance-bar-note"]');
+
+      it('says so, and Show it selects its tab in the demo', async function () {
+        await mountPlayground('DtTabGroup');
+        await partTabs()[0].trigger('keydown.right');
+        await flushPromises();
+        expect(note().exists()).toBe(false);
+        instanceBar().vm.$emit('select', 1);
+        await flushPromises();
+        expect(note().text()).toContain('Not shown in the preview.');
+        await note().get('button').trigger('click');
+        await flushPromises();
+        expect(previewRoot().querySelectorAll('[role="tabpanel"]')[1].style.display).toBe('');
+        expect(note().exists()).toBe(false);
+        expect(copiedCode()).not.toContain('selected="tab-2"');
+      });
+
+      it('says when the preview renders the items differently from the markup', async function () {
+        await mountSegmentedControl();
+        await editCode(model => {
+          model.slots.default = model.slots.default.replace('value="all"', 'value="all" v-if="false"');
+        });
+        await partTabs()[0].trigger('keydown.right');
+        await flushPromises();
+        expect(note().text()).toBe('The preview renders these items differently from the markup (v-if, v-for), '
+          + 'so it can\'t point to this one.');
+        expect(note().find('button').exists()).toBe(false);
+      });
+    });
+
     it('draws no outline when rendered items don\'t match the markup one to one', async function () {
       await mountSegmentedControl();
       await editCode(model => {
