@@ -113,6 +113,7 @@
           :reset-generation="_forceReset"
           :slot-generation="_slotGeneration"
           @event="onComponentEvent"
+          @click.capture="onPreviewClick"
         />
         <dtc-renderer-spec-sheet
           v-else
@@ -270,11 +271,18 @@ import {
   onUnmounted,
   reactive,
   ref,
+  toRaw,
   useId,
   watch,
 } from 'vue';
 import { cachedRef, computedModel } from '@/src/lib/utils_vue';
-import { buildPartView, getPartDefinitions, patchPartMember, readPartInstances } from '@/src/lib/parts';
+import {
+  buildPartView,
+  entryRange,
+  getPartDefinitions,
+  patchPartMember,
+  readPartInstances,
+} from '@/src/lib/parts';
 import clone from 'just-clone';
 import { clearTokenCache } from '@/src/lib/tokens';
 import {
@@ -411,6 +419,8 @@ const parts = computed(() => [
     const documentation = props.componentsDocumentation.find(doc => doc.displayName === definition.component);
     if (!component || !documentation) return [];
     const info = buildVariantInfo(component, documentation, { defaults: definition.defaults });
+    // An array entry is bound as props and attributes; it can't hold slot content.
+    if (definition.prop) info.slots = [];
     return [{ name: definition.component, definition, info }];
   }),
 ]);
@@ -428,14 +438,16 @@ let lastPartEdit = null;
  * @type {ComputedRef<object>} Views by part name.
  */
 const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ name, definition, info: partInfo }) => {
-  const template = options.value.slots?.[definition.slot] ?? '';
-  const ownEdit = lastPartEdit?.name === name && lastPartEdit.template === template ? lastPartEdit : null;
+  const template = partSource(definition);
+  const ownEdit = typeof template === 'string' && lastPartEdit?.name === name && lastPartEdit.template === template
+    ? lastPartEdit
+    : null;
   const read = source => ({
     ...buildPartView({
       definition,
       info: partInfo,
       template: source,
-      target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0,
+      target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? definition.defaultTarget ?? 0,
       parentProps: options.value.props,
       parentName: props.component.name,
     }),
@@ -469,7 +481,7 @@ function onPartEdit (part, edit) {
   if (!view?.instance) return;
   const values = clone(view.values);
   edit(values);
-  const { slot, component } = part.definition;
+  const { component } = part.definition;
   let template = view.source;
   let instance = view.instance;
   for (const group of ['props', 'attributes', 'slots']) {
@@ -484,7 +496,31 @@ function onPartEdit (part, edit) {
     if (!instance) break;
   }
   lastPartEdit = { name: part.name, source: view.source, template, values };
-  onControlEdit(model => { model.slots[slot] = template; });
+  const { prop, slot } = part.definition;
+  onControlEdit(model => {
+    if (prop) model.props[prop] = template;
+    else model.slots[slot] = template;
+  });
+}
+
+/**
+ * The code a part's instances live in: the parent's slot markup, or the array prop it renders them from.
+ *
+ * @param {object} definition - The part definition.
+ * @returns {string|Array<object>} The slot template or the array.
+ */
+function partSource ({ prop, slot }) {
+  return prop ? toRaw(options.value.props?.[prop]) ?? [] : options.value.slots?.[slot] ?? '';
+}
+
+/**
+ * Keeps a link in the preview from navigating the page, for banks whose demo is made of links
+ * (`metadata.inertLinks`). The click still reaches the demo.
+ *
+ * @param {MouseEvent} event - The click, in the capture phase.
+ */
+function onPreviewClick (event) {
+  if (info.value.metadata?.inertLinks && event.target.closest?.('a[href]')) event.preventDefault();
 }
 
 function selectPartTarget (part, index) {
@@ -505,11 +541,12 @@ const codeHighlight = computed(() => {
   const view = part?.definition && partViews.value[part.name];
   const instance = view?.instance;
   // An unfinished edit shows the controls for markup that isn't the slot's current code.
-  if (!instance || view.source !== options.value.slots?.[part.definition.slot]) return null;
+  if (!instance || view.source !== partSource(part.definition)) return null;
+  const { prop, slot } = part.definition;
   return {
-    slot: part.definition.slot,
-    start: instance.start,
-    end: instance.end,
+    ...(prop
+      ? { attribute: prop, ...entryRange(view.source, instance.index) }
+      : { slot, start: instance.start, end: instance.end }),
     index: instance.index,
     count: view.instances.length,
     key: `${part.name}:${instance.index}`,

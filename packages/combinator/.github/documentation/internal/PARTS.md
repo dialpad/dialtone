@@ -34,6 +34,10 @@ instance inside it:
 Presets, Reset, `?preset=` links, copied code, thumbnails and generated preset
 examples read the same slot string as before, so they don't change.
 
+A part rendered from an array prop (DtBreadcrumbs' `breadcrumbs`) works the
+same way over the array: each entry is an instance, and an edit writes a new
+array with that entry's key set or removed.
+
 Markup typed into a child's slot control doesn't parse until it's finished.
 While it doesn't, the rail keeps its controls on the markup that edit patched,
 so the field being typed in stays. When the slot doesn't parse for another

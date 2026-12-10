@@ -15,8 +15,14 @@ const banks = variants();
 const ITEM_PANEL = 1;
 let wrapper;
 
-// Per page with part tabs: for each child part (its rail's position), an edit made on its tab, how that edit
-// shows in the copied code and the preview, and a code edit that adds a class to the first instance in its slot.
+const count = selector => root => root.querySelectorAll(selector).length;
+const classFirst = (slot, tag) => model => {
+  model.slots[slot] = model.slots[slot].replace(tag, `${tag}class="raw-edit" `);
+};
+
+// Per page with part tabs, for each child part (its rail's position): an edit made on its tab, how many times
+// that edit shows in the copied code and the preview, and an edit outside the tab that marks the first instance
+// (in the code panel for slot markup, or on the parent's tab for an array prop).
 const PAGES = {
   DtSegmentedControl: [{
     panel: 1,
@@ -25,15 +31,17 @@ const PAGES = {
       model.props.disabled = !model.props.disabled;
     },
     code: /label="Edited label"/g,
-    preview: '[aria-label="Edited label"]',
-    raw: ['default', '<dt-segmented-control-item '],
+    preview: count('[aria-label="Edited label"]'),
+    raw: classFirst('default', '<dt-segmented-control-item '),
+    rawCode: 'class="raw-edit"',
   }],
   DtTabGroup: [{
     panel: 1,
     edit: model => { model.props.tabPanelClass = 'edited-panel'; },
     code: /tab-panel-class="edited-panel"/g,
-    preview: '.edited-panel',
-    raw: ['default', '<dt-tab-panel '],
+    preview: count('.edited-panel'),
+    raw: classFirst('default', '<dt-tab-panel '),
+    rawCode: 'class="raw-edit"',
   }, {
     panel: 2,
     edit: model => {
@@ -41,8 +49,25 @@ const PAGES = {
       model.props.disabled = !model.props.disabled;
     },
     code: /label="Edited label"/g,
-    preview: '[aria-label="Edited label"]',
-    raw: ['tabs', '<dt-tab '],
+    preview: count('[aria-label="Edited label"]'),
+    raw: classFirst('tabs', '<dt-tab '),
+    rawCode: 'class="raw-edit"',
+  }],
+  DtBreadcrumbs: [{
+    panel: 1,
+    edit: model => {
+      model.props.label = 'Edited label';
+      model.props.selected = !model.props.selected;
+    },
+    code: /label:'Edited label'/g,
+    preview: root => [...root.querySelectorAll('[data-qa="breadcrumb-item"]')]
+      .filter(link => link.textContent.trim() === 'Edited label').length,
+    rawFrom: 0,
+    raw: model => {
+      const [first, ...rest] = model.props.breadcrumbs;
+      model.props.breadcrumbs = [{ ...first, class: 'raw-edit' }, ...rest];
+    },
+    rawCode: 'class:\'raw-edit\'',
   }],
 };
 
@@ -135,16 +160,15 @@ describe('Combinator part tabs', function () {
 
     it.each(cases)('%s %s renders as the preview after edits to part %s in %j', async (name, preset, panel, order) => {
       const part = PAGES[name].find(entry => entry.panel === panel);
-      const [slot, tag] = part.raw;
-      const rawEdit = model => { model.slots[slot] = model.slots[slot].replace(tag, `${tag}class="raw-edit" `); };
+      const rawEdit = () => (part.rawFrom === undefined ? editCode(part.raw) : editPart(part.rawFrom, part.raw));
       await mountPlayground(name, preset);
-      for (const step of order) await (step === 'part' ? editPart(panel, part.edit) : editCode(rawEdit));
+      for (const step of order) await (step === 'part' ? editPart(panel, part.edit) : rawEdit());
       const code = copiedCode();
       if (order.includes('part')) {
         expect(code.match(part.code)).toHaveLength(1);
-        expect(previewRoot().querySelectorAll(part.preview)).toHaveLength(1);
+        expect(part.preview(previewRoot())).toBe(1);
       }
-      if (order.includes('code')) expect(code).toContain('class="raw-edit"');
+      if (order.includes('code')) expect(code).toContain(part.rawCode);
       expect(await renderCopiedCode()).toBe(normalize(previewRoot().outerHTML));
     });
   });
@@ -190,6 +214,25 @@ describe('Combinator part tabs', function () {
       await partTabs()[0].trigger('keydown.right');
       await flushPromises();
       expect(outline().exists()).toBe(false);
+    });
+  });
+
+  describe('parts rendered from an array prop', function () {
+    it('opens on the last breadcrumb and edits that entry only', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      const picker = rails()[ITEM_PANEL].findComponent({ name: 'DtcOptionBarPicker' });
+      expect(picker.props('value')).toBe('Current Page, 5 of 5');
+      expect(optionBar(ITEM_PANEL).props('info').slots).toEqual([]);
+      await editItem(model => { model.props.label = 'Here'; });
+      expect(wrapper.vm.options.props.breadcrumbs.map(entry => entry.label))
+        .toEqual(['Root', 'Section', 'Section', 'Section', 'Here']);
+    });
+
+    it('keeps preview links from navigating the page', async function () {
+      await mountPlayground('DtBreadcrumbs');
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+      wrapper.get('.dialtone-playground__component a[href]').element.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
     });
   });
 

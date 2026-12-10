@@ -14,12 +14,16 @@ const READERS = {
   DtTab: {
     disabled: tab => tab.attributes('aria-disabled') === 'true',
   },
+  DtBreadcrumbItem: {
+    inverted: item => item.props('inverted'),
+  },
 };
 
 // The props each pair needs to render one child, before the rule's own values.
 const FIXTURES = {
   DtSegmentedControl: { parent: { modelValue: 'a', ariaLabel: 'Test' }, child: { value: 'a' } },
   DtTabGroup: { parent: { selected: 'panel-a' }, child: { id: 'tab-a', panelId: 'panel-a' } },
+  DtBreadcrumbs: { parent: {}, child: { label: 'Current', href: '#' } },
 };
 
 // Inputs for each resolver: every pairing of a parent value with an own value, including unset.
@@ -32,34 +36,52 @@ const INPUTS = {
     ['', 'own-class'],
     ['parent-class', 'own-class'],
   ],
+  // An entry with the key, even null, wins; so does its false over the parent's true.
+  'entry-first': [[false, undefined], [true, undefined], [true, null], [false, true], [true, false]],
 };
 
 const bank = variants();
 const rules = Object.entries(bank).flatMap(([parent, parentBank]) =>
   getPartDefinitions(parentBank.defaults?.metadata).flatMap(part =>
     Object.entries(part.inherited ?? {}).flatMap(([member, rule]) =>
-      INPUTS[rule.resolve].map(([parentValue, own]) => [parent, part.component, member, rule, parentValue, own]))));
+      INPUTS[rule.resolve].map(([parentValue, own]) => [parent, part, member, rule, parentValue, own]))));
+
+/**
+ * Mounts one parent with one child. A part rendered from an array prop gets the child as an entry of that
+ * array; a slotted part gets the child in its slot.
+ *
+ * @param {string} parent - The parent's component name.
+ * @param {object} part - The part definition.
+ * @param {object} parentProps - Props for the parent.
+ * @param {object} childProps - Props for the child.
+ * @returns {object} The mounted wrapper.
+ */
+function mountPair (parent, part, parentProps, childProps) {
+  if (part.prop) {
+    return mount(dialtone[parent], { props: { ...parentProps, [part.prop]: [childProps] } });
+  }
+  return mount({
+    components: { Parent: dialtone[parent], Child: dialtone[part.component] },
+    data: () => ({ parentProps, childProps }),
+    template: '<Parent v-bind="parentProps"><Child v-bind="childProps">A</Child></Parent>',
+  });
+}
 
 describe('declared part inheritance', function () {
   it('covers at least one rule', function () {
     expect(rules.length).toBeGreaterThan(0);
   });
 
-  it.each(rules)('%s > %s %s, rule %j, parent %j, own %j', function (parent, child, member, rule, parentValue, own) {
-    const read = READERS[child]?.[member];
+  it.each(rules)('%s > %o %s, rule %j, parent %j, own %j', function (parent, part, member, rule, parentValue, own) {
+    const read = READERS[part.component]?.[member];
     expect(read).toBeTypeOf('function');
     const fixture = FIXTURES[parent];
-    const wrapper = mount({
-      components: { Parent: dialtone[parent], Child: dialtone[child] },
-      data: () => ({
-        parentProps: { ...fixture.parent, [rule.from]: parentValue },
-        childProps: { ...fixture.child, [member]: own },
-      }),
-      template: '<Parent v-bind="parentProps"><Child v-bind="childProps">A</Child></Parent>',
-    });
+    const childProps = { ...fixture.child };
+    if (own !== undefined) childProps[member] = own;
+    const wrapper = mountPair(parent, part, { ...fixture.parent, [rule.from]: parentValue }, childProps);
     try {
       const expected = resolveInherited(rule.resolve, parentValue, own).value;
-      const rendered = read(wrapper.findComponent(dialtone[child]), [parentValue, own]);
+      const rendered = read(wrapper.findComponent(dialtone[part.component]), [parentValue, own]);
       // An empty class renders nothing, so neither candidate shows.
       expect(rendered).toBe(expected === '' ? undefined : expected);
     } finally {

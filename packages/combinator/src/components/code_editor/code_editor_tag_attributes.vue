@@ -18,6 +18,7 @@
               <span>=</span>
               <span class="dtc-scheme__string">"</span>
               <span
+                :ref="element => registerValue?.(name, element)"
                 :class="{
                   'dtc-scheme__string': !useBindOperator(value),
                   'dtc-scheme__value': useBindOperator(value),
@@ -69,6 +70,13 @@ const props = defineProps({
   disabledMembers: {
     type: Set,
     default: () => new Set(),
+  },
+  /**
+   * Called with each binding's name and the element that shows its value, so the editor can highlight in it.
+   */
+  registerValue: {
+    type: Function,
+    default: undefined,
   },
 });
 

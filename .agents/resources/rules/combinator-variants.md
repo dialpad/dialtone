@@ -161,11 +161,17 @@ defaults: {
 - The slot markup stays the only state. The child tab parses it and patches one attribute or slot
   block of the picked instance, so presets, Reset, `?preset=` links, copied code, thumbnails and
   generated preset examples keep reading the same string.
+- A parent that renders the child from an array prop (DtBreadcrumbs' `breadcrumbs`) names the prop
+  instead of a slot: `{ component: 'DtBreadcrumbItem', prop: 'breadcrumbs' }`. Each entry is an
+  instance, its keys are the child's props and attributes, and the tab has no Slots.
+- `defaultTarget` names the instance the tab opens on when a preset doesn't; a negative number counts
+  from the end (`-1`, the last).
 - `inherited` declares how the child resolves a member with a parent prop, copied from the child's
-  source: `either` (on when either is on, the control locks while the parent is on) or `own-first`
-  (the child's own value wins; the parent's applies when it has none). Add a reader for each rule in
-  `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the rules against the
-  rendered components.
+  source: `either` (on when either is on, the control locks while the parent is on), `own-first`
+  (the child's own value wins; the parent's applies when it's null or unset, as `??` does) or
+  `entry-first` (an array entry spread over the parent's value wins whenever it has the key). Add a
+  reader for each rule in `packages/combinator/src/lib/parts_inheritance.test.js`, which checks the
+  rules against the rendered components.
 - `paired` lists child props that must match another prop, on the parent or on a sibling part (a DtTab's
   `panelId` and its DtTabPanel's `id`). Each value names the partner, for the control's note. Their controls
   are read-only.
@@ -176,6 +182,9 @@ defaults: {
 
 A child part appears only when the host passes its docgen record in `componentsDocumentation` and
 the `library` includes it.
+
+`defaults.metadata.inertLinks: true` keeps links in the preview from navigating the page, for a demo
+made of links (DtBreadcrumbs).
 
 ## Search keywords
 

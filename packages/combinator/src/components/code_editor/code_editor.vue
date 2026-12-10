@@ -19,6 +19,7 @@
             :option-bindings="options.bindings.get()"
             :verbose="verbose"
             :disabled-members="disabledMembers"
+            :register-value="setAttributeText"
           />
         </template>
         <template #default>
@@ -102,6 +103,7 @@ import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY } from '@/src/lib/constants';
 import { ref, computed, onBeforeUnmount, provide, watch } from 'vue';
 import { paramCase } from 'change-case';
 import { serializeExampleTemplate } from '@/src/lib/code_copy';
+import { stringifyDocValue } from '@/src/lib/parse';
 
 const props = defineProps({
   /**
@@ -212,19 +214,38 @@ function textPosition (element, offset) {
   return null;
 }
 
+const attributeText = {};
+function setAttributeText (name, element) {
+  attributeText[name] = element;
+}
+
 /**
- * Places the highlight range over whole lines of the highlighted slot's code.
+ * Places the highlight range: whole lines of a slot's code, or a stretch of an attribute's value
+ * (an entry of an array prop).
  *
  * @returns {boolean} Whether the range covers text.
  */
 function placeHighlight () {
-  const { slot, start: from, end: to } = props.highlight ?? {};
-  const element = slotText[slot];
-  const value = props.options.slots?.[slot];
-  if (!highlightRange || !element || typeof value !== 'string' || to > value.length) return false;
-  const lineEnd = value.indexOf('\n', to);
-  const start = textPosition(element, value.lastIndexOf('\n', from - 1) + 1);
-  const end = textPosition(element, lineEnd === -1 ? value.length : lineEnd);
+  const { slot, attribute, start: from, end: to } = props.highlight ?? {};
+  if (!highlightRange) return false;
+  let element;
+  let range;
+  if (attribute) {
+    element = attributeText[attribute];
+    // The value's text can carry the template's whitespace around it.
+    const offset = element?.textContent.indexOf(stringifyDocValue(props.options.props?.[attribute])) ?? -1;
+    range = offset === -1 ? null : [offset + from, offset + to];
+  } else {
+    element = slotText[slot];
+    const value = props.options.slots?.[slot];
+    if (typeof value === 'string' && to <= value.length) {
+      const lineEnd = value.indexOf('\n', to);
+      range = [value.lastIndexOf('\n', from - 1) + 1, lineEnd === -1 ? value.length : lineEnd];
+    }
+  }
+  if (!element || !range) return false;
+  const start = textPosition(element, range[0]);
+  const end = textPosition(element, range[1]);
   if (!start || !end) return false;
   highlightRange.setStart(start.node, start.offset);
   highlightRange.setEnd(end.node, end.offset);
@@ -252,7 +273,11 @@ function revealHighlight () {
 const editor = ref(null);
 
 watch(
-  () => [props.highlight, props.options.slots?.[props.highlight?.slot]],
+  () => [
+    props.highlight,
+    props.options.slots?.[props.highlight?.slot],
+    props.options.props?.[props.highlight?.attribute],
+  ],
   ([highlight], [previous] = []) => {
     const placed = placeHighlight();
     if (placed) highlightRanges().add(highlightRange);

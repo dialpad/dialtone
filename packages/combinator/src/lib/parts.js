@@ -24,19 +24,25 @@ const RESOLVERS = {
   'own-first': (parent, own) => (own == null
     ? { value: parent, fromParent: true }
     : { value: own, fromParent: false }),
+  // An array entry spread over the parent's value (`:inverted="inverted" v-bind="item"`): the entry wins
+  // whenever it has the key, even with null.
+  'entry-first': (parent, own, authored) => (authored
+    ? { value: own, fromParent: false }
+    : { value: parent, fromParent: true }),
 };
 
 /**
  * Resolves the value a child renders with from the parent's value and its own.
  *
- * @param {string} resolve - A resolver name: `either` or `own-first`.
+ * @param {string} resolve - A resolver name: `either`, `own-first` or `entry-first`.
  * @param {*} parent - The parent's value.
  * @param {*} own - The child's authored value, or undefined.
+ * @param {boolean} [authored] - Whether the child sets the member at all; defaults to `own !== undefined`.
  * @returns {{ value: *, fromParent: boolean }} The effective value and whether the parent decides it.
  */
-export function resolveInherited (resolve, parent, own) {
+export function resolveInherited (resolve, parent, own, authored = own !== undefined) {
   if (!RESOLVERS[resolve]) throw new Error(`Unknown part resolver: ${resolve}`);
-  return RESOLVERS[resolve](parent, own);
+  return RESOLVERS[resolve](parent, own, authored);
 }
 
 /**
@@ -50,13 +56,23 @@ export function getPartDefinitions (metadata) {
 }
 
 /**
- * Finds every instance of a part in a slot template.
+ * Finds every instance of a part: the elements of the part's component in a slot template, or the entries of
+ * an array prop that the parent renders as the part (DtBreadcrumbs' `breadcrumbs`).
  *
- * @param {string} template - The slot's Vue template string.
+ * @param {string|Array<object>} template - The slot's Vue template string, or the prop's array.
  * @param {string} componentName - The part's component name, for example `DtSegmentedControlItem`.
  * @returns {{ instances: Array<object>, error?: Error }} Instances in source order, or the first parse error.
  */
 export function readPartInstances (template, componentName) {
+  if (Array.isArray(template)) {
+    return {
+      instances: template.map((entry, index) => ({
+        index,
+        entry,
+        label: [entry?.label, entry?.value].find(text => typeof text === 'string' && text) ?? `Item ${index + 1}`,
+      })),
+    };
+  }
   const errors = [];
   let ast;
   try {
@@ -163,6 +179,9 @@ function readInstance (node, source, index) {
  * @returns {{ authored: boolean, value?: *, expression?: string }} The authored value, when the markup sets one.
  */
 export function readPartValue (instance, group, name) {
+  if (instance.entry) {
+    return Object.hasOwn(instance.entry, name) ? { authored: true, value: instance.entry[name] } : { authored: false };
+  }
   if (group === 'slots') {
     const slot = instance.slots[name];
     return slot ? { authored: true, value: slot.value } : { authored: false };
@@ -277,6 +296,20 @@ function patchSlot (source, instance, member, value) {
 
 const MEMBER_GROUPS = ['props', 'attributes', 'slots'];
 
+/**
+ * Where an array entry sits in the array's code (`stringifyDocValue`, as the code panel shows a bound prop).
+ *
+ * @param {Array<*>} array - The array prop.
+ * @param {number} index - The entry.
+ * @returns {{ start: number, end: number }} The entry's offsets in the stringified array.
+ */
+export function entryRange (array, index) {
+  // JSON5 writes an array as `[a,b,c]`, with no spaces.
+  let start = 1;
+  for (const entry of array.slice(0, index)) start += stringifyDocValue(entry).length + 1;
+  return { start, end: start + stringifyDocValue(array[index]).length };
+}
+
 function isBooleanMember (member) {
   return (member.types ?? member.type?.name?.split('|') ?? []).some(type => type.trim().toLowerCase() === 'boolean');
 }
@@ -293,7 +326,7 @@ function describeValue (value) {
  * @param {object} args - The arguments.
  * @param {object} args.definition - The part definition from the bank.
  * @param {object} args.info - The part component's info (members from its docgen record).
- * @param {string} args.template - The parent slot that holds the instances.
+ * @param {string|Array<object>} args.template - The parent slot, or array prop, that holds the instances.
  * @param {number} args.target - The instance to inspect; falls back to the first.
  * @param {object} args.parentProps - The parent's current prop values.
  * @param {string} args.parentName - The parent's component name, for notes.
@@ -301,7 +334,9 @@ function describeValue (value) {
  */
 export function buildPartView ({ definition, info, template, target, parentProps, parentName }) {
   const { instances, error } = readPartInstances(template, definition.component);
-  const index = instances[target] ? target : 0;
+  // A negative target counts from the end (-1 is the last instance).
+  const wanted = target < 0 ? instances.length + target : target;
+  const index = instances[wanted] ? wanted : 0;
   const instance = instances[index] ?? null;
   if (!instance) return { instances, error, index, instance, values: null, info };
 
@@ -326,7 +361,7 @@ export function buildPartView ({ definition, info, template, target, parentProps
         lockControl = true;
         note = `Pairs with ${paired}. Edit it in the code.`;
       } else if (inherited) {
-        const resolved = resolveInherited(inherited.resolve, parentProps?.[inherited.from], own);
+        const resolved = resolveInherited(inherited.resolve, parentProps?.[inherited.from], own, read.authored);
         const parentValue = parentProps?.[inherited.from];
         if (resolved.fromParent && inherited.resolve === 'either') {
           value = resolved.value;
@@ -344,15 +379,21 @@ export function buildPartView ({ definition, info, template, target, parentProps
 }
 
 /**
- * Writes one member of one instance into the slot template, changing nothing else in it.
- * A value that is unset, empty or the member's default removes the member from the markup.
+ * Writes one member of one instance into the slot template, changing nothing else in it, or into a copy of
+ * the array prop. A value that is unset, empty or the member's default removes the member.
  *
- * @param {string} source - The slot template.
+ * @param {string|Array<object>} source - The slot template, or the array prop.
  * @param {object} instance - An instance read from this exact `source`.
  * @param {{ group: string, member: object, value: * }} edit - The member (docgen shape) and its new value.
- * @returns {string} The patched template.
+ * @returns {string|Array<object>} The patched template, or a new array.
  */
 export function patchPartMember (source, instance, { group, member, value }) {
+  if (Array.isArray(source)) {
+    const entry = { ...source[instance.index] };
+    if (isOmitted(value, member)) delete entry[member.name];
+    else entry[member.name] = value;
+    return source.map((current, index) => (index === instance.index ? entry : current));
+  }
   return group === 'slots'
     ? patchSlot(source, instance, member, value)
     : patchAttribute(source, instance, member, value);
