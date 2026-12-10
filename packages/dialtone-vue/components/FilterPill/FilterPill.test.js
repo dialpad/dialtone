@@ -760,6 +760,14 @@ describe('DtFilterPill Tests', function () {
 
         expect(wrapper.findComponent(DtDropdown).props('scrollbar')).toBe(expected);
       });
+
+      it('Should leave the popover overlay on the native scrollbar', () => {
+        mockProps = { useDropdown: false };
+        updateWrapper();
+
+        expect(wrapper.findComponent(DtDropdown).exists()).toBe(false);
+        expect(wrapper.findComponent(DtPopover).props('scrollbar')).toBe(false);
+      });
     });
   });
 

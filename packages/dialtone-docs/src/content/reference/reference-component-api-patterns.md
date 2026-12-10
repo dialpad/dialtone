@@ -229,9 +229,12 @@ A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill wi
 2. The app default, when provided as `true` or `false`; `false` turns these menus off app-wide.
 3. On.
 
-The component injects the key with an `undefined` default, so "not provided" differs from `false`, and passes the result to DtDropdown's `scrollbar` as an explicit boolean.
+The component injects the key with an `undefined` default, which keeps "not provided" apart from `false`, and passes the result to DtDropdown's `scrollbar` as an explicit boolean. The helper is internal: import it by file path, since the `Dropdown` barrel doesn't export it.
 
 ```javascript
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
+import { resolveMenuScrollbar } from '@/components/Dropdown/dropdown_scrollbar_default';
+
 inject: {
   appDropdownScrollbar: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: undefined },
 },

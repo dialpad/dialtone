@@ -799,8 +799,9 @@ export default {
     /**
      * Shows the Dialtone scrollbar on the dropdown menu when its items overflow; `false` keeps the native scrollbar.
      * Unset, it follows the app's `DROPDOWN_SCROLLBAR_DEFAULT_KEY` when that's provided as true or false, and is on
-     * otherwise. Sets DtDropdown's `scrollbar` prop, so it needs the same app setup: without
-     * app.use(DtScrollbarDirective) and the overlayscrollbars stylesheet, the native scrollbar stays.
+     * otherwise. Sets DtDropdown's `scrollbar` prop and needs the same app setup: without
+     * app.use(DtScrollbarDirective) or the overlayscrollbars stylesheet, or in a browser without scroll-driven
+     * animations, the native scrollbar stays.
      * Only applies when useDropdown is true.
      * @values true, false
      * @default undefined
