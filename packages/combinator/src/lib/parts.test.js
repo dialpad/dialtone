@@ -49,12 +49,11 @@ describe('parts', function () {
       '<dt-segmented-control-item value="all" label="Everything">All</dt-segmented-control-item>'],
     ['replaces the default slot text', ITEMS, 0, 'slots', { name: 'default' }, 'Everything',
       '<dt-segmented-control-item value="all">Everything</dt-segmented-control-item>'],
+    // Inline, so the item's text keeps its exact bytes: new lines around it would add spaces Vue renders.
     ['adds a named slot to a one-line item, scoped by what it uses', ITEMS, 0, 'slots', startIcon,
       '<dt-icon-sun :size="iconSize" />',
-      `<dt-segmented-control-item value="all">
-  <template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>
-  All
-</dt-segmented-control-item>`],
+      '<dt-segmented-control-item value="all"><template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" />'
+      + '</template>All</dt-segmented-control-item>'],
   ])('%s and changes nothing else', function (_, template, index, group, member, value, expected) {
     const result = patch(template, index, group, member, value);
     const lines = template.split('\n');
@@ -184,7 +183,17 @@ describe('parts', function () {
     it('keeps a non-breaking space in default content when a slot is added', function () {
       const { after, note } = check('<dt-icon-moon :size="iconSize" />', startIcon, item(' All'));
       expect(note).toBeNull();
-      expect(after).toContain('\n   All\n');
+      expect(after).toContain('</template> All</dt-segmented-control-item>');
+    });
+
+    it('adds a marker to a one-line Text List item without touching its text', function () {
+      const template = '<dt-text-list-item>Collaborative inboxes</dt-text-list-item>';
+      const marker = { name: 'marker' };
+      const [instance] = readPartInstances(template, 'DtTextListItem').instances;
+      const after = patchPartMember(template, instance, { group: 'slots', member: marker, value: '★' });
+      expect(after).toBe('<dt-text-list-item><template #marker>★</template>Collaborative inboxes</dt-text-list-item>');
+      expect(checkSlotPatch(template, after, { component: 'DtTextListItem', index: 0, member: marker, value: '★' }))
+        .toBeNull();
     });
 
     it('takes markup that reads back exactly, without adding a space', function () {

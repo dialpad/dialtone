@@ -378,7 +378,9 @@ function patchAttribute (source, instance, member, value) {
 }
 
 /**
- * Inserts a child line into an instance, opening a one-line or self-closing instance onto several lines.
+ * Inserts a child into an instance: inline in a one-line instance, so its content keeps its exact bytes (new
+ * lines around text would add spaces Vue renders); on its own line in a multi-line one; and opening a
+ * self-closing one onto several lines.
  *
  * @param {string} source - The slot template.
  * @param {object} instance - The instance to add to.
@@ -393,16 +395,10 @@ function insertChild (source, instance, line, first) {
     const open = source.slice(instance.start, instance.startTagEnd).replace(/\s*\/>$/, '>');
     return splice(source, instance.start, instance.end, `${open}\n${childIndent}${line}\n${indent}</${instance.tag}>`);
   }
-  const inner = source.slice(instance.startTagEnd, instance.closeStart);
-  if (!inner.includes('\n')) {
-    const lines = [line, trimSpace(inner)].filter(Boolean);
-    if (!first) lines.reverse();
-    const body = lines.map(text => `\n${childIndent}${text}`).join('');
-    return splice(source, instance.startTagEnd, instance.closeStart, `${body}\n${indent}`);
-  }
   // Before the first child, or after the last one: never inside a child, such as a slot template that ends on
   // the closing tag's line.
   const at = first ? instance.startTagEnd : instance.contentEnd;
+  if (!source.slice(instance.startTagEnd, instance.closeStart).includes('\n')) return splice(source, at, at, line);
   const closesOnLine = !first && !source.slice(at, instance.closeStart).includes('\n');
   return splice(source, at, at, `\n${childIndent}${line}${closesOnLine ? `\n${indent}` : ''}`);
 }
