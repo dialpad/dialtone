@@ -4,7 +4,7 @@ description: All classes can have responsive variations. Using our plugin @dialp
 keywords: ["media query", "mobile", "responsive"]
 ---
 
-## How Responsive Variations Work
+## How responsive variations work
 
 The `@dialpad/postcss-responsive-variations` plugin generates responsive versions of your CSS classes by:
 
@@ -12,7 +12,7 @@ The `@dialpad/postcss-responsive-variations` plugin generates responsive version
 2. **Creating prefixed versions** (like `.sm:d-d-block`, `.md:d-d-block`)
 3. **Wrapping them in media queries** based on your breakpoint configuration
 
-### What the Plugin Does
+### What the plugin does
 
 **Input CSS:**
 
@@ -62,13 +62,13 @@ install it and configure your PostCSS setup.
 
 ## Configuration
 
-### Step 1: Install the Plugin
+### Step 1: install the plugin
 
 ```bash
 npm install @dialpad/postcss-responsive-variations
 ```
 
-### Step 2: Configure PostCSS
+### Step 2: configure PostCSS
 
 In your `postcss.config.js`, configure the plugin with two main options:
 
@@ -98,7 +98,7 @@ export default {
 };
 ```
 
-### Configuration Options
+### Configuration options
 
 **`breakpoints`** (optional): Array of breakpoint objects. Each object has:
 
@@ -107,7 +107,7 @@ export default {
 
 **`classes`**: Array of class selectors (strings or regex patterns) that should get responsive variations.
 
-### Recommended Breakpoints
+### Recommended breakpoints
 
 Dialtone uses a **mobile-first approach** with `min-width` media queries as the default recommendation.
 
@@ -142,7 +142,7 @@ export default {
 
 For more context on this approach and its benefits, see our [What's New post about mobile-first design principles](https://dialtone.dialpad.com/dialtone/whats-new/posts/2025-5-6.html).
 
-### Examples of Class Patterns
+### Examples of class patterns
 
 ```js
 const classes = [
