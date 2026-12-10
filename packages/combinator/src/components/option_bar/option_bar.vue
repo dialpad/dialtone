@@ -1,6 +1,6 @@
 <template>
   <section
-    class="dialtone-playground__controls d-ps-relative"
+    class="d-ps-relative d-d-flex d-fd-column"
   >
     <dt-tab-group
       :size="100"
@@ -8,7 +8,7 @@
       kind="muted"
       activation-mode="auto"
       :selected="selectedPanel"
-      class="d-d-flex d-fd-column d-h100p"
+      class="d-d-flex d-fd-column d-fl1 d-hmn0"
       tabs-class="d-pis-50"
       tab-list-class="
         d-ps-sticky
@@ -23,24 +23,24 @@
       <template #tabs>
         <dt-tab
           v-if="filteredMainProps.length"
-          id="tab-props"
-          panel-id="panel-props"
+          :id="ids.props.tab"
+          :panel-id="ids.props.panel"
           :selected="initialTab === 'props'"
         >
           Props
         </dt-tab>
         <dt-tab
           v-if="filteredSlots.length"
-          id="tab-slots"
-          panel-id="panel-slots"
+          :id="ids.slots.tab"
+          :panel-id="ids.slots.panel"
           :selected="initialTab === 'slots'"
         >
           Slots
         </dt-tab>
         <dt-tab
           v-if="hasClassControls"
-          id="tab-class"
-          panel-id="panel-class"
+          :id="ids.class.tab"
+          :panel-id="ids.class.panel"
           :selected="initialTab === 'class'"
         >
           Class
@@ -59,7 +59,7 @@
             kind="muted"
             importance="clear"
             :size="100"
-            :active="showSearch"
+            :active="searchOpen"
             @click="toggleSearch"
           >
             <template #icon="{ iconSize }">
@@ -68,7 +68,7 @@
           </dt-button>
         </dt-stack>
         <dt-input
-          v-if="showSearch"
+          v-if="searchOpen"
           ref="searchInput"
           v-model="searchQuery"
           type="search"
@@ -110,8 +110,8 @@
         >
           <dt-tab-panel
             v-if="filteredMainProps.length"
-            id="panel-props"
-            tab-id="tab-props"
+            :id="ids.props.panel"
+            :tab-id="ids.props.tab"
           >
             <dt-stack gap="300">
               <dt-stack gap="150">
@@ -133,8 +133,8 @@
           </dt-tab-panel>
           <dt-tab-panel
             v-if="filteredSlots.length"
-            id="panel-slots"
-            tab-id="tab-slots"
+            :id="ids.slots.panel"
+            :tab-id="ids.slots.tab"
           >
             <dt-stack gap="300">
               <dt-stack gap="150">
@@ -156,8 +156,8 @@
           </dt-tab-panel>
           <dt-tab-panel
             v-if="hasClassControls"
-            id="panel-class"
-            tab-id="tab-class"
+            :id="ids.class.panel"
+            :tab-id="ids.class.tab"
           >
             <dt-stack gap="300">
               <dt-stack gap="150">
@@ -241,18 +241,34 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  /**
+   * Prefixes the Props, Slots and Class tab and panel IDs, so each rail on a page has its own.
+   */
+  idPrefix: {
+    type: String,
+    default: '',
+  },
 });
 
 const emit = defineEmits([OPTIONS_UPDATE_EVENT, SETTINGS_UPDATE_EVENT]);
 
-const showSearch = ref(false);
+// Bound by the Combinator so every part's rail shares one search; local when unbound.
+const searchOpen = defineModel('searchOpen', { type: Boolean, default: false });
+const searchQuery = defineModel('searchQuery', { type: String, default: '' });
 const searchInput = ref(null);
-const searchQuery = ref('');
 const SEARCH_QUERY_MIN_LENGTH = 2;
 
+const ids = computed(() => {
+  const prefix = props.idPrefix ? `${props.idPrefix}-` : '';
+  return Object.fromEntries(['props', 'slots', 'class'].map(group => [
+    group,
+    { tab: `${prefix}tab-${group}`, panel: `${prefix}panel-${group}` },
+  ]));
+});
+
 async function toggleSearch () {
-  showSearch.value = !showSearch.value;
-  if (showSearch.value) {
+  searchOpen.value = !searchOpen.value;
+  if (searchOpen.value) {
     await nextTick();
     searchInput.value?.$el?.querySelector('input')?.focus();
   } else {
@@ -326,7 +342,7 @@ const initialTab = computed(() => {
   return null;
 });
 
-const selectedPanel = computed(() => initialTab.value ? `panel-${initialTab.value}` : '');
+const selectedPanel = computed(() => initialTab.value ? ids.value[initialTab.value].panel : '');
 
 function getSlotControls (member) {
   if (isIconSlot(member)) {

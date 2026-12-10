@@ -13,99 +13,56 @@
         },
       ]"
     >
-      <dt-stack
-        direction="row"
-        gap="500"
-        justify="between"
-        class="d-p-100 d-pie-200 d-bb d-bc-subtle"
-        :class="variantOptions.length > 1 ? 'd-g-cols3' : 'd-g-cols2'"
-      >
-        <dt-text
-          v-if="variantOptions.length < 2"
-          kind="code"
-          tone="primary"
-          strength="semibold"
-          :size="300"
-          as="div"
-          class="d-px-150 d-py-100"
+      <div class="dialtone-playground__header">
+        <!-- Wraps only the tabs. Each rail below is a tab's panel, linked by ID; the preview is in no panel. -->
+        <dt-tab-group
+          label="Playground components"
+          activation-mode="auto"
+          borderless
+          :selected="partIds[activePart].panel"
+          class="dialtone-playground__parts"
+          @change="onPartChange"
         >
-          {{ component.name }}
-        </dt-text>
+          <template #tabs>
+            <dt-tab
+              v-for="(part, index) in parts"
+              :id="partIds[index].tab"
+              :key="part.name"
+              :panel-id="partIds[index].panel"
+              :selected="index === activePart"
+            >
+              {{ part.name }}
+            </dt-tab>
+          </template>
+        </dt-tab-group>
         <dt-stack
-          v-else
           direction="row"
           gap="100"
-          class="d-ai-center"
+          class="dialtone-playground__actions"
         >
-          <dt-dropdown
-            v-if="viewMode === 'single'"
-            navigation-type="arrow-keys"
-            placement="bottom-start"
-            content-class="d-wmn-500"
-          >
-            <template #anchor="{ attrs }">
-              <dt-button
-                v-dt-tooltip="'Presets'"
-                v-bind="attrs"
-                importance="outlined"
-                kind="muted"
-                :size="isFullScreen ? '400' : '300'"
-                leading-class="d-pbs-1 d-pis-150 d-mie-n25"
-              >
-                <template #leading>
-                  <dt-text
-                    kind="code"
-                    tone="primary"
-                    strength="semibold"
-                    class="d-fs-inherit"
-                  >
-                    {{ component.name }}:
-                  </dt-text>
-                </template>
-                {{ selectedVariant || 'custom' }}
-                <template #endIcon="{ iconSize }">
-                  <dt-icon-chevrons-up-down
-                    class="d-fc-muted"
-                    :size="iconSize"
-                  />
-                </template>
-              </dt-button>
-            </template>
-            <template #list="{ close }">
-              <dt-list-item
-                v-for="option in variantOptions"
-                :key="option.value"
-                role="menuitem"
-                navigation-type="arrow-keys"
-                @click="
-                  updateVariant(option.value);
-                  close();
-                "
-              >
-                {{ option.label }}
-                <template #end>
-                  <dt-icon-check
-                    size="200"
-                    :class="
-                      option.value === selectedVariant ? 'd-o100' : 'd-o0'
-                    "
-                  />
-                </template>
-              </dt-list-item>
-            </template>
-          </dt-dropdown>
-          <dt-text
-            v-else
-            kind="code"
-            tone="primary"
-            strength="semibold"
-            :size="300"
-            as="div"
-            class="d-px-150 d-py-100"
-          >
-            {{ component.name }}
-          </dt-text>
+          <dtc-option-bar-picker
+            v-if="blueprint && viewMode === 'single' && variantOptions.length > 1"
+            label="Preset"
+            :value="selectedVariant || 'custom'"
+            :options="variantOptions"
+            :selected="selectedVariant"
+            @select="updateVariant"
+          />
           <dt-button
+            v-if="viewMode === 'grid' && info.metadata?.previewIdentity"
+            v-dt-tooltip="`Reset`"
+            aria-label="Reset"
+            kind="muted"
+            importance="clear"
+            :size="200"
+            @click="resetOptions"
+          >
+            <template #icon="{ iconSize }">
+              <dt-icon-refresh :size="iconSize" />
+            </template>
+          </dt-button>
+          <dt-button
+            v-if="variantOptions.length > 1"
             ref="viewToggleRef"
             v-dt-tooltip="viewMode === 'grid' ? 'Single view' : 'Spec sheet'"
             aria-label="Toggle spec sheet view"
@@ -118,24 +75,6 @@
           >
             <template #icon="{ iconSize }">
               <dt-icon-layout-grid :size="iconSize" />
-            </template>
-          </dt-button>
-        </dt-stack>
-        <dt-stack
-          gap="100"
-          direction="row"
-        >
-          <dt-button
-            v-if="hasChanges || (viewMode === 'grid' && info.metadata?.previewIdentity)"
-            v-dt-tooltip="`Reset`"
-            aria-label="Reset"
-            kind="muted"
-            importance="clear"
-            :size="200"
-            @click="resetOptions"
-          >
-            <template #icon="{ iconSize }">
-              <dt-icon-refresh :size="iconSize" />
             </template>
           </dt-button>
           <dt-button
@@ -157,7 +96,7 @@
             </template>
           </dt-button>
         </dt-stack>
-      </dt-stack>
+      </div>
       <div class="dialtone-playground__start">
         <dtc-renderer
           v-if="viewMode === 'single'"
@@ -183,20 +122,70 @@
         />
         <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
         <div
-          v-if="viewMode === 'single'"
+          v-if="viewMode === 'single' && !blueprint"
           class="dialtone-playground__resizer"
           @pointerdown="startResize"
           @dblclick="optionBarWidth = null"
         />
-        <dtc-option-bar
-          v-if="!blueprint && viewMode === 'single'"
-          v-model:settings="settings"
-          :options="options"
-          :component="component"
-          :info="info"
-          :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
-          @update:options="onControlEdit"
-        />
+        <!-- The IDs follow DtTab's aria-controls and DtTabPanel's own naming. -->
+        <div
+          v-for="(part, index) in parts"
+          v-show="index === activePart"
+          :id="`dt-panel-${partIds[index].panel}`"
+          :key="part.name"
+          role="tabpanel"
+          :aria-labelledby="`dt-tab-${partIds[index].tab}`"
+          class="dialtone-playground__panel"
+        >
+          <div
+            v-if="!blueprint"
+            v-show="viewMode === 'single'"
+            class="dialtone-playground__controls"
+            :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
+          >
+            <dt-stack
+              direction="row"
+              gap="100"
+              class="dialtone-playground__rail-header"
+            >
+              <dtc-option-bar-picker
+                v-if="variantOptions.length > 1"
+                class="d-fl1 d-wmn0"
+                label="Preset"
+                :value="selectedVariant || 'custom'"
+                :options="variantOptions"
+                :selected="selectedVariant"
+                :size="isFullScreen ? '400' : '300'"
+                @select="updateVariant"
+              />
+              <dt-button
+                v-dt-tooltip="`Reset`"
+                aria-label="Reset"
+                kind="muted"
+                importance="clear"
+                :size="isFullScreen ? '400' : '300'"
+                :disabled="!hasChanges"
+                class="d-mis-auto"
+                @click="resetOptions"
+              >
+                <template #icon="{ iconSize }">
+                  <dt-icon-refresh :size="iconSize" />
+                </template>
+              </dt-button>
+            </dt-stack>
+            <dtc-option-bar
+              v-model:settings="settings"
+              v-model:search-query="searchQuery"
+              v-model:search-open="searchOpen"
+              class="d-fl1 d-hmn0"
+              :id-prefix="partIds[index].panel"
+              :options="options"
+              :component="component"
+              :info="info"
+              @update:options="onControlEdit"
+            />
+          </div>
+        </div>
       </div>
       <div
         v-if="viewMode === 'single'"
@@ -219,6 +208,7 @@
 
 <script setup>
 import DtcOptionBar from './option_bar/option_bar.vue';
+import DtcOptionBarPicker from './option_bar/option_bar_picker.vue';
 import DtcRenderer from './renderer/renderer.vue';
 import DtcRendererSpecSheet from './renderer/renderer_spec_sheet.vue';
 import { enumerateGroups } from '@/src/lib/utils';
@@ -229,6 +219,7 @@ import {
   onUnmounted,
   reactive,
   ref,
+  useId,
   watch,
 } from 'vue';
 import { cachedRef, computedModel } from '@/src/lib/utils_vue';
@@ -259,10 +250,15 @@ import DtcCodePanel from './code_panel/code_panel.vue';
 import DtIconMinimize from '@dialpad/dialtone-icons/vue/minimize';
 import DtIconExpand from '@dialpad/dialtone-icons/vue/expand';
 import DtIconRefresh from '@dialpad/dialtone-icons/vue/refresh';
-import DtIconChevronsUpDown from '@dialpad/dialtone-icons/vue/chevrons-up-down';
-import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 import DtIconLayoutGrid from '@dialpad/dialtone-icons/vue/layout-grid';
-import { disableRootScrolling, enableRootScrolling } from '@dialpad/dialtone-vue';
+import {
+  DtButton,
+  DtStack,
+  DtTab,
+  DtTabGroup,
+  disableRootScrolling,
+  enableRootScrolling,
+} from '@dialpad/dialtone-vue';
 
 const props = defineProps({
   /**
@@ -336,6 +332,37 @@ const internalFullScreen = ref(false);
 const optionBarWidth = ref(null);
 const viewMode = ref('single');
 const viewToggleRef = ref(null);
+// One search shared by every part's rail, so a query can be compared across tabs.
+const searchQuery = ref('');
+const searchOpen = ref(false);
+
+/**
+ * The playground's parts, one tab each.
+ *
+ * @type {ComputedRef<Array<{ name: string }>>}
+ */
+const parts = computed(() => [{ name: props.component.name }]);
+const activePart = ref(0);
+// Per instance, so two playgrounds, or a playground beside a Tabs demo, never share an ID.
+const instanceId = useId();
+const partIds = computed(() => parts.value.map((_, index) => ({
+  tab: `${instanceId}-part-${index}`,
+  panel: `${instanceId}-part-${index}-panel`,
+})));
+
+/**
+ * Follows the part tablist. Automatic activation selects a tab as the arrow keys focus it.
+ *
+ * @param {{ selected: string }} change - The tab group's state after the change.
+ */
+function onPartChange ({ selected }) {
+  const index = partIds.value.findIndex(ids => ids.panel === selected);
+  if (index !== -1) activePart.value = index;
+}
+
+watch(() => props.component.name, () => {
+  activePart.value = 0;
+});
 let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
 let followsPresetProp = false;
@@ -645,8 +672,8 @@ function resetOptions() {
 function startResize(e) {
   e.preventDefault();
   const startX = e.clientX;
-  const startWidth =
-    document.querySelector('.dialtone-playground__controls')?.offsetWidth ?? 0;
+  const rails = e.currentTarget.parentElement.querySelectorAll('.dialtone-playground__controls');
+  const startWidth = [...rails].find(rail => rail.offsetParent)?.offsetWidth ?? 0;
 
   function onMove(e) {
     const delta = startX - e.clientX;
@@ -736,7 +763,38 @@ export default {
     border-radius: 0;
   }
 
+  &__header {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--dt-spacing-200);
+    padding-inline: var(--dt-spacing-200);
+    border-block-end: var(--dt-size-border-100) solid var(--dt-color-border-subtle);
+  }
+
+  &__parts {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-block-start: var(--dt-spacing-100);
+  }
+
+  &__actions {
+    align-self: center;
+    padding-block: var(--dt-spacing-100);
+  }
+
+  // v-show hides an unselected panel with an inline display: none, which wins over this.
+  &__panel {
+    display: flex;
+  }
+
+  &__rail-header {
+    align-items: center;
+    padding-block-start: var(--dt-spacing-200);
+    padding-inline: var(--dt-spacing-50) var(--dt-spacing-200);
+  }
+
   &__start {
+    position: relative;
     flex-grow: 1;
 
     @media screen and (min-width: 640px) {
@@ -800,6 +858,8 @@ export default {
   }
 
   &__controls {
+    display: flex;
+    flex-direction: column;
     inline-size: var(--dt-layout-450);
     max-inline-size: var(--dt-layout-800);
     flex-shrink: 0;

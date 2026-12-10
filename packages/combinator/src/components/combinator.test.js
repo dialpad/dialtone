@@ -59,7 +59,7 @@ describe('combinator.vue test', function () {
       expect(control('selected').props('validControls')).toContain('null');
       expect(control('selected').props('validControls')).not.toContain('array');
       expect(control('use-dropdown').get('[role="switch"]').element.disabled).toBe(true);
-      await wrapper.findAll('button').find(button => button.text().includes('DtFilterPill:')).trigger('click');
+      await wrapper.findAll('button').find(button => button.text().includes('Preset:')).trigger('click');
       await wrapper.findAllComponents({ name: 'DtListItem' })
         .find(item => item.text() === 'controlled multiple').trigger('click');
       expect(control('selected').findComponent({ name: 'DtcControlArray' }).exists()).toBe(true);
@@ -90,7 +90,7 @@ describe('combinator.vue test', function () {
       await nextTick();
       await nextTick();
       const input = wrapper.get('input').element;
-      await wrapper.findAll('button').find(button => button.text().includes('DtInput:')).trigger('click');
+      await wrapper.findAll('button').find(button => button.text().includes('Preset:')).trigger('click');
       const preset = wrapper.findAllComponents({ name: 'DtListItem' }).find(item => item.text() === 'Beta');
       await preset.trigger('click');
       expect(wrapper.get('input').element).toBe(input);
@@ -151,8 +151,8 @@ describe('combinator.vue test', function () {
     try {
       await nextTick();
       await nextTick();
-      const variantButton = () => wrapper.findAll('button').find(button => button.text().includes('DtFilterPill:'));
-      expect(wrapper.find('[aria-label="Reset"]').exists()).toBe(false);
+      const variantButton = () => wrapper.findAll('button').find(button => button.text().includes('Preset:'));
+      expect(wrapper.get('[aria-label="Reset"]').element.disabled).toBe(true);
       expect(variantButton().text()).toContain('controlled default');
       const anchor = () => wrapper.get('[data-qa="dt-filter-pill__button"]');
       const first = anchor().element;
@@ -165,10 +165,78 @@ describe('combinator.vue test', function () {
       expect(wrapper.get('.d-filter-pill__label-start').text()).toBe('All');
       expect(anchor().element).not.toBe(first);
       expect(variantButton().text()).toContain('controlled default');
-      expect(wrapper.find('[aria-label="Reset"]').exists()).toBe(false);
+      expect(wrapper.get('[aria-label="Reset"]').element.disabled).toBe(true);
     } finally {
       wrapper.unmount();
     }
+  });
+
+  describe('playground header and rail', function () {
+    function mountButtonPlayground () {
+      return mount(DtcCombinator, {
+        attachTo: document.body,
+        props: { component: markRaw(DtButton), documentation: buttonDoc, variants: buttonVariants },
+        global: { directives: { 'dt-focustrap': {} }, stubs: { DtcCodePanel: true } },
+      });
+    }
+
+    it('names one tab per part in a labelled tablist, linked to the panel that holds the rail', async function () {
+      const wrapper = mountButtonPlayground();
+      try {
+        const tablist = wrapper.get('[role="tablist"][aria-label="Playground components"]');
+        const tabs = tablist.findAll('[role="tab"]');
+        expect(tabs.map(tab => tab.text())).toEqual(['DtButton']);
+        expect(tabs[0].attributes('aria-selected')).toBe('true');
+        const panel = wrapper.get(`#${tabs[0].attributes('aria-controls')}`);
+        expect(panel.attributes('role')).toBe('tabpanel');
+        expect(panel.findComponent({ name: 'DtcOptionBar' }).exists()).toBe(true);
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
+    it('gives two playgrounds on one page distinct tab and panel IDs', function () {
+      const wrapper = mount(defineComponent({
+        components: { DtcCombinator },
+        setup: () => ({ component: markRaw(DtButton), documentation: buttonDoc, variants: buttonVariants }),
+        template: `
+          <dtc-combinator :component="component" :documentation="documentation" :variants="variants" />
+          <dtc-combinator :component="component" :documentation="documentation" :variants="variants" />
+        `,
+      }), {
+        attachTo: document.body,
+        global: { directives: { 'dt-focustrap': {} }, stubs: { DtcCodePanel: true } },
+      });
+      try {
+        // Both tab levels: the part tabs and each rail's Props, Slots and Class tabs.
+        const ids = [...document.body.querySelectorAll('[role="tab"], [role="tabpanel"]')].map(element => element.id);
+        expect(ids.length).toBe(2 * (2 + 2 * 3));
+        expect(new Set(ids).size).toBe(ids.length);
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
+    it('puts the preset picker and Reset in the rail, above Props, Slots and Class', async function () {
+      const wrapper = mountButtonPlayground();
+      try {
+        const panel = wrapper.get('[role="tabpanel"]');
+        const picker = panel.findComponent({ name: 'DtcOptionBarPicker' });
+        const reset = panel.get('[aria-label="Reset"]');
+        const controlTabs = panel.get('[role="tablist"]');
+        const precedes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(picker.text()).toContain('Preset:');
+        expect(precedes(picker.element, controlTabs.element)).toBe(true);
+        expect(precedes(reset.element, controlTabs.element)).toBe(true);
+        expect(reset.element.disabled).toBe(true);
+        const optionBar = wrapper.findComponent({ name: 'DtcOptionBar' });
+        optionBar.vm.$emit('update:options', model => { model.props.kind = 'danger'; });
+        await nextTick();
+        expect(reset.element.disabled).toBe(false);
+      } finally {
+        wrapper.unmount();
+      }
+    });
   });
 
   // A control edit or preset selection rebuilds the demo's slot content, as it always has; a re-render the demo causes
@@ -216,7 +284,7 @@ describe('combinator.vue test', function () {
           await wrapper.findAll('.dialtone-playground__component [role="tab"]')[1].trigger('click');
           expect(selectedTab(wrapper).text()).toBe('Second');
 
-          await wrapper.findAll('button').find(button => button.text().includes('DtTabGroup:')).trigger('click');
+          await wrapper.findAll('button').find(button => button.text().includes('Preset:')).trigger('click');
           await wrapper.findAllComponents({ name: 'DtListItem' })
             .find(item => item.text() === 'muted, small').trigger('click');
           await flushPromises();
