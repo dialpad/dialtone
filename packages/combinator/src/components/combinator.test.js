@@ -293,6 +293,20 @@ describe('combinator.vue test', function () {
         wrapper.unmount();
       }
     });
+
+    it('lists the presets as radio menu items, the current one checked', async function () {
+      const wrapper = mountButtonPlayground();
+      try {
+        await wrapper.findAll('button').find(button => button.text().includes('Preset,')).trigger('click');
+        const rows = wrapper.findComponent({ name: 'DtcOptionBarPicker' }).findAllComponents({ name: 'DtListItem' });
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.map(row => row.attributes('role'))).toEqual(rows.map(() => 'menuitemradio'));
+        const checked = rows.filter(row => row.attributes('aria-checked') === 'true');
+        expect(checked.map(row => row.text())).toEqual(['default']);
+      } finally {
+        wrapper.unmount();
+      }
+    });
   });
 
   // A control edit or preset selection rebuilds the demo's slot content, as it always has; a re-render the demo causes

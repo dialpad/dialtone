@@ -42,20 +42,15 @@
       <dt-list-item
         v-for="option in options"
         :key="option.value"
-        role="menuitem"
+        role="menuitemradio"
         navigation-type="arrow-keys"
+        :selected="option.value === selected"
         @click="
           emit('select', option.value);
           close();
         "
       >
         {{ option.label }}
-        <template #end>
-          <dt-icon-check
-            size="200"
-            :class="option.value === selected ? 'd-o100' : 'd-o0'"
-          />
-        </template>
       </dt-list-item>
     </template>
   </dt-dropdown>
@@ -65,7 +60,6 @@
 import { DtButton, DtDropdown, DtListItem, DtText } from '@dialpad/dialtone-vue';
 import DtIconBookmark from '@dialpad/dialtone-icons/vue/bookmark';
 import DtIconChevronsUpDown from '@dialpad/dialtone-icons/vue/chevrons-up-down';
-import DtIconCheck from '@dialpad/dialtone-icons/vue/check';
 
 defineProps({
   /**
@@ -107,7 +101,7 @@ const emit = defineEmits(['select']);
 
 <script>
 /**
- * A dropdown button that picks one value from a list: a preset, or the child instance a part tab edits.
+ * A dropdown button that picks one value from a list: the preset, in the rail or (for a blueprint) the header.
  */
 export default {
   name: 'DtcOptionBarPicker',
