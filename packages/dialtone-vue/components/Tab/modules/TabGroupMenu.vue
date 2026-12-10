@@ -769,7 +769,12 @@ function releaseHeldKey () {
 function afterPick (id, key) {
   open.value = false;
   if (key) swallowRepeats(key);
-  nextTick(() => (layout.collapsed ? focusTrigger() : props.focusTab(tabsById().get(id))));
+  // A change handler can remove the picked tab: focus then stays with the group, on More.
+  nextTick(() => {
+    const tab = tabsById().get(id);
+    if (layout.collapsed || !tab) focusTrigger();
+    else props.focusTab(tab);
+  });
 }
 
 // Enter and Space on a row reach the group before DtListItem, so each input has one path. Enter on a link row is the

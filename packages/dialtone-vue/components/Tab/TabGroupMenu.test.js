@@ -1346,6 +1346,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(focused).toEqual(['dt-tab-overflow']);
     });
 
+    it('sends focus to More when a keyboard pick\'s change handler removes the picked tab', async () => {
+      const order = ref(LABELS.map((_, i) => `${i + 1}`));
+      mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => LABELS[Number(id) - 1])) };
+      mockAttrs = { onChange: () => { order.value = order.value.filter(id => id !== '6'); } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      row('6').focus();
+
+      await keydown(row('6'), 'Enter');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(trigger().element);
+    });
+
     it('focuses the selected tab when the focused row\'s tab is removed and the rest fit', async () => {
       const order = ref(['1', '2', '3', '4', '5']);
       mockSlots = { tabs: () => order.value.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) };
