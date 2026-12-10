@@ -51,8 +51,10 @@ the array control just added) reads as having no keys. While the parent's
 `shadowedBy` slot has content, the array isn't rendered and the tab says so.
 
 Markup typed into a child's slot control doesn't parse until it's finished.
-While it doesn't, the rail keeps its controls on the markup that edit patched,
-so the field being typed in stays. When the slot doesn't parse for another
+While it doesn't, the rail keeps its controls on the instance and markup that
+edit patched, so the field being typed in stays. An instance picked meanwhile
+takes over once the markup parses; the draft never moves to it. A preset,
+Reset or new component drops the draft. When the slot doesn't parse for another
 reason, such as a code panel edit, or the preset has no instance of the child,
 the child's rail says so instead of showing controls.
 

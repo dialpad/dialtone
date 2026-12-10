@@ -416,8 +416,9 @@ const parts = computed(() => [
 const activePart = ref(0);
 // The instance each part tab edits, by part name. Unset follows the preset's `partTargets`, else the first.
 const partTargets = reactive({});
-// The last edit a part control made: the markup it patched (`source`), the result (`template`), and the values
-// it wrote, which the markup can't always hold apart (a trailing space, markup still being typed).
+// The last edit a part control made: the instance it edited (`name`, `target`), the markup it patched (`source`),
+// the result (`template`), and the values it wrote, which the markup can't always hold apart (a trailing space,
+// markup still being typed). It applies only to that instance, and a preset, Reset or new component drops it.
 let lastPartEdit = null;
 // The last info each part view gave its rail. Reused while no control's lock or note changes, so an edit
 // doesn't rebuild every rail's controls.
@@ -441,26 +442,28 @@ const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ 
     const { shadowedBy } = definition;
     return [name, { instances: [], instance: null, shadowedBy, source: template, info: partInfo }];
   }
-  const ownEdit = typeof template === 'string' && lastPartEdit?.name === name && lastPartEdit.template === template
-    ? lastPartEdit
-    : null;
-  const read = source => ({
+  const lastEdit = typeof template === 'string' && lastPartEdit?.name === name && lastPartEdit.template === template
+    ? lastPartEdit : null;
+  const read = (source, target) => ({
     ...buildPartView({
       definition,
       info: partInfo,
       template: source,
-      target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0,
+      target,
       parentProps: options.value.props,
       parentName: props.component.name,
     }),
     source,
+    target,
   });
-  let view = read(template);
-  // Markup typed into a slot control doesn't parse until it's finished. Keep the controls on the markup the
-  // edit patched, showing what was typed, so the field being typed in stays.
-  const unfinished = !view.instance && ownEdit;
-  if (unfinished) view = read(ownEdit.source);
+  let view = read(template, partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0);
+  // Markup typed into a slot control doesn't parse until it's finished. Keep the controls on the instance and
+  // markup the edit patched, showing what was typed, so the field being typed in stays; another picked
+  // instance takes over once the markup parses.
+  const unfinished = !view.instance && lastEdit;
+  if (unfinished) view = read(lastEdit.source, lastEdit.target);
   if (!view.instance) return [name, view];
+  const ownEdit = lastEdit?.target === view.target ? lastEdit : null;
   const values = clone(view.values);
   if (ownEdit) {
     for (const [slot, written] of Object.entries(ownEdit.values.slots)) {
@@ -518,8 +521,10 @@ function railMessage ({ name, definition }) {
   return `This preset has no ${name}.`;
 }
 
-function clearPartTargets () {
+// A preset, Reset or new component starts the part tabs over: default instances, no draft.
+function resetPartState () {
   for (const name of Object.keys(partTargets)) delete partTargets[name];
+  lastPartEdit = null;
 }
 
 /**
@@ -554,7 +559,7 @@ function onPartEdit (part, edit) {
     }
     if (!instance) break;
   }
-  lastPartEdit = { name: part.name, source: view.source, template, values };
+  lastPartEdit = { name: part.name, target: view.target, source: view.source, template, values };
   const { prop, slot } = part.definition;
   onControlEdit(model => {
     if (prop) model.props[prop] = template;
@@ -611,7 +616,7 @@ function onPartChange ({ selected }) {
 
 watch(() => props.component.name, () => {
   activePart.value = 0;
-  clearPartTargets();
+  resetPartState();
 });
 let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
@@ -813,8 +818,7 @@ function updateVariant(e, notify = true) {
   _presetChanging = true;
   selectedVariant.value = e;
   if (e !== '') {
-    // A preset (Reset included) brings its own default instance for each part tab.
-    clearPartTargets();
+    resetPartState();
     activeVariant.value = e;
     _forceReset.value++;
     _slotGeneration.value++;

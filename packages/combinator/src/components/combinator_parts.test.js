@@ -201,6 +201,34 @@ describe('Combinator part tabs', function () {
       }
       expect(copiedCode()).toContain('value="all">All <b>new</b></dt-segmented-control-item>');
     });
+
+    const pick = async index => {
+      rails()[ITEM_PANEL].findAllComponents({ name: 'DtcOptionBarPicker' })
+        .find(picker => picker.props('label') === 'Editing').vm.$emit('select', index);
+      await flushPromises();
+    };
+
+    it('keeps unfinished markup with the item it was typed into', async function () {
+      await mountSegmentedControl();
+      await editItem(model => { model.slots.default = 'All <b'; });
+      await pick(1);
+      // The rail stays on the item being typed into until its markup parses, then moves to the picked one.
+      expect(optionBar(ITEM_PANEL).props('options').slots.default).toBe('All <b');
+      await editItem(model => { model.slots.default = 'All <b>new</b>'; });
+      expect(optionBar(ITEM_PANEL).props('options').slots.default).toBe('Favorites');
+      expect(copiedCode()).toContain('value="all">All <b>new</b></dt-segmented-control-item>');
+      expect(copiedCode()).toContain('value="favorites">Favorites</dt-segmented-control-item>');
+    });
+
+    it('drops unfinished markup on Reset', async function () {
+      await mountSegmentedControl();
+      await editItem(model => { model.slots.default = 'All <b'; });
+      const unfinished = wrapper.vm.options.slots.default;
+      wrapper.vm.resetOptions();
+      await flushPromises();
+      await editCode(model => { model.slots.default = unfinished; });
+      expect(optionBar(ITEM_PANEL).exists()).toBe(false);
+    });
   });
 
   describe('the preview outline', function () {
