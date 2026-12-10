@@ -11,7 +11,6 @@
       :id="srTextId"
       :key="SR_TEXT_KEY"
       class="sr-only"
-      aria-hidden="true"
       data-qa="dt-avatar-group-sr-text"
     >{{ text.textSentence(entries) }}</span>
     <component
@@ -266,7 +265,8 @@ const props = defineProps({
   /**
    * Makes the "+N" tile a button that emits overflow-click, for example to open
    * a popover listing everyone. With no focusable avatars, the group's sentence (the label
-   * and the names) describes the button, so a screen reader that goes straight to it reads it too.
+   * and the names) is screen-reader-only text in reading order and also describes the button,
+   * so a screen reader that goes straight to the button reads it too. Some readers may say it twice.
    * @values true, false
    */
   overflowInteractive: {
@@ -277,7 +277,7 @@ const props = defineProps({
   /**
    * Attributes bound onto the "+N" button, such as DtPopover's anchor attrs
    * (aria-expanded, aria-controls, aria-haspopup). An aria-describedby here is kept,
-   * and the group's own sentence is added after it.
+   * and the group's own sentence, which is also read as text, is added after it.
    * Only applies when the `overflowInteractive` prop is true.
    */
   overflowButtonAttrs: {
@@ -324,8 +324,8 @@ const emit = defineEmits([
 // Symbols, so no item key can collide with them.
 const SR_TEXT_KEY = Symbol('sr-text');
 const OVERFLOW_KEY = Symbol('overflow');
-// A unique id per group, for the sentence the "+N" button is described by. The sentence is aria-hidden:
-// aria-describedby still reads it for the button, and it isn't read again as text before it.
+// A unique id per group, for the sentence the "+N" button is described by. The sentence stays in
+// reading order as sr-only text, and also describes the button, so some readers say it twice.
 const srTextId = getUniqueString('dt-avatar-group-sr-text-');
 
 const attrs = useAttrs();
@@ -355,7 +355,7 @@ const visualCount = computed(() => counts.value.shown + (hasTile.value ? 1 : 0))
 const hiddenItems = computed(() => props.items.slice(counts.value.shown));
 
 // A: nothing focusable, one role="img" named by the whole sentence.
-// B: only the tile is focusable; a hidden sentence, then the "+N" button.
+// B: only the tile is focusable; a sr-only sentence, then the "+N" button.
 // C: every avatar is a button; a named list with one item per avatar.
 const structure = computed(() => {
   if (props.interactive) return 'list';

@@ -833,8 +833,8 @@ describe('DtAvatarGroup Tests', () => {
           expect(sentenceElement().textContent).toBe(labeled('Person 1, Person 2, and Person 3'));
         });
 
-        it('hides the sentence from reading order, so it is read once, as the description', () => {
-          expect(srText().attributes('aria-hidden')).toBe('true');
+        it('keeps the sentence in reading order, as text and as the description', () => {
+          expect(srText().attributes('aria-hidden')).toBeUndefined();
           expect(srText().classes()).toContain('sr-only');
         });
 

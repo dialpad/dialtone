@@ -109,15 +109,19 @@
     //  leaves the group (CSS can't tell a pointer that came from an avatar from one that entered on
     //  the tile, as both are :hover on the tile). While it is set, :hover keeps the group
     //  spread over the tile and the gaps too, so moving from the last avatar onto the tile
-    //  doesn't flicker.
-    &:has(:focus-visible),
-    &.d-avatar-group--avatar-hovered:hover {
+    //  doesn't flicker. Vue sets --avatar-hovered only when it sets expand-on-hover, so the
+    //  one modifier and :hover are enough: (0,2,0).
+    &:has(:focus-visible) {
       --avatar-group-spread: 1;
     }
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
+  }
+
+  &--avatar-hovered:hover {
+    --avatar-group-spread: 1;
   }
 
   //  --  ITEM
