@@ -1295,7 +1295,7 @@ describe('DtAvatarGroup Tests', () => {
         expect(root().classes()).toContain('d-avatar-group');
         expect(root().attributes('role')).toBeUndefined();
         expect(root().attributes('aria-label')).toBeUndefined();
-        expect(root().attributes('aria-labeledby')).toBeUndefined();
+        expect(root().attributes('aria-labelledby')).toBeUndefined();
         expect(root().text()).toBe('');
         expect(items()).toHaveLength(0);
         expect(tile().exists()).toBe(false);
