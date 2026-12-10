@@ -433,6 +433,10 @@ jobs:
       - name: Check Combinator controls against component props
         run: pnpm nx run dialtone-combinator:check-controls
 
+      # check-controls builds dialtone-vue, which this reads; a child's resolution change fails here.
+      - name: Check Combinator part inheritance against the rendered components
+        run: pnpm --dir packages/combinator exec vitest run src/lib/parts_inheritance.test.js
+
   # Packs the runtime closure and both adapters from this commit, qualifies every delivered example
   # against the exact candidate archives and probes the installed CLI/stdio MCP bundles. Runs for lookup
   # and release changes and on staging pushes; other PRs rely on test-cli and the staging run.
