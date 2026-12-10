@@ -494,7 +494,7 @@ importers:
         specifier: workspace:vue3-next
         version: link:../dialtone-vue
       '@vue/compiler-dom':
-        specifier: 3.5.32
+        specifier: ^3.5.32
         version: 3.5.32
       change-case:
         specifier: ^4.1.2

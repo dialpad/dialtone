@@ -33,7 +33,7 @@
     "@dialpad/dialtone-css": "workspace:*",
     "@dialpad/dialtone-icons": "workspace:*",
     "@dialpad/dialtone-vue": "workspace:vue3-next",
-    "@vue/compiler-dom": "3.5.32",
+    "@vue/compiler-dom": "^3.5.32",
     "change-case": "^4.1.2",
     "js-beautify": "^1.14.4",
     "json5-with-undefined": "^2.1.301",
