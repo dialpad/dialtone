@@ -224,6 +224,10 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
     storage.saveToStorage(savedState.value);
   }
 
+  function hasSavedPanel(panelId: string): boolean {
+    return !!savedState.value?.some(s => s.id === panelId);
+  }
+
   function reloadFromStorage(): void {
     savedState.value = storage.loadFromStorage();
   }
@@ -278,6 +282,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
 
     saveCurrentLayout,
     updateSavedPanel,
+    hasSavedPanel,
     reloadFromStorage,
     clearSavedState,
 

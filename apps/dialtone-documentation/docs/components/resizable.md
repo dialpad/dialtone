@@ -265,6 +265,8 @@ resizableRef.value.collapsePanel('sidebar', false, { size: 320 });
 
 The size is clamped to the panel's min and max limits, the same way `resizePanel()` clamps, and the other panels share the rest of the room. Without `size`, the panel returns to the size it had before it collapsed (or to its `initial-size` if it started collapsed). `size` is ignored when you collapse a panel. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`.
 
+While the container is hidden (it measures 0 px), `collapsePanel()` and `resizePanel()` calls are queued and applied in call order once it is measured, so the layout matches a visible container: `panel-collapse` fires when you call, and `panel-resize` fires after the measurement with the final sizes.
+
 `resizePanel()` does nothing on a collapsed panel. In development it logs a warning (once per panel, and not for a size of 0) pointing you to `collapsePanel(id, false, { size })`.
 
 ### Dynamic constraints on collapse

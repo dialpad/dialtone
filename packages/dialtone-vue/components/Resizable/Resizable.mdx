@@ -38,7 +38,7 @@ Panels can collapse to zero width and be restored via button or programmatic con
 
 <Canvas of={ResizableStories.Collapsible} />
 
-Expand a collapsed panel at a specific size with `collapsePanel(id, false, { size })`. The size is in pixels and is clamped to the panel's limits, like `resizePanel()`; the other panels share the rest. Without `size`, the panel returns to the size it had before it collapsed (or its initial size if it started collapsed). `size` is ignored when collapsing. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`. `resizePanel()` does nothing on a collapsed panel and logs a warning in development.
+Expand a collapsed panel at a specific size with `collapsePanel(id, false, { size })`. The size is in pixels and is clamped to the panel's limits, like `resizePanel()`; the other panels share the rest. Without `size`, the panel returns to the size it had before it collapsed (or its initial size if it started collapsed). `size` is ignored when collapsing. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`. `resizePanel()` does nothing on a collapsed panel and logs a warning in development. While the container is hidden (it measures 0 px), `collapsePanel()` and `resizePanel()` calls are queued and applied in call order once it is measured, so the layout matches a visible container: `panel-collapse` fires when you call, and `panel-resize` fires after the measurement with the final sizes.
 
 ## Space allocation
 

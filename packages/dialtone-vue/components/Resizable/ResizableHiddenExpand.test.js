@@ -9,7 +9,7 @@
 
 import { mount } from '@vue/test-utils';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { defineComponent, nextTick } from 'vue';
+import { defineComponent, nextTick, watch } from 'vue';
 import DtResizable from './Resizable.vue';
 import DtResizablePanel from './ResizablePanel.vue';
 import DtResizableHandle from './ResizableHandle.vue';
@@ -25,6 +25,7 @@ const Layout = defineComponent({
   props: {
     bCollapsible: { type: Boolean, default: false },
     bCollapsed: { type: Boolean, default: false },
+    showD: { type: Boolean, default: false },
   },
 
   template: `
@@ -35,6 +36,8 @@ const Layout = defineComponent({
         <dt-resizable-panel id="b" initial-size="50p" :collapsible="bCollapsible" :collapsed="bCollapsed" />
         <dt-resizable-handle />
         <dt-resizable-panel id="c" initial-size="25p" collapsible collapsed />
+        <dt-resizable-handle v-if="showD" />
+        <dt-resizable-panel v-if="showD" id="d" initial-size="25p" collapsible collapsed />
       </dt-resizable>
     </div>
   `,
@@ -163,17 +166,25 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     expect(sizes().a + sizes().b + sizes().c).toBe(1000);
   });
 
-  it('replays a resize after the later expansion, so the resize does not clear c\'s share', async () => {
-    // A resize while hidden has no neighbor to trade with yet; it only sets b's own share.
+  it('replays a resize after the later expansion, trading with its neighbor as when visible', async () => {
+    const steps = () => {
+      api().collapsePanel('b', false, { size: 800 });
+      api().collapsePanel('c', false, { size: 300 });
+      api().resizePanel('b', 400);
+    };
+
+    // The resize comes after c's expansion and trades with c, the next open panel.
+    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    steps();
+    await nextTick();
+    expect(sizes()).toEqual({ a: 167, b: 400, c: 433 });
+    wrapper.unmount();
+
     await mountAt(0, { bCollapsible: true, bCollapsed: true });
-    api().collapsePanel('b', false, { size: 800 });
-    await nextTick();
-    api().collapsePanel('c', false, { size: 300 });
-    await nextTick();
-    api().resizePanel('b', 400);
+    steps();
     await nextTick();
     await measure(1000);
-    expect(sizes()).toEqual({ a: 300, b: 400, c: 300 });
+    expect(sizes()).toEqual({ a: 167, b: 400, c: 433 });
   });
 
   it('keeps a later collapse of c from restoring the older share of b, as when visible', async () => {
@@ -231,5 +242,121 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     await measure(1000);
     expect(sizes().c).toBe(300);
     expect(sizes().a + sizes().b + sizes().c).toBe(1000);
+  });
+
+  it('reopens c at its size before the collapse when it is expanded again while hidden', async () => {
+    const steps = () => {
+      api().collapsePanel('b', false, { size: 800 });
+      api().collapsePanel('c', false, { size: 300 });
+      api().collapsePanel('c', true);
+      api().collapsePanel('c', false);
+    };
+
+    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    steps();
+    await nextTick();
+    expect(sizes()).toEqual({ a: 167, b: 533, c: 300 });
+    wrapper.unmount();
+
+    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    steps();
+    await nextTick();
+    await measure(1000);
+    const result = sizes();
+    expect(Math.abs(result.a - 167)).toBeLessThanOrEqual(1);
+    expect(Math.abs(result.b - 533)).toBeLessThanOrEqual(1);
+    expect(result.c).toBe(300);
+  });
+
+  it('applies a resize made the moment the container turns positive after the older requests', async () => {
+    const reported = () => {
+      const last = {};
+      (wrapper.findComponent(DtResizable).emitted('panel-resize') || []).forEach(([id, size]) => { last[id] = size; });
+      return last;
+    };
+
+    // Visible reference: c opens at 300, then a is resized to 200 and trades with b.
+    await mountAt(1000, { bCollapsible: true });
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    api().resizePanel('a', 200);
+    await nextTick();
+    expect(sizes()).toEqual({ a: 200, b: 500, c: 300 });
+    wrapper.unmount();
+
+    await mountAt(0, { bCollapsible: true });
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    const stop = watch(() => api().state.containerSize, size => {
+      if (size > 0) api().resizePanel('a', 200);
+    }, { flush: 'sync' });
+    await measure(1000);
+    stop();
+    const result = sizes();
+    expect(Math.abs(result.a - 200)).toBeLessThanOrEqual(1);
+    expect(Math.abs(result.b - 500)).toBeLessThanOrEqual(1);
+    expect(result.c).toBe(300);
+    // The sizes reported by panel-resize are the sizes the layout ends with.
+    const last = reported();
+    expect(Math.abs(last.a - result.a)).toBeLessThanOrEqual(1);
+    expect(Math.abs(last.b - result.b)).toBeLessThanOrEqual(1);
+  });
+
+  it('reports panel-resize for a resize made while hidden when the container is measured', async () => {
+    await mountAt(0);
+    api().resizePanel('a', 200);
+    await nextTick();
+    expect(wrapper.findComponent(DtResizable).emitted('panel-resize')).toBeUndefined();
+    await measure(1000);
+    expect(sizes().a).toBe(200);
+    const events = wrapper.findComponent(DtResizable).emitted('panel-resize');
+    expect(events.filter(([id]) => id === 'a').map(([, size]) => size)).toEqual([200]);
+  });
+
+  it('reopens a panel collapsed and expanded again while hidden at the size it has when visible', async () => {
+    const steps = () => {
+      api().collapsePanel('b', true);
+      api().collapsePanel('b', false);
+    };
+
+    await mountAt(1000, { bCollapsible: true });
+    steps();
+    await nextTick();
+    expect(sizes()).toEqual({ a: 333, b: 667, c: 0 });
+    wrapper.unmount();
+
+    await mountAt(0, { bCollapsible: true });
+    steps();
+    await nextTick();
+    await measure(1000);
+    const result = sizes();
+    expect(Math.abs(result.a - 333)).toBeLessThanOrEqual(1);
+    expect(Math.abs(result.b - 667)).toBeLessThanOrEqual(1);
+    expect(result.c).toBe(0);
+  });
+
+  it('expands a panel that mounted after an earlier hidden request at its size', async () => {
+    const lateSteps = async () => {
+      await wrapper.setProps({ showD: true });
+      await nextTick();
+      api().collapsePanel('d', false, { size: 300 });
+    };
+
+    await mountAt(1000);
+    api().resizePanel('a', 200);
+    await lateSteps();
+    await nextTick();
+    const visible = sizes();
+    expect(visible.d).toBe(300);
+    wrapper.unmount();
+
+    await mountAt(0);
+    api().resizePanel('a', 200);
+    await lateSteps();
+    await nextTick();
+    await measure(1000);
+    const hidden = sizes();
+    expect(hidden.d).toBe(300);
+    ['a', 'b', 'c'].forEach(id => expect(Math.abs(hidden[id] - visible[id])).toBeLessThanOrEqual(1));
   });
 });
