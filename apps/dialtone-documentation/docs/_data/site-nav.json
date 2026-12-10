@@ -8,11 +8,11 @@
       "children": [
         {
           "text": "Introduction",
-          "sidebarText": "Dialtone Overview",
+          "sidebarText": "Dialtone overview",
           "link": "/dialtone/"
         },
         {
-          "text": "What's New",
+          "text": "What's new",
           "link": "/dialtone/whats-new/"
         },
         {
@@ -161,7 +161,7 @@
           "link": "/guides/accessibility/"
         },
         {
-          "text": "Release Notes",
+          "text": "Release notes",
           "link": "/dialtone/release-notes/"
         }
       ]
@@ -186,15 +186,15 @@
               "link": "/foundations/brand/"
             },
             {
-              "text": "Using our Logo",
+              "text": "Using our logo",
               "link": "/foundations/brand/using-our-logo/"
             },
             {
-              "text": "Our Icon",
+              "text": "Our icon",
               "link": "/foundations/brand/our-icon/"
             },
             {
-              "text": "Sub-brands and Co-branding",
+              "text": "Sub-brands and co-branding",
               "link": "/foundations/brand/sub-brands-and-co-branding/"
             }
           ]
@@ -209,23 +209,23 @@
               "link": "/foundations/colors/"
             },
             {
-              "text": "Color in Marketing",
+              "text": "Color in marketing",
               "link": "/foundations/colors/marketing/"
             },
             {
-              "text": "Color in Product",
+              "text": "Color in product",
               "link": "/foundations/colors/usage/"
             },
             {
-              "text": "Product Color Palette",
+              "text": "Product color palette",
               "link": "/foundations/colors/palette/"
             },
             {
-              "text": "Chart Colors",
+              "text": "Chart colors",
               "link": "/foundations/colors/chart-colors/"
             },
             {
-              "text": "Product Themes",
+              "text": "Product themes",
               "link": "/foundations/colors/themes/"
             }
           ]
@@ -240,17 +240,17 @@
               "link": "/foundations/type/"
             },
             {
-              "text": "Type in Marketing",
+              "text": "Type in marketing",
               "link": "/foundations/typography/marketing.html"
             },
             {
-              "text": "Type in Product",
+              "text": "Type in product",
               "link": "/foundations/typography/"
             }
           ]
         },
         {
-          "text": "Layout and Spacing",
+          "text": "Layout and spacing",
           "link": "/foundations/size-and-space/"
         },
         {
@@ -263,7 +263,7 @@
               "link": "/foundations/gradient/"
             },
             {
-              "text": "Gradient in Product",
+              "text": "Gradient in product",
               "link": "/foundations/gradient/product.html"
             }
           ]
@@ -286,7 +286,7 @@
               "link": "/foundations/icons/usage/"
             },
             {
-              "text": "Crafting an Icon",
+              "text": "Crafting an icon",
               "link": "/foundations/icons/crafting-an-icon/"
             }
           ]
@@ -296,7 +296,7 @@
           "link": "/foundations/motion/"
         },
         {
-          "text": "Graphic System",
+          "text": "Graphic system",
           "link": "/foundations/graphic-system/",
           "navigateToFirstChildWhenPersistent": true,
           "children": [
@@ -305,7 +305,7 @@
               "link": "/foundations/graphic-system/"
             },
             {
-              "text": "Data Visualizations",
+              "text": "Data visualizations",
               "link": "/foundations/graphic-system/data-visualizations.html"
             },
             {
@@ -313,17 +313,17 @@
               "link": "/foundations/graphic-system/glyphs.html"
             },
             {
-              "text": "Schematic Line Art",
+              "text": "Schematic line art",
               "link": "/foundations/graphic-system/schematic-line-art.html"
             },
             {
-              "text": "Transformation Grid",
+              "text": "Transformation grid",
               "link": "/foundations/graphic-system/transformation-grid.html"
             }
           ]
         },
         {
-          "text": "Product Storytelling",
+          "text": "Product storytelling",
           "link": "/foundations/product-storytelling/"
         }
       ]

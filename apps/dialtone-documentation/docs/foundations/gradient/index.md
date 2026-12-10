@@ -21,8 +21,8 @@ The gradient stays in the system for these uses only.
 
 | Use | Guidance |
 | --- | --- |
-| App icon and AI marks | The gradient app icon (`Dialpad-Icon-Circle-Gradient`, `Dialpad-Icon-Tile-Gradient`) and Dialpad AI lockups are logo assets. Use the approved files as supplied. See [Our Icon](/foundations/brand/our-icon/). |
-| Product UI | Gradient treatments that are part of product UI, such as the AI badge. See [Gradient in Product](/foundations/gradient/product.html). |
+| App icon and AI marks | The gradient app icon (`Dialpad-Icon-Circle-Gradient`, `Dialpad-Icon-Tile-Gradient`) and Dialpad AI lockups are logo assets. Use the approved files as supplied. See [Our icon](/foundations/brand/our-icon/). |
+| Product UI | Gradient treatments that are part of product UI, such as the AI badge. See [Gradient in product](/foundations/gradient/product.html). |
 | AI type | AI-written words inside product UI can fade in on the AI type gradient, then settle to solid ink. Use the `gradient-in` mode of [Motion Text](/components/motion-text.html). Never use it on headlines. |
 | Shipped work | Existing assets that already use the gradient can stay until they're refreshed. Replace the gradient with the halftone when you update them. |
 
