@@ -149,29 +149,25 @@
       aria-live="polite"
     >{{ announcement }}</span>
   </dt-stack>
-  <dt-stack
+  <!-- 12px. The link has no size of its own that small: it takes the note's font (.d-link inherits). -->
+  <dt-text
     v-if="note"
-    direction="row"
-    gap="50"
-    align="center"
+    as="p"
+    kind="body"
+    size="100"
+    tone="secondary"
     class="d-w100p"
     data-qa="dtc-instance-bar-note"
   >
-    <dt-text
-      tone="secondary"
-      :size="100"
-    >
-      {{ note }}
-    </dt-text>
+    {{ note }}
     <dt-button
       v-if="revealable"
       link
-      :size="100"
       @click="emit('reveal')"
     >
       Show it
     </dt-button>
-  </dt-stack>
+  </dt-text>
 </template>
 
 <script setup>
