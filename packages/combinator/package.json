@@ -52,7 +52,7 @@
   },
   "peerDependencies": {
     "eslint": "^9.31.0",
-    "vue": ">=3.2"
+    "vue": ">=3.5"
   },
   "keywords": [
     "Dialpad",

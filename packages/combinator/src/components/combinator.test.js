@@ -217,6 +217,24 @@ describe('combinator.vue test', function () {
       }
     });
 
+    it('keeps Reset in the header in blueprint mode, which has no rail', async function () {
+      const wrapper = mount(DtcCombinator, {
+        attachTo: document.body,
+        props: { component: markRaw(DtButton), documentation: buttonDoc, variants: buttonVariants, blueprint: true },
+        global: { directives: { 'dt-focustrap': {} } },
+      });
+      try {
+        const reset = wrapper.get('.dialtone-playground__actions [aria-label="Reset"]');
+        expect(reset.element.disabled).toBe(true);
+        const codePanel = wrapper.findComponent({ name: 'DtcCodePanel' });
+        codePanel.vm.$emit('update:options', model => { model.props.kind = 'danger'; });
+        await nextTick();
+        expect(reset.element.disabled).toBe(false);
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
     it('puts the preset picker and Reset in the rail, above Props, Slots and Class', async function () {
       const wrapper = mountButtonPlayground();
       try {

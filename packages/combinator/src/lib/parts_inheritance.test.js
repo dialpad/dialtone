@@ -21,7 +21,13 @@ const FIXTURES = {
 // Inputs for each resolver: every pairing of a parent value with an own value, including unset.
 const INPUTS = {
   either: [[false, false], [false, true], [true, false], [true, true]],
-  'own-first': [['', undefined], ['parent-class', undefined], ['', 'own-class'], ['parent-class', 'own-class']],
+  'own-first': [
+    ['', undefined],
+    ['parent-class', undefined],
+    ['parent-class', null],
+    ['', 'own-class'],
+    ['parent-class', 'own-class'],
+  ],
 };
 
 const bank = variants();

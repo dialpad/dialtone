@@ -1,4 +1,4 @@
-import { patchPartMember, readPartInstances, readPartValue, resolveInherited } from './parts';
+import { buildPartView, patchPartMember, readPartInstances, readPartValue, resolveInherited } from './parts';
 
 const ITEM = 'DtSegmentedControlItem';
 const ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
@@ -62,6 +62,34 @@ describe('parts', function () {
     expect(result).toBe(lines.join('\n'));
   });
 
+  it.each([
+    ['fills a self-closing slot template', '<template #startIcon />'],
+    ['gives an unscoped slot template the scope its content uses', '<template #startIcon><dt-icon-sun /></template>'],
+  ])('%s', function (_, block) {
+    const open = '<dt-segmented-control-item value="all">';
+    const rest = `All</dt-segmented-control-item>\n${ITEMS.split('\n')[1]}`;
+    const icon = '<dt-icon-moon :size="iconSize" />';
+    expect(patch(`${open}${block}${rest}`, 0, 'slots', startIcon, icon))
+      .toBe(`${open}<template #startIcon="{ iconSize }">${icon}</template>${rest}`);
+  });
+
+  it('writes an attribute value that reads back unchanged', function () {
+    const value = 'Fish & "chips" &copy;';
+    const [instance] = readPartInstances(patch(ITEMS, 0, 'props', label, value), ITEM).instances;
+    expect(readPartValue(instance, 'props', 'label')).toEqual({ authored: true, value });
+  });
+
+  it('reads an empty Boolean attribute as on, as Vue does', function () {
+    const template = '<dt-segmented-control-item value="all" disabled="">All</dt-segmented-control-item>';
+    const view = buildPartView({
+      definition: { component: ITEM, slot: 'default' },
+      info: { props: [{ ...disabled, type: { name: 'boolean' } }] },
+      template,
+      target: 0,
+    });
+    expect(view.values.props.disabled).toBe(true);
+  });
+
   it('edits a multi-line instance in place, removing an emptied slot with its line', function () {
     expect(patch(ICON_ITEM, 0, 'slots', { name: 'default' }, 'Night')).toBe(ICON_ITEM.replace('Dark', 'Night'));
     expect(patch(ICON_ITEM, 0, 'slots', { name: 'blockEndIcon' }, '')).toBe(`<dt-segmented-control-item value="dark">
@@ -74,6 +102,7 @@ describe('parts', function () {
     ['either', false, true, { value: true, fromParent: false }],
     ['either', false, false, { value: false, fromParent: false }],
     ['own-first', 'd-fw-bold', undefined, { value: 'd-fw-bold', fromParent: true }],
+    ['own-first', 'd-fw-bold', null, { value: 'd-fw-bold', fromParent: true }],
     ['own-first', 'd-fw-bold', 'd-fs-100', { value: 'd-fs-100', fromParent: false }],
   ])('resolves %s with parent %s and own %s', function (resolve, parent, own, expected) {
     expect(resolveInherited(resolve, parent, own)).toEqual(expected);

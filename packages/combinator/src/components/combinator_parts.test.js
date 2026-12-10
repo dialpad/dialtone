@@ -117,6 +117,50 @@ describe('Combinator part tabs', function () {
     });
   });
 
+  describe('editing slots on the item tab', function () {
+    it('removes a cleared slot and keeps taking edits', async function () {
+      await mountSegmentedControl('with icons and label');
+      await editItem(model => { model.slots.startIcon = null; });
+      await editItem(model => { model.props.label = 'Compact view'; });
+      const firstItem = copiedCode().split('<dt-segmented-control-item').slice(1)[0];
+      expect(firstItem).not.toContain('#startIcon');
+      expect(firstItem).toContain('label="Compact view"');
+    });
+
+    it('keeps the item controls while typed markup is unfinished', async function () {
+      await mountSegmentedControl();
+      const rail = () => optionBar(ITEM_PANEL).exists() && optionBar(ITEM_PANEL).element;
+      const before = rail();
+      for (const text of ['All <b', 'All <b>new', 'All <b>new</b>']) {
+        await editItem(model => { model.slots.default = text; });
+        expect(rail()).toBe(before);
+      }
+      expect(copiedCode()).toContain('value="all">All <b>new</b></dt-segmented-control-item>');
+    });
+  });
+
+  describe('the preview outline', function () {
+    const outline = () => wrapper.find('[data-qa="dtc-renderer-part-outline"]');
+
+    it('outlines the edited item on the item tab only', async function () {
+      await mountSegmentedControl();
+      expect(outline().exists()).toBe(false);
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      expect(outline().exists()).toBe(true);
+    });
+
+    it('draws no outline when rendered items don\'t match the markup one to one', async function () {
+      await mountSegmentedControl();
+      await editCode(model => {
+        model.slots.default = model.slots.default.replace('value="all"', 'value="all" v-if="false"');
+      });
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      expect(outline().exists()).toBe(false);
+    });
+  });
+
   describe('a value the parent decides', function () {
     it('shows the item Disabled on and set by the parent, and leaves it out of the item\'s code', async function () {
       await mountSegmentedControl();

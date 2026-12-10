@@ -21,7 +21,7 @@ const RESOLVERS = {
   // The child is on when either is on (for example, DtSegmentedControlItem's `group.disabled || disabled`).
   either: (parent, own) => ({ value: Boolean(parent) || Boolean(own), fromParent: Boolean(parent) }),
   // The child's own value wins; the parent's applies when the child has none (`own ?? group`).
-  'own-first': (parent, own) => (own === undefined
+  'own-first': (parent, own) => (own == null
     ? { value: parent, fromParent: true }
     : { value: own, fromParent: false }),
 };
@@ -120,12 +120,11 @@ function readInstance (node, source, index) {
     if (isSlotTemplate(child)) {
       const directive = child.props.find(prop => prop.name === SLOT_DIRECTIVE);
       const innerStart = startTagEnd(child, source);
-      const innerEnd = source.lastIndexOf('</', child.loc.end.offset - 1);
+      const innerEnd = child.isSelfClosing ? innerStart : source.lastIndexOf('</', child.loc.end.offset - 1);
       slots[directive.arg?.content ?? 'default'] = {
+        template: true,
         start: child.loc.start.offset,
         end: child.loc.end.offset,
-        innerStart,
-        innerEnd,
         value: source.slice(innerStart, innerEnd).trim(),
       };
     } else if (child.type !== NodeTypes.COMMENT) {
@@ -180,7 +179,8 @@ function findAttribute (instance, name) {
 }
 
 function serializeAttribute (name, value) {
-  const escape = text => text.replace(/"/g, '&quot;');
+  // Vue decodes character references in attribute values, so a literal `&` is written as `&amp;`.
+  const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   if (value === true) return name;
   if (typeof value === 'string') return `${name}="${escape(value)}"`;
   return `:${name}="${escape(stringifyDocValue(value))}"`;
@@ -260,7 +260,7 @@ function insertChild (source, instance, line, first) {
 
 function patchSlot (source, instance, member, value) {
   const slot = instance.slots[member.name];
-  if (member.name === 'default' && !slot?.innerEnd) {
+  if (member.name === 'default' && !slot?.template) {
     const segments = slot?.segments ?? [];
     if (!segments.length) return value ? insertChild(source, instance, value, false) : source;
     let result = source;
@@ -268,16 +268,18 @@ function patchSlot (source, instance, member, value) {
     const [first] = segments;
     return value ? splice(result, first.start, first.end, value) : removeRange(result, first.start, first.end);
   }
-  if (slot) {
-    return value ? splice(source, slot.innerStart, slot.innerEnd, value) : removeRange(source, slot.start, slot.end);
-  }
-  if (!value) return source;
+  if (!value) return slot ? removeRange(source, slot.start, slot.end) : source;
+  // A slot block is written whole, so its scope always declares what the new content uses.
   const scope = getSlotScope(member, value);
-  const directive = `#${member.name}${scope ? `="${scope}"` : ''}`;
-  return insertChild(source, instance, `<template ${directive}>${value}</template>`, true);
+  const block = `<template #${member.name}${scope ? `="${scope}"` : ''}>${value}</template>`;
+  return slot ? splice(source, slot.start, slot.end, block) : insertChild(source, instance, block, true);
 }
 
 const MEMBER_GROUPS = ['props', 'attributes', 'slots'];
+
+function isBooleanMember (member) {
+  return (member.types ?? member.type?.name?.split('|') ?? []).some(type => type.trim().toLowerCase() === 'boolean');
+}
 
 function describeValue (value) {
   if (typeof value === 'boolean') return value ? 'On' : 'Off';
@@ -309,7 +311,9 @@ export function buildPartView ({ definition, info, template, target, parentProps
     values[group] = {};
     view[group] = (info[group] ?? []).map(member => {
       const read = readPartValue(instance, group, member.name);
-      const own = read.authored && !('expression' in read) ? read.value : undefined;
+      let own = read.authored && !('expression' in read) ? read.value : undefined;
+      // Vue casts an empty attribute (`disabled=""`) on a Boolean prop to true.
+      if (own === '' && isBooleanMember(member)) own = true;
       let value = own ?? (group === 'slots' ? '' : member.defaultValue);
       let lockControl = member.lockControl;
       let note;

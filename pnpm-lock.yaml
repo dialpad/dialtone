@@ -518,7 +518,7 @@ importers:
         specifier: ^1.30.0
         version: 1.30.0
       vue:
-        specifier: '>=3.2'
+        specifier: '>=3.5'
         version: 3.5.32(typescript@5.9.3)
     devDependencies:
       '@dialpad/eslint-plugin-dialtone':

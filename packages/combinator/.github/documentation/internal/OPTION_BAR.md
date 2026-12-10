@@ -45,7 +45,7 @@ part's rail shows them above the option bar: the picker when the `variants` prop
 has more than one selectable preset, and Reset always, disabled until a value
 differs from the initial preset. The picker does not show `defaults` and
 `exclusions` as preset options. In `blueprint` mode, which has no rail, the
-picker sits in the header.
+picker and Reset sit in the header.
 
 The preset list covers the whole composition, child parts included, and is the
 same on every part tab. Selecting a preset resets `options` from the active

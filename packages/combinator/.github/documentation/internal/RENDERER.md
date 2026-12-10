@@ -13,7 +13,8 @@ The renderer displays the target component in its current `options` state.
 On a child part's tab, `DtcCombinator` also mounts `DtcRendererPartOutline`
 beside the renderer. It finds the edited instance in the vnode tree that
 `DtcRendererTarget` renders and draws a dashed outline over it, re-measuring when
-the preview's DOM or size changes. It adds nothing to the preview itself. See
+the preview's DOM or size changes. It adds nothing to the preview itself, and
+draws nothing when the rendered instances don't match the markup one to one. See
 [PARTS](PARTS.md).
 
 ## Target rendering

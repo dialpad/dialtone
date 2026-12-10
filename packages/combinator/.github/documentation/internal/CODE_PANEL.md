@@ -79,10 +79,12 @@ whole object can also forward Vue-reserved fields such as `ref`. Slots without
 `scopeName` retain their existing destructured bindings.
 
 On a child part's tab, `DtcCodeEditor` receives a `highlight` range in one slot
-and marks the lines that hold the edited instance. The marked text stays in the
-same editable span, so typing and the caret behave as with plain text. When the
-tab or instance changes, the highlight scrolls into view inside the code panel,
-never the page. See [PARTS](PARTS.md).
+and highlights the lines that hold the edited instance. It paints a `Range` with
+the CSS Custom Highlight API (`::highlight(dtc-code-part)`) and adds no markup:
+the editable slot text stays one text node, which the browser edits as before.
+Browsers without the API show no highlight. When the tab or instance changes,
+the highlighted lines scroll into view inside the code panel, never the page.
+See [PARTS](PARTS.md).
 
 ## Copy behavior
 

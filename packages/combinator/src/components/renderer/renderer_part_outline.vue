@@ -38,6 +38,14 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  /**
+   * How many instances the markup has. When the preview renders a different number (a `v-if` or `v-for` in
+   * the markup), render order can't say which one is edited, so no outline is drawn.
+   */
+  count: {
+    type: Number,
+    default: 0,
+  },
 });
 
 const rect = ref(null);
@@ -64,9 +72,8 @@ function collectInstances (vnode, type, found = []) {
 function measure () {
   // DtcRendererTarget renders the demo with render() into this container, which keeps the vnode tree.
   const content = props.renderer?.$el?.querySelector?.('.dialtone-playground__component-content');
-  const instance = content?._vnode && props.component
-    ? collectInstances(content._vnode, props.component)[props.index]
-    : null;
+  const rendered = content?._vnode && props.component ? collectInstances(content._vnode, props.component) : [];
+  const instance = rendered.length === props.count ? rendered[props.index] : null;
   const element = instance?.proxy?.$el;
   const container = containerElement();
   if (element?.nodeType !== Node.ELEMENT_NODE || !container) {
@@ -116,7 +123,8 @@ onMounted(() => {
   observe();
 });
 
-watch(() => [props.renderer, props.component, props.index], () => nextTick(observe));
+// The renderer's element changes when it re-keys its target, so observe the new one.
+watch(() => [props.renderer?.$el, props.component, props.index, props.count], () => nextTick(observe));
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measure);

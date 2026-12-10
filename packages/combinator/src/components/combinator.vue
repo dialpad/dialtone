@@ -48,13 +48,15 @@
             :selected="selectedVariant"
             @select="updateVariant"
           />
+          <!-- Blueprint has no rail, so its Reset stays here; grid view resets preview-identity banks here. -->
           <dt-button
-            v-if="viewMode === 'grid' && info.metadata?.previewIdentity"
+            v-if="viewMode === 'single' ? blueprint : info.metadata?.previewIdentity"
             v-dt-tooltip="`Reset`"
             aria-label="Reset"
             kind="muted"
             importance="clear"
             :size="200"
+            :disabled="viewMode === 'single' && !hasChanges"
             @click="resetOptions"
           >
             <template #icon="{ iconSize }">
@@ -126,6 +128,7 @@
           :renderer="rendererRef"
           :component="library[parts[activePart].name]"
           :index="codeHighlight.index"
+          :count="codeHighlight.count"
         />
         <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
         <div
@@ -414,31 +417,44 @@ const parts = computed(() => [
 const activePart = ref(0);
 // The instance each part tab edits, by part name. Unset follows the preset's `partTargets`, else the first.
 const partTargets = reactive({});
-// The last value each part control wrote, so a control keeps text the markup can't hold apart (trailing spaces).
+// The last edit a part control made: the markup it patched (`source`), the result (`template`), and the values
+// it wrote, which the markup can't always hold apart (a trailing space, markup still being typed).
 let lastPartEdit = null;
 
 /**
- * Each child part's view of the composition: its instances in the parent's slot, the one it edits, and the
- * values its controls show.
+ * Each child part's view of the composition: its instances in the parent's slot, the one it edits, the values
+ * read from the markup (`read`) and the values its controls show (`values`). `source` is the markup it reads.
  *
  * @type {ComputedRef<object>} Views by part name.
  */
 const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ name, definition, info: partInfo }) => {
   const template = options.value.slots?.[definition.slot] ?? '';
-  const view = buildPartView({
-    definition,
-    info: partInfo,
-    template,
-    target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0,
-    parentProps: options.value.props,
-    parentName: props.component.name,
+  const ownEdit = lastPartEdit?.name === name && lastPartEdit.template === template ? lastPartEdit : null;
+  const read = source => ({
+    ...buildPartView({
+      definition,
+      info: partInfo,
+      template: source,
+      target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0,
+      parentProps: options.value.props,
+      parentName: props.component.name,
+    }),
+    source,
   });
-  if (view.instance && lastPartEdit?.template === template && lastPartEdit.name === name) {
-    for (const [slot, value] of Object.entries(lastPartEdit.values.slots)) {
-      if (value.trim() === view.values.slots[slot]) view.values.slots[slot] = value;
+  let view = read(template);
+  // Markup typed into a slot control doesn't parse until it's finished. Keep the controls on the markup the
+  // edit patched, showing what was typed, so the field being typed in stays.
+  const unfinished = !view.instance && ownEdit;
+  if (unfinished) view = read(ownEdit.source);
+  if (!view.instance) return [name, view];
+  const values = clone(view.values);
+  if (ownEdit) {
+    for (const [slot, written] of Object.entries(ownEdit.values.slots)) {
+      const keep = typeof written === 'string' && (unfinished || written.trim() === values.slots[slot]);
+      if (keep) values.slots[slot] = written;
     }
   }
-  return [name, view];
+  return [name, { ...view, read: view.values, values }];
 })));
 
 /**
@@ -454,17 +470,20 @@ function onPartEdit (part, edit) {
   const values = clone(view.values);
   edit(values);
   const { slot, component } = part.definition;
-  let template = options.value.slots[slot];
+  let template = view.source;
   let instance = view.instance;
   for (const group of ['props', 'attributes', 'slots']) {
     for (const member of part.info[group] ?? []) {
       const value = values[group][member.name];
-      if (areOptionValuesEqual(value, view.values[group][member.name])) continue;
+      if (areOptionValuesEqual(value, view.read[group][member.name])) continue;
       template = patchPartMember(template, instance, { group, member, value });
+      // A patch that leaves the markup unfinished stops here; the next edit patches `source` again.
       instance = readPartInstances(template, component).instances[view.index];
+      if (!instance) break;
     }
+    if (!instance) break;
   }
-  lastPartEdit = { name: part.name, template, values };
+  lastPartEdit = { name: part.name, source: view.source, template, values };
   onControlEdit(model => { model.slots[slot] = template; });
 }
 
@@ -483,13 +502,16 @@ function describeInstance (view, instance) {
  */
 const codeHighlight = computed(() => {
   const part = parts.value[activePart.value];
-  const instance = part?.definition && partViews.value[part.name]?.instance;
-  if (!instance) return null;
+  const view = part?.definition && partViews.value[part.name];
+  const instance = view?.instance;
+  // An unfinished edit shows the controls for markup that isn't the slot's current code.
+  if (!instance || view.source !== options.value.slots?.[part.definition.slot]) return null;
   return {
     slot: part.definition.slot,
     start: instance.start,
     end: instance.end,
     index: instance.index,
+    count: view.instances.length,
     key: `${part.name}:${instance.index}`,
   };
 });
@@ -929,6 +951,12 @@ export default {
     flex: 1 1 auto;
     min-inline-size: 0;
     padding-block-start: var(--dt-spacing-100);
+
+    // The stock selected-tab text (brand purple) measures 4.36:1 on this secondary surface in light mode.
+    // Its hover shade keeps it purple and above 4.5:1; the underline stays stock.
+    [role="tab"][aria-selected="true"] {
+      --button-color-text: var(--dt-action-color-foreground-base-hover);
+    }
   }
 
   &__actions {

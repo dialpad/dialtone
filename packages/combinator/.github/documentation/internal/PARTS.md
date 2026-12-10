@@ -34,8 +34,11 @@ instance inside it:
 Presets, Reset, `?preset=` links, copied code, thumbnails and generated preset
 examples read the same slot string as before, so they don't change.
 
-When the slot doesn't parse, or the preset has no instance of the child, the
-child's rail says so instead of showing controls.
+Markup typed into a child's slot control doesn't parse until it's finished.
+While it doesn't, the rail keeps its controls on the markup that edit patched,
+so the field being typed in stays. When the slot doesn't parse for another
+reason, such as a code panel edit, or the preset has no instance of the child,
+the child's rail says so instead of showing controls.
 
 ## Instance picker
 
@@ -59,5 +62,7 @@ input and fails when a component's rule changes.
 On a child tab, `DtcRendererPartOutline` draws a dashed outline over the
 edited instance, positioned from outside the preview so the demo's markup and
 state stay as they are. It finds the instance in the rendered vnode tree, in
-render order. The code panel highlights the instance's lines and scrolls them
-into view within the code panel when the tab or instance changes.
+render order, and draws nothing when the preview renders a different number of
+instances than the markup has (a `v-if` or `v-for`), since render order can't
+say which one is edited. The code panel highlights the instance's lines (see
+[CODE_PANEL](CODE_PANEL.md)).

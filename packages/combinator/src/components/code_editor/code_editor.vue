@@ -34,14 +34,10 @@
               :content="value"
               @update:options="e => emit(OPTIONS_UPDATE_EVENT, e)"
             >
-              <span class="dtc-theme-popover"><template
-                v-for="(segment, index) in slotSegments(slot, value)"
-                :key="index"
-              ><mark
-                v-if="segment.highlight"
-                ref="highlightRef"
-                class="dtc-code-editor__highlight"
-              >{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template></span>
+              <span
+                :ref="element => setSlotText(slot, element)"
+                class="dtc-theme-popover"
+              >{{ value }}</span>
             </dtc-code-editor-slot>
           </template>
         </template>
@@ -103,7 +99,7 @@ import { DtIconCheck, DtIconCopy, DtIconBraces } from '@dialpad/dialtone-icons/v
 import { DtButton, DtStack } from '@dialpad/dialtone-vue';
 
 import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY } from '@/src/lib/constants';
-import { ref, computed, provide, watch } from 'vue';
+import { ref, computed, onBeforeUnmount, provide, watch } from 'vue';
 import { paramCase } from 'change-case';
 import { serializeExampleTemplate } from '@/src/lib/code_copy';
 
@@ -190,48 +186,85 @@ const hasSlotContent = computed(() => {
     : false;
 });
 
-/**
- * Splits a slot's code around the highlighted lines. The pieces render as text in one editable span,
- * so typing and the caret work as with plain text.
- *
- * @param {string} slot - The slot name.
- * @param {string} value - The slot's code.
- * @returns {Array<{ text: string, highlight?: boolean }>} The pieces, in order.
- */
-function slotSegments (slot, value) {
-  const range = props.highlight;
-  if (range?.slot !== slot || range.end > value.length) return [{ text: value }];
-  const start = value.lastIndexOf('\n', range.start - 1) + 1;
-  const lineEnd = value.indexOf('\n', range.end);
-  const end = lineEnd === -1 ? value.length : lineEnd;
-  return [
-    { text: value.slice(0, start) },
-    { text: value.slice(start, end), highlight: true },
-    { text: value.slice(end) },
-  ].filter(segment => segment.text);
+// The editable slot text stays one plain text node, as the browser edits it. The highlight is painted over
+// it with a Range (CSS Custom Highlight API) instead of markup that typing could split or delete.
+const slotText = {};
+function setSlotText (slot, element) {
+  slotText[slot] = element;
 }
 
-const highlightRef = ref([]);
+const highlightRange = typeof Range === 'undefined' ? null : new Range();
 
 /**
- * Scrolls the code's own scroll area, never the page, so the highlight is in view.
+ * Maps a character offset in an element's text to a position in its text nodes.
+ *
+ * @param {Element} element - The element.
+ * @param {number} offset - The character offset.
+ * @returns {{ node: Text, offset: number }|null} The position.
+ */
+function textPosition (element, offset) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let passed = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (passed + node.length >= offset) return { node, offset: offset - passed };
+    passed += node.length;
+  }
+  return null;
+}
+
+/**
+ * Places the highlight range over whole lines of the highlighted slot's code.
+ *
+ * @returns {boolean} Whether the range covers text.
+ */
+function placeHighlight () {
+  const { slot, start: from, end: to } = props.highlight ?? {};
+  const element = slotText[slot];
+  const value = props.options.slots?.[slot];
+  if (!highlightRange || !element || typeof value !== 'string' || to > value.length) return false;
+  const lineEnd = value.indexOf('\n', to);
+  const start = textPosition(element, value.lastIndexOf('\n', from - 1) + 1);
+  const end = textPosition(element, lineEnd === -1 ? value.length : lineEnd);
+  if (!start || !end) return false;
+  highlightRange.setStart(start.node, start.offset);
+  highlightRange.setEnd(end.node, end.offset);
+  return true;
+}
+
+/**
+ * Scrolls the code's own scroll area, never the page, so the highlighted lines are in view.
  */
 function revealHighlight () {
-  const mark = highlightRef.value?.[0];
-  if (!mark) return;
-  const panel = mark.closest('.dtc-code-panel');
-  let scroller = mark.parentElement;
+  if (typeof highlightRange.getBoundingClientRect !== 'function') return;
+  const panel = editor.value?.$el?.closest('.dtc-code-panel');
+  const box = highlightRange.getBoundingClientRect();
+  let scroller = highlightRange.startContainer.parentElement;
   while (scroller && scroller !== panel) {
     const scrolls = /auto|scroll/.test(getComputedStyle(scroller).overflowY);
     if (scrolls && scroller.scrollHeight > scroller.clientHeight) break;
     scroller = scroller.parentElement;
   }
   if (!scroller || scroller === panel) return;
-  const offset = mark.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-  if (offset < 0 || offset + mark.offsetHeight > scroller.clientHeight) scroller.scrollTop += offset;
+  const offset = box.top - scroller.getBoundingClientRect().top;
+  if (offset < 0 || offset + box.height > scroller.clientHeight) scroller.scrollTop += offset;
 }
 
-watch(() => props.highlight?.key, key => { if (key) revealHighlight(); }, { flush: 'post' });
+const editor = ref(null);
+
+watch(
+  () => [props.highlight, props.options.slots?.[props.highlight?.slot]],
+  ([highlight], [previous] = []) => {
+    const placed = placeHighlight();
+    if (placed) highlightRanges().add(highlightRange);
+    else if (highlightRange) highlightRanges().delete(highlightRange);
+    if (placed && highlight.key !== previous?.key) revealHighlight();
+  },
+  { flush: 'post', immediate: true },
+);
+
+onBeforeUnmount(() => {
+  if (highlightRange) highlightRanges().delete(highlightRange);
+});
 
 const copied = ref(false);
 const copiedJson = ref(false);
@@ -340,6 +373,21 @@ async function copy () {
 </script>
 
 <script>
+const HIGHLIGHT_NAME = 'dtc-code-part';
+// Browsers without the CSS Custom Highlight API (and jsdom) keep a detached set: no highlight is painted.
+const detachedRanges = new Set();
+
+/**
+ * The ranges painted as `::highlight(dtc-code-part)`, shared by every code editor on the page.
+ *
+ * @returns {Set<Range>} The shared ranges.
+ */
+function highlightRanges () {
+  if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') return detachedRanges;
+  if (!CSS.highlights.has(HIGHLIGHT_NAME)) CSS.highlights.set(HIGHLIGHT_NAME, new Highlight());
+  return CSS.highlights.get(HIGHLIGHT_NAME);
+}
+
 /**
  * The code editor displays the vue template code required to reproduce
  * the component in its current state in an external project.
@@ -355,11 +403,8 @@ export default {
   line-height: var(--dt-font-line-height-400);
 }
 
-.dtc-code-editor__highlight {
-  color: inherit;
+::highlight(dtc-code-part) {
   background-color: var(--dt-color-surface-brand-subtle);
-  border-radius: var(--dt-size-radius-100);
-  box-decoration-break: clone;
 }
 
 .dtc-code-editor__margin {
