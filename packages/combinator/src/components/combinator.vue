@@ -99,7 +99,17 @@
           </dt-button>
         </dt-stack>
       </div>
-      <div class="dialtone-playground__start">
+      <!--
+        Alt-click is a pointer shortcut for the instance bar, which keyboard users have; plain clicks go to the
+        demo.
+      -->
+      <!-- eslint-disable vuejs-accessibility/click-events-have-key-events -->
+      <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+      <div
+        class="dialtone-playground__start"
+        @click.capture="onPreviewClick"
+      >
+        <!-- eslint-enable vuejs-accessibility/click-events-have-key-events -->
         <dtc-renderer
           v-if="viewMode === 'single'"
           ref="rendererRef"
@@ -125,6 +135,7 @@
         />
         <dtc-renderer-part-outline
           v-if="viewMode === 'single' && codeHighlight"
+          ref="outlineRef"
           :renderer="rendererRef"
           :component="library[parts[activePart].name]"
           :index="codeHighlight.index"
@@ -621,6 +632,22 @@ const codeHighlight = computed(() => {
   };
 });
 const rendererRef = ref(null);
+const outlineRef = ref(null);
+
+/**
+ * On a child part's tab, an Alt-click on one of its items in the preview makes that item the one the tab
+ * edits, and the demo doesn't see the click. Other clicks go to the demo.
+ *
+ * @param {MouseEvent} event - The click.
+ */
+function onPreviewClick (event) {
+  if (!event.altKey || !outlineRef.value) return;
+  const index = outlineRef.value.instanceAt(event.target);
+  if (index === null) return;
+  event.preventDefault();
+  event.stopPropagation();
+  partTargets[parts.value[activePart.value].name] = index;
+}
 // Per instance, so two playgrounds, or a playground beside a Tabs demo, never share an ID.
 const instanceId = useId();
 const partIds = computed(() => parts.value.map((_, index) => ({

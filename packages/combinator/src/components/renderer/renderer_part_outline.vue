@@ -143,13 +143,33 @@ function rectOf (element, container) {
   };
 }
 
+function renderedInstances () {
+  return props.component ? collectInstances(props.renderer?.renderedVNode(), props.component) : [];
+}
+
+/**
+ * Which instance, in render order, an element in the preview belongs to; null when it's in none, or when
+ * render order can't say (the preview renders a different number of instances than the markup has).
+ *
+ * @param {Element} element - An element in the preview, such as a click's target.
+ * @returns {number|null} The instance.
+ */
+function instanceAt (element) {
+  const rendered = renderedInstances();
+  if (rendered.length !== props.count) return null;
+  const index = rendered.findIndex(instance => instance.proxy.$el?.contains?.(element));
+  return index === -1 ? null : index;
+}
+
+defineExpose({ instanceAt });
+
 /**
  * Positions the outlines over the part instances, relative to the element that contains the outline.
  * The outline is drawn from outside the preview, so the demo's markup and state stay as they are.
  */
 function measure () {
   frame = null;
-  const rendered = props.component ? collectInstances(props.renderer?.renderedVNode(), props.component) : [];
+  const rendered = renderedInstances();
   const elementAt = index => (rendered.length === props.count && index !== null ? rendered[index]?.proxy.$el : null);
   const container = containerElement();
   setRect(rect, rectOf(elementAt(props.index), container));

@@ -368,6 +368,25 @@ describe('Combinator part tabs', function () {
       expect(previewed().exists()).toBe(false);
     });
 
+    it('edits the item an Alt-click in the preview lands on; a plain click is the demo\'s', async function () {
+      await mountSegmentedControl();
+      await partTabs()[0].trigger('keydown.right');
+      await flushPromises();
+      const items = () => previewRoot().querySelectorAll('[data-qa="dt-segmented-control-item"]');
+      const click = (element, altKey) => {
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true, altKey });
+        element.dispatchEvent(event);
+        return event;
+      };
+      click(items()[2], false);
+      await flushPromises();
+      expect(editing()).toBe('All, 1 of 3');
+      const altClick = click(items()[1].firstElementChild ?? items()[1], true);
+      await flushPromises();
+      expect(editing()).toBe('Favorites, 2 of 3');
+      expect(altClick.defaultPrevented).toBe(true);
+    });
+
     it('draws no outline when rendered items don\'t match the markup one to one', async function () {
       await mountSegmentedControl();
       await editCode(model => {
