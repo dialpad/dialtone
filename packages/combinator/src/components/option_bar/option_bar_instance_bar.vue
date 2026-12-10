@@ -41,7 +41,7 @@
           class="dtc-option-bar-instance-bar__step d-ps-relative d-w100p d-bar-0"
           label-class="d-d-flex d-ai-center d-g-100 d-w100p d-wmn0 d-jc-start"
           data-qa="dtc-instance-bar-name"
-          :aria-label="`${part}: ${current.label}, ${index + 1} of ${instances.length}. Choose another`"
+          :aria-label="`${part}: ${current.label} ${index + 1}/${instances.length}. Choose another`"
         >
           <template #startIcon="{ iconSize }">
             <dt-icon-box-select :size="iconSize" />

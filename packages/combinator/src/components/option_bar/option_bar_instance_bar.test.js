@@ -48,7 +48,8 @@ describe('DtcOptionBarInstanceBar', function () {
     expect(nameButton().findAll('.d-text--fw-normal')).toHaveLength(2);
     expect(nameButton().text()).toContain('Favorites');
     expect(nameButton().text()).toContain('2/3');
-    expect(nameButton().attributes('aria-label')).toBe(`${PART}: Favorites, 2 of 3. Choose another`);
+    // The name holds the visible text as shown, for speech input.
+    expect(nameButton().attributes('aria-label')).toBe(`${PART}: Favorites 2/3. Choose another`);
   });
 
   it('uses current Dialtone names: the start icon slot, d-g-100 and d-bar-0', async function () {
