@@ -163,18 +163,8 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     expect(sizes().a + sizes().b + sizes().c).toBe(1000);
   });
 
-  it('replays a resize after the later expansion, ending at 300/400/300 as when visible', async () => {
-    // Visible reference: the resize of b comes after c's expansion and does not clear c's share.
-    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
-    api().collapsePanel('b', false, { size: 800 });
-    await nextTick();
-    api().collapsePanel('c', false, { size: 300 });
-    await nextTick();
-    api().resizePanel('b', 400);
-    await nextTick();
-    expect(sizes()).toEqual({ a: 300, b: 400, c: 300 });
-    wrapper.unmount();
-
+  it('replays a resize after the later expansion, so the resize does not clear c\'s share', async () => {
+    // A resize while hidden has no neighbor to trade with yet; it only sets b's own share.
     await mountAt(0, { bCollapsible: true, bCollapsed: true });
     api().collapsePanel('b', false, { size: 800 });
     await nextTick();
@@ -229,5 +219,17 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     expect(result.c).toBe(0);
     expect(Math.abs(result.b - 667)).toBeLessThanOrEqual(1);
     expect(result.a + result.b).toBe(1000);
+  });
+
+  it('keeps a size requested while hidden when a reset names a panel it does not change', async () => {
+    await mountAt(0);
+    api().collapsePanel('c', false, { size: 300 });
+    await nextTick();
+    // The pair needs two panels; with the second one missing the reset does nothing.
+    api().resetPanels('c', undefined, 'both');
+    await nextTick();
+    await measure(1000);
+    expect(sizes().c).toBe(300);
+    expect(sizes().a + sizes().b + sizes().c).toBe(1000);
   });
 });

@@ -340,6 +340,9 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
 
     const beforeOld = beforePanel.pixelSize;
     const afterOld = afterPanel.pixelSize;
+    // A size still waiting for the container must not come back over this layout.
+    dropPendingSizes(beforePanel.id);
+    dropPendingSizes(afterPanel.id);
     updateSavedPanel(beforePanel.id, {
       pixelSize: beforeSize, manualTargetRatio: undefined,
     });
@@ -395,6 +398,8 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     const targetSize = Math.min(initialSize, Math.max(0, pairSpace - adjacentFloor));
     const newAdjacentSize = pairSpace - targetSize;
 
+    dropPendingSizes(panel.id);
+    dropPendingSizes(adjacentPanel.id);
     updateSavedPanel(panel.id, {
       pixelSize: targetSize, manualTargetRatio: undefined,
     });
@@ -409,13 +414,10 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     afterPanelId?: string,
     behavior: 'both' | 'before' | 'after' | 'all' = 'all'
   ) {
-    // A size still waiting for the container must not come back over the reset layout.
-    if (behavior === 'all') {
-      pendingSizes = [];
-    } else {
-      const reset = [behavior !== 'after' ? beforePanelId : undefined, behavior !== 'before' ? afterPanelId : undefined];
-      pendingSizes = pendingSizes.filter(p => !reset.includes(p.id));
-    }
+    // Resetting every panel wipes the saved layout, so no waiting size may come
+    // back over it. A reset of named panels drops only the sizes of the panels it
+    // changes, in the helpers below.
+    if (behavior === 'all') pendingSizes = [];
     try {
       if (behavior === 'all') {
         resetAllPanelPairs();
@@ -503,7 +505,9 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     const index = panels.value.findIndex(p => p.id === panelId);
     const panel = panels.value[index];
     // Unknown and collapsed panels go through resizePanel so its checks stay in one place.
-    if (!panel || panel.collapsed) {
+    // So does a hidden container: every size reads 0 there, so no trade with a
+    // neighbor can be worked out, and resizePanel keeps the request for the replay.
+    if (!panel || panel.collapsed || containerSize.value <= 0) {
       resizePanel(panelId, newPixelSize);
       return;
     }
