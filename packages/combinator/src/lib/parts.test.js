@@ -251,6 +251,26 @@ describe('parts', function () {
     expect(readPartValue(instance, 'props', 'label')).toEqual({ authored: true, value });
   });
 
+  it.each([
+    ['without the key, shows what renders: on', [{ label: 'Here' }], true],
+    ['with its own off, shows its own value', [{ label: 'Here', inverted: false }], false],
+  ])('an entry-first switch under a parent that is on, an entry %s', function (_, entries, value) {
+    const view = buildPartView({
+      definition: {
+        component: 'DtBreadcrumbItem',
+        prop: 'breadcrumbs',
+        inherited: { inverted: { from: 'inverted', resolve: 'entry-first' } },
+      },
+      info: { props: [{ name: 'inverted', defaultValue: false, types: ['boolean'] }] },
+      template: entries,
+      target: 0,
+      parentProps: { inverted: true },
+      parentName: 'DtBreadcrumbs',
+    });
+    expect(view.values.props.inverted).toBe(value);
+    expect(view.info.props[0].lockControl).toBeUndefined();
+  });
+
   it('reads an empty Boolean attribute as on, as Vue does', function () {
     const template = '<dt-segmented-control-item value="all" disabled="">All</dt-segmented-control-item>';
     const view = buildPartView({

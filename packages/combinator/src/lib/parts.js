@@ -501,6 +501,8 @@ export function buildPartView ({ definition, info, template, target, parentProps
           lockControl = true;
           note = `${describeValue(resolved.value)}, set by ${parentName}`;
         } else if (resolved.fromParent && !isUnset(parentValue)) {
+          // A switch has no unset state: show what renders. A text or select control keeps the item's own value.
+          if (typeof parentValue === 'boolean') value = resolved.value;
           note = `Inherits ${describeValue(parentValue)} from ${parentName}`;
         }
       }
