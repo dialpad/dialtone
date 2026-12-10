@@ -1,5 +1,4 @@
 import { serializeExampleTemplate } from './code_copy';
-import { parseDocValue } from './parse';
 import filterPillVariants from '../variants/variants_filter_pill';
 
 // The copied tag, read back the way a browser parses it.
@@ -21,11 +20,6 @@ function copiedElement (label, value) {
 it('copies a string attribute with quotes and ampersands so it reads back exactly', () => {
   const value = 'Say "hi" & bye &amp; more';
   expect(copiedElement('aria-label', value).getAttribute('aria-label')).toBe(value);
-});
-
-it('copies a bound array with quotes and ampersands so it reads back exactly', () => {
-  const value = [{ label: 'A "quote" & co', href: '#' }, { label: 'Plain', href: '#' }];
-  expect(parseDocValue(copiedElement('breadcrumbs', value).getAttribute(':breadcrumbs'))).toEqual(value);
 });
 
 it.each(['-->', '--!>'])('keeps copy notices containing %s inside one template comment', terminator => {

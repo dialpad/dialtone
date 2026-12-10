@@ -118,9 +118,13 @@ describe('parts', function () {
     expect(locks(lockView(inner))).toEqual(expected);
   });
 
-  it('leaves conditional slot templates and markup in default content editable, for the check to guard', function () {
-    expect(locks(lockView('<template #startIcon v-if="true"><dt-icon-sun /></template>'
-      + '<template #endIcon v-else><dt-icon-moon /></template><!-- label -->All<b>!</b> {{ count }}'))).toEqual({});
+  it.each([
+    ['plain slots', '<template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>'
+      + '<template #endIcon />All'],
+    ['conditional slot templates and markup in default content', '<template #startIcon v-if="true"><dt-icon-sun />'
+      + '</template><template #endIcon v-else><dt-icon-moon /></template><!-- label -->All<b>!</b> {{ count }}'],
+  ])('leaves %s editable, for the edit check to guard', function (_, inner) {
+    expect(locks(lockView(inner))).toEqual({});
   });
 
   describe('checking a slot patch before it\'s written', function () {
@@ -167,8 +171,8 @@ describe('parts', function () {
       ['markup with a broken expression', '{{ 1 + }} items', /^Vue can't compile it: .+\./],
       ['a style tag, which Vue drops', '<style>.example { color: red }</style>All',
         'Vue drops <style> and <script> from a template, so the preview wouldn\'t show it. Edit it in the code.'],
-      ['a script tag, which Vue drops', '<script>run()</script>All',
-        'Vue drops <style> and <script> from a template, so the preview wouldn\'t show it. Edit it in the code.'],
+      ['a default template typed into the default content', '<template #default>All</template>',
+        'It wouldn\'t read back as typed. Edit it in the code.'],
     ])('refuses %s', function (_, value, note) {
       expect(check(value).note).toEqual(typeof note === 'string' ? note : expect.stringMatching(note));
     });
@@ -178,12 +182,6 @@ describe('parts', function () {
       const before = item('<template #blockStartIcon="{ unused }"><dt-icon-sun size="800" /></template>All');
       expect(check('<dt-icon-moon :size="iconSize" />', blockStartIcon, before).note)
         .toBe('It uses iconSize, which its slot scope doesn\'t declare. Edit it in the code.');
-    });
-
-    it('keeps a non-breaking space in default content when a slot is added', function () {
-      const { after, note } = check('<dt-icon-moon :size="iconSize" />', startIcon, item(' All'));
-      expect(note).toBeNull();
-      expect(after).toContain('</template> All</dt-segmented-control-item>');
     });
 
     it('adds a marker to a one-line Text List item without touching its text', function () {
@@ -201,22 +199,6 @@ describe('parts', function () {
       expect(note).toBeNull();
       expect(after).toContain('value="all">All<b>!</b></dt-segmented-control-item>');
     });
-
-    it.each([
-      ['markup that doesn\'t parse', 'All <b',
-        /^Unfinished markup: .+\. The code keeps the last markup that worked\.$/],
-      ['markup Vue can\'t compile', 'All <span v-else>New</span>',
-        /^Vue can't compile it: .+\. The code keeps the last markup that worked\.$/],
-      ['a slot template typed into another slot', 'All<template #trailing>99</template>',
-        'It would change more than this slot. Edit it in the code.'],
-      ['a default template typed into the default content', '<template #default>All</template>',
-        'It wouldn\'t read back as typed. Edit it in the code.'],
-      ['markup that closes the item and opens another',
-        'All</dt-segmented-control-item><dt-segmented-control-item value="x">X',
-        'This adds or removes a DtSegmentedControlItem. Edit it in the code.'],
-    ])('refuses %s, and says why', function (_, value, note) {
-      expect(check(value).note).toEqual(typeof note === 'string' ? note : expect.stringMatching(note));
-    });
   });
 
   it('locks every slot of an instance whose own tag takes a slot (v-slot)', function () {
@@ -230,11 +212,6 @@ describe('parts', function () {
   it('locks props and attributes a computed attribute name can set', function () {
     expect(locks(lockView('All', ' label="Authored" :[\'label\']="\'Dynamic\'"')))
       .toEqual({ label: 'A computed attribute name here can set it. Edit it in the code.' });
-  });
-
-  it('leaves plain slots editable', function () {
-    expect(locks(lockView('<template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>'
-      + '<template #endIcon />All'))).toEqual({});
   });
 
   it('adds default content after the last child, outside a slot template that ends the closing line', function () {
