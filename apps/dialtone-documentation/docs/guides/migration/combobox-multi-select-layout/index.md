@@ -18,7 +18,7 @@ No script migrates this change. Search your code for the items below and update 
 - Code that calls the removed methods through a template ref.
 - CSS or tests that select the removed classes, or that depend on where the chips sit in the DOM.
 - Anything that sets `reservedRightSpace`, or depends on its old default of 64.
-- Handlers for `blur` on the combobox.
+- Handlers for `focus` or `blur` on the combobox.
 - Visual tests of the field height, especially at `size="100"`.
 
 If you only use the component's props, slots and events, you only need to check the visual differences under [What Changed](#what-changed).
@@ -33,11 +33,12 @@ If you only use the component's props, slots and events, you only need to check 
 | Chips in the DOM | Outside the `<label>` | Inside the `<label>` of the input |
 | `reservedRightSpace` | Pixels reserved on the right before the caret wraps. Default `64` | Minimum width of the text box in pixels. Default unset, which uses the `--dt-layout-50` token (32px) |
 | `blur` event | Fired when focus moved from the text box to a chip | Fires when focus leaves the field, from the text box or a chip. Moving between the text box and a chip fires nothing |
-| `maxSelectedMessage` | Message only | The message type also sets the field border (`warning`, `critical` or `positive`) |
+| `focus` event | Fired by the text box alone: Tab onto a chip fired nothing, and moving back from a chip to the text box fired it again | Fires when focus enters the field, on the text box or a chip. Moving between the text box and a chip fires nothing. The payload is the `focusin` event |
+| `maxSelectedMessage` | Message only | The message type also sets the field border (`warning`, `critical` or `positive`). With `inputMessages` also shown, the more severe type sets it |
 | Field height at `size="100"`, with at least one chip | About 24.4px | 28px. With no chips the field keeps `DtInput`'s own height |
 | Collapsed height (`collapseOnFocusOut`) | Fixed `max-block-size` of 2.8rem (size 300) or 2.5rem (sizes 100 and 200) | One row, computed in CSS from the text box and chip sizes |
-| Label and input | No `for` or `id` | Once a chip exists, the label has `for` and the input has `id` (your `id` attribute, or a generated `dt-input-N`) |
-| Click in the field | Clicking the label, description or box focused the text box through the native label. Clicks in the chip area did nothing | A click anywhere in the field, chip area included, focuses the text box once and opens the list when `hasSuggestionList` is on. A mousedown on the box background has its default prevented, so the text box does not blur. Chips and other controls keep their own behavior. A disabled combobox ignores it |
+| Label and input | No `for` or `id` | Once a chip exists, the label has `for` and the input has a generated `id` (`dt-input-N`). An `id` set on `DtComboboxMultiSelect` stays on the combobox's outer element |
+| Click in the field | Clicking the label, description or box focused the text box through the native label. The text box lay under the chips, so a click between chips reached it, and a click on a chip focused the chip | A click anywhere in the box, chip area included, focuses the text box once and opens the list when `hasSuggestionList` is on. A mousedown on the box background has its default prevented, so the text box does not blur. Clicks on the label and description still go to the native label, so their text stays selectable. Chips and other controls keep their own behavior. A disabled combobox ignores it |
 
 ### Classes
 
@@ -51,7 +52,7 @@ If you only use the component's props, slots and events, you only need to check 
 | `d-combobox-multi-select__field` | On `DtInput`'s `.d-input__wrapper`, always |
 | `d-combobox-multi-select__field--collapsed` | On the same element, when `collapseOnFocusOut` is on and the field does not have focus |
 | `d-input__leading` | On the span that holds the chips. It is `display: contents` inside the multi-select |
-| `d-input--warning`, `d-input--critical`, `d-input--positive` | On the same element as `d-combobox-multi-select__field`, while a `maxSelectedMessage` of that type shows |
+| `d-input--warning`, `d-input--critical`, `d-input--positive` | On the same element as `d-combobox-multi-select__field`, while a `maxSelectedMessage` shows. The most severe type of the shown `maxSelectedMessage` and `inputMessages` wins |
 
 `d-combobox-multi-select__chip-wrapper` stays, as `display: contents`. `d-combobox-multi-select__chip` now has `max-inline-size: calc(100% - var(--dt-spacing-50))` instead of `100%`, and no longer has `z-index`. `d-combobox-multi-select__input-wrapper` no longer has `position: relative`, so content you position absolutely inside it is placed against the next positioned ancestor.
 
@@ -104,6 +105,6 @@ The `chip` slot and its props, `chipProps`, the `remove`, `select`, `keydown` an
 
    The value reaches the CSS as the `--combobox-multi-select-input-min-inline-size` custom property on the input root (`.d-input__root`), written only when the prop is set.
 
-5. Review each `@blur` handler. It no longer runs when focus moves from the text box to a chip, and it now runs when focus leaves the field from a chip. Update code that relied on `blur` to react when the text box lost focus to a chip.
+5. Review each `@focus` and `@blur` handler. Both now fire for the whole field: `focus` when focus enters it, on the text box or a chip, and `blur` when focus leaves it. Neither fires when focus moves between the text box and a chip. Update code that relied on them to track the text box alone. `focus` now passes the `focusin` event.
 
-6. Check the layout by eye in your product. The field grows one chip row at a time, with a block inset of 4px at size 300 and 2px at sizes 200 and 100. Update any visual snapshot that includes the multi-select, especially at `size="100"` (28px with chips) and with `collapse-on-focus-out`.
+6. Check the layout by eye in your product. The field grows one chip row at a time. Each row is one chip high, with the same space above the first row and below the last: 4.59px at size 300, 3.09px at size 200 and 2px at size 100. Rows are 4px apart at sizes 300 and 200, and 2px at size 100. Update any visual snapshot that includes the multi-select, especially at `size="100"` (28px with chips) and with `collapse-on-focus-out`.

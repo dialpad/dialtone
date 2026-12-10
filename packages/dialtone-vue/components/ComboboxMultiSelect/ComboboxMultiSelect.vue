@@ -158,7 +158,14 @@ import { INPUT_STATE_CLASSES } from '@/components/Input/InputConstants';
 import DtChip from '@/components/Chip/Chip.vue';
 import DtValidationMessages from '@/components/ValidationMessages/ValidationMessages.vue';
 import { validationMessageValidator, ordinalSizeValidator } from '@/common/validators';
-import { extractVueListeners, extractNonListeners, hasSlotContent, getUniqueString, getValidationState } from '@/common/utils';
+import {
+  extractVueListeners,
+  extractNonListeners,
+  formatMessages,
+  hasSlotContent,
+  getUniqueString,
+  getValidationState,
+} from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -498,6 +505,15 @@ export default {
     'keydown',
 
     /**
+     * Fired when focus enters the field, on the text box or a chip, from outside it.
+     * Moving between the text box and a chip fires nothing.
+     *
+     * @event focus
+     * @type {FocusEvent}
+     */
+    'focus',
+
+    /**
      * Native keydown event fired when a key is pressed while a chip is focused.
      *
      * @event chip-keydown
@@ -613,8 +629,12 @@ export default {
     fieldClass () {
       return [
         'd-combobox-multi-select__field',
-        // Same border as DtInput gives its own messages of that type.
-        this.showValidationMessages && INPUT_STATE_CLASSES[getValidationState(this.maxSelectedMessage)],
+        // DtInput adds a border class for its own messages, and the later class in input.less
+        // wins, so the field takes the most severe state of both shown lists.
+        this.showValidationMessages && INPUT_STATE_CLASSES[getValidationState([
+          ...(this.showInputMessages ? formatMessages(this.inputMessages) : []),
+          ...formatMessages(this.maxSelectedMessage),
+        ])],
         {
           'd-combobox-multi-select__field--collapsed': this.collapseOnFocusOut && !this.inputFocused,
         },
@@ -795,7 +815,12 @@ export default {
       }
     },
 
-    handleInputFocusIn () {
+    // Field-level, to pair with DtInput's blur: moving between the text box and a chip
+    // keeps focus in the field, so it fires nothing.
+    handleInputFocusIn (event) {
+      if (!event.currentTarget.contains(event.relatedTarget)) {
+        this.$emit('focus', event);
+      }
       this.inputFocused = true;
       this.hideInputText = false;
     },
@@ -825,10 +850,10 @@ export default {
       event.preventDefault();
     },
 
-    // A click anywhere in the field focuses the text box and opens the list. preventDefault
-    // stops the label's own activation, so the text box is focused once, here.
+    // A click anywhere in the box focuses the text box and opens the list. Clicks on the
+    // label and description are left to the native label, so their text stays selectable.
     onFieldClick (event) {
-      if (this.disabled || !this.isFieldBackground(event, '.d-input__label')) return;
+      if (this.disabled || !this.isFieldBackground(event, '.d-input__wrapper')) return;
       event.preventDefault();
       this.$refs.input?.focus();
       if (this.hasSuggestionList) {

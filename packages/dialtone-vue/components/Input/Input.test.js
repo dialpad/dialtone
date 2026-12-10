@@ -290,6 +290,36 @@ describe('DtInput tests', () => {
         expect(leading.classes()).toContain('custom-leading-class');
       });
 
+      // Catches leading content joining the text box's name, since the label wraps the whole box.
+      it('should name the text box from the label text alone', () => {
+        expect(label.attributes('id')).toBeTruthy();
+        expect(nativeInput.attributes('aria-labelledby')).toBe(label.attributes('id'));
+      });
+
+      // Catches the description going silent: it sits inside the label, which no longer names the text box.
+      it('should describe the text box with the description', () => {
+        mockProps = { description: 'Who owns this' };
+        updateWrapper();
+
+        const descriptionId = wrapper.find('[data-qa="dt-input-description"]').attributes('id');
+        expect(descriptionId).toBeTruthy();
+        expect(nativeInput.attributes('aria-describedby')).toBe(descriptionId);
+      });
+
+      it('should not point at the label text when it is hidden', () => {
+        mockProps = { showLabel: false };
+        updateWrapper();
+
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('should leave the name to an aria-label the consumer sets', () => {
+        mockAttrs = { 'aria-label': 'Assignee' };
+        updateWrapper();
+
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+
       it('should emit blur when focus leaves the input from the leading content', async () => {
         await wrapper.find('[data-qa="leading-content"]').trigger('focusout', { relatedTarget: document.body });
         expect(wrapper.emitted('blur')).toHaveLength(1);
@@ -321,6 +351,15 @@ describe('DtInput tests', () => {
 
           expect(labelWrapper.element.control).toBe(nativeInput.element);
         });
+
+        // Catches an empty id surviving: the label got for="" and named nothing.
+        it('should keep the label\'s control when the id attribute is empty', () => {
+          mockAttrs = { id: '' };
+          updateWrapper();
+
+          expect(nativeInput.attributes('id')).toBeTruthy();
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
       });
     });
 
@@ -331,6 +370,10 @@ describe('DtInput tests', () => {
 
       it('should leave the label without a for attribute', () => {
         expect(labelWrapper.attributes('for')).toBeUndefined();
+      });
+
+      it('should leave the text box without aria-labelledby', () => {
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
       });
     });
 

@@ -741,6 +741,19 @@ describe('DtComboboxMultiSelect Tests', () => {
       expect(leading.element.nextElementSibling).toBe(input.element);
     });
 
+    // Catches the leading slot rendering without chips: the label then pointed at the text box for nothing.
+    it('renders no leading element and no label for without chips', async () => {
+      await wrapper.setProps({ selectedItems: [] });
+      expect(field.find('[data-qa="dt-input-leading"]').exists()).toBe(false);
+      expect(wrapper.find('[data-qa="dt-input-label-wrapper"]').attributes('for')).toBeUndefined();
+    });
+
+    // The multi-select names its text box with aria-label, so DtInput's label-text naming stays off.
+    it('names the text box with aria-label, not aria-labelledby', () => {
+      expect(input.attributes('aria-label')).toBe(baseProps.label);
+      expect(input.attributes('aria-labelledby')).toBeUndefined();
+    });
+
     it('leaves the text box minimum width to the CSS default when reservedRightSpace is not set', () => {
       const root = wrapper.find('[data-qa="dt-input"]').element;
       expect(root.style.getPropertyValue('--combobox-multi-select-input-min-inline-size')).toBe('');
@@ -861,20 +874,30 @@ describe('DtComboboxMultiSelect Tests', () => {
 
     describe('When the label text is clicked', () => {
       let mousedown;
+      let click;
 
-      beforeEach(async () => {
+      beforeEach(() => {
         const labelText = inputLabel.element;
         mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
         labelText.dispatchEvent(mousedown);
-        await inputLabel.trigger('click');
+        click = new MouseEvent('click', { bubbles: true, cancelable: true });
+        labelText.dispatchEvent(click);
       });
 
       it('leaves the label text selectable', () => {
         expect(mousedown.defaultPrevented).toBe(false);
       });
 
-      it('focuses the text box', () => {
-        expect(document.activeElement).toBe(input.element);
+      // Catches the click handler taking over label clicks: it ended a text selection there.
+      it('leaves the click to the native label', () => {
+        expect(click.defaultPrevented).toBe(false);
+      });
+
+      // jsdom doesn't run label activation, so check what the browser uses to focus the text box.
+      it('points the label at the text box', () => {
+        const label = wrapper.find('[data-qa="dt-input-label-wrapper"]').element;
+        expect(input.element.id).not.toBe('');
+        expect(label.htmlFor).toBe(input.element.id);
       });
     });
 
@@ -939,6 +962,42 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    describe('When a consumer listens for focus and blur', () => {
+      let events;
+
+      beforeEach(async () => {
+        events = [];
+        attrs = { onFocus: () => events.push('focus'), onBlur: () => events.push('blur') };
+        props = { ...baseProps, selectedItems: ['item1', 'item2'] };
+        wrapper.unmount();
+        _setWrappers();
+      });
+
+      // Catches focus coming from the text box alone: Tab onto a chip emitted nothing.
+      it('emits focus once when Tab moves onto a chip', async () => {
+        await chips[0].trigger('focusin', { relatedTarget: document.body });
+        expect(events).toEqual(['focus']);
+      });
+
+      // Catches DtInput's own focus being forwarded: coming back to the text box emitted it again.
+      it('emits nothing more when focus moves from the text box to a chip and back', async () => {
+        await input.trigger('focusin', { relatedTarget: document.body });
+        await input.trigger('focus');
+        await input.trigger('blur', { relatedTarget: chips[0].element });
+        await chips[0].trigger('focusin', { relatedTarget: input.element });
+        await chips[0].trigger('focusout', { relatedTarget: input.element });
+        await input.trigger('focusin', { relatedTarget: chips[0].element });
+        await input.trigger('focus');
+        expect(events).toEqual(['focus']);
+      });
+
+      it('emits blur after focus when Shift+Tab leaves the field from a chip', async () => {
+        await chips[0].trigger('focusin', { relatedTarget: document.body });
+        await chips[0].trigger('focusout', { relatedTarget: document.body });
+        expect(events).toEqual(['focus', 'blur']);
+      });
+    });
+
     describe('When a chip is clicked', () => {
       it('leaves focus on the chip', async () => {
         chips[0].element.focus();
@@ -988,6 +1047,28 @@ describe('DtComboboxMultiSelect Tests', () => {
         const classes = wrapper.find('[data-qa="dt-input-wrapper"]').classes();
         expect(classes).toContain('d-input--warning');
         expect(classes).not.toContain('d-input--critical');
+      });
+
+      it('drops the border once the count is back under the max', async () => {
+        await wrapper.setProps({ selectedItems: ['item1', 'item2', 'item3'] });
+        await flushPromises();
+        await wrapper.setProps({ selectedItems: ['item1'] });
+        await flushPromises();
+        expect(wrapper.find('[data-qa="dt-input-wrapper"]').classes()).not.toContain('d-input--warning');
+      });
+
+      // Catches a positive max-selected message turning a critical field green: .d-input--positive comes last.
+      it('keeps the critical border when inputMessages is critical and the max message is positive', async () => {
+        await wrapper.setProps({
+          selectedItems: ['item1', 'item2', 'item3'],
+          showInputMessages: true,
+          inputMessages: [{ message: 'Required', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          maxSelectedMessage: [{ message: 'Over the max', type: VALIDATION_MESSAGE_TYPES.POSITIVE }],
+        });
+        await flushPromises();
+        const classes = wrapper.find('[data-qa="dt-input-wrapper"]').classes();
+        expect(classes).toContain('d-input--critical');
+        expect(classes).not.toContain('d-input--positive');
       });
     });
   });

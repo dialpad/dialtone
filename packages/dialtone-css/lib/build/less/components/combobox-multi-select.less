@@ -12,13 +12,17 @@
 //  because components/input is imported before this file in dialtone.less.
 //  The `:has()` size blocks (0,2,0) beat the variables `.d-input__wrapper` sets.
 .d-combobox-multi-select__field {
-  // Space above and below each chip row. The text box cancels it with a
-  // negative margin, so a field with no chips keeps DtInput's own height.
+  // The least space above the first chip row and below the last. Without
+  // chips the text box cancels it with a negative margin, so an empty field
+  // keeps DtInput's own height.
   --combobox-multi-select-row-inset: var(--dt-spacing-50);
   --combobox-multi-select-chip-block-size: var(--dt-chip-size-200-block-size);
+  // A variable, so the size block below changes the gap without outranking the
+  // collapsed rule's row-gap.
+  --combobox-multi-select-row-gap: var(--dt-spacing-50);
 
   flex-wrap: wrap;
-  row-gap: var(--dt-spacing-50);
+  row-gap: var(--combobox-multi-select-row-gap);
   align-content: flex-start;
   align-items: center;
   padding-block: var(--combobox-multi-select-row-inset);
@@ -39,13 +43,16 @@
     --combobox-multi-select-chip-block-size: var(--dt-chip-size-100-block-size);
     --input-padding-y: calc(calc(var(--dt-spacing-75) - var(--dt-spacing-1)) - var(--input-border-width));
     --input-typography: var(--dt-typography-inputs-xs);
-
-    row-gap: var(--dt-spacing-25);
+    --combobox-multi-select-row-gap: var(--dt-spacing-25);
   }
 
+  // With chips, every row is one chip high. The text box's extra height goes
+  // into the field's padding instead, so the space above the first row matches
+  // the space below the last, and the rows keep an even gap.
   // .d-input__leading is display: contents, so it can't carry the inset itself.
   // Without chips the placeholder lines up with a plain DtInput.
   &:has(> .d-input__leading) {
+    padding-block: ~"max(var(--combobox-multi-select-row-inset), calc((1lh + 2 * var(--input-padding-y) - var(--combobox-multi-select-chip-block-size)) / 2))";
     padding-inline-start: var(--dt-spacing-25);
   }
 
@@ -61,6 +68,9 @@
   }
 
   > .d-input__leading + .d-input {
+    block-size: var(--combobox-multi-select-chip-block-size);
+    margin-block: 0;
+    padding-block: 0;
     padding-inline-start: var(--dt-spacing-25);
   }
 }
