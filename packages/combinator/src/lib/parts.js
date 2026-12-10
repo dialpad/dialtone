@@ -159,12 +159,28 @@ function isSlotTemplate (node) {
     && node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === SLOT_DIRECTIVE);
 }
 
+// The whitespace Vue's template compiler condenses. A non-breaking space isn't: it renders, so it's content.
+const LEADING_SPACE = /^[ \t\r\n\f]+/;
+const TRAILING_SPACE = /[ \t\r\n\f]+$/;
+
+/**
+ * Trims the whitespace Vue condenses, and nothing else.
+ *
+ * @param {string} text - The text.
+ * @returns {string} The trimmed text.
+ */
+export function trimSpace (text) {
+  return text.replace(LEADING_SPACE, '').replace(TRAILING_SPACE, '');
+}
+
 function trimmedRange (node, source) {
   const start = node.loc.start.offset;
   const end = node.loc.end.offset;
   const text = source.slice(start, end);
-  if (!text.trim()) return null;
-  return { start: start + text.length - text.trimStart().length, end: end - (text.length - text.trimEnd().length) };
+  if (!trimSpace(text)) return null;
+  const lead = text.match(LEADING_SPACE)?.[0].length ?? 0;
+  const trail = text.match(TRAILING_SPACE)?.[0].length ?? 0;
+  return { start: start + lead, end: end - trail };
 }
 
 // A scope that only names bindings, such as `{ iconSize }`: the form the slot controls write.
@@ -185,11 +201,15 @@ function readInstance (node, source, index) {
   const defaultSegments = [];
   let computedSlot = false;
   let duplicateSlot = false;
+  // Default content on both sides of a slot template: as one range it would take the template in.
+  let templateAfterContent = false;
+  let splitContent = false;
   // Where the last child ends: new content added after the children goes here, outside any of them.
   let contentEnd = startTagEnd(node, source);
   for (const child of node.children) {
     contentEnd = Math.max(contentEnd, trimmedRange(child, source)?.end ?? contentEnd);
     if (isSlotTemplate(child)) {
+      if (defaultSegments.length) templateAfterContent = true;
       const directive = child.props.find(prop => prop.name === SLOT_DIRECTIVE);
       if (directive.arg && !directive.arg.isStatic) computedSlot = true;
       const innerStart = startTagEnd(child, source);
@@ -204,14 +224,21 @@ function readInstance (node, source, index) {
         inner: innerEnd === null ? null : { start: innerStart, end: innerEnd },
         // Where a scope can be added to a directive that declares none.
         scopeAt: directive.exp ? null : directive.loc.end.offset,
-        value: source.slice(innerStart, innerEnd ?? innerStart).trim(),
+        value: trimSpace(source.slice(innerStart, innerEnd ?? innerStart)),
         // The template's other attributes and directives (`v-if`, `v-else`), which an edit must keep.
         directives: child.props.filter(prop => prop !== directive).map(prop => prop.loc.source),
+        // In a v-if chain, which a clear would break or reroute.
+        conditional: child.props.some(prop => prop.type === NodeTypes.DIRECTIVE
+          && ['if', 'else-if', 'else'].includes(prop.name)),
+        scope: directive.exp?.content.trim() ?? null,
         lock: templateLock(directive),
       };
     } else if (child.type !== NodeTypes.COMMENT) {
       const range = trimmedRange(child, source);
-      if (range) defaultSegments.push(range);
+      if (range) {
+        if (templateAfterContent) splitContent = true;
+        defaultSegments.push(range);
+      }
     }
   }
   if (!slots.default && defaultSegments.length) {
@@ -221,6 +248,7 @@ function readInstance (node, source, index) {
       start: defaultSegments[0].start,
       end: defaultSegments.at(-1).end,
       value: source.slice(defaultSegments[0].start, defaultSegments.at(-1).end),
+      lock: splitContent ? 'Its content is split around a slot template. Edit it in the code.' : null,
     };
   }
   const attributes = node.props.map(readAttribute).filter(Boolean);
@@ -367,7 +395,7 @@ function insertChild (source, instance, line, first) {
   }
   const inner = source.slice(instance.startTagEnd, instance.closeStart);
   if (!inner.includes('\n')) {
-    const lines = [line, inner.trim()].filter(Boolean);
+    const lines = [line, trimSpace(inner)].filter(Boolean);
     if (!first) lines.reverse();
     const body = lines.map(text => `\n${childIndent}${text}`).join('');
     return splice(source, instance.startTagEnd, instance.closeStart, `${body}\n${indent}`);
@@ -525,14 +553,26 @@ function withoutPeriod (message) {
   return message.replace(/\.$/, '');
 }
 
+// Compiles the template as the preview does, and builds its render function the way Vue's runtime compiler
+// does, which is where a broken expression (`{{ 1 + }}`) fails when the compiler skips checking it.
 function compileError (template) {
   const errors = [];
   try {
-    compile(template, { onError: error => errors.push(error) });
+    const { code } = compile(template, { onError: error => errors.push(error) });
+    if (!errors.length) new Function('Vue', code);
   } catch (error) {
     errors.push(error);
   }
   return errors[0] ?? null;
+}
+
+// The slot's bindings the content uses that its declared scope doesn't name. A slot with no scope gets one
+// written for it, so only a declared scope can leave a binding out.
+function undeclaredBindings (scope, member, content) {
+  if (!scope) return [];
+  const declared = new Set(scope.replace(/[{}]/g, '').split(',').map(name => name.trim()));
+  return (member.bindings ?? []).map(binding => camelCase(binding.name))
+    .filter(name => content.includes(name) && !declared.has(name));
 }
 
 // Everything a reader sees on an instance, but one slot.
@@ -562,16 +602,29 @@ function instanceReading (instance, except) {
  * @returns {string|null} Why the code can't take the patch, for the field's note, or null when it can.
  */
 export function checkSlotPatch (before, after, { component, index, member, value }) {
+  const typed = trimSpace(value ?? '');
+  // Vue's compiler removes these from a template, so the code would hold what the preview leaves out.
+  if (/<\s*(style|script)\b/i.test(typed)) {
+    return 'Vue drops <style> and <script> from a template, so the preview wouldn\'t show it. Edit it in the code.';
+  }
   const { instances, error } = readPartInstances(after, component);
   if (error) return `Unfinished markup: ${withoutPeriod(error.message)}. The code keeps the last markup that worked.`;
   const previous = readPartInstances(before, component).instances;
   if (instances.length !== previous.length) return `This adds or removes a ${component}. Edit it in the code.`;
+  const was = previous[index];
+  const now = instances[index];
+  // Removing a branch either orphans the next one or hands its turn to another.
+  if (was.slots[member.name]?.conditional && !now.slots[member.name]) {
+    return 'It\'s part of a v-if chain, so clearing it would change which branch renders. Edit it in the code.';
+  }
   const compiled = compileError(after);
   if (compiled) {
     return `Vue can't compile it: ${withoutPeriod(compiled.message)}. The code keeps the last markup that worked.`;
   }
-  const was = previous[index];
-  const now = instances[index];
+  const missing = undeclaredBindings(was.slots[member.name]?.scope, member, typed);
+  if (missing.length) {
+    return `It uses ${missing.join(', ')}, which its slot scope doesn't declare. Edit it in the code.`;
+  }
   const outsideKept = before.slice(0, was.start) === after.slice(0, now.start)
     && before.slice(was.end) === after.slice(now.end);
   if (!outsideKept || instanceReading(was, member.name) !== instanceReading(now, member.name)) return CHANGES_MORE;
@@ -579,7 +632,7 @@ export function checkSlotPatch (before, after, { component, index, member, value
   const kept = was.slots[member.name]?.directives;
   const keeps = now.slots[member.name]?.directives;
   if (kept && keeps && kept.join() !== keeps.join()) return CHANGES_MORE;
-  if ((now.slots[member.name]?.value ?? '') !== (value ?? '').trim()) {
+  if ((now.slots[member.name]?.value ?? '') !== typed) {
     return 'It wouldn\'t read back as typed. Edit it in the code.';
   }
   return null;

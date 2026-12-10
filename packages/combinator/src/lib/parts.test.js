@@ -107,6 +107,8 @@ describe('parts', function () {
       endIcon: 'A slot here has a computed name. Edit it in the code.',
       default: 'A slot here has a computed name. Edit it in the code.',
     }],
+    ['default content split around a slot template', 'Left<template #trailing v-if="true">99</template>Right',
+      { default: 'Its content is split around a slot template. Edit it in the code.' }],
     ['a slot declared twice, the second without a condition', '<template #startIcon v-if="on"><dt-icon-sun />'
       + '</template><template #startIcon><dt-icon-moon /></template>All', {
       startIcon: 'It declares a slot twice. Edit it in the code.',
@@ -149,10 +151,40 @@ describe('parts', function () {
       expect(check(value, slot, item(before))).toEqual({ after: item(after), note: null });
     });
 
-    it('refuses clearing a v-if template whose v-else would be left alone', function () {
-      const before = item('<template #startIcon v-if="on"><dt-icon-sun /></template>'
-        + '<template #endIcon v-else><dt-icon-moon /></template>All');
-      expect(check('', startIcon, before).note).toMatch(/^Vue can't compile it: .+\./);
+    const CHAIN = 'It\'s part of a v-if chain, so clearing it would change which branch renders. '
+      + 'Edit it in the code.';
+    const leading = { name: 'leading' };
+
+    it.each([
+      ['the first', startIcon],
+      ['a middle', leading],
+    ])('refuses clearing %s template of a v-if chain', function (_, slot) {
+      const before = item('<template #startIcon v-if="false"><dt-icon-sun /></template>'
+        + '<template #leading v-else-if="true">L</template><template #trailing v-else>T</template>All');
+      expect(check('', slot, before).note).toBe(CHAIN);
+    });
+
+    it.each([
+      ['markup with a broken expression', '{{ 1 + }} items', /^Vue can't compile it: .+\./],
+      ['a style tag, which Vue drops', '<style>.example { color: red }</style>All',
+        'Vue drops <style> and <script> from a template, so the preview wouldn\'t show it. Edit it in the code.'],
+      ['a script tag, which Vue drops', '<script>run()</script>All',
+        'Vue drops <style> and <script> from a template, so the preview wouldn\'t show it. Edit it in the code.'],
+    ])('refuses %s', function (_, value, note) {
+      expect(check(value).note).toEqual(typeof note === 'string' ? note : expect.stringMatching(note));
+    });
+
+    it('refuses content using a binding its slot scope doesn\'t declare', function () {
+      const blockStartIcon = { name: 'blockStartIcon', bindings: [{ name: 'iconSize' }] };
+      const before = item('<template #blockStartIcon="{ unused }"><dt-icon-sun size="800" /></template>All');
+      expect(check('<dt-icon-moon :size="iconSize" />', blockStartIcon, before).note)
+        .toBe('It uses iconSize, which its slot scope doesn\'t declare. Edit it in the code.');
+    });
+
+    it('keeps a non-breaking space in default content when a slot is added', function () {
+      const { after, note } = check('<dt-icon-moon :size="iconSize" />', startIcon, item(' All'));
+      expect(note).toBeNull();
+      expect(after).toContain('\n   All\n');
     });
 
     it('takes markup that reads back exactly, without adding a space', function () {

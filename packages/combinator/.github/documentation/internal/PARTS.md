@@ -40,10 +40,15 @@ instance inside it:
   parser's boundaries. The result goes through the same `update:options` path
   as a code panel edit.
 - Every slot patch is checked before it's written (`checkSlotPatch`): the
-  result must parse and compile, keep the same instances, change nothing
-  outside the edited slot of the edited instance (its other slots, attributes
-  and the slot template's directives included), and read the slot back exactly
-  as typed. A patch that fails isn't written (see below).
+  result must parse and compile (including building its render function, as
+  the preview does, so a broken expression fails), keep the same instances,
+  change nothing outside the edited slot of the edited instance (its other
+  slots, attributes and the slot template's directives included), and read the
+  slot back exactly as typed. It also refuses `<style>` and `<script>`, which
+  Vue drops from a template; clearing a template in a `v-if` chain, which
+  would change which branch renders; and content that uses a slot binding its
+  declared scope doesn't name. Only the whitespace Vue condenses is trimmed, so
+  a non-breaking space stays. A patch that fails isn't written (see below).
 - What the check can't protect stays read-only with a note:
   - an attribute bound to an expression;
   - every prop and attribute of an instance with a `v-bind` object or a
@@ -51,6 +56,8 @@ instance inside it:
   - a slot whose scope does more than name bindings (`{ iconSize: size }`,
     `slotProps`): content using a binding it doesn't declare still compiles,
     and renders without it;
+  - default content on both sides of a slot template, which one range would
+    take the template into;
   - every slot of an instance with a computed slot name, a slot declared twice
     (the demo's conditions pick which renders), or `v-slot` on its own tag
     (its content is that slot, not Default).
@@ -70,7 +77,9 @@ the array control just added) reads as having no keys. While the parent's
 A slot edit that fails the check isn't written. Markup typed into a slot field
 doesn't parse until it's finished, for example. The code keeps the last markup
 that worked, and the field keeps the typed text with a note saying why. Edits to
-the instance's other members still land. The field text belongs to that part and
+the instance's other members still land, and an edit tries only the fields it
+changed, so refused text isn't tried again by another control's edit. The field
+text belongs to that part and
 instance, and each instance keeps its own; a code change from anywhere else, a
 preset, Reset or new component drops it. The rail's Reset is on while any field
 holds text the code couldn't take. When the slot doesn't parse for another reason, such as a

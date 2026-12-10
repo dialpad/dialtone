@@ -291,6 +291,7 @@ import {
   checkSlotPatch,
   getPartDefinitions,
   instanceMarks,
+  trimSpace,
   patchPartMember,
   readPartInstances,
 } from '@/src/lib/parts';
@@ -492,7 +493,7 @@ const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ 
         values.slots[member.name] = field.value;
         return { ...member, note: field.note };
       }
-      if (typeof field?.value === 'string' && field.value.trim() === values.slots[member.name]) {
+      if (typeof field?.value === 'string' && trimSpace(field.value) === values.slots[member.name]) {
         values.slots[member.name] = field.value;
       }
       return member;
@@ -576,11 +577,13 @@ function onPartEdit (part, edit) {
   const { component } = part.definition;
   let template = view.source;
   let instance = view.instance;
-  const fields = {};
+  // Fields this emit doesn't change keep what they hold, refused text included: only what changed is tried.
+  const record = partFields[part.name]?.template === view.source ? partFields[part.name] : null;
+  const fields = { ...record?.targets[view.index] };
   for (const group of MEMBER_GROUPS) {
     for (const member of part.info[group] ?? []) {
       const value = values[group][member.name];
-      if (areOptionValuesEqual(value, view.read[group][member.name])) continue;
+      if (areOptionValuesEqual(value, view.values[group][member.name])) continue;
       const patched = patchPartMember(template, instance, {
         group,
         member,
@@ -598,8 +601,7 @@ function onPartEdit (part, edit) {
     }
   }
   // The other instances' fields carry over: this edit changed only this instance.
-  const targets = partFields[part.name]?.template === view.source ? partFields[part.name].targets : {};
-  partFields[part.name] = { template, targets: { ...targets, [view.index]: fields } };
+  partFields[part.name] = { template, targets: { ...record?.targets, [view.index]: fields } };
   if (template === view.source) return;
   const { prop, slot } = part.definition;
   onControlEdit(model => {
