@@ -269,7 +269,8 @@
               <dt-text
                 v-else
                 as="p"
-                tone="muted"
+                kind="body"
+                tone="secondary"
                 :size="200"
               >
                 {{ railMessage(part) }}

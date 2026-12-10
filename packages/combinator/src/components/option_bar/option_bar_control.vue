@@ -87,8 +87,9 @@
     <dt-text
       v-if="note"
       as="p"
+      kind="body"
       :size="100"
-      tone="muted"
+      tone="secondary"
       class="d-mbs-50"
       data-qa="dtc-option-bar-control-note"
     >

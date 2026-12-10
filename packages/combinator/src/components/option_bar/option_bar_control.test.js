@@ -303,4 +303,17 @@ describe('option_bar_control.vue test', function () {
       expect(wrapper.emitted('update:value')).toBeFalsy();
     });
   });
+
+  it('shows a note in the secondary tone at body size, without a DtText warning', function () {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const member = { validControls: ['string'], label: 'label', note: 'Inherits "x" from DtParent' };
+    member.controlData = controlMap.string;
+    member.value = '';
+    wrapper = mount(DtcOptionBarControl, { props: member });
+    const note = wrapper.get('[data-qa="dtc-option-bar-control-note"]');
+    expect(note.text()).toBe('Inherits "x" from DtParent');
+    expect(note.classes()).toContain('d-text--tone-secondary');
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('[DtText]');
+    warn.mockRestore();
+  });
 });

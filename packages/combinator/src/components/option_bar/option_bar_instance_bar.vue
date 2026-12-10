@@ -96,6 +96,7 @@
           >
             <dt-text
               numeric
+              kind="body"
               tone="tertiary"
               :size="100"
               class="d-fl-shrink0"
