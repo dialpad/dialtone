@@ -3,6 +3,7 @@
     :component="component"
     :library="library"
     :documentation="componentDocumentation"
+    :components-documentation="dialtoneComponentsDocumentation"
     :variants="componentVariants"
     :preset="preset"
     :dev-mode="isDev"

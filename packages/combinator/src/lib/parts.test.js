@@ -1,0 +1,81 @@
+import { patchPartMember, readPartInstances, readPartValue, resolveInherited } from './parts';
+
+const ITEM = 'DtSegmentedControlItem';
+const ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
+<dt-segmented-control-item value="favorites" disabled>Favorites</dt-segmented-control-item>`;
+const ICON_ITEM = `<dt-segmented-control-item value="dark">
+  Dark
+  <template #blockEndIcon="{ iconSize }"><dt-icon-moon :size="iconSize" /></template>
+</dt-segmented-control-item>`;
+
+const disabled = { name: 'disabled', defaultValue: false };
+const label = { name: 'label', label: 'label', defaultValue: undefined };
+const startIcon = { name: 'startIcon', bindings: [{ name: 'icon-size' }] };
+
+function patch (template, index, group, member, value) {
+  return patchPartMember(template, readPartInstances(template, ITEM).instances[index], { group, member, value });
+}
+
+describe('parts', function () {
+  it('finds each instance of the part, named by its text and position', function () {
+    const { instances, error } = readPartInstances(ITEMS, ITEM);
+    expect(error).toBeUndefined();
+    expect(instances.map(instance => instance.label)).toEqual(['All', 'Favorites']);
+    expect(ITEMS.slice(instances[1].start, instances[1].end)).toBe(ITEMS.split('\n')[1]);
+  });
+
+  it('reads authored attributes and slots, and leaves unauthored members unset', function () {
+    const [all, favorites] = readPartInstances(ITEMS, ITEM).instances;
+    const [dark] = readPartInstances(ICON_ITEM, ITEM).instances;
+    expect(readPartValue(favorites, 'props', 'disabled')).toEqual({ authored: true, value: true });
+    expect(readPartValue(all, 'props', 'disabled')).toEqual({ authored: false });
+    expect(readPartValue(dark, 'slots', 'default')).toEqual({ authored: true, value: 'Dark' });
+    expect(readPartValue(dark, 'slots', 'blockEndIcon'))
+      .toEqual({ authored: true, value: '<dt-icon-moon :size="iconSize" />' });
+  });
+
+  it('reports markup that does not parse instead of guessing at instances', function () {
+    const { instances, error } = readPartInstances('<dt-segmented-control-item value="all">All</dt-segm', ITEM);
+    expect(instances).toEqual([]);
+    expect(error).toBeInstanceOf(Error);
+  });
+
+  it.each([
+    ['adds a Boolean attribute', ITEMS, 0, 'props', disabled, true,
+      '<dt-segmented-control-item value="all" disabled>All</dt-segmented-control-item>'],
+    ['removes an attribute set back to its default', ITEMS, 1, 'props', disabled, false,
+      '<dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>'],
+    ['adds a string attribute by its label', ITEMS, 0, 'props', label, 'Everything',
+      '<dt-segmented-control-item value="all" label="Everything">All</dt-segmented-control-item>'],
+    ['replaces the default slot text', ITEMS, 0, 'slots', { name: 'default' }, 'Everything',
+      '<dt-segmented-control-item value="all">Everything</dt-segmented-control-item>'],
+    ['adds a named slot to a one-line item, scoped by what it uses', ITEMS, 0, 'slots', startIcon,
+      '<dt-icon-sun :size="iconSize" />',
+      `<dt-segmented-control-item value="all">
+  <template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>
+  All
+</dt-segmented-control-item>`],
+  ])('%s and changes nothing else', function (_, template, index, group, member, value, expected) {
+    const result = patch(template, index, group, member, value);
+    const lines = template.split('\n');
+    lines[index] = expected;
+    expect(result).toBe(lines.join('\n'));
+  });
+
+  it('edits a multi-line instance in place, removing an emptied slot with its line', function () {
+    expect(patch(ICON_ITEM, 0, 'slots', { name: 'default' }, 'Night')).toBe(ICON_ITEM.replace('Dark', 'Night'));
+    expect(patch(ICON_ITEM, 0, 'slots', { name: 'blockEndIcon' }, '')).toBe(`<dt-segmented-control-item value="dark">
+  Dark
+</dt-segmented-control-item>`);
+  });
+
+  it.each([
+    ['either', true, false, { value: true, fromParent: true }],
+    ['either', false, true, { value: true, fromParent: false }],
+    ['either', false, false, { value: false, fromParent: false }],
+    ['own-first', 'd-fw-bold', undefined, { value: 'd-fw-bold', fromParent: true }],
+    ['own-first', 'd-fw-bold', 'd-fs-100', { value: 'd-fs-100', fromParent: false }],
+  ])('resolves %s with parent %s and own %s', function (resolve, parent, own, expected) {
+    expect(resolveInherited(resolve, parent, own)).toEqual(expected);
+  });
+});

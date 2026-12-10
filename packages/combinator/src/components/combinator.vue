@@ -100,6 +100,7 @@
       <div class="dialtone-playground__start">
         <dtc-renderer
           v-if="viewMode === 'single'"
+          ref="rendererRef"
           v-model:settings="settings"
           class="dialtone-playground__component"
           :component="component"
@@ -119,6 +120,12 @@
           :library="library"
           :reset-generation="info.metadata?.previewIdentity ? _forceReset : undefined"
           @select="onSelectVariant"
+        />
+        <dtc-renderer-part-outline
+          v-if="viewMode === 'single' && codeHighlight"
+          :renderer="rendererRef"
+          :component="library[parts[activePart].name]"
+          :index="codeHighlight.index"
         />
         <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
         <div
@@ -174,6 +181,7 @@
               </dt-button>
             </dt-stack>
             <dtc-option-bar
+              v-if="!part.definition"
               v-model:settings="settings"
               v-model:search-query="searchQuery"
               v-model:search-open="searchOpen"
@@ -184,6 +192,44 @@
               :info="info"
               @update:options="onControlEdit"
             />
+            <template v-else-if="partViews[part.name].instance">
+              <div class="dialtone-playground__rail-header">
+                <dtc-option-bar-picker
+                  class="d-w100p"
+                  label="Editing"
+                  :value="describeInstance(partViews[part.name], partViews[part.name].instance)"
+                  :options="partViews[part.name].instances.map(instance => ({
+                    value: instance.index,
+                    label: describeInstance(partViews[part.name], instance),
+                  }))"
+                  :selected="partViews[part.name].index"
+                  :size="isFullScreen ? '400' : '300'"
+                  @select="selectPartTarget(part, $event)"
+                />
+              </div>
+              <dtc-option-bar
+                v-model:settings="settings"
+                v-model:search-query="searchQuery"
+                v-model:search-open="searchOpen"
+                class="d-fl1 d-hmn0"
+                :id-prefix="partIds[index].panel"
+                :options="partViews[part.name].values"
+                :component="library[part.name]"
+                :info="partViews[part.name].info"
+                @update:options="onPartEdit(part, $event)"
+              />
+            </template>
+            <dt-text
+              v-else
+              as="p"
+              tone="muted"
+              :size="200"
+              class="dialtone-playground__rail-message"
+            >
+              {{ partViews[part.name].error
+                ? `The ${part.definition.slot} slot doesn't parse. Fix it in the code to edit ${part.name}.`
+                : `This preset has no ${part.name}.` }}
+            </dt-text>
           </div>
         </div>
       </div>
@@ -199,6 +245,7 @@
           :dev-mode="devMode"
           :has-changes="hasChanges"
           :full-screen="isFullScreen"
+          :highlight="codeHighlight"
           @update:options="onControlEdit"
         />
       </div>
@@ -211,6 +258,7 @@ import DtcOptionBar from './option_bar/option_bar.vue';
 import DtcOptionBarPicker from './option_bar/option_bar_picker.vue';
 import DtcRenderer from './renderer/renderer.vue';
 import DtcRendererSpecSheet from './renderer/renderer_spec_sheet.vue';
+import DtcRendererPartOutline from './renderer/renderer_part_outline.vue';
 import { enumerateGroups } from '@/src/lib/utils';
 import {
   computed,
@@ -223,6 +271,8 @@ import {
   watch,
 } from 'vue';
 import { cachedRef, computedModel } from '@/src/lib/utils_vue';
+import { buildPartView, getPartDefinitions, patchPartMember, readPartInstances } from '@/src/lib/parts';
+import clone from 'just-clone';
 import { clearTokenCache } from '@/src/lib/tokens';
 import {
   areOptionValuesEqual,
@@ -256,6 +306,7 @@ import {
   DtStack,
   DtTab,
   DtTabGroup,
+  DtText,
   disableRootScrolling,
   enableRootScrolling,
 } from '@dialpad/dialtone-vue';
@@ -281,6 +332,14 @@ const props = defineProps({
   library: {
     type: Object,
     default: () => ({}),
+  },
+  /**
+   * Documentation records for library components. A child part named in the bank gets its tab when
+   * both the library and these records include it.
+   */
+  componentsDocumentation: {
+    type: Array,
+    default: () => [],
   },
   /**
    * The variants to select.
@@ -337,12 +396,104 @@ const searchQuery = ref('');
 const searchOpen = ref(false);
 
 /**
- * The playground's parts, one tab each.
+ * The playground's parts, one tab each: the component itself, then the child components its bank names
+ * that the library and documentation can supply.
  *
- * @type {ComputedRef<Array<{ name: string }>>}
+ * @type {ComputedRef<Array<{ name: string, definition?: object, info?: object }>>}
  */
-const parts = computed(() => [{ name: props.component.name }]);
+const parts = computed(() => [
+  { name: props.component.name },
+  ...getPartDefinitions(defaultInfo.value?.metadata).flatMap(definition => {
+    const component = props.library[definition.component];
+    const documentation = props.componentsDocumentation.find(doc => doc.displayName === definition.component);
+    if (!component || !documentation) return [];
+    const info = buildVariantInfo(component, documentation, { defaults: definition.defaults });
+    return [{ name: definition.component, definition, info }];
+  }),
+]);
 const activePart = ref(0);
+// The instance each part tab edits, by part name. Unset follows the preset's `partTargets`, else the first.
+const partTargets = reactive({});
+// The last value each part control wrote, so a control keeps text the markup can't hold apart (trailing spaces).
+let lastPartEdit = null;
+
+/**
+ * Each child part's view of the composition: its instances in the parent's slot, the one it edits, and the
+ * values its controls show.
+ *
+ * @type {ComputedRef<object>} Views by part name.
+ */
+const partViews = computed(() => Object.fromEntries(parts.value.slice(1).map(({ name, definition, info: partInfo }) => {
+  const template = options.value.slots?.[definition.slot] ?? '';
+  const view = buildPartView({
+    definition,
+    info: partInfo,
+    template,
+    target: partTargets[name] ?? info.value.metadata?.partTargets?.[name] ?? 0,
+    parentProps: options.value.props,
+    parentName: props.component.name,
+  });
+  if (view.instance && lastPartEdit?.template === template && lastPartEdit.name === name) {
+    for (const [slot, value] of Object.entries(lastPartEdit.values.slots)) {
+      if (value.trim() === view.values.slots[slot]) view.values.slots[slot] = value;
+    }
+  }
+  return [name, view];
+})));
+
+/**
+ * Applies a control edit on a child part's tab by patching that member of the edited instance in the
+ * parent's slot markup. The markup stays the only state, so the preview, code and presets read it as before.
+ *
+ * @param {object} part - The part whose control changed.
+ * @param {Function} edit - Writes the edit into a values model, as the option bar emits it.
+ */
+function onPartEdit (part, edit) {
+  const view = partViews.value[part.name];
+  if (!view?.instance) return;
+  const values = clone(view.values);
+  edit(values);
+  const { slot, component } = part.definition;
+  let template = options.value.slots[slot];
+  let instance = view.instance;
+  for (const group of ['props', 'attributes', 'slots']) {
+    for (const member of part.info[group] ?? []) {
+      const value = values[group][member.name];
+      if (areOptionValuesEqual(value, view.values[group][member.name])) continue;
+      template = patchPartMember(template, instance, { group, member, value });
+      instance = readPartInstances(template, component).instances[view.index];
+    }
+  }
+  lastPartEdit = { name: part.name, template, values };
+  onControlEdit(model => { model.slots[slot] = template; });
+}
+
+function selectPartTarget (part, index) {
+  partTargets[part.name] = index;
+}
+
+function describeInstance (view, instance) {
+  return `${instance.label}, ${instance.index + 1} of ${view.instances.length}`;
+}
+
+/**
+ * The code to highlight: the edited instance's range in its slot, while a child part's tab is open.
+ *
+ * @type {ComputedRef<object|null>}
+ */
+const codeHighlight = computed(() => {
+  const part = parts.value[activePart.value];
+  const instance = part?.definition && partViews.value[part.name]?.instance;
+  if (!instance) return null;
+  return {
+    slot: part.definition.slot,
+    start: instance.start,
+    end: instance.end,
+    index: instance.index,
+    key: `${part.name}:${instance.index}`,
+  };
+});
+const rendererRef = ref(null);
 // Per instance, so two playgrounds, or a playground beside a Tabs demo, never share an ID.
 const instanceId = useId();
 const partIds = computed(() => parts.value.map((_, index) => ({
@@ -362,6 +513,7 @@ function onPartChange ({ selected }) {
 
 watch(() => props.component.name, () => {
   activePart.value = 0;
+  for (const name of Object.keys(partTargets)) delete partTargets[name];
 });
 let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
@@ -563,6 +715,8 @@ function updateVariant(e, notify = true) {
   _presetChanging = true;
   selectedVariant.value = e;
   if (e !== '') {
+    // A preset (Reset included) brings its own default instance for each part tab.
+    for (const name of Object.keys(partTargets)) delete partTargets[name];
     activeVariant.value = e;
     _forceReset.value++;
     _slotGeneration.value++;

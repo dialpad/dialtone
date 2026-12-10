@@ -1,0 +1,355 @@
+import { parse, NodeTypes } from '@vue/compiler-dom';
+import { camelCase, paramCase } from 'change-case';
+import { getSlotScope } from './code_copy';
+import { parseDocValue, stringifyDocValue } from './parse';
+import { isOmittedBindingValue } from './utils';
+
+/*
+ * A part is a child component that a bank lists under `defaults.metadata.parts`. Its instances live in the
+ * parent's slot markup, which stays the only state: these functions read an instance's members from that
+ * markup and patch one member at a time, leaving the rest of the string as it was written.
+ */
+
+const SLOT_DIRECTIVE = 'slot';
+const BIND_DIRECTIVE = 'bind';
+
+/**
+ * How a parent value combines with a child's own value, per the child component's source.
+ * `fromParent` says the parent decides the effective value.
+ */
+const RESOLVERS = {
+  // The child is on when either is on (for example, DtSegmentedControlItem's `group.disabled || disabled`).
+  either: (parent, own) => ({ value: Boolean(parent) || Boolean(own), fromParent: Boolean(parent) }),
+  // The child's own value wins; the parent's applies when the child has none (`own ?? group`).
+  'own-first': (parent, own) => (own === undefined
+    ? { value: parent, fromParent: true }
+    : { value: own, fromParent: false }),
+};
+
+/**
+ * Resolves the value a child renders with from the parent's value and its own.
+ *
+ * @param {string} resolve - A resolver name: `either` or `own-first`.
+ * @param {*} parent - The parent's value.
+ * @param {*} own - The child's authored value, or undefined.
+ * @returns {{ value: *, fromParent: boolean }} The effective value and whether the parent decides it.
+ */
+export function resolveInherited (resolve, parent, own) {
+  if (!RESOLVERS[resolve]) throw new Error(`Unknown part resolver: ${resolve}`);
+  return RESOLVERS[resolve](parent, own);
+}
+
+/**
+ * Lists the parts a bank declares, in tab order.
+ *
+ * @param {object} metadata - The bank's merged metadata.
+ * @returns {Array<object>} Part definitions: `{ component, slot, inherited, paired }`.
+ */
+export function getPartDefinitions (metadata) {
+  return metadata?.parts ?? [];
+}
+
+/**
+ * Finds every instance of a part in a slot template.
+ *
+ * @param {string} template - The slot's Vue template string.
+ * @param {string} componentName - The part's component name, for example `DtSegmentedControlItem`.
+ * @returns {{ instances: Array<object>, error?: Error }} Instances in source order, or the first parse error.
+ */
+export function readPartInstances (template, componentName) {
+  const errors = [];
+  let ast;
+  try {
+    ast = parse(template ?? '', { onError: error => errors.push(error) });
+  } catch (error) {
+    errors.push(error);
+  }
+  if (errors.length) return { instances: [], error: errors[0] };
+
+  const tags = new Set([componentName, paramCase(componentName)]);
+  const instances = [];
+  const visit = node => {
+    if (node.type === NodeTypes.ELEMENT && tags.has(node.tag)) {
+      instances.push(readInstance(node, template, instances.length));
+      return;
+    }
+    node.children?.forEach(visit);
+  };
+  ast.children.forEach(visit);
+  return { instances };
+}
+
+function startTagEnd (node, source) {
+  const lastEnd = Math.max(node.loc.start.offset + 1 + node.tag.length, ...node.props.map(prop => prop.loc.end.offset));
+  return source.indexOf('>', lastEnd) + 1;
+}
+
+function readAttribute (prop) {
+  const range = { start: prop.loc.start.offset, end: prop.loc.end.offset };
+  if (prop.type === NodeTypes.ATTRIBUTE) {
+    return { name: prop.name, value: prop.value ? prop.value.content : true, ...range };
+  }
+  if (prop.name !== BIND_DIRECTIVE || !prop.arg?.isStatic) return null;
+  const expression = prop.exp?.content ?? '';
+  try {
+    return { name: prop.arg.content, value: parseDocValue(expression), bound: true, ...range };
+  } catch {
+    // Not a literal: the markup binds it to something only the template can resolve.
+    return { name: prop.arg.content, expression, bound: true, ...range };
+  }
+}
+
+function isSlotTemplate (node) {
+  return node.type === NodeTypes.ELEMENT && node.tag === 'template'
+    && node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === SLOT_DIRECTIVE);
+}
+
+function trimmedRange (node, source) {
+  const { start, end } = { start: node.loc.start.offset, end: node.loc.end.offset };
+  const text = source.slice(start, end);
+  if (!text.trim()) return null;
+  return { start: start + text.length - text.trimStart().length, end: end - (text.length - text.trimEnd().length) };
+}
+
+function readInstance (node, source, index) {
+  const start = node.loc.start.offset;
+  const end = node.loc.end.offset;
+  const slots = {};
+  const defaultSegments = [];
+  for (const child of node.children) {
+    if (isSlotTemplate(child)) {
+      const directive = child.props.find(prop => prop.name === SLOT_DIRECTIVE);
+      const innerStart = startTagEnd(child, source);
+      const innerEnd = source.lastIndexOf('</', child.loc.end.offset - 1);
+      slots[directive.arg?.content ?? 'default'] = {
+        start: child.loc.start.offset,
+        end: child.loc.end.offset,
+        innerStart,
+        innerEnd,
+        value: source.slice(innerStart, innerEnd).trim(),
+      };
+    } else if (child.type !== NodeTypes.COMMENT) {
+      const range = trimmedRange(child, source);
+      if (range) defaultSegments.push(range);
+    }
+  }
+  if (!slots.default && defaultSegments.length) {
+    slots.default = {
+      segments: defaultSegments,
+      value: defaultSegments.map(segment => source.slice(segment.start, segment.end)).join(' '),
+    };
+  }
+  const attributes = node.props.map(readAttribute).filter(Boolean);
+  const text = slots.default?.value.replace(/<[^>]*>|\{\{[^}]*\}\}/g, '').replace(/\s+/g, ' ').trim();
+  const named = attr => attributes.find(attribute => attribute.name === attr && typeof attribute.value === 'string');
+  return {
+    index,
+    tag: node.tag,
+    start,
+    end,
+    startTagEnd: startTagEnd(node, source),
+    closeStart: node.isSelfClosing ? null : source.lastIndexOf('</', end - 1),
+    attributes,
+    slots,
+    label: text || named('label')?.value || named('value')?.value || `Item ${index + 1}`,
+  };
+}
+
+/**
+ * Reads one member's authored value from an instance.
+ *
+ * @param {object} instance - An instance from `readPartInstances`.
+ * @param {string} group - `props`, `attributes` or `slots`.
+ * @param {string} name - The member name, as docgen spells it.
+ * @returns {{ authored: boolean, value?: *, expression?: string }} The authored value, when the markup sets one.
+ */
+export function readPartValue (instance, group, name) {
+  if (group === 'slots') {
+    const slot = instance.slots[name];
+    return slot ? { authored: true, value: slot.value } : { authored: false };
+  }
+  const attribute = findAttribute(instance, name);
+  if (!attribute) return { authored: false };
+  return 'expression' in attribute
+    ? { authored: true, expression: attribute.expression }
+    : { authored: true, value: attribute.value };
+}
+
+function findAttribute (instance, name) {
+  return instance.attributes.find(attribute => attribute.name === name || camelCase(attribute.name) === name);
+}
+
+function serializeAttribute (name, value) {
+  const escape = text => text.replace(/"/g, '&quot;');
+  if (value === true) return name;
+  if (typeof value === 'string') return `${name}="${escape(value)}"`;
+  return `:${name}="${escape(stringifyDocValue(value))}"`;
+}
+
+function isOmitted (value, member) {
+  return isOmittedBindingValue(value) || value === ''
+    || JSON.stringify(value) === JSON.stringify(member.defaultValue);
+}
+
+function lineStart (source, offset) {
+  return source.lastIndexOf('\n', offset - 1) + 1;
+}
+
+function indentOf (source, offset) {
+  const before = source.slice(lineStart(source, offset), offset);
+  return /^\s*$/.test(before) ? before : '';
+}
+
+/** Removes a range, taking its whole line when nothing else is on it. */
+function removeRange (source, start, end) {
+  const from = lineStart(source, start);
+  const lineEnd = source.indexOf('\n', end);
+  const to = lineEnd === -1 ? source.length : lineEnd;
+  if (!source.slice(from, start).trim() && !source.slice(end, to).trim()) {
+    return from > 0 ? source.slice(0, from - 1) + source.slice(to) : source.slice(0, from) + source.slice(to + 1);
+  }
+  return source.slice(0, start) + source.slice(end);
+}
+
+function splice (source, start, end, text) {
+  return source.slice(0, start) + text + source.slice(end);
+}
+
+function patchAttribute (source, instance, member, value) {
+  const attribute = findAttribute(instance, member.name);
+  if (isOmitted(value, member)) {
+    if (!attribute) return source;
+    let start = attribute.start;
+    while (start > 0 && /\s/.test(source[start - 1])) start--;
+    return source.slice(0, start) + source.slice(attribute.end);
+  }
+  if (attribute) return splice(source, attribute.start, attribute.end, serializeAttribute(attribute.name, value));
+  const text = serializeAttribute(member.label ?? paramCase(member.name), value);
+  const last = instance.attributes.at(-1);
+  const at = last ? last.end : instance.start + 1 + instance.tag.length;
+  const multiline = last && source.slice(instance.start, instance.startTagEnd).includes('\n');
+  return splice(source, at, at, multiline ? `\n${indentOf(source, last.start)}${text}` : ` ${text}`);
+}
+
+/**
+ * Inserts a child line into an instance, opening a one-line or self-closing instance onto several lines.
+ *
+ * @param {string} source - The slot template.
+ * @param {object} instance - The instance to add to.
+ * @param {string} line - The child markup, without indentation.
+ * @param {boolean} first - Put it before the existing children, as a slot template goes, rather than after.
+ * @returns {string} The patched template.
+ */
+function insertChild (source, instance, line, first) {
+  const indent = indentOf(source, instance.start);
+  const childIndent = `${indent}  `;
+  if (instance.closeStart === null) {
+    const open = source.slice(instance.start, instance.startTagEnd).replace(/\s*\/>$/, '>');
+    return splice(source, instance.start, instance.end, `${open}\n${childIndent}${line}\n${indent}</${instance.tag}>`);
+  }
+  const inner = source.slice(instance.startTagEnd, instance.closeStart);
+  if (!inner.includes('\n')) {
+    const lines = [line, inner.trim()].filter(Boolean);
+    if (!first) lines.reverse();
+    const body = lines.map(text => `\n${childIndent}${text}`).join('');
+    return splice(source, instance.startTagEnd, instance.closeStart, `${body}\n${indent}`);
+  }
+  const at = first ? instance.startTagEnd : lineStart(source, instance.closeStart) - 1;
+  return splice(source, at, at, `\n${childIndent}${line}`);
+}
+
+function patchSlot (source, instance, member, value) {
+  const slot = instance.slots[member.name];
+  if (member.name === 'default' && !slot?.innerEnd) {
+    const segments = slot?.segments ?? [];
+    if (!segments.length) return value ? insertChild(source, instance, value, false) : source;
+    let result = source;
+    for (const segment of segments.slice(1).reverse()) result = removeRange(result, segment.start, segment.end);
+    const [first] = segments;
+    return value ? splice(result, first.start, first.end, value) : removeRange(result, first.start, first.end);
+  }
+  if (slot) {
+    return value ? splice(source, slot.innerStart, slot.innerEnd, value) : removeRange(source, slot.start, slot.end);
+  }
+  if (!value) return source;
+  const scope = getSlotScope(member, value);
+  const directive = `#${member.name}${scope ? `="${scope}"` : ''}`;
+  return insertChild(source, instance, `<template ${directive}>${value}</template>`, true);
+}
+
+const MEMBER_GROUPS = ['props', 'attributes', 'slots'];
+
+function describeValue (value) {
+  if (typeof value === 'boolean') return value ? 'On' : 'Off';
+  return typeof value === 'string' ? `"${value}"` : stringifyDocValue(value);
+}
+
+/**
+ * Reads the inspector's view of one instance: the value each control shows, and the controls the parent
+ * decides, pairs, or the markup binds to an expression, each locked or noted with where its value comes from.
+ *
+ * @param {object} args - The arguments.
+ * @param {object} args.definition - The part definition from the bank.
+ * @param {object} args.info - The part component's info (members from its docgen record).
+ * @param {string} args.template - The parent slot that holds the instances.
+ * @param {number} args.target - The instance to inspect; falls back to the first.
+ * @param {object} args.parentProps - The parent's current prop values.
+ * @param {string} args.parentName - The parent's component name, for notes.
+ * @returns {object} `{ instances, error, index, instance, values, info }`; `instance` is null when none is found.
+ */
+export function buildPartView ({ definition, info, template, target, parentProps, parentName }) {
+  const { instances, error } = readPartInstances(template, definition.component);
+  const index = instances[target] ? target : 0;
+  const instance = instances[index] ?? null;
+  if (!instance) return { instances, error, index, instance, values: null, info };
+
+  const values = {};
+  const view = { ...info };
+  for (const group of MEMBER_GROUPS) {
+    values[group] = {};
+    view[group] = (info[group] ?? []).map(member => {
+      const read = readPartValue(instance, group, member.name);
+      const own = read.authored && !('expression' in read) ? read.value : undefined;
+      let value = own ?? (group === 'slots' ? '' : member.defaultValue);
+      let lockControl = member.lockControl;
+      let note;
+      const inherited = definition.inherited?.[member.name];
+      const paired = definition.paired?.[member.name];
+      if ('expression' in read) {
+        lockControl = true;
+        note = `Bound to ${read.expression}. Edit it in the code.`;
+      } else if (paired) {
+        lockControl = true;
+        note = `Pairs with ${paired} on ${parentName}. Edit it in the code.`;
+      } else if (inherited) {
+        const resolved = resolveInherited(inherited.resolve, parentProps?.[inherited.from], own);
+        const parentValue = parentProps?.[inherited.from];
+        if (resolved.fromParent && inherited.resolve === 'either') {
+          value = resolved.value;
+          lockControl = true;
+          note = `${describeValue(resolved.value)}, set by ${parentName}`;
+        } else if (resolved.fromParent && !isOmitted(parentValue, { defaultValue: '' })) {
+          note = `Inherits ${describeValue(parentValue)} from ${parentName}`;
+        }
+      }
+      values[group][member.name] = value;
+      return { ...member, lockControl, note };
+    });
+  }
+  return { instances, error, index, instance, values, info: view };
+}
+
+/**
+ * Writes one member of one instance into the slot template, changing nothing else in it.
+ * A value that is unset, empty or the member's default removes the member from the markup.
+ *
+ * @param {string} source - The slot template.
+ * @param {object} instance - An instance read from this exact `source`.
+ * @param {{ group: string, member: object, value: * }} edit - The member (docgen shape) and its new value.
+ * @returns {string} The patched template.
+ */
+export function patchPartMember (source, instance, { group, member, value }) {
+  return group === 'slots'
+    ? patchSlot(source, instance, member, value)
+    : patchAttribute(source, instance, member, value);
+}

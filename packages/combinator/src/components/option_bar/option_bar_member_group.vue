@@ -19,6 +19,7 @@
         :required="member.required"
         :deprecated="member.deprecated"
         :locked="member.lockControl"
+        :note="member.note"
         :disabled="member.disableControl"
         :args="{
           defaultValue: member.defaultValue ?? member.initialValue,

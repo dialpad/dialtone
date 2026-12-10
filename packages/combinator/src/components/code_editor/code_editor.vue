@@ -34,7 +34,14 @@
               :content="value"
               @update:options="e => emit(OPTIONS_UPDATE_EVENT, e)"
             >
-              <span class="dtc-theme-popover">{{ value }}</span>
+              <span class="dtc-theme-popover"><template
+                v-for="(segment, index) in slotSegments(slot, value)"
+                :key="index"
+              ><mark
+                v-if="segment.highlight"
+                ref="highlightRef"
+                class="dtc-code-editor__highlight"
+              >{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template></span>
             </dtc-code-editor-slot>
           </template>
         </template>
@@ -96,7 +103,7 @@ import { DtIconCheck, DtIconCopy, DtIconBraces } from '@dialpad/dialtone-icons/v
 import { DtButton, DtStack } from '@dialpad/dialtone-vue';
 
 import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY } from '@/src/lib/constants';
-import { ref, computed, provide } from 'vue';
+import { ref, computed, provide, watch } from 'vue';
 import { paramCase } from 'change-case';
 import { serializeExampleTemplate } from '@/src/lib/code_copy';
 
@@ -151,6 +158,14 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  /**
+   * A range of one slot's code to highlight, `{ slot, start, end, key }`, widened to whole lines.
+   * The highlight scrolls into view when `key` changes.
+   */
+  highlight: {
+    type: Object,
+    default: null,
+  },
 });
 
 const emit = defineEmits([
@@ -174,6 +189,49 @@ const hasSlotContent = computed(() => {
     ? Object.values(props.options.slots).every(slot => !slot)
     : false;
 });
+
+/**
+ * Splits a slot's code around the highlighted lines. The pieces render as text in one editable span,
+ * so typing and the caret work as with plain text.
+ *
+ * @param {string} slot - The slot name.
+ * @param {string} value - The slot's code.
+ * @returns {Array<{ text: string, highlight?: boolean }>} The pieces, in order.
+ */
+function slotSegments (slot, value) {
+  const range = props.highlight;
+  if (range?.slot !== slot || range.end > value.length) return [{ text: value }];
+  const start = value.lastIndexOf('\n', range.start - 1) + 1;
+  const lineEnd = value.indexOf('\n', range.end);
+  const end = lineEnd === -1 ? value.length : lineEnd;
+  return [
+    { text: value.slice(0, start) },
+    { text: value.slice(start, end), highlight: true },
+    { text: value.slice(end) },
+  ].filter(segment => segment.text);
+}
+
+const highlightRef = ref([]);
+
+/**
+ * Scrolls the code's own scroll area, never the page, so the highlight is in view.
+ */
+function revealHighlight () {
+  const mark = highlightRef.value?.[0];
+  if (!mark) return;
+  const panel = mark.closest('.dtc-code-panel');
+  let scroller = mark.parentElement;
+  while (scroller && scroller !== panel) {
+    const scrolls = /auto|scroll/.test(getComputedStyle(scroller).overflowY);
+    if (scrolls && scroller.scrollHeight > scroller.clientHeight) break;
+    scroller = scroller.parentElement;
+  }
+  if (!scroller || scroller === panel) return;
+  const offset = mark.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  if (offset < 0 || offset + mark.offsetHeight > scroller.clientHeight) scroller.scrollTop += offset;
+}
+
+watch(() => props.highlight?.key, key => { if (key) revealHighlight(); }, { flush: 'post' });
 
 const copied = ref(false);
 const copiedJson = ref(false);
@@ -295,6 +353,13 @@ export default {
 .dtc-code-editor {
   font: var(--dt-text-code-xs);
   line-height: var(--dt-font-line-height-400);
+}
+
+.dtc-code-editor__highlight {
+  color: inherit;
+  background-color: var(--dt-color-surface-brand-subtle);
+  border-radius: var(--dt-size-radius-100);
+  box-decoration-break: clone;
 }
 
 .dtc-code-editor__margin {

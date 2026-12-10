@@ -20,6 +20,7 @@
           :disabled-members="disabledMembers"
           :dev-mode="devMode"
           :has-changes="hasChanges"
+          :highlight="highlight"
           @update:options="e => emit(OPTIONS_UPDATE_EVENT, e)"
         />
       </div>
@@ -85,6 +86,13 @@ defineProps({
   fullScreen: {
     type: Boolean,
     default: false,
+  },
+  /**
+   * A range of one slot's code to highlight: `{ slot, start, end, key }`. See DtcCodeEditor.
+   */
+  highlight: {
+    type: Object,
+    default: null,
   },
 });
 

@@ -32,6 +32,7 @@
       :component="component"
       :variants="variants"
       :documentation="componentDocumentation"
+      :components-documentation="documentation"
       :library="library"
     />
   </dt-stack>

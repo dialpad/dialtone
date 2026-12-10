@@ -1,4 +1,22 @@
 export default {
+  defaults: {
+    metadata: {
+      // DtSegmentedControlItem gets its own tab. `inherited` mirrors how the item resolves each value with
+      // the group (parts_inheritance.test.js checks it against the real components).
+      parts: [
+        {
+          component: 'DtSegmentedControlItem',
+          slot: 'default',
+          inherited: {
+            disabled: { from: 'disabled', resolve: 'either' },
+            labelClass: { from: 'labelClass', resolve: 'own-first' },
+          },
+          paired: { value: 'modelValue' },
+        },
+      ],
+    },
+  },
+
   default: {
     slots: {
       default: {
@@ -176,6 +194,8 @@ export default {
   },
 
   'individual disabled item': {
+    // The item tab opens on the disabled item this preset shows.
+    metadata: { partTargets: { DtSegmentedControlItem: 1 } },
     slots: {
       default: {
         initialValue: `<dt-segmented-control-item value="all">All</dt-segmented-control-item>

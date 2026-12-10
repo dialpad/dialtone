@@ -84,6 +84,16 @@
         class="d-mbs-75"
       />
     </component>
+    <dt-text
+      v-if="note"
+      as="p"
+      :size="100"
+      tone="muted"
+      class="d-mbs-50"
+      data-qa="dtc-option-bar-control-note"
+    >
+      {{ note }}
+    </dt-text>
   </div>
 </template>
 
@@ -159,6 +169,13 @@ const props = defineProps({
   locked: {
     type: Boolean,
     default: false,
+  },
+  /**
+   * Where the member's value comes from when the markup doesn't set it directly, shown under the control.
+   */
+  note: {
+    type: String,
+    default: undefined,
   },
   /**
    * Disable the control due to exclusion rules.
