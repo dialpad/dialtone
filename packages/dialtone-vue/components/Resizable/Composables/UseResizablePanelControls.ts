@@ -150,26 +150,29 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     });
     preCollapseStates.set(panel.id, state);
     dropPendingSizes(panel.id);
+    // The collapse clears the siblings' shares below. While hidden, an older
+    // request still waiting for the container would restore one of them, so the
+    // clearing is replayed after it.
+    if (containerSize.value <= 0 && pendingSizes.length > 0) {
+      pendingSizes.push({ id: panel.id, size: 0, kind: 'collapse' });
+    }
 
     updateSavedPanel(panel.id, { collapsed: true, autoCollapsed: source === 'system' });
 
     // Clear manual ratios so remaining panels fill the freed space
-    panels.value.forEach(p => {
-      if (p.id !== panel.id && !p.collapsed) {
-        updateSavedPanel(p.id, { manualTargetRatio: undefined });
-      }
-    });
+    clearSiblingShares(panel.id);
   }
 
   // Sizes requested while the container measured 0 (hidden), in call order. A
   // ratio cannot be stored without a container size, so each request waits here
-  // and is turned into a ratio when the container is measured. An expansion also
-  // clears the siblings' shares; a resize only sets its own panel's share.
-  interface PendingSize { id: string; size: number; expand: boolean }
+  // and is turned into a ratio when the container is measured. An expansion or a
+  // collapse also clears the siblings' shares; a resize only sets its own
+  // panel's share.
+  interface PendingSize { id: string; size: number; kind: 'expand' | 'resize' | 'collapse' }
   let pendingSizes: PendingSize[] = [];
 
   function dropPendingSizes(panelId: string): void {
-    pendingSizes = pendingSizes.filter(p => p.id !== panelId);
+    pendingSizes = pendingSizes.filter(p => p.id !== panelId || p.kind === 'collapse');
   }
 
   // The siblings' hand-sized shares would add up to more than the room left
@@ -185,19 +188,24 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     });
   }
 
-  // Replay the waiting sizes in the order they were requested, an expansion
-  // clearing the siblings' shares as it would have in a visible container, so the
-  // total never passes the container and the result matches the visible one.
+  // Replay the waiting sizes in the order they were requested, an expansion or
+  // a collapse clearing the siblings' shares as it would have in a visible
+  // container, so the total never passes the container and the result matches
+  // the visible one.
   watch(containerSize, size => {
     if (size <= 0 || pendingSizes.length === 0) return;
     const pending = pendingSizes;
     pendingSizes = [];
-    pending.forEach(({ id, size: requested, expand }) => {
+    pending.forEach(({ id, size: requested, kind }) => {
+      if (kind === 'collapse') {
+        clearSiblingShares(id);
+        return;
+      }
       const target = panels.value.find(p => p.id === id);
       if (!target || target.collapsed) return;
       const pixels = Math.round(applyPanelPixelConstraints(target, requested, size));
       updateSavedPanel(id, { pixelSize: pixels, manualTargetRatio: pixels / size });
-      if (expand) clearSiblingShares(id);
+      if (kind === 'expand') clearSiblingShares(id);
     });
   });
 
@@ -205,7 +213,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     const constrainedSize = Math.round(applyPanelPixelConstraints(panel, size, containerSize.value));
     const cSize = containerSize.value;
     dropPendingSizes(panel.id);
-    if (cSize <= 0) pendingSizes.push({ id: panel.id, size, expand: true });
+    if (cSize <= 0) pendingSizes.push({ id: panel.id, size, kind: 'expand' });
     updateSavedPanel(panel.id, {
       pixelSize: constrainedSize,
       manualTargetRatio: cSize > 0 ? constrainedSize / cSize : undefined,
@@ -273,7 +281,9 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     // it is replayed after it, and after any later request, instead of being
     // overwritten by it.
     if (cSize > 0) dropPendingSizes(panelId);
-    else if (pendingSizes.some(p => p.id === panelId)) pendingSizes.push({ id: panelId, size: rounded, expand: false });
+    else if (pendingSizes.some(p => p.id === panelId && p.kind !== 'collapse')) {
+      pendingSizes.push({ id: panelId, size: rounded, kind: 'resize' });
+    }
     const ratio = cSize > 0 ? rounded / cSize : undefined;
     updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio });
     onPanelResize(panelId, rounded, source);
@@ -399,6 +409,13 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     afterPanelId?: string,
     behavior: 'both' | 'before' | 'after' | 'all' = 'all'
   ) {
+    // A size still waiting for the container must not come back over the reset layout.
+    if (behavior === 'all') {
+      pendingSizes = [];
+    } else {
+      const reset = [behavior !== 'after' ? beforePanelId : undefined, behavior !== 'before' ? afterPanelId : undefined];
+      pendingSizes = pendingSizes.filter(p => !reset.includes(p.id));
+    }
     try {
       if (behavior === 'all') {
         resetAllPanelPairs();

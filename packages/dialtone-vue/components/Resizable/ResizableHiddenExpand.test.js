@@ -185,4 +185,49 @@ describe('collapsePanel(id, false, { size }) while the container is hidden', () 
     await measure(1000);
     expect(sizes()).toEqual({ a: 300, b: 400, c: 300 });
   });
+
+  it('keeps a later collapse of c from restoring the older share of b, as when visible', async () => {
+    const steps = () => {
+      api().collapsePanel('b', false, { size: 800 });
+      api().collapsePanel('c', false, { size: 300 });
+      api().collapsePanel('c', true);
+    };
+
+    // Visible reference: collapsing c clears the shares, so a and b stay proportional.
+    await mountAt(1000, { bCollapsible: true, bCollapsed: true });
+    steps();
+    await nextTick();
+    const visible = sizes();
+    expect(visible.c).toBe(0);
+    expect(visible.a + visible.b).toBe(1000);
+    expect(visible.b).toBeLessThan(800);
+    wrapper.unmount();
+
+    await mountAt(0, { bCollapsible: true, bCollapsed: true });
+    steps();
+    await nextTick();
+    await measure(1000);
+    const hidden = sizes();
+    expect(hidden.c).toBe(0);
+    expect(hidden.a + hidden.b).toBe(1000);
+    expect(Math.abs(hidden.a - visible.a)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hidden.b - visible.b)).toBeLessThanOrEqual(1);
+  });
+
+  it('drops a size requested while hidden when all panels are reset', async () => {
+    // a=25p, b=50p, c collapsed: the reset layout is a 333 / b 667.
+    await mountAt(1000, { bCollapsible: true });
+    api().collapsePanel('b', true);
+    await nextTick();
+    await measure(0);
+    api().collapsePanel('b', false, { size: 300 });
+    await nextTick();
+    api().resetPanels();
+    await nextTick();
+    await measure(1000);
+    const result = sizes();
+    expect(result.c).toBe(0);
+    expect(Math.abs(result.b - 667)).toBeLessThanOrEqual(1);
+    expect(result.a + result.b).toBe(1000);
+  });
 });
