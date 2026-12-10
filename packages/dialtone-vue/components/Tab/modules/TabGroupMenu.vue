@@ -21,7 +21,7 @@
       data-qa="dt-tab-group-more"
       @keydown.capture="onRowKeydownCapture"
       @auxclick="onRowAuxclick"
-      @focusout="onMoreFocusout"
+      @focusout="onWrapperFocusout"
     >
       <dt-dropdown
         :id="menuId"
@@ -73,19 +73,21 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, inject, markRaw, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, warn, watch } from 'vue';
+import { computed, inject, markRaw, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, watch } from 'vue';
 import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../../Dropdown';
 import { resolveMenuScrollbar } from '../../Dropdown/dropdown_scrollbar_default';
 import { DialtoneLocalization } from '@/localization';
 import { layoutOverflow } from '@/common/composables/overflowLayout';
 import { useOverflowMeasure } from '@/common/composables/useOverflowMeasure';
+import { useOverflowMenu } from '@/common/composables/useOverflowMenu';
 import DtTabOverflowMenuRow, {
   plainMessage, readVisibleText, rowId, tabDisabled, tabName, tabPanelId, tabRecord,
 } from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
-// Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More, decides which tabs
-// show (overflowLayout), and owns the More menu. The group keeps selection, focus and events.
+// Internal to DtTabGroup: rendered only when `overflow` is `menu`. It measures the tabs and More (useOverflowMeasure),
+// decides which tabs show (overflowLayout), and owns the More menu (useOverflowMenu). The group keeps selection, focus
+// and events.
 defineOptions({ name: 'DtTabGroupMenu' });
 
 const props = defineProps({
@@ -123,14 +125,37 @@ const headEl = ref(null);
 const moreEl = ref(null);
 const dropdownRef = ref(null);
 const menuId = getUniqueString('dt-tab-overflow-menu-');
-const open = ref(false);
 const pending = ref(true);
-const isRtl = ref(false);
 const columnMenuOffset = ref(FALLBACK_MENU_OFFSET);
 const layout = reactive({
   order: [], visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
 });
 const isVertical = computed(() => props.orientation === 'vertical');
+
+// By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
+const triggerButton = () => moreEl.value?.querySelector('.d-tablist__more');
+const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
+
+const menu = useOverflowMenu({
+  container: headEl,
+  wrapper: moreEl,
+  dropdown: dropdownRef,
+  layout,
+  triggerButton,
+  isVertical: () => isVertical.value,
+  // overflowMenuProps.appendTo: TabGroup passes only 'parent' or 'body'.
+  appendTo: () => props.menuProps.appendTo,
+  name: 'DtTabGroup',
+  rowItemId: el => (isRow(el) ? el.dataset.tabId : null),
+  rowId,
+  focusItem: id => props.focusTab(tabsById().get(id)),
+  selectedId: () => selectedTabId(),
+  rowListeners: { keydown: onRowKeydownCapture, auxclick: onRowAuxclick },
+});
+const {
+  open, inBody, menuMode, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened, onMenuKeydown,
+  onWrapperFocusout,
+} = menu;
 
 // What DtTabOverflow reads.
 const trigger = reactive({
@@ -174,11 +199,6 @@ const measure = useOverflowMeasure({
 const { rowLock, columnLock } = measure;
 let gap = 0;
 let memo = null;
-// Focus went from the menu to More as a new size or orientation closed it. More can be hidden while the group
-// remeasures, which drops focus: the next layout puts it back (on More, or with no overflow on a tab).
-let refocusTrigger = false;
-let openedWithUp = false;
-let heldKey = null;
 // Enter was pressed on a link row: the browser's click that follows is a keyboard pick.
 let enterOnLinkRow = false;
 
@@ -226,20 +246,12 @@ const lockStyle = computed(() => {
 const appScrollbar = inject(DROPDOWN_SCROLLBAR_DEFAULT_KEY, undefined);
 const scrollbar = computed(() => resolveMenuScrollbar(props.menuProps.scrollbar, appScrollbar));
 
-const placement = computed(() => {
-  if (props.menuProps.placement) return props.menuProps.placement;
-  if (isVertical.value) return isRtl.value ? 'left-end' : 'right-end';
-  return isRtl.value ? 'bottom-start' : 'bottom-end';
-});
+const placement = computed(() => props.menuProps.placement || menu.defaultPlacement.value);
 // In a column the menu clears the divider (tabs.less); in a row, DtPopover's own offset.
 const menuOffset = computed(() => (isVertical.value && !props.menuProps.placement
   ? [0, columnMenuOffset.value]
   : undefined));
-const fallbackPlacements = computed(() => {
-  if (props.menuProps.fallbackPlacements) return props.menuProps.fallbackPlacements;
-  if (isVertical.value) return isRtl.value ? ['left-start', 'top'] : ['right-start', 'top'];
-  return isRtl.value ? ['top-start'] : ['top-end'];
-});
+const fallbackPlacements = computed(() => props.menuProps.fallbackPlacements || menu.defaultFallbackPlacements.value);
 
 // ------------------------------------------------------------------ the layout
 
@@ -276,11 +288,7 @@ function apply (allTabs = props.getTabs()) {
   });
   memo = result.memo;
 
-  // Only while nothing else took focus meanwhile: focus moved elsewhere by the user stays there.
-  const active = activeElement();
-  const refocus = refocusTrigger && (!active || active === active.ownerDocument.body || moreEl.value?.contains(active));
-  const focus = refocus ? { trigger: true, refocus: true } : whereFocusIs(tabs);
-  refocusTrigger = false;
+  const focus = menu.captureFocus(el => tabs.find(tab => tab.$el === el)?.id);
   const next = {
     order,
     visible: result.visible,
@@ -296,9 +304,7 @@ function apply (allTabs = props.getTabs()) {
   pending.value = false;
   syncTrigger(tabs, selected);
   if (changed) emit('layout', { order, visible: result.visible, menu: result.menu, truncate: result.truncate, selected });
-  if (focus.tab || focus.row || focus.trigger || (open.value && !result.overflow)) {
-    nextTick(() => followFocus(focus, result));
-  }
+  menu.followFocus(focus, result);
 }
 
 // Changes the observer doesn't see: the selection, the tab set or order, spread, orientation.
@@ -329,130 +335,13 @@ function syncTrigger (tabs, selected) {
   }
 }
 
-// ------------------------------------------------------------------ focus follows the item
-
-// By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
-const triggerButton = () => moreEl.value?.querySelector('.d-tablist__more');
-// More shows and can take focus: a disabled group's More is a disabled button.
-function canFocusTrigger () {
-  const button = triggerButton();
-  return Boolean(layout.overflow && button && !button.disabled);
-}
-// The menu renders in the body by default; overflowMenuProps.appendTo 'parent' keeps it in More's wrapper. (TabGroup
-// passes no other value.) Inside a shadow root it's always the wrapper: DtPopover's body is then the document's, outside
-// the group's tree, where the shadow tree's tab order, focus and styles don't reach. Decided as the menu opens
-// (placeMenu, from the watch on open), so a group moved into or out of a shadow root after mount follows its new tree.
-// DtPopover places the menu only as it opens, so the handlers read the same decision until the next open, whatever
-// appendTo does meanwhile.
-const inBody = ref(true);
-// By shape rather than instanceof ShadowRoot, so a group rendered into another window's document (an iframe's) is seen.
-const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
-let warnedBodyInShadow = false;
-// In the body the menu is outside the group's tree, so it doesn't inherit the color mode of a section around the group
-// (v-dt-mode, DtModeIsland): it's given that section's mode. The page's own mode it inherits.
-const menuMode = ref(null);
-function sectionMode () {
-  const section = headEl.value?.closest('[data-dt-mode]');
-  // The group's own document root (in an iframe, the iframe's) is the page's mode, which the menu inherits there.
-  const mode = section && section !== section.ownerDocument.documentElement ? section.getAttribute('data-dt-mode') : null;
-  return mode === 'light' || mode === 'dark' ? mode : null;
-}
-function placeMenu () {
-  const inShadowRoot = isShadowRoot(headEl.value?.getRootNode?.());
-  inBody.value = !inShadowRoot && props.menuProps.appendTo !== 'parent';
-  menuMode.value = inBody.value ? sectionMode() : null;
-  if (inShadowRoot && props.menuProps.appendTo === 'body' && !warnedBodyInShadow) {
-    warnedBodyInShadow = true;
-    warn('DtTabGroup: inside a shadow root the More menu stays next to More; overflowMenuProps.appendTo \'body\' is ignored.');
-  }
-}
-// Nor does it inherit a direction set on an element around the group: it's given the group's.
-function setMenuDirection () {
-  const menu = menuEl();
-  if (!menu) return;
-  if (inBody.value) menu.setAttribute('dir', isRtl.value ? 'rtl' : 'ltr');
-  else menu.removeAttribute('dir');
-}
-// The menu (role menu), in More's wrapper or in the body. Through DtPopover's content element (as DtDropdown reads it),
-// not by id: on a server-rendered page, hydration keeps the server's generated id, which differs from menuId.
-const menuEl = () => dropdownRef.value?.$refs.popover?.popoverContentEl ?? null;
-const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
-// The focused element as the group's own root sees it, so a group in a shadow root finds its focused tab. Focus in a
-// menu appended to the body is outside that root: then the document's.
-function activeElement () {
-  if (typeof document === 'undefined') return null;
-  return headEl.value?.getRootNode?.().activeElement ?? document.activeElement;
-}
-
-function whereFocusIs (tabs) {
-  const active = activeElement();
-  if (!active || (!headEl.value?.contains(active) && !menuEl()?.contains(active))) return {};
-  if (isRow(active) && !open.value) return { trigger: true };
-  if (isRow(active)) return { row: active.dataset.tabId, rowIndex: layout.menu.indexOf(active.dataset.tabId) };
-  if (moreEl.value?.contains(active)) return { trigger: true };
-  return { tab: tabs.find(tab => tab.$el === active)?.id };
-}
-
-function focusTrigger () {
-  triggerButton()?.focus({ preventScroll: true });
-}
-
-// Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
-function focusRow (id) {
-  const row = menuEl()?.querySelector(`#${CSS.escape(rowId(id))}`);
-  if (!row) return;
-  dropdownRef.value.setHighlightId(row.id);
-  row.focus({ preventScroll: true });
-  row.scrollIntoView?.({ block: 'nearest' });
-}
-
-function followFocus (focus, result) {
-  const visible = new Set(result.visible);
-  const byId = tabsById();
-  const focusSelectedOrFirst = () => {
-    const selected = selectedTabId();
-    props.focusTab(byId.get(visible.has(selected) ? selected : result.visible[0]));
-  };
-  if (open.value && !result.overflow) open.value = false;
-
-  if (focus.row) {
-    if (visible.has(focus.row)) {
-      // The row's tab came back to the row: focus moves to it.
-      open.value = false;
-      props.focusTab(byId.get(focus.row));
-    } else if (result.menu.includes(focus.row)) {
-      focusRow(focus.row);
-    } else if (result.menu.length) {
-      // The row's tab is gone: the next row, else the previous one.
-      focusRow(result.menu[Math.min(focus.rowIndex, result.menu.length - 1)]);
-    } else if (result.overflow) {
-      focusTrigger();
-    } else {
-      // No overflow: More is hidden, so focus goes to the selected tab, else the first.
-      focusSelectedOrFirst();
-    }
-    return;
-  }
-  if (focus.tab && !visible.has(focus.tab) && result.overflow) {
-    focusTrigger();
-    return;
-  }
-  if (focus.trigger && !result.overflow) focusSelectedOrFirst();
-  else if (focus.refocus) focusTrigger();
-}
-
 // ------------------------------------------------------------------ the menu
 
-// Pre-flush (the default): before the render that passes open down, so DtPopover builds its tippy instance with the
-// placement decided here.
+// Pre-flush, after the engine's own watch on open, which places the menu.
 watch(open, value => {
-  if (value) placeMenu();
   trigger.open = value;
-  if (!value) return;
   // aria-controls names the menu by the id it has, the server's after hydration.
-  trigger.controls = menuEl()?.id || menuId;
-  if (headEl.value) isRtl.value = getComputedStyle(headEl.value).direction === 'rtl';
-  setMenuDirection();
+  if (value) trigger.controls = menuEl()?.id || menuId;
 });
 watch(() => props.disabled, value => {
   trigger.disabled = value;
@@ -462,13 +351,7 @@ watch(() => props.size, value => { trigger.size = value; });
 // More's reserve holds within one size and orientation; a new one measures More afresh, at the total count.
 watch(() => [props.size, props.orientation], ([, orientation], [, previousOrientation]) => {
   // The menu's rows can go while the group remeasures (a column shows every tab): it closes.
-  if (open.value) {
-    if (menuEl()?.contains(activeElement())) {
-      focusTrigger();
-      refocusTrigger = true;
-    }
-    open.value = false;
-  }
+  menu.closeForRemeasure();
   measure.replaceReserve();
   memo = null;
   trigger.count = props.getTabs().length;
@@ -492,111 +375,6 @@ function showEveryTab () {
   emit('layout', { order, visible: order, menu: [], truncate: 0, selected: selectedTabId(tabs) });
 }
 
-function onUpdateOpen (value) {
-  open.value = value;
-}
-
-function onOpened (isOpen) {
-  if (isOpen && openedWithUp) {
-    // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
-    nextTick(() => dropdownRef.value?.onEndKey());
-  }
-  openedWithUp = false;
-  if (!isOpen && menuEl()?.contains(activeElement())) focusTrigger();
-}
-
-function onMenuKeydown (event) {
-  const inMenu = event.target.closest?.('[role="menu"]');
-  if (!open.value && !inMenu && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-    event.preventDefault();
-    openedWithUp = event.key === 'ArrowUp';
-    open.value = true;
-    return;
-  }
-  if (!open.value) return;
-  if (event.key === 'Escape') {
-    focusTrigger();
-    open.value = false;
-  } else if (event.key === 'Tab') {
-    open.value = false;
-    if (!inMenu) return;
-    // Shift+Tab goes to More wherever the menu renders. In More's wrapper a menu that scrolls is itself a keyboard
-    // stop in Chromium, so the browser's Shift+Tab would land on the closing menu and lose focus.
-    if (event.shiftKey) {
-      event.preventDefault();
-      focusTrigger();
-      return;
-    }
-    // Non-modal: in More's wrapper focus moves on by itself. In the body, the page's next stop would follow the
-    // menu at the end of the page: Tab goes on from More, as in the wrapper.
-    if (!inBody.value) return;
-    event.preventDefault();
-    focusAfterMore();
-  }
-}
-
-// The first element after More in the page's tab order that takes focus (one that's hidden doesn't).
-const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
-  'textarea:not([disabled]), summary, [contenteditable]:not([contenteditable="false"]), audio[controls], ' +
-  'video[controls], iframe, [tabindex]:not([tabindex="-1"])';
-// An element and what renders inside it, in the composed tree's order, as the browser's focus order walks it: an open
-// shadow root (a web component after the group) stands in for its host's children, and a slot for the elements
-// assigned to it, or for its own fallback content when nothing is.
-function* composedTree (el) {
-  yield el;
-  const assigned = el.localName === 'slot' ? el.assignedElements?.({ flatten: true }) ?? [] : [];
-  const children = assigned.length ? assigned : (el.shadowRoot ?? el).children;
-  for (const child of children) yield* composedTree(child);
-}
-
-function* composedElements (root) {
-  for (const el of root.children) yield* composedTree(el);
-}
-
-function focusAfterMore () {
-  const more = moreEl.value;
-  const menu = menuEl();
-  let afterMore = false;
-  for (const el of more ? composedElements(document) : []) {
-    if (!afterMore) {
-      afterMore = el === more;
-      continue;
-    }
-    // An explicit negative tabindex is no Tab stop. Without one, tabIndex can read -1 for an element that takes focus
-    // (editable text; media with controls in WebKit): the focus check below decides.
-    if (more.contains(el) || menu?.contains(el) || !el.matches(TABBABLE) ||
-      (el.hasAttribute('tabindex') && el.tabIndex < 0)) continue;
-    el.focus();
-    if (el.getRootNode().activeElement === el) return;
-  }
-  focusTrigger();
-}
-
-function onMoreFocusout (event) {
-  const to = event.relatedTarget;
-  if (open.value && to && !moreEl.value?.contains(to) && !menuEl()?.contains(to)) open.value = false;
-}
-
-// In the body, the menu's rows are outside More's wrapper, whose listeners handle them otherwise: the menu gets them.
-let listenedMenu = null;
-function listenOnMenu () {
-  const menu = inBody.value ? menuEl() : null;
-  if (menu === listenedMenu) return;
-  stopListeningOnMenu();
-  if (!menu) return;
-  menu.addEventListener('keydown', onRowKeydownCapture, true);
-  menu.addEventListener('auxclick', onRowAuxclick);
-  menu.addEventListener('focusout', onMoreFocusout);
-  listenedMenu = menu;
-}
-function stopListeningOnMenu () {
-  listenedMenu?.removeEventListener('keydown', onRowKeydownCapture, true);
-  listenedMenu?.removeEventListener('auxclick', onRowAuxclick);
-  listenedMenu?.removeEventListener('focusout', onMoreFocusout);
-  listenedMenu = null;
-}
-watch([open, inBody], () => nextTick(listenOnMenu), { flush: 'post' });
-
 onUpdated(() => {
   // The tabs slot renders here, so a keyed reorder or a new tab set updates this component, not the group.
   refresh();
@@ -615,72 +393,28 @@ onUpdated(() => {
 const isLinkRow = row => row?.tagName === 'A' && row.hasAttribute('href');
 const hasModifier = event => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
-// After a keyboard pick, focus leaves the menu with the key still down: its repeats would act again on the tab or
-// More. They're swallowed until the key is released.
-function swallowRepeats (key) {
-  releaseHeldKey();
-  const onKeydown = event => {
-    if (event.key === key && event.repeat) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  };
-  const release = event => { if (!event || event.type === 'blur' || event.key === key) releaseHeldKey(); };
-  heldKey = { onKeydown, release };
-  window.addEventListener('keydown', onKeydown, true);
-  window.addEventListener('keyup', release, true);
-  window.addEventListener('blur', release);
-}
-
-function releaseHeldKey () {
-  if (!heldKey) return;
-  window.removeEventListener('keydown', heldKey.onKeydown, true);
-  window.removeEventListener('keyup', heldKey.release, true);
-  window.removeEventListener('blur', heldKey.release);
-  heldKey = null;
-}
-
 function afterPick (id, key) {
-  open.value = false;
-  if (key) swallowRepeats(key);
   // A change handler can remove the picked tab: focus then stays with the group, on More.
-  nextTick(() => {
+  menu.afterPick(key, () => {
     const tab = tabsById().get(id);
     if (layout.collapsed || !tab) focusTrigger();
     else props.focusTab(tab);
   });
 }
 
+// More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
+// activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
+const rowCycle = {
+  hasItem: id => tabsById().has(id),
+  onHome: () => emit('home'),
+  onRove: id => emit('rove', id),
+};
+
 // Enter and Space on a row reach the group before DtListItem, so each input has one path. Enter on a link row is the
 // browser's: it clicks the link, which comes back through onRowClick. Space doesn't activate a link row (DLT-3997).
-// More is the end of the row's arrow cycle (DtTabGroup's navigate): on More, the next arrow (Right) goes to the row's
-// first tab, the previous one (Left; Up in a column) to its last. In written order, as the row's own arrows go, in
-// RTL too. Runs in capture, before DtDropdown opens the menu on a column's Up. Returns true when it handled the key.
-// Home on More is Home in the row (DtTabGroup's, with its activation); End stays on More, the cycle's end. The arrows
-// move as the row's arrows do too ('rove': DtTabGroup focuses the tab, and with automatic activation selects it).
-function onTriggerArrow (event) {
-  if (open.value || !layout.overflow || layout.collapsed || !triggerButton()?.contains(event.target)) return false;
-  if (event.key === 'Home' || event.key === 'End') {
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.key === 'Home') emit('home');
-    return true;
-  }
-  const previous = isVertical.value ? 'ArrowUp' : 'ArrowLeft';
-  const next = isVertical.value ? null : 'ArrowRight';
-  if (event.key !== previous && event.key !== next) return false;
-  const visible = new Set(layout.visible);
-  const row = layout.order.filter(id => visible.has(id));
-  const id = event.key === next ? row[0] : row.at(-1);
-  if (!tabsById().has(id)) return false;
-  event.preventDefault();
-  event.stopPropagation();
-  emit('rove', id);
-  return true;
-}
-
+// Runs in capture, before DtDropdown opens the menu on a column's Up.
 function onRowKeydownCapture (event) {
-  if (onTriggerArrow(event)) return;
+  if (menu.onTriggerArrow(event, rowCycle)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const row = event.target;
   if (!isRow(row)) return;
@@ -752,8 +486,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   measure.stop();
-  releaseHeldKey();
-  stopListeningOnMenu();
+  menu.stop();
 });
 
 defineExpose({ refresh, focusTrigger, canFocusTrigger, layout, registryChanged });
