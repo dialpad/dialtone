@@ -49,6 +49,9 @@ export function claimTooltipIfFree (close) {
 }
 
 export function releaseTooltip (close) {
+  // Drop the reference to a closed tooltip, even one whose slot another took, so it can be freed.
+  // A tooltip still in its leave delay hasn't closed, so it keeps it.
+  if (registry.leavingByPointer === close) registry.leavingByPointer = null;
   if (registry.close !== close) return;
   const next = registry.waiting;
   registry.close = null;

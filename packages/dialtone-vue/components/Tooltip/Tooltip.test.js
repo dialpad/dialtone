@@ -1525,6 +1525,20 @@ describe('DtTooltip one open at a time', () => {
     expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).toBe('0ms');
   });
 
+  it('should let go of a tooltip the pointer left once it closes, and still skip the delay for the neighbor it handed off to', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+    expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).toBe('0ms');
+    expect(globalThis.__DtTooltipRegistry.leavingByPointer).not.toBe(mute.vm.closeNow);
+  });
+
   it('should keep the open tooltip when keyboard focus returns to it while a neighbor waits', async () => {
     const mute = mountTooltip('Mute');
     const hold = mountTooltip('Hold', { delay: false });
