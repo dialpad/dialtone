@@ -1203,7 +1203,23 @@ describe('DtTooltip one open at a time', () => {
     await anchorOf(hold).trigger('mouseenter');
     // for example a popover handing focus back to its anchor
     await anchorOf(mute).trigger('focusin');
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isVisible('Mute')).toBe(false);
+    expect(isVisible('Hold')).toBe(true);
+  });
+
+  it('should not let a tooltip with no content stop a waiting neighbor', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const empty = mountTooltip('', { delay: false });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    // no mouseleave on Hold: the empty tooltip's anchor could sit inside Hold's
+    await anchorOf(empty).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
 
     expect(isVisible('Mute')).toBe(false);
     expect(isVisible('Hold')).toBe(true);
