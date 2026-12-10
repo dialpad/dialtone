@@ -31,8 +31,15 @@ instance inside it:
   range, attributes and slot blocks.
 - `buildPartView` reads the picked instance's values for the controls.
 - A control edit goes through `patchPartMember`, which rewrites one attribute
-  or slot block of that instance and leaves the rest of the string as written.
-  The result goes through the same `update:options` path as a code panel edit.
+  of that instance, or one slot's content, and leaves the rest of the string as
+  written. A slot template's body changes in place, keeping its directives and
+  scope; one that declares no scope gets the one its new content uses. New
+  content goes before the first child or after the last, at the parser's
+  boundaries. The result goes through the same `update:options` path as a code
+  panel edit.
+- What a patch can't change safely stays read-only with a note: an attribute
+  bound to an expression, and every prop and attribute of an instance with a
+  `v-bind` object, which can override them.
 
 Presets, Reset, `?preset=` links, copied code, thumbnails and generated preset
 examples read the same slot string as before, so they don't change.

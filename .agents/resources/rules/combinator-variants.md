@@ -160,9 +160,10 @@ defaults: {
 (`pairedMembers` comes from `@/src/lib/parts`.)
 
 - `component` is the child's export name. Its instances are found in the parent's `slot` markup.
-- The slot markup stays the only state. The child tab parses it and patches one attribute or slot
-  block of the picked instance, so presets, Reset, `?preset=` links, copied code, thumbnails and
-  generated preset examples keep reading the same string.
+- The slot markup stays the only state. The child tab parses it and patches one attribute, or one
+  slot's content, of the picked instance, so presets, Reset, `?preset=` links, copied code,
+  thumbnails and generated preset examples keep reading the same string. What a patch can't change
+  safely (an expression binding, members under a `v-bind` object) stays read-only with a note.
 - A parent that renders the child from an array prop (DtBreadcrumbs' `breadcrumbs`) names the prop
   instead of a slot: `{ component: 'DtBreadcrumbItem', prop: 'breadcrumbs' }`. Each entry is an
   instance, its keys are the child's props and attributes, and the tab has no Slots. When the parent

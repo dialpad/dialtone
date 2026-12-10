@@ -170,15 +170,23 @@ function trimmedRange (node, source) {
 function readInstance (node, source, index) {
   const slots = {};
   const defaultSegments = [];
+  // Where the last child ends: new content added after the children goes here, outside any of them.
+  let contentEnd = startTagEnd(node, source);
   for (const child of node.children) {
+    contentEnd = Math.max(contentEnd, trimmedRange(child, source)?.end ?? contentEnd);
     if (isSlotTemplate(child)) {
       const directive = child.props.find(prop => prop.name === SLOT_DIRECTIVE);
       const innerStart = startTagEnd(child, source);
+      const innerEnd = closeTagStart(child, source);
       slots[directive.arg?.content ?? 'default'] = {
         template: true,
         start: child.loc.start.offset,
         end: child.loc.end.offset,
-        value: source.slice(innerStart, closeTagStart(child, source) ?? innerStart).trim(),
+        // Null for a self-closing template, which has no body to patch.
+        inner: innerEnd === null ? null : { start: innerStart, end: innerEnd },
+        // Where a scope can be added to a directive that declares none.
+        scopeAt: directive.exp ? null : directive.loc.end.offset,
+        value: source.slice(innerStart, innerEnd ?? innerStart).trim(),
       };
     } else if (child.type !== NodeTypes.COMMENT) {
       const range = trimmedRange(child, source);
@@ -201,7 +209,10 @@ function readInstance (node, source, index) {
     end: node.loc.end.offset,
     startTagEnd: startTagEnd(node, source),
     closeStart: closeTagStart(node, source),
+    contentEnd,
     attributes,
+    // A `v-bind` object can set any prop or attribute, and override what's written before it.
+    spread: node.props.some(prop => prop.type === NodeTypes.DIRECTIVE && prop.name === BIND_DIRECTIVE && !prop.arg),
     slots,
     label: instanceLabel([text, named('label')?.value, named('value')?.value], index),
   };
@@ -313,8 +324,11 @@ function insertChild (source, instance, line, first) {
     const body = lines.map(text => `\n${childIndent}${text}`).join('');
     return splice(source, instance.startTagEnd, instance.closeStart, `${body}\n${indent}`);
   }
-  const at = first ? instance.startTagEnd : lineStart(source, instance.closeStart) - 1;
-  return splice(source, at, at, `\n${childIndent}${line}`);
+  // Before the first child, or after the last one: never inside a child, such as a slot template that ends on
+  // the closing tag's line.
+  const at = first ? instance.startTagEnd : instance.contentEnd;
+  const closesOnLine = !first && !source.slice(at, instance.closeStart).includes('\n');
+  return splice(source, at, at, `\n${childIndent}${line}${closesOnLine ? `\n${indent}` : ''}`);
 }
 
 function patchSlot (source, instance, member, value) {
@@ -328,8 +342,13 @@ function patchSlot (source, instance, member, value) {
     return value ? splice(result, first.start, first.end, value) : removeRange(result, first.start, first.end);
   }
   if (!value) return slot ? removeRange(source, slot.start, slot.end) : source;
-  // A slot block is written whole, so its scope always declares what the new content uses.
   const scope = getSlotScope(member, value);
+  if (slot?.inner) {
+    // The body changes in place, keeping the template's directives and scope; a template that declares no
+    // scope gets the one the new content uses. The scope sits before the body, so the body is patched first.
+    const patched = splice(source, slot.inner.start, slot.inner.end, value);
+    return scope && slot.scopeAt !== null ? splice(patched, slot.scopeAt, slot.scopeAt, `="${scope}"`) : patched;
+  }
   const block = `<template #${member.name}${scope ? `="${scope}"` : ''}>${value}</template>`;
   return slot ? splice(source, slot.start, slot.end, block) : insertChild(source, instance, block, true);
 }
@@ -390,6 +409,9 @@ export function buildPartView ({ definition, info, template, target, parentProps
       if ('expression' in read) {
         lockControl = true;
         note = `Bound to ${read.expression}. Edit it in the code.`;
+      } else if (instance.spread && group !== 'slots') {
+        lockControl = true;
+        note = 'Set by a v-bind object here. Edit it in the code.';
       } else if (requires && parentProps?.[requires.from] !== requires.is) {
         lockControl = true;
         note = `Applies only when ${parentName} ${paramCase(requires.from)} is "${requires.is}".`;

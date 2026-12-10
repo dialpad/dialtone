@@ -73,6 +73,47 @@ describe('parts', function () {
       .toBe(`${open}<template #startIcon="{ iconSize }">${icon}</template>${rest}`);
   });
 
+  it.each([
+    ['keeps a slot template\'s other directives', '#startIcon v-if="false"', '<dt-icon-sun />', '<dt-icon-moon />'],
+    ['keeps a slot template\'s scope alias', '#startIcon="{ iconSize: size }"', '<dt-icon-sun :size="size" />',
+      '<dt-icon-moon :size="size" />'],
+  ])('%s when its content is edited', function (_, directives, before, after) {
+    const item = body => `<dt-segmented-control-item value="all"><template ${directives}>${body}</template>`
+      + 'All</dt-segmented-control-item>';
+    expect(patch(item(before), 0, 'slots', startIcon, after)).toBe(item(after));
+  });
+
+  it('adds default content after the last child, outside a slot template that ends the closing line', function () {
+    const template = `<dt-text-list-item>
+  <template #marker>
+    ★
+  </template></dt-text-list-item>`;
+    expect(patchPartMember(template, readPartInstances(template, 'DtTextListItem').instances[0], {
+      group: 'slots',
+      member: { name: 'default' },
+      value: 'Starred',
+    })).toBe(`<dt-text-list-item>
+  <template #marker>
+    ★
+  </template>
+  Starred
+</dt-text-list-item>`);
+  });
+
+  it('locks members a v-bind object can override, and says why', function () {
+    const view = buildPartView({
+      definition: { component: ITEM, slot: 'default' },
+      info: { props: [label], slots: [{ name: 'default' }] },
+      template: '<dt-segmented-control-item value="all" v-bind="{ label: \'Spread\' }">All</dt-segmented-control-item>',
+      target: 0,
+    });
+    expect(view.info.props[0]).toMatchObject({
+      lockControl: true,
+      note: 'Set by a v-bind object here. Edit it in the code.',
+    });
+    expect(view.info.slots[0].lockControl).toBeUndefined();
+  });
+
   it('writes an attribute value that reads back unchanged', function () {
     const value = 'Fish & "chips" &copy;';
     const [instance] = readPartInstances(patch(ITEMS, 0, 'props', label, value), ITEM).instances;
