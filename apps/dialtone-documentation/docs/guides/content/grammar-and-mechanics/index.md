@@ -45,20 +45,11 @@ There are times when passive voice is permissible:
 
 ## Sentence vs. Title Casing
 
-Dialpad uses sentence casing for all writing except action-oriented areas (e.g., menus, buttons, links). In those situations, we use title casing.
+Dialpad uses sentence casing for all writing, including headings, buttons, menus, and links.
 
-Sentence casing aligns with our more casual brand language. There are times though when being too casual can get in the way. Wayfinding and actions are key moments within Dialpad where it’s important to be more straight-forward and formal.
+Sentence casing aligns with our casual brand language.
 
-When writing in sentence casing, capitalize the first word of the sentence and proper nouns only. For title casing, use the following rules:
-
-* The first word of a title or heading, even if it’s a minor word such as “The” or “A”
-* The first word after a color, em dash, or end punctuation in a heading
-* Major words, including the second part of hyphenated major words (e.g., “Self-Report”, not “Self-report”)
-* Words of four letters or more (e.g., “With”, “Between”, “From”)
-* Lowercase only minor words that are three letters or fewer in a title or heading (except in rules outlined above):
-  * Short conjunctions (e.g., “and”, “as”, “but”, “for”, “if”, “so”)
-  * Articles (“a”, “an”, “the”)
-  * Short prepositions (e.g., “as”, “at”, “for”, “in”, “off”, “of”, “on”, “to”)
+When writing in sentence casing, capitalize the first word of the sentence and proper nouns only.
 
 ## Contractions
 
@@ -116,10 +107,7 @@ Sentences should have a single focus. Remember that we aim for an 8th grade read
 
 ## Capitalization
 
-We use [sentence vs. title casing](#sentence-vs-title-casing) for all writing except in the following situations:
-
-* Action-oriented areas (e.g. buttons and menus), which uses title casing
-* Eyebrow headlines, which uses all caps casing
+We use [sentence casing](#sentence-vs-title-casing) for all writing, including buttons, menus, and links, with two exceptions: eyebrow headlines use all caps casing, and [job titles](#job-titles) next to a person’s name use title casing.
 
 ### Headings
 
@@ -988,14 +976,14 @@ Don't use periods for:
 
 * **Placeholder example:** Search Dialpad
 * **Description example:** Mask your outbound phone number while keeping the call associated with your account. If you are sending a message, your number will not be masked.
-* **Button example:** Create Scorecard
+* **Button example:** Create scorecard
 
 </template>
 <template #dont>
 
 * **Placeholder example:** Search…
 * **Description example:** Mask your outbound phone number while keeping the call associated with your account
-* **Button example:** Create Scorecard.
+* **Button example:** Create scorecard.
 
 </template>
 </dialtone-usage>
