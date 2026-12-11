@@ -1,9 +1,8 @@
 import { camelize } from 'vue';
+import { pascalCaseToKebabCase } from '@/common/utils';
 
 // Module scope, so each deprecated prop warns once per page and not once per instance.
 const warned = new Set();
-
-const hyphenate = (name) => name.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 
 /**
  * Dev-only: warns when a consumer passes a deprecated prop name, in either camelCase or kebab-case.
@@ -21,7 +20,7 @@ export function warnDeprecatedProp (componentName, passedProps, oldName, newName
 
   warned.add(key);
   console.warn(
-    `[${componentName}] ${oldName} is deprecated; use ${hyphenate(newName)} (${newName}). ` +
+    `[${componentName}] ${oldName} is deprecated; use ${pascalCaseToKebabCase(newName)} (${newName}). ` +
     `${oldName} will be removed in the next major version.`,
   );
 }

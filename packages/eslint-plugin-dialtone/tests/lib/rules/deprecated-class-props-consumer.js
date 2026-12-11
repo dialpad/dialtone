@@ -183,11 +183,11 @@ describe("deprecated-class-props consumer metadata resolution", () => {
     const consumer = project();
     const plugin = project();
     install(plugin, STANDALONE, REMOVED);
-    // Copy just the rule and resolver into an isolated plugin installation.
+    // Copy just the rule and its utils into an isolated plugin installation.
     // Its data would falsely flag the same DtConsumer identity if the loader
     // fell back to a plugin-relative require instead of the consumer root.
     const pluginLib = join(plugin, "lib");
-    for (const file of ["rules/deprecated-class-props.js", "util/consumer-component-data.js"]) {
+    for (const file of ["rules/deprecated-class-props.js", "util/consumer-component-data.js", "util/component-props-map.js"]) {
       const destination = join(pluginLib, file);
       mkdirSync(dirname(destination), { recursive: true });
       copyFileSync(join(__dirname, "../../../lib", file), destination);

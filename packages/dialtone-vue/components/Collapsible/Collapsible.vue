@@ -238,10 +238,9 @@ export default {
       return this.resolvedAriaLabelledby || (!this.ariaLabel && getUniqueString('DtCollapsible__anchor'));
     },
 
-    // The anchor's id only when the region is labelled by the anchor. undefined, not false: Vue renders a false id
-    // as id="false".
+    // The anchor's id only when the region is labelled by the anchor. Vue renders a false id as id="false".
     anchorId () {
-      return this.resolvedAriaLabelledby || !this.labelledBy ? undefined : this.labelledBy;
+      return (!this.resolvedAriaLabelledby && this.labelledBy) || undefined;
     },
 
     collapsibleListeners () {

@@ -6,6 +6,7 @@
 
 const DEPRECATED_PROPS = require('../util/accessible-name-renames');
 const consumerComponents = require('../util/consumer-component-data');
+const { componentPropsMap, tagNameToPascal } = require('../util/component-props-map');
 
 //------------------------------------------------------------------------------
 // Helpers
@@ -13,7 +14,6 @@ const consumerComponents = require('../util/consumer-component-data');
 
 const toKebabCase = str => str.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 const toCamelCase = str => str.replace(/-([a-z])/g, (_, char) => char.toUpperCase());
-const toPascalCase = str => toCamelCase(str).replace(/^./, char => char.toUpperCase());
 
 /**
  * The attribute's prop name as written, kebab-case or camelCase, for static and v-bind attributes.
@@ -28,15 +28,6 @@ function writtenPropName (attr) {
 // v-bind="object" or :[dynamic]: either can pass the replacement name without the rule seeing it.
 const isOpaqueBinding = attr => attr.directive && attr.key.name.name === 'bind' &&
   attr.key.argument?.type !== 'VIdentifier';
-
-/**
- * Each installed component's prop names, by display name. Empty when the consumer's metadata can't be read:
- * then nothing is flagged, so the rule never suggests a prop the installed version doesn't have.
- */
-function installedProps (context) {
-  return new Map(consumerComponents(context).map(component =>
-    [component.displayName, new Set((component.props ?? []).map(prop => prop.name))]));
-}
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -59,6 +50,8 @@ module.exports = {
 
   create (context) {
     const sourceCode = context.sourceCode ?? context.getSourceCode();
+    // Empty when the consumer's metadata can't be read: then nothing is flagged, so the rule never suggests a prop
+    // the installed version doesn't have.
     let propsByComponent;
 
     return sourceCode.parserServices.defineTemplateBodyVisitor({
@@ -68,8 +61,8 @@ module.exports = {
         const propsMap = DEPRECATED_PROPS[component];
         if (!propsMap) return;
 
-        if (!propsByComponent) propsByComponent = installedProps(context);
-        const installed = propsByComponent.get(toPascalCase(component));
+        if (!propsByComponent) propsByComponent = componentPropsMap(consumerComponents(context));
+        const installed = propsByComponent.get(tagNameToPascal(component));
         if (!installed) return;
 
         const attributes = node.startTag.attributes;
