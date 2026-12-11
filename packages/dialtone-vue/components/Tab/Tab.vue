@@ -146,7 +146,7 @@ export default {
 
     /**
      * Accessible name for the tab (aria-label). Visible text comes from the default slot, not this prop.
-     * Required for icon-only tabs. With overflow="menu", an icon-only tab's More menu row shows it as its text.
+     * Required for an icon-only tab. With overflow="menu", an icon-only tab's More menu row shows it as its text.
      */
     ariaLabel: {
       type: String,
