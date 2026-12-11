@@ -18,6 +18,8 @@ The deprecated names still work, and warn once per page in development, until th
 
 `label` on other components, such as `dt-input` or `dt-breadcrumb-item`, is visible text and isn't flagged.
 
+The rule reads the component metadata of the `@dialpad/dialtone` or `@dialpad/dialtone-vue` your project declares, and flags a name only when the installed component has its replacement. On an older version, it flags nothing for that component, so the fix never moves a name onto a prop the component doesn't have yet.
+
 ### Examples of **incorrect** code
 
 ```vue
@@ -44,7 +46,7 @@ The deprecated names still work, and warn once per page in development, until th
 
 ## Autofix
 
-The fix renames the attribute and keeps your casing: `label` becomes `aria-label`, `ariaLabelledBy` becomes `ariaLabelledby`. When an element already passes the new name, the rule reports without fixing, so you choose which value to keep.
+The fix renames the attribute and keeps your casing: `label` becomes `aria-label`, `ariaLabelledBy` becomes `ariaLabelledby`. A same-name shorthand keeps its variable: `:label` becomes `:aria-label="label"`. The rule reports without fixing when the element already passes the new name, or has an object binding (`v-bind="attrs"`) or a dynamic one (`:[key]`) that could: you choose which value to keep.
 
 ## When Not To Use It
 

@@ -53,5 +53,17 @@ ruleTester.run('deprecated-accessible-name-props', rule, {
       output: null,
       errors: [error('label', 'dt-tab-group', 'aria-label')],
     },
+    {
+      // Same-name shorthand binds the variable `label`; the fix keeps that variable.
+      code: '<template><dt-tab :label>x</dt-tab><dt-tab v-bind:label>y</dt-tab></template>',
+      output: '<template><dt-tab :aria-label="label">x</dt-tab><dt-tab v-bind:aria-label="label">y</dt-tab></template>',
+      errors: [error('label', 'dt-tab', 'aria-label'), error('label', 'dt-tab', 'aria-label')],
+    },
+    {
+      // An object or dynamic binding may already pass aria-label: a rename could change which value wins.
+      code: '<template><dt-tab v-bind="attrs" label="A">x</dt-tab><dt-tab :[key]="name" label="B">y</dt-tab></template>',
+      output: null,
+      errors: [error('label', 'dt-tab', 'aria-label'), error('label', 'dt-tab', 'aria-label')],
+    },
   ],
 });
