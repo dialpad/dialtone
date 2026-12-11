@@ -204,5 +204,47 @@ describe('DtCollapsible Tests', () => {
         expect(anchorElement.attributes('aria-expanded')).toBe('false');
       });
     });
+
+    describe('Content region name', () => {
+      let warnSpy;
+
+      beforeEach(() => {
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        warnSpy.mockRestore();
+      });
+
+      it('is labelled by the anchor by default', () => {
+        const labelId = contentWrapperElement.attributes('aria-labelledby');
+
+        expect(wrapper.find(`#${labelId}`).element.contains(anchorElement.element)).toBe(true);
+      });
+
+      it('takes aria-labelledby on the content region, not the root', () => {
+        mockProps = { 'aria-labelledby': 'heading' };
+        updateWrapper();
+
+        expect(contentWrapperElement.attributes('aria-labelledby')).toBe('heading');
+        expect(wrapper.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      // Runs before the next test: the deprecation warns once per page.
+      it('still takes the deprecated ariaLabelledBy, with a development warning', () => {
+        mockProps = { ariaLabelledBy: 'heading' };
+        updateWrapper();
+
+        expect(contentWrapperElement.attributes('aria-labelledby')).toBe('heading');
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtCollapsible] ariaLabelledBy is deprecated'));
+      });
+
+      it('prefers aria-labelledby when both names are passed', () => {
+        mockProps = { 'aria-labelledby': 'heading', ariaLabelledBy: 'old-heading' };
+        updateWrapper();
+
+        expect(contentWrapperElement.attributes('aria-labelledby')).toBe('heading');
+      });
+    });
   });
 });

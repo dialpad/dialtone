@@ -1,0 +1,57 @@
+/**
+ * @fileoverview Tests for deprecated-accessible-name-props rule.
+ */
+'use strict';
+
+const rule = require('../../../lib/rules/deprecated-accessible-name-props'),
+  RuleTester = require('eslint').RuleTester;
+
+const ruleTester = new RuleTester({
+  languageOptions: {
+    parser: require('vue-eslint-parser'),
+    ecmaVersion: 'latest',
+  },
+});
+
+const error = (oldProp, component, newProp) => ({
+  message: `${oldProp} on <${component}> is deprecated. Use ${newProp} instead.`,
+});
+
+ruleTester.run('deprecated-accessible-name-props', rule, {
+  valid: [
+    { code: '<template><dt-tab aria-label="Settings">x</dt-tab></template>' },
+    { code: '<template><dt-collapsible aria-labelledby="heading">x</dt-collapsible></template>' },
+    // label is visible text on these, not deprecated.
+    { code: '<template><dt-input label="Name" /></template>' },
+    { code: '<template><dt-breadcrumb-item label="Home" /></template>' },
+  ],
+
+  invalid: [
+    {
+      code: '<template><dt-segmented-control-item label="Grid view">x</dt-segmented-control-item></template>',
+      output: '<template><dt-segmented-control-item aria-label="Grid view">x</dt-segmented-control-item></template>',
+      errors: [error('label', 'dt-segmented-control-item', 'aria-label')],
+    },
+    {
+      code: '<template><DtTab :label="name">x</DtTab></template>',
+      output: '<template><DtTab :aria-label="name">x</DtTab></template>',
+      errors: [error('label', 'dt-tab', 'aria-label')],
+    },
+    {
+      code: '<template><dt-collapsible ariaLabelledBy="heading">x</dt-collapsible></template>',
+      output: '<template><dt-collapsible ariaLabelledby="heading">x</dt-collapsible></template>',
+      errors: [error('ariaLabelledBy', 'dt-collapsible', 'ariaLabelledby')],
+    },
+    {
+      code: '<template><dt-collapsible :aria-labelled-by="id">x</dt-collapsible></template>',
+      output: '<template><dt-collapsible :aria-labelledby="id">x</dt-collapsible></template>',
+      errors: [error('aria-labelled-by', 'dt-collapsible', 'aria-labelledby')],
+    },
+    {
+      // Both names: a rename would pass aria-label twice, so it reports without a fix.
+      code: '<template><dt-tab-group label="Old" aria-label="New">x</dt-tab-group></template>',
+      output: null,
+      errors: [error('label', 'dt-tab-group', 'aria-label')],
+    },
+  ],
+});

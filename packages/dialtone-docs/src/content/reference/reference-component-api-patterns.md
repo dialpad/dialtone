@@ -20,7 +20,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-09
+last_updated: 2026-12-11
 related_packages: [dialtone-vue]
 ---
 
@@ -87,6 +87,24 @@ Components expose class customization where their API defines it. Examples inclu
 - DtToggle → `labelClass`
 
 These are bound with Vue's `:class` binding on the inner element, separate from the root element's `class` prop.
+
+### Accessible Name Props
+
+A prop whose only job is an accessible name or description is named after the ARIA attribute it sets, camelCased the way Vue camelizes that attribute. Consumers then write the real attribute in a template, and Vue binds it to the prop:
+
+| Sets | Prop | Consumers write |
+| --- | --- | --- |
+| `aria-label` | `ariaLabel` | `aria-label="…"` |
+| `aria-labelledby` | `ariaLabelledby` (lowercase `b`) | `aria-labelledby="…"` |
+| `aria-describedby` | `ariaDescribedby` | `aria-describedby="…"` |
+| `aria-label` on a part other than the main element | `<part>AriaLabel`, such as DtAvatar's `iconAriaLabel` or DtSplitButton's `startAriaLabel` | `icon-aria-label="…"` |
+| Visually hidden text in the DOM | `screenReaderText`, as on DtKeyboardShortcut and DtMotionText | `screen-reader-text="…"` |
+
+`label` is for text that's visible, or visible by default with `showLabel` to hide it, as on DtInput and DtCheckbox. A prop that only sets `aria-label` isn't called `label`.
+
+A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtButton.
+
+An older name stays as a deprecated alias until the next major version. Both names work, the new one wins when both are set, and the old one warns once per page in development. DtCollapsible's `ariaLabelledBy` is one: Vue binds `aria-labelledby` to `ariaLabelledby`, never to `ariaLabelledBy`.
 
 ## v-model Contract
 

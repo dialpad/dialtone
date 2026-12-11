@@ -11,7 +11,7 @@
     :anchor-class="$attrs.anchorClass"
     :content-class="$attrs.contentClass"
     :aria-label="$attrs.ariaLabel"
-    :aria-labelledby="$attrs.ariaLabelledBy"
+    :aria-labelledby="$attrs.ariaLabelledby"
     @opened="$attrs.onOpened"
   >
     <template
