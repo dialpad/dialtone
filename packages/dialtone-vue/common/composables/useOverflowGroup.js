@@ -29,6 +29,7 @@ import { useOverflowMenu } from './useOverflowMenu';
  * @param {() => boolean} options.observesContent See useOverflowMeasure.
  * @param {() => (id: string) => boolean} options.sizedByContent See useOverflowMeasure.
  * @param {{ band: string, floor: string }} options.tokens See useOverflowMeasure.
+ * @param {string[]} [options.observedAttributes] See useOverflowMeasure.
  * @param {string} [options.rowLockPadding] Added to the row's height lock, as a CSS length.
  * @param {string} options.name The group's name, for warnings.
  * @param {object} options.menu useOverflowMenu's options, other than container, wrapper, layout, isVertical, name and
@@ -90,6 +91,7 @@ export function useOverflowGroup (options) {
     observesContent: options.observesContent,
     sizedByContent: options.sizedByContent,
     tokens: options.tokens,
+    observedAttributes: options.observedAttributes,
     name: options.name,
     onMeasured: () => apply(),
     onListChange: () => refresh(),

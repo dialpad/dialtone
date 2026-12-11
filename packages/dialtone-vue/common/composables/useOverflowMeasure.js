@@ -43,6 +43,8 @@ function naturalSize (el) {
  * @param {() => (id: string) => boolean} options.sizedByContent Called once per measurement: which items are sized
  *   by their content (naturalSize) rather than their box.
  * @param {{ band: string, floor: string }} options.tokens The custom properties the band and the floor are read from.
+ * @param {string[]} [options.observedAttributes] The attributes whose change relays the list: the one an item's id
+ *   is read from, and aria-label. Default ['aria-label', 'id'].
  * @param {string} options.name The group's name, for warnings.
  * @param {() => void} options.onMeasured Runs after each measurement.
  * @param {() => void} options.onListChange Runs when the list changes without a resize.
@@ -177,7 +179,11 @@ export function useOverflowMeasure (options) {
       // Text and aria-label changes too: More alone shows and names the selected item by its label. And id changes:
       // an item renamed on the same element keeps its measurement under its new id.
       mutationObserver.observe(list, {
-        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'id'],
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: options.observedAttributes ?? ['aria-label', 'id'],
       });
     }
   }

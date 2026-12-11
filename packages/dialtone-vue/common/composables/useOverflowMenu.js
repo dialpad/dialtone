@@ -39,6 +39,7 @@ const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && '
  * @param {() => boolean} options.isVertical Whether the items stack in a column.
  * @param {() => string|undefined} options.appendTo 'parent' keeps the menu in More's wrapper; otherwise it renders
  *   in the body.
+ * @param {string} [options.appendToProp] Where a consumer sets appendTo, for the shadow-root warning. Default 'appendTo'.
  * @param {string} options.name The group's name, for warnings.
  * @param {(el: Element) => boolean} options.isRow Whether an element is one of the menu's rows.
  * @param {(el: Element) => string|undefined} options.rowItemId The id of the item a menu row stands for.
@@ -59,7 +60,7 @@ const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && '
 export const OVERFLOW_MENU_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
 export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spacing-200) * 2))';
 export function useOverflowMenu (options) {
-  const { container, wrapper, dropdown, layout } = options;
+  const { container, wrapper, dropdown, layout, appendToProp = 'appendTo' } = options;
   // An item's id, or nothing: '' is an id only with idsMayBeEmpty.
   const isId = id => (options.idsMayBeEmpty ? id !== null && id !== undefined : Boolean(id));
   const open = ref(false);
@@ -105,7 +106,7 @@ export function useOverflowMenu (options) {
     menuMode.value = inBody.value ? sectionMode() : null;
     if (inShadowRoot && appendTo === 'body' && !warnedBodyInShadow) {
       warnedBodyInShadow = true;
-      warn(`${options.name}: inside a shadow root the More menu stays next to More; overflowMenuProps.appendTo 'body' is ignored.`);
+      warn(`${options.name}: inside a shadow root the More menu stays next to More; ${appendToProp} 'body' is ignored.`);
     }
   }
 

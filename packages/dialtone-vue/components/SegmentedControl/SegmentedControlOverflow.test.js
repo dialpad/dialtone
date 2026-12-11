@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { h, nextTick } from 'vue';
+import { h, nextTick, ref } from 'vue';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtSegmentedControl from './SegmentedControl.vue';
 import DtSegmentedControlItem from './SegmentedControlItem.vue';
@@ -28,6 +28,7 @@ let labelWidths = {};
 const baseProps = { ariaLabel: 'Contacts filter', overflow: 'menu' };
 let mockProps = {};
 let mockItemProps = {};
+let mockSlot = null;
 
 describe('DtSegmentedControl overflow="menu" Tests', () => {
   let wrapper;
@@ -45,7 +46,7 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         ...mockProps,
         'onUpdate:modelValue': value => wrapper.setProps({ modelValue: value }),
       },
-      slots: { default: items },
+      slots: { default: mockSlot ?? items },
       global: { plugins: [DtFocustrapDirective] },
     });
     await flushPromises();
@@ -113,6 +114,7 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     vi.restoreAllMocks();
     mockProps = {};
     mockItemProps = {};
+    mockSlot = null;
     labelWidths = {};
   });
 
@@ -149,6 +151,30 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       await resize(60);
 
       expect([visibleValues(), moreShows()]).toEqual([['groups'], true]);
+    });
+
+    it('keeps the first item beside More, never More alone, when the value matches no item and nothing fits', async () => {
+      mockProps = { modelValue: 'missing' };
+      await updateWrapper();
+
+      await resize(60);
+
+      expect([visibleValues(), moreShows()]).toEqual([['all'], true]);
+    });
+
+    it('pins an item given the selected value on the same element, without a resize', async () => {
+      const lastValue = ref('archived');
+      // A wrapper re-renders on its own, so neither the control nor its slot does.
+      const LastItem = { setup: () => () => h(DtSegmentedControlItem, { value: lastValue.value }, () => 'Archived') };
+      mockProps = { modelValue: 'picked' };
+      mockSlot = () => [...items().slice(0, -1), h(LastItem, { key: 'last' })];
+      await updateWrapper();
+      await resize(300);
+
+      lastValue.value = 'picked';
+      await flushPromises();
+
+      expect(visibleValues()).toEqual(['all', 'favorites', 'picked']);
     });
   });
 

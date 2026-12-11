@@ -156,6 +156,7 @@ const group = useOverflowGroup({
     triggerButton,
     // overflowMenuProps.appendTo: TabGroup passes only 'parent' or 'body'.
     appendTo: () => props.menuProps.appendTo,
+    appendToProp: 'overflowMenuProps.appendTo',
     isRow,
     rowItemId: el => el.dataset.tabId,
     rowId,

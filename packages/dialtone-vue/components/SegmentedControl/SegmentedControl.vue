@@ -575,6 +575,8 @@ const group = useOverflowGroup({
   observesContent: () => !isVertical.value,
   sizedByContent: () => () => !isVertical.value,
   tokens: { band: '--segmented-control-overflow-band', floor: '--segmented-control-overflow-floor' },
+  // An item's id is its value: a segment given a new value on the same element relays the list.
+  observedAttributes: ['aria-label', SEGMENTED_CONTROL_DATA_VALUE_ATTR],
   name: 'DtSegmentedControl',
   menu: {
     dropdown: dropdownRef,

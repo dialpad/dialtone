@@ -13,7 +13,8 @@ const EPSILON = 0.01;
  * @param {number} input.gap The gap between items.
  * @param {number} input.reserve The More trigger's reserved size.
  * @param {number} input.band Room a hidden item needs to spare before it's shown again, so the row can't flap.
- * @param {number} input.floor The least room worth giving the selected item; with less, only More shows.
+ * @param {number} input.floor The least room worth giving the selected item; with less, only More shows. Read only
+ *   with canCollapse and canTruncate: for no floor, pass canCollapse false (or -Infinity).
  * @param {string|null} [input.selected] The selected item's id.
  * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible item is as wide as the widest.
  * @param {boolean} [input.canTruncate] Whether the selected item may be shortened to fit beside More.
