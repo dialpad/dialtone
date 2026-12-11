@@ -1,0 +1,29 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_4af5f1cfa13a46::t_0332f5767f6b8b 407-417
+  s_4af5f1cfa13a46::t_6905f73bf648d0 382-384
+  s_4af5f1cfa13a46::t_818da7df169227 385
+apps/dialtone-documentation/docs/components/resizable.md
+  s_4af5f1cfa13a46::t_2189e9b80abde7 187
+packages/dialtone-vue/components/Resizable/ResizableResizePanel.test.js
+  s_4af5f1cfa13a46::t_43af318be800e7 272-273,288,298-299
+  s_4af5f1cfa13a46::t_3dac907eacb915 264-269,274-287,289-295,300-309,313
+  s_4af5f1cfa13a46::t_6d493dc95f2877 270-271,296-297
+  s_4af5f1cfa13a46::t_2c532810cb00dc 310-312
+  s_4af5f1cfa13a46::t_c8c289ce349c9a 244-263,314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "64dfc7993f3c166df6f27d14d794a8d10071df1d",
+  "prompts": {},
+  "sessions": {
+    "s_4af5f1cfa13a46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18f13ede-28e0-410d-8555-e2887c0dadbb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

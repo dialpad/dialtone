@@ -1,0 +1,45 @@
+.agents/evals/run-skill-contract-evals.mjs
+  s_48c43663cb462a::t_148bad4879f1a8 587-617
+.agents/resources/agent-tooling-parity.md
+  s_48c43663cb462a::t_07128743f098ea 15,88
+.agents/resources/rules/css-utilities.md
+  s_48c43663cb462a::t_1774bf191e16af 7-10,13-19,26,29-39,42,46-47
+.agents/resources/rules/design-tokens.md
+  s_48c43663cb462a::t_a0563ecc65ad4e 10,14,16,18,22-34,38-41
+.claude/rules/css-utilities.md
+  s_802baba721957a::t_28395663418505 8
+.claude/rules/design-tokens.md
+  s_802baba721957a::t_9f4f17bbffbe8d 8
+.coderabbit.yaml
+  s_48c43663cb462a::t_661727879402d2 135,160
+packages/dialtone-css/CLAUDE.md
+  s_48c43663cb462a::t_5f97096d9d44ac 1
+packages/dialtone-tokens/CLAUDE.md
+  s_802baba721957a::t_ee86df372234d3 1
+scripts/tests/dialtone-recommendations.test.mjs
+  s_48c43663cb462a::t_664b425a306132 17-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5d7e033039174e2247becf57a650c27c71f6f97",
+  "prompts": {},
+  "sessions": {
+    "s_48c43663cb462a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd864cf4-b6ca-422d-8733-1afd66cc216e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_802baba721957a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50ec4ab5-6613-4abb-ba18-b2f2394a85f5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

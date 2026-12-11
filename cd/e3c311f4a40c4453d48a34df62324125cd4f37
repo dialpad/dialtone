@@ -1,0 +1,27 @@
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.js
+  s_8a486b6aa81ec5::t_baf23ca9783aa8 443-448
+packages/dialtone-vue/components/FilterPill/FilterPillOptionRows.test.js
+  s_8a486b6aa81ec5::t_573ad33253e53b 243-244,250-251
+  s_8a486b6aa81ec5::t_cf4f28e100e914 32,35
+  s_8a486b6aa81ec5::t_21d9786563de99 45-46,49
+  s_8a486b6aa81ec5::t_55461a9091e115 178-179
+  s_8a486b6aa81ec5::t_9008695e9b56a7 259-260,262
+  s_8a486b6aa81ec5::t_953dfae4ff189c 175-177
+  s_8a486b6aa81ec5::t_c3734d04d62c33 211-212,214,217-218,225-226,229,232,234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cde3c311f4a40c4453d48a34df62324125cd4f37",
+  "prompts": {},
+  "sessions": {
+    "s_8a486b6aa81ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d973ab-d2bf-4355-8d13-1986ba259bb4",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

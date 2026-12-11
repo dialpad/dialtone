@@ -1,0 +1,26 @@
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_aeb05131ed80f2::t_522c2dc71f24c1 62,82-83,155
+  s_aeb05131ed80f2::t_14f6cf9c0e377a 206-210,212-213,233-234
+  s_aeb05131ed80f2::t_25300e7025dae7 56,149
+  s_aeb05131ed80f2::t_63aa7057d5616a 21,35,106,124,200,204
+  s_aeb05131ed80f2::t_3d48bf56fc720a 205
+packages/dialtone-vue/components/ComboboxMultiSelect/ComboboxMultiSelectDefault.story.vue
+  s_aeb05131ed80f2::t_cca74fd1f7a77c 96
+  s_aeb05131ed80f2::t_1c9154672dff25 52,89-92,99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b826854440f515d16417836020c981ea23c2a399",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

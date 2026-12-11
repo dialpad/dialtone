@@ -1,0 +1,21 @@
+.agents/resources/rules/vue-components.md
+  s_f2c1efe13e9658::t_0897dbc8e3495a 17
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_f2c1efe13e9658::t_0897dbc8e3495a 84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "819465ef190d81ec8dca91cc6d1a63038808d0e3",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

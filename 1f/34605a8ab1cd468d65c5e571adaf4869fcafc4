@@ -1,0 +1,23 @@
+apps/dialtone-documentation/docs/components/tabs.md
+  s_8cb6028a65c149::t_fd56f6d5202610 507
+  s_8cb6028a65c149::t_e1df8564558e4c 523-526
+packages/dialtone-vue/components/Tab/TabsOverflowTrigger.story.vue
+  s_8cb6028a65c149::t_300ff81701506b 29,32-33,80-81
+  s_8cb6028a65c149::t_591fca269db4d0 82-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1f34605a8ab1cd468d65c5e571adaf4869fcafc4",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

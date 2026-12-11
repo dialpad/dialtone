@@ -1,0 +1,19 @@
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_8e02f87e188e92::t_158d21d4f2ba78 233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b6991d2effa28d943bc2edf2310d9404c30777e",
+  "prompts": {},
+  "sessions": {
+    "s_8e02f87e188e92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d81b4c8-9e95-4b7a-93b6-3455aa55d0a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

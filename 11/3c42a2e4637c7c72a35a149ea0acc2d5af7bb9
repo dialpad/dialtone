@@ -1,0 +1,29 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizableCalculations.ts
+  s_eab97d20474eeb::t_3b1b74183fa738 1,17-18,60-61,88-98
+packages/dialtone-vue/components/Resizable/Composables/UseResizableDrag.ts
+  s_eab97d20474eeb::t_76f54a8ad940e3 150-152,197-198,230,249-250,292-294,303-305
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_eab97d20474eeb::t_d1fd52f3d69556 222,250
+packages/dialtone-vue/components/Resizable/ResizableConstants.ts
+  s_eab97d20474eeb::t_f1e16d3ad914f1 178-180,233
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_eab97d20474eeb::t_76cedc50f2e58f 40,283
+packages/dialtone-vue/components/Resizable/ResizableOutOfRange.test.js
+  s_eab97d20474eeb::t_b1ccbb7f4ecc5d 4-5,82-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "113c42a2e4637c7c72a35a149ea0acc2d5af7bb9",
+  "prompts": {},
+  "sessions": {
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

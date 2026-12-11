@@ -1,0 +1,37 @@
+apps/dialtone-documentation/docs/guides/mcp-server/index.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 104
+packages/dialtone-mcp-server/package.json
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 11-12,21
+packages/dialtone-mcp-server/README.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 25-50,73,76
+.github/workflows/unit_tests.yml
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 321-323
+apps/dialtone-documentation/docs/guides/getting-started/index.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 220,222,224,226,228-229,232,234
+packages/dialtone-mcp-server/skills/use-dialtone/SKILL.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 1-54
+packages/dialtone-cli/README.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 134
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 75
+packages/dialtone-mcp-server/tests/skills.test.mjs
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 1-171
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_54d4f1fd5714fc::t_76995d0ae1b3fe 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5a035f59772a585985950de38c8242608659b6b5",
+  "prompts": {},
+  "sessions": {
+    "s_54d4f1fd5714fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f082b780-3b36-48b3-ab43-d017bb713902",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

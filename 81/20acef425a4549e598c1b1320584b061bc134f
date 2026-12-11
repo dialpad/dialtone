@@ -1,0 +1,25 @@
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ComponentCombinator.anchors.test.js
+  s_222227f0373bc5::t_e7ea4a02a57a63 63,67
+packages/combinator/.github/documentation/USAGE.md
+  s_222227f0373bc5::t_e7ea4a02a57a63 123-125,129-130
+packages/combinator/.github/documentation/internal/RENDERER.md
+  s_222227f0373bc5::t_e7ea4a02a57a63 35-42
+packages/combinator/.github/documentation/internal/SYSTEM.md
+  s_222227f0373bc5::t_e7ea4a02a57a63 77-78,80-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8120acef425a4549e598c1b1320584b061bc134f",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

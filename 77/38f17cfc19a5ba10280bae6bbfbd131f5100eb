@@ -1,0 +1,34 @@
+packages/dialtone-css/lib/build/less/components/progress_circle.less
+  s_ae33630cf205de::t_d8fb539302dfd4 44,68-69,93-97
+  s_ae33630cf205de::t_2d60d1152a04b1 20-22,41-43,45,73-92,98-100
+packages/dialtone-vue/components/ProgressCircle/ProgressCircleIndeterminate.story.vue
+  s_ae33630cf205de::t_817253f6781c12 1-153,156,158-161,163-173,182-193
+  s_ae33630cf205de::t_d8fb539302dfd4 154-155,174-181
+  s_ae33630cf205de::t_e975e3d998c279 157,162
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.stories.js
+  s_ae33630cf205de::t_af067276a6cfe2 6,33-34,42-43
+  s_ae33630cf205de::t_53b6fdafc5e355 44-46
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.vue
+  s_ae33630cf205de::t_d8fb539302dfd4 81,83
+  s_ae33630cf205de::t_d945e6340a7b55 35,128,130-133,180
+  s_ae33630cf205de::t_d3cbe47531125e 10-12,28-34,94-101,118-127,169,173,211,219
+  s_ae33630cf205de::t_101ebbc8c4b21f 36,129
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.test.js
+  s_ae33630cf205de::t_25bedd307d4f33 63-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7738f17cfc19a5ba10280bae6bbfbd131f5100eb",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

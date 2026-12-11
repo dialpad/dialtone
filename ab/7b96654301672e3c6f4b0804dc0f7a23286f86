@@ -1,0 +1,28 @@
+apps/dialtone-documentation/scripts/lint-frontmatter.mjs
+  s_f2c1efe13e9658::t_3261c261f886a5 20-27,69-73,91,97,102,123-129
+  s_f2c1efe13e9658::t_922868f0f656ef 130
+apps/dialtone-documentation/project.json
+  s_f2c1efe13e9658::t_2f41d176ea434d 59
+apps/dialtone-documentation/scripts/lib/frontmatter-rules.test.mjs
+  s_f2c1efe13e9658::t_cffdbf2f719314 109
+  s_f2c1efe13e9658::t_6316591c4b198f 98,102-103,110,114-120
+apps/dialtone-documentation/scripts/lib/frontmatter-rules.mjs
+  s_f2c1efe13e9658::t_3261c261f886a5 40-49
+  s_f2c1efe13e9658::t_2ad134ffd0f6cc 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab7b96654301672e3c6f4b0804dc0f7a23286f86",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+apps/dialtone-documentation/docs/guides/css-layers/index.md
+  s_3d6c57a381eb19::t_5426f181c28266 7,17,36,43,68,70,72,83,98,112,114,128,145,161,181,183,221,223,246,257,280,332
+apps/dialtone-documentation/docs/guides/migration/avatar-updates/index.md
+  s_3d6c57a381eb19::t_8864e26b4ed9ba 17,65,113,155,159
+apps/dialtone-documentation/docs/guides/migration/border-radius/index.md
+  s_3d6c57a381eb19::t_bf3abced1e1e82 18,24,38,47,66,93,120,147,174,201,230,237,294,305,333
+apps/dialtone-documentation/docs/guides/migration/chip-interactive/index.md
+  s_3d6c57a381eb19::t_260172ae691101 14,54
+apps/dialtone-documentation/docs/guides/migration/color-stops/index.md
+  s_3d6c57a381eb19::t_0c5e5a00f83ce1 29,83,160,177,184,190,199,284,307,366
+apps/dialtone-documentation/docs/guides/migration/component-props/index.md
+  s_3d6c57a381eb19::t_468f4b5765b0fb 87,133,188,229,439,528,587
+apps/dialtone-documentation/docs/guides/migration/component-sizes/index.md
+  s_3d6c57a381eb19::t_5c4062d7c6dcb5 15,60,72,76,82,103,137,141,147,153,172
+apps/dialtone-documentation/docs/guides/migration/css-cascade-layers/index.md
+  s_3d6c57a381eb19::t_cd00fe395cd13a 15,23,30,32,41,50,52,60,70,107,146,160,162,184,208,217,227,238,249,255,257,275
+apps/dialtone-documentation/docs/guides/migration/flex-to-stack/index.md
+  s_3d6c57a381eb19::t_8d6deb90f9bf0b 18,100,116,118,181,201,250,292,298,304,310,389,403,423,425,434,455,475,504
+apps/dialtone-documentation/docs/guides/migration/hsl-to-oklch/index.md
+  s_3d6c57a381eb19::t_8e784f238dde7b 34,71,73,168,178,204,228,253,260
+apps/dialtone-documentation/docs/guides/migration/index.md
+  s_3d6c57a381eb19::t_758d760db518d4 14,18,53,158
+apps/dialtone-documentation/docs/guides/migration/layout-and-spacing-tokens/index.md
+  s_3d6c57a381eb19::t_edc04ae8007e2f 20,124,142
+apps/dialtone-documentation/docs/guides/migration/link-and-button-navigation/index.md
+  s_3d6c57a381eb19::t_3a5f5951c8bba5 21,92,156,202,226,230
+apps/dialtone-documentation/docs/guides/migration/logical-naming/index.md
+  s_3d6c57a381eb19::t_e2c6d1c71d5035 14,114,174,216,222,242
+apps/dialtone-documentation/docs/guides/migration/modal-native-dialog/index.md
+  s_3d6c57a381eb19::t_c11c92672249fe 17,111,124
+apps/dialtone-documentation/docs/guides/migration/recipes-to-ui-kits/index.md
+  s_3d6c57a381eb19::t_d709b37e198967 14,28,58,75,96
+apps/dialtone-documentation/docs/guides/migration/scrollbar-always/index.md
+  s_3d6c57a381eb19::t_7fff1a4503e28a 16
+apps/dialtone-documentation/docs/guides/migration/success-to-positive/index.md
+  s_3d6c57a381eb19::t_d50d4354c9043f 417
+apps/dialtone-documentation/docs/guides/migration/theme-to-mode/index.md
+  s_3d6c57a381eb19::t_b89b00748f1581 29,48,183,228
+apps/dialtone-documentation/docs/guides/migration/typography/index.md
+  s_3d6c57a381eb19::t_59552b93163c7b 27,117,124,151,172,174,190,202,220,234,265,271,277,283,305,324,332,355,357,388,396,404,406,415,432,437,449,453,470,472,510
+apps/dialtone-documentation/docs/guides/migration/vue2-removal/index.md
+  s_3d6c57a381eb19::t_e1a0b59919f7d6 20,24,33,40
+apps/dialtone-documentation/docs/guides/theme-and-mode/index.md
+  s_3d6c57a381eb19::t_6a14c30a5d442c 11,30,85,87,96,112,122,136,179,215,251,273,288,321,340,352,368,382,398,406,414
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e38e1af2310fd9105c8a1722c8fe6502b95c5656",
+  "prompts": {},
+  "sessions": {
+    "s_3d6c57a381eb19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5684ddc-bc76-4fec-8de9-35d364f09130",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

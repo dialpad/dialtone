@@ -1,0 +1,21 @@
+apps/dialtone-documentation/docs/.vuepress/theme/composables/usePageTocScrollSpy.js
+  s_222227f0373bc5::t_04843b075025fc 158
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ComponentCombinator.anchors.test.js
+  s_222227f0373bc5::t_d1426d59601473 89,92,96,101-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fabaa99faa028c5d0ada705e04941eb8fb1b288",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+apps/dialtone-documentation/docs/guides/migration/accessible-name-props/index.md
+  s_eb8fe31608ddd5::t_5ec612cda369f6 1-26,28-43,45-84
+  s_eb8fe31608ddd5::t_ecaee847c17b91 27
+  s_eb8fe31608ddd5::t_95e7c1c8180968 44
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_eb8fe31608ddd5::t_d8cd4f316f5ab7 107,109
+  s_eb8fe31608ddd5::t_2013678e1f2bb1 101
+  s_eb8fe31608ddd5::t_55324df315c6a3 16-17
+apps/dialtone-documentation/docs/guides/migration/index.md
+  s_eb8fe31608ddd5::t_db047352e5d8dd 45
+  s_eb8fe31608ddd5::t_47530e76d6c562 52
+  s_eb8fe31608ddd5::t_e058729d6af87f 51
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_eb8fe31608ddd5::t_289340d111d1df 154-156
+  s_eb8fe31608ddd5::t_cf30b377570031 153
+packages/combinator/src/variants/variants_tab_group.js
+  s_eb8fe31608ddd5::t_b22efc89525438 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de6637cc6e1732249ed3ff29e9dbf1dffe29978c",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

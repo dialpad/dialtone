@@ -1,0 +1,21 @@
+apps/dialtone-documentation/docs/components/index.md
+  s_60ba2c2f325046::t_6f684753e847b7 48
+apps/dialtone-documentation/docs/components/keyboard-shortcut.md
+  s_60ba2c2f325046::t_8ae29c3c26b83f 97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca15b60d0619556af5821b0b0411545fac5ede3a",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

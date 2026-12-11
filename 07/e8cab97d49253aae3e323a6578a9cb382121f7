@@ -1,0 +1,26 @@
+.agents/resources/rules/vue-components.md
+  s_eb8fe31608ddd5::t_ebf3654d059d30 21
+scripts/tests/vue-accessible-name-props.test.mjs
+  s_eb8fe31608ddd5::t_c63f59cb078f80 71
+  s_eb8fe31608ddd5::t_a3d46dcbbc2759 3,8-10,15-16,38,53,57,66,70,73-77
+  s_eb8fe31608ddd5::t_baf06fddaf87f9 52
+  s_eb8fe31608ddd5::t_679f30f8acfecf 67-69,72
+  s_eb8fe31608ddd5::t_e002f0f24f2fac 59-60
+  s_eb8fe31608ddd5::t_b716308e40162e 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "07e8cab97d49253aae3e323a6578a9cb382121f7",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

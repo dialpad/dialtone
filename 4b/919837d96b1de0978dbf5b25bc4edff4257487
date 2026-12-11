@@ -1,0 +1,30 @@
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ButtonVariantsTable.vue
+  s_aeb05131ed80f2::t_322b8f6a9aeab6 20
+packages/dialtone-query-core/tests/tools/docs.test.ts
+  s_aeb05131ed80f2::t_39a636c50e01b5 60
+apps/dialtone-documentation/docs/components/combobox.md
+  s_aeb05131ed80f2::t_39a636c50e01b5 14
+apps/dialtone-documentation/docs/components/button.md
+  s_aeb05131ed80f2::t_25bf6f466abe74 58
+  s_aeb05131ed80f2::t_458c8303f981da 686
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_aeb05131ed80f2::t_39a636c50e01b5 83
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_aeb05131ed80f2::t_39a636c50e01b5 235-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b919837d96b1de0978dbf5b25bc4edff4257487",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

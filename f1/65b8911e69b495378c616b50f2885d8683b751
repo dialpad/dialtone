@@ -1,0 +1,34 @@
+packages/combinator/src/lib/vue_props.js
+  s_f2c1efe13e9658::t_5d01d3dc3694ad 41-42,48
+packages/combinator/src/control_drift.test.js
+  s_f2c1efe13e9658::t_65472f52776e37 193-196,240-242,249-253,268-271,273,275
+  s_f2c1efe13e9658::t_ef6c78d05fcf3b 236-239,243-248,254-267,272,274,276-278
+  s_f2c1efe13e9658::t_26cb167f67f70f 70,77-78,82-83
+  s_f2c1efe13e9658::t_f24ecfb2aaaf9e 68-69,71-76,79-81,84-85
+  s_f2c1efe13e9658::t_d85a97641503d2 187-192,197-206
+packages/combinator/src/lib/info_extend.js
+  s_f2c1efe13e9658::t_bf5cf884bfd50a 75
+packages/combinator/src/control_drift.js
+  s_f2c1efe13e9658::t_2b06add393e25b 140-142
+  s_f2c1efe13e9658::t_bf5cf884bfd50a 29,224,226
+  s_f2c1efe13e9658::t_da21cbb11294af 423-425
+packages/combinator/src/lib/vue_props.test.js
+  s_f2c1efe13e9658::t_65472f52776e37 28-31
+  s_f2c1efe13e9658::t_cbb330cdf26f94 25-27,32-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f165b8911e69b495378c616b50f2885d8683b751",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

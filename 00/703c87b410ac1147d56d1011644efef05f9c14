@@ -1,0 +1,19 @@
+packages/dialtone-react/components/Text/Text.test.tsx
+  s_103b5adb79ad1c::t_f63622aeaad983 878-893
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "00703c87b410ac1147d56d1011644efef05f9c14",
+  "prompts": {},
+  "sessions": {
+    "s_103b5adb79ad1c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "79897ec4-45af-4e96-ac79-95d8342bab1b",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

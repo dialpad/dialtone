@@ -1,0 +1,79 @@
+apps/dialtone-documentation/docs/components/avatar.md
+  s_60ba2c2f325046::t_020e84c9c879cd 74
+apps/dialtone-documentation/docs/components/badge.md
+  s_60ba2c2f325046::t_064aa69638a09d 28,285
+apps/dialtone-documentation/docs/components/banner.md
+  s_60ba2c2f325046::t_dea1f22f30b503 34,42,74
+apps/dialtone-documentation/docs/components/breadcrumbs.md
+  s_60ba2c2f325046::t_cc8e23f326fc51 22,26,186
+apps/dialtone-documentation/docs/components/button.md
+  s_60ba2c2f325046::t_105dc4c8a1e9ee 32,75-77,88-90,101-103,116-117,128-130,133-135,138-140,143-144,149,164,169,173,188-192,206-211,225-226,265,280-282,285-287,290-292,295-296,301,377,388,398,403,450,455,492,521,714,731,750,810,842
+apps/dialtone-documentation/docs/components/card.md
+  s_60ba2c2f325046::t_8c3abd5ee29d6c 31,37,55,108,126,136
+apps/dialtone-documentation/docs/components/checkbox-group.md
+  s_60ba2c2f325046::t_c905547bc1fc55 29,67,135
+apps/dialtone-documentation/docs/components/checkbox.md
+  s_60ba2c2f325046::t_6e0be40ada7dd2 32,45,47,107,129,154
+apps/dialtone-documentation/docs/components/chip.md
+  s_60ba2c2f325046::t_7e17e9ee6202e2 12,47,53,66,79
+apps/dialtone-documentation/docs/components/collapsible.md
+  s_60ba2c2f325046::t_42dc4a733934dc 14,39,46
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_60ba2c2f325046::t_9dbadc89566727 94,173
+apps/dialtone-documentation/docs/components/combobox-with-popover.md
+  s_60ba2c2f325046::t_d0b7d46806ca2e 76,127
+apps/dialtone-documentation/docs/components/combobox.md
+  s_60ba2c2f325046::t_f0a570d4878966 12,67,113,117
+apps/dialtone-documentation/docs/components/datepicker.md
+  s_60ba2c2f325046::t_9c672445823f9f 25,33,88
+apps/dialtone-documentation/docs/components/description-list.md
+  s_60ba2c2f325046::t_f4d90debcaf7a1 12,27,40,53
+apps/dialtone-documentation/docs/components/dropdown.md
+  s_60ba2c2f325046::t_f369d9146ecf22 21,50,101,128,143,161,244,248,270
+apps/dialtone-documentation/docs/components/emoji-picker.md
+  s_60ba2c2f325046::t_0e9ccd2d1a1415 11,53
+apps/dialtone-documentation/docs/components/emoji-text-wrapper.md
+  s_60ba2c2f325046::t_a6775d574058bb 10,12,67
+apps/dialtone-documentation/docs/components/emoji.md
+  s_60ba2c2f325046::t_e65f8698865445 12,14,26,57,77,101,125
+apps/dialtone-documentation/docs/components/empty-state.md
+  s_60ba2c2f325046::t_80a60a6cce8cce 73,87,101,115,137,156,175,195,237,250,281,301,303,323,333,342,352
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_60ba2c2f325046::t_d9a592b19f1938 304,358,677,699,724,791
+apps/dialtone-documentation/docs/components/hovercard.md
+  s_60ba2c2f325046::t_40ff2b1ced4c7a 61,76,84
+apps/dialtone-documentation/docs/components/icon.md
+  s_60ba2c2f325046::t_8d4d9e47409377 18,28,38,61,133
+apps/dialtone-documentation/docs/components/image-viewer.md
+  s_60ba2c2f325046::t_6e58eadbd32e4c 13,24
+apps/dialtone-documentation/docs/components/index.md
+  s_60ba2c2f325046::t_9efcb21bd77092 11,146
+apps/dialtone-documentation/docs/components/input-group.md
+  s_60ba2c2f325046::t_9a53192d55c63f 97,117,161,217
+apps/dialtone-documentation/docs/components/input.md
+  s_60ba2c2f325046::t_6708c4d0b2f0a2 32,61,77,87,103,109,151,225,269
+apps/dialtone-documentation/docs/components/item-layout.md
+  s_60ba2c2f325046::t_3e832055bce010 11,39
+apps/dialtone-documentation/docs/components/keyboard-shortcut.md
+  s_60ba2c2f325046::t_00b20ab2bf5774 42,51,59,84
+apps/dialtone-documentation/docs/components/link.md
+  s_60ba2c2f325046::t_1d2a13d04200ef 29,41
+apps/dialtone-documentation/docs/components/list-item.md
+  s_60ba2c2f325046::t_7acc2d82bbd541 32,200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83ad2986959727fb084fc9dcc7734ea2450d8eb4",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

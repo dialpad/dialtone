@@ -1,0 +1,14 @@
+packages/dialtone-icons/src/keywords-icons.json
+  h_c15b5755534093 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7fb06429797c54652bfc73bd4da65834d07d27d4",
+  "prompts": {},
+  "humans": {
+    "h_c15b5755534093": {
+      "author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

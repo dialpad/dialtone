@@ -1,0 +1,21 @@
+packages/combinator/src/components/tools/node.test.js
+  s_78293e8e12b517::t_0fa006093d650e 144
+packages/combinator/src/components/renderer/renderer.test.js
+  s_78293e8e12b517::t_86d39609eb4e56 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3654e8bf920bba3c5ecb87410865d0370e86288e",
+  "prompts": {},
+  "sessions": {
+    "s_78293e8e12b517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e35efe71-d040-479a-99d0-b0c62fb050c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

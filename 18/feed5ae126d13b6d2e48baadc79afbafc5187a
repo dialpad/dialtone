@@ -1,0 +1,22 @@
+packages/combinator/src/components/combinator_presets.test.js
+  s_222227f0373bc5::t_7ca1a31821534c 87-101,218-226
+  s_222227f0373bc5::t_e2fb140e08cdea 227
+packages/combinator/src/components/combinator.vue
+  s_222227f0373bc5::t_14ed37a0e930d9 331-332,409,506,522-527,529,531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18feed5ae126d13b6d2e48baadc79afbafc5187a",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

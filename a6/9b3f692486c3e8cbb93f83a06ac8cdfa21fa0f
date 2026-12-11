@@ -1,0 +1,26 @@
+packages/dialtone-query-core/README.md
+  s_c29d6de068f071::t_67f33f71bd3fd0 54
+packages/dialtone-query-core/src/tools/components.ts
+  s_c29d6de068f071::t_67f33f71bd3fd0 209
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_c29d6de068f071::t_dd49c3aea80d9b 216
+  s_c29d6de068f071::t_67f33f71bd3fd0 52-54,58-66,73-74,115-116,119-121,212,215,217
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_c29d6de068f071::t_67f33f71bd3fd0 239-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a69b3f692486c3e8cbb93f83a06ac8cdfa21fa0f",
+  "prompts": {},
+  "sessions": {
+    "s_c29d6de068f071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c6714c5-abdc-40c3-acdd-8cda0ac1f709",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

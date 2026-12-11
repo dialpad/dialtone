@@ -1,0 +1,238 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelState.ts
+  s_9826c7b13d79c9::t_c5176311fba52a 11,83
+packages/dialtone-vue/components/Resizable/ResizableSizeFallback.test.js
+  s_9826c7b13d79c9::t_1ab944ad510c19 180-189
+  s_9826c7b13d79c9::t_6a74ccf37728cb 1-48,66-150,175-176,179,190
+  s_9826c7b13d79c9::t_03f9ad8568c722 177-178
+  s_981ce4252a213e::t_f3b891d5eca4d6 49-65,151-174
+packages/dialtone-vue/tests/types/consumer.ts
+  s_9826c7b13d79c9::t_664ea6c0714f38 6,11,48-61,78
+packages/dialtone-vue/components/Resizable/ResizableEnv.ts
+  s_9826c7b13d79c9::t_99b97a66c59299 1-7
+apps/dialtone-documentation/docs/components/resizable.md
+  s_9826c7b13d79c9::t_7cddde696a942d 134-137
+  s_eab97d20474eeb::t_2237d622deff2e 347-368
+packages/dialtone-vue/components/Resizable/Composables/UseResizableStorage.ts
+  s_9826c7b13d79c9::t_c118ec562b0f6f 3,44,51
+packages/dialtone-vue/components/Resizable/Composables/ConstraintResolver.ts
+  s_9826c7b13d79c9::t_bcbd6f050dd18f 12,79-80,115-116,158
+packages/dialtone-vue/common/constants/layout.js
+  s_9826c7b13d79c9::t_286d93c1c31b2e 1-13,25
+packages/dialtone-vue/components/Resizable/Resizable.test.js
+  s_9826c7b13d79c9::t_ed0f85fba96c1a 300,308,310-312
+packages/dialtone-vue/components/Resizable/Composables/ComputeLayout.ts
+  s_9826c7b13d79c9::t_c3fda826156173 19,21,150,155
+packages/dialtone-vue/components/Resizable/ResizableUtils.ts
+  s_9826c7b13d79c9::t_074daf8b7c1ab7 151,174,181-191,206,212,233,237
+  s_9826c7b13d79c9::t_6b0a073c13a27a 2
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_9826c7b13d79c9::t_3393e3cd50e58c 16,188,229-230,277
+  s_981ce4252a213e::t_b49f669ab70d8e 14,286-287,291-293,296
+  s_eab97d20474eeb::t_7f0ab7134d8ba8 12,59,196-197,202,210,238-239,247-249,288-290,300-301
+packages/dialtone-vue/components/Resizable/ResizableConstants.ts
+  s_9826c7b13d79c9::t_81dec36ba5b75e 10,15-17,19,21-22,24-25,27-37
+  s_eab97d20474eeb::t_c4bb57fec7afdc 163,166,196-198,251,259-262
+packages/dialtone-vue/components/Resizable/ResizablePanel.vue
+  s_9826c7b13d79c9::t_ed42fe1c29d5ce 33-34,45,51,57,63,69,75
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_9826c7b13d79c9::t_520abfff9fc58f 136-138,145-152
+  s_eab97d20474eeb::t_235b06c0ffd711 89-99,106-107
+packages/dialtone-vue/components/Resizable/ResizableSizeParse.ts
+  s_9826c7b13d79c9::t_0c23151767e177 1-15,26-35,37-73
+  s_981ce4252a213e::t_3dc1dd973662b8 16-25,36
+CHANGELOG.json
+  s_eab97d20474eeb::t_b8ca400d9958b9 1
+CHANGELOG.md
+  s_eab97d20474eeb::t_8ec8ebbae369db 1-44
+apps/dialtone-documentation/docs/.vuepress/baseComponents/CodeExampleTabs.vue
+  s_eab97d20474eeb::t_2a5930f228e28f 84,139-142
+apps/dialtone-documentation/docs/.vuepress/config.js
+  s_eab97d20474eeb::t_9b19733cfcdd74 82
+apps/dialtone-documentation/docs/components/pagination.md
+  s_eab97d20474eeb::t_fe98363ef3556b 23-57,70-75
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_eab97d20474eeb::t_38e242bad0b62f 201,222-233
+package.json
+  s_eab97d20474eeb::t_b22d03fcd71e8a 3
+packages/combinator/CHANGELOG.json
+  s_eab97d20474eeb::t_63e52e09781510 1
+packages/combinator/CHANGELOG.md
+  s_eab97d20474eeb::t_a12d4eae1c63d2 1-17
+packages/combinator/package.json
+  s_eab97d20474eeb::t_dc7751762ef3f9 3
+packages/combinator/src/components/renderer/renderer_slot_compile.test.js
+  s_eab97d20474eeb::t_cc5bac457c29b9 1-90
+packages/combinator/src/components/tools/node.test.js
+  s_eab97d20474eeb::t_af0cd7af0a4513 7-11,13-82,181-200
+  s_78293e8e12b517::t_99848a6d4dd16e 83-117
+  s_78293e8e12b517::t_a1946f053e7e31 118-143,145-151,155,158-180
+  s_78293e8e12b517::t_f7873b64f5c424 4
+  s_78293e8e12b517::t_40c9c17a95ca64 152-154,156-157
+  s_78293e8e12b517::t_0fa006093d650e 144
+packages/combinator/src/components/tools/node.vue
+  s_eab97d20474eeb::t_b15b3aebf49062 3-39,105-108,112-125,138-139
+  s_78293e8e12b517::t_2db4fb455ad06c 111
+  s_78293e8e12b517::t_cf26b864bbd0d3 126,128
+  s_78293e8e12b517::t_2d900920c3ce13 2
+  s_78293e8e12b517::t_6b4d695a51f458 41-68,71-76
+  s_78293e8e12b517::t_f4a281fdb8a9df 69-70
+  s_78293e8e12b517::t_f0db0260403758 109-110
+  s_78293e8e12b517::t_cfd751e042105e 127,134,137-138
+  s_78293e8e12b517::t_b3484f3fdf667d 129-131
+  s_78293e8e12b517::t_1a5d20be7dba62 132-133
+  s_78293e8e12b517::t_fb019d03a7b00e 136
+  s_78293e8e12b517::t_f3b7618fe2ca1d 96-103
+  s_78293e8e12b517::t_f5b5f32506bada 135
+packages/dialtone-cli/CHANGELOG.json
+  s_eab97d20474eeb::t_63fa97ef02a1aa 1
+packages/dialtone-cli/CHANGELOG.md
+  s_eab97d20474eeb::t_842e34acb594f0 1-43
+packages/dialtone-cli/package.json
+  s_eab97d20474eeb::t_2bd22d64fe046c 3
+packages/dialtone-css/CHANGELOG.json
+  s_eab97d20474eeb::t_eda78ec16330c0 1
+packages/dialtone-css/CHANGELOG.md
+  s_eab97d20474eeb::t_37d32ffa995a8f 1-14
+packages/dialtone-css/lib/build/less/components/resizable.less
+  s_eab97d20474eeb::t_950b9d760cbfb4 24-27,54-59
+packages/dialtone-css/package.json
+  s_eab97d20474eeb::t_c10d6ba61ed824 3
+packages/dialtone-mcp-server/CHANGELOG.json
+  s_eab97d20474eeb::t_573196a3c4b867 1
+packages/dialtone-mcp-server/CHANGELOG.md
+  s_eab97d20474eeb::t_b3378d9a068962 1-44
+packages/dialtone-mcp-server/package.json
+  s_eab97d20474eeb::t_eb0eff9bd239f3 3
+packages/dialtone-vue/CHANGELOG.json
+  s_eab97d20474eeb::t_61be851654c96c 1
+packages/dialtone-vue/CHANGELOG.md
+  s_eab97d20474eeb::t_e422c816f0176f 1-25
+packages/dialtone-vue/components/EmojiPicker/EmojiPicker.test.js
+  s_eab97d20474eeb::t_b7b74e71868797 2-3,337-357,401-447
+packages/dialtone-vue/components/EmojiPicker/Modules/EmojiSelector.vue
+  s_eab97d20474eeb::t_b9bc834537fc31 44,110,311-328
+packages/dialtone-vue/components/Resizable/Composables/UseResizableDrag.ts
+  s_eab97d20474eeb::t_d72a5eed71ff2b 19,151,196,247,270-271
+packages/dialtone-vue/components/Resizable/Composables/UseResizableKeyboard.ts
+  s_eab97d20474eeb::t_ea0dab3ab47be9 8,119,121-125,256-265,285-286,325-329,346-350
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_eab97d20474eeb::t_52701688286aba 12,81,99,139-141,339-350
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_eab97d20474eeb::t_66fa9d2dd7b4c7 115,118,146-150,161-163,168-170,172-190,192-197,199,242-243,245,253-274,311
+packages/dialtone-vue/components/Resizable/ResizableDirection.ts
+  s_eab97d20474eeb::t_fa09bf4b3f94da 1-10
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_eab97d20474eeb::t_429050907425ad 38,78,89-117,123-125,127-128,225-226,230,233-235,247,250-251,273
+packages/dialtone-vue/components/Resizable/ResizableHandlePairing.test.js
+  s_eab97d20474eeb::t_e3d5badba98d2f 1-278
+packages/dialtone-vue/components/Resizable/ResizableRtl.story.vue
+  s_eab97d20474eeb::t_b06028da1206d9 1-65
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_eab97d20474eeb::t_86e641ed89c7cc 221-247,525-648,764-816
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_eab97d20474eeb::t_451d1b8d0069e0 53,59,340-342,377,400-405,446,470,473-474,486-487,549-551,610-640,646-657,728
+packages/dialtone-vue/components/Tooltip/TooltipConstants.js
+  s_eab97d20474eeb::t_bc2630806d41d2 19-25
+packages/dialtone-vue/package.json
+  s_eab97d20474eeb::t_e3d32ef92047af 3
+packages/eslint-plugin-dialtone/CHANGELOG.json
+  s_eab97d20474eeb::t_68574992b0d086 1
+packages/eslint-plugin-dialtone/CHANGELOG.md
+  s_eab97d20474eeb::t_5d917857bf3ec7 1-8
+packages/eslint-plugin-dialtone/package.json
+  s_eab97d20474eeb::t_52afb49d6ad770 3
+packages/language-server/server/CHANGELOG.json
+  s_eab97d20474eeb::t_79276c2e3d87f0 1
+packages/language-server/server/CHANGELOG.md
+  s_eab97d20474eeb::t_81333cec2b0730 1-7
+packages/language-server/server/package.json
+  s_eab97d20474eeb::t_ee85f0a7714543 3
+packages/stylelint-plugin-dialtone/CHANGELOG.json
+  s_eab97d20474eeb::t_45b50cb5fe55a5 1
+packages/stylelint-plugin-dialtone/CHANGELOG.md
+  s_eab97d20474eeb::t_5eb886e93499a9 1-7
+packages/stylelint-plugin-dialtone/package.json
+  s_eab97d20474eeb::t_bb5a4ecf1dc136 3
+packages/combinator/.github/documentation/internal/RENDERER.md
+  s_78293e8e12b517::t_77a9f4b3a8dc82 83
+  s_78293e8e12b517::t_31f2ead65eed42 49-56,69-75,79-82
+  s_78293e8e12b517::t_b072f5ae272a92 62
+  s_78293e8e12b517::t_d986cf1765549e 63
+  s_78293e8e12b517::t_ea1e0750c33a3b 64-68
+  s_78293e8e12b517::t_68dec288288b34 57-58
+  s_78293e8e12b517::t_a260e9063aa93b 76-78
+  s_78293e8e12b517::t_488b2fe232ea96 59-61
+packages/combinator/src/components/renderer/renderer.test.js
+  s_78293e8e12b517::t_e1846c531fc1b7 281-282,286
+  s_78293e8e12b517::t_e7fd000d1008c1 3
+  s_78293e8e12b517::t_86d39609eb4e56 6-7
+packages/combinator/src/components/renderer/renderer.vue
+  s_78293e8e12b517::t_ca8dbecfe1ab79 81,85-89
+  s_78293e8e12b517::t_3717b47e1a16ee 19
+  s_78293e8e12b517::t_682bf71caa9a83 82-84
+packages/combinator/src/components/combinator.vue
+  s_78293e8e12b517::t_dad13141670abe 172
+  s_78293e8e12b517::t_76fe606fe0073b 505-508,512-513
+  s_78293e8e12b517::t_f44968d2fd36a2 510
+  s_78293e8e12b517::t_be48415170f40e 541
+  s_78293e8e12b517::t_12c8c89b2c4bc5 198
+  s_78293e8e12b517::t_db394c0694a9fc 348
+  s_78293e8e12b517::t_14680e4f93fb0d 213
+  s_78293e8e12b517::t_0ba334cb3bc7f6 518
+  s_78293e8e12b517::t_eba27fb3189184 194
+  s_78293e8e12b517::t_18628dc79ebe67 501
+  s_78293e8e12b517::t_4a36b360fc1c39 502-504,509,511
+  s_78293e8e12b517::t_52a25cbc31cd1f 343,345-347
+  s_78293e8e12b517::t_0827671d1327cf 344
+packages/combinator/src/components/combinator.test.js
+  s_78293e8e12b517::t_08039c38ba8ad6 174-230,306-372
+  s_78293e8e12b517::t_cf9e16aac2fab7 4-5,11
+  s_78293e8e12b517::t_de0bd076a0080b 12-13
+  s_78293e8e12b517::t_1e13fc7d0430bf 232
+  s_78293e8e12b517::t_016f6cfa1ae1ca 7
+  s_78293e8e12b517::t_3ae8335aaea80c 231,233-245,251-257,282-305
+  s_78293e8e12b517::t_414c954e760476 246-250
+  s_78293e8e12b517::t_35aa523e31f255 258-281
+packages/combinator/.github/documentation/internal/SYSTEM.md
+  s_78293e8e12b517::t_748b2d8d767cc3 163-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f97024918855289fda11c0f90e42f7c5eadbd16b",
+  "prompts": {},
+  "sessions": {
+    "s_78293e8e12b517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e35efe71-d040-479a-99d0-b0c62fb050c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_981ce4252a213e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "342d109c-72db-419d-b811-240904dc68fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
