@@ -43,7 +43,7 @@
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
-        @opened="onOpened"
+        @opened="onMenuOpened"
         @keydown="onMenuKeydown"
       >
         <template #anchor>
@@ -579,6 +579,7 @@ const group = useOverflowGroup({
   canTruncate: () => false,
   canCollapse: () => false,
   holdsRow: () => true,
+  keepsMenuWhileClosing: () => true,
   contextKeys: () => [props.spread, props.orientation],
   // In a row, items grow to fill it: their boxes aren't their natural sizes, and their content can change size while
   // a grown box doesn't.
@@ -621,8 +622,9 @@ const group = useOverflowGroup({
 });
 const { layout, menu, lockStyle } = group;
 const {
-  open, inBody, menuMode, onUpdateOpen, onOpened, onMenuKeydown, onWrapperFocusout,
+  open, inBody, menuMode, onUpdateOpen, onMenuKeydown, onWrapperFocusout,
 } = menu;
+const { onMenuOpened } = group;
 
 const overflowClasses = computed(() => [
   ...containerClasses.value,
@@ -633,7 +635,7 @@ const overflowClasses = computed(() => [
 const menuItems = computed(() => {
   void registryVersion.value;
   const byValue = itemsByValue();
-  return layout.menu.map(value => byValue.get(value)).filter(Boolean);
+  return group.menuIds.value.map(value => byValue.get(value)).filter(Boolean);
 });
 const moreName = computed(() => plainMessage(
   i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TRIGGER_NAME', { count: layout.menu.length }),

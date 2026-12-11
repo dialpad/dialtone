@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { layoutOverflow } from './overflowLayout';
 import { useOverflowMeasure } from './useOverflowMeasure';
 import { useOverflowMenu } from './useOverflowMenu';
@@ -19,6 +19,8 @@ import { useOverflowMenu } from './useOverflowMenu';
  * @param {() => string} options.spread overflowLayout's spread.
  * @param {() => boolean} options.canTruncate Whether the selected item may be shortened to fit beside More.
  * @param {() => boolean} [options.canCollapse] Whether only More may show. Default true.
+ * @param {() => boolean} [options.keepsMenuWhileClosing] Whether the closing menu keeps the rows it had (menuIds).
+ *   Default false.
  * @param {() => boolean} [options.holdsRow] Whether a new selection already in the row waits to reflow it until focus
  *   leaves the group (a resize still reflows, and never hides the selection). Default false.
  * @param {() => Array} options.contextKeys What else the band depends on, besides the selection, sizes, reserve and gap.
@@ -207,5 +209,20 @@ export function useOverflowGroup (options) {
     return order;
   }
 
-  return { layout, pending, menu, measure, lockStyle, apply, refresh, restart, showEveryItem };
+  // keepsMenuWhileClosing: the closing menu keeps the rows it had. A pick reflows the row at once, and the fading
+  // menu would otherwise show the next hidden set. Released once the menu has closed (onMenuOpened(false)).
+  const closingMenu = ref(null);
+  watch(menu.open, value => {
+    closingMenu.value = !value && options.keepsMenuWhileClosing?.() ? layout.menu.slice() : null;
+  }, { flush: 'sync' });
+  /** The ids the menu's rows show: the layout's menu, or the one the closing menu had. */
+  const menuIds = computed(() => closingMenu.value ?? layout.menu);
+
+  /** DtDropdown's opened event, for the menu engine and the closing rows. */
+  function onMenuOpened (isOpen) {
+    menu.onOpened(isOpen);
+    if (!isOpen) closingMenu.value = null;
+  }
+
+  return { layout, pending, menu, measure, lockStyle, menuIds, onMenuOpened, apply, refresh, restart, showEveryItem };
 }
