@@ -4,11 +4,7 @@
 import { h } from 'vue';
 import { DtListItem } from '../../ListItem';
 import { overflowRowSlots } from '@/common/composables/overflowRow';
-
-/** A segment's aria-label: its ariaLabel prop, else the deprecated label. */
-export function itemName (item) {
-  return item.ariaLabel ?? item.label;
-}
+import { itemName } from './SegmentedControlItemName';
 
 export default {
   name: 'DtSegmentedControlMenuRow',

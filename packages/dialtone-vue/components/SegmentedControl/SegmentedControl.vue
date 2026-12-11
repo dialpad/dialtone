@@ -143,7 +143,8 @@ import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
 import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/composables/useOverflowMenu';
 import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 import { ordinalSizeValidator } from '@/common/validators';
-import DtSegmentedControlMenuRow, { itemName } from './modules/SegmentedControlMenuRow';
+import DtSegmentedControlMenuRow from './modules/SegmentedControlMenuRow';
+import { itemName } from './modules/SegmentedControlItemName';
 import {
   SEGMENTED_CONTROL_SIZES,
   SEGMENTED_CONTROL_SIZE_DEFAULT,

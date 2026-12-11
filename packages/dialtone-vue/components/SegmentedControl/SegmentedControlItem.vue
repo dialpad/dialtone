@@ -92,7 +92,7 @@
 import { computed, getCurrentInstance, inject, onMounted, onUnmounted } from 'vue';
 import { DtButton } from '@/components/Button';
 import { warnDeprecatedProp } from '@/common/deprecated_prop';
-import { itemName } from './modules/SegmentedControlMenuRow';
+import { itemName } from './modules/SegmentedControlItemName';
 import {
   SEGMENTED_CONTROL_CONTEXT_KEY,
   SEGMENTED_CONTROL_SELECT_KEY,
