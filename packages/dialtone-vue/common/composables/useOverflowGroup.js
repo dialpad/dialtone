@@ -204,21 +204,22 @@ export function useOverflowGroup (options) {
     };
     // The order is part of it: a reorder that keeps the same arrangement still moves the items' places in the set.
     const changed = JSON.stringify(next) !== JSON.stringify(layout);
+    const shownBefore = layout.overflow ? layout.visible.length : layout.order.length;
     if (changed) Object.assign(layout, next);
     pending.value = false;
     options.onLayout({ records, selected, changed, order, result });
     menu.followFocus(focus, result);
-    // After the new layout renders, before it's painted.
-    if (columnUnchecked) nextTick(checkColumn);
+    // A column laid out by the cap alone that now shows more: once that renders, before it's painted, the column must
+    // have grown with it. A set height the column got without resizing (equal to its own) shows up only there.
+    if (room === Infinity && result.visible.length > shownBefore) nextTick(checkColumn);
   }
 
   // A capped column's room (orientation vertical, maxVisible set): its set height, or none when the column has no set
   // height and grows with its items, so only the cap decides. Its own size can't tell, as it shrinks with the cap's
   // layout. So the column's height is compared with what the items and More it shows need: they differ when its
   // container sets the height (or the column grows past it). A match while items are in the menu can be either: the
-  // column follows its items until checkColumn finds otherwise, once the cap's layout has rendered.
+  // column follows its items until checkColumn, after a layout that shows more, finds it didn't grow.
   let columnFollowsItems = false;
-  let columnUnchecked = false;
   let checkedHeight = null;
   function columnRoom (records, available) {
     // Unmounting: a refresh queued by an item that left finds the column gone.
@@ -232,22 +233,15 @@ export function useOverflowGroup (options) {
       // Checked once per height: at a set height that the shown items happen to fill, the check returns here.
       checkedHeight = height;
       columnFollowsItems = true;
-      columnUnchecked = true;
     }
     return columnFollowsItems ? Infinity : available;
   }
 
   // Once the cap's layout shows in the column: a column that didn't grow with it has a set height.
-  function checkColumn (tries = 0) {
-    columnUnchecked = false;
-    if (!options.container.value || !columnFollowsItems) return;
+  function checkColumn () {
+    if (!options.container.value || !options.trigger.value || !columnFollowsItems) return;
     const records = options.items().filter(record => measure.sizes.get(record.id) > 0);
-    const { height, content, shown } = columnHeights(records);
-    // A group can render the layout a flush later (DtTabGroup's tabs read it from the group).
-    if (shown.join() !== layout.visible.join()) {
-      if (tries < 2) nextTick(() => checkColumn(tries + 1));
-      return;
-    }
+    const { height, content } = columnHeights(records);
     if (Math.abs(height - content) < 1) return;
     columnFollowsItems = false;
     refresh();
@@ -281,7 +275,6 @@ export function useOverflowGroup (options) {
 
   function forgetColumn () {
     columnFollowsItems = false;
-    columnUnchecked = false;
     checkedHeight = null;
   }
 

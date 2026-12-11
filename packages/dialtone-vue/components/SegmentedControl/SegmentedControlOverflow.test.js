@@ -783,6 +783,20 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
       });
 
+      // A set height equal to the column's height resizes nothing, so no measurement comes before the cap is raised.
+      it('keeps to a set height the column gets at its own height, once the cap is raised', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        height = columnHeight();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
       it('follows a set height the column gets after it\'s laid out', async () => {
         capped(3, { orientation: 'vertical' });
         await updateWrapper();
