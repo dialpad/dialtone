@@ -230,6 +230,14 @@ describe('DtCollapsible Tests', () => {
         expect(wrapper.attributes('aria-labelledby')).toBeUndefined();
       });
 
+      it('leaves the region without aria-labelledby when aria-label names it', () => {
+        mockProps = { ariaLabel: 'Details' };
+        updateWrapper();
+
+        expect(contentWrapperElement.attributes()).toMatchObject({ 'aria-label': 'Details' });
+        expect(contentWrapperElement.attributes('aria-labelledby')).toBeUndefined();
+      });
+
       it('leaves the anchor wrapper without an id when something else names the region', () => {
         mockProps = { 'aria-labelledby': 'heading' };
         updateWrapper();

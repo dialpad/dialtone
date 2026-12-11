@@ -235,12 +235,14 @@ export default {
     labelledBy () {
       // aria-labelledby should be set only if aria-labelledby is passed as a prop, or if
       // there is no aria-label and the labelledby should point to the anchor
-      return this.resolvedAriaLabelledby || (!this.ariaLabel && getUniqueString('DtCollapsible__anchor'));
+      // undefined, not false: Vue renders a false attribute as the string "false".
+      if (this.resolvedAriaLabelledby) return this.resolvedAriaLabelledby;
+      return this.ariaLabel ? undefined : getUniqueString('DtCollapsible__anchor');
     },
 
-    // The anchor's id only when the region is labelled by the anchor. Vue renders a false id as id="false".
+    // The anchor's id only when the region is labelled by the anchor.
     anchorId () {
-      return (!this.resolvedAriaLabelledby && this.labelledBy) || undefined;
+      return this.resolvedAriaLabelledby ? undefined : this.labelledBy;
     },
 
     collapsibleListeners () {
