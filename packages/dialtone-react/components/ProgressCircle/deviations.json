@@ -23,6 +23,18 @@
     "reason": "Vue calls Math.random only to make the gradient id; the port uses useId.",
     "noRandom": true
   },
+  "indeterminate": {
+    "reason": "Vue calls Math.random only to make the gradient id; the port uses useId.",
+    "noRandom": true
+  },
+  "brand indeterminate, small": {
+    "reason": "Vue calls Math.random only to make the gradient id; the port uses useId.",
+    "noRandom": true
+  },
+  "Screen-reader value text": {
+    "reason": "Vue calls Math.random only to make the gradient id; the port uses useId.",
+    "noRandom": true
+  },
   "standard attrs": {
     "reason": "Vue calls Math.random only to make the gradient id; the port uses useId.",
     "noRandom": true
