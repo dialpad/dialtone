@@ -693,15 +693,27 @@ export function sortCollapseRules(rules: CollapseRule[]): CollapseRule[] {
 // AUTO-COLLAPSE UTILITIES
 // ============================================================================
 
-function getCollapseThreshold(
-  panel: ResizablePanelState,
+/**
+ * The size at or below which a collapse rule collapses its panel: the rule's
+ * own threshold, or the panel's user minimum.
+ */
+export function collapseRuleThreshold(
   rule: CollapseRule,
+  userMinSizePixels: number | undefined,
   containerSize: number
 ): number | undefined {
   if (rule.minSizeBeforeCollapse !== undefined) {
     return parseSizeToPixels(rule.minSizeBeforeCollapse, containerSize);
   }
-  return panel.userMinSizePixels;
+  return userMinSizePixels;
+}
+
+function getCollapseThreshold(
+  panel: ResizablePanelState,
+  rule: CollapseRule,
+  containerSize: number
+): number | undefined {
+  return collapseRuleThreshold(rule, panel.userMinSizePixels, containerSize);
 }
 
 function shouldPanelCollapse(
