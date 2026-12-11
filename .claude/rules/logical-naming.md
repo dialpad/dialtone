@@ -42,6 +42,8 @@ Use `$slots.xxx` for the inner choice (matches nested-slot behavior: an empty `#
 
 ## Deprecated Props
 
+Accessible-name prop renames use the new-wins recipe in `.agents/resources/rules/vue-components.md` (Props) instead.
+
 Use sentinel defaults with nullish coalescing:
 
 - **String** deprecated props: `default: undefined`, resolve with `??`
