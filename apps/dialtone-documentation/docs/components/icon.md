@@ -42,6 +42,7 @@ import { DtIcon } from '@dialpad/dialtone/vue'
 Adjust the size using the `size` prop. Note that sizes 600, 700, and 800 are exclusively for devices.
 
 <div class="d-gc2">
+
 ```vue demo-only
 <div class="d-d-grid d-g-300 d-g-cols1 md:d-g-cols2 d-w100p">
   <dt-stack direction="row" align="center" justify="center">
@@ -65,6 +66,7 @@ Adjust the size using the `size` prop. Note that sizes 600, 700, and 800 are exc
 The icon's color inherits from the parent's foreground color.
 
 <div class="d-gc2">
+
 ```vue demo-only
 <div class="d-d-grid d-g-300 d-g-cols1 md:d-g-cols2 d-w100p">
 <dt-stack direction="row" align="center" justify="center">
@@ -91,9 +93,17 @@ The icon's color inherits from the parent's foreground color.
 
 When setting the color of an icon take these into consideration:
 
-<div class="d-gc1">
-  <dt-stack direction="row" align="center" class="d-p-200 d-hmn-250 d-bar-400" style="background: var(--dt-color-purple-100)">
-  <dt-stack direction="row" as="section" gap="100" class="d-bgc-primary d-bc-default d-bar-600 d-py-100 d-px-200 d-w100p">
+<div class="d-gc1 d-as-start">
+  <dt-stack
+    direction="row"
+    align="center"
+    class="d-p-200 d-hmn-250 d-bar-400 d-of-x-auto d-of-y-hidden"
+    style="background: var(--dt-color-purple-100)"
+    tabindex="0"
+    role="region"
+    aria-label="Matching icon and text colors"
+  >
+  <dt-stack direction="row" as="section" gap="100" class="d-bgc-primary d-bc-default d-bar-600 d-py-100 d-px-200 d-w100p d-wmn-max-content">
     <dt-stack direction="row" as="section" gap="300" class="d-fl1">
       <dt-icon name="headphones" size="300" ariaLabel="Headphones icon" />
       <dt-text kind="body" truncate class="d-w100p d-wmx102">AI Contact Center</dt-text>
@@ -110,9 +120,16 @@ When setting the color of an icon take these into consideration:
 
 </div>
 
-<div class="d-gc1">
-  <dt-stack direction="row" align="center" class="d-bgc-critical-subtle-opaque d-p-200 d-hmn-250 d-bar-400">
-  <dt-stack direction="row" as="section" gap="100" class="d-bgc-primary d-bc-default d-bar-600 d-py-100 d-px-200 d-w100p">
+<div class="d-gc1 d-as-start">
+  <dt-stack
+    direction="row"
+    align="center"
+    class="d-bgc-critical-subtle-opaque d-p-200 d-hmn-250 d-bar-400 d-of-x-auto d-of-y-hidden"
+    tabindex="0"
+    role="region"
+    aria-label="Mismatched icon and text colors"
+  >
+  <dt-stack direction="row" as="section" gap="100" class="d-bgc-primary d-bc-default d-bar-600 d-py-100 d-px-200 d-w100p d-wmn-max-content">
   <dt-stack direction="row" as="section" gap="300" class="d-fl1">
     <dt-icon name="headphones" size="300" ariaLabel="Headphones icon" />
     <dt-text kind="body" truncate class="d-w100p d-wmx102">AI Contact Center</dt-text>
@@ -137,6 +154,7 @@ When setting the color of an icon take these into consideration:
 We encourage utilizing the [Stack component](/components/stack.md) for aligning elements both horizontally and vertically.
 
 <div class="d-gc2">
+
 ```vue demo-only
 <div class="d-d-grid d-g-300 d-g-cols1 md:d-g-cols2 d-w100p">
   <dt-stack direction="row" align="center" justify="center">
