@@ -46,8 +46,8 @@ The model uses `cachedRef(...)` with these localStorage keys from
 
 Mounted code currently consumes:
 
-- `settings.root.theme`, used by code panel theme classes and token cache
-  invalidation;
+- `settings.root.theme`, used to style the code panel and option-bar settings
+  popover.
 - `settings.code.scheme`, used by code panel syntax color scheme classes;
 - `settings.code.indent`, used by code editor indentation and copied code;
 - `settings.code.verbose`, used by code editor attribute filtering;
@@ -55,6 +55,10 @@ Mounted code currently consumes:
   controls by default;
 - `settings.controls.hideInactive`, used by the option bar to hide disabled
   controls when enabled.
+
+While mounted, `DtcCombinator` watches for `data-dt-*` attribute changes on
+`document.documentElement`. It clears the token cache on mount and after those
+changes so controls and tooltips show token values from the active theme.
 
 `blueprint` mode forces `settings.code.verbose` to `false`.
 

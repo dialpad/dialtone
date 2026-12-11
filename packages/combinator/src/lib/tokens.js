@@ -1,3 +1,5 @@
+import { shallowRef } from 'vue';
+
 const TEXT_SIZE_TO_CSS_SUFFIX = {
   100: 'xs',
   200: 'sm',
@@ -10,16 +12,16 @@ const TEXT_SIZE_TO_CSS_SUFFIX = {
 
 const LAYOUT_PERCENT_VALUE = /^(\d+)p$/;
 
-const cache = new Map();
+const tokenCache = shallowRef(new Map());
 
 let measureEl = null;
 
 /**
- * Clears the token resolution cache. Call on theme change so resolved
- * values (most of which depend on live CSS custom properties) are re-read.
+ * Invalidates cached values and the controls that display them so they are
+ * re-read from live CSS on theme changes.
  */
 export function clearTokenCache () {
-  cache.clear();
+  tokenCache.value = new Map();
 }
 
 function getMeasureElement () {
@@ -70,12 +72,14 @@ function formatPx (pxValue) {
 /**
  * Resolves a token value to a human-readable display string.
  *
- * @param {string} category - The token category (e.g. 'spacing', 'icon-size', 'typography-size', 'typography-variant')
+ * @param {string} category - The token category (e.g. 'spacing', 'icon-size', 'typography-size',
+ *   'typography-variant', 'component-typography:badge')
  * @param {string|number} value - The prop value (e.g. '200', '300')
  * @param {object} [propValues] - Current prop values (needed for typography-size to read 'kind' and 'variant')
  * @returns {string|null} Display string (e.g. '16px', '14px', '16px / 1.6') or null
  */
 export function resolveTokenValue (category, value, propValues) {
+  const cache = tokenCache.value;
   const cacheKey = `${category}:${value}:${propValues?.kind ?? ''}:${propValues?.variant ?? ''}`;
   if (cache.has(cacheKey)) return cache.get(cacheKey);
 
@@ -102,6 +106,9 @@ export function resolveTokenValue (category, value, propValues) {
       break;
     case 'component-size':
       if (categoryArgs[0]) result = resolveComponentSize(categoryArgs[0], value);
+      break;
+    case 'component-typography':
+      if (categoryArgs[0]) result = resolveComponentTypography(categoryArgs[0], value);
       break;
     case 'color':
       if (categoryArgs[0]) result = resolveColor(categoryArgs[0], categoryArgs[1] || 'color', value);
@@ -270,6 +277,12 @@ function resolveComponentSize (componentClass, value) {
 
 function resolveLineHeight (value) {
   return resolveRootVar(`--dt-font-line-height-${value}`);
+}
+
+// Measures the font size and line-height a component's own size modifier produces,
+// instead of a generic text class the component may not use.
+function resolveComponentTypography (componentClass, value) {
+  return resolveTypographyMetrics(`d-${componentClass} d-${componentClass}--size-${value}`);
 }
 
 function resolveTypographyMetrics (className) {
