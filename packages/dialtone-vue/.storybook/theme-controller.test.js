@@ -69,7 +69,7 @@ describe('Storybook Theme Controller Tests', () => {
     expect(events).toEqual([['initialize', dp]]);
   });
 
-  it('Should keep the base theme when another brand fails to load', async () => {
+  it('Should keep the base theme and reject theme updates when another brand fails to load', async () => {
     const dp = { name: 'dp' };
     const events = [];
     const controller = createThemeController({

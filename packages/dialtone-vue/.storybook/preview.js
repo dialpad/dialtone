@@ -74,10 +74,13 @@ let currentDarkMode = (() => {
   return false; // Default to light mode
 })();
 let currentBrandTheme = 'dp';
+// The controller rejects every update with the same error once a theme chunk fails, so log each
+// distinct error once instead of on every story render.
+const loggedThemeErrors = new Set();
 
-// initDialtoneTheme is the only source of token CSS here, as it is for consumers. Don't also
-// import the static @dialpad/dialtone-tokens/layered/*.css files: every token block would then
-// load twice, and the static copy would hide a runtime theming bug.
+// initDialtoneTheme is the only source of token CSS here, as Dialtone's setup guide tells
+// consumers. Don't also import the static @dialpad/dialtone-tokens/layered/*.css files: every
+// token block would then load twice, and the static copy would hide a runtime theming bug.
 const themeController = createThemeController({
   brandImports: BRAND_IMPORTS,
   highContrastImport,
@@ -99,7 +102,14 @@ const updateTheme = (isDark, isHighContrast, brandTheme = 'dp') => {
     brand: brandTheme,
     highContrast: isHighContrast,
   }).catch((error) => {
-    console.error('[Storybook] A Dialtone theme failed to load, so brand and contrast switching is unavailable.', error);
+    if (loggedThemeErrors.has(error)) return;
+
+    loggedThemeErrors.add(error);
+    console.error(
+      '[Storybook] A Dialtone theme failed to load. Stories keep the Dialpad light theme whatever the '
+      + 'toolbar shows, and mode, brand and contrast switching won\'t apply until you reload.',
+      error,
+    );
   });
 };
 

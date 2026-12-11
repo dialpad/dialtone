@@ -10,8 +10,8 @@ export const createThemeController = ({
   const baseLoad = brandLoads[brandImports.findIndex(([id]) => id === 'dp')];
 
   // initDialtoneTheme is the only source of token CSS, so the base theme goes in as soon as it
-  // loads: waiting for every other brand would leave the first render without tokens, and one
-  // failed brand chunk would leave Storybook with none.
+  // loads: waiting for every other brand would hold the first render until the slowest chunk, and
+  // one failed brand chunk would leave Storybook with no tokens.
   const ready = baseLoad.then(([, dp]) => {
     initialize(dp);
   });
