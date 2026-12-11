@@ -93,9 +93,11 @@ export function useOverflowGroup (options) {
     // As menu.captureFocus has it (that one would also take over a refocus pending on More).
     focusBeforeRowsChanged = { row, rowIndex: layout.menu.indexOf(row) };
   }
-  // Nothing took focus since the row went: it's on the page's body, or nowhere.
-  const focusWasLost = () => typeof document !== 'undefined' &&
-    (!document.activeElement || document.activeElement === document.body);
+  // Nothing took focus since the row went: it's on the body of the group's document, or nowhere.
+  const focusWasLost = () => {
+    const doc = options.container.value?.ownerDocument;
+    return Boolean(doc) && (!doc.activeElement || doc.activeElement === doc.body);
+  };
 
   /** The records of the items the menu shows, in its order. */
   const menuRecords = computed(() => {

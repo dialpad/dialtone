@@ -699,6 +699,19 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         .toEqual([['all', 'favorites'], false]);
     });
 
+    // Every item fits 490px (480px), but not with the band to spare (16px) that coming back from overflow by width needs.
+    // The cap, not the width, put the rest in the menu, so raising it shows them at once.
+    it('shows every item once the cap is raised to the item count, in a row they only just fit', async () => {
+      capped(3);
+      await updateWrapper();
+      await resize(490);
+
+      await wrapper.setProps({ maxVisible: 6 });
+      await flushPromises();
+
+      expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
+    });
+
     it('shows the cap\'s items in an evenly spread row', async () => {
       capped(2, { spread: 'evenly' });
       await updateWrapper();
@@ -863,6 +876,53 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
 
     // No item in the row can take focus, so More, an enabled button in the tab order, is how the keyboard gets in.
+    // The control in another document (an iframe the page renders into): it's that document's focus that drops.
+    it('focuses the selected item when removals empty the menu, in another document', async () => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const frameDoc = frame.contentDocument;
+      const values = ref(ITEMS);
+      const valueItems = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: frameDoc.body.appendChild(frameDoc.createElement('div')),
+        props: { ariaLabel: 'Contacts filter', maxVisible: 4, modelValue: 'favorites' },
+        slots: { default: valueItems },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+      await resize(1000);
+      await openMenu();
+      frameDoc.querySelector('[data-qa="dt-segmented-control-overflow-item"]').focus();
+
+      values.value = ITEMS.slice(0, 4);
+      await flushPromises();
+      await resize(1000);
+
+      expect(frameDoc.activeElement).toBe(item('favorites').element);
+      frame.remove();
+    });
+
+    // An item added at the same time isn't measured yet, so the layout waits for it; meanwhile focus moves on.
+    it('leaves focus where the user moved it after the focused menu row\'s item is removed', async () => {
+      // A row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      vi.stubGlobal('CSS', { escape: value => value });
+      const outside = document.body.appendChild(document.createElement('button'));
+      const values = ref(ITEMS);
+      capped(3);
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      rows()[0].focus();
+
+      values.value = [...ITEMS.filter(value => value !== 'groups'), 'new'];
+      await flushPromises();
+      outside.focus();
+      await resize(1000);
+
+      expect(document.activeElement).toBe(outside);
+      outside.remove();
+    });
+
     // The new item isn't measured yet, so its layout waits; meanwhile focus leaves the row, which is still there.
     it('leaves focus where the user moved it after an item is added while a menu row had focus', async () => {
       const values = ref(ITEMS);
