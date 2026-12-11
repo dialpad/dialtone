@@ -390,7 +390,7 @@ const tile = computed(() => (hasTile.value
 
 const rootRef = ref(null);
 const tileItemRef = ref(null);
-useAvatarGroupFocus({ rootRef, tileItemRef, tile, counts });
+useAvatarGroupFocus({ rootRef, tileItemRef, tile, counts, attrs });
 const hover = useAvatarGroupHover({ tileItemRef });
 
 const itemTag = computed(() => (structure.value === 'list' ? 'li' : 'span'));

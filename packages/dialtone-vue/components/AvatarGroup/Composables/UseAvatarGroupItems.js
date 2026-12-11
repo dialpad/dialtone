@@ -86,8 +86,9 @@ export function useAvatarGroupItems (props, emit) {
    * The "+N" tile. Its screen-reader strings are added at render time, since they
    * read the current locale. In C, a tile that isn't a button is hidden next to "N more".
    * The tile canvas class lets it grow wider than an avatar to fit its count.
-   * sentenceId is the id of the group's hidden sentence, when it renders one (B): the button
-   * is described by it, since a screen reader that goes straight to the button wouldn't read it.
+   * sentenceId is the id of the group's sentence, when it renders one (B): sr-only text in
+   * reading order, before the button. The button is described by it too, so a screen reader that
+   * goes straight to the button (by Tab, or from a list of buttons) reads it with the button.
    */
   function buildTile ({ hiddenCount, structure, visualCount, plain = false, sentenceId }) {
     const shown = visualCount - 1;

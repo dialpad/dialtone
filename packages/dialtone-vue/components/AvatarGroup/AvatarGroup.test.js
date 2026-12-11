@@ -1050,6 +1050,38 @@ describe('DtAvatarGroup Tests', () => {
         root().element.blur();
         expect(root().attributes('tabindex')).toBe('0');
       });
+
+      it('keeps a tabindex the consumer sets after the root took focus', async () => {
+        mountAttached();
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(root().attributes('tabindex')).toBe('-1');
+        await wrapper.setProps({ tabindex: '0' });
+        expect(root().attributes('tabindex')).toBe('0');
+        root().element.blur();
+        expect(root().attributes('tabindex')).toBe('0');
+      });
+
+      it('keeps a tabindex="-1" the consumer sets after the root took focus', async () => {
+        mountAttached();
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        await wrapper.setProps({ tabindex: '-1' });
+        root().element.blur();
+        expect(root().attributes('tabindex')).toBe('-1');
+      });
+
+      it('keeps its own tabindex through a re-render, and removes it on blur', async () => {
+        mountAttached();
+        tile().element.focus();
+        await wrapper.setProps({ items: people(3) });
+        await wrapper.setProps({ label: 'Attendees' });
+        expect(root().attributes('aria-label')).toBe(labeled('Person 1, Person 2, and Person 3', 'Attendees'));
+        expect(root().attributes('tabindex')).toBe('-1');
+        expect(document.activeElement).toBe(root().element);
+        root().element.blur();
+        expect(root().attributes('tabindex')).toBeUndefined();
+      });
     });
 
     describe('Interactive (C)', () => {
