@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-// Checks the accessible-name prop convention in .agents/resources/rules/vue-components.md.
+// Checks the accessible-name prop convention in .agents/resources/rules/vue-components.md. The template check is
+// narrow on purpose: it reads props bound straight to aria-label (`X`, `X || undefined`, `X ?? undefined`), not props
+// reached through a computed.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Consume metadata generated separately by the standard dialtone-vue:build.
 const docs = JSON.parse(readFileSync(resolve(root, 'packages/dialtone-vue/dist/component-documentation.json'), 'utf8'));
 const publicComponents = docs.filter(component => component.identity?.kind === 'public');
+const require = createRequire(import.meta.url);
+const ESLINT_RENAMES = require('../../packages/eslint-plugin-dialtone/lib/util/accessible-name-renames.js');
 
 // WAI-ARIA 1.2 states and properties (https://www.w3.org/TR/wai-aria-1.2/#state_prop_def).
 const ARIA_ATTRIBUTES = new Set([
@@ -30,7 +35,7 @@ const isDeprecated = prop => Boolean(prop.tags?.deprecated);
 const hyphenate = name => name.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 const template = component => {
   const source = readFileSync(resolve(root, 'packages/dialtone-vue', component.identity.source.path), 'utf8');
-  return source.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? '';
+  return (source.match(/<template[^>]*>([\s\S]*)<\/template>/)?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '');
 };
 
 test('a prop named after an ARIA attribute spells one, the way Vue camelizes it', () => {
@@ -44,15 +49,30 @@ test('a prop named after an ARIA attribute spells one, the way Vue camelizes it'
   assert.deepEqual(misspelled, []);
 });
 
-test('a prop bound straight to aria-label is named ariaLabel or <part>AriaLabel', () => {
+test('a prop bound straight to aria-label is named ariaLabel, <part>AriaLabel or screenReaderText', () => {
+  const binding = /(?:^|\s)(?::|v-bind:)aria-label="\s*(\w+)\s*(?:(?:\|\||\?\?)\s*undefined\s*)?"/g;
   const misnamed = publicComponents.flatMap(component => {
     const propNames = new Set((component.props ?? []).map(prop => prop.name));
     const allowed = VISIBLE_LABELS[component.displayName] ?? [];
-    return [...template(component).matchAll(/:aria-label="(\w+)"/g)]
+    return [...template(component).matchAll(binding)]
       .map(([, name]) => name)
-      .filter(name => propNames.has(name) && !/(^a|A)riaLabel$/.test(name) && !allowed.includes(name))
+      .filter(name => propNames.has(name) && !allowed.includes(name))
+      .filter(name => !/(^a|A)riaLabel$|^screenReaderText$/.test(name))
       .map(prop => ({ component: component.displayName, prop }));
   });
 
   assert.deepEqual(misnamed, []);
+});
+
+// Renames to an attribute's own name. Physical-to-logical renames (DtSplitButton's alphaAriaLabel) belong to the
+// deprecated-physical-naming rule.
+test('the ESLint rule renames exactly the props deprecated for ariaLabel, ariaLabelledby or ariaDescribedby', () => {
+  const deprecatedRenames = Object.fromEntries(publicComponents
+    .map(component => [hyphenate(component.displayName), Object.fromEntries((component.props ?? [])
+      .map(prop => [prop, String(prop.tags?.deprecated?.[0]?.description ?? '').match(/^Use (aria(?:Label|Labelledby|Describedby))\b/)?.[1]])
+      .filter(([, replacement]) => replacement)
+      .map(([prop, replacement]) => [hyphenate(prop.name), hyphenate(replacement)]))])
+    .filter(([, renames]) => Object.keys(renames).length));
+
+  assert.deepEqual(deprecatedRenames, ESLINT_RENAMES);
 });
