@@ -1,0 +1,28 @@
+apps/dialtone-documentation/docs/.vuepress/theme/components/LayoutBody.vue
+  s_0b229fbe2345a0::t_4f276a231e29ee 53
+  s_aeb05131ed80f2::t_c415bcb592e986 8,28,78,96-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5b91d91a9bd3128dcea9e4e8ad9e787ae105973f",
+  "prompts": {},
+  "sessions": {
+    "s_0b229fbe2345a0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25c02-9a11-7d21-befe-d1b989081931",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    },
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

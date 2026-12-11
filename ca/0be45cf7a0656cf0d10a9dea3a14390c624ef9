@@ -1,0 +1,23 @@
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_461a8d4f26c9da::t_911d01468f2394 201-203
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_461a8d4f26c9da::t_70a7f63af8cde5 220-246,284-360
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_461a8d4f26c9da::t_7ebebfdb90d7ca 398,423-424,433,499-528
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca0be45cf7a0656cf0d10a9dea3a14390c624ef9",
+  "prompts": {},
+  "sessions": {
+    "s_461a8d4f26c9da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "06bd1c30-ca78-49fe-9254-dc58e3a45714",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

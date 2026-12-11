@@ -1,0 +1,21 @@
+packages/combinator/src/variants/variants_tab_group.js
+  s_8cb6028a65c149::t_cbb52153c9a069 94-95,97-132
+  s_8cb6028a65c149::t_e5078ad27eec05 4-25
+  s_8cb6028a65c149::t_0647f983044c55 92-93,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "abb7ec86579bf84a52c758caf013d8ef2f534221",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

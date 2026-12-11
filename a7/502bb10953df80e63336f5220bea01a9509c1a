@@ -1,0 +1,31 @@
+packages/dialtone-css/lib/build/less/components/tabs.less
+  s_8cb6028a65c149::t_e0af5370442771 477-478
+  s_8cb6028a65c149::t_c2775756f297ae 669-670,672-678
+packages/dialtone-vue/components/Tab/TabGroupMenu.test.js
+  s_8cb6028a65c149::t_a9c079ba2f3781 168-183,316-337,507-521
+  s_8cb6028a65c149::t_e17cb06db99c70 184-196
+  s_8cb6028a65c149::t_df6254a0cfdff1 522
+packages/dialtone-vue/components/Tab/modules/TabGroupMenu.vue
+  s_8cb6028a65c149::t_5645e30c9a8491 140,170-177,188-190,552-556,608-609,613-616
+  s_8cb6028a65c149::t_ad3bda52e97872 601-603
+packages/dialtone-vue/components/Tab/TabOverflow.vue
+  s_8cb6028a65c149::t_e17cb06db99c70 114,238-239
+packages/dialtone-vue/components/Tab/TabGroup.vue
+  s_8cb6028a65c149::t_5645e30c9a8491 136-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7502bb10953df80e63336f5220bea01a9509c1a",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
