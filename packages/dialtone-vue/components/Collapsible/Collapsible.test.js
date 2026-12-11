@@ -230,20 +230,23 @@ describe('DtCollapsible Tests', () => {
         expect(wrapper.attributes('aria-labelledby')).toBeUndefined();
       });
 
-      // Runs before the next test: the deprecation warns once per page.
-      it('still takes the deprecated ariaLabelledBy, with a development warning', () => {
-        mockProps = { ariaLabelledBy: 'heading' };
+      it('leaves the anchor wrapper without an id when something else names the region', () => {
+        mockProps = { 'aria-labelledby': 'heading' };
         updateWrapper();
 
-        expect(contentWrapperElement.attributes('aria-labelledby')).toBe('heading');
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtCollapsible] ariaLabelledBy is deprecated'));
+        expect(anchorElement.element.parentElement.hasAttribute('id')).toBe(false);
       });
 
-      it('prefers aria-labelledby when both names are passed', () => {
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it('still takes the deprecated ariaLabelledBy with a development warning, and aria-labelledby wins over it', () => {
+        mockProps = { ariaLabelledBy: 'heading' };
+        updateWrapper();
+        const oldNameOnly = contentWrapperElement.attributes('aria-labelledby');
         mockProps = { 'aria-labelledby': 'heading', ariaLabelledBy: 'old-heading' };
         updateWrapper();
 
-        expect(contentWrapperElement.attributes('aria-labelledby')).toBe('heading');
+        expect([oldNameOnly, contentWrapperElement.attributes('aria-labelledby')]).toEqual(['heading', 'heading']);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtCollapsible] ariaLabelledBy is deprecated'));
       });
     });
   });
