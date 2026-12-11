@@ -1,0 +1,21 @@
+.agents/evals/skill-activation/README.md
+  s_a3a32e90ed562a::t_881939ede1407f 76-78
+.agents/evals/skill-activation/score.mjs
+  s_a3a32e90ed562a::t_901d804f1593a8 13-18,177-178,186,191-194,230-231,236-237,246,284-285,319-321,323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b9d28b5bae678e44b7f4adc2c20afc87c89a4f2",
+  "prompts": {},
+  "sessions": {
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

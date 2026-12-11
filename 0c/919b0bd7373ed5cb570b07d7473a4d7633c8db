@@ -1,0 +1,24 @@
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_c29d6de068f071::t_2db87999bfeb08 94-104
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_c29d6de068f071::t_f67af5ce50701f 220-227,229-230
+  s_c29d6de068f071::t_2d810c68da10a3 135,213-219,228,231-232,240
+packages/dialtone-query-core/tests/node-data-resolver.test.ts
+  s_c29d6de068f071::t_2db87999bfeb08 226,228-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c919b0bd7373ed5cb570b07d7473a4d7633c8db",
+  "prompts": {},
+  "sessions": {
+    "s_c29d6de068f071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c6714c5-abdc-40c3-acdd-8cda0ac1f709",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

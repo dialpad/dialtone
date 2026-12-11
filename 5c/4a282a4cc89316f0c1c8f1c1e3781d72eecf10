@@ -1,0 +1,20 @@
+packages/dialtone-vue/components/Button/Button.vue
+  s_4c012e148184cc::t_b2004661ffe52b 492
+  s_4c012e148184cc::t_d3697e5b509895 603
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c4a282a4cc89316f0c1c8f1c1e3781d72eecf10",
+  "prompts": {},
+  "sessions": {
+    "s_4c012e148184cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7df9a11f-c163-41ea-86ee-f9a32ab1bf56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

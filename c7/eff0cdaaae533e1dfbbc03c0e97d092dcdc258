@@ -1,0 +1,22 @@
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
+  s_88f9055b02bb81::t_493d98d7266654 241-244
+  s_88f9055b02bb81::t_fa845d47509de8 240
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/size-to-layout.mjs
+  s_88f9055b02bb81::t_b9dc9a85893254 154-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7eff0cdaaae533e1dfbbc03c0e97d092dcdc258",
+  "prompts": {},
+  "sessions": {
+    "s_88f9055b02bb81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85235a4c-ff35-4a77-92a2-a3405fd23acb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

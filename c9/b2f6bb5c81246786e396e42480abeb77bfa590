@@ -1,0 +1,41 @@
+packages/dialtone-css/lib/build/less/components/resizable.less
+  s_9826c7b13d79c9::t_bd885a534922c4 24-27,54-59
+packages/dialtone-vue/components/Resizable/Composables/UseResizableKeyboard.ts
+  s_9826c7b13d79c9::t_a72a245b0fae9d 8,119,121-125,275-276
+packages/dialtone-vue/components/Resizable/Composables/UseResizableDrag.ts
+  s_9826c7b13d79c9::t_dd714f6b48561d 19,151,196,247,270-271
+packages/dialtone-vue/components/Resizable/ResizableRtl.test.js
+  s_9ec81f8a66e6c5::t_0249d7bee86c46 1-151
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_9826c7b13d79c9::t_42df7d12b323a9 95-96
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_9826c7b13d79c9::t_c63888cd9c21e5 12,139-141,339-350
+packages/dialtone-vue/components/Resizable/ResizableDirection.ts
+  s_9826c7b13d79c9::t_6c4a0b8115ea9f 1-10
+packages/dialtone-vue/components/Resizable/ResizableRtl.story.vue
+  s_9826c7b13d79c9::t_bd0cb359b5644c 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c9b2f6bb5c81246786e396e42480abeb77bfa590",
+  "prompts": {},
+  "sessions": {
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9ec81f8a66e6c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3daab07-bd66-4951-9227-6c4c1c8bc600",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

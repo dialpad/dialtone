@@ -1,0 +1,28 @@
+packages/combinator/src/components/combinator.vue
+  s_222227f0373bc5::t_3d8339489af9b6 390
+  s_222227f0373bc5::t_d60a9f8e7c61a7 496
+apps/dialtone-documentation/docs/.vuepress/theme/utils/pageToc.test.mjs
+  s_222227f0373bc5::t_af5ca754a6736e 67-83
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ComponentCombinator.anchors.test.js
+  s_222227f0373bc5::t_d1f21fecb1c288 62-87
+apps/dialtone-documentation/docs/.vuepress/theme/utils/pageToc.js
+  s_222227f0373bc5::t_3a6280abc2811d 34,46
+packages/combinator/.github/documentation/USAGE.md
+  s_222227f0373bc5::t_433390946a1a3f 123-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d229aac6ccaf5013e1738ecda77dbab4a53b43ae",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": null
+    }
+  }
+}

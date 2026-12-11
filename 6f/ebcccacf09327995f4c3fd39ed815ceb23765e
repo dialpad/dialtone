@@ -1,0 +1,23 @@
+packages/dialtone-mcp-server/README.md
+  s_260ceb7a39176c::t_9101e2f900a3bc 25
+packages/dialtone-mcp-server/skills/use-dialtone/SKILL.md
+  s_260ceb7a39176c::t_a5a039d1e69369 14,36-37,41
+packages/dialtone-mcp-server/tests/skills.test.mjs
+  s_260ceb7a39176c::t_60500a2978d462 63-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6febcccacf09327995f4c3fd39ed815ceb23765e",
+  "prompts": {},
+  "sessions": {
+    "s_260ceb7a39176c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22c204dc-8e82-498c-b812-44b430191584",
+        "model": "unknown"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

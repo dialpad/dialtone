@@ -1,0 +1,25 @@
+packages/combinator/src/variants/variants_tab_group.js
+  s_8cb6028a65c149::t_54c2fb21bf0415 11-12,16
+  s_8cb6028a65c149::t_e8a9f657860988 14-15,17-18,41,45,48,58,62,65
+packages/combinator/.github/documentation/internal/EXCLUSIONS.md
+  s_8cb6028a65c149::t_e807bea36a0e3e 142,145,147,151-153
+packages/combinator/src/lib/exclusion_rules.test.js
+  s_8cb6028a65c149::t_54c2fb21bf0415 3,245-259
+  s_8cb6028a65c149::t_876cd5b9831878 240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "96504c55906e3437979f2e43a5e205c98cd883ef",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

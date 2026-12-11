@@ -1,0 +1,14 @@
+apps/dialtone-documentation/docs/components/progress-circle.md
+  h_c15b5755534093 13,31,66,73,95-97,111-128,146-150,152-154,157-190,194,198,201-202,205-206,209,211,216,218,220,222-223,225-226,228-229,232-266,277,284,290-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8807261b42e0fc7d4585689d054d8eae54e5ca1b",
+  "prompts": {},
+  "humans": {
+    "h_c15b5755534093": {
+      "author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

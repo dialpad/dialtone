@@ -1,0 +1,22 @@
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_c29d6de068f071::t_6336266d37fea5 142
+  s_c29d6de068f071::t_f4efd28aa32149 143-145
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_c29d6de068f071::t_f4efd28aa32149 215-216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b1f21ee3ac278887d77ca116386556c1fb3e22c",
+  "prompts": {},
+  "sessions": {
+    "s_c29d6de068f071": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c6714c5-abdc-40c3-acdd-8cda0ac1f709",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

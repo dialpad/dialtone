@@ -1,0 +1,41 @@
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_aeb05131ed80f2::t_42cc1d2b6292cd 234-235
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_aeb05131ed80f2::t_83eeda918d350a 67
+apps/dialtone-documentation/docs/components/combobox.md
+  s_aeb05131ed80f2::t_afc4e2aa0c3f4f 14
+apps/dialtone-documentation/docs/components/button.md
+  s_aeb05131ed80f2::t_0c3523c07dd457 58
+  s_aeb05131ed80f2::t_63db3066b0e8ff 686
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_aeb05131ed80f2::t_bc721adb7c328c 83
+packages/dialtone-mcp-server/scripts/acceptance-scenarios.json
+  s_aeb05131ed80f2::t_6cdb0d975303f8 10,12,18,22,24,29
+  s_aeb05131ed80f2::t_fd8bd15205c514 23
+  s_aeb05131ed80f2::t_83eeda918d350a 28,30
+packages/dialtone-query-core/tests/tools/docs.test.ts
+  s_aeb05131ed80f2::t_fd8bd15205c514 322
+  s_aeb05131ed80f2::t_6cdb0d975303f8 14,30,46,311,321,327
+  s_aeb05131ed80f2::t_83eeda918d350a 326
+  s_aeb05131ed80f2::t_42cc1d2b6292cd 375-376
+  s_aeb05131ed80f2::t_0c3523c07dd457 377
+  s_aeb05131ed80f2::t_bc721adb7c328c 60
+scripts/retrieval/cases.mjs
+  s_aeb05131ed80f2::t_fd8bd15205c514 204,206-207,213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d9f3746cc18cda0e1b68a880748b09666c04b41",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

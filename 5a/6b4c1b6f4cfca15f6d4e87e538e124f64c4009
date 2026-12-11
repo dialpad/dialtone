@@ -1,0 +1,20 @@
+packages/dialtone-tokens/sync-scripts/build_materials.ts
+  s_fe8cbf39fc6cba::t_f81b818004508a 45,182-188
+  s_fe8cbf39fc6cba::t_75c73ec600e268 189-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5a6b4c1b6f4cfca15f6d4e87e538e124f64c4009",
+  "prompts": {},
+  "sessions": {
+    "s_fe8cbf39fc6cba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "071a73b5-8a0b-406c-adb5-bb0269f1752d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

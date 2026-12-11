@@ -1,0 +1,80 @@
+apps/dialtone-documentation/docs/about/dialtone.md
+  s_ce3bc1ca74c984::t_71f8d3c8984d2f 6,21,58
+apps/dialtone-documentation/docs/design/icons/index.md
+  s_ce3bc1ca74c984::t_ae43f1692ad26c 52,98,133
+apps/dialtone-documentation/docs/foundations/brand/using-our-logo/index.md
+  s_ce3bc1ca74c984::t_e573db163237ad 9,80,90
+  s_60ba2c2f325046::t_015872bb60a680 49
+apps/dialtone-documentation/docs/foundations/colors/chart-colors/index.md
+  s_ce3bc1ca74c984::t_1522fde005f757 27,89,95,113,126,178,190
+  s_60ba2c2f325046::t_180ba1d99adf58 25
+apps/dialtone-documentation/docs/foundations/colors/palette/index.md
+  s_ce3bc1ca74c984::t_6043c8f34851b4 31,83,89,132
+apps/dialtone-documentation/docs/foundations/colors/themes/index.md
+  s_ce3bc1ca74c984::t_cb4d3177fbc32a 27,273,277,285
+apps/dialtone-documentation/docs/foundations/colors/usage/index.md
+  s_ce3bc1ca74c984::t_290b69221e3d3a 21,41,113,115,132,149
+  s_60ba2c2f325046::t_cd7cc25f2ab577 48,53
+apps/dialtone-documentation/docs/foundations/icons/usage/index.md
+  s_ce3bc1ca74c984::t_3cf946a03465bb 53
+apps/dialtone-documentation/docs/foundations/size-and-space/index.md
+  s_ce3bc1ca74c984::t_04fd9edca0c21e 12,39,150,167,185,205
+apps/dialtone-documentation/docs/foundations/typography/index.md
+  s_ce3bc1ca74c984::t_27d42d89995c76 9,11,22,33,51,72,83,228
+apps/dialtone-documentation/docs/guides/accessibility/index.md
+  s_edf3ea0240c9c8::t_7974e6c80ac6e7 70,83,97,101,150,152,174,226,247,253,263,275,295,312,320,324,328,332,342,346,350
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_ce3bc1ca74c984::t_2d3b0a9e0a74a9 361
+apps/dialtone-documentation/docs/guides/contributing/index.md
+  s_ce3bc1ca74c984::t_12df7d91f36c32 7,19,21,25,29,33,55
+apps/dialtone-documentation/docs/guides/getting-started/index.md
+  s_ce3bc1ca74c984::t_2f9b6a74f8c6ad 7,27,122,126,132,136,139,206,214,236,257,275
+apps/dialtone-documentation/docs/guides/mcp-server/index.md
+  s_ce3bc1ca74c984::t_187b4de7623f2b 17,27,44,63,135,137,161,329,331,341,352,364,375,386,404,424,432,465,469,476,493
+apps/dialtone-documentation/docs/ui-kits/what-are-ui-kits/index.md
+  s_ce3bc1ca74c984::t_c37bc5e766978e 17,28,32,51
+apps/dialtone-documentation/docs/ui-kits/where-to-start/index.md
+  s_ce3bc1ca74c984::t_1097cf11310c9d 11,40
+apps/dialtone-documentation/docs/foundations/brand/index.md
+  s_60ba2c2f325046::t_8623db27384888 19
+apps/dialtone-documentation/docs/foundations/brand/our-icon/index.md
+  s_60ba2c2f325046::t_e803c1458eb16e 39
+apps/dialtone-documentation/docs/foundations/gradient/product.md
+  s_60ba2c2f325046::t_58939d16d6d8cc 16
+apps/dialtone-documentation/docs/foundations/motion/index.md
+  s_60ba2c2f325046::t_fd2026771ddc32 53,57
+scripts/tests/dialtone-recommendations.test.mjs
+  s_60ba2c2f325046::t_7fb00f8e91fcfe 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ea107bac7d8b6de3a574fbe1eb3445fad2b67371",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_ce3bc1ca74c984": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46015a97-8498-4f60-84ee-bc3f0690f246",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_edf3ea0240c9c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed2c694f-f8d2-414e-83a7-e4e433756096",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

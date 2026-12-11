@@ -1,0 +1,23 @@
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_aeb05131ed80f2::t_c3db6f7306f972 235,238,240-241
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_aeb05131ed80f2::t_c3db6f7306f972 80,82
+scripts/retrieval/cases.mjs
+  s_aeb05131ed80f2::t_c3db6f7306f972 239,241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4512c419b4b7e4b13c43d044768687d00b8b0bff",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

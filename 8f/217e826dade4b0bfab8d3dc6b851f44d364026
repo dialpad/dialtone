@@ -1,0 +1,21 @@
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_8a486b6aa81ec5::t_2c978dcc2db701 112
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.test.js
+  s_8a486b6aa81ec5::t_6ea51ad62dd9d4 335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f217e826dade4b0bfab8d3dc6b851f44d364026",
+  "prompts": {},
+  "sessions": {
+    "s_8a486b6aa81ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d973ab-d2bf-4355-8d13-1986ba259bb4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

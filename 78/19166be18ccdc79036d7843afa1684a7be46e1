@@ -1,0 +1,34 @@
+packages/dialtone-vue/components/Button/Button.test.js
+  s_4c012e148184cc::t_2f958654924945 1090,1092,1096-1097,1101-1102
+  s_4c012e148184cc::t_a91dc1d0b498d7 1110
+  s_4c012e148184cc::t_bc3e8080623f94 1064
+  s_4c012e148184cc::t_79dee9fc5de0dc 44
+  s_4c012e148184cc::t_6dd005a5d4b95a 1014-1026
+  s_4c012e148184cc::t_24b0465910ffb8 1080
+  s_4c012e148184cc::t_6888f772eac7f8 1074
+packages/dialtone-css/lib/build/less/components/link.less
+  s_4c012e148184cc::t_da884202839cd2 119-120
+packages/dialtone-vue/components/Button/Button.vue
+  s_4c012e148184cc::t_008483a872af9f 508-523,525-527
+  s_4c012e148184cc::t_68e3f5dbf4a215 490-491,493-495,499
+  s_4c012e148184cc::t_4a0bbcc9aed41b 533
+  s_4c012e148184cc::t_81bba726261b35 603-605,608
+  s_4c012e148184cc::t_e71f865cd92a28 492
+  s_4c012e148184cc::t_2911e005e1cf44 164-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7819166be18ccdc79036d7843afa1684a7be46e1",
+  "prompts": {},
+  "sessions": {
+    "s_4c012e148184cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7df9a11f-c163-41ea-86ee-f9a32ab1bf56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

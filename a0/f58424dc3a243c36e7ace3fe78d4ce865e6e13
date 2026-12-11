@@ -1,0 +1,44 @@
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_54484623cd45d7::t_8fcfadcf9342d3 226
+  s_54484623cd45d7::t_a805875d666de1 223-225
+packages/dialtone-vue/components/Tooltip/Tooltip.test.js
+  s_54484623cd45d7::t_97f70a6a2445e8 1134-1167
+  s_54484623cd45d7::t_f6808fc9fd4347 7
+  s_54484623cd45d7::t_70ec1480362a1b 1168,1215-1231
+  s_54484623cd45d7::t_ff0103c74ad5dc 1232-1286
+  s_54484623cd45d7::t_9cf6b963ed2057 1287-1331
+  s_54484623cd45d7::t_76fb6bb690dca2 1332-1346,1368-1395
+  s_54484623cd45d7::t_8c734aaf9643d8 1347-1367
+  s_54484623cd45d7::t_40ad1f2f3e27cb 1169-1192,1210-1214
+  s_54484623cd45d7::t_1b64e2858a0c12 1193-1209
+packages/dialtone-vue/components/Tooltip/Tooltip.vue
+  s_54484623cd45d7::t_d177ef693c9e75 55-63,65,497,566,574-575,584,596-597,605,626,651,730
+  s_54484623cd45d7::t_bbe6e4becb46fa 64,274-275,570-573,580-582,584,587-595,731
+  s_54484623cd45d7::t_baecf301971932 714
+  s_54484623cd45d7::t_e57a79ef594859 713,715-716,837,840,843,849,852
+  s_54484623cd45d7::t_69e7b150588b5e 576-578,583
+  s_54484623cd45d7::t_971365bd3304f8 535
+  s_54484623cd45d7::t_f345ad1c95d64b 536-539,585-586
+packages/dialtone-vue/components/Tooltip/TooltipRegistry.js
+  s_54484623cd45d7::t_c55387294151a0 11,40-42,46-50,52-53,56,60-64,68-71,72
+  s_54484623cd45d7::t_7a4fa227457a38 6-10,26,43,51,65,73-77
+  s_54484623cd45d7::t_1011cf072fdab3 13-20,27,78
+  s_54484623cd45d7::t_42f8b8de1f0575 54-55,57-59,66-67
+  s_54484623cd45d7::t_c79bd4701184c1 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0f58424dc3a243c36e7ace3fe78d4ce865e6e13",
+  "prompts": {},
+  "sessions": {
+    "s_54484623cd45d7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9fa8a0fb-5dd8-4dc1-9cbc-eb523dd2cce9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

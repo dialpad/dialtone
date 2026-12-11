@@ -1,0 +1,69 @@
+apps/dialtone-documentation/docs/utilities/backgrounds/clip.md
+  s_edf3ea0240c9c8::t_d4d0893db9597d 20
+apps/dialtone-documentation/docs/utilities/backgrounds/color.md
+  s_edf3ea0240c9c8::t_ac304cc8d1a71f 42,52
+apps/dialtone-documentation/docs/utilities/backgrounds/gradients.md
+  s_edf3ea0240c9c8::t_821717e91f427e 7,15,39,47,82
+apps/dialtone-documentation/docs/utilities/borders/color.md
+  s_edf3ea0240c9c8::t_9eb07642c7058b 59,76
+apps/dialtone-documentation/docs/utilities/borders/direction.md
+  s_edf3ea0240c9c8::t_a0cb149ea3e9bf 7,21
+apps/dialtone-documentation/docs/utilities/borders/divide-color.md
+  s_edf3ea0240c9c8::t_c325114d32f44a 7,19
+apps/dialtone-documentation/docs/utilities/borders/divide-width.md
+  s_edf3ea0240c9c8::t_f1d356f7aeca5b 7,24,49
+apps/dialtone-documentation/docs/utilities/borders/radius.md
+  s_edf3ea0240c9c8::t_fa9d2f534ae885 21,41,62
+apps/dialtone-documentation/docs/utilities/borders/style.md
+  s_edf3ea0240c9c8::t_4c4f00cdd36a2c 7,22
+apps/dialtone-documentation/docs/utilities/borders/width.md
+  s_edf3ea0240c9c8::t_37b8d7c1cd5f73 7,21
+apps/dialtone-documentation/docs/utilities/effects/box-shadow.md
+  s_edf3ea0240c9c8::t_805ad2430e25ad 7,22,50
+apps/dialtone-documentation/docs/utilities/effects/opacity.md
+  s_edf3ea0240c9c8::t_226eb06dd2e96b 38
+apps/dialtone-documentation/docs/utilities/effects/transition.md
+  s_edf3ea0240c9c8::t_a6a83bc8945135 7,15,31,39-42,46
+apps/dialtone-documentation/docs/utilities/flex/align-content.md
+  s_edf3ea0240c9c8::t_b31cf63e074c2b 10,38,52,66,80
+apps/dialtone-documentation/docs/utilities/flex/align-items.md
+  s_edf3ea0240c9c8::t_72e7cf31b4cdcd 22,46
+apps/dialtone-documentation/docs/utilities/flex/align-self.md
+  s_edf3ea0240c9c8::t_ce8b099bf290c1 22,46
+apps/dialtone-documentation/docs/utilities/flex/columns-layouts.md
+  s_edf3ea0240c9c8::t_f9c7b20faa73be 10,157,262
+apps/dialtone-documentation/docs/utilities/flex/direction-wrap-flow.md
+  s_edf3ea0240c9c8::t_e35f49be49d5b1 10,50,85
+apps/dialtone-documentation/docs/utilities/flex/flex-grow-shrink.md
+  s_edf3ea0240c9c8::t_0876257310bb1d 49,87
+apps/dialtone-documentation/docs/utilities/flex/gap.md
+  s_edf3ea0240c9c8::t_fdb14fcc989f42 12,25,38,51
+apps/dialtone-documentation/docs/utilities/flex/justify.md
+  s_edf3ea0240c9c8::t_a052bd322c62f1 10,34,46,58,70
+apps/dialtone-documentation/docs/utilities/grid/column-start-end-span.md
+  s_edf3ea0240c9c8::t_153e8c832afa8b 7,25
+apps/dialtone-documentation/docs/utilities/grid/gap.md
+  s_edf3ea0240c9c8::t_94af04f955676f 9,22
+apps/dialtone-documentation/docs/utilities/grid/layouts.md
+  s_edf3ea0240c9c8::t_0cd1e6a28904dd 11,33,100
+apps/dialtone-documentation/docs/utilities/grid/place-content.md
+  s_edf3ea0240c9c8::t_0ed8eec11fa470 59,72,85
+apps/dialtone-documentation/docs/utilities/grid/row-start-end-span.md
+  s_edf3ea0240c9c8::t_335774e41f7049 7,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8bb0c6a33eb811550b787c8dfd039f285a9facf0",
+  "prompts": {},
+  "sessions": {
+    "s_edf3ea0240c9c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed2c694f-f8d2-414e-83a7-e4e433756096",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

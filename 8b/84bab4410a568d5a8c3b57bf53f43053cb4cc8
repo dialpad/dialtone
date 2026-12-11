@@ -1,0 +1,21 @@
+packages/dialtone-vue/components/Tab/TabGroupOverflow.test.js
+  s_8cb6028a65c149::t_eed7009ca3b384 87-94
+packages/dialtone-vue/components/Tab/modules/TabGroupScroll.vue
+  s_8cb6028a65c149::t_c6108e2601011c 211-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8b84bab4410a568d5a8c3b57bf53f43053cb4cc8",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

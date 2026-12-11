@@ -1,0 +1,29 @@
+packages/dialtone-vue/.storybook/preview.js
+  s_71396335b789ae::t_b3475f1a93cd7d 119-122,125,132-133,147-149
+packages/dialtone-vue/components/Breadcrumbs/Breadcrumbs.stories.js
+  s_71396335b789ae::t_b3475f1a93cd7d 8-9,121-127
+packages/dialtone-vue/components/Breadcrumbs/Breadcrumb.test.js
+  s_71396335b789ae::t_8181381a4cd79a 1,77
+  s_71396335b789ae::t_4cf2549b3ef0c3 13
+packages/dialtone-vue/components/Breadcrumbs/BreadcrumbItem.test.js
+  s_71396335b789ae::t_4cf2549b3ef0c3 5
+  s_71396335b789ae::t_8181381a4cd79a 1,41,119,128,193,215,259,274,290,324
+packages/dialtone-vue/tests/helpers/router.js
+  s_71396335b789ae::t_6404850256ea92 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b8041e9082dded9ac0116be39aef29528884ef10",
+  "prompts": {},
+  "sessions": {
+    "s_71396335b789ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ec28142-df3c-4744-8997-31ae62b7e063",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

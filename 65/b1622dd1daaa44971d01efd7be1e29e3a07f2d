@@ -1,0 +1,23 @@
+.agents/resources/validation.md
+  s_341f5c0614245a::t_75dda605b93a36 41
+.agents/skills/migration-work/SKILL.md
+  s_341f5c0614245a::t_a924b2ee7ce7e1 110,114,153
+.agents/skills/validate/evals/changed-paths.json
+  s_341f5c0614245a::t_5bb90aa4e14c83 49-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "65b1622dd1daaa44971d01efd7be1e29e3a07f2d",
+  "prompts": {},
+  "sessions": {
+    "s_341f5c0614245a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ade64d5a-b1d6-4959-933e-f5267247275a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+packages/dialtone-css/lib/build/less/components/tabs.less
+  s_8cb6028a65c149::t_6e0c547e901409 684-688
+  s_8cb6028a65c149::t_6e00bee15cbadd 571-572,700-701
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f91af81a36e342de672b9c23e0ef5afdd33c3e5f",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

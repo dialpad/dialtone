@@ -1,0 +1,19 @@
+.agents/evals/skill-activation/score.mjs
+  s_a6aa63fec59c47::t_60cee1b57daf9d 32,53,176,182-187,192,198-208,210-221,256,269,294-295,349-354,358-361
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c1dc98b0f4dc46f8c42418d0523e7ca6e65e91e1",
+  "prompts": {},
+  "sessions": {
+    "s_a6aa63fec59c47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9c39b47-f4a5-448a-9ee3-2f778b075b30",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_ff5ac1861436d2 20,22,110
+packages/dialtone-vue/common/composables/useAccessibleNameWarning.js
+  s_ae33630cf205de::t_e3f22bd193a280 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "56d0e8d147b6a8b1efceb7d2b54bf7127ed4ec01",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

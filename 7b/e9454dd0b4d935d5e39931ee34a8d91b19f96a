@@ -1,0 +1,19 @@
+packages/dialtone-query-core/tests/tools/search-ranking.test.ts
+  s_0c4a6971f5c56f::t_2722095d35c067 5,311-321,323-324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7be9454dd0b4d935d5e39931ee34a8d91b19f96a",
+  "prompts": {},
+  "sessions": {
+    "s_0c4a6971f5c56f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d08d98d-7a1d-4103-9166-f2b78756fc5b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

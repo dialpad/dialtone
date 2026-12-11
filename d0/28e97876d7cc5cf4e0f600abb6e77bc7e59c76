@@ -1,0 +1,100 @@
+.agents/skills/component-work/references/variants.md
+  s_3bb71b6b327c2f::t_c7b4421b17fdd7 1,71
+.claude/skills/component-work/SKILL.md
+  s_3bb71b6b327c2f::t_67e389b954f9e4 2-3
+  s_3bb71b6b327c2f::t_15ffccebed412f 6
+.agents/evals/run-skill-contract-evals.mjs
+  s_3bb71b6b327c2f::t_26fa343b708e14 132,135-143,204-217,414-415,470,486-489,491,495,497,499-503,504-508,511-518
+  s_3bb71b6b327c2f::t_1e06bcc3229e74 395-407,411-413,485,492-494,496,498,509,519-540
+  s_3bb71b6b327c2f::t_bce44455447933 408-410,472-484,490
+  s_3bb71b6b327c2f::t_cf908b892ea2e2 146-154,158-160
+  s_3bb71b6b327c2f::t_489f0df2f6375d 156-157
+  s_3bb71b6b327c2f::t_a71a1b927bf5a0 155
+  s_3bb71b6b327c2f::t_a0a540134d8d5c 178-179,180,182-183,190,192
+  s_3bb71b6b327c2f::t_14f2376e78d2a6 177-185,187,190-192
+  s_3bb71b6b327c2f::t_dba70aa74f491d 186
+  s_260ceb7a39176c::t_82b51da2740ca8 188-189
+.agents/skills/component-work/SKILL.md
+  s_3bb71b6b327c2f::t_dd6db63f65dac2 17-25,29,34,38,49-51,57,70,88-90
+  s_3bb71b6b327c2f::t_94b3b7c60310a4 27-28
+.agents/README.md
+  s_3bb71b6b327c2f::t_e1ab1246ce67d3 22
+  s_3bb71b6b327c2f::t_c6e78908bf7f17 23
+  s_260ceb7a39176c::t_86c67991b3831c 24
+.claude/rules/claude-config.md
+  s_3bb71b6b327c2f::t_e4dee9193a779e 103
+.agents/resources/agent-tooling-parity.md
+  s_3bb71b6b327c2f::t_f8cf545c9f35a4 85
+  s_3bb71b6b327c2f::t_48b1677bf0d6b8 86
+.agents/resources/rules/codex-tooling.md
+  s_3bb71b6b327c2f::t_50ef71d983e280 12
+.claude/skills/pr-prep/SKILL.md
+  s_3bb71b6b327c2f::t_d53a80924b35c5 6
+apps/dialtone-documentation/docs/design/icons/index.md
+  s_3bb71b6b327c2f::t_e4290af8368c36 160
+  s_3bb71b6b327c2f::t_9d3a0f2474cb95 159
+.agents/skills/icon-work/SKILL.md
+  s_3bb71b6b327c2f::t_bb38554c9fe9b4 1-19,21-32,37-39,42-46,53-56,59-72
+  s_3bb71b6b327c2f::t_c66df18c282773 35-36,41,48-52,58
+  s_3bb71b6b327c2f::t_b4916bde9a23fa 20,33
+  s_3bb71b6b327c2f::t_377dbb82c77c08 34,40,47,57
+packages/dialtone-icons/.github/CONTRIBUTING.md
+  s_3bb71b6b327c2f::t_21acb77732a626 40
+  s_3bb71b6b327c2f::t_04e49f139a7ee5 23-29
+.claude/skills/icon-work/SKILL.md
+  s_3bb71b6b327c2f::t_810534b03e6768 1-6
+.agents/resources/rules/icons.md
+  s_3bb71b6b327c2f::t_2199ada8190a04 9
+.claude/rules/css-utilities.md
+  s_260ceb7a39176c::t_31059009fa9ab1 50,54
+.agents/skills/migration-work/SKILL.md
+  s_3bb71b6b327c2f::t_e71c711421d320 1-2,4-9,11-15,17-30,33-35,38-39,41-42,46-48,50,54-56,63,65,67,69,71,73,76-77,131-135,137-140,142,147-150,153-160
+  s_3bb71b6b327c2f::t_e4633e3546355f 40,49,58-59,66,70,74,145,151,161
+  s_260ceb7a39176c::t_0b99a6fd851bbb 10,64
+  s_260ceb7a39176c::t_64adb086e37440 52,60,68,141,152
+  s_260ceb7a39176c::t_db03c0734da360 45
+  s_260ceb7a39176c::t_3cec48d4a10243 3,16,61,78-130,136,144,162
+.claude/skills/migration-work/SKILL.md
+  s_3bb71b6b327c2f::t_0d0e586dab6c89 1-2,4-6
+  s_260ceb7a39176c::t_3e0dc824b86b7f 3
+.agents/resources/rule-map.md
+  s_260ceb7a39176c::t_55a036bbce90fd 49
+docs/prd/2026-05-19-dt-text-migration-script.md
+  s_260ceb7a39176c::t_c155a2233f319c 29,31-32,56
+scripts/merge-migrate-color-stops.mjs
+  s_260ceb7a39176c::t_27e72ec2dd51ab 20
+scripts/merge-migrate-stack-gap.mjs
+  s_260ceb7a39176c::t_b4b8408d794250 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d028e97876d7cc5cf4e0f600abb6e77bc7e59c76",
+  "prompts": {},
+  "sessions": {
+    "s_260ceb7a39176c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22c204dc-8e82-498c-b812-44b430191584",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_3bb71b6b327c2f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c9555cff-575d-4161-8442-9e589ff47310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9be6089b89df28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af79c4fc-258d-4f97-b1bc-d323f9a966f9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

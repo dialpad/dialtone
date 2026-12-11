@@ -1,0 +1,26 @@
+apps/dialtone-documentation/docs/.vuepress/theme/composables/usePresetQuerySync.js
+  s_222227f0373bc5::t_ed88f685b55c33 1,14-15,37-42,47-49,58-61,64,66,72-73,76-80,83-86,90-91,95,99-101,105,107-110,114-115,118,120,122,124-125,127,132
+  s_222227f0373bc5::t_43e6e45f79dd7e 87-89
+  s_222227f0373bc5::t_5ef2d1c1174b2d 22-24,27-28,50-55,62,65,111-113,116
+apps/dialtone-documentation/docs/.vuepress/theme/composables/usePresetQuerySync.test.js
+  s_222227f0373bc5::t_9d999ea0aff08c 49-56,78-110,112-115
+  s_222227f0373bc5::t_ed88f685b55c33 154-156,164,179
+  s_222227f0373bc5::t_147abe0b2beb2a 34-38
+  s_222227f0373bc5::t_b806f6a5f8aabf 27-33,39-48,57-77,111,116-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e693ac2d0d02df4c5767a18eb9146ddd07fb64a0",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+apps/dialtone-documentation/docs/_data/progress-circle.json
+  s_15321ba27370d4::t_71a76312c3876e 43-47
+apps/dialtone-documentation/docs/components/progress-circle.md
+  s_15321ba27370d4::t_c97ebec83dd327 4,13-15,20-23,28-31,36-62,67-73,82-83,85-104,110,113-122,128,131-157,161-178,181-190,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8387aacd2edb341c3bd37097ccf7158f78da453f",
+  "prompts": {},
+  "sessions": {
+    "s_15321ba27370d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d855a6be-85ea-4835-a035-dd61bce77b65",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+apps/dialtone-documentation/docs/components/resizable.md
+  s_9826c7b13d79c9::t_1e40fe94d67c53 343-362,364
+  s_981ce4252a213e::t_c1ea999158403b 363
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_9826c7b13d79c9::t_ac4dfddc2217b3 89-97,99
+  s_981ce4252a213e::t_14acaddd887e8d 98
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_9826c7b13d79c9::t_2c00d7cccc26c7 115,118,168,191,242-243,245,253-254,267-270,272-274,311
+  s_981ce4252a213e::t_a8091fd8a77904 146-150,161-163,169-170,172-179,181-189,192-199,255-266,271
+packages/dialtone-vue/components/Resizable/ResizableEvents.test.js
+  s_a6aa63fec59c47::t_9a9f7026d5dbb5 1-247,270-303
+  s_981ce4252a213e::t_226421793656b9 248-269
+packages/dialtone-vue/components/Resizable/Composables/UseResizableKeyboard.ts
+  s_9826c7b13d79c9::t_c36040601f8e23 256-265
+  s_981ce4252a213e::t_5e0302c09adae7 325-329,346-350
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_9826c7b13d79c9::t_9afd058665be37 14,59,202-203,208,216,244-245,253-255,293-295,302-303
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_9826c7b13d79c9::t_1209651512e9cd 78,225-226,230,233-235,273
+packages/dialtone-vue/components/Resizable/Resizable.stories.js
+  s_9826c7b13d79c9::t_109dba509c862b 81,99
+packages/dialtone-vue/components/Resizable/ResizableConstants.ts
+  s_9826c7b13d79c9::t_fdcd0fe4e7a70d 150,153,183-185,238,246-249
+packages/dialtone-vue/components/Resizable/ResizableResetEvents.test.js
+  s_981ce4252a213e::t_b3b21f02bdd0b5 1-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "94c71cefa652118bb31a5ec1861960bfd939d7ec",
+  "prompts": {},
+  "sessions": {
+    "s_981ce4252a213e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "342d109c-72db-419d-b811-240904dc68fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_a6aa63fec59c47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9c39b47-f4a5-448a-9ee3-2f778b075b30",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}
