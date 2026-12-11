@@ -46,8 +46,8 @@ Dialtone defines four cascade layers in priority order:
 
 ```css
 @layer dialtone.utilities {
-  .d-p16 { prop: value !important; }      /* specificity: 0-1-0 */
-  div.d-p16 { prop: value !important; }   /* specificity: 0-1-1 - WINS */
+  .d-p-200 { prop: value !important; }      /* specificity: 0-1-0 */
+  div.d-p-200 { prop: value !important; }   /* specificity: 0-1-1 - WINS */
 }
 ```
 
@@ -302,7 +302,7 @@ Don't put utilities in the components layer:
 ```less
 @layer dialtone.components {
   // BAD - utilities belong in dialtone.utilities
-  .d-mt16 { property: value !important; }
+  .d-mbs-200 { property: value !important; }
 }
 ```
 

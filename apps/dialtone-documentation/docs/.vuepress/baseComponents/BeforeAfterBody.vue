@@ -65,7 +65,7 @@
     >
       <dt-box
         as="figure"
-        class="d-m0"
+        class="d-m-0"
       >
         <figcaption class="d-fs-100 d-fw-semibold d-fc-secondary d-mbe-200">
           {{ beforeLabel }}
@@ -87,7 +87,7 @@
       </dt-box>
       <dt-box
         as="figure"
-        class="d-m0"
+        class="d-m-0"
       >
         <figcaption class="d-fs-100 d-fw-semibold d-fc-secondary d-mbe-200">
           {{ afterLabel }}

@@ -3,6 +3,7 @@
 // Agents copy examples, so a skill or rule that shows `--dt-size-400` teaches it.
 // A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
 // Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
+// Pass --docs to check pixel class names in the public documentation site.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -88,6 +89,17 @@ export const GUIDANCE_PATHS = [
   ':(glob)**/AGENTS.md',
 ];
 
+// Migration and release history contain intentional old examples. Scan authored
+// pages and their Vue demos, leaving test fixtures outside the scan.
+const DOCS_ROOT = 'apps/dialtone-documentation/docs';
+const DOCS_PATHS = [
+  `:(glob)${DOCS_ROOT}/**/*.md`,
+  `:(glob)${DOCS_ROOT}/**/*.vue`,
+  `:(exclude)${DOCS_ROOT}/guides/migration`,
+  `:(exclude)${DOCS_ROOT}/dialtone/whats-new/posts`,
+  `:(exclude,glob)${DOCS_ROOT}/**/*.test.*`,
+];
+
 // Words that mark a name as one to avoid, checked in the sentence that holds the name.
 // "Migration" is not one: "Migration: replace X with Y" can recommend a deprecated Y.
 // A warning right after "not", "no longer", "isn't" or "aren't" (optionally then "a" or "an") is a negation,
@@ -152,9 +164,9 @@ export function warnsAboutName(lines, lineIndex, column) {
   return WARNING_WORDS.test(sentenceAt(context.text, context.offset + column));
 }
 
-function grepGuidance(root) {
+function grepGuidance(root, paths) {
   // -z separates file, line number and text with NUL, so colons in a line or path stay intact.
-  const args = ['-C', root, 'grep', '--untracked', '--no-color', '--no-column', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...GUIDANCE_PATHS];
+  const args = ['-C', root, 'grep', '--untracked', '--no-color', '--no-column', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...paths];
   try {
     return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   } catch (error) {
@@ -179,10 +191,10 @@ function namesOnLine(lines, lineIndex) {
   return hits;
 }
 
-export function findDeprecatedNames(root) {
+export function findDeprecatedNames(root, paths = GUIDANCE_PATHS) {
   const hits = [];
   const files = new Map(); // file -> its lines, read once per file with a hit
-  for (const record of grepGuidance(root).split('\n').filter(Boolean)) {
+  for (const record of grepGuidance(root, paths).split('\n').filter(Boolean)) {
     const [file, lineNumber, text] = record.split('\0');
     if (SKIPPED_FILES.some((pattern) => pattern.test(file))) continue;
     if (!files.has(file)) files.set(file, readFileSync(join(root, file), 'utf8').split(/\r?\n/));
@@ -267,10 +279,14 @@ function isEntryPoint() {
 }
 
 if (isEntryPoint()) {
-  const start = resolve(process.argv[2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
+  const docs = process.argv[2] === '--docs';
+  const start = resolve(process.argv[docs ? 3 : 2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
   const root = execFileSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  const hits = findDeprecatedNames(root);
+  const hits = docs
+    ? findDeprecatedNames(root, DOCS_PATHS).filter(({ rule }) => rule === 'pixel-class')
+    : findDeprecatedNames(root);
+  const subject = docs ? 'deprecated pixel classes' : 'deprecated names';
   for (const hit of hits) console.log(`${hit.file}:${hit.line} [${hit.rule}] ${hit.why}\n    ${hit.text.slice(0, 160)}`);
-  console.log(hits.length ? `${hits.length} deprecated names shown as current.` : 'No deprecated names shown as current.');
+  console.log(`${hits.length || 'No'} ${subject} shown as current.`);
   process.exitCode = hits.length ? 1 : 0;
 }

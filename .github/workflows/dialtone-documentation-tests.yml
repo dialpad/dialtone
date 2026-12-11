@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'apps/dialtone-documentation/**'
+      - '.agents/evals/deprecated-names.mjs'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'scripts/lib/**/*.mjs'
       - 'scripts/tests/**'
@@ -22,6 +23,7 @@ on:
       - staging
     paths:
       - 'apps/dialtone-documentation/**'
+      - '.agents/evals/deprecated-names.mjs'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'scripts/lib/**/*.mjs'
       - 'scripts/tests/**'
@@ -53,6 +55,9 @@ jobs:
 
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
+
+      - name: Check public docs for deprecated pixel utilities
+        run: node .agents/evals/deprecated-names.mjs --docs
 
       # On a pull_request, HEAD is the merge commit, so HEAD^1 is the base tip. A new
       # component page must start at new or beta; branch-sync PRs are skipped by the script.

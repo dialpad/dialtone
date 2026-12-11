@@ -28,6 +28,8 @@ Here are some short descriptions of the folders within `docs` and what they are 
 - `docs/getting-started`: Contains templates for the "Getting started" section of the website. (Installation, Usage).
 - `docs/utilities`: Contains templates for the "Utilities" section of the website. (Utility classes).
 
+Use current spacing and sizing utilities in documentation examples. Run `node .agents/evals/deprecated-names.mjs --docs` from the repository root to run the same pixel-class check as docs CI. Migration guides and What's New posts may show older names where they explain previous behavior.
+
 We use markdown frontmatter to add metadata to the pages, and we have several functions to extract such data and manipulate it.
 Here's an overview of important properties and the values they need/can have:
 
