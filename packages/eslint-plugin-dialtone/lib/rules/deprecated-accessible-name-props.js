@@ -22,8 +22,13 @@ const toCamelCase = str => str.replace(/-([a-z])/g, (_, char) => char.toUpperCas
 function writtenPropName (attr) {
   if (!attr.directive) return attr.key.rawName ?? attr.key.name;
   if (attr.key.name.name !== 'bind' || attr.key.argument?.type !== 'VIdentifier') return null;
+  // .prop and .attr bind a DOM property or attribute on the root element, never a component prop.
+  if (attr.key.modifiers.some(modifier => modifier.name === 'prop' || modifier.name === 'attr')) return null;
   return attr.key.argument.rawName ?? attr.key.argument.name;
 }
+
+// Own keys only: an attribute named `constructor` must not find Object.prototype's.
+const ownValue = (map, key) => (Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined);
 
 // v-bind="object" or :[dynamic]: either can pass the replacement name without the rule seeing it.
 const isOpaqueBinding = attr => attr.directive && attr.key.name.name === 'bind' &&
@@ -58,7 +63,7 @@ module.exports = {
       VElement (node) {
         const rawName = node.rawName || node.name;
         const component = rawName.includes('-') ? rawName : toKebabCase(rawName);
-        const propsMap = DEPRECATED_PROPS[component];
+        const propsMap = ownValue(DEPRECATED_PROPS, component);
         if (!propsMap) return;
 
         if (!propsByComponent) propsByComponent = componentPropsMap(consumerComponents(context));
@@ -71,7 +76,7 @@ module.exports = {
         const hasOpaqueBinding = attributes.some(isOpaqueBinding);
 
         for (const { attr, name } of written) {
-          const replacement = name && propsMap[toKebabCase(name)];
+          const replacement = name && ownValue(propsMap, toKebabCase(name));
           if (!replacement || !installed.has(toCamelCase(replacement))) continue;
 
           // Keep the consumer's casing: kebab stays kebab, camelCase stays camelCase.

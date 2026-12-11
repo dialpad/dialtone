@@ -48,6 +48,8 @@ The rule reads the component metadata of the `@dialpad/dialtone` or `@dialpad/di
 
 The fix renames the attribute and keeps your casing: `label` becomes `aria-label`, `ariaLabelledBy` becomes `ariaLabelledby`. A same-name shorthand keeps its variable: `:label` becomes `:aria-label="label"`. The rule reports without fixing when the element already passes the new name, or has an object binding (`v-bind="attrs"`) or a dynamic one (`:[key]`) that could: you choose which value to keep.
 
+The rule reads template attributes only. It can't see an old name inside `v-bind="obj"`, behind a dynamic argument, or in a render function; there, the development warning catches it.
+
 ## When Not To Use It
 
 If you are not ready to rename these props and want to suppress the warnings.

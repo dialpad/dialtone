@@ -24,6 +24,12 @@ ruleTester.run('deprecated-accessible-name-props', rule, {
     // label is visible text on these, not deprecated.
     { code: '<template><dt-input label="Name" /></template>' },
     { code: '<template><dt-breadcrumb-item label="Home" /></template>' },
+    // An inherited object key isn't a deprecated prop.
+    { code: '<template><dt-tab constructor="x" to-string="y">x</dt-tab></template>' },
+    // .prop sets a DOM property on the root element, not the component's label prop.
+    { code: '<template><dt-tab :label.prop="name">x</dt-tab></template>' },
+    // The fixes' own output is clean, so a second pass changes nothing.
+    { code: '<template><dt-tab :aria-label="label">x</dt-tab><dt-collapsible ariaLabelledby="h">y</dt-collapsible></template>' },
   ],
 
   invalid: [
