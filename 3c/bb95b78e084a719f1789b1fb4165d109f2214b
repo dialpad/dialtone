@@ -1,0 +1,34 @@
+packages/dialtone-docs/src/content/workflows/workflow-component-lifecycle.md
+  s_420dba2b0c9c0e::t_4a70d57b882ad1 6,113
+  s_420dba2b0c9c0e::t_0fbf870e0ed8c0 67,71-72,115
+packages/dialtone-docs/src/content/workflows/workflow-figma-sync.md
+  s_420dba2b0c9c0e::t_4a70d57b882ad1 6,109
+  s_420dba2b0c9c0e::t_a7788649b978d0 30,32-34,53,113,116
+apps/dialtone-documentation/docs/components/mode-island.md
+  s_420dba2b0c9c0e::t_e96f98f65ec79b 6
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_420dba2b0c9c0e::t_e96f98f65ec79b 6
+packages/dialtone-docs/src/content/architecture/architecture-design-token-pipeline.md
+  s_420dba2b0c9c0e::t_4a70d57b882ad1 6
+  s_420dba2b0c9c0e::t_a7788649b978d0 45
+packages/language-server/README.md
+  s_420dba2b0c9c0e::t_ad15f90405910f 44
+  s_420dba2b0c9c0e::t_ba8c1c7b138862 64-66
+  s_420dba2b0c9c0e::t_281cd75b258385 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3cbb95b78e084a719f1789b1fb4165d109f2214b",
+  "prompts": {},
+  "sessions": {
+    "s_420dba2b0c9c0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "10beeb10-d430-4be2-87ba-8fcec47911a8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+scripts/generate-migration-guidance.mjs
+  s_fe8cbf39fc6cba::t_d1cce8562f8bc9 56-58,65,68,70-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5504c37e91f16fac90e7eb38449f58d53274eb60",
+  "prompts": {},
+  "sessions": {
+    "s_fe8cbf39fc6cba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "071a73b5-8a0b-406c-adb5-bb0269f1752d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

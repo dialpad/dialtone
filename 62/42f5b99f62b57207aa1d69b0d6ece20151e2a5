@@ -1,0 +1,16 @@
+packages/dialtone-css/project.json
+  h_65afbd07a56b87 19-22
+scripts/retrieval/cache-inputs.test.mjs
+  h_65afbd07a56b87 205-223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6242f5b99f62b57207aa1d69b0d6ece20151e2a5",
+  "prompts": {},
+  "humans": {
+    "h_65afbd07a56b87": {
+      "author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+packages/dialtone-vue/components/ChoiceCard/ChoiceCard.vue
+  s_ddecac8e46275f::t_d9f8e12c8015cf 89
+  s_ddecac8e46275f::t_a034f725859b9d 32-33,51,61,88,116,126-127
+  s_ddecac8e46275f::t_10d27d9a1850d6 117
+  s_ddecac8e46275f::t_78250ba316f771 62
+  s_ddecac8e46275f::t_c8f63aebaec781 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7885a36b22a3f92992fd450b482aea10323c0042",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

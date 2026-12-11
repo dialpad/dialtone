@@ -1,0 +1,27 @@
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardGroup.test.js
+  s_ddecac8e46275f::t_332740060b68ae 74-80,83-84
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardGroup.vue
+  s_ddecac8e46275f::t_efdbe618fcbd92 390-391
+packages/dialtone-css/lib/build/less/components/choice-card.less
+  s_ddecac8e46275f::t_56802962fd4194 56,60
+  s_ddecac8e46275f::t_1c7f1d40da9a46 48-49
+  s_ddecac8e46275f::t_972ce8d42370b2 57-59,61-67,71,73
+  s_ddecac8e46275f::t_409a76b76cd4dd 68-70,72
+  s_ddecac8e46275f::t_b7befbc824aff1 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ccdeb24c2f933449240ba584e4c9c789e04cc0a4",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/components/resizable.md
+  s_ac13561432c6c1::t_04bdd5b5531ac9 187,191-192,197-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "45ba10b5220e52b4547d57ca27d71bf1df8dd626",
+  "prompts": {},
+  "sessions": {
+    "s_ac13561432c6c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd8f320d-bcef-4426-98f8-e68fa9c54d14",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

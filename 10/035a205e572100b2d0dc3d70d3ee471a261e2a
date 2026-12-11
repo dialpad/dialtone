@@ -1,0 +1,19 @@
+packages/combinator/.github/documentation/USAGE.md
+  s_222227f0373bc5::t_cc10d82525665e 121-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10035a205e572100b2d0dc3d70d3ee471a261e2a",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

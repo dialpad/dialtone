@@ -1,0 +1,20 @@
+packages/combinator/src/variants/variants_choice_card_group.js
+  s_ddecac8e46275f::t_61aa4deb8d0a62 7
+  s_ddecac8e46275f::t_2e395b98fb5996 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3ae0f0898a2dd94357c5d27d0ed8fdae0a37f66f",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

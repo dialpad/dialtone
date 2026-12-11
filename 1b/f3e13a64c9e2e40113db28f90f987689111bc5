@@ -1,0 +1,16 @@
+packages/dialtone-vue/components/EmojiPicker/EmojiPicker.test.js
+  h_65afbd07a56b87 2-3,337-357,401-447
+packages/dialtone-vue/components/EmojiPicker/Modules/EmojiSelector.vue
+  h_65afbd07a56b87 44,110,311-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1bf3e13a64c9e2e40113db28f90f987689111bc5",
+  "prompts": {},
+  "humans": {
+    "h_65afbd07a56b87": {
+      "author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

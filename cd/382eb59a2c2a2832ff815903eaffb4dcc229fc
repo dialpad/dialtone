@@ -1,0 +1,25 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBar.stories.js
+  s_ae33630cf205de::t_9c7e6e4ff19566 13,64
+packages/dialtone-vue/components/ProgressBar/ProgressBarValueReadout.story.vue
+  s_ae33630cf205de::t_9c489ed8b71328 1-30,32-43,45-68,70-104
+  s_ae33630cf205de::t_36d424b0f396e1 31
+  s_ae33630cf205de::t_7861f89bde14f0 44,69
+packages/dialtone-vue/components/ProgressBar/ProgressBarDefault.story.vue
+  s_ae33630cf205de::t_4fa6bab0502e52 2-7,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cd382eb59a2c2a2832ff815903eaffb4dcc229fc",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

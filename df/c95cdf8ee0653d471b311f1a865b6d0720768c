@@ -1,0 +1,30 @@
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_062f122d9e57ca 132-136,145-149,154-156,164-168,177-181,186-188
+  s_ddecac8e46275f::t_6d0c00d5a356ad 130
+  s_ddecac8e46275f::t_33c398e533b736 119-127
+  s_ddecac8e46275f::t_0251408d5435d2 465
+  s_ddecac8e46275f::t_eee7104ee67acc 172-174
+  s_ddecac8e46275f::t_cdcf42914fd6ca 472-473
+  s_ddecac8e46275f::t_7678fbdf4e7eb3 205
+  s_ddecac8e46275f::t_40eaf1e03f27c7 140-142
+  s_ddecac8e46275f::t_e112576b0246e5 433
+  s_ddecac8e46275f::t_796dbee0e8d2d8 427
+  s_ddecac8e46275f::t_1d05b6a8a56c4a 162
+  s_ddecac8e46275f::t_add1c234f3ccd0 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dfc95cdf8ee0653d471b311f1a865b6d0720768c",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

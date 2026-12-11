@@ -1,0 +1,83 @@
+apps/dialtone-documentation/docs/utilities/index.md
+  s_edf3ea0240c9c8::t_33c7d00f77e5b2 21,31,41,55,63,73,83,93,115,137,159,295
+apps/dialtone-documentation/docs/utilities/interactivity/outline.md
+  s_edf3ea0240c9c8::t_cdadeed84f247c 43
+apps/dialtone-documentation/docs/utilities/interactivity/pointer-events.md
+  s_edf3ea0240c9c8::t_3cc52c8f70f326 7,18
+apps/dialtone-documentation/docs/utilities/layout/coordinates.md
+  s_edf3ea0240c9c8::t_13a7abc38613a1 10,74
+  s_60ba2c2f325046::t_c7bc22cd448a46 7
+apps/dialtone-documentation/docs/utilities/layout/display.md
+  s_edf3ea0240c9c8::t_5fd42346b328da 43
+  s_60ba2c2f325046::t_6631327ad4e8de 45
+apps/dialtone-documentation/docs/utilities/responsive/breakpoints.md
+  s_edf3ea0240c9c8::t_a6f45912bcff5f 7,15,65,71,101,110,145
+apps/dialtone-documentation/docs/utilities/spacing/auto-spacing.md
+  s_edf3ea0240c9c8::t_21705d024f9b31 10,20
+apps/dialtone-documentation/docs/utilities/spacing/margin.md
+  s_edf3ea0240c9c8::t_59453e39d382e8 13,19,31,37,43,55
+apps/dialtone-documentation/docs/utilities/spacing/padding.md
+  s_edf3ea0240c9c8::t_ce4195968bc474 14,20,32,38
+apps/dialtone-documentation/docs/utilities/typography/font-color.md
+  s_edf3ea0240c9c8::t_02f607a286a5bc 60,121
+  s_60ba2c2f325046::t_8e07d01bb55db9 7
+apps/dialtone-documentation/docs/utilities/typography/font-family.md
+  s_edf3ea0240c9c8::t_62e3332fbe13c9 10,39
+  s_60ba2c2f325046::t_4f901a270020c0 7
+apps/dialtone-documentation/docs/utilities/typography/font-size.md
+  s_edf3ea0240c9c8::t_0de9f149226ccb 42
+  s_60ba2c2f325046::t_395535296161e8 7
+apps/dialtone-documentation/docs/utilities/typography/font-style.md
+  s_edf3ea0240c9c8::t_48b894df424506 26
+  s_60ba2c2f325046::t_2b64e198fcb101 7
+apps/dialtone-documentation/docs/utilities/typography/font-variant-numeric.md
+  s_edf3ea0240c9c8::t_de6f16613ce707 12,28,61,94
+  s_60ba2c2f325046::t_5c19f8b5ae76b9 7
+apps/dialtone-documentation/docs/utilities/typography/line-height.md
+  s_edf3ea0240c9c8::t_eed3a8b163f02e 10,47,116
+  s_60ba2c2f325046::t_b039e01fe75fca 7
+apps/dialtone-documentation/docs/utilities/typography/lists.md
+  s_edf3ea0240c9c8::t_5f76b2620b84b5 10,37,73
+apps/dialtone-documentation/docs/utilities/typography/text-decoration.md
+  s_edf3ea0240c9c8::t_f9b531471a4520 23,31,63
+apps/dialtone-documentation/docs/utilities/typography/text-opacity.md
+  s_edf3ea0240c9c8::t_fc7d9a11c1bd66 24
+apps/dialtone-documentation/docs/utilities/typography/vertical-align.md
+  s_edf3ea0240c9c8::t_79e4d8aea322f3 63,77
+apps/dialtone-documentation/docs/utilities/typography/whitespace.md
+  s_edf3ea0240c9c8::t_19d468ad3d6f81 17,37,47,57
+apps/dialtone-documentation/docs/utilities/typography/word-break.md
+  s_edf3ea0240c9c8::t_0ae4c3dcb01bfa 17,29,41
+apps/dialtone-documentation/docs/utilities/layout/position.md
+  s_60ba2c2f325046::t_5259f0ad662644 7
+apps/dialtone-documentation/docs/utilities/typography/font-weight.md
+  s_60ba2c2f325046::t_418dbec756c4f0 7
+apps/dialtone-documentation/docs/utilities/typography/line-clamp.md
+  s_60ba2c2f325046::t_8ffbf30f488b71 7
+apps/dialtone-documentation/docs/utilities/typography/text-align.md
+  s_60ba2c2f325046::t_5c43dc2667350e 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "362a595c7669a8301a4d82522bc60dac321815c9",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_edf3ea0240c9c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed2c694f-f8d2-414e-83a7-e4e433756096",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

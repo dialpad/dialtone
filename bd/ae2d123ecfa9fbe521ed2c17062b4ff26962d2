@@ -1,0 +1,29 @@
+apps/dialtone-documentation/docs/guides/css-layers/index.md
+  s_60ba2c2f325046::t_63ddb06b044091 79
+apps/dialtone-documentation/docs/guides/migration/component-sizes/index.md
+  s_60ba2c2f325046::t_d72448b10f900f 76
+apps/dialtone-documentation/docs/guides/migration/flex-to-stack/index.md
+  s_60ba2c2f325046::t_9c62f8dd146f91 219-220,430
+apps/dialtone-documentation/docs/guides/migration/modal-native-dialog/index.md
+  s_60ba2c2f325046::t_c7249c4312079b 15
+apps/dialtone-documentation/docs/guides/migration/typography/index.md
+  s_60ba2c2f325046::t_8470d429b3950e 134,411
+apps/dialtone-documentation/docs/guides/theme-and-mode/index.md
+  s_60ba2c2f325046::t_12cb4882ce23f6 45,74,408,430
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bdae2d123ecfa9fbe521ed2c17062b4ff26962d2",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "unknown"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

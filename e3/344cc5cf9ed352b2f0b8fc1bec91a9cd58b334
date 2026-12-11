@@ -1,0 +1,28 @@
+packages/dialtone-icons/icon-checks.test.cjs
+  s_c048fe4f76f090::t_62c0433336a6c3 3,227-235
+  s_c048fe4f76f090::t_90430886f2b984 236
+packages/dialtone-icons/icon-checks.cjs
+  s_c048fe4f76f090::t_edcdcc0dccde33 335-338,341,343-344
+packages/dialtone-icons/gulpfile.cjs
+  s_c048fe4f76f090::t_f2b71387cc98d5 279-281,284
+  s_c048fe4f76f090::t_fd010c2ded9251 276
+  s_c048fe4f76f090::t_edcdcc0dccde33 35,266,269
+apps/dialtone-documentation/docs/guides/contributing/index.md
+  s_c048fe4f76f090::t_f2b71387cc98d5 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3344cc5cf9ed352b2f0b8fc1bec91a9cd58b334",
+  "prompts": {},
+  "sessions": {
+    "s_c048fe4f76f090": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97b7dc93-547f-4550-9091-53423a1a4abe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

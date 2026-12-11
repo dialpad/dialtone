@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/components/progress-bar.md
+  s_15321ba27370d4::t_84ea54c827a4f2 13,75,99,153-182,187,259,318,357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a6e92572bcb1d6961a13b1ac1756d9a5959bcf06",
+  "prompts": {},
+  "sessions": {
+    "s_15321ba27370d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d855a6be-85ea-4835-a035-dd61bce77b65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

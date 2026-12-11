@@ -1,0 +1,53 @@
+packages/dialtone-css/lib/build/js/dialtone_migrate_border_radius/test.mjs
+  s_341f5c0614245a::t_6bd17b66f0741c 387,389-391,394,398
+.github/workflows/unit_tests.yml
+  s_341f5c0614245a::t_339d67ae0685bd 231-234,493-495
+  s_341f5c0614245a::t_354622911c3eb1 235
+CLAUDE.md
+  s_341f5c0614245a::t_67e3f7682fb9ef 41
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/hsl-to-oklch.test.mjs
+  s_341f5c0614245a::t_b6fd739cd8ff34 1-2,26,37,55,66,82,94,105,119,130,144,152,163,169,179-183,185-188,190-193,195-198,204-208
+packages/dialtone-css/package.json
+  s_341f5c0614245a::t_a7df379cb5fba3 57-58,122-123
+scripts/retrieval/ci-routing.test.mjs
+  s_341f5c0614245a::t_dd9b5d340c9219 355-364,366-368,373-375
+  s_341f5c0614245a::t_1ac601de259117 365,369-372
+.agents/evals/run-skill-contract-evals.mjs
+  s_341f5c0614245a::t_0728f9d8d68821 290-292
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_341f5c0614245a::t_cecca3d4254b5f 54,66
+.agents/resources/validation.md
+  s_341f5c0614245a::t_75dda605b93a36 41
+  s_341f5c0614245a::t_9d7c41287ae620 66
+.agents/skills/migration-work/SKILL.md
+  s_341f5c0614245a::t_a924b2ee7ce7e1 114,153
+  s_341f5c0614245a::t_0e2d4b30258978 110
+.agents/skills/validate/evals/changed-paths.json
+  s_341f5c0614245a::t_5bb90aa4e14c83 49-57
+packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
+  s_341f5c0614245a::t_5e286c120ac9cf 56-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "163723f091702bf9fb47d44557f69f27ef93faaa",
+  "prompts": {},
+  "sessions": {
+    "s_341f5c0614245a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ade64d5a-b1d6-4959-933e-f5267247275a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9ec81f8a66e6c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3daab07-bd66-4951-9227-6c4c1c8bc600",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+packages/dialtone-vue/components/Tab/TabOverflow.vue
+  s_eb8fe31608ddd5::t_a63ac85367ba7c 156-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b738bb909db1885002289674f294db4aef4da39a",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

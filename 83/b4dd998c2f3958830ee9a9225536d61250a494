@@ -1,0 +1,37 @@
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_d30fddc5b1e603::t_843ba10001dbbd 150-226,306-340
+packages/dialtone-vue/components/ComboboxMultiSelect/ComboboxMultiSelect.mdx
+  s_d30fddc5b1e603::t_2f33cf088846a1 21-64
+packages/dialtone-vue/components/ComboboxMultiSelect/ComboboxMultiSelect.stories.js
+  s_a6aa63fec59c47::t_343d2b0b50c425 1,5-6,64-73,145-147,298-330
+packages/dialtone-vue/components/ComboboxMultiSelect/ComboboxMultiSelect.test.js
+  s_d30fddc5b1e603::t_fb05cb2f05aa35 1,3,483-566
+packages/dialtone-vue/components/ComboboxMultiSelect/ComboboxMultiSelect.vue
+  s_d30fddc5b1e603::t_faf7bea9395cce 30,34-49,133,139,364-374,535-543,690-722,758-761,766,794,832-833,835,838-839
+packages/dialtone-vue/components/ComboboxMultiSelect/ComboboxMultiSelectDefault.story.vue
+  s_a6aa63fec59c47::t_c4075adf80bb36 19,43-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83b4dd998c2f3958830ee9a9225536d61250a494",
+  "prompts": {},
+  "sessions": {
+    "s_a6aa63fec59c47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9c39b47-f4a5-448a-9ee3-2f778b075b30",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_d30fddc5b1e603": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4152a50c-9c0f-4edc-8249-b7ec805a0c57",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

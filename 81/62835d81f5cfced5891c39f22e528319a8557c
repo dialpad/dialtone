@@ -1,0 +1,30 @@
+packages/dialtone-vue/components/Button/Button.test.js
+  s_4c012e148184cc::t_80ee061e1420bd 1133-1147,1153-1160,1163-1169
+  s_4c012e148184cc::t_33d74eabf198c5 1152
+  s_4c012e148184cc::t_745efe5c4a14ab 1148-1151,1161-1162
+packages/dialtone-css/lib/build/less/components/link.less
+  s_4c012e148184cc::t_12795cd0acb5b0 119,121
+apps/dialtone-documentation/docs/components/button.md
+  s_4c012e148184cc::t_6de2a3a715f2ca 347
+packages/dialtone-vue/components/Button/Button.vue
+  s_4c012e148184cc::t_9618ce8a35e26b 261
+  s_4c012e148184cc::t_ba338c2dfc6ec3 620-622,628-629,631
+  s_4c012e148184cc::t_bb089576fe3b0f 648
+  s_4c012e148184cc::t_9f06aab4b5eb21 630
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8162835d81f5cfced5891c39f22e528319a8557c",
+  "prompts": {},
+  "sessions": {
+    "s_4c012e148184cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7df9a11f-c163-41ea-86ee-f9a32ab1bf56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

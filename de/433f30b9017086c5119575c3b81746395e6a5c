@@ -1,0 +1,31 @@
+packages/combinator/src/components/renderer/renderer_target.test.js
+  s_78293e8e12b517::t_4f0e97848e55fb 2-3,8-9
+  s_78293e8e12b517::t_9091db08a6688c 225-228,231-240,242-260
+  s_78293e8e12b517::t_bdf19c45c4e22d 229-230
+  s_78293e8e12b517::t_b083507bf7ba5d 241
+packages/combinator/src/components/tools/node.test.js
+  s_78293e8e12b517::t_99848a6d4dd16e 83-117
+packages/combinator/src/components/tools/node.vue
+  s_78293e8e12b517::t_ab0c391babc974 2
+  s_78293e8e12b517::t_2db4fb455ad06c 65-77,79
+  s_78293e8e12b517::t_96d7d1ff7f8af1 78
+  s_78293e8e12b517::t_cf26b864bbd0d3 94-99
+packages/combinator/.github/documentation/internal/RENDERER.md
+  s_78293e8e12b517::t_77a9f4b3a8dc82 54-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de433f30b9017086c5119575c3b81746395e6a5c",
+  "prompts": {},
+  "sessions": {
+    "s_78293e8e12b517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e35efe71-d040-479a-99d0-b0c62fb050c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

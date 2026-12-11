@@ -1,0 +1,35 @@
+packages/dialtone-css/lib/build/less/components/choice-card.less
+  s_ddecac8e46275f::t_475a032c850733 239
+  s_ddecac8e46275f::t_97c646fbb7a07a 198-199
+  s_ddecac8e46275f::t_232ab65c6b0831 543
+  s_ddecac8e46275f::t_8aa8c3c0ddb7b5 24-30
+  s_ddecac8e46275f::t_d25b57513d856e 138
+  s_ddecac8e46275f::t_1ce91a3dc4a1df 268-269
+  s_ddecac8e46275f::t_8b77d59996edcc 365-369,373
+  s_ddecac8e46275f::t_88913737a47930 550-551,558-559
+  s_ddecac8e46275f::t_b2d869e21657e6 488
+  s_ddecac8e46275f::t_e7ff88990db8cc 53-57,60,62-65
+  s_ddecac8e46275f::t_8b6f83b8880f3e 430-432
+  s_ddecac8e46275f::t_c569362395d83f 439-440,445
+  s_ddecac8e46275f::t_2106afc8776c68 350
+  s_ddecac8e46275f::t_aaaefbdfb4819f 404
+  s_ddecac8e46275f::t_ca4a1f79830052 247,251
+  s_ddecac8e46275f::t_cd5843b80001f5 334-338,340-342
+  s_ddecac8e46275f::t_b473ac6d881bff 461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "155e3bbf3b85c53753c6d907e213aa711392fcf7",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

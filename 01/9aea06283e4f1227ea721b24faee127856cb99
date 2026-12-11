@@ -1,0 +1,29 @@
+packages/dialtone-docs/src/content/architecture/architecture-design-token-pipeline.md
+  s_420dba2b0c9c0e::t_a7788649b978d0 45
+packages/dialtone-docs/src/content/workflows/workflow-figma-sync.md
+  s_420dba2b0c9c0e::t_a7788649b978d0 30,32-34,53,113,116
+packages/language-server/README.md
+  s_420dba2b0c9c0e::t_ad15f90405910f 44
+  s_420dba2b0c9c0e::t_ba8c1c7b138862 64-66
+  s_420dba2b0c9c0e::t_281cd75b258385 67
+packages/dialtone-docs/src/content/workflows/workflow-component-lifecycle.md
+  s_420dba2b0c9c0e::t_0fbf870e0ed8c0 67,71-72,115
+docs/plans/future/ai-discoverability.md
+  s_420dba2b0c9c0e::t_040c6ece3c0086 259-260,268-270,290-291,299,305-306
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "019aea06283e4f1227ea721b24faee127856cb99",
+  "prompts": {},
+  "sessions": {
+    "s_420dba2b0c9c0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "10beeb10-d430-4be2-87ba-8fcec47911a8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_7ae42db0fe887c::t_a1e021febff220 74,294-296,298-306,311
+packages/dialtone-vue/components/Resizable/ResizableHandleFocus.test.js
+  s_7ae42db0fe887c::t_3ccf9e260d4cb8 54-58,60,322-378
+  s_7ae42db0fe887c::t_d677d0b545c844 379
+packages/dialtone-vue/components/Resizable/ResizableEvents.test.js
+  s_7ae42db0fe887c::t_4d0665b5c60cba 76
+packages/dialtone-vue/components/Resizable/ResizableOutOfRange.test.js
+  s_7ae42db0fe887c::t_aeb055a658b1fa 51-53
+  s_7ae42db0fe887c::t_4d0665b5c60cba 49-50
+packages/dialtone-vue/components/Resizable/ResizableResetEvents.test.js
+  s_7ae42db0fe887c::t_4d0665b5c60cba 87
+packages/dialtone-vue/components/Resizable/ResizableRtl.test.js
+  s_7ae42db0fe887c::t_4d0665b5c60cba 75-77
+packages/dialtone-vue/components/Resizable/ResizableHandlePairing.test.js
+  s_7ae42db0fe887c::t_4d0665b5c60cba 155
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_7ae42db0fe887c::t_dce518a0b1883e 251-256
+  s_7ae42db0fe887c::t_a1e021febff220 305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "78998bfaea6054163fdc9141637c852c5673c5ee",
+  "prompts": {},
+  "sessions": {
+    "s_7ae42db0fe887c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d5830a74-3e5a-47f7-9d4c-281025c5e3ef",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

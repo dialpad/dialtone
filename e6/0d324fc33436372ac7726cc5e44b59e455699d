@@ -1,0 +1,19 @@
+packages/dialtone-vue/components/Tab/Tabs.stories.js
+  s_8cb6028a65c149::t_24fa523a1f2d71 191,199,219,252,262,301,308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e60d324fc33436372ac7726cc5e44b59e455699d",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

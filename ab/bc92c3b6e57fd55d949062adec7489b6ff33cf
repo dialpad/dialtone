@@ -1,0 +1,79 @@
+packages/dialtone-cli/src/commands/utility.ts
+  s_a3a32e90ed562a::t_64d068227548e9 5,52-59
+  s_a3a32e90ed562a::t_f1f72c1e266e4a 39
+packages/dialtone-cli/README.md
+  s_a3a32e90ed562a::t_16f4c7fe0b09a9 86
+packages/dialtone-cli/tests/formatters.test.ts
+  s_a3a32e90ed562a::t_fe5df647406a70 190-216
+packages/dialtone-cli/src/formatters.ts
+  s_a3a32e90ed562a::t_f0c08e9b17a096 55-65
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_a3a32e90ed562a::t_16faa90c016c18 246-249,255
+  s_a3a32e90ed562a::t_5bf930412bd3cf 250-254
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_a3a32e90ed562a::t_2261b508fb6bcc 249
+packages/dialtone-vue/components/FilterPill/FilterPillSelection.js
+  s_8a486b6aa81ec5::t_a96375d0d61f1e 13,15-19,21,24-28
+  s_8a486b6aa81ec5::t_04ed6e8c1195de 89
+  s_8a486b6aa81ec5::t_a46300d6b06a9f 73-77,80-81
+packages/dialtone-vue/components/FilterPill/FilterPillUnavailableChoices.story.vue
+  s_8a486b6aa81ec5::t_2f61161532bae6 62
+  s_8a486b6aa81ec5::t_2193738daa8df2 35-43
+  s_8a486b6aa81ec5::t_90474cf4d2cc06 63-70
+packages/dialtone-vue/components/FilterPill/FilterPillOptionRows.test.js
+  s_8a486b6aa81ec5::t_d1b1019fc50993 49-50
+  s_8a486b6aa81ec5::t_08fa160672a86e 169-175,177-190,218-220,222-224
+  s_8a486b6aa81ec5::t_5ea3b1ecb3d719 176,221
+  s_8a486b6aa81ec5::t_acf71d87408c81 191-201
+  s_8a486b6aa81ec5::t_102d90d51823ca 202-213,215-217
+  s_8a486b6aa81ec5::t_b0bbe59acfb319 214
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.test.js
+  s_8a486b6aa81ec5::t_de0d77c31ab2e2 348-353
+  s_8a486b6aa81ec5::t_a9254b490b0d2f 333-334
+  s_8a486b6aa81ec5::t_c975a18f1df6a8 13-14
+  s_8a486b6aa81ec5::t_6ea51ad62dd9d4 335
+packages/dialtone-vue/components/FilterPill/FilterPillSelection.test.js
+  s_8a486b6aa81ec5::t_0f7909e8853ff7 153-174
+packages/dialtone-vue/components/FilterPill/FilterPill.vue
+  s_8a486b6aa81ec5::t_4b0ab7ba0fbacc 521-522,524-525
+  s_8a486b6aa81ec5::t_65b4889d7f55bb 193
+  s_8a486b6aa81ec5::t_3153cca815aa36 490-491
+packages/dialtone-vue/components/FilterPill/FilterPillControlled.js
+  s_8a486b6aa81ec5::t_fbd8c9c346f542 71,73
+  s_8a486b6aa81ec5::t_2cdf36198d48f0 438
+  s_8a486b6aa81ec5::t_f4be51bf5d49a2 89
+  s_8a486b6aa81ec5::t_a35b99b2d9a813 91-92
+  s_8a486b6aa81ec5::t_c81cf4b9452505 431
+  s_8a486b6aa81ec5::t_df2e07d7c1564d 446
+  s_8a486b6aa81ec5::t_e136d6d28c1c68 423-427,429,432
+  s_8a486b6aa81ec5::t_d7f9952b7395db 428
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_8a486b6aa81ec5::t_018758d521ae1f 113
+  s_8a486b6aa81ec5::t_8e63df818e54fe 459
+  s_8a486b6aa81ec5::t_a4ca0a19799e65 827
+  s_8a486b6aa81ec5::t_c09cd3bd706c5b 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "abbc92c3b6e57fd55d949062adec7489b6ff33cf",
+  "prompts": {},
+  "sessions": {
+    "s_8a486b6aa81ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73d973ab-d2bf-4355-8d13-1986ba259bb4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

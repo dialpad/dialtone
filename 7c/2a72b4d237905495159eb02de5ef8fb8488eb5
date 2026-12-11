@@ -1,0 +1,23 @@
+packages/dialtone-react/components/Box/Box.stories.tsx
+  s_6ae25166713d81::t_98cc885e17100b 234,236,238,240,242,246,257,266,275
+packages/dialtone-react/components/Button/Button.stories.tsx
+  s_6ae25166713d81::t_3af26010cf306e 258
+packages/dialtone-react/components/Skeleton/Skeleton.stories.tsx
+  s_6ae25166713d81::t_7d8a801c70a74c 36,53,69,125,144,187,197,208,244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7c2a72b4d237905495159eb02de5ef8fb8488eb5",
+  "prompts": {},
+  "sessions": {
+    "s_6ae25166713d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c9d8b7f6-0cc6-4e99-abbb-776c96992a6a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

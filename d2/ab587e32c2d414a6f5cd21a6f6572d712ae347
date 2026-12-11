@@ -1,0 +1,50 @@
+packages/dialtone-vue/components/Tab/TabOverflow.vue
+  s_8cb6028a65c149::t_8d8ca09eafc619 140-141
+  s_8cb6028a65c149::t_caac4e1e117243 10-11,238,244
+  s_8cb6028a65c149::t_23da98e778eb0e 3,7
+  s_8cb6028a65c149::t_8298bf404c7747 234-235
+packages/dialtone-vue/components/Tab/modules/TabGroupMenu.vue
+  s_8cb6028a65c149::t_516b2180857013 124-126
+  s_8cb6028a65c149::t_8298bf404c7747 137-138,265-267,363,366
+  s_8cb6028a65c149::t_38dff1fd646d75 12,15-16,147,149,193-194,197-198,201-211,214-223,226,229-230,235,238,240-245,249-253,255,277-284,286,292-293,301-302,304,317-319,325,333,582-583,588-593,598
+  s_8cb6028a65c149::t_caac4e1e117243 73,77-78,119,159-160,173,357,378,389,409,411-414,456,504-505,511-512,528,530-532,536-537,548-554,566
+packages/dialtone-vue/components/Tab/TabGroupRegistry.test.js
+  s_8cb6028a65c149::t_cdae42889da13f 238-247
+packages/dialtone-vue/components/Tab/Tab.vue
+  s_8cb6028a65c149::t_23da98e778eb0e 277,298-300,309,311-312
+packages/dialtone-vue/components/Tab/TabGroup.vue
+  s_8cb6028a65c149::t_caac4e1e117243 704-708
+  s_8cb6028a65c149::t_23da98e778eb0e 96,103,675,677
+packages/dialtone-css/lib/build/less/components/tabs.less
+  s_8cb6028a65c149::t_23da98e778eb0e 527-535
+  s_8cb6028a65c149::t_8298bf404c7747 677-696
+  s_8cb6028a65c149::t_22e79af08a7597 713-715,722-723,734,740,746,752-762
+packages/dialtone-vue/components/Tab/modules/TabOverflowMenuRow.js
+  s_8cb6028a65c149::t_caac4e1e117243 10-23
+packages/dialtone-vue/components/Tab/TabGroupMenu.test.js
+  s_8cb6028a65c149::t_6f1effa662117f 542,613-615,617
+  s_8cb6028a65c149::t_522d41a7a43efd 157-169,171-174,178,180,417-462,493-524,528-531,533-541,616
+  s_8cb6028a65c149::t_d640210a1d9430 525-527,532
+  s_8cb6028a65c149::t_cdae42889da13f 259-279,608-612
+  s_8cb6028a65c149::t_5c072ea0c04eed 141-142
+packages/dialtone-vue/components/Tab/modules/TabOverflowLayout.js
+  s_8cb6028a65c149::t_6f7cc7f3914315 19-20,72-74,76,81,95
+packages/dialtone-vue/components/Tab/modules/TabOverflowLayout.test.js
+  s_8cb6028a65c149::t_cdae42889da13f 131-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d2ab587e32c2d414a6f5cd21a6f6572d712ae347",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+packages/dialtone-docs/src/content/reference/reference-accessibility-checklist.md
+  s_ddecac8e46275f::t_bf1e5959415c17 117
+packages/dialtone-css/lib/build/less/components/choice-card.less
+  s_ddecac8e46275f::t_a159dc8031b728 404-406
+  s_ddecac8e46275f::t_3a454ada018b67 428
+  s_ddecac8e46275f::t_8eff629a89d261 534-536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5fff92217186cda56ef5b1485bbcfb9da982c899",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

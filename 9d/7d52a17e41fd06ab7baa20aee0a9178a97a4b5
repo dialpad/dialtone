@@ -1,0 +1,50 @@
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_self_viewport.js
+  s_24d1a327fa2a27::t_05d2298b7d44f7 54-58,70,74-75,77-81,84-96,100-101,107-129
+  s_24d1a327fa2a27::t_5fa28cc79c5bfc 130-131
+packages/dialtone-vue/components/Popover/Popover.test.js
+  s_24d1a327fa2a27::t_e6b6eaa75d835f 1624-1625,1627,1629,1633,1637-1687
+  s_24d1a327fa2a27::t_ca0724021dab6a 1403-1405
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar.js
+  s_24d1a327fa2a27::t_d73a0b5f883033 2
+  s_24d1a327fa2a27::t_8289ecf402a3e2 64,66,73-80
+packages/dialtone-vue/components/Popover/Popover.vue
+  s_24d1a327fa2a27::t_43aef036d909de 742
+  s_24d1a327fa2a27::t_a3f72bf4043038 934-935
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar_self_viewport.test.js
+  s_24d1a327fa2a27::t_eb5f607a9140ee 1
+  s_24d1a327fa2a27::t_899b3d42dae68b 132-152
+  s_24d1a327fa2a27::t_f1e9e1be2cd457 100-104,107-121
+packages/dialtone-vue/components/Popover/popover_scrollbar.js
+  s_24d1a327fa2a27::t_b003fcc3edf131 135
+  s_24d1a327fa2a27::t_1c158b3c08dc83 57-61,63,65-67,72-74,79-80,82,84,88-94,96-100
+  s_24d1a327fa2a27::t_e2b492b02c11ab 115,119-123
+  s_24d1a327fa2a27::t_721cec5c693163 7-8
+  s_24d1a327fa2a27::t_1cb92620e7fc08 10-16
+packages/dialtone-vue/directives/scrollbar_directive/scrollbar.test.js
+  s_a8f73997d28f40::t_7fc1b8fd56c3b6 368-369
+  s_24d1a327fa2a27::t_446e4e90c57a34 325-326,330-333,338,351-367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d7d52a17e41fd06ab7baa20aee0a9178a97a4b5",
+  "prompts": {},
+  "sessions": {
+    "s_24d1a327fa2a27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f484ba69-dd2b-46f6-a935-ebce9623596c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_a8f73997d28f40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ecbc906-e12d-4c50-91aa-ef7455c963b8",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

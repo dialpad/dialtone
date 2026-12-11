@@ -1,0 +1,33 @@
+packages/combinator/src/components/renderer/renderer.vue
+  s_78293e8e12b517::t_94a79d76e61c70 82-83
+packages/combinator/src/components/combinator.vue
+  s_78293e8e12b517::t_4a36b360fc1c39 501-503,508,510
+  s_78293e8e12b517::t_5b11a5febe7c64 343-346
+packages/combinator/.github/documentation/internal/RENDERER.md
+  s_78293e8e12b517::t_b072f5ae272a92 57-60
+  s_78293e8e12b517::t_d986cf1765549e 61-64
+packages/combinator/src/components/combinator.test.js
+  s_78293e8e12b517::t_de0bd076a0080b 12-13
+  s_78293e8e12b517::t_1e13fc7d0430bf 232
+  s_78293e8e12b517::t_016f6cfa1ae1ca 7
+  s_78293e8e12b517::t_3ae8335aaea80c 231,233-245,251-281
+  s_78293e8e12b517::t_414c954e760476 246-250
+packages/combinator/.github/documentation/internal/SYSTEM.md
+  s_78293e8e12b517::t_8271594a4004ba 163-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "158189460f45aac9f6d6e00e75a3da835e2b5355",
+  "prompts": {},
+  "sessions": {
+    "s_78293e8e12b517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e35efe71-d040-479a-99d0-b0c62fb050c9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+.agents/evals/deprecated-names.mjs
+  s_48c43663cb462a::t_5062e16bbcf4a7 72
+.github/workflows/unit_tests.yml
+  s_48c43663cb462a::t_f679740f98df83 226
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ShowcaseCarousel.vue
+  s_48c43663cb462a::t_829e40b2883d6b 486-487
+packages/dialtone-docs/src/content/architecture/architecture-design-token-pipeline.md
+  s_48c43663cb462a::t_83e1d4a0d136f5 257
+  s_48c43663cb462a::t_6f59c4bbdb731f 181,258
+  s_48c43663cb462a::t_eaf53d917aaaf6 262
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_48c43663cb462a::t_b36b55d059d331 32,34,75,202,206,211,216,221
+  s_48c43663cb462a::t_a40f773d88943c 70,123-125,142,144,152,156,160,190,203,207,212,217,222
+  s_48c43663cb462a::t_cfb3e92fb26055 67,71,90-97
+packages/dialtone-docs/src/content/development/development-design-tokens.md
+  s_48c43663cb462a::t_58a602bc61aa9c 205
+  s_48c43663cb462a::t_7efe50ceb6aede 153,157-161,166,176,206
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_48c43663cb462a::t_b809a1864d6a53 56
+.agents/resources/validation.md
+  s_48c43663cb462a::t_f09e7436c497a4 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d8d41ef541a7f5a749623ab5c2040841c35f9bb2",
+  "prompts": {},
+  "sessions": {
+    "s_48c43663cb462a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd864cf4-b6ca-422d-8733-1afd66cc216e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+apps/dialtone-documentation/docs/.vuepress/baseComponents/combinatorSmokeTestUtils.test.js
+  s_222227f0373bc5::t_4f0fd51705d8e7 1-38
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ComponentCombinator.smoke.test.js
+  s_222227f0373bc5::t_95f7f3e1521654 19-26,33,36,39-43,46-61,65,67,70-73,76-77,79
+  s_222227f0373bc5::t_4f0fd51705d8e7 1-3,8,12-18,63-64,66,68-69
+  s_222227f0373bc5::t_6db7ccb42031d1 62
+apps/dialtone-documentation/docs/.vuepress/baseComponents/combinatorSmokeTestUtils.js
+  s_222227f0373bc5::t_4f0fd51705d8e7 1-9,12-27
+  s_222227f0373bc5::t_02e5176b4ee87d 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "32391f665442385fa2a1568cc86ebbc54b1cc10f",
+  "prompts": {},
+  "sessions": {
+    "s_222227f0373bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18340-8a10-7783-8ad8-5b445fa17eca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

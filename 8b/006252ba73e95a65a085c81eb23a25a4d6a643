@@ -1,0 +1,27 @@
+.agents/resources/rules/stories.md
+  s_ddecac8e46275f::t_57ee1f638d3565 14
+.agents/resources/rules/combinator-variants.md
+  s_ddecac8e46275f::t_57ee1f638d3565 88
+.claude/rules/stories.md
+  s_ddecac8e46275f::t_57ee1f638d3565 163
+.claude/rules/combinator-variants.md
+  s_ddecac8e46275f::t_57ee1f638d3565 91
+.claude/rules/documentation-writing.md
+  s_ddecac8e46275f::t_57ee1f638d3565 137,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8b006252ba73e95a65a085c81eb23a25a4d6a643",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

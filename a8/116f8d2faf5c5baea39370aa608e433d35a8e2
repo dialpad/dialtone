@@ -1,0 +1,25 @@
+packages/dialtone-vue/components/SegmentedControl/SegmentedControl.vue
+  s_eb8fe31608ddd5::t_01ab4ec0d63604 146-147
+packages/dialtone-vue/components/SegmentedControl/modules/SegmentedControlItemName.js
+  s_eb8fe31608ddd5::t_c90f9112d35e89 1-7
+packages/dialtone-vue/components/SegmentedControl/modules/SegmentedControlMenuRow.js
+  s_eb8fe31608ddd5::t_fb62ecff30c34c 7
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlItem.vue
+  s_eb8fe31608ddd5::t_b9dd314aa34493 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8116f8d2faf5c5baea39370aa608e433d35a8e2",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

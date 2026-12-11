@@ -1,0 +1,19 @@
+packages/dialtone-icons/src/keywords-icons.json
+  s_b51c4378adea77::t_1d06e36e08a201 353
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dce332800b2b5c4378fb59d94759b428a6578f49",
+  "prompts": {},
+  "sessions": {
+    "s_b51c4378adea77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d444e1b6-89e1-4e43-b636-2e44f54b576a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "bhawkins-dialpad <bradley.hawkins@dialpad.com>"
+    }
+  }
+}

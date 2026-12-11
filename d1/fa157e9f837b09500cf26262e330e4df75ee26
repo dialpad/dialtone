@@ -1,0 +1,25 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_54430851eaa73c::t_5e778632aeb03a 320-336,375-380,385-388,390-394,399,406-407
+  s_54430851eaa73c::t_8e17ce71451372 337-374,381-384,389,395-398,400-405
+  s_54430851eaa73c::t_ca2a405ea91e37 469
+packages/dialtone-vue/components/Resizable/ResizableResizePanel.test.js
+  s_54430851eaa73c::t_da25d08a25eb13 154-171
+  s_54430851eaa73c::t_0670ef3fba6561 1-153,172
+  s_54430851eaa73c::t_4be319f60b6fd1 173-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1fa157e9f837b09500cf26262e330e4df75ee26",
+  "prompts": {},
+  "sessions": {
+    "s_54430851eaa73c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb49f380-2c3c-4be8-baae-e593a6989020",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

@@ -1,0 +1,25 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizableCalculations.ts
+  s_eab97d20474eeb::t_583ef58c4fc10c 70-71,73,78
+packages/dialtone-vue/components/Resizable/ResizableHandle.vue
+  s_eab97d20474eeb::t_adbc22a436380b 257-262,266-267,271,275
+packages/dialtone-vue/components/Resizable/ResizableHandleFocus.test.js
+  s_eab97d20474eeb::t_149beca1f9fa3d 107-116
+packages/dialtone-vue/components/Resizable/ResizableKeyboardLaterHandle.test.js
+  s_eab97d20474eeb::t_fb64634f8ac207 44-60,189-194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e4a2b257fa879a0e7d1a6c7d96a90850829b7ec",
+  "prompts": {},
+  "sessions": {
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

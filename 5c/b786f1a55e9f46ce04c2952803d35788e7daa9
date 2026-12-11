@@ -1,0 +1,79 @@
+packages/dialtone-vue/components/Tab/TabGroupOverflow.test.js
+  s_8cb6028a65c149::t_ac44700131a6be 6,90,93
+packages/dialtone-vue/components/Tab/Tabs.stories.js
+  s_8cb6028a65c149::t_7834c104484f40 203-205
+  s_8cb6028a65c149::t_d98c4dfbbefc45 10,108-112,198-202,206-234,238,240-256,263-269
+  s_8cb6028a65c149::t_b8ad92266b08d6 235-237,239
+  s_8cb6028a65c149::t_8f98b8e68a2fc7 257-262
+  s_8cb6028a65c149::t_318ed7e3e0c9cf 287,300-304
+  s_8cb6028a65c149::t_9aea318e348098 270
+packages/dialtone-vue/localization/en-US.ftl
+  s_8cb6028a65c149::t_ac44700131a6be 188-199
+packages/dialtone-vue/components/Tab/TabsConstants.js
+  s_8cb6028a65c149::t_ac44700131a6be 46-48
+packages/dialtone-vue/components/Tab/index.js
+  s_8cb6028a65c149::t_eec99334b0eef2 4
+packages/dialtone-vue/components/Tab/modules/TabGroupMenu.vue
+  s_8cb6028a65c149::t_5f8ded2976d2ed 5,7-9,22
+  s_8cb6028a65c149::t_c4a61f78c71a70 329
+  s_8cb6028a65c149::t_45ed92b18d24ea 326
+  s_8cb6028a65c149::t_35a2059610625c 1-4,6,10-21,23-62,64-74,76-119,122-239,242-292,294-299,303-304,306-322,330-434,439-440,444-543
+  s_8cb6028a65c149::t_52f0b583887cd8 240-241
+  s_8cb6028a65c149::t_c0326fe1840314 63,293,300-302,305,435-438
+  s_8cb6028a65c149::t_2bdeae502c1a1a 75,120-121
+  s_8cb6028a65c149::t_b7c87ecf81724c 323-325,327-328,441-443
+packages/dialtone-vue/components/Tab/TabGroupMenu.test.js
+  s_8cb6028a65c149::t_22292a09bba0fa 1-159,167-177,225-414,417-455,458-465,470-474
+  s_8cb6028a65c149::t_2bdeae502c1a1a 415-416,466-469
+  s_8cb6028a65c149::t_35b99e7586c252 160-166,456-457
+  s_8cb6028a65c149::t_d86734f6e46f08 179,181,189
+  s_8cb6028a65c149::t_94e6cf9dab9d24 178,180,182-188,190-224
+packages/dialtone-vue/components/Tab/TabGroup.vue
+  s_8cb6028a65c149::t_5f8ded2976d2ed 102
+  s_8cb6028a65c149::t_ac44700131a6be 8,40,79-101,103-169,188,190-191,193-194,205,212,376-401,444-447,470-494,568-569,574-584,587-590,605-606,633,644,668,670-711,811
+packages/dialtone-vue/components/Tab/modules/TabOverflowLayout.test.js
+  s_8cb6028a65c149::t_d01b2dafcf3dda 18-20
+  s_8cb6028a65c149::t_44cb6a5beb63d9 1-17,21-136
+packages/dialtone-vue/components/Tab/TabsOverflowPlayground.story.vue
+  s_8cb6028a65c149::t_8c9a6317bd9a39 273
+  s_8cb6028a65c149::t_318ed7e3e0c9cf 72-126,159,176,263-272
+packages/dialtone-vue/components/Tab/TabOverflow.vue
+  s_8cb6028a65c149::t_3cc6f7f50ea664 1-2,4,6,8-26,33-41,48-56,63-71,78-86,93-101,108-117,124-219,221-226,233-262,265-266
+  s_8cb6028a65c149::t_45ed92b18d24ea 263
+  s_8cb6028a65c149::t_c4a61f78c71a70 264
+  s_8cb6028a65c149::t_5291f672fae55f 3,5,7,220,227-232
+  s_8cb6028a65c149::t_47a968b6637113 27-32,42-47,57-62,72-77,87-92,102-107,118-123
+packages/dialtone-css/lib/build/less/components/tabs.less
+  s_8cb6028a65c149::t_ca8a846a367745 605-607
+  s_8cb6028a65c149::t_d3dafe57e2eecc 608-610
+  s_8cb6028a65c149::t_ac44700131a6be 462-464,466-477,480-483,485-489,491-498,500-522,524-604,611-619,621-622,624-659,661-670,672-685
+  s_8cb6028a65c149::t_5f8ded2976d2ed 465,490,499,523,620,623,660,671
+  s_8cb6028a65c149::t_019f41c55b520b 478-479,484
+packages/dialtone-vue/components/Tab/modules/TabOverflowLayout.js
+  s_8cb6028a65c149::t_6d04a5fabffd73 1-95
+packages/dialtone-vue/components/Tab/Tab.vue
+  s_8cb6028a65c149::t_ac44700131a6be 10,12,22-23,30-31,124,271-313
+  s_8cb6028a65c149::t_c362dfd2aed937 314
+packages/dialtone-vue/components/Tab/TabsMenu.story.vue
+  s_8cb6028a65c149::t_d1f8e3f2a82f42 1-156
+packages/dialtone-vue/components/Tab/modules/TabOverflowMenuRow.js
+  s_8cb6028a65c149::t_54a9311f269364 1-18,23-57,59,61-86
+  s_8cb6028a65c149::t_5bfb90e4cedc36 19-21,58,60
+  s_8cb6028a65c149::t_ca92d5693baf82 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5cb786f1a55e9f46ce04c2952803d35788e7daa9",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

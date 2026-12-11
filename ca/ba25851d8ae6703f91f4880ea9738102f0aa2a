@@ -1,0 +1,23 @@
+packages/dialtone-vue/components/Resizable/Composables/ComputeLayout.test.js
+  s_eab97d20474eeb::t_59062f1775094d 274-300
+apps/dialtone-documentation/docs/components/resizable.md
+  s_eab97d20474eeb::t_01d85297307ee6 307,309
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_eab97d20474eeb::t_d91b46521a9143 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "caba25851d8ae6703f91f4880ea9738102f0aa2a",
+  "prompts": {},
+  "sessions": {
+    "s_eab97d20474eeb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24f9e2dc-974c-4790-a707-f38be6ceeb08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

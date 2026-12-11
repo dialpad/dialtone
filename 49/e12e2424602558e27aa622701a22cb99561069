@@ -1,0 +1,55 @@
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardLayouts.story.vue
+  s_ddecac8e46275f::t_6bd0622f7151f7 185,196
+  s_ddecac8e46275f::t_26628f8131eed4 9
+  s_ddecac8e46275f::t_07f04e95e197b2 45,47
+  s_ddecac8e46275f::t_25328ce5d5458e 197
+  s_ddecac8e46275f::t_94e0b7a3255434 69
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,6,10,34,36-38,70,72-74,100,102-104,138,140-142,179-180,186
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardSlots.story.vue
+  s_ddecac8e46275f::t_26628f8131eed4 82-85,87-112,120-122,124-141
+  s_ddecac8e46275f::t_25328ce5d5458e 216,230,233
+  s_ddecac8e46275f::t_dc93fe67e41a7c 113-117,119
+  s_ddecac8e46275f::t_96b099eb9145dc 142-144
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,203,219
+  s_ddecac8e46275f::t_6baf9fb5758050 6-9,58,60-63,145,147-150,202
+  s_ddecac8e46275f::t_909857916ac3cb 70-75,78-79,81
+apps/dialtone-documentation/thumbs/choice-card.vue
+  s_ddecac8e46275f::t_20fdaf18c6edf6 7-26
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardForms.story.vue
+  s_ddecac8e46275f::t_0c62a16bb6a353 116-121,131-132
+  s_ddecac8e46275f::t_f7c8b76cf0c5ee 17-19,24-27,29-32
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,6-8,140,142-144,168,170-172,202-203,212
+  s_ddecac8e46275f::t_26628f8131eed4 33-56,62-74,80-115,207,218
+  s_ddecac8e46275f::t_1dad69a969ace6 57-60
+  s_ddecac8e46275f::t_d27825e5cfb2fb 75-79
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardVariants.story.vue
+  s_ddecac8e46275f::t_26628f8131eed4 9,32-35,37-52,54-56,58-59,61-68,70-104
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,6,10,108-109
+  s_ddecac8e46275f::t_431d4d9aa9c6f7 19-24,27-28,31,105-107,113,123
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardDetails.story.vue
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,6-8,61,63-65,132-133
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardDefault.story.vue
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,83,90
+  s_ddecac8e46275f::t_25328ce5d5458e 101
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardExamples.story.vue
+  s_ddecac8e46275f::t_82449df529d6d2 2,4,6-8,42,44-46,101,103-105,142-143,152
+  s_ddecac8e46275f::t_ac3aaa9b46b25f 55-56,99-100,148,163
+  s_ddecac8e46275f::t_26628f8131eed4 57-60,62-98
+  s_ddecac8e46275f::t_25328ce5d5458e 167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "49e12e2424602558e27aa622701a22cb99561069",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

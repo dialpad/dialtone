@@ -1,0 +1,23 @@
+packages/dialtone-vue/components/Text/Text.test.js
+  s_6ec1bf1a43afd0::t_3b6262ef867c4b 859-862
+  s_6ec1bf1a43afd0::t_89f02907ac6685 850-858,863-865
+packages/dialtone-vue/components/Text/modules/slide.js
+  s_6ec1bf1a43afd0::t_af644dc360eae4 94,99
+  s_6ec1bf1a43afd0::t_9b28b9caf88075 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "130da4e929b7cb84b11c1bd788d8aa222ac4dfbb",
+  "prompts": {},
+  "sessions": {
+    "s_6ec1bf1a43afd0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73a1b573-f509-4129-8443-4fac54eef53f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
