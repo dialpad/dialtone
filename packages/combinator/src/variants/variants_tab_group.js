@@ -102,7 +102,7 @@ export default {
   },
 
   // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
-  // More's label says how many tabs it holds and the unread total.
+  // More's aria-label says how many tabs it holds and the unread total.
   'overflow: menu, with counts': {
     props: {
       overflow: { initialValue: 'menu' },

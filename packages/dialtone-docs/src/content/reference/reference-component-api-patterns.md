@@ -13,6 +13,8 @@ keywords:
     v-model,
     provide-inject,
     aria,
+    aria-label,
+    accessible-name,
     data-qa,
     icon-sizes,
     dt-text,
@@ -96,15 +98,15 @@ A prop whose only job is an accessible name or description is named after the AR
 | --- | --- | --- |
 | `aria-label` | `ariaLabel` | `aria-label="…"` |
 | `aria-labelledby` | `ariaLabelledby` (lowercase `b`) | `aria-labelledby="…"` |
-| `aria-describedby` | `ariaDescribedby` | `aria-describedby="…"` |
+| `aria-describedby` | `ariaDescribedby` (no component takes one yet) | `aria-describedby="…"` |
 | `aria-label` on a part other than the main element | `<part>AriaLabel`, such as DtAvatar's `iconAriaLabel` or DtSplitButton's `startAriaLabel` | `icon-aria-label="…"` |
 | Visually hidden text in the DOM | `screenReaderText`, as on DtKeyboardShortcut and DtMotionText | `screen-reader-text="…"` |
 
 `label` is for text that's visible, or visible by default with `showLabel` to hide it, as on DtInput and DtCheckbox. A prop that only sets `aria-label` isn't called `label`.
 
-A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtButton.
+A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtLink.
 
-An older name stays as a deprecated alias until the next major version. Both names work, the new one wins when both are set, and the old one warns once per page in development. The deprecated aliases are `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow, and `ariaLabelledBy` on DtCollapsible, which Vue never binds `aria-labelledby` to. The `deprecated-accessible-name-props` ESLint rule finds them and renames them.
+An older name stays as a deprecated alias until the next major version. Both names work, the new one wins when both are set, and the old one warns once per page in development. The [`deprecated-accessible-name-props`](../../../../eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md) ESLint rule lists the deprecated aliases and renames them. Two older names stay for now and aren't a pattern to copy: DtPresence's `srText`, and DtModal's `describedById`, which pairs with `labelledById` (the id DtModal puts on its own title).
 
 ## v-model Contract
 

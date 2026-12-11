@@ -151,6 +151,10 @@
               "link": "/guides/migration/typography/"
             },
             {
+              "text": "Accessible-name props",
+              "link": "/guides/migration/accessible-name-props/"
+            },
+            {
               "text": "Vue 2 removal",
               "link": "/guides/migration/vue2-removal/"
             }
