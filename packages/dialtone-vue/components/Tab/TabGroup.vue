@@ -350,8 +350,8 @@ export default {
     },
 
     /**
-     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does (or as `menu`
-     * does when `maxVisible` is set): tabs wrap onto more rows (one row with `spread`), and a vertical column grows.
+     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap onto
+     * more rows (one row with `spread`), and a vertical column grows. With `maxVisible` set, unset means `menu`.
      * `scroll` keeps one row or column that scrolls, with edge fades. `menu` moves the tabs that don't fit into a More
      * menu.
      * @values wrap, scroll, menu
