@@ -10,7 +10,7 @@
     :active="isSelected"
     :disabled="isDisabled"
     :aria-disabled="isDisabled ? 'true' : undefined"
-    :aria-label="label"
+    :aria-label="resolvedAriaLabel"
     :label-class="resolvedLabelClass"
     :block-start-icon-class="blockStartIconClass"
     :block-end-icon-class="blockEndIconClass"
@@ -91,6 +91,8 @@
 <script setup>
 import { computed, getCurrentInstance, inject, onMounted, onUnmounted } from 'vue';
 import { DtButton } from '@/components/Button';
+import { warnDeprecatedProp } from '@/common/deprecated_prop';
+import { itemName } from './modules/SegmentedControlItemName';
 import {
   SEGMENTED_CONTROL_CONTEXT_KEY,
   SEGMENTED_CONTROL_SELECT_KEY,
@@ -120,9 +122,17 @@ const props = defineProps({
   },
 
   /**
-   * Accessible label for the button (aria-label).
-   * Visible text comes from the default slot, not this prop.
-   * Required for icon-only items.
+   * Accessible name for the button (aria-label). Visible text comes from the default slot, not this prop.
+   * Required for icon-only items. With overflow="menu", an icon-only item's More menu row shows it as its text.
+   */
+  ariaLabel: {
+    type: String,
+    default: undefined,
+  },
+
+  /**
+   * Accessible name for the button.
+   * @deprecated Use ariaLabel (aria-label). Removed in the next major version.
    */
   label: {
     type: String,
@@ -189,7 +199,9 @@ const overflow = inject(SEGMENTED_CONTROL_OVERFLOW_KEY, null);
 // With overflow="menu", the control reads its items in written order from this registration (the control switching
 // overflow on or off renders its items again). Unregistered after unmount, not before: an item leaving through a
 // transition is still in the row until it ends.
-const instance = getCurrentInstance().proxy;
+const currentInstance = getCurrentInstance();
+const instance = currentInstance.proxy;
+warnDeprecatedProp('DtSegmentedControlItem', currentInstance.vnode.props, 'label', 'ariaLabel');
 onMounted(() => {
   if (overflow?.menu) registry?.register(instance);
 });
@@ -218,6 +230,8 @@ const isSelected = computed(() => groupContext.selected === props.value);
 const isDisabled = computed(() => groupContext.disabled || props.disabled);
 
 const buttonSize = computed(() => groupContext.size);
+
+const resolvedAriaLabel = computed(() => itemName(props));
 
 const resolvedLabelClass = computed(() => {
   return ['d-segmented-control__item-label', props.labelClass ?? groupContext.labelClass].filter(Boolean);

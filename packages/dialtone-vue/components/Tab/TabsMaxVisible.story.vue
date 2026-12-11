@@ -17,7 +17,7 @@
       </dt-text>
       <dt-tab-group
         :orientation="example.orientation"
-        :label="example.label"
+        :aria-label="example.label"
         :data-qa="`tabs-max-visible-${example.name}`"
         :max-visible="$attrs.maxVisible"
         :size="$attrs.size"

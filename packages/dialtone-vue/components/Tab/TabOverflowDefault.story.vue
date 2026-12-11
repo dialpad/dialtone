@@ -6,7 +6,7 @@
   >
     <dt-tab-group
       overflow="menu"
-      label="Workspace views"
+      aria-label="Workspace views"
       :selected="selected"
       @change="event => { selected = event.selected; }"
     >
@@ -22,7 +22,7 @@
       </template>
       <template #overflow>
         <dt-tab-overflow
-          :label="$attrs.label"
+          :aria-label="$attrs.ariaLabel"
           :label-class="$attrs.labelClass"
           :start-icon-class="$attrs.startIconClass"
           :end-icon-class="$attrs.endIconClass"

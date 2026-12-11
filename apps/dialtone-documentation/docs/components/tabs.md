@@ -18,7 +18,7 @@ combinator: DtTabGroup
   <example-tabs />
 </div>
 <!-- @code -->
-<dt-tab-group label="Label Example Group">
+<dt-tab-group aria-label="Label Example Group">
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -36,7 +36,7 @@ Remove the bottom border of any tablist.
   <example-tabs borderless />
 </div>
 <!-- @code -->
-<dt-tab-group label="Label Example Group" borderless>
+<dt-tab-group aria-label="Label Example Group" borderless>
   ...
 </dt-tab-group>
 ```
@@ -50,7 +50,7 @@ All tabs render as muted buttons. The selected tab is distinguished with active 
   <example-tabs kind="muted" />
 </div>
 <!-- @code -->
-<dt-tab-group label="Label Example Group" kind="muted">
+<dt-tab-group aria-label="Label Example Group" kind="muted">
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -68,7 +68,7 @@ The selected tab renders with an outlined border instead of a filled style.
   <example-tabs outlined />
 </div>
 <!-- @code -->
-<dt-tab-group label="Label Example Group" outlined>
+<dt-tab-group aria-label="Label Example Group" outlined>
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -86,7 +86,7 @@ Combines muted kind with outlined selected state.
   <example-tabs kind="muted" outlined />
 </div>
 <!-- @code -->
-<dt-tab-group label="Label Example Group" kind="muted" outlined>
+<dt-tab-group aria-label="Label Example Group" kind="muted" outlined>
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -100,7 +100,7 @@ Combines muted kind with outlined selected state.
 Add `disabled` to a specific tab.
 
 ```vue demo
-<dt-tab-group label="Label Example Group">
+<dt-tab-group aria-label="Label Example Group">
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -117,7 +117,7 @@ Add `disabled` to the tab group to disable all.
 ```vue demo
 <example-tabs disabled />
 <!-- @code -->
-<dt-tab-group label="Label Example Group" disabled>
+<dt-tab-group aria-label="Label Example Group" disabled>
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -140,7 +140,7 @@ In place of the `inverted` prop, use the [v-dt-mode directive](mode-island.html#
   </div>
 </div>
 <!-- @code -->
-<dt-tab-group label="Label Example Group" v-dt-mode:invert>
+<dt-tab-group aria-label="Label Example Group" v-dt-mode:invert>
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -159,7 +159,7 @@ Tabs expand proportionally to fill the container. Longer labels receive more spa
 ```vue demo
 <!-- @wrapper -->
 <div class="d-w100p">
-  <dt-tab-group label="Label Example Group" spread="grow">
+  <dt-tab-group aria-label="Label Example Group" spread="grow">
     <template #tabs>
       <dt-tab id="sg1" panel-id="sg2" selected>Tab 1</dt-tab>
       <dt-tab id="sg3" panel-id="sg4">Tab the second</dt-tab>
@@ -176,7 +176,7 @@ All tabs share the same width, regardless of label length.
 ```vue demo
 <!-- @wrapper -->
 <div class="d-w-800">
-  <dt-tab-group label="Label Example Group" spread="equal">
+  <dt-tab-group aria-label="Label Example Group" spread="equal">
     <template #tabs>
       <dt-tab id="se1" panel-id="se2" selected>Tab 1</dt-tab>
       <dt-tab id="se3" panel-id="se4">Tab the second</dt-tab>
@@ -190,7 +190,7 @@ All tabs share the same width, regardless of label length.
 
 ```vue demo
 <dt-stack gap="200" class="d-w100p">
-  <dt-tab-group label="Label Example Group" :size="100">
+  <dt-tab-group aria-label="Label Example Group" :size="100">
     <template #tabs>
       <dt-tab id="1" panel-id="2" selected>
         First
@@ -203,7 +203,7 @@ All tabs share the same width, regardless of label length.
       </dt-tab>
     </template>
   </dt-tab-group>
-  <dt-tab-group label="Label Example Group" :size="200">
+  <dt-tab-group aria-label="Label Example Group" :size="200">
     <template #tabs>
       <dt-tab id="1" panel-id="2" selected>
         First
@@ -216,7 +216,7 @@ All tabs share the same width, regardless of label length.
       </dt-tab>
     </template>
   </dt-tab-group>
-  <dt-tab-group label="Label Example Group">
+  <dt-tab-group aria-label="Label Example Group">
     <template #tabs>
       <dt-tab id="1" panel-id="2" selected>
         First
@@ -229,7 +229,7 @@ All tabs share the same width, regardless of label length.
       </dt-tab>
     </template>
   </dt-tab-group>
-  <dt-tab-group label="Label Example Group" :size="400">
+  <dt-tab-group aria-label="Label Example Group" :size="400">
     <template #tabs>
       <dt-tab id="1" panel-id="2" selected>
         First
@@ -242,7 +242,7 @@ All tabs share the same width, regardless of label length.
       </dt-tab>
     </template>
   </dt-tab-group>
-  <dt-tab-group label="Label Example Group" :size="500">
+  <dt-tab-group aria-label="Label Example Group" :size="500">
     <template #tabs>
       <dt-tab id="1" panel-id="2" selected>
         First
@@ -257,7 +257,7 @@ All tabs share the same width, regardless of label length.
   </dt-tab-group>
 </dt-stack>
 <!-- @code -->
-<dt-tab-group label="Label Example Group" :size="100|200|300|400|500">
+<dt-tab-group aria-label="Label Example Group" :size="100|200|300|400|500">
   ...
 </dt-tab-group>
 ```
@@ -274,7 +274,7 @@ Use `#startIcon` or `#endIcon` on `dt-tab` to place an icon alongside the label.
 ```vue demo
 <!-- @wrapper -->
 <div class="d-w100p">
-  <dt-tab-group label="Label Example Group">
+  <dt-tab-group aria-label="Label Example Group">
     <template #tabs>
       <dt-tab id="1" panel-id="2" selected>
         First
@@ -309,7 +309,7 @@ This example places the Overview icon above its label and the Activity icon belo
 ```vue demo
 <!-- @wrapper -->
 <div class="d-w100p">
-  <dt-tab-group label="Vertical icon placement">
+  <dt-tab-group aria-label="Vertical icon placement">
     <template #tabs>
       <dt-tab id="vertical-icon-overview-tab" panel-id="vertical-icon-overview-panel" selected>
         Overview
@@ -341,7 +341,7 @@ Use the `#leading` and `#trailing` slots on `dt-tab` to render content like badg
 ```vue demo
 <!-- @wrapper -->
 <div class="d-w100p">
-  <dt-tab-group label="Label Example Group">
+  <dt-tab-group aria-label="Label Example Group">
     <template #tabs>
       <dt-tab id="lt1" panel-id="lt2" selected trailing-class="d-pie-100">
         Inbox
@@ -370,7 +370,7 @@ Set `orientation="vertical"` to stack tabs vertically alongside the panel.
 ```vue demo
 <example-tabs orientation="vertical" />
 <!-- @code -->
-<dt-tab-group label="Label Example Group" orientation="vertical">
+<dt-tab-group aria-label="Label Example Group" orientation="vertical">
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -393,7 +393,7 @@ One row that scrolls. Fades at the edges show there's more, and the selected tab
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Workspace views" overflow="scroll" selected="scroll-panel-8">
+  <dt-tab-group aria-label="Workspace views" overflow="scroll" selected="scroll-panel-8">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -427,7 +427,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Workspace views" overflow="scroll" selected="panel-8">
+    <dt-tab-group aria-label="Workspace views" overflow="scroll" selected="panel-8">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
           {{ view }}
@@ -447,7 +447,7 @@ The tabs that fit stay in the row, in order; the rest go into a More menu at its
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Workspace views" overflow="menu" selected="menu-panel-8">
+  <dt-tab-group aria-label="Workspace views" overflow="menu" selected="menu-panel-8">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -481,7 +481,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Workspace views" overflow="menu" selected="panel-8">
+    <dt-tab-group aria-label="Workspace views" overflow="menu" selected="panel-8">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
           {{ view }}
@@ -503,7 +503,7 @@ Set `max-visible` to cap how many tabs show before More, even when more would fi
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Workspace views" :max-visible="2" selected="capped-panel-8">
+  <dt-tab-group aria-label="Workspace views" :max-visible="2" selected="capped-panel-8">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -537,7 +537,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Workspace views" :max-visible="2" selected="panel-8">
+    <dt-tab-group aria-label="Workspace views" :max-visible="2" selected="panel-8">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
           {{ view }}
@@ -562,7 +562,7 @@ A menu with more tabs than fit shows the [Dialtone scrollbar](/components/dropdo
 
 ```vue demo
 <dt-box inline-size="400">
-  <dt-tab-group label="Channels" overflow="menu" selected="channel-panel-0">
+  <dt-tab-group aria-label="Channels" overflow="menu" selected="channel-panel-0">
     <template #tabs>
       <dt-tab
         v-for="(channel, i) in overflowChannels"
@@ -596,7 +596,7 @@ const channels = Array.from({ length: 30 }, (_, i) => `Channel ${i + 1}`);
 
 <template>
   <dt-box inline-size="400">
-    <dt-tab-group label="Channels" overflow="menu" selected="panel-0">
+    <dt-tab-group aria-label="Channels" overflow="menu" selected="panel-0">
       <template #tabs>
         <dt-tab v-for="(channel, i) in channels" :id="`tab-${i}`" :key="channel" :panel-id="`panel-${i}`">
           {{ channel }}
@@ -612,11 +612,11 @@ const channels = Array.from({ length: 30 }, (_, i) => `Channel ${i + 1}`);
 
 ### Unread total on More
 
-Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can reflect what's hidden, such as the hidden tabs' unread total. `label` is the tab's `label` prop, empty for a tab named by its text: look tabs up by `id` or `panelId` in your own data. Show the unread total as a badge and keep the number of hidden tabs out of sight: put both in `label` and mark the badge `aria-hidden="true"`, so More is named, for example, "More, 7 hidden tabs, 12 unread". Without `label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. A `label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Keep the selected tab with `selected` and `@change`, as this example does, and start More's name with it, as the default More does. Use the same badge type as the tabs' own counts, and put the badge in `#trailing`, as a tab does, with the chevron after it: More then keeps a tab's height and padding. Give More and each tab with a badge `trailing-class="d-pie-100"` for 8px after the badge or chevron.
+Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count` (how many tabs are in the menu), `open` and `hiddenTabs` (`{ id, panelId, label, disabled }` for each, in order), so More can reflect what's hidden, such as the hidden tabs' unread total. `label` is the tab's `aria-label`, which an icon-only tab's menu row shows as its text; it's empty for a tab named by its text. Look tabs up by `id` or `panelId` in your own data. Show the unread total as a badge and keep the number of hidden tabs out of sight: put both in DtTabOverflow's `aria-label` and mark the badge `aria-hidden="true"`, so More is named, for example, "More, 7 hidden tabs, 12 unread". Without `aria-label`, DtTabOverflow names itself from its text and the count; when More shows alone, it's named for the selected tab, the group and the number of tabs. An `aria-label` replaces both names. When More shows alone, `hiddenTabs` includes the selected tab: a custom More should name or show it. Keep the selected tab with `selected` and `@change`, as this example does, and start More's name with it, as the default More does. Use the same badge type as the tabs' own counts, and put the badge in `#trailing`, as a tab does, with the chevron after it: More then keeps a tab's height and padding. Give More and each tab with a badge `trailing-class="d-pie-100"` for 8px after the badge or chevron.
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Inbox views" overflow="menu" :selected="unreadSelected" @change="(event) => (unreadSelected = event.selected)">
+  <dt-tab-group aria-label="Inbox views" overflow="menu" :selected="unreadSelected" @change="(event) => (unreadSelected = event.selected)">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -632,7 +632,7 @@ Give `#overflow` one `DtTabOverflow` to make your own More. The slot gets `count
       </dt-tab>
     </template>
     <template #overflow="{ count, hiddenTabs }">
-      <dt-tab-overflow :label="unreadMoreLabel(count, hiddenTabs)" trailing-class="d-pie-100">
+      <dt-tab-overflow :aria-label="unreadMoreLabel(count, hiddenTabs)" trailing-class="d-pie-100">
         More
         <template #trailing="{ iconSize }">
           <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
@@ -681,7 +681,7 @@ function moreLabel (count, hiddenTabs) {
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Inbox views" overflow="menu" :selected="selected" @change="(event) => (selected = event.selected)">
+    <dt-tab-group aria-label="Inbox views" overflow="menu" :selected="selected" @change="(event) => (selected = event.selected)">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`" trailing-class="d-pie-100">
           {{ view }}
@@ -691,7 +691,7 @@ function moreLabel (count, hiddenTabs) {
         </dt-tab>
       </template>
       <template #overflow="{ count, hiddenTabs }">
-        <dt-tab-overflow :label="moreLabel(count, hiddenTabs)" trailing-class="d-pie-100">
+        <dt-tab-overflow :aria-label="moreLabel(count, hiddenTabs)" trailing-class="d-pie-100">
           More
           <template #trailing="{ iconSize }">
             <dt-badge v-if="unreadTotal(hiddenTabs)" kind="count" aria-hidden="true" :text="String(unreadTotal(hiddenTabs))" />
@@ -709,11 +709,11 @@ function moreLabel (count, hiddenTabs) {
 
 ### Icon-only More
 
-An icon-only More needs `label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called. Give the tooltip `placement: 'top'` and `fallbackPlacements: ['bottom']`: it opens above More, or below when there's no room above, never to a side over the tabs. The directive needs installing once in your app: `app.use(DtTooltipDirective)`.
+An icon-only More needs `aria-label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called. Give the tooltip `placement: 'top'` and `fallbackPlacements: ['bottom']`: it opens above More, or below when there's no room above, never to a side over the tabs. The directive needs installing once in your app: `app.use(DtTooltipDirective)`.
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Call views" overflow="menu" :selected="kebabSelected" @change="(event) => (kebabSelected = event.selected)">
+  <dt-tab-group aria-label="Call views" overflow="menu" :selected="kebabSelected" @change="(event) => (kebabSelected = event.selected)">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -727,7 +727,7 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
     <template #overflow="{ count, hiddenTabs }">
       <dt-tab-overflow
         v-dt-tooltip="{ message: kebabMoreLabel(count, hiddenTabs), placement: 'top', fallbackPlacements: ['bottom'] }"
-        :label="kebabMoreLabel(count, hiddenTabs)"
+        :aria-label="kebabMoreLabel(count, hiddenTabs)"
       >
         <template #startIcon="{ iconSize }">
           <dt-icon-more-vertical :size="iconSize" />
@@ -767,7 +767,7 @@ function moreLabel (count, hiddenTabs) {
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Call views" overflow="menu" :selected="selected" @change="(event) => (selected = event.selected)">
+    <dt-tab-group aria-label="Call views" overflow="menu" :selected="selected" @change="(event) => (selected = event.selected)">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
           {{ view }}
@@ -776,7 +776,7 @@ function moreLabel (count, hiddenTabs) {
       <template #overflow="{ count, hiddenTabs }">
         <dt-tab-overflow
           v-dt-tooltip="{ message: moreLabel(count, hiddenTabs), placement: 'top', fallbackPlacements: ['bottom'] }"
-          :label="moreLabel(count, hiddenTabs)"
+          :aria-label="moreLabel(count, hiddenTabs)"
         >
           <template #startIcon="{ iconSize }">
             <dt-icon-more-vertical :size="iconSize" />
@@ -798,7 +798,7 @@ A column scrolls, or puts More at its bottom with the menu opening beside it. Gi
 ```vue demo
 <dt-box block-size="500" inline-size="100p">
   <dt-tab-group
-    label="Settings sections"
+    aria-label="Settings sections"
     orientation="vertical"
     overflow="scroll"
     selected="column-panel-8"
@@ -838,7 +838,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 <template>
   <dt-box block-size="500">
     <dt-tab-group
-      label="Settings sections"
+      aria-label="Settings sections"
       orientation="vertical"
       overflow="scroll"
       selected="panel-8"
@@ -861,7 +861,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 ```vue demo
 <dt-box block-size="500" inline-size="100p">
   <dt-tab-group
-    label="Settings sections"
+    aria-label="Settings sections"
     orientation="vertical"
     overflow="menu"
     selected="column-menu-panel-8"
@@ -901,7 +901,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 <template>
   <dt-box block-size="500">
     <dt-tab-group
-      label="Settings sections"
+      aria-label="Settings sections"
       orientation="vertical"
       overflow="menu"
       selected="panel-8"
@@ -952,7 +952,7 @@ A row shows the hidden tab's own slots, so a tab reads the same in the row and t
 | On the tab | In its menu row |
 | --- | --- |
 | Default slot (the label) | Row text. An icon-only tab's name (below) is its row text. |
-| `label` prop, or an `aria-label` passed to the tab | The row's accessible name, as on the tab: a passed `aria-label` wins over `label`, and an empty one leaves the row named by its text. `hiddenTabs` and `#overflowItem` still give the `label` prop. |
+| `aria-label` | The row's accessible name, as on the tab. An empty one leaves the row named by its text. `hiddenTabs` and `#overflowItem` give it as `label`. |
 | `leading`, `startIcon`, `blockStartIcon` | Row start, in that order. Icons at size 200. |
 | `endIcon`, `blockEndIcon`, `trailing` | Row end, in that order. |
 | `blockStartIcon`, `blockEndIcon` | In line with the label, not above or below it. |
@@ -962,7 +962,7 @@ A row shows the hidden tab's own slots, so a tab reads the same in the row and t
 | `@click` | Called with the row's click or key event. Not called for a modified (Ctrl, Cmd, Shift, Alt) or middle click on a link row: the browser handles the link, and the group emits nothing. |
 | `@focus` | Not called: the row is a different element. |
 
-Keep tab slots presentational. A hidden tab's slots render again in its menu row: when the menu first opens, and again each time the tab moves back into the menu. Content with its own state or side effects runs each time. For such tabs, use `#overflowItem`: it replaces the row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `label` prop), so the tab's own slot content isn't run again, while the group keeps the row's role, focus, link and activation. When More shows alone, the default More also renders the selected tab's start icon slot; give `#overflow` a DtTabOverflow with its own text or start icon to keep that slot from running there. `overflow-item-class` styles that content; `overflow-class` styles More's container.
+Keep tab slots presentational. A hidden tab's slots render again in its menu row: when the menu first opens, and again each time the tab moves back into the menu. Content with its own state or side effects runs each time. For such tabs, use `#overflowItem`: it replaces the row's content (it gets `tab`: `{ id, panelId, label, disabled }`, where `label` is the tab's `aria-label`), so the tab's own slot content isn't run again, while the group keeps the row's role, focus, link and activation. When More shows alone, the default More also renders the selected tab's start icon slot; give `#overflow` a DtTabOverflow with its own text or start icon to keep that slot from running there. `overflow-item-class` styles that content; `overflow-class` styles More's container.
 
 ### Things to know
 
@@ -982,7 +982,7 @@ By default, tabs use manual activation — the user must press `Enter` or `Space
 ```vue demo
 <example-tabs activation-mode="auto" />
 <!-- @code -->
-<dt-tab-group label="Label Example Group" activation-mode="auto">
+<dt-tab-group aria-label="Label Example Group" activation-mode="auto">
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>
@@ -998,7 +998,7 @@ If you need to do some validation before changing tabs, you can use the `before-
 ```vue demo
 <example-tabs validate />
 <!-- @code -->
-<dt-tab-group label="Label Example Group" @before-change="confirmBeforeLeave">
+<dt-tab-group aria-label="Label Example Group" @before-change="confirmBeforeLeave">
   <template #tabs>
     <dt-tab id="1" panel-id="2" selected>First tab</dt-tab>
     <dt-tab id="3" panel-id="4">Second tab</dt-tab>

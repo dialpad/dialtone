@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-09
+last_updated: 2026-12-11
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -132,6 +132,7 @@ When building or modifying a Dialtone component, verify:
 
 ### ARIA
 - [ ] Interactive elements have accessible names (visible label, `aria-label`, or `aria-labelledby`)
+- [ ] A prop whose only job is an accessible name is named after its ARIA attribute (`ariaLabel`, `ariaLabelledby`), not `label` (see [Accessible Name Props](reference-component-api-patterns.md#accessible-name-props))
 - [ ] Related elements are linked (`aria-describedby`, `aria-details`, `aria-controls`)
 - [ ] Dynamic state is reflected (`aria-expanded`, `aria-checked`, `aria-disabled`, `aria-hidden`)
 - [ ] Roles are correct for non-native patterns (`role="dialog"`, `role="menu"`, `role="combobox"`)

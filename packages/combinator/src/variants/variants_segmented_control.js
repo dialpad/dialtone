@@ -88,13 +88,13 @@ export default {
   'icon only': {
     slots: {
       default: {
-        initialValue: `<dt-segmented-control-item value="system" label="System">
+        initialValue: `<dt-segmented-control-item value="system" aria-label="System">
   <template #startIcon="{ iconSize }"><dt-icon-laptop-2 :size="iconSize" /></template>
 </dt-segmented-control-item>
-<dt-segmented-control-item value="light" label="Light">
+<dt-segmented-control-item value="light" aria-label="Light">
   <template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>
 </dt-segmented-control-item>
-<dt-segmented-control-item value="dark" label="Dark">
+<dt-segmented-control-item value="dark" aria-label="Dark">
   <template #startIcon="{ iconSize }"><dt-icon-moon :size="iconSize" /></template>
 </dt-segmented-control-item>`,
       },

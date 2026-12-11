@@ -199,8 +199,8 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       ]);
     });
 
-    it('shows an icon-only item\'s label as its row text', async () => {
-      mockItemProps = { archived: { label: 'Archived contacts' } };
+    it('shows an icon-only item\'s aria-label as its row text', async () => {
+      mockItemProps = { archived: { 'aria-label': 'Archived contacts' } };
       mockSlot = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value, ...mockItemProps[value] }, value === 'archived'
         ? { startIcon: () => h('svg', { 'data-qa': 'archive-icon' }) }
         : () => LABELS[value]));

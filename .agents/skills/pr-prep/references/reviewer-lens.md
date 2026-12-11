@@ -58,6 +58,7 @@ Also ask: does the closest sibling solve this differently (icon size by componen
 - Size scales are numeric (100 to 700), not t-shirt sizes. New names are logical (`start`, `end`, `blockStart`), see `.agents/resources/rules/logical-naming.md`.
 - Every documented `@values` entry passes validation and defaults are valid values.
 - Labels accept the types consumers pass (string or number).
+- A prop that only sets an accessible name is named after its ARIA attribute (`ariaLabel`, `ariaLabelledby`), not `label`; see `.agents/resources/rules/vue-components.md` (Props).
 - Is a new prop needed, or can the consumer handle an event?
 
 ## 7. Dead code and dependants
