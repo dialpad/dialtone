@@ -61,6 +61,7 @@
       :selected-panel-id="provideObj.selected"
       :spread="spread"
       :size="size"
+      :max-visible="validMaxVisible"
       :disabled="disabled"
       :group-label="resolvedAriaLabel"
       :menu-props="allowedOverflowMenuProps"
@@ -359,9 +360,10 @@ export default {
     },
 
     /**
-     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap
-     * onto more rows (one row with `spread`), and a vertical column grows. `scroll` keeps one row or column that
-     * scrolls, with edge fades. `menu` moves the tabs that don't fit into a More menu.
+     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap onto
+     * more rows (one row with `spread`), and a vertical column grows. With `maxVisible` set, unset means `menu`.
+     * `scroll` keeps one row or column that scrolls, with edge fades. `menu` moves the tabs that don't fit into a More
+     * menu.
      * @values wrap, scroll, menu
      */
     overflow: {
@@ -369,6 +371,21 @@ export default {
       default: undefined,
       validator (value) {
         return TAB_OVERFLOWS.includes(value);
+      },
+    },
+
+    /**
+     * The most tabs the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
+     * itself; an explicit `overflow="wrap"` or `"scroll"` ignores it, with a warning. A whole number, at least 1; it
+     * counts tabs, not More, and the selected tab counts inside it. The row still shows fewer when fewer fit; in a
+     * column with no set height, only the cap decides. Unset, there's no cap: with `overflow="menu"`, only the room
+     * decides.
+     */
+    maxVisible: {
+      type: Number,
+      default: undefined,
+      validator (value) {
+        return Number.isInteger(value) && value >= 1;
       },
     },
 
@@ -482,8 +499,18 @@ export default {
       return this.overflow === 'scroll';
     },
 
+    // A cap the validator rejects (0, 2.5) is no cap.
+    validMaxVisible () {
+      return Number.isInteger(this.maxVisible) && this.maxVisible >= 1 ? this.maxVisible : undefined;
+    },
+
+    // maxVisible turns the menu on by itself; an explicit wrap or scroll wins. A null overflow is unset.
     isMenu () {
-      return this.overflow === 'menu';
+      return this.overflow === 'menu' || (this.overflow == null && this.validMaxVisible !== undefined);
+    },
+
+    ignoresMaxVisible () {
+      return this.validMaxVisible !== undefined && (this.overflow === 'wrap' || this.overflow === 'scroll');
     },
 
     allowedOverflowMenuProps () {
@@ -593,6 +620,13 @@ export default {
       immediate: true,
       handler (conflict) {
         if (conflict) warn('DtTabGroup: spread keeps one row, so overflow="wrap" has no effect with it.');
+      },
+    },
+
+    ignoresMaxVisible: {
+      immediate: true,
+      handler (ignored) {
+        if (ignored) warn(`DtTabGroup: maxVisible needs the More menu, so overflow="${this.overflow}" ignores it.`);
       },
     },
 

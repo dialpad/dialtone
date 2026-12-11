@@ -187,6 +187,17 @@ export function useOverflowMenu (options) {
     return { item: itemIdOf(active) };
   }
 
+  /**
+   * The open menu's focused row and its place in the menu, as captureFocus has it; null when no row has focus. Unlike
+   * captureFocus, it leaves a refocus pending on More alone.
+   */
+  function focusedRow () {
+    const active = activeElement();
+    if (!open.value || !active || !menuEl()?.contains(active) || !options.isRow(active)) return null;
+    const row = options.rowItemId(active);
+    return { row, rowIndex: layout.menu.indexOf(row) };
+  }
+
   /** After a new layout, puts focus back where captureFocus found it, wherever its item went. */
   function followFocus (focus, result) {
     if (!(isId(focus.item) || isId(focus.row) || focus.trigger || (open.value && !result.overflow))) return;
@@ -441,9 +452,11 @@ export function useOverflowMenu (options) {
     defaultPlacement,
     defaultFallbackPlacements,
     menuEl,
+    activeElement,
     focusTrigger,
     canFocusTrigger,
     captureFocus,
+    focusedRow,
     followFocus,
     closeForRemeasure,
     onUpdateOpen,

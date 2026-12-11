@@ -401,6 +401,207 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
   });
 
+  // Without overflow: the cap alone turns More on. 2000px is room for every tab.
+  describe('maxVisible', () => {
+    const capped = (maxVisible, props = {}) => { mockProps = { overflow: undefined, maxVisible, ...props }; };
+
+    it('turns More on by itself, and shows at most that many tabs', async () => {
+      capped(3);
+      await updateWrapper();
+
+      await resize(2000);
+
+      expect([visibleIds(), triggerName()]).toEqual([['1', '2', '3'], 'More, 7 hidden tabs']);
+    });
+
+    // A cleared overflow control, or a consumer's null, is no overflow.
+    it('turns More on by itself with overflow null', async () => {
+      capped(3, { overflow: null });
+      await updateWrapper();
+
+      await resize(2000);
+
+      expect(visibleIds()).toEqual(['1', '2', '3']);
+    });
+
+    it.each(['wrap', 'scroll'])('ignores the cap with overflow="%s", with a warning', async overflow => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      capped(3, { overflow });
+      await updateWrapper();
+
+      expect([
+        wrapper.find('[data-qa="dt-tab-group-menu"]').exists(),
+        warn.mock.calls.filter(([message]) => message.includes('maxVisible')).length,
+      ]).toEqual([false, 1]);
+    });
+
+    it('counts a selected tab beyond the cap inside it, in the last place, at its place in the whole set', async () => {
+      capped(3, { selected: 'p9' });
+      await updateWrapper();
+
+      await resize(2000);
+
+      expect([visibleIds(), tabEl('9').getAttribute('aria-posinset'), tabEl('9').getAttribute('aria-setsize')])
+        .toEqual([['1', '2', '9'], '9', '10']);
+    });
+
+    it('renders the tablist as before for a cap below 1, with a warning', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      capped(0);
+      await updateWrapper();
+
+      expect([
+        wrapper.element.firstElementChild.getAttribute('role'),
+        warn.mock.calls.some(([message]) => message.includes('"maxVisible"')),
+      ]).toEqual(['tablist', true]);
+    });
+
+    it('lays out again for a new cap, and renders the tablist as before once the cap is unset', async () => {
+      capped(4);
+      await updateWrapper();
+      await resize(2000);
+
+      await wrapper.setProps({ maxVisible: 2 });
+      await flushPromises();
+      const lowered = visibleIds();
+      await wrapper.setProps({ maxVisible: undefined });
+      await flushPromises();
+
+      expect([lowered, wrapper.element.firstElementChild.getAttribute('role')]).toEqual([['1', '2'], 'tablist']);
+    });
+
+    it('moves focus to the next row when a wrapper removes the focused row\'s tab', async () => {
+      // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      vi.stubGlobal('CSS', { escape: value => value });
+      const removed = ref(null);
+      // A wrapper re-renders on its own, so the group doesn't.
+      const TabList = { setup: () => () => tabs().filter(tab => tab.key !== removed.value) };
+      capped(3);
+      mockSlots = { tabs: () => h(TabList) };
+      await updateWrapper();
+      await resize(2000);
+      await openMenu();
+      row('4').focus();
+
+      removed.value = 4;
+      await flushPromises();
+
+      expect(document.activeElement).toBe(row('5'));
+    });
+
+    // A capped column shows the smaller of the cap and what fits its container's set height, or the cap when the
+    // container sets no height: at mount, after a cap change, after the container's height changes, and once the cap
+    // is unset.
+    describe('in a column', () => {
+      // Every tab and More are 36px tall. The column's height is a set height, or with 'auto' as tall as the tabs and
+      // More it shows; before its first layout, More takes its place in the column too, hidden. With a set height the
+      // tablist shrinks to what's left of it, as the column's CSS has it.
+      let height = 'auto';
+      const head = () => wrapper.find('[data-qa="dt-tab-group-menu"]');
+      const moreTakesPlace = () => head().classes('d-tablist__head--pending') ||
+        !wrapper.find('[data-qa="dt-tab-group-more"]').classes('d-tablist__head-more--hidden');
+      const tabsHeight = () => visibleIds().length * 36;
+      const columnHeight = () => (height === 'auto' ? tabsHeight() + (moreTakesPlace() ? 36 : 0) : height);
+      const resizeColumn = async (newHeight = height) => {
+        height = newHeight;
+        head().element.getBoundingClientRect = () => ({ height: columnHeight() });
+        wrapper.find('[role="tablist"]').element.getBoundingClientRect = () => ({
+          height: Math.min(tabsHeight(), columnHeight() - (moreTakesPlace() ? 36 : 0)),
+        });
+        wrapper.find('[data-qa="dt-tab-group-more"]').element.getBoundingClientRect = () => ({ height: 36 });
+        const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
+        observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
+          ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: columnHeight() }] }
+          : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
+        await nextTick();
+        await nextTick();
+      };
+
+      // As the group's CSS has it: the hidden tabs and a hidden More are out of the flow.
+      let style;
+      beforeEach(() => {
+        style = document.head.appendChild(document.createElement('style'));
+        style.textContent = '.d-tablist__item--overflow-hidden, .d-tablist__head-more--hidden { position: absolute; }';
+      });
+
+      afterEach(() => {
+        height = 'auto';
+        style.remove();
+      });
+
+      // Capped at 3 the column is 144px tall (three tabs and More). Read as room, 144px would keep it at three.
+      it('follows the cap alone in a column with no set height, also once the cap is raised', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
+      });
+
+      // A size change measures the column again with every tab in it: with a set height, the tablist shrinks to it.
+      it('shows the smaller of the cap and what fits in a column with a set height, also after a size change', async () => {
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(200);
+        await resizeColumn();
+        const atMount = visibleIds();
+
+        await wrapper.setProps({ size: 200 });
+        await flushPromises();
+        await resizeColumn();
+        await resizeColumn();
+
+        expect([atMount, visibleIds()]).toEqual([['1', '2', '3', '4'], ['1', '2', '3', '4']]);
+      });
+
+      // 144px is three tabs and More exactly, as tall as a column with no set height that shows three. A set height
+      // doesn't change when the tabs do, so no new measurement comes.
+      // 200px fits four tabs beside More.
+      it('shows the smaller of the cap and what fits a set height as the cap is raised and lowered', async () => {
+        capped(2, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(200);
+        await resizeColumn();
+        const atTwo = visibleIds();
+
+        await wrapper.setProps({ maxVisible: 6 });
+        await flushPromises();
+        const atSix = visibleIds();
+        await wrapper.setProps({ maxVisible: 3 });
+        await flushPromises();
+
+        expect([atTwo, atSix, visibleIds()]).toEqual([['1', '2'], ['1', '2', '3', '4'], ['1', '2', '3']]);
+      });
+
+      it('keeps to a set height that the tabs it shows fill exactly', async () => {
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+
+        await resizeColumn(144);
+        await flushPromises();
+
+        expect(visibleIds()).toEqual(['1', '2', '3']);
+      });
+
+      it('shows every tab again once the cap is unset with overflow="menu" in a column with no set height', async () => {
+        capped(3, { orientation: 'vertical', overflow: 'menu' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await wrapper.setProps({ maxVisible: undefined });
+        await flushPromises();
+        await resizeColumn();
+
+        expect(visibleIds()).toEqual(LABELS.map((label, i) => `${i + 1}`));
+      });
+    });
+  });
+
   describe('Vertical', () => {
     // A column: the layout runs on block sizes. Every tab (unless given its own height) and More are 36px tall.
     const resizeColumn = async (available, heights = {}) => {

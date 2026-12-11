@@ -1,6 +1,9 @@
 /* eslint-disable max-len */
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
 
+// maxVisible turns the More menu on only with a whole number, at least 1.
+const hasNoCap = value => !(Number.isInteger(value) && value >= 1);
+
 // The overflow presets' tabs and panels, built from one list. The panels use DtBox props; DtBox has no border-style
 // prop, so d-bas-dashed stays.
 const OVERFLOW_VIEWS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings',
@@ -29,20 +32,36 @@ const unreadBadge = n => (UNREAD[`tab-${n}`]
 const UNREAD_TOTAL = `hiddenTabs.reduce((sum, tab) => sum + (${JSON.stringify(UNREAD).replaceAll('"', '\'')}[tab.id] || 0), 0)`;
 
 export default {
+  defaults: {
+    props: {
+      maxVisible: { slider: { min: 1, max: 10, step: 1 } },
+    },
+  },
+
   exclusions: [
     {
       when: { tabsClass: hasValue },
       ...disableAndClearProps(['tabListClass']),
     },
     {
-      // The More menu, and its row slot, exist only with overflow="menu". The #overflow slot stays enabled: it shares
-      // its name with the overflow prop, and disabled members are tracked by name, so disabling it disables the prop.
-      when: { overflow: value => value !== 'menu' },
+      // The More menu, and its row slot, exist only with overflow="menu", which maxVisible turns on by itself. The
+      // #overflow slot stays enabled: it shares its name with the overflow prop, and disabled members are tracked by
+      // name, so disabling it disables the prop.
+      when: { overflow: value => value !== 'menu', maxVisible: hasNoCap },
       disable: {
         props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'],
         slots: ['overflowItem'],
       },
       clear: { props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
+    },
+    {
+      // An explicit wrap or scroll wins: no More menu, and maxVisible is ignored.
+      when: { overflow: value => value === 'wrap' || value === 'scroll' },
+      disable: {
+        props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'],
+        slots: ['overflowItem'],
+      },
+      clear: { props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
     },
   ],
 
@@ -92,6 +111,31 @@ export default {
     },
     props: {
       overflow: { initialValue: 'menu' },
+      orientation: { initialValue: 'vertical' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels(' inline-size="100p"') },
+    },
+  },
+
+  // At most five tabs, then More with the rest; the selected tab takes the fifth place.
+  'max visible': {
+    props: {
+      maxVisible: { initialValue: 5 },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // A column with no set height: the cap alone decides where More goes.
+  'max visible, vertical': {
+    props: {
+      maxVisible: { initialValue: 5 },
       orientation: { initialValue: 'vertical' },
       selected: { initialValue: 'panel-18' },
     },

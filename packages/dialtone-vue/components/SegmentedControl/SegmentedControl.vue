@@ -287,14 +287,27 @@ const props = defineProps({
   },
 
   /**
-   * What happens when the items don't fit. Unset, the control works as it always has. `menu` moves the items that
-   * don't fit into a More menu at the end of the row (or column); the selected item always stays in the row.
+   * What happens when the items don't fit. Unset, the control works as it always has, unless `maxVisible` is set,
+   * which turns on `menu`. `menu` moves the items that don't fit into a More menu at the end of the row (or column);
+   * the selected item always stays in the row.
    * @values menu
    */
   overflow: {
     type: String,
     default: undefined,
     validator: (v) => SEGMENTED_CONTROL_OVERFLOWS.includes(v),
+  },
+
+  /**
+   * The most items the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
+   * itself. A whole number, at least 1; it counts items, not More, and the selected item counts inside it. The row
+   * still shows fewer when fewer fit; in a column with no set height, only the cap decides. Unset, there's no cap:
+   * with `overflow="menu"`, only the room decides.
+   */
+  maxVisible: {
+    type: Number,
+    default: undefined,
+    validator: (v) => Number.isInteger(v) && v >= 1,
   },
 
   /**
@@ -552,7 +565,12 @@ function moveFocusTo (items, newIndex) {
 // is in the control, a new selection already in the row keeps the row as it is until focus leaves (holdsRow).
 
 const i18n = new DialtoneLocalization();
-const isMenu = computed(() => props.overflow === 'menu');
+// A cap the validator rejects (0, 2.5) is no cap.
+const maxVisible = computed(() => (Number.isInteger(props.maxVisible) && props.maxVisible >= 1
+  ? props.maxVisible
+  : undefined));
+// maxVisible turns the menu on by itself. A new cap re-renders the control, which lays it out again (onUpdated).
+const isMenu = computed(() => props.overflow === 'menu' || maxVisible.value !== undefined);
 // The attributes that apply to the whole control, given to the box that holds the radiogroup and More as well: a
 // direction, and inert, hidden or aria-hidden, which would otherwise leave More out.
 const WHOLE_CONTROL_ATTRS = ['dir', 'inert', 'hidden', 'aria-hidden'];
@@ -601,6 +619,7 @@ const group = useOverflowGroup({
   spread: () => (!isVertical.value && props.spread === 'evenly' ? 'equal' : 'none'),
   canTruncate: () => false,
   canCollapse: false,
+  maxVisible: () => maxVisible.value,
   holdsRow: true,
   keepsMenuWhileClosing: true,
   // A value can be '' (an "Any" option, say).
@@ -781,6 +800,14 @@ watch(open, value => {
   inertObserver.observe(headEl.value.ownerDocument.documentElement, {
     subtree: true, attributes: true, attributeFilter: ['inert'],
   });
+});
+
+// The cap unset in a column with overflow="menu": the column is measured again with every item in it, as it was
+// capped, and with no set height it may have shrunk to the cap's items.
+watch(maxVisible, (value, previous) => {
+  if (!isMenu.value || !isVertical.value || value !== undefined || previous === undefined) return;
+  group.restart();
+  group.showEveryItem();
 });
 
 // More's reserve holds within one size and orientation; a new one measures again.

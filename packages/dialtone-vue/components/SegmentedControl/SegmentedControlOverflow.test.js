@@ -624,6 +624,346 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
   });
 
+  // Without overflow: the cap alone turns More on. 1000px is room for every item.
+  describe('maxVisible', () => {
+    const capped = (maxVisible, props = {}) => { mockProps = { overflow: undefined, maxVisible, ...props }; };
+
+    it('turns More on by itself, and shows at most that many items', async () => {
+      capped(4);
+      await updateWrapper();
+
+      await resize(1000);
+
+      expect([visibleValues(), moreShows(), more().attributes('aria-label')])
+        .toEqual([['all', 'favorites', 'recent', 'groups'], true, 'More, 2 options']);
+    });
+
+    it('warns about a cap below 1 and renders the control as if it were unset', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      capped(0);
+      await updateWrapper();
+
+      expect([
+        wrapper.find('[data-qa="dt-segmented-control-overflow"]').exists(),
+        warn.mock.calls.some(([message]) => message.includes('"maxVisible"')),
+      ]).toEqual([false, true]);
+    });
+
+    it('counts a disabled item toward the cap', async () => {
+      capped(3);
+      mockItemProps = { favorites: { disabled: true } };
+      await updateWrapper();
+
+      await resize(1000);
+
+      expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+    });
+
+    // "groups" has no size: hidden by the consumer. Four others fill the cap, so only "archived" is left for the menu.
+    it('doesn\'t count an item the consumer hides, nor list it in the menu', async () => {
+      capped(4);
+      await updateWrapper();
+
+      await resize(1000, { groups: 0 });
+      await openMenu();
+
+      expect([rows().map(r => r.dataset.value), more().attributes('aria-label')]).toEqual([['archived'], 'More, 1 option']);
+    });
+
+    it('lays out again for an item added at runtime', async () => {
+      const values = ref(ITEMS);
+      capped(3);
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+
+      values.value = ['new', ...ITEMS];
+      await flushPromises();
+      await resize(1000);
+
+      expect(visibleValues()).toEqual(['new', 'all', 'favorites']);
+    });
+
+    it('lays out again for a new cap, and renders as before once the cap is unset', async () => {
+      capped(4);
+      await updateWrapper();
+      await resize(1000);
+
+      await wrapper.setProps({ maxVisible: 2 });
+      await flushPromises();
+      const lowered = visibleValues();
+      await wrapper.setProps({ maxVisible: undefined });
+      await flushPromises();
+
+      expect([lowered, wrapper.find('[data-qa="dt-segmented-control-more"]').exists()])
+        .toEqual([['all', 'favorites'], false]);
+    });
+
+    // Every item fits 490px (480px), but not with the band to spare (16px) that coming back from overflow by width needs.
+    // The cap, not the width, put the rest in the menu, so raising it shows them at once.
+    it('shows every item once the cap is raised to the item count, in a row they only just fit', async () => {
+      capped(3);
+      await updateWrapper();
+      await resize(490);
+
+      await wrapper.setProps({ maxVisible: 6 });
+      await flushPromises();
+
+      expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
+    });
+
+    it('shows the cap\'s items in an evenly spread row', async () => {
+      capped(2, { spread: 'evenly' });
+      await updateWrapper();
+
+      await resize(1000);
+
+      expect(visibleValues()).toEqual(['all', 'favorites']);
+    });
+
+    // A capped column shows the smaller of the cap and what fits its container's set height, or the cap when the
+    // container sets no height: at mount, after a cap change, after the container's height changes, and once the cap
+    // is unset.
+    describe('in a column', () => {
+      // The column's height: a set height, or with 'auto' as tall as the items and More it shows (80px and 40px), as
+      // a browser lays out a column with no set height. Measured as the observer and the control read it.
+      let height = 'auto';
+      const columnHeight = () => (height === 'auto' ? visibleValues().length * 80 + (moreShows() ? 40 : 0) : height);
+      const resizeColumn = async (newHeight = height) => {
+        height = newHeight;
+        wrapper.find('[data-qa="dt-segmented-control-overflow"]').element.getBoundingClientRect = () => ({ height: columnHeight() });
+        wrapper.find('[data-qa="dt-segmented-control-more"]').element.getBoundingClientRect = () => ({ height: 40 });
+        await resize(columnHeight());
+      };
+
+      // As the control's CSS has it: the hidden items and a hidden More are out of the flow.
+      let style;
+      beforeEach(() => {
+        style = document.head.appendChild(document.createElement('style'));
+        style.textContent = '.d-segmented-control__item--overflow-hidden, .d-segmented-control__more--hidden { position: absolute; }';
+      });
+
+      afterEach(() => {
+        height = 'auto';
+        style.remove();
+      });
+
+      // Capped at 3 the column is 280px tall (three items and More). Read as room, 280px would keep it at three.
+      it('follows the cap alone in a column with no set height, also once the cap is raised', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      it('shows the smaller of the cap and what fits in a column with a set height', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+
+        await resizeColumn(300);
+        await resizeColumn();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      // 280px is three items and More exactly, as tall as a column with no set height that shows three. A set height
+      // doesn't change when the items do, so no new measurement comes.
+      it('keeps to a set height that the items it shows fill exactly', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+
+        await resizeColumn(280);
+        await flushPromises();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      // A set height equal to the column's height resizes nothing, so no measurement comes before the cap is raised.
+      it('keeps to a set height the column gets at its own height, once the cap is raised', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        height = columnHeight();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      it('follows a set height the column gets after it\'s laid out', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await resizeColumn(200);
+
+        expect(visibleValues()).toEqual(['all', 'favorites']);
+      });
+
+      it('follows the cap again once the column loses its set height', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(300);
+        await resizeColumn();
+
+        await resizeColumn('auto');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      it('shows every item again once the cap is unset with overflow="menu" in a column with no set height', async () => {
+        capped(3, { orientation: 'vertical', overflow: 'menu' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await wrapper.setProps({ maxVisible: undefined });
+        await flushPromises();
+        await resizeColumn();
+
+        expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
+      });
+    });
+
+    it('holds the capped row while focus stays in the control, and lays it out once focus leaves', async () => {
+      const outside = document.body.appendChild(document.createElement('button'));
+      capped(3);
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      row('shared').click();
+      await flushPromises();
+
+      await keydown(item('shared').element, 'ArrowLeft');
+      const held = [wrapper.props('modelValue'), visibleValues()];
+      outside.focus();
+      await new Promise(resolve => setTimeout(resolve));
+      await nextTick();
+
+      expect([held, visibleValues()]).toEqual([['favorites', ['all', 'favorites', 'shared']], ['all', 'favorites', 'recent']]);
+      outside.remove();
+    });
+
+    it('keeps each item\'s place in the whole set', async () => {
+      capped(2, { modelValue: 'archived' });
+      await updateWrapper();
+
+      await resize(1000);
+
+      expect(['all', 'archived'].map(value => [item(value).attributes('aria-posinset'), item(value).attributes('aria-setsize')]))
+        .toEqual([['1', '6'], ['6', '6']]);
+    });
+
+    it('goes from the last item within the cap to More', async () => {
+      capped(3, { activationMode: 'manual' });
+      await updateWrapper();
+      await resize(1000);
+      item('recent').element.focus();
+
+      await keydown(item('recent').element, 'ArrowRight');
+
+      expect(document.activeElement).toBe(more().element);
+    });
+
+    it('closes an open menu and focuses the selected item when removals leave nothing beyond the cap', async () => {
+      const values = ref(ITEMS);
+      capped(4, { modelValue: 'favorites' });
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      rows()[0].focus();
+
+      values.value = ITEMS.slice(0, 4);
+      await flushPromises();
+      await resize(1000);
+
+      expect([rows().length, document.activeElement]).toEqual([0, item('favorites').element]);
+    });
+
+    // Hidden (no room), the control lays out nothing when the item leaves; shown again much later, it lays out anew.
+    it('leaves focus on the page when the focused menu row\'s item leaves while the control is hidden', async () => {
+      vi.stubGlobal('CSS', { escape: value => value });
+      const values = ref(ITEMS);
+      capped(3);
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      rows()[0].focus();
+
+      await resize(0);
+      values.value = ITEMS.filter(value => value !== 'groups');
+      await flushPromises();
+      await resize(1000);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    // The control in another document (an iframe the page renders into): it's that document's focus that drops.
+    it('focuses the selected item when removals empty the menu, in another document', async () => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const frameDoc = frame.contentDocument;
+      const values = ref(ITEMS);
+      const valueItems = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: frameDoc.body.appendChild(frameDoc.createElement('div')),
+        props: { ariaLabel: 'Contacts filter', maxVisible: 4, modelValue: 'favorites' },
+        slots: { default: valueItems },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+      await resize(1000);
+      await openMenu();
+      frameDoc.querySelector('[data-qa="dt-segmented-control-overflow-item"]').focus();
+
+      values.value = ITEMS.slice(0, 4);
+      await flushPromises();
+      await resize(1000);
+
+      expect(frameDoc.activeElement).toBe(item('favorites').element);
+      frame.remove();
+    });
+
+    // An item added at the same time isn't measured yet, so the layout waits for it; meanwhile focus moves on.
+    // The new item isn't measured yet, so its layout waits; meanwhile focus leaves the row, which is still there.
+    it('leaves focus where the user moved it after an item is added while a menu row had focus', async () => {
+      const values = ref(ITEMS);
+      capped(3);
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      rows()[0].focus();
+
+      values.value = [...ITEMS, 'new'];
+      await flushPromises();
+      document.activeElement.blur();
+      await resize(1000);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    // No item in the row can take focus, so More, an enabled button in the tab order, is how the keyboard gets in.
+    it('keeps More a Tab stop when every item in the row is disabled', async () => {
+      capped(2, { modelValue: 'missing' });
+      mockItemProps = { all: { disabled: true }, favorites: { disabled: true } };
+      await updateWrapper();
+
+      await resize(1000);
+
+      expect([moreShows(), more().attributes('tabindex'), more().attributes('disabled')]).toEqual([true, undefined, undefined]);
+    });
+  });
+
   describe('Default mode', () => {
     it('renders no More, and its radiogroup as before, without overflow', async () => {
       mockProps = { overflow: undefined };
