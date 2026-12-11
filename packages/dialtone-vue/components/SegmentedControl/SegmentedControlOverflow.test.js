@@ -587,6 +587,19 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(row('menu').id).not.toBe(more().attributes('aria-controls'));
     });
 
+    it('closes the menu and selects nothing on a pick once the control has been made inert', async () => {
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+      // The menu renders in the body, outside the inert control.
+      wrapper.element.setAttribute('inert', '');
+
+      row('groups').click();
+      await flushPromises();
+
+      expect([wrapper.emitted('update:modelValue'), more().attributes('aria-expanded')]).toEqual([undefined, 'false']);
+    });
+
     it('consumes Space on a disabled row', async () => {
       mockItemProps = { shared: { disabled: true } };
       await updateWrapper();

@@ -713,6 +713,12 @@ function warnUnnamedItems (records) {
 function pick (value, key) {
   const item = findItem(value);
   if (!open.value || !item || props.disabled || item.disabled) return false;
+  // Made inert (or inside an inert section) while the menu is open: the menu renders in the body, outside that lock,
+  // so it doesn't block the pick itself. The pick doesn't go through, and the menu closes.
+  if (headEl.value?.closest('[inert]')) {
+    open.value = false;
+    return false;
+  }
   if (!selectValue(value, { animate: false })) return false;
   menu.afterPick(key, () => {
     const el = item.$el;
