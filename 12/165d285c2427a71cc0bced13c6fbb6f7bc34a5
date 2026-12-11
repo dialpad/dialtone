@@ -1,0 +1,61 @@
+scripts/tests/vue-accessible-name-props.test.mjs
+  s_eb8fe31608ddd5::t_a728f57aa8f58a 1-58
+.github/workflows/unit_tests.yml
+  s_eb8fe31608ddd5::t_d55d26f2929ddc 404
+packages/eslint-plugin-dialtone/lib/rules/deprecated-accessible-name-props.js
+  s_eb8fe31608ddd5::t_1af4b2b3406bb4 1-82,84-89
+  s_eb8fe31608ddd5::t_6155d711fbcd34 83
+packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md
+  s_eb8fe31608ddd5::t_a8a076ce49f491 1-51
+packages/dialtone-vue/components/Collapsible/Collapsible.stories.js
+  s_eb8fe31608ddd5::t_5c64452ebb3fcd 69
+  s_eb8fe31608ddd5::t_0fbf4a252ff508 72-75
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_eb8fe31608ddd5::t_a16c18a5b6795b 23
+  s_eb8fe31608ddd5::t_958da5ead986ee 91-108
+apps/dialtone-documentation/docs/guides/eslint/index.md
+  s_eb8fe31608ddd5::t_6df66422b90519 74
+packages/dialtone-vue/common/deprecated_prop.test.js
+  s_eb8fe31608ddd5::t_88e57d3a2381eb 1-48
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-accessible-name-props.js
+  s_eb8fe31608ddd5::t_d8e03dd6a373bb 1-57
+packages/dialtone-vue/common/deprecated_prop.js
+  s_eb8fe31608ddd5::t_2fbcaa5c4fd497 1-27
+packages/dialtone-vue/components/Collapsible/Collapsible.vue
+  s_eb8fe31608ddd5::t_14dc0a4d26d906 260
+  s_eb8fe31608ddd5::t_19cd913cd909e8 231-234,238
+  s_eb8fe31608ddd5::t_5740a0020d6ab6 182,190,193-200
+  s_eb8fe31608ddd5::t_15537af96e8f8a 9
+  s_eb8fe31608ddd5::t_eaca50c2b9c7f0 83
+  s_c8ef19e752e64a::t_8eccdd0dca6143 201
+.agents/resources/rules/vue-components.md
+  s_eb8fe31608ddd5::t_2c8777a98b5ee9 21
+packages/dialtone-vue/components/Collapsible/Collapsible.test.js
+  s_eb8fe31608ddd5::t_20d91742eeb3a5 207-248
+packages/dialtone-vue/components/Collapsible/CollapsibleDefault.story.vue
+  s_eb8fe31608ddd5::t_4df6410323abf9 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12165d285c2427a71cc0bced13c6fbb6f7bc34a5",
+  "prompts": {},
+  "sessions": {
+    "s_c8ef19e752e64a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37489a76-031e-4026-9273-3f4f20cb6daf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

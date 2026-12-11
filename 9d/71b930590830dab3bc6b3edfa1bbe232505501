@@ -1,0 +1,19 @@
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_eb8fe31608ddd5::t_6fae44c61730d4 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d71b930590830dab3bc6b3edfa1bbe232505501",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+.agents/resources/validation.md
+  s_eb8fe31608ddd5::t_0ee5e544b4d638 37
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_eb8fe31608ddd5::t_6a1bbe3002fd1f 61
+.agents/resources/rules/logical-naming.md
+  s_eb8fe31608ddd5::t_de458eb4355e71 49-50
+.agents/resources/rules/vue-components.md
+  s_eb8fe31608ddd5::t_17891de819ec46 21
+.agents/skills/migration-work/SKILL.md
+  s_eb8fe31608ddd5::t_43b882412c4732 41
+  s_eb8fe31608ddd5::t_d240f7b91204d6 45
+scripts/retrieval/ci-routing.test.mjs
+  s_eb8fe31608ddd5::t_03cb67859f2b70 90
+.claude/rules/logical-naming.md
+  s_eb8fe31608ddd5::t_9c6c9904fbdd20 45-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b09dacb82f7842fc8716dec7bc5f8001c5a1c07",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
