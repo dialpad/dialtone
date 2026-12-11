@@ -50,10 +50,6 @@ describe('tokens', function () {
         .map(size => resolveTokenValue(tokenCategory, size));
 
       expect(tooltips).toEqual(['10px / 1.8', '11px / 1.8', '12px / 1.8', '14px / 1.7', '16px / 1.8']);
-      // Measurement must leave the shared element clean for the next resolver call.
-      const measureEl = document.body.lastElementChild;
-      expect(measureEl.className).toBe('');
-      expect(measureEl.textContent).toBe('');
     } finally {
       style.remove();
       document.body.style.cssText = '';

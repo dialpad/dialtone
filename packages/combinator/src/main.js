@@ -19,12 +19,12 @@ setMode(prefersDark ? 'dark' : 'light');
 
 const app = createApp(App);
 
-// Register all Dt* components globally
+// Install directives before registering Dt* components. Both can have a name.
 Object.entries(dialtoneVue).forEach(([name, component]) => {
-  if (name.startsWith('Dt') && typeof component === 'object' && component.name) {
-    app.component(name, component);
-  } else if (name.endsWith('Directive')) {
+  if (name.endsWith('Directive')) {
     app.use(component);
+  } else if (name.startsWith('Dt') && typeof component === 'object' && component.name) {
+    app.component(name, component);
   }
 });
 

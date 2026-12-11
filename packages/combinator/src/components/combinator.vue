@@ -224,6 +224,7 @@ import {
   computed,
   nextTick,
   onErrorCaptured,
+  onMounted,
   onUnmounted,
   reactive,
   ref,
@@ -488,8 +489,6 @@ const settings = computedModel(
   },
 );
 
-watch(() => settings.value.root.theme, clearTokenCache);
-
 /**
  * Handles events emitted by the rendered target component.
  * For v-model events (`update:<prop>`), writes the new value back into the
@@ -655,7 +654,18 @@ function updateBodyFullScreenState(value) {
 
 watch(isFullScreen, updateBodyFullScreenState, { immediate: true });
 
+let themeObserver;
+onMounted(() => {
+  // Hosts such as the docs site set the theme on the document root.
+  themeObserver = new MutationObserver((records) => {
+    if (records.some(({ attributeName }) => attributeName?.startsWith('data-dt-'))) clearTokenCache();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true });
+  clearTokenCache();
+});
+
 onUnmounted(() => {
+  themeObserver?.disconnect();
   updateBodyFullScreenState(false);
 });
 

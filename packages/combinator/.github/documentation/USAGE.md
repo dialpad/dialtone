@@ -105,10 +105,8 @@ logical-alias search corpus.
 `tokenCategory` values are resolved by `src/lib/tokens.js`. Use
 `component-typography:<component>` for a size prop whose font size and line-height
 come from the component's own `d-<component>--size-{value}` CSS class, for example
-`component-typography:badge`. The tooltip shows the computed font size and the
-line-height ratio rounded to one decimal place (such as `12px / 1.8`), read from
-compiled CSS, so no numeric mapping is kept in the variant file. Use
-`typography-size:<kind>` only when the component renders with the shared
+`component-typography:badge`. The tooltip shows the computed font size and
+line-height ratio. Use `typography-size:<kind>` when the component uses the shared
 `d-text-<kind>` classes.
 
 See [internal/EXCLUSIONS.md](internal/EXCLUSIONS.md) for exclusion mechanics.

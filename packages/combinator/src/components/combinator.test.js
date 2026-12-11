@@ -1,13 +1,14 @@
 import DtcCombinator from './combinator.vue';
 
 import { expect } from 'vitest';
-import { mount, shallowMount } from '@vue/test-utils';
+import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { markRaw, nextTick } from 'vue';
 import { getSupportedComponents } from '@/src/lib/test/utils_test';
-import { DtButton, DtCard, DtFilterPill, DtInput, DtToggle } from '@dialpad/dialtone-vue';
+import { DtBadge, DtButton, DtCard, DtFilterPill, DtInput, DtToggle } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import variants from '@/src/variants/variants';
 import filterPillVariants from '@/src/variants/variants_filter_pill';
+import { clearTokenCache } from '@/src/lib/tokens';
 
 const documentation = allDocs;
 const buttonDoc = allDocs.find(d => d.displayName === 'DtButton');
@@ -30,6 +31,53 @@ function shallowMountCombinator (options) {
 }
 
 describe('combinator.vue test', function () {
+  it('refreshes Badge size tooltips when the document theme changes', async () => {
+    const doc = allDocs.find(doc => doc.displayName === 'DtBadge');
+    const root = document.documentElement;
+    const previousMode = root.getAttribute('data-dt-mode');
+    const style = document.createElement('style');
+    // Give the modes distinct Badge metrics so stale tooltip text is observable in jsdom.
+    style.textContent = `
+      .d-badge.d-badge--size-200 { font-size: 11px; line-height: 20px; }
+      [data-dt-mode="dark"] .d-badge.d-badge--size-200 { font-size: 12px; line-height: 24px; }
+    `;
+    document.head.appendChild(style);
+    root.setAttribute('data-dt-mode', 'light');
+    clearTokenCache();
+
+    const recordTooltip = (element, binding) => {
+      element.dataset.tooltip = binding.value;
+    };
+    const wrapper = mount(DtcCombinator, {
+      attachTo: document.body,
+      props: {
+        component: markRaw(DtBadge),
+        documentation: { ...doc, props: doc.props.filter(prop => prop.name === 'size'), slots: [], events: [] },
+        variants: variantBank.DtBadge,
+      },
+      global: {
+        directives: { 'dt-scrollbar': {}, 'dt-tooltip': { mounted: recordTooltip, updated: recordTooltip } },
+        stubs: { DtcRenderer: true, DtcCodePanel: true },
+      },
+    });
+    try {
+      const sizeOption = wrapper.findAll('[data-qa="dt-segmented-control-item"]')
+        .find(item => item.text() === '200');
+      expect(sizeOption.attributes('data-tooltip')).toBe('11px / 1.8');
+
+      root.setAttribute('data-dt-mode', 'dark');
+      await flushPromises();
+
+      expect(sizeOption.attributes('data-tooltip')).toBe('12px / 2');
+    } finally {
+      wrapper.unmount();
+      style.remove();
+      if (previousMode === null) root.removeAttribute('data-dt-mode');
+      else root.setAttribute('data-dt-mode', previousMode);
+      clearTokenCache();
+    }
+  });
+
   it('edits controlled scalar and array values with a locked pattern selector', async () => {
     const doc = allDocs.find(doc => doc.displayName === 'DtFilterPill');
     const wrapper = mount(DtcCombinator, {

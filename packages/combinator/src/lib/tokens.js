@@ -1,3 +1,5 @@
+import { shallowRef } from 'vue';
+
 const TEXT_SIZE_TO_CSS_SUFFIX = {
   100: 'xs',
   200: 'sm',
@@ -10,16 +12,16 @@ const TEXT_SIZE_TO_CSS_SUFFIX = {
 
 const LAYOUT_PERCENT_VALUE = /^(\d+)p$/;
 
-const cache = new Map();
+const tokenCache = shallowRef(new Map());
 
 let measureEl = null;
 
 /**
- * Clears the token resolution cache. Call on theme change so resolved
- * values (most of which depend on live CSS custom properties) are re-read.
+ * Invalidates cached values and the controls that display them so they are
+ * re-read from live CSS on theme changes.
  */
 export function clearTokenCache () {
-  cache.clear();
+  tokenCache.value = new Map();
 }
 
 function getMeasureElement () {
@@ -77,6 +79,7 @@ function formatPx (pxValue) {
  * @returns {string|null} Display string (e.g. '16px', '14px', '16px / 1.6') or null
  */
 export function resolveTokenValue (category, value, propValues) {
+  const cache = tokenCache.value;
   const cacheKey = `${category}:${value}:${propValues?.kind ?? ''}:${propValues?.variant ?? ''}`;
   if (cache.has(cacheKey)) return cache.get(cacheKey);
 
