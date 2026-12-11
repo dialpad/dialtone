@@ -1230,6 +1230,25 @@ describe('DtPopover Tests', () => {
       dialog.remove();
     });
 
+    it('does not lock when modal is already on and the containing dialog closes before the enter transition ends', async () => {
+      result.unmount();
+      const dialog = document.createElement('dialog');
+      document.body.appendChild(dialog);
+      dialog.setAttribute('open', '');
+      const tree = (open: boolean) => (
+        <DtPopover {...baseProps} {...baseSlots} open={open} modal />
+      );
+      const other = render(tree(false), { container: dialog.appendChild(document.createElement('div')) });
+      otherPopovers.push(other);
+      other.rerender(tree(true));
+      await flushPromises();
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+      await completeTransition();
+      expect(isLocked()).toBe(false);
+      dialog.remove();
+    });
+
     it('releases the lock it acquired after its anchor is detached', async () => {
       await openPopover();
       // Vue removes the wrapper's root element; React must find it in its container again to unmount.
