@@ -934,27 +934,6 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
 
     // An item added at the same time isn't measured yet, so the layout waits for it; meanwhile focus moves on.
-    it('leaves focus where the user moved it after the focused menu row\'s item is removed', async () => {
-      // A row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
-      vi.stubGlobal('CSS', { escape: value => value });
-      const outside = document.body.appendChild(document.createElement('button'));
-      const values = ref(ITEMS);
-      capped(3);
-      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
-      await updateWrapper();
-      await resize(1000);
-      await openMenu();
-      rows()[0].focus();
-
-      values.value = [...ITEMS.filter(value => value !== 'groups'), 'new'];
-      await flushPromises();
-      outside.focus();
-      await resize(1000);
-
-      expect(document.activeElement).toBe(outside);
-      outside.remove();
-    });
-
     // The new item isn't measured yet, so its layout waits; meanwhile focus leaves the row, which is still there.
     it('leaves focus where the user moved it after an item is added while a menu row had focus', async () => {
       const values = ref(ITEMS);

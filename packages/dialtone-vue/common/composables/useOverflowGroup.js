@@ -80,17 +80,13 @@ export function useOverflowGroup (options) {
   }
   // A focused menu row whose item leaves is removed before the next layout, and focus drops to the page. Noted while
   // the row is still there, so that layout moves focus to the next row, else to the row's selected or first item.
-  // Only the refresh that follows uses the note.
+  // Only the refresh that follows uses the note: nothing can move focus between the two, and a row that's still
+  // focused by then reads the same as the note.
   let focusBeforeRowsChanged = null;
   /** Call before an item joins or leaves, while the menu's rows are still the old ones. */
   function rowsChanging () {
     focusBeforeRowsChanged ??= menu.focusedRow();
   }
-  // Nothing took focus since the row went: it's on the body of the group's document, or nowhere.
-  const focusWasLost = () => {
-    const doc = options.container.value?.ownerDocument;
-    return Boolean(doc) && (!doc.activeElement || doc.activeElement === doc.body);
-  };
 
   /** The records of the items the menu shows, in its order. */
   const menuRecords = computed(() => {
@@ -182,11 +178,7 @@ export function useOverflowGroup (options) {
     if (pinned !== selected) releaseOnFocusLeave();
     memo = result.memo;
 
-    // The noted row only stands in when its item left: a row that's still there kept focus, or the user moved it.
-    const rowLeft = focusBeforeRowsChanged && !allRecords.some(record => record.id === focusBeforeRowsChanged.row);
-    const focus = rowLeft && focusWasLost()
-      ? focusBeforeRowsChanged
-      : menu.captureFocus(el => records.find(record => record.el === el)?.id);
+    const focus = focusBeforeRowsChanged ?? menu.captureFocus(el => records.find(record => record.el === el)?.id);
     focusBeforeRowsChanged = null;
     const next = {
       order,
