@@ -931,6 +931,11 @@ export function DtPopover ({
     if (!held || held.parentPopoverBox || held.dialog) return;
     const dialog = containingDialogOfPopper(anchorElRef.current);
     if (!dialog) return;
+    // The dialog closed before the popper mounted: its close event has already fired, so release the lock now.
+    if (!dialog.open) {
+      enableScrolling();
+      return;
+    }
     dialog.addEventListener('close', onContainingDialogClose.current);
     held.dialog = dialog;
   }

@@ -1235,6 +1235,26 @@ describe('DtPopover Tests', () => {
       dialog.remove();
     });
 
+    it('releases the lock when the containing dialog closes before the popper mounts after open and modal turn on together', async () => {
+      result.unmount();
+      const dialog = document.createElement('dialog');
+      document.body.appendChild(dialog);
+      dialog.setAttribute('open', '');
+      const tree = (open: boolean, modal: boolean) => (
+        <DtPopover {...baseProps} {...baseSlots} open={open} modal={modal} />
+      );
+      const other = render(tree(false, false), { container: dialog.appendChild(document.createElement('div')) });
+      otherPopovers.push(other);
+      other.rerender(tree(true, true));
+      // The dialog closes before tippy's first onMount, so no close listener was attached yet.
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+      await flushPromises();
+      await completeTransition();
+      expect(isLocked()).toBe(false);
+      dialog.remove();
+    });
+
     it('does not lock when modal is already on and the containing dialog closes before the enter transition ends', async () => {
       result.unmount();
       const dialog = document.createElement('dialog');
