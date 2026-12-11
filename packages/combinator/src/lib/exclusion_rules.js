@@ -20,17 +20,6 @@ export function hasNoValue (value) {
 }
 
 /**
- * True when an overflow group's maxVisible (DtTabGroup, DtSegmentedControl) sets no cap: only a whole number, at
- * least 1, caps it and turns on its More menu.
- *
- * @param {*} value - The maxVisible value.
- * @returns {boolean}
- */
-export function hasNoCap (value) {
-  return !(Number.isInteger(value) && value >= 1);
-}
-
-/**
  * Builds an exclusion-rule fragment that both disables a control and clears its
  * value — the standard gating for a control that is inert in the current state,
  * e.g. a deprecated alias whose replacement is active, or inset props while

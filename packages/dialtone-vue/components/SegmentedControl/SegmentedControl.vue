@@ -143,7 +143,6 @@ import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
 import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/composables/useOverflowMenu';
 import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 import { ordinalSizeValidator } from '@/common/validators';
-import { maxVisibleValidator, validMaxVisible } from '@/common/composables/overflowLayout';
 import DtSegmentedControlMenuRow from './modules/SegmentedControlMenuRow';
 import {
   SEGMENTED_CONTROL_SIZES,
@@ -307,7 +306,7 @@ const props = defineProps({
   maxVisible: {
     type: Number,
     default: undefined,
-    validator: maxVisibleValidator,
+    validator: (v) => Number.isInteger(v) && v >= 1,
   },
 
   /**
@@ -565,7 +564,10 @@ function moveFocusTo (items, newIndex) {
 // is in the control, a new selection already in the row keeps the row as it is until focus leaves (holdsRow).
 
 const i18n = new DialtoneLocalization();
-const maxVisible = computed(() => validMaxVisible(props.maxVisible));
+// A cap the validator rejects (0, 2.5) is no cap.
+const maxVisible = computed(() => (Number.isInteger(props.maxVisible) && props.maxVisible >= 1
+  ? props.maxVisible
+  : undefined));
 // maxVisible turns the menu on by itself. A new cap re-renders the control, which lays it out again (onUpdated).
 const isMenu = computed(() => props.overflow === 'menu' || maxVisible.value !== undefined);
 // The attributes that apply to the whole control, given to the box that holds the radiogroup and More as well: a

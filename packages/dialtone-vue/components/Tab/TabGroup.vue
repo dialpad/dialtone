@@ -174,7 +174,6 @@ import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
 import { ordinalSizeValidator } from '@/common/validators';
-import { maxVisibleValidator, validMaxVisible } from '@/common/composables/overflowLayout';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
 function menuPropProblem (key, value) {
@@ -375,7 +374,9 @@ export default {
     maxVisible: {
       type: Number,
       default: undefined,
-      validator: maxVisibleValidator,
+      validator (value) {
+        return Number.isInteger(value) && value >= 1;
+      },
     },
 
     /**
@@ -484,8 +485,9 @@ export default {
       return this.overflow === 'scroll';
     },
 
+    // A cap the validator rejects (0, 2.5) is no cap.
     validMaxVisible () {
-      return validMaxVisible(this.maxVisible);
+      return Number.isInteger(this.maxVisible) && this.maxVisible >= 1 ? this.maxVisible : undefined;
     },
 
     // maxVisible turns the menu on by itself; an explicit wrap or scroll wins. A null overflow is unset.

@@ -1,5 +1,8 @@
 /* eslint-disable max-len */
-import { disableAndClearProps, hasNoCap, hasValue } from '@/src/lib/exclusion_rules';
+import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
+
+// maxVisible turns the More menu on only with a whole number, at least 1.
+const hasNoCap = value => !(Number.isInteger(value) && value >= 1);
 
 // The overflow presets' tabs and panels, built from one list. The panels use DtBox props; DtBox has no border-style
 // prop, so d-bas-dashed stays.

@@ -1,4 +1,5 @@
-import { hasNoCap } from '@/src/lib/exclusion_rules';
+// maxVisible turns the More menu on only with a whole number, at least 1.
+const hasNoCap = value => !(Number.isInteger(value) && value >= 1);
 
 // The overflow presets' items: more than fit in the preview, the selected one far down the list.
 const OVERFLOW_ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
