@@ -62,7 +62,7 @@ On these components, `label` never showed text: it only named the element for as
 
 - **Only the old name:** works as before, with a development warning.
 - **Only the new name:** used.
-- **Both:** the new name wins.
+- **Both:** the new name wins, unless it's `null` or `undefined`.
 - **Neither:** the component renders as before.
 
 Two attributes now reach the element they were always meant for:
@@ -75,12 +75,14 @@ Two attributes now reach the element they were always meant for:
 Rename by hand. To find the old names in templates, search for the attribute on each component's tag:
 
 ```bash
-grep -rnE --include='*.vue' '<dt-(segmented-control-item|tab|tab-group|tab-overflow)[[:space:]][^>]*[[:space:]:]label=' src
+grep -rnE --include='*.vue' '<dt-(segmented-control-item|tab|tab-group|tab-overflow)[[:space:]]([^>]*[[:space:]:])?label[[:space:]]*=' src
 grep -rnE --include='*.vue' 'aria-labelled-by|ariaLabelledBy' src
 ```
 
-The first search reads kebab-case tags on one line. For PascalCase tags (`<DtTab>`), change the tag names; a tag split over several lines won't match either, so also run your app in development: each component warns once per page with the old name and its replacement, including names passed in a `v-bind` object or a render function.
+The first search reads kebab-case tags written on one line. For PascalCase tags (`<DtTab>`), change the tag names. It can still miss a tag, so also run your app in development: each component warns once per page with the old name and its replacement, including names passed in a `v-bind` object or a render function.
 
-Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`. If an element passes both names, remove the old one; the new one already wins.
+Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`.
+
+If an element passes both names, the old one still applies whenever the new one is `null` or `undefined`. Fold it into the new binding before you remove it: `label="Inbox" :aria-label="unreadName"` becomes `:aria-label="unreadName ?? 'Inbox'"`.
 
 An ESLint rule to flag the old names is planned.
