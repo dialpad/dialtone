@@ -1,4 +1,4 @@
-// Internal to the overflow core (DtTabGroup's overflow="menu"): the items of a group that can overflow, registered
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): the items of a group that can overflow, registered
 // through provide and inject and read in DOM order. A DOM query alone can't tell the group's own items from anything
 // else rendered in its slot.
 

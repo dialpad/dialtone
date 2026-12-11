@@ -190,27 +190,27 @@ const overflow = inject(SEGMENTED_CONTROL_OVERFLOW_KEY, null);
 // overflow on or off renders its items again). Unregistered after unmount, not before: an item leaving through a
 // transition is still in the row until it ends.
 const instance = getCurrentInstance().proxy;
-let registered = false;
 onMounted(() => {
-  if (!overflow?.menu) return;
-  registry?.register(instance);
-  registered = true;
+  if (overflow?.menu) registry?.register(instance);
 });
-onUnmounted(() => {
-  if (registered) registry?.unregister(instance);
-});
+onUnmounted(() => registry?.unregister(instance));
 
-// With overflow="menu", where the layout puts this item: in the row or the More menu, and its place in the whole set.
-const position = computed(() => (overflow?.menu && Object.hasOwn(overflow.positions, props.value)
-  ? overflow.positions[props.value]
-  : undefined));
+// With overflow="menu", where the layout (the overflow core's) puts this item: in the row or the More menu, and its
+// place in the whole set.
+const layout = computed(() => (overflow?.menu ? overflow.layout : null));
+const position = computed(() => {
+  const index = layout.value ? layout.value.order.indexOf(props.value) : -1;
+  return index === -1 ? undefined : { posinset: index + 1, setsize: layout.value.order.length };
+});
 const overflowClasses = computed(() => {
-  if (!overflow?.menu) return undefined;
+  if (!layout.value) return undefined;
+  const { menu, visible, overflow: overflowing, pinned } = layout.value;
   return {
-    'd-segmented-control__item--overflow-hidden': Object.hasOwn(overflow.hidden, props.value),
-    'd-segmented-control__item--overflow-last': overflow.last === props.value,
-    'd-segmented-control__item--overflow-pinned': overflow.pinned === props.value,
-    'd-segmented-control__item--overflow-before-pinned': overflow.beforePinned === props.value,
+    'd-segmented-control__item--overflow-hidden': menu.includes(props.value),
+    // More's neighbor, and the last item before the pinned selection (the hidden items sit between them in the DOM).
+    'd-segmented-control__item--overflow-last': overflowing && visible.at(-1) === props.value,
+    'd-segmented-control__item--overflow-pinned': pinned !== null && pinned === props.value,
+    'd-segmented-control__item--overflow-before-pinned': pinned !== null && visible.at(-2) === props.value,
   };
 });
 

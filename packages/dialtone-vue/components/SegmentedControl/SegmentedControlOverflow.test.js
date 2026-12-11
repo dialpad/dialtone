@@ -450,6 +450,21 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(visibleValues()).toContain('constructor');
     });
 
+    it('keeps a selected item valued "" in the row, pinned', async () => {
+      const valued = () => [...ITEMS.slice(0, 5), ''].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value || 'Any'));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: document.body,
+        props: { modelValue: '', ...baseProps },
+        slots: { default: valued },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+
+      await resize(300);
+
+      expect(visibleValues()).toEqual(['all', 'favorites', '']);
+    });
+
     it('gives an item valued "menu" a row id other than the menu\'s', async () => {
       const valued = () => [...ITEMS.slice(0, 5), 'menu'].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
       wrapper = mount(DtSegmentedControl, {

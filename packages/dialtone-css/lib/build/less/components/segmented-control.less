@@ -185,32 +185,44 @@
     flex: 1;
   }
 
-  //  --  DIVIDERS, as the control's own, between the segments in the row
-  &:where(:not(.d-segmented-control--hide-divider)) > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child))::before,
-  &:where(:not(.d-segmented-control--hide-divider)) > :where(.d-segmented-control__more)::before {
-    position: absolute;
-    background-color: var(--dt-color-border-subtle);
-    border-radius: var(--radius-segmented-control-item);
-    opacity: var(--dt-opacity-1100);
-    content: '';
+  //  --  DIVIDERS, as the control's own: before each segment in the row but the first, and before More. Positioned
+  //  with logical insets, at the start edge in the gap, in either direction.
+  &:where(:not(.d-segmented-control--hide-divider)) {
+    > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child)),
+    > :where(.d-segmented-control__more) {
+      &::before {
+        position: absolute;
+        background-color: var(--dt-color-border-subtle);
+        border-radius: var(--radius-segmented-control-item);
+        opacity: var(--dt-opacity-1100);
+        content: '';
+      }
+    }
   }
 
-  //  Positioned with logical insets: at each item's start edge, in the gap, in either direction.
-  &:where(:not(.d-segmented-control--vertical)) > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child))::before,
-  &:where(:not(.d-segmented-control--vertical)) > :where(.d-segmented-control__more)::before {
-    inline-size: var(--dt-size-border-100);
-    inset-block: calc(var(--radius-segmented-control-item) / 2);
-    /* stylelint-disable-next-line meowtec/no-px */
-    inset-inline-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
+  &:where(:not(.d-segmented-control--vertical)) {
+    > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child)),
+    > :where(.d-segmented-control__more) {
+      &::before {
+        inline-size: var(--dt-size-border-100);
+        inset-block: calc(var(--radius-segmented-control-item) / 2);
+        /* stylelint-disable-next-line meowtec/no-px */
+        inset-inline-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
+      }
+    }
   }
 
-  &.d-segmented-control--vertical > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child))::before,
-  &.d-segmented-control--vertical > :where(.d-segmented-control__more)::before {
-    block-size: var(--dt-size-border-100);
-    inline-size: auto;
-    /* stylelint-disable-next-line meowtec/no-px */
-    inset-block-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
-    inset-inline: calc(var(--radius-segmented-control-item) / 2);
+  &.d-segmented-control--vertical {
+    > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child)),
+    > :where(.d-segmented-control__more) {
+      &::before {
+        block-size: var(--dt-size-border-100);
+        inline-size: auto;
+        /* stylelint-disable-next-line meowtec/no-px */
+        inset-block-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
+        inset-inline: calc(var(--radius-segmented-control-item) / 2);
+      }
+    }
   }
 
   //  Hidden beside an active, hovered or focused segment, as the control's own. The row's last segment before the
@@ -237,17 +249,20 @@
 @property --segmented-control-overflow-floor { syntax: '<length>'; inherits: true; initial-value: 64px; }
 /* stylelint-enable meowtec/no-px */
 
-.d-segmented-control__item {
-  //  A segment in the menu: out of the row at its natural size. visibility, not aria-hidden: it also leaves the focus
-  //  order and the accessibility tree.
-  &--overflow-hidden {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    inline-size: max-content;
-    visibility: hidden;
-    pointer-events: none;
-  }
+//  A segment in the menu, and More when nothing overflows: out of the row and unseen, but measurable (a segment at its
+//  natural size; More, for its reserve). visibility, not aria-hidden: it also leaves the focus order and the
+//  accessibility tree.
+.d-segmented-control__item--overflow-hidden,
+.d-segmented-control__more--hidden {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.d-segmented-control__item--overflow-hidden {
+  inline-size: max-content;
 }
 
 .d-segmented-control--vertical > .d-segmented-control__group > :where(.d-segmented-control__item--overflow-hidden) {
@@ -260,15 +275,6 @@
   position: relative;
   display: flex;
   flex: none;
-
-  //  Nothing overflows: More stays measurable (its size is reserved), but out of the row and unseen.
-  &--hidden {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
 
   //  The dropdown's and tooltip's wrappers between More and its button (some without a class) take More's size, so
   //  the button is as tall as the segments in a row and as wide as them in a column.

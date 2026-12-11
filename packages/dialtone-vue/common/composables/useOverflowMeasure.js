@@ -1,6 +1,6 @@
 import { ref, warn } from 'vue';
 
-// Internal to the overflow core (DtTabGroup's overflow="menu"): measures a group's items, its row (or column) and its
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): measures a group's items, its row (or column) and its
 // More trigger, and caches the sizes the layout (overflowLayout) decides from. The group decides when to lay out.
 
 // Read from the tokens at mount, with these fallbacks where styles aren't loaded (tests, server render).

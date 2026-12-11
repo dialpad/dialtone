@@ -1,9 +1,9 @@
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { layoutOverflow } from './overflowLayout';
 import { useOverflowMeasure } from './useOverflowMeasure';
 import { useOverflowMenu } from './useOverflowMenu';
 
-// Internal to the overflow core (DtTabGroup's overflow="menu"): a group's whole overflow cycle. It measures the items
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): a group's whole overflow cycle. It measures the items
 // (useOverflowMeasure), decides the row (overflowLayout), and owns the More menu (useOverflowMenu), with focus kept on
 // its item through each new layout. The group supplies its items, its selection and what to do with each layout.
 
@@ -18,18 +18,21 @@ import { useOverflowMenu } from './useOverflowMenu';
  * @param {() => boolean} options.isVertical Whether the items stack in a column.
  * @param {() => string} options.spread overflowLayout's spread.
  * @param {() => boolean} options.canTruncate Whether the selected item may be shortened to fit beside More.
- * @param {() => boolean} [options.canCollapse] Whether only More may show. Default true.
- * @param {() => boolean} [options.keepsMenuWhileClosing] Whether the closing menu keeps the rows it had (menuIds).
+ * @param {boolean} [options.canCollapse] Whether only More may show. Default true.
+ * @param {boolean} [options.keepsMenuWhileClosing] Whether the closing menu keeps the rows it had (menuIds).
  *   Default false.
- * @param {() => boolean} [options.holdsRow] Whether a new selection already in the row waits to reflow it until focus
+ * @param {boolean} [options.holdsRow] Whether a new selection already in the row waits to reflow it until focus
  *   leaves the group (a resize still reflows, and never hides the selection). Default false.
+ * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (an item's value, say). Default false: '' is no
+ *   item, so a selection of '' is no selection.
  * @param {() => Array} options.contextKeys What else the band depends on, besides the selection, sizes, reserve and gap.
  * @param {() => boolean} options.observesContent See useOverflowMeasure.
  * @param {() => (id: string) => boolean} options.sizedByContent See useOverflowMeasure.
  * @param {{ band: string, floor: string }} options.tokens See useOverflowMeasure.
  * @param {string} [options.rowLockPadding] Added to the row's height lock, as a CSS length.
  * @param {string} options.name The group's name, for warnings.
- * @param {object} options.menu useOverflowMenu's options, other than container, wrapper, layout and isVertical.
+ * @param {object} options.menu useOverflowMenu's options, other than container, wrapper, layout, isVertical, name and
+ *   idsMayBeEmpty, which the group passes on.
  * @param {(update: { records: object[], selected: string|null, changed: boolean, order: string[], result: object })
  *   => void} options.onLayout Runs after each layout (overflowLayout's result), before focus follows its item.
  */
@@ -51,6 +54,29 @@ export function useOverflowGroup (options) {
     wrapper: options.trigger,
     layout,
     isVertical: options.isVertical,
+    name: options.name,
+    idsMayBeEmpty: options.idsMayBeEmpty,
+  });
+
+  // The items aren't reactive (a parent that re-creates them on each render would re-render the group on every
+  // registration, and loop): what renders the menu's rows reads version to follow them. itemsChanged bumps it, and
+  // refreshes once for every item that joins or leaves before the refresh runs.
+  const version = ref(0);
+  let refreshQueued = false;
+  function itemsChanged () {
+    version.value += 1;
+    if (refreshQueued) return;
+    refreshQueued = true;
+    nextTick(() => {
+      refreshQueued = false;
+      refresh();
+    });
+  }
+  /** The records of the items the menu shows, in its order. */
+  const menuRecords = computed(() => {
+    void version.value;
+    const byId = new Map(options.items().map(record => [record.id, record]));
+    return menuIds.value.map(id => byId.get(id)).filter(Boolean);
   });
 
   const measure = useOverflowMeasure({
@@ -109,7 +135,8 @@ export function useOverflowGroup (options) {
       selected: pinned,
       spread: options.spread(),
       canTruncate: options.canTruncate(),
-      canCollapse: options.canCollapse ? options.canCollapse() : true,
+      canCollapse: options.canCollapse ?? true,
+      idsMayBeEmpty: options.idsMayBeEmpty,
       previous: memo,
       // Everything but the available size: the band only holds while none of it changes.
       context: [pinned, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap]
@@ -117,7 +144,7 @@ export function useOverflowGroup (options) {
     });
     // Holding the row: the item laid out last stays pinned while focus is in the group, so a new selection already in
     // the row doesn't reshuffle it. A selection the row would hide (a pick from the menu, a narrower row) is laid out.
-    const holding = options.holdsRow?.() && heldId !== null && heldId !== selected && order.includes(heldId) &&
+    const holding = options.holdsRow && heldId !== null && heldId !== selected && order.includes(heldId) &&
       layout.visible.includes(selected) && isFocusWithin();
     let pinned = holding ? heldId : selected;
     let result = decide(pinned);
@@ -213,7 +240,7 @@ export function useOverflowGroup (options) {
   // menu would otherwise show the next hidden set. Released once the menu has closed (onMenuOpened(false)).
   const closingMenu = ref(null);
   watch(menu.open, value => {
-    closingMenu.value = !value && options.keepsMenuWhileClosing?.() ? layout.menu.slice() : null;
+    closingMenu.value = !value && options.keepsMenuWhileClosing ? layout.menu.slice() : null;
   }, { flush: 'sync' });
   /** The ids the menu's rows show: the layout's menu, or the one the closing menu had. */
   const menuIds = computed(() => closingMenu.value ?? layout.menu);
@@ -241,7 +268,37 @@ export function useOverflowGroup (options) {
     });
   }
 
+  /**
+   * Starts the overflow session once the group's element is mounted: reads the band and floor tokens, and without
+   * ResizeObserver (a server render) stops there. More is measured hidden at every item, its widest, before any
+   * decision uses it.
+   * @returns {{ style: CSSStyleDeclaration, measuring: boolean }} The container's style, for the group's own tokens.
+   */
+  function start () {
+    const style = getComputedStyle(options.container.value);
+    measure.readTokens(style);
+    if (typeof ResizeObserver === 'undefined') return { style, measuring: false };
+    layout.order = options.items().map(record => record.id);
+    measure.start();
+    return { style, measuring: true };
+  }
+
   return {
-    layout, pending, menu, measure, lockStyle, menuIds, onMenuOpened, apply, refresh, restart, showEveryItem, stop,
+    layout,
+    pending,
+    menu,
+    measure,
+    lockStyle,
+    version,
+    menuIds,
+    menuRecords,
+    itemsChanged,
+    onMenuOpened,
+    apply,
+    refresh,
+    restart,
+    showEveryItem,
+    start,
+    stop,
   };
 }

@@ -7,9 +7,6 @@ import { overflowRowSlots } from '@/common/composables/overflowRow';
 
 export { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 
-// One icon size in every row, whatever the group's size: rows match DtListItem's own check and its text.
-const ROW_ICON_SIZE = '200';
-
 export function rowId (tabId) {
   return `dt-tab-overflow-row-${tabId}`;
 }
@@ -67,7 +64,7 @@ export default {
       ? { default: () => h('span', { class: this.itemClass }, this.itemSlot({ tab: tabRecord(tab) })) }
       // The deprecated #icon stands in for #startIcon, as DtTab does. An icon-only tab's label is its row text.
       : overflowRowSlots({ ...tabSlots, startIcon: tabSlots.startIcon || tabSlots.icon }, {
-          name: tabName(tab), iconSize: ROW_ICON_SIZE, regionClass: 'd-tablist__menu-region',
+          name: tabName(tab), regionClass: 'd-tablist__menu-region',
         });
 
     // DtButton's rule for a destination: `to`, else a non-empty `href`. A link's referrer policy goes with it.

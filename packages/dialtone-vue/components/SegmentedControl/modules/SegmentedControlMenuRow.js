@@ -5,9 +5,6 @@ import { h } from 'vue';
 import { DtListItem } from '../../ListItem';
 import { overflowRowSlots } from '@/common/composables/overflowRow';
 
-// One icon size in every row, whatever the control's size, as in DtTabGroup's More menu.
-const ROW_ICON_SIZE = '200';
-
 export default {
   name: 'DtSegmentedControlMenuRow',
 
@@ -33,7 +30,6 @@ export default {
       onClick: event => this.$emit('select', event),
     }, overflowRowSlots(item.$slots, {
       name: item.label ?? '',
-      iconSize: ROW_ICON_SIZE,
       regionClass: 'd-segmented-control__menu-region',
     }));
   },

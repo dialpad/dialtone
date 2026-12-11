@@ -19,7 +19,7 @@
       ref="moreEl"
       :class="['d-tablist__head-more', { 'd-tablist__head-more--hidden': !layout.overflow }, overflowClass]"
       data-qa="dt-tab-group-more"
-      @keydown.capture="onRowKeydownCapture"
+      @keydown.capture="onRowKeydown"
       @auxclick="onRowAuxclick"
       @focusout="onWrapperFocusout"
     >
@@ -32,8 +32,8 @@
         :content-mode="menuMode"
         :placement="placement"
         :fallback-placements="fallbackPlacements"
-        :max-height="menuProps.maxHeight ?? DEFAULT_MAX_HEIGHT"
-        :max-width="menuProps.maxWidth ?? DEFAULT_MAX_WIDTH"
+        :max-height="menuProps.maxHeight ?? OVERFLOW_MENU_MAX_HEIGHT"
+        :max-width="menuProps.maxWidth ?? OVERFLOW_MENU_MAX_WIDTH"
         :offset="menuOffset"
         :padding="menuProps.padding"
         :transition="menuProps.transition"
@@ -78,6 +78,7 @@ import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../../Dropdown';
 import { resolveMenuScrollbar } from '../../Dropdown/dropdown_scrollbar_default';
 import { DialtoneLocalization } from '@/localization';
 import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
+import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/composables/useOverflowMenu';
 import DtTabOverflowMenuRow, {
   plainMessage, readVisibleText, rowId, tabDisabled, tabName, tabPanelId, tabRecord,
 } from './TabOverflowMenuRow';
@@ -112,9 +113,6 @@ const props = defineProps({
 
 const emit = defineEmits(['layout', 'home', 'rove']);
 
-// The open menu fits the viewport: a non-modal DtPopover doesn't clamp its own height.
-const DEFAULT_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
-const DEFAULT_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spacing-200) * 2))';
 // Read from the tokens at mount, with this fallback where styles aren't loaded (tests, server render).
 const FALLBACK_MENU_OFFSET = 13;
 
@@ -158,7 +156,6 @@ const group = useOverflowGroup({
     triggerButton,
     // overflowMenuProps.appendTo: TabGroup passes only 'parent' or 'body'.
     appendTo: () => props.menuProps.appendTo,
-    name: 'DtTabGroup',
     isRow,
     rowItemId: el => el.dataset.tabId,
     rowId,
@@ -169,7 +166,8 @@ const group = useOverflowGroup({
     // activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
     onHome: () => emit('home'),
     onRove: id => emit('rove', id),
-    rowListeners: { keydown: onRowKeydownCapture, auxclick: onRowAuxclick },
+    onRowKey,
+    onRowAuxclick,
   },
   onLayout: ({ records, selected, changed, order, result }) => {
     syncTrigger(records.map(record => record.tab), selected);
@@ -180,7 +178,7 @@ const group = useOverflowGroup({
 const { layout, pending, menu, lockStyle, refresh } = group;
 const {
   open, inBody, menuMode, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened, onMenuKeydown,
-  onWrapperFocusout,
+  onWrapperFocusout, onRowKeydown,
 } = menu;
 
 // What DtTabOverflow reads.
@@ -207,22 +205,18 @@ let enterOnLinkRow = false;
 // registration, and loop. A row acting (click, Enter, Space, the focus after a pick) reads its tab here, from the tabs
 // mounted now.
 const tabsById = () => new Map(props.getTabs().map(tab => [tab.id, tab]));
-// Bumped by the group when a tab joins or leaves (registryChanged). Read only by the rows and hiddenTabs, which render
-// in DtDropdown's slots: a bump re-renders them, never the tablist, so the tabs aren't re-created by it.
-const registryVersion = ref(0);
+// The group's version, bumped by DtTabGroup when a tab joins or leaves (registryChanged; DtTabGroup refreshes on its
+// own). Read only by the rows and hiddenTabs, which render in DtDropdown's slots: a bump re-renders them, never the
+// tablist, so the tabs aren't re-created by it.
 function registryChanged () {
-  registryVersion.value += 1;
+  group.version.value += 1;
 }
-const menuTabs = computed(() => {
-  void registryVersion.value;
-  const byId = tabsById();
-  return layout.menu.map(id => byId.get(id)).filter(Boolean);
-});
+const menuTabs = computed(() => group.menuRecords.value.map(record => record.tab));
 // While More is hidden it's measured for its reserve: like the count, the hidden tabs are then every tab, so a trigger
 // that shows something about them is measured at its widest.
 const hiddenTabs = computed(() => {
   if (layout.overflow) return menuTabs.value.map(tabRecord);
-  void registryVersion.value;
+  void group.version.value;
   const byId = tabsById();
   const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
   return tabs.map(tabRecord);
@@ -302,13 +296,8 @@ onUpdated(() => {
   // The tabs slot renders here, so a keyed reorder or a new tab set updates this component, not the group.
   refresh();
 
-  // Rows can change while the menu is open: keep the highlight on the same row, by id. _getItemIndex is DtDropdown's
-  // private method (DLT-4014 moves this into DtDropdown): if it's gone, skip the re-sync rather than throw.
-  const dropdown = dropdownRef.value;
-  if (!open.value || !dropdown?.highlightId || typeof dropdown._getItemIndex !== 'function') return;
-  if (dropdown._getItemIndex(dropdown.highlightId) !== dropdown.highlightIndex) {
-    dropdown.setHighlightId(dropdown.highlightId);
-  }
+  // Rows can change while the menu is open: the highlight stays on the same row.
+  menu.resyncHighlight();
 });
 
 // ------------------------------------------------------------------ picking a row
@@ -325,14 +314,10 @@ function afterPick (id, key) {
   });
 }
 
-// Enter and Space on a row reach the group before DtListItem, so each input has one path. Enter on a link row is the
-// browser's: it clicks the link, which comes back through onRowClick. Space doesn't activate a link row (DLT-3997).
-// Runs in capture, before DtDropdown opens the menu on a column's Up.
-function onRowKeydownCapture (event) {
-  if (menu.onTriggerArrow(event)) return;
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  const row = event.target;
-  if (!isRow(row)) return;
+// Enter and Space on a row (the engine's onRowKeydown, in capture, hands them here before DtListItem). Enter on a link
+// row is the browser's: it clicks the link, which comes back through onRowClick. Space doesn't activate a link row
+// (DLT-3997).
+function onRowKey (event, row) {
   const consume = () => { event.preventDefault(); event.stopPropagation(); };
   // A closing menu's rows don't act again.
   if (!open.value) return consume();
@@ -389,14 +374,10 @@ function onRowAuxclick (event) {
 // ------------------------------------------------------------------ lifecycle
 
 onMounted(() => {
-  const style = getComputedStyle(headEl.value);
-  group.measure.readTokens(style);
+  const { style, measuring } = group.start();
   columnMenuOffset.value = parseFloat(style.getPropertyValue('--tablist-overflow-menu-offset')) || FALLBACK_MENU_OFFSET;
-  if (typeof ResizeObserver === 'undefined') return;
-  // More is measured hidden at the total count and every tab, its widest, before any decision uses it.
-  layout.order = props.getTabs().map(tab => tab.id);
-  trigger.count = layout.order.length;
-  group.measure.start();
+  // More is measured at the total count, its widest.
+  if (measuring) trigger.count = layout.order.length;
 });
 
 onBeforeUnmount(() => {

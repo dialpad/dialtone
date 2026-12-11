@@ -1,4 +1,4 @@
-// Internal to the overflow core (DtTabGroup's overflow="menu"): decides which items the row shows and which go to the
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): decides which items the row shows and which go to the
 // More menu. The selected item is pinned into the row when it doesn't fit in written order.
 // Pure arithmetic over cached sizes, on one axis (inline sizes in a row, block sizes in a column).
 
@@ -17,6 +17,7 @@ const EPSILON = 0.01;
  * @param {string|null} [input.selected] The selected item's id.
  * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible item is as wide as the widest.
  * @param {boolean} [input.canTruncate] Whether the selected item may be shortened to fit beside More.
+ * @param {boolean} [input.idsMayBeEmpty] Whether '' is an id, so a selection of '' is a selection. Default false.
  * @param {boolean} [input.canCollapse] Whether only More may show when there's too little room. Without it, the
  *   selected item (else the first) stays beside More, whole unless it can truncate, and the row may overflow.
  * @param {{ overflow: boolean, count: number, collapsed?: boolean, context: string }|null} [input.previous] The last
@@ -27,10 +28,14 @@ const EPSILON = 0.01;
  */
 export function layoutOverflow ({
   order, sizes, available, gap, reserve, band, floor,
-  selected = null, spread = 'none', canTruncate = true, canCollapse = true, previous = null, context = '',
+  selected = null, spread = 'none', canTruncate = true, canCollapse = true, idsMayBeEmpty = false, previous = null,
+  context = '',
 }) {
   const sizeOf = id => sizes.get(id) || 0;
-  const selectedId = selected && order.includes(selected) ? selected : null;
+  // '' is a selection only with idsMayBeEmpty; otherwise, as nothing selected.
+  const isSelection = idsMayBeEmpty ? selected !== null && selected !== undefined : Boolean(selected);
+  const selectedId = isSelection && order.includes(selected) ? selected : null;
+  const hasSelected = selectedId !== null;
   const memory = previous?.context === context ? previous : null;
   const equal = spread === 'equal';
 
@@ -48,13 +53,13 @@ export function layoutOverflow ({
 
   const budget = available - reserve - gap;
   const others = order.filter(id => id !== selectedId);
-  const selectedSize = selectedId ? sizeOf(selectedId) : 0;
+  const selectedSize = hasSelected ? sizeOf(selectedId) : 0;
 
   // A lone item: More would have nothing in it, so the item takes the whole row, shortened if it can be.
   if (!others.length) {
     return {
       visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false,
-      truncate: selectedId && canTruncate ? available : 0,
+      truncate: hasSelected && canTruncate ? available : 0,
       memo: { overflow: false, count: order.length, context },
     };
   }
@@ -66,9 +71,11 @@ export function layoutOverflow ({
     let widest = selectedSize;
     let count = 0;
     for (const id of others) {
-      const items = count + 1 + (selectedId ? 1 : 0);
+      const items = count + 1 + (hasSelected ? 1 : 0);
       const nextWidest = Math.max(widest, sizeOf(id));
-      const need = equal ? nextWidest * items + gap * (items - 1) : used + sizeOf(id) + (selectedId || count ? gap : 0);
+      const need = equal
+        ? nextWidest * items + gap * (items - 1)
+        : used + sizeOf(id) + (hasSelected || count ? gap : 0);
       if (need > room + EPSILON) break;
       used = need;
       widest = nextWidest;
@@ -84,7 +91,7 @@ export function layoutOverflow ({
   // Coming back from More alone, the selected item needs the band to spare too.
   const room = memory?.collapsed ? budget - band : budget;
   const selectedFits = selectedSize <= room + EPSILON;
-  const tooLittleRoom = selectedId
+  const tooLittleRoom = hasSelected
     ? count === 0 && !selectedFits && (!canTruncate || room < floor)
     : count === 0;
   if (tooLittleRoom && canCollapse) {
@@ -95,7 +102,7 @@ export function layoutOverflow ({
   }
 
   const shown = new Set(others.slice(0, count));
-  if (selectedId) shown.add(selectedId);
+  if (hasSelected) shown.add(selectedId);
   // Never More alone: with too little room even for one item, the first stands in for a missing selection. The row
   // then overflows its container.
   if (!shown.size) shown.add(order[0]);
@@ -112,9 +119,9 @@ export function layoutOverflow ({
     visible,
     menu: order.filter(id => !shown.has(id)),
     overflow: true,
-    pinned: selectedId && order.indexOf(selectedId) > lastOther + 1 ? selectedId : null,
+    pinned: hasSelected && order.indexOf(selectedId) > lastOther + 1 ? selectedId : null,
     collapsed: false,
-    truncate: canTruncate && selectedId && count === 0 && selectedSize > budget + EPSILON ? budget : 0,
+    truncate: canTruncate && hasSelected && count === 0 && selectedSize > budget + EPSILON ? budget : 0,
     memo: { overflow: true, count, context },
   };
 }

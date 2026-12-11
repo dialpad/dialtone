@@ -1,4 +1,4 @@
-// Internal to the overflow core (DtTabGroup's overflow="menu"): what a More menu row shows for an item it stands for,
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): what a More menu row shows for an item it stands for,
 // by calling the item's own slot functions (slot parity), plus small text helpers for the row and More's names.
 import { h } from 'vue';
 import { hasSlotContent } from '@/common/utils';
@@ -30,10 +30,11 @@ const hasContent = nodes => hasSlotContent(() => nodes ?? []);
  * block-start icon) and end content (end icon, block-end icon, trailing), in DtButton's order, each region in one
  * wrapper so several slots sit in a line. The item's text is the row's text; an icon-only item's name stands in.
  * @param {object} slots The item's slot functions.
- * @param {{ name: string, iconSize: string, regionClass: string }} options
+ * @param {{ name: string, iconSize?: string, regionClass: string }} options iconSize: one size in every row, whatever
+ *   the group's size, so rows match DtListItem's own check and its text.
  * @returns {{ default: Function, start?: Function, end?: Function }}
  */
-export function overflowRowSlots (slots, { name, iconSize, regionClass }) {
+export function overflowRowSlots (slots, { name, iconSize = '200', regionClass }) {
   const region = nodes => h('span', { class: regionClass }, nodes);
   const start = [slots.leading?.(), slots.startIcon?.({ iconSize }), slots.blockStartIcon?.({ iconSize })]
     .filter(hasContent);
