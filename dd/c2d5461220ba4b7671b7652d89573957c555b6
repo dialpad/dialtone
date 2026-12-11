@@ -1,0 +1,23 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_d110eb5a78ba88::t_5e089d9ffd82ca 508-510
+  s_d110eb5a78ba88::t_200fe37b579b70 343-345,401-402,417-420
+packages/dialtone-vue/components/Resizable/ResizableHiddenExpand.test.js
+  s_d110eb5a78ba88::t_c698472b62bd0b 166-167,223-233
+  s_d110eb5a78ba88::t_22606f1f8bb807 234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ddc2d5461220ba4b7671b7652d89573957c555b6",
+  "prompts": {},
+  "sessions": {
+    "s_d110eb5a78ba88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0650a28-df68-44b2-aa99-a9acf2927ac9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

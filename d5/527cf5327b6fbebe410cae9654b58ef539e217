@@ -1,0 +1,20 @@
+packages/dialtone-docs/src/content/development/development-component-workflow.md
+  s_ae33630cf205de::t_d57e3be34bd33f 6
+  s_ae33630cf205de::t_6d1b9c6e1688da 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5527cf5327b6fbebe410cae9654b58ef539e217",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+packages/dialtone-mcp-server/tests/skills.test.mjs
+  s_622ca1a979f2be::t_ac2e8ea218be32 3
+  s_622ca1a979f2be::t_6334f3fca78c73 164-179
+packages/dialtone-mcp-server/src/install-skill.ts
+  s_622ca1a979f2be::t_f0514d4c079c41 122-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "efd479ae306b034a3196bef9db334f62398096a9",
+  "prompts": {},
+  "sessions": {
+    "s_622ca1a979f2be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41518e26-63a4-4256-96b7-05dd649e5cc2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

@@ -1,0 +1,43 @@
+.agents/evals/deprecated-names.mjs
+  s_77fcffe60046ab::t_bce36a0e3af5a0 62-65
+  s_77fcffe60046ab::t_9235f33568a39d 61,66
+  s_77fcffe60046ab::t_547f2a0d0a63db 212,225
+packages/eslint-plugin-dialtone/lib/rules/deprecated-success-color-classes.js
+  s_77fcffe60046ab::t_30081b52f6bc0b 59,62,64-65
+.agents/skills/migration-work/SKILL.md
+  s_77fcffe60046ab::t_0c57212dc54ac1 126
+apps/dialtone-documentation/docs/guides/migration/index.md
+  s_77fcffe60046ab::t_0c57212dc54ac1 60
+  s_77fcffe60046ab::t_26e94438956304 112-114
+apps/dialtone-documentation/docs/guides/stylelint/index.md
+  s_77fcffe60046ab::t_064c946316e9fd 78
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-success-color-classes.js
+  s_77fcffe60046ab::t_5108ff929c4663 50-51,55-57
+packages/stylelint-plugin-dialtone/docs/rules/no-deprecated-size-tokens.md
+  s_77fcffe60046ab::t_064c946316e9fd 57
+scripts/tests/token-deprecations.test.mjs
+  s_77fcffe60046ab::t_0c57212dc54ac1 7,364-374
+  s_77fcffe60046ab::t_848ee49db62f2a 375-376
+apps/dialtone-documentation/docs/guides/migration/layout-and-spacing-tokens/index.md
+  s_77fcffe60046ab::t_26e94438956304 126
+apps/dialtone-documentation/docs/guides/migration/success-to-positive/index.md
+  s_77fcffe60046ab::t_26e94438956304 403
+packages/dialtone-docs/src/content/development/development-css-utilities.md
+  s_77fcffe60046ab::t_26e94438956304 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a377af24a2a0e39f86e165da3b808a8ecd706386",
+  "prompts": {},
+  "sessions": {
+    "s_77fcffe60046ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33112979-682f-4c64-98ad-f333fd6bd777",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

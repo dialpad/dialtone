@@ -1,0 +1,14 @@
+apps/dialtone-documentation/docs/components/choice-card.md
+  h_c15b5755534093 13,15,21-22,28,31-32,57,66-73,81-87,95-105,125-145,158-180,188-201,209-216,224-230,238-249,259-271,279-285,303-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83e1d283b00318937b5730c336d98715a5b13fc5",
+  "prompts": {},
+  "humans": {
+    "h_c15b5755534093": {
+      "author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

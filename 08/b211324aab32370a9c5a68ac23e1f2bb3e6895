@@ -1,0 +1,19 @@
+packages/dialtone-css/lib/build/js/dialtone_migrate_chip_interactive/index.mjs
+  s_9ec81f8a66e6c5::t_32d7517be067d4 154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "08b211324aab32370a9c5a68ac23e1f2bb3e6895",
+  "prompts": {},
+  "sessions": {
+    "s_9ec81f8a66e6c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3daab07-bd66-4951-9227-6c4c1c8bc600",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

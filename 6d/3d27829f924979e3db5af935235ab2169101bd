@@ -1,0 +1,89 @@
+packages/dialtone-cli/src/commands/utility.ts
+  s_a3a32e90ed562a::t_64d068227548e9 5,52-59
+  s_a3a32e90ed562a::t_f1f72c1e266e4a 39
+packages/dialtone-cli/README.md
+  s_a3a32e90ed562a::t_16f4c7fe0b09a9 86
+packages/dialtone-cli/tests/formatters.test.ts
+  s_a3a32e90ed562a::t_fe5df647406a70 190-216
+packages/dialtone-cli/src/formatters.ts
+  s_a3a32e90ed562a::t_f0c08e9b17a096 55-65
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_a3a32e90ed562a::t_16faa90c016c18 247-250,256
+  s_a3a32e90ed562a::t_5bf930412bd3cf 251-255
+  s_aeb05131ed80f2::t_9891564743c860 221-222
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_a3a32e90ed562a::t_2261b508fb6bcc 249
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_aeb05131ed80f2::t_83eeda918d350a 78
+packages/dialtone-mcp-server/scripts/acceptance-scenarios.json
+  s_aeb05131ed80f2::t_6cdb0d975303f8 10,12,18,24,29
+  s_aeb05131ed80f2::t_fd8bd15205c514 23
+  s_aeb05131ed80f2::t_83eeda918d350a 28,30
+  s_aeb05131ed80f2::t_783459c1897d0f 22
+packages/dialtone-query-core/tests/tools/docs.test.ts
+  s_aeb05131ed80f2::t_fd8bd15205c514 322
+  s_aeb05131ed80f2::t_6cdb0d975303f8 14,30,46,311,327
+  s_aeb05131ed80f2::t_83eeda918d350a 326
+  s_aeb05131ed80f2::t_42cc1d2b6292cd 375-376
+  s_aeb05131ed80f2::t_0c3523c07dd457 377
+  s_aeb05131ed80f2::t_783459c1897d0f 321
+  s_aeb05131ed80f2::t_18b3219ce33d29 60
+scripts/retrieval/cases.mjs
+  s_aeb05131ed80f2::t_fd8bd15205c514 218,220-221,227
+  s_aeb05131ed80f2::t_d981f1117c1ff9 171-183
+  s_aeb05131ed80f2::t_49512b7cda390a 170
+  s_aeb05131ed80f2::t_803cb8b6e2129e 237-241
+apps/dialtone-documentation/docs/.vuepress/baseComponents/ButtonVariantsTable.vue
+  s_aeb05131ed80f2::t_322b8f6a9aeab6 20
+  s_aeb05131ed80f2::t_18b3219ce33d29 12
+apps/dialtone-documentation/docs/components/combobox.md
+  s_aeb05131ed80f2::t_39a636c50e01b5 14
+apps/dialtone-documentation/docs/components/button.md
+  s_aeb05131ed80f2::t_458c8303f981da 698
+  s_aeb05131ed80f2::t_d981f1117c1ff9 59-62
+  s_aeb05131ed80f2::t_4ae9dcbd849573 58
+  s_aeb05131ed80f2::t_18b3219ce33d29 152,192
+  s_aeb05131ed80f2::t_9891564743c860 154,165-173
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_aeb05131ed80f2::t_39a636c50e01b5 235-236
+  s_aeb05131ed80f2::t_803cb8b6e2129e 234,237-239,241-243
+  s_aeb05131ed80f2::t_ee1ddad06557af 244
+  s_aeb05131ed80f2::t_d825563ce563b9 240
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_aeb05131ed80f2::t_0664bc67dc9cbc 81
+  s_aeb05131ed80f2::t_18b3219ce33d29 81
+  s_aeb05131ed80f2::t_9891564743c860 90
+  s_aeb05131ed80f2::t_803cb8b6e2129e 78,80,82-85
+  s_aeb05131ed80f2::t_4acb36f42ead8e 88
+  s_aeb05131ed80f2::t_f4283bd53963ee 87
+  s_aeb05131ed80f2::t_d825563ce563b9 86
+scripts/retrieval/README.md
+  s_aeb05131ed80f2::t_18b3219ce33d29 11
+packages/dialtone-docs/tests/documentation-examples.test.js
+  s_aeb05131ed80f2::t_e7153bfe136eeb 47-53
+  s_aeb05131ed80f2::t_9891564743c860 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6d3d27829f924979e3db5af935235ab2169101bd",
+  "prompts": {},
+  "sessions": {
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

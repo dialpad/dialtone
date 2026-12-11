@@ -1,0 +1,32 @@
+packages/eslint-plugin-dialtone/lib/util/consumer-component-data.js
+  s_eb8fe31608ddd5::t_6736ac9fb1dea3 87
+packages/eslint-plugin-dialtone/lib/util/accessible-name-renames.js
+  s_eb8fe31608ddd5::t_d4adff492fd8c5 1-17
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-accessible-name-props.js
+  s_eb8fe31608ddd5::t_752ed81ada2e3a 56-67
+packages/eslint-plugin-dialtone/tests/lib/rules/deprecated-accessible-name-props-consumer.js
+  s_eb8fe31608ddd5::t_3ee06297db377e 1-65
+packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md
+  s_eb8fe31608ddd5::t_37575f9d1e3b0d 21-22
+  s_eb8fe31608ddd5::t_22f75c2a100d2c 49
+packages/eslint-plugin-dialtone/lib/rules/deprecated-accessible-name-props.js
+  s_eb8fe31608ddd5::t_a30b85a14d99fa 87-89
+  s_eb8fe31608ddd5::t_98928d636fcfb1 71
+  s_eb8fe31608ddd5::t_8151c6a0e288cf 7-8,16,28-40,62-63,72-76,78,82,94-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab79408b59dfecbd633dcee16b1223aafbf93aa8",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

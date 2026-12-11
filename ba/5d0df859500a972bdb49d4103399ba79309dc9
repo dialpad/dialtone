@@ -1,0 +1,52 @@
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelState.ts
+  s_9826c7b13d79c9::t_c5176311fba52a 11,83
+packages/dialtone-vue/components/Resizable/ResizableSizeFallback.test.js
+  s_9826c7b13d79c9::t_1ab944ad510c19 139-148
+  s_9826c7b13d79c9::t_6a74ccf37728cb 1-135,138,149
+  s_9826c7b13d79c9::t_03f9ad8568c722 136-137
+packages/dialtone-vue/tests/types/consumer.ts
+  s_9826c7b13d79c9::t_664ea6c0714f38 6,11,48-61,78
+packages/dialtone-vue/components/Resizable/ResizableEnv.ts
+  s_9826c7b13d79c9::t_99b97a66c59299 1-7
+apps/dialtone-documentation/docs/components/resizable.md
+  s_9826c7b13d79c9::t_7cddde696a942d 134-137
+packages/dialtone-vue/components/Resizable/Composables/UseResizableStorage.ts
+  s_9826c7b13d79c9::t_c118ec562b0f6f 3,44,51
+packages/dialtone-vue/components/Resizable/Composables/ConstraintResolver.ts
+  s_9826c7b13d79c9::t_bcbd6f050dd18f 12,79-80,115-116,158
+packages/dialtone-vue/common/constants/layout.js
+  s_9826c7b13d79c9::t_286d93c1c31b2e 1-13,25
+packages/dialtone-vue/components/Resizable/Resizable.test.js
+  s_9826c7b13d79c9::t_ed0f85fba96c1a 300,308,310-312
+packages/dialtone-vue/components/Resizable/Composables/ComputeLayout.ts
+  s_9826c7b13d79c9::t_c3fda826156173 19,21,150,155
+packages/dialtone-vue/components/Resizable/ResizableUtils.ts
+  s_9826c7b13d79c9::t_074daf8b7c1ab7 151,174,181-191,206,212,233,237
+  s_9826c7b13d79c9::t_6b0a073c13a27a 2
+packages/dialtone-vue/components/Resizable/Composables/UseResizablePanelControls.ts
+  s_9826c7b13d79c9::t_3393e3cd50e58c 14,186,227-228,272
+packages/dialtone-vue/components/Resizable/ResizableConstants.ts
+  s_9826c7b13d79c9::t_81dec36ba5b75e 10,15-17,19,21-22,24-25,27-37
+packages/dialtone-vue/components/Resizable/ResizablePanel.vue
+  s_9826c7b13d79c9::t_ed42fe1c29d5ce 33-34,45,51,57,63,69,75
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_9826c7b13d79c9::t_520abfff9fc58f 123-125,132-139
+packages/dialtone-vue/components/Resizable/ResizableSizeParse.ts
+  s_9826c7b13d79c9::t_0c23151767e177 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba5d0df859500a972bdb49d4103399ba79309dc9",
+  "prompts": {},
+  "sessions": {
+    "s_9826c7b13d79c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d502a2c4-3dfe-4dff-ac68-c724965c7340",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

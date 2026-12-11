@@ -1,0 +1,25 @@
+apps/dialtone-documentation/docs/components/resizable.md
+  s_981ce4252a213e::t_c1ea999158403b 363
+packages/dialtone-vue/components/Resizable/Resizable.mdx
+  s_981ce4252a213e::t_14acaddd887e8d 98
+packages/dialtone-vue/components/Resizable/Resizable.vue
+  s_981ce4252a213e::t_a8091fd8a77904 146-150,161-163,169-170,172-179,181-189,192-199,255-266,271
+packages/dialtone-vue/components/Resizable/ResizableResetEvents.test.js
+  s_981ce4252a213e::t_b3b21f02bdd0b5 1-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1566683384c1a18d6119291ff398d55776fae300",
+  "prompts": {},
+  "sessions": {
+    "s_981ce4252a213e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "342d109c-72db-419d-b811-240904dc68fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

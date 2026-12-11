@@ -1,0 +1,25 @@
+apps/dialtone-documentation/docs/guides/cli/index.md
+  s_a3a32e90ed562a::t_018ab525bc5fb4 177-184
+packages/dialtone-cli/README.md
+  s_a3a32e90ed562a::t_87b1683b65b3aa 45
+packages/dialtone-cli/src/formatters.ts
+  s_a3a32e90ed562a::t_16e2b7f2f2d492 51-52,286-289
+packages/dialtone-cli/tests/formatters.test.ts
+  s_a3a32e90ed562a::t_03d75b0c75b390 130,138,140,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f30a59d3b856d591d25899d69aeb5d4beee97cc0",
+  "prompts": {},
+  "sessions": {
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

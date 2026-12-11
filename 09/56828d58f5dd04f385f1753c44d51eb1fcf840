@@ -1,0 +1,120 @@
+.agents/skills/component-work/references/variants.md
+  s_3bb71b6b327c2f::t_c7b4421b17fdd7 1,71
+.claude/skills/component-work/SKILL.md
+  s_3bb71b6b327c2f::t_67e389b954f9e4 2-3
+  s_3bb71b6b327c2f::t_15ffccebed412f 6
+.agents/evals/run-skill-contract-evals.mjs
+  s_3bb71b6b327c2f::t_26fa343b708e14 131,134-142,185-198,395-396,451,467-470,472,476,478,480-484,485-489,492-499
+  s_3bb71b6b327c2f::t_1e06bcc3229e74 376-388,392-394,466,473-475,477,479,490,500-521
+  s_3bb71b6b327c2f::t_bce44455447933 389-391,453-465,471
+  s_3bb71b6b327c2f::t_cf908b892ea2e2 145-153,157-159
+  s_3bb71b6b327c2f::t_489f0df2f6375d 155-156
+  s_3bb71b6b327c2f::t_a71a1b927bf5a0 154
+  s_3bb71b6b327c2f::t_a0a540134d8d5c 161-162,163,165-166,171,173
+  s_3bb71b6b327c2f::t_14f2376e78d2a6 160-168,170-173
+  s_3bb71b6b327c2f::t_dba70aa74f491d 169
+.agents/skills/component-work/SKILL.md
+  s_3bb71b6b327c2f::t_dd6db63f65dac2 17-25,29,34,38,48-51,57,70,88-90
+  s_3bb71b6b327c2f::t_94b3b7c60310a4 27-28
+  s_48c4e78a8d293c::t_fd1aa4da4a894b 26
+.agents/README.md
+  s_3bb71b6b327c2f::t_e1ab1246ce67d3 22
+  s_3bb71b6b327c2f::t_c6e78908bf7f17 23
+  s_3bb71b6b327c2f::t_0160bfc0d32791 24
+.claude/rules/claude-config.md
+  s_3bb71b6b327c2f::t_e4dee9193a779e 103
+.agents/resources/agent-tooling-parity.md
+  s_3bb71b6b327c2f::t_f8cf545c9f35a4 85
+  s_3bb71b6b327c2f::t_48b1677bf0d6b8 86
+  s_260ceb7a39176c::t_a2bb9bf7b78896 95
+.agents/resources/rules/codex-tooling.md
+  s_3bb71b6b327c2f::t_50ef71d983e280 12
+.claude/skills/pr-prep/SKILL.md
+  s_3bb71b6b327c2f::t_d53a80924b35c5 6
+apps/dialtone-documentation/docs/design/icons/index.md
+  s_3bb71b6b327c2f::t_e4290af8368c36 160
+  s_3bb71b6b327c2f::t_9d3a0f2474cb95 159
+.agents/skills/icon-work/SKILL.md
+  s_3bb71b6b327c2f::t_bb38554c9fe9b4 1-19,21-32,37-39,42-46,53-56,59-72
+  s_3bb71b6b327c2f::t_c66df18c282773 35-36,41,48-52,58
+  s_3bb71b6b327c2f::t_b4916bde9a23fa 20,33
+  s_3bb71b6b327c2f::t_377dbb82c77c08 34,40,47,57
+packages/dialtone-icons/.github/CONTRIBUTING.md
+  s_3bb71b6b327c2f::t_21acb77732a626 40
+  s_3bb71b6b327c2f::t_04e49f139a7ee5 23-29
+.claude/skills/icon-work/SKILL.md
+  s_3bb71b6b327c2f::t_810534b03e6768 1-6
+.agents/resources/rules/icons.md
+  s_3bb71b6b327c2f::t_2199ada8190a04 9
+.claude/rules/css-utilities.md
+  s_260ceb7a39176c::t_31059009fa9ab1 50,54
+.agents/skills/migration-work/SKILL.md
+  s_3bb71b6b327c2f::t_e71c711421d320 1-9,11-30,33-35,38-39,41-42,46-48,50,54-56,63,65,67,69,71,73,76-87,89,94-97,100-107
+  s_3bb71b6b327c2f::t_e4633e3546355f 40,49,58-59,66,70,74,92,98,108
+  s_260ceb7a39176c::t_0b99a6fd851bbb 10,64
+  s_260ceb7a39176c::t_64adb086e37440 52,60-61,68,88,91,99
+  s_260ceb7a39176c::t_db03c0734da360 45
+  s_d3946d279b5f87::t_5edd63f406a1ce 31-32,36-37,43-44,51,53,57,62,72,75,93
+  s_d3946d279b5f87::t_a7aab71660fdc4 90
+.claude/skills/migration-work/SKILL.md
+  s_3bb71b6b327c2f::t_0d0e586dab6c89 1-6
+.agents/resources/rule-map.md
+  s_3bb71b6b327c2f::t_68cac97bb9705e 49
+.agents/skills/pr-prep/references/specialists/codemods.md
+  s_d3946d279b5f87::t_06d006cee31f62 5-6
+.agents/skills/pr-complete/SKILL.md
+  s_d3946d279b5f87::t_22aced2a9fef8d 42-44
+  s_d3946d279b5f87::t_6f9523b8e0468f 41
+.agents/skills/pr-prep/SKILL.md
+  s_d3946d279b5f87::t_eb9e28a54d6894 103
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_48c4e78a8d293c::t_ca906e7965ac90 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0956828d58f5dd04f385f1753c44d51eb1fcf840",
+  "prompts": {},
+  "sessions": {
+    "s_260ceb7a39176c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22c204dc-8e82-498c-b812-44b430191584",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_3bb71b6b327c2f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c9555cff-575d-4161-8442-9e589ff47310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_48c4e78a8d293c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19e1be4e-07b7-4031-adbc-943942897d36",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_9be6089b89df28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af79c4fc-258d-4f97-b1bc-d323f9a966f9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_d3946d279b5f87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e21d218e-29c4-4356-b7b6-064f1e579a98",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

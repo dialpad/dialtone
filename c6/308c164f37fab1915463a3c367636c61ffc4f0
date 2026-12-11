@@ -1,0 +1,21 @@
+packages/dialtone-vue/components/Collapsible/Collapsible.vue
+  s_eb8fe31608ddd5::t_4c8bd3b3818358 238-240,243,245
+packages/dialtone-vue/components/Collapsible/Collapsible.test.js
+  s_eb8fe31608ddd5::t_1b4f5ced6ad7ba 233-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6308c164f37fab1915463a3c367636c61ffc4f0",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

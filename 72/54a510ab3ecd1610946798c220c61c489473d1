@@ -1,0 +1,31 @@
+apps/dialtone-documentation/docs/components/dropdown.md
+  s_a6cbbb9f603f49::t_1161b06b3bf416 244-247
+apps/dialtone-documentation/docs/components/list-item.md
+  s_fd07c1004dd701::t_739c2f438a425a 8,119,160,163-168,190,192
+packages/dialtone-vue/components/Dropdown/Dropdown.stories.js
+  s_a6cbbb9f603f49::t_2dc36bdb134bd0 196-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7254a510ab3ecd1610946798c220c61c489473d1",
+  "prompts": {},
+  "sessions": {
+    "s_a6cbbb9f603f49": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "865c042f-c06a-4751-bfad-2fa9d571c35f",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_fd07c1004dd701": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a787da84af35a4025",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

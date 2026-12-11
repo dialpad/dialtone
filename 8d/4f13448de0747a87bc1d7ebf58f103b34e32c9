@@ -1,0 +1,23 @@
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.vue
+  s_ae33630cf205de::t_9f4f064e583fd0 8,13-17,46-47
+  s_ae33630cf205de::t_488322c21bc3bb 48-49
+packages/dialtone-vue/components/ProgressCircle/ProgressCircle.test.js
+  s_ae33630cf205de::t_90e9ca91f8d735 5-6,9,18,118-150
+  s_ae33630cf205de::t_f7cee9dfcd82e3 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d4f13448de0747a87bc1d7ebf58f103b34e32c9",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

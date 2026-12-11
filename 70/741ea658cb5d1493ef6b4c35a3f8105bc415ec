@@ -1,0 +1,44 @@
+apps/dialtone-documentation/docs/components/radio-group.md
+  s_ddecac8e46275f::t_df63e0b2e4a9d8 11-29
+apps/dialtone-documentation/docs/components/card.md
+  s_ddecac8e46275f::t_76b86526a6083e 17-18
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_ddecac8e46275f::t_a66f011911a0ae 386-387
+  s_8cb6028a65c149::t_0e2b47b1df013c 384-385
+apps/dialtone-documentation/docs/components/select-menu.md
+  s_ddecac8e46275f::t_fbcc3b1d75372b 40-52
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_4313551d5134bd 1-282
+apps/dialtone-documentation/thumbs/choice-card.vue
+  s_ddecac8e46275f::t_9b3c8a731b2091 1-26
+apps/dialtone-documentation/docs/components/segmented-control.md
+  s_ddecac8e46275f::t_4c00d31cd05d22 53-65
+apps/dialtone-documentation/docs/components/index.md
+  s_ddecac8e46275f::t_331bddb07603b4 27-39
+apps/dialtone-documentation/docs/components/checkbox-group.md
+  s_ddecac8e46275f::t_e6ddf0ff272843 13-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "70741ea658cb5d1493ef6b4c35a3f8105bc415ec",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

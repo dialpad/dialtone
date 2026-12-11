@@ -1,0 +1,87 @@
+.agents/evals/skill-activation/score.mjs
+  s_a3a32e90ed562a::t_131d895c9e24c3 1-53,58-70,73,75-107,110-115,117-120,122-123,126,128,130-140,141-148,211,216,221-222,229,231,232,257,270-275,279-280,283-289,301-307,309-316,325-346,359-361
+  s_a3a32e90ed562a::t_9005f7a6ffd5db 362-365,367,374-389,404-411,418-420,425-452,471
+  s_a3a32e90ed562a::t_40d313d281373b 54-57,71-72,74,108,125,127,292,296,300,318,324,347,350-351
+  s_a3a32e90ed562a::t_88aa1960f50e23 109,116,121,124,129,149-164,366,368-373,399-403
+  s_a3a32e90ed562a::t_62b12af5d6c969 179-190,211,317,393,398
+  s_a3a32e90ed562a::t_901d804f1593a8 178,191,290-291,298-299,390-392,394
+  s_a6aa63fec59c47::t_60cee1b57daf9d 32,53,186,205-206,210,236-244,258-269,308,348-349,412,414-417,421,423-424
+  s_a3a32e90ed562a::t_2211f6bf6b6477 230,233-235,395-397
+  s_a3a32e90ed562a::t_0191e02249def1 192,352-353,453-458,464,467,469-470
+  s_a3a32e90ed562a::t_54e13c0102aa3d 168-169,251-256
+  s_a3a32e90ed562a::t_6317de68dce5e5 193-198,202-204,207-209,354,358
+  s_a3a32e90ed562a::t_2561279494367a 166-167,170-177,212,226-228,245-250,293-295,297,321-323,413,422,459-463,465-466,468
+  s_a3a32e90ed562a::t_83bd4324c158f2 199-201,213,223,225
+  s_a3a32e90ed562a::t_99888b2e0da50e 224,355-356
+  s_a3a32e90ed562a::t_0b7ab22da66709 319-320,357
+  s_a3a32e90ed562a::t_06045d097baa99 214-215
+  s_a3a32e90ed562a::t_0edf59bf170c2f 276-277
+  s_a3a32e90ed562a::t_b2e8cebf1e1fd5 278
+  s_a3a32e90ed562a::t_171677ff90409d 217-220,281-282
+.agents/evals/skill-activation/run.mjs
+  s_a3a32e90ed562a::t_b2f6f5a4562990 1-7,9,11-12,17-23,25-26,28-29,31-35,37-56,58,68-83,88-92,94-132,134-169,172-181,183-184,192-218,220-225
+  s_a3a32e90ed562a::t_d9410443541672 84-87,93
+  s_a3a32e90ed562a::t_5d554593b2adbd 8,27,30,170-171,182,185-186,219,226-237,239-248,252,254-255,258,261-278
+  s_a3a32e90ed562a::t_a46d9f071936ff 36,57,133
+  s_a3a32e90ed562a::t_bf5ae526fc546b 191
+  s_a3a32e90ed562a::t_e361e1d502971a 24,59-67,187-190,238,249-251,253
+  s_a3a32e90ed562a::t_8aa70812573902 10,256-257,259-260
+  s_a3a32e90ed562a::t_35ed3a6b1e9ad6 13-16
+.agents/evals/skill-activation/README.md
+  s_a3a32e90ed562a::t_15d4271e71acae 39-40
+  s_a3a32e90ed562a::t_791e65ca6e2a44 1-18,24-38,41-70,78-85,94
+  s_a3a32e90ed562a::t_881939ede1407f 86-88
+  s_a3a32e90ed562a::t_fbcff03302dde9 19-20,71-72,89
+  s_a3a32e90ed562a::t_d551f4d6fe02d4 21-23,90-93
+  s_a3a32e90ed562a::t_ca77fc00b65552 73-77
+.agents/evals/deprecated-names.mjs
+  s_a3a32e90ed562a::t_4dff6f35305249 148-154,175
+.agents/evals/skill-activation/cases.json
+  s_a3a32e90ed562a::t_7f3c454e5537e7 1-17,22-42,47-73,76-95,100-113,115-119,122-142
+  s_802baba721957a::t_d13ab185e720fa 74-75
+  s_a3a32e90ed562a::t_6f0789614ce636 18-21,43-46,96-99,114
+  s_a3a32e90ed562a::t_06cbc76897193f 120-121
+.agents/evals/skill-activation/fixtures/consumer-card/package.json
+  s_a3a32e90ed562a::t_d996188161a5e5 1-11
+.agents/evals/skill-activation/fixtures/consumer-card/src/ProfileCard.vue
+  s_a3a32e90ed562a::t_0a2073d1527f11 1-25
+packages/dialtone-mcp-server/tests/skills.test.mjs
+  s_a3a32e90ed562a::t_880621c993df15 101-156
+scripts/tests/dialtone-recommendations.test.mjs
+  s_a3a32e90ed562a::t_bc7aa0efbee6e9 4,36-45,47-50,52-56
+  s_a3a32e90ed562a::t_8ce65ccac25a97 46,51
+.github/workflows/unit_tests.yml
+  s_a3a32e90ed562a::t_cb3ceb26372ee7 189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a445b5c4809c7366ea12dd80441ff67a9071e3fd",
+  "prompts": {},
+  "sessions": {
+    "s_802baba721957a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50ec4ab5-6613-4abb-ba18-b2f2394a85f5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    },
+    "s_a6aa63fec59c47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9c39b47-f4a5-448a-9ee3-2f778b075b30",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+packages/dialtone-cli/src/commands/utility.ts
+  s_a3a32e90ed562a::t_f1f72c1e266e4a 39
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_a3a32e90ed562a::t_5bf930412bd3cf 243-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "513fd64e46ebd22dff1fa80a3e4dc527045fca49",
+  "prompts": {},
+  "sessions": {
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

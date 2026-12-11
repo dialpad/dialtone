@@ -1,0 +1,29 @@
+.agents/evals/skill-activation/README.md
+  s_a3a32e90ed562a::t_fbcff03302dde9 19-22,70-73,85-88
+.agents/evals/skill-activation/cases.json
+  s_a3a32e90ed562a::t_6f0789614ce636 18-21,43-46,96-99,114,120-121
+.agents/evals/skill-activation/run.mjs
+  s_a3a32e90ed562a::t_e361e1d502971a 10,20,55-63,183-186,234,245-247,249,253-254
+.agents/evals/skill-activation/score.mjs
+  s_a3a32e90ed562a::t_0191e02249def1 181-188,191-192,306-309,404-416
+.github/workflows/unit_tests.yml
+  s_a3a32e90ed562a::t_cb3ceb26372ee7 189
+scripts/tests/dialtone-recommendations.test.mjs
+  s_a3a32e90ed562a::t_8ce65ccac25a97 46,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c4b3cb6f37e43450ec0055dabaccb5034694a29",
+  "prompts": {},
+  "sessions": {
+    "s_a3a32e90ed562a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84efc30c-2263-4ee5-b535-902890694ba9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

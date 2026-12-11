@@ -1,0 +1,21 @@
+packages/combinator/src/variants/preset_slugs.test.js
+  s_aeb05131ed80f2::t_677de3daf68148 5-6,8-9,13,17
+  s_aeb05131ed80f2::t_38708f276a774b 1,7,10-12,14-16
+  s_aeb05131ed80f2::t_34abd5fe7eb892 2-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae620f2b08b566103ece3f77809c5e4a6abc48b9",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_feb8e49614a809 423
+  s_ddecac8e46275f::t_90863d7c74a24d 242-256,261-270,275-284,289-298,303-309
+  s_ddecac8e46275f::t_e6004c7c706cda 553-555,559,563,565
+  s_ddecac8e46275f::t_f9c5e62e071012 258,260,272,274,286,288,300,302
+  s_ddecac8e46275f::t_5c1db0c6463378 574,576-578
+  s_ddecac8e46275f::t_8456ead05ab72e 418,422,428
+  s_ddecac8e46275f::t_94a22039c52207 257,271,285,299
+  s_ddecac8e46275f::t_19100a4f148608 409-417,419-421,424-427,429-447
+  s_ddecac8e46275f::t_e58afb4559a37f 259,273,287,301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a59174add9169c7f36fdf93056a249a09063c1b",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

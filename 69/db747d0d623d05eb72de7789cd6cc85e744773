@@ -1,0 +1,45 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBarNotRounded.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 25,59,75
+packages/dialtone-vue/components/ProgressBar/ProgressBarSurfaces.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 39
+packages/dialtone-vue/components/ProgressBar/ProgressBarRtl.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 18,54
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_f35a87aca88de3 9,53,107,113,119-120
+packages/dialtone-vue/components/ProgressBar/ProgressBarJumpyUpload.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 30
+packages/dialtone-vue/components/ProgressBar/ProgressBarValueReadout.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 25,57,83
+packages/dialtone-vue/components/ProgressBar/ProgressBarLowAndHighProgress.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 37
+packages/dialtone-vue/components/ProgressBar/ProgressBarDefault.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 4
+packages/dialtone-vue/components/ProgressBar/ProgressBarIndeterminateToDeterminate.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 20
+packages/dialtone-vue/components/ProgressBar/ProgressBarVariants.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 14,31
+packages/dialtone-vue/components/ProgressBar/ProgressBarInContext.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 18,51,62,74
+packages/dialtone-vue/components/ProgressBar/ProgressBar.test.js
+  s_ae33630cf205de::t_4c8c65a076fc17 34,36,50,52,62,64,73,82,141,158,235,239,241,244
+packages/dialtone-vue/components/ProgressBar/ProgressBarSizes.story.vue
+  s_ae33630cf205de::t_f35a87aca88de3 27,48-50
+packages/dialtone-vue/components/ProgressBar/ProgressBar.stories.js
+  s_ae33630cf205de::t_f35a87aca88de3 24,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "69db747d0d623d05eb72de7789cd6cc85e744773",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+packages/combinator/src/control_drift.js
+  s_f2c1efe13e9658::t_e60fbb1b91da20 19,24,34-41,54,67,83,102,127,186,201,203,227,229,232-233,242,337,412-413,438
+  s_f2c1efe13e9658::t_d91047beb09176 106-107
+packages/combinator/src/lib/vue_props.js
+  s_f2c1efe13e9658::t_e60fbb1b91da20 6-7,52-73,129
+apps/dialtone-documentation/scripts/lib/frontmatter-rules.mjs
+  s_f2c1efe13e9658::t_bea02be6a15b4b 16,19,31,58,71,91,93-95,97-100,103,171
+packages/combinator/src/components/controls/control_selection.vue
+  s_f2c1efe13e9658::t_e60fbb1b91da20 195,277
+packages/combinator/src/lib/control_emit.js
+  s_f2c1efe13e9658::t_e60fbb1b91da20 31-40
+  s_f2c1efe13e9658::t_75c68f1fd2e7d1 30
+packages/combinator/src/lib/control.js
+  s_f2c1efe13e9658::t_e60fbb1b91da20 173-183
+scripts/lib/vue-doc-checks.mjs
+  s_f2c1efe13e9658::t_f413fd83e55f53 230-231,262-264,274,295,316,320
+  s_f2c1efe13e9658::t_8b1ff2d13b34b2 16,27,55-62,79,100,130,139,193,211-214,234,252,256-258
+scripts/lib/vue-deprecated-values.mjs
+  s_f2c1efe13e9658::t_f413fd83e55f53 18,20,39,93,140,145
+packages/combinator/src/components/option_bar/option_bar.vue
+  s_f2c1efe13e9658::t_e60fbb1b91da20 120,167,181,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4be83f8df89d74449988e35b22d7823245d81cf1",
+  "prompts": {},
+  "sessions": {
+    "s_f2c1efe13e9658": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4502276-8c97-497b-acb9-05668310287c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

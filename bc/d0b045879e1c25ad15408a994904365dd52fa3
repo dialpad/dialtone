@@ -1,0 +1,35 @@
+packages/dialtone-docs/src/content/architecture/architecture-build-system.md
+  s_8aa625087e12e6::t_2aac31ad1bcf97 6,100-101
+  s_8aa625087e12e6::t_3ded04b2227c87 102-105
+packages/dialtone-vue/tests/types/consumer.ts
+  s_8aa625087e12e6::t_9869a600b4cbfb 10-19,61-62
+packages/dialtone-vue/vite.config.js
+  s_8aa625087e12e6::t_3ded04b2227c87 99-103,105-117
+  s_8aa625087e12e6::t_bcf6619a7ccac6 104
+.github/workflows/unit_tests.yml
+  s_8aa625087e12e6::t_2aac31ad1bcf97 147
+packages/dialtone-docs/src/content/workflows/workflow-ci-pipeline.md
+  s_8aa625087e12e6::t_2aac31ad1bcf97 6,44,60
+package.json
+  s_8aa625087e12e6::t_3ded04b2227c87 44,59
+scripts/retrieval/ci-routing.test.mjs
+  s_8aa625087e12e6::t_0bb22ac8fb7fab 33
+packages/dialtone-vue/package.json
+  s_8aa625087e12e6::t_3ded04b2227c87 121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bcd0b045879e1c25ad15408a994904365dd52fa3",
+  "prompts": {},
+  "sessions": {
+    "s_8aa625087e12e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231de-6910-7a33-b853-5d4afa5c24eb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "iropolo <ignacio.ropolo@dialpad.com>"
+    }
+  }
+}

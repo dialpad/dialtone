@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/components/dropdown.md
+  s_a6cbbb9f603f49::t_9e7af464fbed9f 278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c043adaa1a067c6f339374efc22f361bc8f5b593",
+  "prompts": {},
+  "sessions": {
+    "s_a6cbbb9f603f49": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "865c042f-c06a-4751-bfad-2fa9d571c35f",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

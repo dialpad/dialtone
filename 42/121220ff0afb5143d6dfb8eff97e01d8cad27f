@@ -1,0 +1,23 @@
+packages/dialtone-vue/components/ProgressBar/ProgressBarMotion.story.vue
+  s_ae33630cf205de::t_0d6feefcf7c798 7-8,23-27
+packages/dialtone-css/lib/build/less/components/progress_bar.less
+  s_ae33630cf205de::t_d2d3bc5e49a677 83,88,92-94,100,103-104,110
+packages/dialtone-vue/components/ProgressBar/ProgressBar.vue
+  s_ae33630cf205de::t_d2d3bc5e49a677 51-54,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42121220ff0afb5143d6dfb8eff97e01d8cad27f",
+  "prompts": {},
+  "sessions": {
+    "s_ae33630cf205de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca8a2ce-3a1f-47ac-85ad-8330b304b8c2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

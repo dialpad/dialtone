@@ -1,0 +1,43 @@
+packages/dialtone-mcp-server/tests/skills.test.mjs
+  s_622ca1a979f2be::t_ac2e8ea218be32 2-3,7,109-133,136-138,140-149,152-180
+packages/dialtone-mcp-server/src/install-skill.ts
+  s_622ca1a979f2be::t_51b9486cb0b71a 2-3,13-14,16-18,44-45,54-65,77-79,82,89-93,95-97,99-100
+  s_622ca1a979f2be::t_8ab65ba6770997 103-109
+  s_622ca1a979f2be::t_9e921d7da67323 1,9-11,19-20,22-40,46-53,66-68,71,94
+  s_622ca1a979f2be::t_002b01d0452fd7 4-8,12,15,21,41-43,69-70,72-76,80-81,83-88,98,101-102,110,113
+  s_622ca1a979f2be::t_67ccad406653fd 111-112,114-135
+packages/dialtone-mcp-server/src/index.ts
+  s_622ca1a979f2be::t_d0a9f21449b3b6 4,209-214
+apps/dialtone-documentation/docs/guides/getting-started/index.md
+  s_622ca1a979f2be::t_7c0f4f344c356b 224,232
+packages/dialtone-mcp-server/README.md
+  s_622ca1a979f2be::t_46cd4e26422a07 40-41
+  s_622ca1a979f2be::t_48c18243d1f7d1 25-26,33,36,39
+packages/dialtone-mcp-server/src/query-tools.ts
+  s_7f1d1d64baa803::t_9e6b59c6226641 43
+  s_622ca1a979f2be::t_bad5f91badbea5 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9c4a16ea6f1e1e35d5032faf713327c0825dd6b",
+  "prompts": {},
+  "sessions": {
+    "s_622ca1a979f2be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41518e26-63a4-4256-96b7-05dd649e5cc2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_7f1d1d64baa803": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a10e04-06fa-7453-9a82-18b540e53d66",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

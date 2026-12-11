@@ -1,0 +1,21 @@
+packages/combinator/src/variants/variants_choice_card_group.js
+  s_ddecac8e46275f::t_52a635893304bf 22-27
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_928c8c31d562fd 208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f5269ba7c31163e33faa20be72d2b87dac312fea",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

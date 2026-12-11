@@ -1,0 +1,23 @@
+.agents/skills/pr-complete/SKILL.md
+  s_d3946d279b5f87::t_22aced2a9fef8d 41-44
+.agents/skills/pr-prep/SKILL.md
+  s_d3946d279b5f87::t_eb9e28a54d6894 103
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_d3946d279b5f87::t_18729ada266dd4 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51122e8e33ec765bfb38011975071e826dedc720",
+  "prompts": {},
+  "sessions": {
+    "s_d3946d279b5f87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e21d218e-29c4-4356-b7b6-064f1e579a98",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

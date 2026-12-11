@@ -1,0 +1,37 @@
+packages/dialtone-react/components/Tab/TabGroup.tsx
+  s_21da3e1f5d0166::t_7b0f87b25d70ae 185,223-224,239-247,378-381
+packages/dialtone-react/common/use-indicator-animation/useIndicatorAnimation.ts
+  s_96bf10e7b435b2::t_fac24fa9727767 21-22,123,142-145
+packages/dialtone-react/components/SegmentedControl/SegmentedControl.test.tsx
+  s_96bf10e7b435b2::t_6822a20cc729d2 67-82
+packages/dialtone-react/components/SegmentedControl/SegmentedControlItem.tsx
+  s_96bf10e7b435b2::t_73ed1dbbd745eb 33-38,42-44,51-53,83-84,86,89,126-127,133,136
+packages/dialtone-react/components/Tab/Tab.test.tsx
+  s_96bf10e7b435b2::t_b292da516a2426 67-78
+packages/dialtone-react/components/Tab/Tab.tsx
+  s_96bf10e7b435b2::t_4d360025b42cf6 53-58,62-64,71-73,112-113,115,118,186-187,192,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80f5ae35d667f02b6ca3c73cf4d4e554cc26a726",
+  "prompts": {},
+  "sessions": {
+    "s_21da3e1f5d0166": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a671337-5e23-4c76-b97f-8a8a080662cc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    },
+    "s_96bf10e7b435b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d160704-3214-41f5-b66b-3f2155f1f55c",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

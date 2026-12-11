@@ -1,0 +1,30 @@
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardConstants.ts
+  s_ddecac8e46275f::t_3b30fa9a11b08e 5
+  s_ddecac8e46275f::t_a0c0c1bd7c090d 7
+  s_ddecac8e46275f::t_76ab78d64e9c0e 6
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardLayouts.story.vue
+  s_ddecac8e46275f::t_5272b07dfe7701 117
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardGroup.test.js
+  s_ddecac8e46275f::t_89b59f5199b990 78
+  s_ddecac8e46275f::t_424ce6477e1f3c 771-776
+packages/dialtone-css/lib/build/less/components/choice-card.less
+  s_ddecac8e46275f::t_d314e5d5f8b280 57
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardGroup.vue
+  s_ddecac8e46275f::t_a968ac7db6b641 201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76860271e169178875ba7f5a16cd0501c3617fb9",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

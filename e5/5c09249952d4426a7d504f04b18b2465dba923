@@ -1,0 +1,53 @@
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardDefault.story.vue
+  s_ddecac8e46275f::t_350b25401c7cf2 71
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardSlots.story.vue
+  s_ddecac8e46275f::t_dc7ecd88e2717d 49
+  s_ddecac8e46275f::t_8ab9c914140928 163-164,169-170
+  s_ddecac8e46275f::t_3e97950bd093d1 191
+  s_ddecac8e46275f::t_d4b55df51a34b8 203-204
+  s_ddecac8e46275f::t_d81faedc1ce5fb 145
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardDetails.story.vue
+  s_ddecac8e46275f::t_5b62c69ca29890 157-159
+  s_ddecac8e46275f::t_7c448d01247774 34
+  s_ddecac8e46275f::t_c7561d5bb61f7d 49
+  s_ddecac8e46275f::t_f769a2d32fd303 137,143
+  s_ddecac8e46275f::t_72a436a170cf47 88,91
+  s_ddecac8e46275f::t_6b8ec2a66ec54e 101-114
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardExamples.story.vue
+  s_ddecac8e46275f::t_a21070ba645a69 142
+  s_47028846ee0ae3::t_c8994e3516a836 158
+  s_ddecac8e46275f::t_f0adfda5fa5e57 125-128
+  s_ddecac8e46275f::t_bf0fe32a514c8b 73
+  s_ddecac8e46275f::t_0c876e15eeceb5 147-157
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_c9953dd4c2a4d2 148,151,154
+  s_ddecac8e46275f::t_3c8624410ce208 182
+packages/combinator/src/variants/variants_choice_card_group.js
+  s_ddecac8e46275f::t_a204d4c40693d2 63
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardLayouts.story.vue
+  s_ddecac8e46275f::t_6b656ddb75dfae 152,163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e55c09249952d4426a7d504f04b18b2465dba923",
+  "prompts": {},
+  "sessions": {
+    "s_47028846ee0ae3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30df1832-7bb6-49aa-a072-d630729f4d5a",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

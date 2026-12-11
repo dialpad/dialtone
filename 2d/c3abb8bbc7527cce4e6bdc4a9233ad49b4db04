@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/components/badge.md
+  s_aeb05131ed80f2::t_014339e4e50ba6 310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2dc3abb8bbc7527cce4e6bdc4a9233ad49b4db04",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

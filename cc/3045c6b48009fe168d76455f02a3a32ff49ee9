@@ -1,0 +1,19 @@
+apps/dialtone-documentation/docs/components/icon.md
+  s_056f30c385ea5c::t_2274856d9d03cc 45,69,142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc3045c6b48009fe168d76455f02a3a32ff49ee9",
+  "prompts": {},
+  "sessions": {
+    "s_056f30c385ea5c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2650b-7f5c-75e1-afc5-d183021b75b8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

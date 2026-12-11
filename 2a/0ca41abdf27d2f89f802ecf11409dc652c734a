@@ -1,0 +1,23 @@
+packages/dialtone-query-core/src/deprecation-entry.ts
+  s_52be0803ad51f0::t_8d622b727d4c42 34
+packages/eslint-plugin-dialtone/lib/rules/deprecated-tokens.js
+  s_52be0803ad51f0::t_8d622b727d4c42 73-74
+packages/dialtone-query-core/src/node-data-resolver.ts
+  s_52be0803ad51f0::t_8d622b727d4c42 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a0ca41abdf27d2f89f802ecf11409dc652c734a",
+  "prompts": {},
+  "sessions": {
+    "s_52be0803ad51f0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29d1833e-3ab8-4366-8786-c46535d34668",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

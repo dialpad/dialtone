@@ -1,0 +1,21 @@
+packages/dialtone-react/components/Popover/Popover.test.tsx
+  s_0a48e45def5faf::t_d4f67e21dc05cb 2,1109-1126
+packages/dialtone-react/components/Popover/Popover.tsx
+  s_0a48e45def5faf::t_aa27993581a783 448-449,750-755,774
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03d5ead80c83d9e75f53236b4988e57373071314",
+  "prompts": {},
+  "sessions": {
+    "s_0a48e45def5faf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7abdf840-33a3-4dd0-8868-1a5190becb95",
+        "model": "unknown"
+      },
+      "human_author": "Paulo Reis <paulo.reis@dialpad.com>"
+    }
+  }
+}

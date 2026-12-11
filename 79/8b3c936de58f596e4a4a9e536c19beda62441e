@@ -1,0 +1,19 @@
+packages/dialtone-vue/components/SegmentedControl/modules/SegmentedControlItemName.js
+  s_eb8fe31608ddd5::t_9781752c7fb726 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "798b3c936de58f596e4a4a9e536c19beda62441e",
+  "prompts": {},
+  "sessions": {
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

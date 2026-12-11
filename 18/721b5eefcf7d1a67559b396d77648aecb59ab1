@@ -1,0 +1,33 @@
+packages/dialtone-docs/tests/tests/build-public-docs.test.js
+  s_aeb05131ed80f2::t_9891564743c860 238-239
+  s_aeb05131ed80f2::t_d84ea379acdb03 240-242
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_aeb05131ed80f2::t_d84ea379acdb03 80,82
+  s_aeb05131ed80f2::t_9891564743c860 84
+apps/dialtone-documentation/docs/components/button.md
+  s_aeb05131ed80f2::t_9891564743c860 154,165-173
+scripts/retrieval/cases.mjs
+  s_aeb05131ed80f2::t_bf3f5f550739ef 240
+  s_aeb05131ed80f2::t_e7153bfe136eeb 241
+packages/dialtone-cli/tests/cli.smoke.test.ts
+  s_aeb05131ed80f2::t_9891564743c860 214-215
+packages/dialtone-docs/tests/documentation-examples.test.js
+  s_aeb05131ed80f2::t_e7153bfe136eeb 47-53
+  s_aeb05131ed80f2::t_9891564743c860 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "18721b5eefcf7d1a67559b396d77648aecb59ab1",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}
