@@ -3,7 +3,9 @@ import { cx } from '../../common/cx';
 import { useAccessibleNameWarning } from '../../common/use-accessible-name-warning';
 import {
   PROGRESS_CIRCLE_KINDS,
+  PROGRESS_CIRCLE_KIND_DEFAULT,
   PROGRESS_CIRCLE_SIZES,
+  PROGRESS_CIRCLE_SIZE_DEFAULT,
   type ProgressCircleKind,
   type ProgressCircleSize,
 } from './ProgressCircleConstants';
@@ -119,8 +121,8 @@ export function DtProgressCircle ({
   value,
   progress,
   indeterminate = false,
-  size = 500,
-  kind = 'default',
+  size = PROGRESS_CIRCLE_SIZE_DEFAULT,
+  kind = PROGRESS_CIRCLE_KIND_DEFAULT,
   className,
   'aria-label': ariaLabelAttribute,
   ...rest
