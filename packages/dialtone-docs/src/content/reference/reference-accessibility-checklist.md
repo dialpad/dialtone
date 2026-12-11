@@ -115,11 +115,15 @@ Dialtone uses `:focus-visible` (not `:focus`) for keyboard focus indicators. Thi
 
 Applied on: buttons (`.d-btn:focus-visible`), links (`.d-link:focus-visible`), checkboxes, radio buttons, tabs, list items, dropdowns.
 
+A choice card shows keyboard focus on the whole card, through `.d-choice-card:has(> .d-choice-card__control > .d-choice-card__input:focus-visible)`: its border takes DtInput's focus colour and a 1px inset ring, 2px in all, drawn inside the card, and the small control's own ring is hidden. Selection only recolours the 1px border, so focus differs from it by width as well as colour, including on a selected card, whose filled control still shows it's selected. In forced colours, where both use `Highlight`, they differ by shape instead: selection is a thicker `Highlight` border and focus a `Highlight` outline. Where `:has()` isn't supported, the control keeps its own ring (`choice-card.less`).
+
 ### Reduced Motion
 
 `@media (prefers-reduced-motion)` is applied to disable animations for users with motion sensitivity. This affects transitions on tooltips, modals, and other animated components.
 
 Indeterminate indicators keep a cue that work is in progress. Under `prefers-reduced-motion: reduce`, `DtLoader` stops the dots' orbit and scale (default `kind`) or the spinner's rotation (`kind="spinner"`) and pulses opacity instead (`d-loader-pulse` in `packages/dialtone-css/lib/build/less/components/loader.less`). `DtProgressBar` and `DtProgressCircle` pulse with the same `d-loader-pulse`: the bar's indeterminate segment stops sweeping and pulses in the middle of the track, the circle's arc stops spinning and pulses centered on 12 o'clock, and neither animates between values (`progress_bar.less` and `progress_circle.less`, in the same folder).
+
+A choice card's `details` region grows and shrinks only under `prefers-reduced-motion: no-preference`; with reduced motion it appears and disappears in one frame (`choice-card.less`).
 
 ## Component Accessibility Checklist
 

@@ -13,6 +13,8 @@ combinator: DtRadio
 
 Radio buttons are a common way to allow users to make a single selection from a list of options. Since only one radio button can be selected at a time (within the same group), each available choice must be its own item and label. Upon selection of a radio item in a group, the group cannot be easily reset to zero selections.
 
+To ask one question with several options, use [DtRadioGroup](radio-group.md). When each option needs explaining, use [choice cards](choice-card.md).
+
 <dialtone-usage>
 <template #do>
 

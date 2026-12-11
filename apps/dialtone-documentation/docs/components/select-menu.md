@@ -37,6 +37,20 @@ DtSelectMenu is bound to a value using `v-model`, which emits the selected optio
 - When most users will (or should) pick a particular option, make it the default selection.
 - Avoid auto-submission. Be wary of UI implications of automatically submitting upon selection or applying its value. Users may often change their choices multiple times, particularly if interacting with a form solely with keyboard. Auto-submission is also less accessible. For auto-submission consider the [Dropdown](dropdown.md) component.
 
+### Choosing a selection control
+
+| The question you're asking | Use |
+| --- | --- |
+| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [DtChoiceCardGroup](choice-card.md) (choice cards) |
+| Pick any of 2 to 8 options that each need explaining | [DtChoiceCardGroup](choice-card.md) with `multiple` |
+| Pick one of 2 to 5 short labels that switch a view right away | [DtSegmentedControl](segmented-control.md) |
+| Pick one of a few short, self-explanatory options in a dense form | [DtRadioGroup](radio-group.md) |
+| Pick one of a few options, each with a one-line hint, in a dense form | [DtRadioGroup](radio-group.md) with DtRadio `description` |
+| Pick any of a few short options in a dense form | [DtCheckboxGroup](checkbox-group.md) |
+| Pick from many options, or keep them out of the way until asked | [DtSelectMenu](select-menu.md), [DtCombobox](combobox.md) or [DtComboboxMultiSelect](combobox-multi-select.md) |
+| Turn one thing on or off | [DtToggle](toggle.md) or [DtCheckbox](checkbox.md) |
+| Narrow a list of results | [DtFilterPill](filter-pill.md) or [DtChip](chip.md) |
+
 ## Variants
 
 ### Base

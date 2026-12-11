@@ -391,6 +391,10 @@
           "link": "/components/chip.html"
         },
         {
+          "text": "Choice card",
+          "link": "/components/choice-card.html"
+        },
+        {
           "text": "Collapsible",
           "link": "/components/collapsible.html"
         },

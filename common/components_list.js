@@ -10,6 +10,7 @@ module.exports = [
   'card.vue',
   'checkbox.vue',
   'checkbox_group.vue',
+  'choice_card.vue',
   'chip.vue',
   'codeblock.vue',
   'collapsible.vue',

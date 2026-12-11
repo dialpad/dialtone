@@ -33,6 +33,10 @@
         "checked": {
           "value": "{color.surface.brand-strong}",
           "type": "color"
+        },
+        "disabled": {
+          "value": "{color.surface.bold-opaque}",
+          "type": "color"
         }
       },
       "foreground": {
