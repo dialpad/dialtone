@@ -15,12 +15,13 @@
  */
 
 import { ref, computed, watch, nextTick, type ComputedRef, type Ref } from 'vue';
-import type { ResizablePanelConfig, ResizablePanelState, ResizableDirection } from '../ResizableConstants';
+import type { CollapseRule, ResizablePanelConfig, ResizablePanelState, ResizableDirection } from '../ResizableConstants';
 import type { LayoutResult } from './ComputeLayout';
 import type { SavedPanelData } from './UseResizableStorage';
-import { computeLayout, ratiosAfterPanelClose, ratiosForLatePanels } from './ComputeLayout';
+import { computeLayout, ratiosForLatePanels } from './ComputeLayout';
 import { useResizableStorage } from './UseResizableStorage';
 import { calculateConstraintHierarchy } from './ConstraintResolver';
+import { collapseRuleThreshold } from './UseResizablePanelControls';
 import { validateContainerSize } from '../ResizableUtils';
 
 // ============================================================================
@@ -33,6 +34,8 @@ export interface UseResizableGroupOptions {
   containerRef: Ref<HTMLElement | null>;
   /** Custom storage adapter. Overrides storageKey when provided. */
   storageAdapter?: import('../ResizableConstants').ResizableStorageAdapter;
+  /** The group's collapse rules. A panel that makes room for a late panel stays above its rule. */
+  collapseRules?: () => CollapseRule[] | undefined;
 }
 
 // ============================================================================
@@ -94,6 +97,20 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   // (the pair beside a handle), so a panel missing from it may have been on screen.
   const loadedLayout = new Map((savedState.value ?? []).map(entry => [entry.id, entry]));
 
+  // Shares the hand-sized panels hold while a late panel is open (see
+  // makeRoomForLatePanel). The layout reads them on top of savedState; storage
+  // never sees them, so closing the late panel brings back the user's shares.
+  const lateShares = ref(new Map<string, number>());
+  const layoutState = computed((): SavedPanelData[] | null => {
+    const shares = lateShares.value;
+    if (!savedState.value || shares.size === 0) return savedState.value;
+    const size = containerSize.value;
+    return savedState.value.map(s => {
+      const ratio = shares.get(s.id);
+      return ratio === undefined ? s : { ...s, manualTargetRatio: ratio, pixelSize: Math.round(ratio * size) };
+    });
+  });
+
   // ── isInitializing ─────────────────────────────────────────────────────────
   const isInitializing = ref(true);
 
@@ -109,7 +126,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
     return computeLayout({
       panels,
       containerSize: size,
-      savedState: savedState.value ?? undefined,
+      savedState: layoutState.value ?? undefined,
     });
   });
 
@@ -117,7 +134,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   const syncedPanels = computed((): ResizablePanelState[] => {
     const result = layout.value;
     const size = containerSize.value;
-    const savedMap = new Map(savedState.value?.map(s => [s.id, s]) ?? []);
+    const savedMap = new Map(layoutState.value?.map(s => [s.id, s]) ?? []);
 
     return registeredPanels.value.map(config => {
       const saved = savedMap.get(config.id);
@@ -171,92 +188,111 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
     }
   }
 
-  // Panels that mounted after the first layout in the current tick. Panels that
-  // mount together make room together, so each opens at its initial size. While
-  // the container is hidden (no size) they wait here for the measurement.
+  // Late panels that are still mounted, and the ones that mounted in the
+  // current tick. Panels that mount together make room together, so each opens
+  // at its initial size. While the container is hidden (no size) they wait for
+  // the measurement.
+  const openLatePanelIds = new Set<string>();
   let latePanelIds = new Set<string>();
-  // A panel closed while the container was hidden; its space is given back on measure.
-  let giveBackPending = false;
 
-  function applyRatios(ratios: Map<string, number>, size: number, persist: boolean): void {
-    if (!savedState.value || ratios.size === 0) return;
-    savedState.value = savedState.value.map(s => {
-      const ratio = ratios.get(s.id);
-      return ratio === undefined ? s : { ...s, manualTargetRatio: ratio, pixelSize: Math.round(ratio * size) };
-    });
-    if (persist) storage.saveToStorage(savedState.value);
+  /** Sizes a collapse rule would collapse its panel at, plus 1 px: the late pass stops above them. */
+  function collapseRuleFloors(size: number): Map<string, number> {
+    const floors = new Map<string, number>();
+    for (const rule of options.collapseRules?.() ?? []) {
+      const config = registeredPanels.value.find(p => p.id === rule.panelId);
+      if (!config?.collapsible) continue;
+      const threshold = collapseRuleThreshold(rule, calculateConstraintHierarchy(config, size).userMinSizePixels, size);
+      if (threshold !== undefined) floors.set(rule.panelId, Math.max(floors.get(rule.panelId) ?? 0, threshold + 1));
+    }
+    return floors;
   }
 
-  function applyLatePanelRatios(): void {
+  function sharesForLatePanels(state: SavedPanelData[], ids: Set<string>): Map<string, number> {
     const size = containerSize.value;
-    if (!savedState.value || size <= 0 || latePanelIds.size === 0) return;
-    applyRatios(ratiosForLatePanels(
-      { panels: registeredPanels.value, containerSize: size, savedState: savedState.value },
-      latePanelIds,
-    ), size, false);
+    return ratiosForLatePanels(
+      { panels: registeredPanels.value, containerSize: size, savedState: state },
+      ids,
+      collapseRuleFloors(size),
+    );
+  }
+
+  /** Make room for the panels that mounted together, on top of the late shares already held. */
+  function applyLatePanelRatios(): void {
+    if (!layoutState.value || containerSize.value <= 0 || latePanelIds.size === 0) return;
+    const changes = sharesForLatePanels(layoutState.value, latePanelIds);
+    if (changes.size > 0) lateShares.value = new Map([...lateShares.value, ...changes]);
   }
 
   /**
-   * A panel that mounts after a hand resize opens at its initial size. Not
-   * saved by itself: opening the panel writes nothing, so a reload keeps the
-   * split the user set (a reload with the panel shown settles the same way on
-   * the first layout). A resize while the panel is open saves every share,
-   * including the shrunk ones.
+   * A panel that mounts after a hand resize opens at its initial size: the
+   * hand-sized panels make room through lateShares. Not saved by itself, so a
+   * reload keeps the split the user set (a reload with the panel shown settles
+   * the same way on the first layout). A resize, collapse or expand while the
+   * panel is open saves the sizes on screen (see adoptLateShares).
    */
   function makeRoomForLatePanel(panelId: string): void {
     if (!savedState.value) return;
     if (containerSize.value > 0 && latePanelIds.size === 0) nextTick(() => { latePanelIds = new Set(); });
     latePanelIds.add(panelId);
+    openLatePanelIds.add(panelId);
     applyLatePanelRatios();
   }
 
   /**
-   * A panel that unmounts gives its space back to the hand-sized panels. Not
-   * saved: the stored layout keeps the sizes from while the panel was open, so
-   * a group that mounts later with the panel shown still fits.
+   * A late panel that unmounts takes the room made for it along: the late
+   * shares are worked out again, from the user's shares, for the late panels
+   * still open, so with none open the user's split comes back exactly. A panel
+   * that was there at the first layout closes as before: the open panels fill
+   * the group. When it closes in the tick a late panel mounts (one replaces the
+   * other), the late panel makes room again without it.
    */
-  function giveBackClosedPanelSpace(): void {
-    const size = containerSize.value;
-    if (isInitializing.value || !savedState.value) return;
-    if (size <= 0) {
-      giveBackPending = true;
-      return;
-    }
-    giveBackPending = false;
-    // Late panels are left out: they are not part of the space being given back
-    // (with one counted, the others would not all hold a share and nothing would
-    // grow back), and the late pass that follows makes their room.
-    const remaining = registeredPanels.value.filter(p => !latePanelIds.has(p.id));
-    applyRatios(ratiosAfterPanelClose(
-      { panels: remaining, containerSize: size, savedState: savedState.value },
-    ), size, false);
-    applyLatePanelRatios();
+  function closePanel(panelId: string): void {
+    if (!releaseLatePanel(panelId)) applyLatePanelRatios();
   }
 
-  // Late panels and closes that happened while the container was hidden are
+  /** Drop the room made for a late panel that closes or collapses. False when it was not late. */
+  function releaseLatePanel(panelId: string): boolean {
+    latePanelIds.delete(panelId);
+    if (!openLatePanelIds.delete(panelId)) return false;
+    lateShares.value = new Map();
+    if (containerSize.value > 0) {
+      if (savedState.value) lateShares.value = sharesForLatePanels(savedState.value, openLatePanelIds);
+    } else {
+      // Hidden: the late panels still open make room again together on measure.
+      openLatePanelIds.forEach(id => latePanelIds.add(id));
+    }
+    return true;
+  }
+
+  // Late panels that mounted or closed while the container was hidden are
   // settled once it has a size.
   watch(containerSize, (size, previous) => {
     if (size <= 0 || previous > 0) return;
-    if (giveBackPending) giveBackClosedPanelSpace();
-    else applyLatePanelRatios();
+    applyLatePanelRatios();
     latePanelIds = new Set();
   });
 
   /**
    * First layout of a group that loaded a saved layout. A shown panel the saved
    * layout does not know is late, like a panel that mounts later, when the
-   * saved panels already fill the group: the panel was not on screen when the
-   * layout was saved (it had closed), so it opens at its initial size. When
-   * they leave room, it was on screen and the layout restores as saved.
+   * saved panels on screen already fill the group: the panel was not on screen
+   * when the layout was saved (it had closed), so it opens at its initial size.
+   * When they leave room, it was on screen and the layout restores as saved.
    */
   function settleLoadedLayout(): void {
     const size = containerSize.value;
+    const shown = new Set(registeredPanels.value.map(p => p.id));
     let used = 0;
     loadedLayout.forEach(entry => {
-      if (!entry.collapsed) used += entry.manualTargetRatio !== undefined ? entry.manualTargetRatio * size : entry.pixelSize;
+      if (!shown.has(entry.id) || entry.collapsed) return;
+      used += entry.manualTargetRatio !== undefined ? entry.manualTargetRatio * size : entry.pixelSize;
     });
     if (used < size - 1) return;
-    registeredPanels.value.forEach(p => { if (!loadedLayout.has(p.id)) latePanelIds.add(p.id); });
+    registeredPanels.value.forEach(p => {
+      if (loadedLayout.has(p.id)) return;
+      latePanelIds.add(p.id);
+      openLatePanelIds.add(p.id);
+    });
     applyLatePanelRatios();
     latePanelIds = new Set();
   }
@@ -288,12 +324,28 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
 
   function unregisterPanel(id: string): void {
     registeredPanels.value = registeredPanels.value.filter(p => p.id !== id);
-    giveBackClosedPanelSpace();
+    closePanel(id);
   }
 
   // ── Storage operations ──────────────────────────────────────────────────────
 
+  /**
+   * A change to the layout while a late panel is open (a resize, a collapse or
+   * an expand) starts from the sizes on screen, so they become the user's
+   * layout: the late shares are written into savedState. Saving only the
+   * panels the change touches would mix the late sizes with the shares from
+   * before the open, which together overshoot the group. While the container
+   * is hidden there are no sizes on screen; the change is adopted once it is
+   * measured (queued operations then write the saved state again).
+   */
+  function adoptLateShares(): void {
+    if (lateShares.value.size === 0 || containerSize.value <= 0) return;
+    savedState.value = layoutState.value;
+    lateShares.value = new Map();
+  }
+
   function saveCurrentLayout(panels: ResizablePanelState[]): void {
+    adoptLateShares();
     storage.saveToStorage(panels);
     savedState.value = panels.map(p => ({
       id: p.id,
@@ -305,6 +357,9 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   }
 
   function updateSavedPanel(panelId: string, updates: Partial<SavedPanelData>): void {
+    // Collapsing a late panel takes the room made for it along, as closing it does.
+    if (updates.collapsed) releaseLatePanel(panelId);
+    adoptLateShares();
     if (!savedState.value) savedState.value = [];
     const idx = savedState.value.findIndex(s => s.id === panelId);
     if (idx >= 0) {
@@ -327,11 +382,13 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
 
   function reloadFromStorage(): void {
     savedState.value = storage.loadFromStorage();
+    lateShares.value = new Map();
   }
 
   function clearSavedState(): void {
     storage.clearStorage();
     savedState.value = null;
+    lateShares.value = new Map();
   }
 
   // ── ResizeObserver ─────────────────────────────────────────────────────────
