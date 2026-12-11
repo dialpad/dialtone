@@ -179,12 +179,18 @@ export function useOverflowMenu (options) {
     if (refocus) return { trigger: true, refocus: true };
     if (!active || (!container.value?.contains(active) && !menuEl()?.contains(active))) return {};
     if (options.isRow(active) && !open.value) return { trigger: true };
-    if (options.isRow(active)) return focusedRow();
+    if (options.isRow(active)) {
+      const rowItem = options.rowItemId(active);
+      return { row: rowItem, rowIndex: layout.menu.indexOf(rowItem) };
+    }
     if (wrapper.value?.contains(active)) return { trigger: true };
     return { item: itemIdOf(active) };
   }
 
-  /** The open menu's focused row and its place in the menu, as captureFocus has it; null when no row has focus. */
+  /**
+   * The open menu's focused row and its place in the menu, as captureFocus has it; null when no row has focus. Unlike
+   * captureFocus, it leaves a refocus pending on More alone.
+   */
   function focusedRow () {
     const active = activeElement();
     if (!open.value || !active || !menuEl()?.contains(active) || !options.isRow(active)) return null;

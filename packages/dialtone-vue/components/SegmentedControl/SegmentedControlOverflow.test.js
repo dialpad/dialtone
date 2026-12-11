@@ -889,7 +889,6 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect([rows().length, document.activeElement]).toEqual([0, item('favorites').element]);
     });
 
-    // No item in the row can take focus, so More, an enabled button in the tab order, is how the keyboard gets in.
     // The control in another document (an iframe the page renders into): it's that document's focus that drops.
     it('focuses the selected item when removals empty the menu, in another document', async () => {
       const frame = document.body.appendChild(document.createElement('iframe'));
@@ -955,6 +954,7 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(document.activeElement).toBe(document.body);
     });
 
+    // No item in the row can take focus, so More, an enabled button in the tab order, is how the keyboard gets in.
     it('keeps More a Tab stop when every item in the row is disabled', async () => {
       capped(2, { modelValue: 'missing' });
       mockItemProps = { all: { disabled: true }, favorites: { disabled: true } };
