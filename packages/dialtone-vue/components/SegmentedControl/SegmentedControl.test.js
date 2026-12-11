@@ -194,10 +194,6 @@ describe('DtSegmentedControl Tests', () => {
         warnSpy.mockRestore();
       });
 
-      it('takes aria-label', () => {
-        expect(firstItemName({ 'aria-label': 'All contacts' })).toBe('All contacts');
-      });
-
       // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
       it('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
         const oldNameOnly = firstItemName({ label: 'All contacts' });

@@ -915,10 +915,6 @@ describe('DtTabGroup Tests', () => {
       warnSpy.mockRestore();
     });
 
-    it('takes aria-label on the tab list', () => {
-      expect(mountNamed({ 'aria-label': 'Views' }).attributes('aria-label')).toBe('Views');
-    });
-
     // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
     it('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
       const oldNameOnly = mountNamed({ label: 'Views' }).attributes('aria-label');
