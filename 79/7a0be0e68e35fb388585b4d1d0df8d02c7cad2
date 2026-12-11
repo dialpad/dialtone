@@ -1,0 +1,21 @@
+packages/dialtone-query-core/tests/tools/docs.test.ts
+  s_aeb05131ed80f2::t_783459c1897d0f 321
+packages/dialtone-mcp-server/scripts/acceptance-scenarios.json
+  s_aeb05131ed80f2::t_783459c1897d0f 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "797a0be0e68e35fb388585b4d1d0df8d02c7cad2",
+  "prompts": {},
+  "sessions": {
+    "s_aeb05131ed80f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23207-73c6-7673-8a8a-88af4336ebde",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Josh Everhart <josh.everhart@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+packages/dialtone-vue/components/Tab/TabGroupMenu.test.js
+  s_924caa6c5ceeba::t_efc86f7f6aa283 692-693,695,698-700
+  s_924caa6c5ceeba::t_87e38d6432b5eb 687-691,694,696-697,701-714
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "942940b44529f5b97610a828ea78165ed2cd93fd",
+  "prompts": {},
+  "sessions": {
+    "s_924caa6c5ceeba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45e1e0ba-2abe-4f1f-a250-44f9fdef6752",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
