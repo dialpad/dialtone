@@ -42,7 +42,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 16 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate --only scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
 | 17 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
-| 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (`deprecated-accessible-name-props`) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
+| 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | Manual (grep) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
 
 ### Framework
 

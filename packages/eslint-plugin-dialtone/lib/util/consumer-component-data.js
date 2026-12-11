@@ -84,7 +84,7 @@ module.exports = function consumerComponents (context) {
         : `No @dialpad/dialtone or @dialpad/dialtone-vue dependency is declared in ${consumer.dir}.`;
       console.warn(
         `[eslint-plugin-dialtone] ${problem} ` +
-        "The deprecated-class-props and deprecated-accessible-name-props rules will not flag anything for this consumer. " +
+        "The deprecated-class-props rule will not flag anything for this consumer. " +
         "Check its dependencies and reinstall if needed."
       );
     }

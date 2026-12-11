@@ -1,13 +1,13 @@
 ---
 title: Migrating accessible-name props to aria-label and aria-labelledby
-description: Props whose only job is an accessible name now take the name of the ARIA attribute they set. The old names still work, warn in development, and have an ESLint rule with autofix.
+description: Props whose only job is an accessible name now take the name of the ARIA attribute they set. The old names still work and warn in development.
 keywords: ["aria-label", "aria-labelledby", "accessible name", "label prop", "deprecation"]
 ---
 
 ## TLDR
 
 > [!WARNING] Deprecated, not removed
-> Five props are renamed after the ARIA attribute they set. The old names keep working until the next major version, and warn once per page in development. Enable the `deprecated-accessible-name-props` ESLint rule to find and rename them.
+> Five props are renamed after the ARIA attribute they set. The old names keep working until the next major version, and warn once per page in development. Rename them by hand.
 
 ## What changed
 
@@ -72,13 +72,15 @@ Two attributes now reach the element they were always meant for:
 
 ## Migration
 
-The ESLint rule is opt-in. Add it to your flat config, then run `eslint --fix`:
+Rename by hand. To find the old names in templates, search for the attribute on each component's tag:
 
-```js
-// eslint.config.js
-rules: {
-  "@dialpad/dialtone/deprecated-accessible-name-props": "warn",
-},
+```bash
+grep -rnE --include='*.vue' '<dt-(segmented-control-item|tab|tab-group|tab-overflow)[[:space:]][^>]*[[:space:]:]label=' src
+grep -rnE --include='*.vue' 'aria-labelled-by|ariaLabelledBy' src
 ```
 
-The rule flags an old name only when your installed Dialtone version has its replacement. The autofix keeps your casing and your bound variable. It doesn't fix an element that also has `v-bind="…"` or a dynamic binding, since those could already pass the new name. Old names inside render functions or `v-bind` objects aren't visible to the rule; the development warning names them. See the [rule's documentation](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md) for details.
+The first search reads kebab-case tags on one line. For PascalCase tags (`<DtTab>`), change the tag names; a tag split over several lines won't match either, so also run your app in development: each component warns once per page with the old name and its replacement, including names passed in a `v-bind` object or a render function.
+
+Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`. If an element passes both names, remove the old one; the new one already wins.
+
+An ESLint rule to flag the old names is planned.

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -21,8 +20,6 @@ if (!built && process.env.CI) {
 const skip = built ? false : 'component-documentation.json is not built';
 const docs = built ? JSON.parse(readText(docsPath)) : [];
 const publicComponents = docs.filter(component => component.identity?.kind === 'public');
-const require = createRequire(import.meta.url);
-const ESLINT_RENAMES = require('../../packages/eslint-plugin-dialtone/lib/util/accessible-name-renames.js');
 
 // WAI-ARIA 1.2 states and properties (https://www.w3.org/TR/wai-aria-1.2/#state_prop_def).
 const ARIA_ATTRIBUTES = new Set([
@@ -71,17 +68,4 @@ test('a prop bound straight to aria-label is named ariaLabel, <part>AriaLabel or
   });
 
   assert.deepEqual(misnamed, []);
-});
-
-// Renames to an attribute's own name. Physical-to-logical renames (DtSplitButton's alphaAriaLabel) belong to the
-// deprecated-physical-naming rule.
-test('the ESLint rule renames exactly the props deprecated for ariaLabel, ariaLabelledby or ariaDescribedby', { skip }, () => {
-  const deprecatedRenames = Object.fromEntries(publicComponents
-    .map(component => [hyphenate(component.displayName), Object.fromEntries((component.props ?? [])
-      .map(prop => [prop, String(prop.tags?.deprecated?.[0]?.description ?? '').match(/^Use (aria(?:Label|Labelledby|Describedby))\b/)?.[1]])
-      .filter(([, replacement]) => replacement)
-      .map(([prop, replacement]) => [hyphenate(prop.name), hyphenate(replacement)]))])
-    .filter(([, renames]) => Object.keys(renames).length));
-
-  assert.deepEqual(deprecatedRenames, ESLINT_RENAMES);
 });
