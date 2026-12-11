@@ -56,12 +56,28 @@ function keyName (property) {
   return typeof property.key.value === "string" ? property.key.value : null;
 }
 
-// Top-level names the script declares. A binding is `{ packageName, component }`
+// The rule reports a tag only when the script provably makes it Dialtone's
+// component. Anything it can't read resolves to "unknown" and is skipped.
+
+function patternNames (pattern, names = []) {
+  if (!pattern) return names;
+  if (pattern.type === "Identifier") names.push(pattern.name);
+  else if (pattern.type === "ObjectPattern") pattern.properties.forEach(p => patternNames(p.value ?? p.argument, names));
+  else if (pattern.type === "ArrayPattern") pattern.elements.forEach(e => patternNames(e, names));
+  else if (pattern.type === "AssignmentPattern") patternNames(pattern.left, names);
+  else if (pattern.type === "RestElement") patternNames(pattern.argument, names);
+  return names;
+}
+
+// Top-level names both script blocks declare. A binding is `{ packageName, component }`
 // for a Dialtone import, `{ packageName, namespace: true }` for a Dialtone
-// namespace import, or null for anything else. Type-only imports don't render.
+// namespace import, or null for anything else, including a name declared twice
+// (Vue's choice between the blocks isn't worth guessing). Type-only imports don't render.
 function scriptBindings (program) {
   const bindings = new Map();
-  for (const node of program?.body ?? []) {
+  const declare = (name, binding) => bindings.set(name, bindings.has(name) ? null : binding);
+  for (const statement of program?.body ?? []) {
+    const node = statement.type === "ExportNamedDeclaration" && statement.declaration ? statement.declaration : statement;
     if (node.type === "ImportDeclaration") {
       if (node.importKind === "type") continue;
       const packageName = packageForImport(node.source.value);
@@ -76,65 +92,82 @@ function scriptBindings (program) {
             : specifier.local.name;
           binding = { packageName, component };
         }
-        bindings.set(specifier.local.name, binding);
+        declare(specifier.local.name, binding);
       }
     } else if (node.type === "VariableDeclaration") {
-      for (const declarator of node.declarations) {
-        if (declarator.id.type === "Identifier") bindings.set(declarator.id.name, null);
-      }
-    } else if ((node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") && node.id) {
-      bindings.set(node.id.name, null);
+      for (const declarator of node.declarations) patternNames(declarator.id).forEach(name => declare(name, null));
+    } else if (node.id?.type === "Identifier") {
+      // Functions, classes, enums.
+      declare(node.id.name, null);
     }
   }
   return bindings;
 }
 
-// Options API `components` from `export default`, `defineComponent()` or
-// `defineOptions()`. `unknown` means a registration the rule can't read (a
-// spread, a variable, mixins or extends) could supply any tag.
+const isCall = (node, name) => node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === name;
+
+// The Options API `components` registry, readable only from one plain
+// `export default {}` or `export default defineComponent({})`: no spread,
+// computed or repeated keys, no mixins or extends, a literal `name` that isn't
+// one of these components (Vue resolves a component's own name first), and a
+// literal `components` object. Anything else, or `defineOptions()` with
+// options, makes the registry unknown.
 function componentRegistry (program, bindings) {
   const registry = new Map();
-  let unknown = false;
-  const read = (options) => {
-    if (options?.type === "CallExpression") options = options.arguments[0];
-    if (options?.type !== "ObjectExpression") {
-      unknown = true;
-      return;
-    }
-    for (const property of options.properties) {
-      const name = property.type === "Property" ? keyName(property) : null;
-      if (!name || name === "mixins" || name === "extends") unknown = true;
-      if (name !== "components") continue;
-      if (property.value.type !== "ObjectExpression") {
-        unknown = true;
-        continue;
-      }
-      for (const entry of property.value.properties) {
-        const key = entry.type === "Property" ? keyName(entry) : null;
-        if (!key) {
-          // A spread can replace any registration before it.
-          registry.clear();
-          unknown = true;
-          continue;
-        }
-        registry.set(key, entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null);
-      }
-    }
-  };
+  const unknown = { registry, unknown: true };
+  let options;
   for (const node of program?.body ?? []) {
-    if (node.type === "ExportDefaultDeclaration") read(node.declaration);
-    const call = node.type === "ExpressionStatement" ? node.expression : null;
-    if (call?.type === "CallExpression" && call.callee.name === "defineOptions") read(call.arguments[0]);
+    if (node.type === "ExportDefaultDeclaration") {
+      if (options) return unknown;
+      options = node.declaration;
+    } else if (node.type === "ExportNamedDeclaration" &&
+      node.specifiers.some(s => (s.exported.name ?? s.exported.value) === "default")) {
+      return unknown;
+    } else if (node.type === "ExpressionStatement" && isCall(node.expression, "defineOptions") &&
+      node.expression.arguments.length) {
+      return unknown;
+    }
   }
-  return { registry, unknown };
+  if (!options) return { registry, unknown: false };
+  if (isCall(options, "defineComponent")) options = options.arguments[0];
+  if (options?.type !== "ObjectExpression") return unknown;
+
+  const keys = new Set();
+  let components;
+  for (const property of options.properties) {
+    const name = property.type === "Property" ? keyName(property) : null;
+    if (!name || keys.has(name) || name === "mixins" || name === "extends") return unknown;
+    keys.add(name);
+    if (name === "name") {
+      const value = property.value.value;
+      if (typeof value !== "string" || RENAMES.has(pascalize(value))) return unknown;
+    }
+    if (name === "components") components = property.value;
+  }
+  if (!components) return { registry, unknown: false };
+  if (components.type !== "ObjectExpression") return unknown;
+  for (const entry of components.properties) {
+    const key = entry.type === "Property" ? keyName(entry) : null;
+    if (!key || registry.has(key)) return unknown;
+    registry.set(key, entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null);
+  }
+  return { registry, unknown: false };
 }
 
+// Whether the SFC has a <script setup> block, or null when the parser doesn't
+// expose the blocks.
 function hasScriptSetup (parserServices) {
   const fragment = parserServices.getDocumentFragment?.();
-  // Without the SFC blocks, assume <script setup> as the earlier parsers' Vue 3 default.
-  if (!fragment) return true;
+  if (!fragment) return null;
   return fragment.children.some(node => node.type === "VElement" && node.name === "script" &&
-    node.startTag.attributes.some(a => !a.directive && a.key.name === "setup"));
+    node.startTag?.attributes.some(a => !a.directive && a.key.name === "setup"));
+}
+
+// `is` makes Vue render something other than the written tag.
+function hasIsAttribute (element) {
+  return element.startTag.attributes.some(a => a.directive
+    ? a.key.name.name === "bind" && a.key.argument?.type === "VIdentifier" && a.key.argument.name === "is"
+    : a.key.name === "is");
 }
 
 // Vue looks a tag up as written, camelized, then capitalized.
@@ -192,25 +225,28 @@ module.exports = {
     // apart from a local component. Follows Vue's order: <script setup>
     // bindings, then the `components` option, then global registration.
     function resolveComponent (rawName) {
-      if (!scope) {
+      if (scope === undefined) {
+        const setup = hasScriptSetup(sourceCode.parserServices);
         const bindings = scriptBindings(sourceCode.ast);
-        scope = {
-          setupBindings: hasScriptSetup(sourceCode.parserServices) ? bindings : new Map(),
+        // With <script setup>, both blocks' top-level names reach the template.
+        scope = setup === null ? null : {
+          templateBindings: setup ? bindings : new Map(),
           ...componentRegistry(sourceCode.ast, bindings),
         };
       }
+      if (!scope) return null;
       const dot = rawName.indexOf(".");
       if (dot > 0) {
-        const namespace = scope.setupBindings.get(rawName.slice(0, dot));
+        const namespace = lookup(scope.templateBindings, rawName.slice(0, dot)).value;
         return namespace?.namespace
           ? { component: rawName.slice(dot + 1), packageName: namespace.packageName }
           : null;
       }
-      for (const map of [scope.setupBindings, scope.registry]) {
-        const bound = lookup(map, rawName);
-        if (bound.found) return bound.value?.namespace ? null : bound.value;
-      }
+      const bound = lookup(scope.templateBindings, rawName);
+      if (bound.found) return bound.value?.namespace ? null : bound.value;
       if (scope.unknown) return null;
+      const registered = lookup(scope.registry, rawName);
+      if (registered.found) return registered.value?.namespace ? null : registered.value;
       return { component: pascalize(rawName), packageName: null };
     }
 
@@ -222,7 +258,7 @@ module.exports = {
           const camel = written && camelize(written);
           if (DEPRECATED_PROPS.has(camel)) found.push({ attribute, written, camel });
         }
-        if (!found.length || isUnderVPre(node)) return;
+        if (!found.length || hasIsAttribute(node) || isUnderVPre(node)) return;
 
         const resolved = resolveComponent(node.rawName);
         const renames = resolved && RENAMES.get(resolved.component);

@@ -47,6 +47,15 @@ const ruleTester = new RuleTester({
   },
 });
 
+// A parser that doesn't expose the SFC's blocks.
+const withoutDocumentFragment = {
+  parseForESLint (code, options) {
+    const result = require("vue-eslint-parser").parseForESLint(code, options);
+    delete result.services.getDocumentFragment;
+    return result;
+  },
+};
+
 // `<script setup lang="ts">`, for type-only imports.
 const typescript = {
   // The workspace root declares the TypeScript parser.
@@ -138,6 +147,41 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     },
     // A local namespace.
     { code: setup('import * as Local from "./components";', '<Local.DtTab label="Inbox" />') },
+    // Options the rule can't fully read skip every tag that isn't a <script setup> binding.
+    ...[
+      "{ components: { DtTab }, ...localOptions }",
+      "{ components: { DtTab }, components: { DtTab: LocalTab } }",
+      "{ components: { [key]: LocalTab, DtTab } }",
+      '{ name: "DtTab", components: { DtTab } }',
+      "wrap({ components: { DtTab } })",
+    ].map(options => ({
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3"; import LocalTab from "./LocalTab.vue";\n' +
+        `export default ${options};</script>` + template('<dt-tab label="Inbox" />'),
+    })),
+    { code: '<script>const options = {};\nexport { options as default };</script>' + template('<dt-tab label="Inbox" />') },
+    {
+      code: '<script>import { DtTab as DialtoneTab } from "@dialpad/dialtone/vue3";\n' +
+        "export default { components: { DtTab: DialtoneTab } };</script>" +
+        setup("defineOptions({ components: localComponents });", '<dt-tab label="Inbox" />'),
+    },
+    {
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3";\n' +
+        "export default { components: { ...others, DtTab } };</script>" + template('<dt-tab label="Inbox" />'),
+    },
+    // A name declared in both script blocks: Vue uses the <script setup> one.
+    {
+      code: '<script setup>import LocalTab from "./LocalTab.vue"; const DtTab = LocalTab;</script>' +
+        '<script>import { DtTab } from "@dialpad/dialtone/vue3";\nexport default {};</script>' +
+        template('<dt-tab label="Inbox" />'),
+    },
+    { code: setup("const { DtTab } = localComponents;", '<dt-tab label="Inbox" />') },
+    // `is="vue:…"` renders another component.
+    { code: template('<dt-tab is="vue:LocalTab" label="Inbox" />') },
+    // Without the SFC blocks, the rule can't tell which script the template sees.
+    {
+      code: template('<dt-tab label="Inbox" />'),
+      languageOptions: { parser: withoutDocumentFragment },
+    },
   ],
   invalid: [
     { code: template('<dt-tab label="Inbox" />'), output: null, errors: [{ message: label("DtTab") }] },
@@ -178,12 +222,6 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
         "export default defineComponent({ components: { DtTab } });</script>" + template('<dt-tab label="Inbox" />'),
       errors: [{ message: label("DtTab") }],
     },
-    // An explicit Dialtone registration after a spread still counts.
-    {
-      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3";\n' +
-        "export default { components: { ...others, DtTab } };</script>" + template('<dt-tab label="Inbox" />'),
-      errors: [{ message: label("DtTab") }],
-    },
     // A plain <script> import the template can't see: the tag is the global DtTab.
     {
       code: '<script>import DtTab from "./DtTab.vue";\nexport default {};</script>' + template('<dt-tab label="Inbox" />'),
@@ -196,6 +234,19 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
       errors: [{ message: label("DtTab") }],
     },
     { code: template('<dt-tab v-model:label="name" />'), errors: [{ message: label("DtTab") }] },
+    // Plain options are still read.
+    {
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3";\n' +
+        'export default { name: "InboxView", components: { DtTab } };</script>' + template('<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+    // `defineOptions()` with nothing to register changes nothing.
+    { code: setup("defineOptions();", '<dt-tab label="Inbox" />'), errors: [{ message: label("DtTab") }] },
+    // Vue normalizes a namespace prefix like a tag name.
+    {
+      code: setup('import * as dtUi from "@dialpad/dialtone/vue3";', '<dt-ui.DtTab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
   ],
 });
 

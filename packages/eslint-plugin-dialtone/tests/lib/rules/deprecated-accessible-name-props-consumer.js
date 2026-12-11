@@ -40,15 +40,18 @@ function install (root, name, components) {
   }
 }
 
-function lint (root, source) {
+function lint (root, source, file = "consumer.vue") {
   const code = `${source ? `<script setup>import { DtTab } from "${source}";</script>` : ""}<template><dt-tab label="Inbox" /></template>`;
   return new Linter({ cwd: root }).verify(code, [{
     files: ["**/*.vue"],
     languageOptions: { parser, parserOptions: { ecmaVersion: "latest", sourceType: "module" } },
     plugins: { dialtone: { rules: { "deprecated-accessible-name-props": rule } } },
     rules: { "dialtone/deprecated-accessible-name-props": "warn" },
-  }], join(root, "src", "consumer.vue"));
+  }], join(root, "src", file));
 }
+
+const reported = messages => messages.map(m => `${m.ruleId}:${m.messageId}`);
+const REPORT = "dialtone/deprecated-accessible-name-props:deprecatedProp";
 
 describe("deprecated-accessible-name-props installed packages", () => {
   let warnings;
@@ -69,7 +72,7 @@ describe("deprecated-accessible-name-props installed packages", () => {
     const root = project({ [UMBRELLA]: "^10", [STANDALONE]: "^3" });
     install(root, UMBRELLA, CURRENT);
     install(root, STANDALONE, OLDER);
-    assert.equal(lint(root, "@dialpad/dialtone/vue3").length, 1);
+    assert.deepEqual(reported(lint(root, "@dialpad/dialtone/vue3")), [REPORT]);
     assert.deepEqual(lint(root, "@dialpad/dialtone-vue"), []);
     assert.deepEqual(lint(root), [], "a global registration could be either package");
     assert.deepEqual(warnings, []);
@@ -80,9 +83,9 @@ describe("deprecated-accessible-name-props installed packages", () => {
     install(root, UMBRELLA, CURRENT);
     install(root, STANDALONE);
     assert.deepEqual(lint(root), []);
-    assert.deepEqual(lint(root, "@dialpad/dialtone-vue"), []);
-    assert.equal(lint(root, "@dialpad/dialtone/vue3").length, 1);
-    assert.equal(warnings.length, 1);
+    assert.deepEqual(lint(root, "@dialpad/dialtone-vue", "second.vue"), []);
+    assert.deepEqual(reported(lint(root, "@dialpad/dialtone/vue3")), [REPORT]);
+    assert.equal(warnings.length, 1, "one warning across files");
     assert.ok(warnings[0].includes(`won't check components that could come from ${STANDALONE}`));
   });
 });
