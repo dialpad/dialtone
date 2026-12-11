@@ -106,7 +106,7 @@ A prop whose only job is an accessible name or description is named after the AR
 
 A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtLink.
 
-An older name stays as a deprecated alias until the next major version. Releases that include the renames in the [migration guide](https://dialtone.dialpad.com/guides/migration/accessible-name-props/) accept both names; earlier releases take only the old ones. In those releases both names work, the new one wins when both are passed (unless it's `null` or `undefined`), and the old one warns once per page in development. Two older names stay for now and aren't a pattern to copy: DtPresence's `srText`, and DtModal's `describedById`, which pairs with `labelledById` (the id DtModal puts on its own title).
+An older name stays as a deprecated alias until the next major version. In releases that include the renames in the [migration guide](https://dialtone.dialpad.com/guides/migration/accessible-name-props/), both names work, the new one wins when both are passed (unless it's `null` or `undefined`), and the old one warns once per page in development. Earlier releases take only the old names. Two older names stay for now and aren't a pattern to copy: DtPresence's `srText`, and DtModal's `describedById`, which pairs with `labelledById` (the id DtModal puts on its own title).
 
 ## v-model Contract
 
