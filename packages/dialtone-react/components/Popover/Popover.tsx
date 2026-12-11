@@ -690,7 +690,7 @@ export function DtPopover ({
       zIndex: modal ? 650 : calculateAnchorZindex(),
       onClickOutside: () => onClickOutside(),
       onShow: () => { onShow(); },
-      onMount: () => { associateContainingDialog(); },
+      onMount: () => { latest.current.associateContainingDialog(); },
     });
     return tipRef.current;
   });
@@ -933,7 +933,7 @@ export function DtPopover ({
     if (!dialog) return;
     // The dialog closed before the popper mounted: its close event has already fired, so release the lock now.
     if (!dialog.open) {
-      enableScrolling();
+      latest.current.enableScrolling();
       return;
     }
     dialog.addEventListener('close', onContainingDialogClose.current);
@@ -1039,9 +1039,9 @@ export function DtPopover ({
     if (isCurrentVisibility(generation, false) && open !== null) onOpenChange?.(false);
   };
 
-  const latest = useRef({ finishEnter, finishLeave, enableScrolling, preventScrolling });
+  const latest = useRef({ finishEnter, finishLeave, enableScrolling, preventScrolling, associateContainingDialog });
   useLayoutEffect(() => {
-    latest.current = { finishEnter, finishLeave, enableScrolling, preventScrolling };
+    latest.current = { finishEnter, finishLeave, enableScrolling, preventScrolling, associateContainingDialog };
   });
 
   async function onEnterTransitionComplete () {
