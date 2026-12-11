@@ -78,8 +78,7 @@
           <template #content>
             <dt-stack
               as="ul"
-              gap="200"
-              class="d-p-300"
+              gap="100"
             >
               <li
                 v-for="person in hiddenPeople"

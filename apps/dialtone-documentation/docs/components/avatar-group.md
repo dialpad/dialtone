@@ -284,69 +284,53 @@ To render avatars yourself, for example to show a device as an icon or to use yo
 The slot must render one `DtAvatar` with `avatarProps` bound to it, or a wrapper component that forwards `avatarProps` to its `DtAvatar`, and nothing else focusable. `avatarProps` carries the size and the classes that overlap and cut out each avatar and, when the group is `interactive`, the button's name and click handler. Only the `DtAvatar` that `avatarProps` is bound to takes clicks and hover; other content in the slot takes no pointer. The slot is for device icons, agent glyphs and app wrappers. Don't put badges or other controls in it. A tooltip is fine when it comes from `v-dt-tooltip` on the `DtAvatar` itself, which adds no element (see [Tooltips](#tooltips)). In development, the group warns when an avatar didn't get `avatarProps`, and when an avatar has anything focusable in it besides its own button: in a group that isn't `interactive`, anything at all; in one that is, a second button, a link or an element with a `tabindex`.
 
 ```vue demo
-<dt-stack direction="row" gap="500">
-  <dt-avatar-group
-    :items="[
-      { id: 'room-1', name: 'Conference room phone' },
-      { id: 'room-2', name: 'Front desk phone' },
-    ]"
-    label="Devices on the call"
-    size="400"
-  >
-    <template #avatar="{ avatarProps }">
-      <dt-avatar v-bind="avatarProps">
-        <template #icon>
-          <dt-icon-deskphone />
-        </template>
-      </dt-avatar>
-    </template>
-  </dt-avatar-group>
-  <dt-avatar-group
-    :items="[
-      { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
-      { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
-    ]"
-    label="People on the call"
-    size="400"
-  />
-</dt-stack>
+<dt-avatar-group
+  :items="[
+    { id: 'u2', name: 'Grace Okafor' },
+    { id: 'room-1', name: 'Conference room phone', device: true },
+    { id: 'u3', name: 'Marcus Chen' },
+  ]"
+  label="On the call"
+  size="400"
+>
+  <template #avatar="{ item, avatarProps }">
+    <dt-avatar v-if="item.device" v-bind="avatarProps">
+      <template #icon>
+        <dt-icon-deskphone />
+      </template>
+    </dt-avatar>
+    <dt-avatar v-else v-bind="avatarProps" :full-name="item.name" :seed="item.id" />
+  </template>
+</dt-avatar-group>
 <!-- @code -->
 <script setup>
-import { DtAvatar, DtAvatarGroup, DtStack } from '@dialpad/dialtone/vue';
+import { DtAvatar, DtAvatarGroup } from '@dialpad/dialtone/vue';
 import { DtIconDeskphone } from '@dialpad/dialtone-icons/vue';
 </script>
 
 <template>
-  <dt-stack direction="row" gap="500">
-    <dt-avatar-group
-      :items="[
-        { id: 'room-1', name: 'Conference room phone' },
-        { id: 'room-2', name: 'Front desk phone' },
-      ]"
-      label="Devices on the call"
-      size="400"
-    >
-      <template #avatar="{ avatarProps }">
-        <dt-avatar v-bind="avatarProps">
-          <template #icon>
-            <dt-icon-deskphone />
-          </template>
-        </dt-avatar>
-      </template>
-    </dt-avatar-group>
-    <dt-avatar-group
-      :items="[
-        { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
-        { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
-      ]"
-      label="People on the call"
-      size="400"
-    />
-  </dt-stack>
+  <dt-avatar-group
+    :items="[
+      { id: 'u2', name: 'Grace Okafor' },
+      { id: 'room-1', name: 'Conference room phone', device: true },
+      { id: 'u3', name: 'Marcus Chen' },
+    ]"
+    label="On the call"
+    size="400"
+  >
+    <template #avatar="{ item, avatarProps }">
+      <dt-avatar v-if="item.device" v-bind="avatarProps">
+        <template #icon>
+          <dt-icon-deskphone />
+        </template>
+      </dt-avatar>
+      <dt-avatar v-else v-bind="avatarProps" :full-name="item.name" :seed="item.id" />
+    </template>
+  </dt-avatar-group>
 </template>
 ```
 
-The group names each item by `item-name` whatever the slot renders, so the devices above are still named "Conference room phone" and "Front desk phone". The people are in a second group with the default avatars, so neither group's slot has to tell a device from a person.
+The group names each person by `item-name` whatever the slot renders, so the device above is still named "Conference room phone".
 
 A wrapper component forwards `avatarProps` by binding its attributes to the `DtAvatar` inside it:
 
