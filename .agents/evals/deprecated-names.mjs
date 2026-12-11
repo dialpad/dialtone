@@ -90,11 +90,12 @@ export const GUIDANCE_PATHS = [
 ];
 
 // Migration and release history contain intentional old examples. Scan authored
-// pages and their Vue demos, leaving test fixtures outside the scan.
+// pages, Vue demos, and the site's responsive configuration, leaving test fixtures out.
 const DOCS_ROOT = 'apps/dialtone-documentation/docs';
 const DOCS_PATHS = [
   `:(glob)${DOCS_ROOT}/**/*.md`,
   `:(glob)${DOCS_ROOT}/**/*.vue`,
+  'apps/dialtone-documentation/postcss.config.mjs',
   `:(exclude)${DOCS_ROOT}/guides/migration`,
   `:(exclude)${DOCS_ROOT}/dialtone/whats-new/posts`,
   `:(exclude,glob)${DOCS_ROOT}/**/*.test.*`,
@@ -215,6 +216,7 @@ const SELF_TEST = {
     ['space-js', 'Import `dtSpace400`.'],
     ['numeric-size-js', 'Import `dtSize400`.'],
     ['pixel-class', 'Add `d-p8` to the card.'],
+    ['pixel-class', String.raw`/\.d-pt16$/`],
     ['pixel-class', 'Add `d-tn8` to pull the badge up.'],
     ['pixel-class', 'Set `d-alln8` on the overlay.'],
     ['stack-flow-class', 'Wrap the rows in `d-stack8`.'],
