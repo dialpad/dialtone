@@ -381,11 +381,11 @@ Set `orientation="vertical"` to stack tabs vertically alongside the panel.
 
 ## Overflow
 
-When the tabs don't fit their container, `overflow` sets what happens. Unset, the group wraps (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. Set `scroll` or `menu` to keep one row.
+When the tabs don't fit their container, `overflow` sets what happens. Unset, the group wraps (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. With [`max-visible`](#maximum-visible-tabs) set, unset means `menu`. Set `scroll` or `menu` to keep one row.
 
 Choose `scroll` first. Every tab stays in the tablist, so arrow keys, screen readers and the selected tab work as they do without overflow. The W3C ARIA Authoring Practices task force names horizontal scrolling the preferred solution with ARIA 1.2, and a More menu the most complex one for accessibility ([w3c/aria-practices #2438](https://github.com/w3c/aria-practices/issues/2438)). Keep `menu` for view switchers with many destinations, where the row has to stay short. Leave `overflow` unset (`wrap`) when a second row of tabs is acceptable. In a vertical column, prefer `scroll`.
 
-Both modes need a parent that sets the group's width (for a column, its height). The examples below sit in a 384px box. Try every setting in Storybook's [Overflow Playground](https://dialtone.dialpad.com/vue/?path=/story/components-tabs--overflow-playground).
+Both modes need a parent that sets the group's width (for a column, its height, unless you cap it with `max-visible`). The examples below sit in a 384px box. Try every setting in Storybook's [Overflow Playground](https://dialtone.dialpad.com/vue/?path=/story/components-tabs--overflow-playground).
 
 ### Scroll
 
@@ -499,11 +499,11 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 ### Maximum visible tabs
 
-Set `max-visible` to cap how many tabs show before More, even when more would fit. It turns on the More menu by itself, so `overflow="menu"` isn't needed with it. Here four tabs show, the fourth being the selected one.
+Set `max-visible` to cap how many tabs show before More, even when more would fit. It turns on the More menu by itself, so `overflow="menu"` isn't needed with it. Here the box has room for three tabs, and two show: the second is the selected one, taking the last place.
 
 ```vue demo
 <dt-box inline-size="600">
-  <dt-tab-group label="Workspace views" :max-visible="4" selected="capped-panel-8">
+  <dt-tab-group label="Workspace views" :max-visible="2" selected="capped-panel-8">
     <template #tabs>
       <dt-tab
         v-for="(view, i) in overflowViews"
@@ -537,7 +537,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 <template>
   <dt-box inline-size="600">
-    <dt-tab-group label="Workspace views" :max-visible="4" selected="panel-8">
+    <dt-tab-group label="Workspace views" :max-visible="2" selected="panel-8">
       <template #tabs>
         <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
           {{ view }}
@@ -552,8 +552,8 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 ```
 
 - `max-visible` is a whole number, at least 1. It counts tabs, not More.
-- The selected tab counts inside the cap. When it's past the cap, it takes the last place in the row: a cap of 4 never shows 5.
-- Room still applies: the row shows the smaller of the cap and what fits, and so does a column with a set height. A column with no set height shows exactly the cap.
+- The selected tab counts inside the cap. When it's past the cap, it takes the last place in the row (or column): a cap of 4 never shows 5.
+- Room still applies: the row shows the smaller of the cap and what fits, and so does a column with a set height. A column with no set height shows up to the cap: the cap alone decides.
 - An explicit `overflow="wrap"` or `overflow="scroll"` wins: the group ignores `max-visible`, with a warning in development.
 
 ### Long menu
@@ -793,7 +793,7 @@ function moreLabel (count, hiddenTabs) {
 
 ### Vertical
 
-A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height. Each group here fills a box 320px high: the first scrolls, the second has More.
+A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height, or cap it with `max-visible`. Each group here fills a box 320px high: the first scrolls, the second has More.
 
 ```vue demo
 <dt-box block-size="500" inline-size="100p">
@@ -922,7 +922,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 ### Keyboard
 
-With `scroll`, the keyboard works as it does without overflow. With `menu`:
+With `scroll`, the keyboard works as it does without overflow. With `menu` (or `max-visible`):
 
 | Key | Where | What it does |
 | --- | --- | --- |

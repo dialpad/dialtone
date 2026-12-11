@@ -351,8 +351,9 @@ export default {
     },
 
     /**
-     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap
-     * onto more rows (one row with `spread`), and a vertical column grows. `scroll` keeps one row or column that
+     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does (or as `menu`
+     * does when `maxVisible` is set): tabs wrap onto more rows (one row with `spread`), and a vertical column grows.
+     * `scroll` keeps one row or column that
      * scrolls, with edge fades. `menu` moves the tabs that don't fit into a More menu.
      * @values wrap, scroll, menu
      */
@@ -367,8 +368,9 @@ export default {
     /**
      * The most tabs the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
      * itself; an explicit `overflow="wrap"` or `"scroll"` ignores it, with a warning. A whole number, at least 1; it
-     * counts tabs, not More, and the selected tab counts inside it. The row still shows fewer when fewer fit; a column
-     * with no set height shows exactly this many. Unset, only the room decides, as with `overflow="menu"` alone.
+     * counts tabs, not More, and the selected tab counts inside it. The row still shows fewer when fewer fit; in a
+     * column with no set height, only the cap decides. Unset, there's no cap: with `overflow="menu"`, only the room
+     * decides.
      */
     maxVisible: {
       type: Number,

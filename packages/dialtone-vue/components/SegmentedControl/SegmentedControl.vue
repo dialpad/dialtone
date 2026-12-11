@@ -287,7 +287,8 @@ const props = defineProps({
   },
 
   /**
-   * What happens when the items don't fit. Unset, the control works as it always has. `menu` moves the items that
+   * What happens when the items don't fit. Unset, the control works as it always has, unless `maxVisible` is set,
+   * which turns on `menu`. `menu` moves the items that
    * don't fit into a More menu at the end of the row (or column); the selected item always stays in the row.
    * @values menu
    */
@@ -300,8 +301,8 @@ const props = defineProps({
   /**
    * The most items the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
    * itself. A whole number, at least 1; it counts items, not More, and the selected item counts inside it. The row
-   * still shows fewer when fewer fit; a column with no set height shows exactly this many. Unset, only the room
-   * decides, as with `overflow="menu"` alone.
+   * still shows fewer when fewer fit; in a column with no set height, only the cap decides. Unset, there's no cap:
+   * with `overflow="menu"`, only the room decides.
    */
   maxVisible: {
     type: Number,

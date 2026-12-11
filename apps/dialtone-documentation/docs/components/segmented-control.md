@@ -358,7 +358,7 @@ Set `orientation="vertical"` to stack items vertically.
 
 ## Overflow
 
-By default, a segmented control doesn't handle items that don't fit: its labels run into each other and past its border. Set `overflow="menu"` to move the items that don't fit into a More menu at the end of the row (or column), as <dt-link to="tabs.html#more-menu">Tabs</dt-link> does. Leave `overflow` unset and the control works as it always has.
+By default, a segmented control doesn't handle items that don't fit: its labels run into each other and past its border. Set `overflow="menu"` to move the items that don't fit into a More menu at the end of the row (or column), as <dt-link to="tabs.html#more-menu">Tabs</dt-link> does. Leave `overflow` (and `max-visible`) unset and the control works as it always has.
 
 ```vue demo
 <dt-box inline-size="500">
@@ -431,7 +431,7 @@ Set `max-visible` to cap how many items show before More. It turns on the More m
 - `max-visible` is a whole number, at least 1. It counts items, not More.
 - The selected item counts inside the cap. When it's past the cap, it takes the last place in the row (or column): a cap of 4 never shows 5.
 - Room still applies: a row shows the smaller of the cap and what fits, and so does a column with a set height.
-- With `:max-visible="1"`, only the selected item and More show. A <dt-link to="select-menu.html">Select menu</dt-link> usually fits that space better.
+- With `:max-visible="1"`, only the selected item (else the first) and More show. A <dt-link to="select-menu.html">Select menu</dt-link> usually fits that space better.
 
 ### Keyboard with overflow
 
