@@ -159,5 +159,22 @@ describe('DialtoneLocalization Tests', () => {
 
       expect(nextButton().attributes('aria-label')).toBe('Page suivante');
     });
+
+    it('reads and switches the locale through an instance kept in a component\'s data()', async () => {
+      wrapper = mount({
+        data: () => ({ localization: new DialtoneLocalization() }),
+        template: '<span data-qa="locale">{{ localization.currentLocale }}</span>',
+      });
+      const locale = () => wrapper.find('[data-qa="locale"]').text();
+
+      expect(locale()).toBe('en-US');
+
+      wrapper.vm.localization.currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(wrapper.vm.localization.currentLocale).toBe('fr-FR');
+      expect(new DialtoneLocalization().currentLocale).toBe('fr-FR');
+      expect(locale()).toBe('fr-FR');
+    });
   });
 });

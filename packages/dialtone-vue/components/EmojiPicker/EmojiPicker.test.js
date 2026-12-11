@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
-import { isProxy } from 'vue';
+import { isProxy, nextTick } from 'vue';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
+import { DialtoneLocalization } from '@/localization';
 import DtEmojiPicker from './EmojiPicker.vue';
 
 const MOCK_RECENTLY_USED_EMOJIS = [
@@ -279,6 +280,102 @@ describe('DtEmojiPicker Tests', () => {
         expect(lastButton.attributes('aria-label')).not.toBe(MOCK_TAB_SET_LABELS[MOCK_TAB_SET_LABELS.length - 1]);
         expect(lastButton.attributes('aria-label')).toBe(MOCK_TAB_SET_LABELS[MOCK_TAB_SET_LABELS.length - 2]);
       });
+    });
+  });
+
+  describe('When the locale is switched', () => {
+    afterEach(() => {
+      new DialtoneLocalization().currentLocale = 'en-US';
+    });
+
+    it('shows the search placeholder, the tab labels and the skin tone label in the new locale, without remounting', async () => {
+      const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
+      const foodTab = () => wrapper.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]').at(3);
+
+      expect(searchInput.attributes('placeholder')).toBe(MOCK_SEARCH_PLACEHOLDER_LABEL);
+      expect(foodTab().attributes('aria-label')).toBe('Food');
+
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(searchInput.attributes('placeholder')).toBe('Rechercher...');
+      expect(foodTab().attributes('aria-label')).toBe('Alimentation');
+      expect(skinToneSelectorButton.attributes('aria-label')).toBe('Modifier la couleur de peau par défaut');
+    });
+
+    it('shows the last group\'s heading when the heading index runs past the end', async () => {
+      let observerCallback;
+
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor (callback) { observerCallback = callback; }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+
+      const picker = mount(DtEmojiPicker, {
+        props: { ...baseProps },
+        attachTo: document.body,
+      });
+
+      try {
+        const stickyLabel = () => picker.find('[data-qa="dt-emoji-picker-sticky-label"]');
+        const tabLabels = () => picker.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]')
+          .map(tab => tab.attributes('aria-label'));
+        const lastIndex = tabLabels().length - 1;
+        const target = picker.find('#d-emoji-picker-list').element.children[lastIndex];
+
+        expect(target.dataset.index).toBe(String(lastIndex));
+
+        observerCallback([{
+          target,
+          isIntersecting: false,
+          boundingClientRect: { bottom: 0 },
+        }]);
+        await nextTick();
+
+        expect(stickyLabel().text()).toBe(tabLabels().at(-1));
+
+        await picker.setProps({ recentlyUsedEmojis: [] });
+
+        expect(tabLabels()).toHaveLength(lastIndex);
+        expect(stickyLabel().text()).toBe(tabLabels().at(-1));
+        expect(stickyLabel().text()).not.toBe(tabLabels()[0]);
+      } finally {
+        picker.unmount();
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('shows the sticky category heading in the new locale', async () => {
+      const stickyLabel = () => wrapper.find('[data-qa="dt-emoji-picker-sticky-label"]');
+
+      expect(stickyLabel().text()).toBe(MOCK_TAB_SET_LABELS[0]);
+
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      expect(stickyLabel().text()).not.toBe(MOCK_TAB_SET_LABELS[0]);
+      expect(stickyLabel().text()).toBe(
+        wrapper.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]').at(0).attributes('aria-label'),
+      );
+    });
+
+    it('still scrolls to a group when a tab is selected after the switch', async () => {
+      new DialtoneLocalization().currentLocale = 'fr-FR';
+      await nextTick();
+
+      const list = wrapper.find('#d-emoji-picker-list').element;
+
+      list.scrollTop = 500;
+
+      const foodTab = wrapper.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]').at(3);
+
+      await foodTab.trigger('click');
+      await nextTick();
+      await nextTick();
+
+      expect(list.scrollTop).not.toBe(500);
     });
   });
 
