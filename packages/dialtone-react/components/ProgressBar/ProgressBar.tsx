@@ -2,6 +2,8 @@ import type { ComponentPropsWithRef, CSSProperties } from 'react';
 import { cx } from '../../common/cx';
 import { useAccessibleNameWarning } from '../../common/use-accessible-name-warning';
 import {
+  PROGRESS_BAR_KIND_DEFAULT,
+  PROGRESS_BAR_SIZE_DEFAULT,
   PROGRESS_BAR_KINDS,
   PROGRESS_BAR_SIZES,
   type ProgressBarKind,
@@ -65,8 +67,8 @@ export function DtProgressBar ({
   value = 0,
   indeterminate = false,
   rounded = true,
-  size = 200,
-  kind = 'default',
+  size = PROGRESS_BAR_SIZE_DEFAULT,
+  kind = PROGRESS_BAR_KIND_DEFAULT,
   className,
   style,
   'aria-label': ariaLabelAttribute,
@@ -105,9 +107,9 @@ export function DtProgressBar ({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={indeterminate ? undefined : clampedValue}
       data-qa="dt-progress-bar"
       {...rest}
+      aria-valuenow={indeterminate ? undefined : clampedValue}
     >
       <div className="d-progress-bar__track">
         <div className="d-progress-bar__fill" />

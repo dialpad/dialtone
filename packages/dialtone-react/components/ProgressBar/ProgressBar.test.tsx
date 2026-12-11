@@ -245,7 +245,7 @@ describe('DtProgressBar Tests', () => {
       it.each([
         [150, '100', '100%'],
         [-10, '0', ''],
-      ])('warns and clamps %s for the fill and aria-valuenow', (value, valueNow, fill) => {
+      ])('clamps %s for the fill and aria-valuenow', (value, valueNow, fill) => {
         mockProps = { value };
         updateWrapper();
 
@@ -256,13 +256,25 @@ describe('DtProgressBar Tests', () => {
 
     // The type is the validator: an unsupported size is a type error, and it renders without a size class.
     describe('When size is not a supported value', () => {
-      it('warns', () => {
+      it('renders without a size class', () => {
         // @ts-expect-error 500 isn't one of the bar's sizes
         mockProps = { size: 500 };
         updateWrapper();
 
         expect(bar).toHaveClass('d-progress-bar');
         expect(bar.className).not.toMatch(/d-progress-bar--size-/);
+      });
+    });
+
+    describe('When a hyphenated aria-label is given', () => {
+      beforeEach(() => {
+        mockProps = { ariaLabel: undefined, 'aria-label': 'Hyphenated label' };
+        updateWrapper();
+      });
+
+      it('renders the attribute and does not warn', () => {
+        expect(bar).toHaveAttribute('aria-label', 'Hyphenated label');
+        expect(info).not.toHaveBeenCalled();
       });
     });
 

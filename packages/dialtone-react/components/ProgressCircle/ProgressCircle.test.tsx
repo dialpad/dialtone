@@ -196,7 +196,7 @@ describe('DtProgressCircle Tests', () => {
       it.each([
         [150, '100', 100],
         [-10, '0', 0],
-      ])('warns and clamps %s for the visuals and aria-valuenow', (value, valueNow, clamped) => {
+      ])('clamps %s for the visuals and aria-valuenow', (value, valueNow, clamped) => {
         mockProps = { value: clamped };
         updateWrapper();
         const clampedSvg = screen.getByTestId('dt-progress-circle-bar').outerHTML;
@@ -206,6 +206,17 @@ describe('DtProgressCircle Tests', () => {
 
         expect(progressCircle).toHaveAttribute('aria-valuenow', valueNow);
         expect(screen.getByTestId('dt-progress-circle-bar').outerHTML).toBe(clampedSvg);
+      });
+    });
+
+    describe('When a hyphenated aria-label is given', () => {
+      beforeEach(() => {
+        mockProps = { ariaLabel: undefined, 'aria-label': 'Hyphenated label' };
+        updateWrapper();
+      });
+      it('renders the attribute and does not warn', () => {
+        expect(progressCircle).toHaveAttribute('aria-label', 'Hyphenated label');
+        expect(info).not.toHaveBeenCalled();
       });
     });
 

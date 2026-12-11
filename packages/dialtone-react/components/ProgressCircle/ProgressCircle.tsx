@@ -156,11 +156,11 @@ export function DtProgressCircle ({
       role="progressbar"
       aria-label={label}
       tabIndex={-1}
-      aria-valuenow={indeterminate ? undefined : clampedValue}
       aria-valuemin={0}
       aria-valuemax={100}
       data-qa="dt-progress-circle"
       {...rest}
+      aria-valuenow={indeterminate ? undefined : clampedValue}
     >
       <svg
         // Keyed so that leaving indeterminate replaces the paths: reusing them would transition their dashes from
