@@ -260,6 +260,8 @@ export function useOverflowGroup (options) {
    */
   function stop () {
     measure.stop();
+    // The size or orientation can change before the next session, which then measures More afresh.
+    measure.replaceReserve();
     menu.stop();
     stopWatchingFocus?.();
     memo = null;

@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { h, nextTick, ref } from 'vue';
+import { h, inject, nextTick, ref } from 'vue';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtSegmentedControl from './SegmentedControl.vue';
 import DtSegmentedControlItem from './SegmentedControlItem.vue';
+import { SEGMENTED_CONTROL_SELECT_KEY } from './SegmentedControlConstants.js';
 import { DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
 
 // jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
@@ -403,6 +404,39 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(placesOf()).toEqual(ITEMS.map(() => 1));
     });
 
+    it('measures More afresh when overflow comes back on after a size change', async () => {
+      await updateWrapper();
+      await resize(300, {}, 80);
+      await wrapper.setProps({ overflow: undefined });
+      await flushPromises();
+      await wrapper.setProps({ size: 200 });
+
+      await wrapper.setProps({ overflow: 'menu' });
+      await flushPromises();
+      // More is half as wide now: the row has room for a third item.
+      await resize(300, {}, 40);
+
+      expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+    });
+
+    it('keeps a tab stop on the first item after overflow is turned off, with a value that matches no item', async () => {
+      mockProps = { modelValue: 'missing' };
+      await updateWrapper();
+      await resize(480);
+
+      await wrapper.setProps({ overflow: undefined });
+      await flushPromises();
+
+      expect(item('all').attributes('tabindex')).toBe('0');
+    });
+
+    it('gives a dir set on the control to the box that holds the row and More', async () => {
+      mockProps = { dir: 'rtl' };
+      await updateWrapper();
+
+      expect(wrapper.find('[data-qa="dt-segmented-control-overflow"]').attributes('dir')).toBe('rtl');
+    });
+
     it('keeps every item\'s place in the set after an orientation change, when everything fits', async () => {
       await updateWrapper();
       await resize(300);
@@ -501,6 +535,29 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         wrapper.find('[data-qa="dt-segmented-control-more"]').exists(),
         wrapper.find('[data-qa="dt-segmented-control"]').element === wrapper.element,
       ]).toEqual([false, true]);
+    });
+
+    it.each([undefined, 'menu'])('handles an arrow key before a keydown listener given to the control (overflow %s)', async overflow => {
+      let handled;
+      mockProps = { overflow, onKeydown: event => { handled = event.defaultPrevented; } };
+      await updateWrapper();
+      item('all').element.focus();
+
+      await keydown(item('all').element, 'ArrowRight');
+
+      expect(handled).toBe(true);
+    });
+
+    it('gives its items a select that returns a promise, as before, without the indicator transition too', async () => {
+      let select;
+      const CustomItem = { setup: () => { select = inject(SEGMENTED_CONTROL_SELECT_KEY); return () => null; } };
+      mockProps = { overflow: undefined, showIndicatorTransition: false };
+      mockSlot = () => [...items(), h(CustomItem, { key: 'custom' })];
+      await updateWrapper();
+
+      const result = select('favorites');
+
+      expect(typeof result?.then).toBe('function');
     });
   });
 });

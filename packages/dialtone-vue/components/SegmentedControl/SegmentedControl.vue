@@ -4,6 +4,7 @@
     ref="headEl"
     :class="[overflowClasses, $attrs.class]"
     :style="$attrs.style"
+    :dir="$attrs.dir"
     data-qa="dt-segmented-control-overflow"
   >
     <dt-stack
@@ -17,8 +18,7 @@
       :aria-label="ariaLabel"
       :aria-orientation="orientation"
       data-qa="dt-segmented-control"
-      v-bind="removeClassStyleAttrs($attrs)"
-      @keydown="handleKeyDown"
+      v-bind="withKeydown(removeClassStyleAttrs($attrs))"
     >
       <slot />
     </dt-stack>
@@ -100,8 +100,7 @@
     :aria-label="ariaLabel"
     :aria-orientation="orientation"
     data-qa="dt-segmented-control"
-    v-bind="$attrs"
-    @keydown="handleKeyDown"
+    v-bind="withKeydown($attrs)"
   >
     <!-- @slot DtSegmentedControlItem children -->
     <slot />
@@ -111,6 +110,7 @@
 <script setup>
 import {
   ref, computed, reactive, watchEffect, watch, provide, inject, onMounted, onBeforeUnmount, onUpdated, nextTick, warn,
+  mergeProps,
 } from 'vue';
 import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 import { getUniqueString, removeClassStyleAttrs } from '@/common/utils';
@@ -148,8 +148,9 @@ import {
 } from './SegmentedControlConstants.js';
 
 // Attributes are bound by hand: without overflow on the radiogroup (the root, as before). With overflow="menu", the box
-// that holds the radiogroup and More takes the consumer's class and style, and every other attribute and listener
-// goes to the radiogroup, as it does without overflow.
+// that holds the radiogroup and More takes the consumer's class and style, and its dir too, so More follows a direction
+// set on the control. Every attribute and listener but class and style goes to the radiogroup, as it does without
+// overflow.
 defineOptions({ name: 'DtSegmentedControl', inheritAttrs: false });
 
 const props = defineProps({
@@ -344,7 +345,8 @@ watchEffect(() => {
 });
 
 provide(SEGMENTED_CONTROL_CONTEXT_KEY, groupContext);
-provide(SEGMENTED_CONTROL_SELECT_KEY, selectValue);
+// The items' select, a public key: a promise, as it always was, settled once the indicator animation has started.
+provide(SEGMENTED_CONTROL_SELECT_KEY, async (value, options) => { await selectValue(value, options); });
 provide(SEGMENTED_CONTROL_FOCUS_KEY, setFocus);
 
 // Ensures at least one enabled item is tabbable (WAI-ARIA radiogroup requirement).
@@ -382,7 +384,8 @@ function setFocus (value) {
   focusedValue.value = value;
 }
 
-// Returns whether the value is selected now: false when the control is disabled or before-change canceled it.
+// Returns false when the control is disabled or before-change canceled it. Otherwise the value is selected now: true,
+// or while the indicator moves, a promise that settles once its animation has started.
 function selectValue (value, { animate: shouldAnimate = true } = {}) {
   if (props.disabled) return false;
   if (value === props.modelValue) return true;
@@ -397,8 +400,7 @@ function selectValue (value, { animate: shouldAnimate = true } = {}) {
   emit('update:modelValue', value);
   emit('change', value);
 
-  if (old) animateIndicator(value, old);
-  return true;
+  return old ? animateIndicator(value, old) : true;
 }
 
 async function animateIndicator (value, old) {
@@ -478,6 +480,12 @@ function navigateToMore (key, currentIndex, items) {
   if (key !== 'End' && !pastEnd) return false;
   menu.focusTrigger();
   return true;
+}
+
+// The radiogroup's attributes and listeners: the control's own keydown first, then the consumer's, as when they fell
+// through to the root.
+function withKeydown (attrs) {
+  return mergeProps({ onKeydown: handleKeyDown }, attrs);
 }
 
 function handleKeyDown (event) {
@@ -612,7 +620,10 @@ const group = useOverflowGroup({
     onRowKey,
   },
   onLayout: ({ records, changed }) => {
-    if (changed && process.env.NODE_ENV !== 'production') warnUnnamedItems(records);
+    if (!changed) return;
+    // The item with the fallback tab stop can move to the menu.
+    ensureTabbable();
+    if (process.env.NODE_ENV !== 'production') warnUnnamedItems(records);
   },
 });
 const { layout, menu, lockStyle, onMenuOpened } = group;
@@ -696,13 +707,15 @@ onMounted(() => {
 });
 
 // overflow set or unset after mount: the control renders the other way, measured or not.
+// The items render again either way, without the tab stop ensureTabbable gave one of them.
 watch(isMenu, value => {
   if (value) {
     group.start();
-    return;
+  } else {
+    open.value = false;
+    group.stop();
   }
-  open.value = false;
-  group.stop();
+  ensureTabbable();
 }, { flush: 'post' });
 
 watch(() => props.disabled, value => {

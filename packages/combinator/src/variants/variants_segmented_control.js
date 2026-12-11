@@ -251,10 +251,10 @@ export default {
     },
   },
 
-  // A column with More at its end. A column needs a height: d-h-500 (320px) fits the preview.
+  // A column with More at its end. A column needs a height: d-h-400 (256px) holds six of the nine items and More.
   'overflow: menu, vertical': {
     attributes: {
-      class: { initialValue: 'd-h-500' },
+      class: { initialValue: 'd-h-400' },
     },
     slots: {
       default: { initialValue: OVERFLOW_ITEMS },
