@@ -94,7 +94,15 @@ The icon's color inherits from the parent's foreground color.
 When setting the color of an icon take these into consideration:
 
 <div class="d-gc1 d-as-start">
-  <dt-stack direction="row" align="center" class="d-p-200 d-hmn-250 d-bar-400 d-of-x-auto d-of-y-hidden" style="background: var(--dt-color-purple-100)">
+  <dt-stack
+    direction="row"
+    align="center"
+    class="d-p-200 d-hmn-250 d-bar-400 d-of-x-auto d-of-y-hidden"
+    style="background: var(--dt-color-purple-100)"
+    tabindex="0"
+    role="region"
+    aria-label="Matching icon and text colors"
+  >
   <dt-stack direction="row" as="section" gap="100" class="d-bgc-primary d-bc-default d-bar-600 d-py-100 d-px-200 d-w100p d-wmn-max-content">
     <dt-stack direction="row" as="section" gap="300" class="d-fl1">
       <dt-icon name="headphones" size="300" ariaLabel="Headphones icon" />
@@ -113,7 +121,14 @@ When setting the color of an icon take these into consideration:
 </div>
 
 <div class="d-gc1 d-as-start">
-  <dt-stack direction="row" align="center" class="d-bgc-critical-subtle-opaque d-p-200 d-hmn-250 d-bar-400 d-of-x-auto d-of-y-hidden">
+  <dt-stack
+    direction="row"
+    align="center"
+    class="d-bgc-critical-subtle-opaque d-p-200 d-hmn-250 d-bar-400 d-of-x-auto d-of-y-hidden"
+    tabindex="0"
+    role="region"
+    aria-label="Mismatched icon and text colors"
+  >
   <dt-stack direction="row" as="section" gap="100" class="d-bgc-primary d-bc-default d-bar-600 d-py-100 d-px-200 d-w100p d-wmn-max-content">
   <dt-stack direction="row" as="section" gap="300" class="d-fl1">
     <dt-icon name="headphones" size="300" ariaLabel="Headphones icon" />
