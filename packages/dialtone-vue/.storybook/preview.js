@@ -94,10 +94,12 @@ const updateTheme = (isDark, isHighContrast, brandTheme = 'dp') => {
   currentContrast = isHighContrast ? 'high' : 'default';
   currentBrandTheme = brandTheme;
 
-  void themeController.update({
+  themeController.update({
     mode: isDark ? 'dark' : 'light',
     brand: brandTheme,
     highContrast: isHighContrast,
+  }).catch((error) => {
+    console.error('[Storybook] A Dialtone theme failed to load, so brand and contrast switching is unavailable.', error);
   });
 };
 
@@ -270,6 +272,9 @@ export default {
       return story();
     },
   ],
+
+  // Hold the first render until the base theme's tokens are in the page.
+  beforeAll: () => themeController.ready,
 
   tags: ['autodocs'],
 };

@@ -48,4 +48,45 @@ describe('Storybook Theme Controller Tests', () => {
       ['contrast', highContrast],
     ]);
   });
+
+  it('Should initialize the base theme without waiting for other brands or high contrast', async () => {
+    const dp = { name: 'dp' };
+    const events = [];
+    const controller = createThemeController({
+      brandImports: [
+        ['dp', Promise.resolve({ default: dp })],
+        ['paprika', deferred().promise],
+      ],
+      highContrastImport: deferred().promise,
+      initialize: theme => events.push(['initialize', theme]),
+      applyMode: () => {},
+      applyBrand: () => {},
+      applyContrast: () => {},
+    });
+
+    await controller.ready;
+
+    expect(events).toEqual([['initialize', dp]]);
+  });
+
+  it('Should keep the base theme when another brand fails to load', async () => {
+    const dp = { name: 'dp' };
+    const events = [];
+    const controller = createThemeController({
+      brandImports: [
+        ['dp', Promise.resolve({ default: dp })],
+        ['paprika', Promise.reject(new Error('chunk failed'))],
+      ],
+      highContrastImport: Promise.resolve({ default: { name: 'high-contrast' } }),
+      initialize: theme => events.push(['initialize', theme]),
+      applyMode: () => {},
+      applyBrand: () => {},
+      applyContrast: () => {},
+    });
+
+    await expect(controller.update({ mode: 'light', brand: 'dp', highContrast: false })).rejects.toThrow('chunk failed');
+    await controller.ready;
+
+    expect(events).toEqual([['initialize', dp]]);
+  });
 });
