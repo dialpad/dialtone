@@ -111,6 +111,18 @@ describe('DtTabGroup tab registry Tests', () => {
       expect([wrapper.emitted('change'), tabEl('3').attributes('aria-selected')]).toEqual([undefined, 'false']);
     });
 
+    it('selects a tab built on DtTab with extends when it\'s clicked', async () => {
+      const ExtendedTab = { extends: DtTab };
+      mockSlots = {
+        tabs: () => [tab('1'), tab('2'), h(ExtendedTab, { key: '3', id: '3', panelId: 'p3' }, () => 'Tab 3')],
+      };
+      updateWrapper();
+
+      await tabEl('3').trigger('click');
+
+      expect(wrapper.emitted('change')?.[0][0].selected).toBe('p3');
+    });
+
     it('selects the panel a tab\'s passed-through aria-controls names', async () => {
       mockSlots = { tabs: () => [tab('1'), tab('2'), tab('3', { 'aria-controls': 'dt-panel-custom' })] };
       updateWrapper();

@@ -1,4 +1,5 @@
-// Internal to DtTabGroup's overflow="menu": decides which tabs the row shows and which go to the More menu.
+// Internal to the overflow core (DtTabGroup's overflow="menu"): decides which items the row shows and which go to the
+// More menu. The selected item is pinned into the row when it doesn't fit in written order.
 // Pure arithmetic over cached sizes, on one axis (inline sizes in a row, block sizes in a column).
 
 // Sub-pixel tolerance, so a size that fits exactly isn't pushed out by rounding.
@@ -6,23 +7,23 @@ const EPSILON = 0.01;
 
 /**
  * @param {object} input
- * @param {string[]} input.order The tab ids, in written order.
- * @param {Map<string, number>} input.sizes Each tab's natural size on the axis.
+ * @param {string[]} input.order The item ids, in written order.
+ * @param {Map<string, number>} input.sizes Each item's natural size on the axis.
  * @param {number} input.available The row's (or column's) size on the axis.
  * @param {number} input.gap The gap between items.
  * @param {number} input.reserve The More trigger's reserved size.
- * @param {number} input.band Room a hidden tab needs to spare before it's shown again, so the row can't flap.
- * @param {number} input.floor The least room worth giving the selected tab; with less, only More shows.
- * @param {string|null} [input.selected] The selected tab's id.
- * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible tab is as wide as the widest.
- * @param {boolean} [input.canTruncate] Whether the selected tab may be shortened to fit beside More.
+ * @param {number} input.band Room a hidden item needs to spare before it's shown again, so the row can't flap.
+ * @param {number} input.floor The least room worth giving the selected item; with less, only More shows.
+ * @param {string|null} [input.selected] The selected item's id.
+ * @param {'none'|'grow'|'equal'} [input.spread] With 'equal', every visible item is as wide as the widest.
+ * @param {boolean} [input.canTruncate] Whether the selected item may be shortened to fit beside More.
  * @param {{ overflow: boolean, count: number, collapsed?: boolean, context: string }|null} [input.previous] The last
  *   result's memo.
  * @param {string} [input.context] Everything but the available size; the band only applies while it's unchanged.
  * @returns {{ visible: string[], menu: string[], overflow: boolean, pinned: string|null, collapsed: boolean,
  *   truncate: number, memo: { overflow: boolean, count: number, context: string } }}
  */
-export function layoutTabs ({
+export function layoutOverflow ({
   order, sizes, available, gap, reserve, band, floor,
   selected = null, spread = 'none', canTruncate = true, previous = null, context = '',
 }) {
@@ -47,7 +48,7 @@ export function layoutTabs ({
   const others = order.filter(id => id !== selectedId);
   const selectedSize = selectedId ? sizeOf(selectedId) : 0;
 
-  // A lone tab: More would have nothing in it, so the tab takes the whole row, shortened if it can be.
+  // A lone item: More would have nothing in it, so the item takes the whole row, shortened if it can be.
   if (!others.length) {
     return {
       visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false,
@@ -56,8 +57,8 @@ export function layoutTabs ({
     };
   }
 
-  // How many tabs, in written order, fit beside the selected one. Stops at the first that doesn't fit, so a long
-  // tab is never skipped for a later short one.
+  // How many items, in written order, fit beside the selected one. Stops at the first that doesn't fit, so a long
+  // item is never skipped for a later short one.
   const countFitting = room => {
     let used = selectedSize;
     let widest = selectedSize;
@@ -74,11 +75,11 @@ export function layoutTabs ({
     return count;
   };
 
-  // Showing more tabs than last time needs the band to spare; showing fewer happens at once.
+  // Showing more items than last time needs the band to spare; showing fewer happens at once.
   const fresh = countFitting(budget);
   const count = memory?.overflow && fresh > memory.count ? Math.max(memory.count, countFitting(budget - band)) : fresh;
 
-  // Coming back from More alone, the selected tab needs the band to spare too.
+  // Coming back from More alone, the selected item needs the band to spare too.
   const room = memory?.collapsed ? budget - band : budget;
   const selectedFits = selectedSize <= room + EPSILON;
   const tooLittleRoom = selectedId
