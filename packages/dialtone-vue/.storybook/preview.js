@@ -106,8 +106,7 @@ const updateTheme = (isDark, isHighContrast, brandTheme = 'dp') => {
 
     loggedThemeErrors.add(error);
     console.error(
-      '[Storybook] A Dialtone theme failed to load. Stories keep the Dialpad light theme whatever the '
-      + 'toolbar shows, and mode, brand and contrast switching won\'t apply until you reload.',
+      '[Storybook] A Dialtone theme failed to load, so mode, brand and contrast switching won\'t apply until you reload.',
       error,
     );
   });
