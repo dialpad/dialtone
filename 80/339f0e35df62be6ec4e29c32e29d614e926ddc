@@ -1,0 +1,20 @@
+packages/dialtone-css/lib/build/less/components/choice-card.less
+  s_ddecac8e46275f::t_610ed861ed81ed 587-590
+  s_ddecac8e46275f::t_e940a22900e276 591-592
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80339f0e35df62be6ec4e29c32e29d614e926ddc",
+  "prompts": {},
+  "sessions": {
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

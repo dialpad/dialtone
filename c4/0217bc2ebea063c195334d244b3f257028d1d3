@@ -1,0 +1,39 @@
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardGroup.test.js
+  s_ddecac8e46275f::t_38eb94ffe34014 166-168,178-320
+  s_8cb6028a65c149::t_92f7373cf17057 321
+packages/dialtone-vue/components/ChoiceCard/ChoiceCardGroup.vue
+  s_ddecac8e46275f::t_a4b26df579203e 550-551
+  s_ddecac8e46275f::t_65b86bbf3d15b2 103-105
+  s_ddecac8e46275f::t_9450c3f0e7048c 302-311
+  s_ddecac8e46275f::t_7d5cb672feef89 334-337,339,341,343
+  s_ddecac8e46275f::t_4dd58815edfa6f 438,440-454,464
+  s_ddecac8e46275f::t_46a4c16f314a98 482
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_457ba8ccecb98c 258-259
+packages/dialtone-vue/components/ChoiceCard/ChoiceCard.stories.js
+  s_ddecac8e46275f::t_062e1d13505476 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c40217bc2ebea063c195334d244b3f257028d1d3",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

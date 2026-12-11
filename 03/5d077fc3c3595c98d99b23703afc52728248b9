@@ -1,0 +1,30 @@
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_ddecac8e46275f::t_525938ec4c9642 389-391
+  s_b30063b1307b4b::t_8ad6ffb9f2e89e 392
+apps/dialtone-documentation/docs/components/choice-card.md
+  s_ddecac8e46275f::t_f61c335fba570c 386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "035d077fc3c3595c98d99b23703afc52728248b9",
+  "prompts": {},
+  "sessions": {
+    "s_b30063b1307b4b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e3c6974-7354-4796-bc7f-b7767eaa1e0e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_ddecac8e46275f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "feae9285-7d1c-4fe9-9fe7-e0af4777ddb3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
