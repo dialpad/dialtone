@@ -82,6 +82,50 @@ describe('layoutTabs Tests', () => {
     });
   });
 
+  describe('the cap (max)', () => {
+    // A column with no set height has no limit of its own: only the cap decides.
+    it('shows at most max items beside More, when every item would fit', () => {
+      expect(arrangement(run(Infinity, 't0', { max: 4 }))).toEqual({
+        visible: ['t0', 't1', 't2', 't3'],
+        menu: ['t4', 't5', 't6', 't7', 't8', 't9'],
+        overflow: true,
+        pinned: null,
+        collapsed: false,
+        truncate: 0,
+      });
+    });
+
+    it('counts a selected item beyond the cap inside it: it takes the last place, never max + 1', () => {
+      expect(arrangement(run(Infinity, 't7', { max: 4 }))).toEqual({
+        visible: ['t0', 't1', 't2', 't7'],
+        menu: ['t3', 't4', 't5', 't6', 't8', 't9'],
+        overflow: true,
+        pinned: 't7',
+        collapsed: false,
+        truncate: 0,
+      });
+    });
+
+    it('shows the smaller of the cap and what fits', () => {
+      // 500 fits five 80px tabs beside More.
+      expect([run(500, 't0', { max: 7 }).visible.length, run(500, 't0', { max: 3 }).visible.length]).toEqual([5, 3]);
+    });
+
+    it('shows every item and no More when the cap is the item count or more', () => {
+      expect([run(Infinity, 't0', { max: 10 }).overflow, run(Infinity, 't0', { max: 12 }).overflow])
+        .toEqual([false, false]);
+    });
+
+    it('keeps More beside the one item a cap of 1 shows: the selected one, else the first', () => {
+      expect([run(Infinity, 't5', { max: 1 }), run(Infinity, null, { max: 1 })].map(r => [r.visible, r.menu.length]))
+        .toEqual([[['t5'], 9], [['t0'], 9]]);
+    });
+
+    it('still collapses to More alone when too little room is left, whatever the cap', () => {
+      expect(run(RESERVE + GAP + FLOOR - 1, 't9', { max: 3 }).collapsed).toBe(true);
+    });
+  });
+
   describe('the band', () => {
     it('reveals another tab only with the band to spare', () => {
       const narrow = run(500, 't0', { context: 'same' });

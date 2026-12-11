@@ -497,6 +497,65 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 `overflow-menu-props` sets how the menu looks and where it opens: DtDropdown's `maxHeight`, `maxWidth`, `placement`, `fallbackPlacements`, `padding`, `listClass`, `transition` and `scrollbar`, and `appendTo` (see [Things to know](#things-to-know)). The group owns the rest.
 
+### Maximum visible tabs
+
+Set `max-visible` to cap how many tabs show before More, even when more would fit. It turns on the More menu by itself, so `overflow="menu"` isn't needed with it. Here four tabs show, the fourth being the selected one.
+
+```vue demo
+<dt-box inline-size="600">
+  <dt-tab-group label="Workspace views" :max-visible="4" selected="capped-panel-8">
+    <template #tabs>
+      <dt-tab
+        v-for="(view, i) in overflowViews"
+        :id="`capped-tab-${i}`"
+        :key="view"
+        :panel-id="`capped-panel-${i}`"
+      >
+        {{ view }}
+      </dt-tab>
+    </template>
+    <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+      <dt-tab-panel
+        v-for="(view, i) in overflowViews"
+        :id="`capped-panel-${i}`"
+        :key="view"
+        :tab-id="`capped-tab-${i}`"
+      >
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-box>
+  </dt-tab-group>
+</dt-box>
+<!-- @code -->
+<script setup>
+import { DtBox, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-box inline-size="600">
+    <dt-tab-group label="Workspace views" :max-visible="4" selected="panel-8">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+        <dt-text as="p">{{ view }}</dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</template>
+```
+
+- `max-visible` is a whole number, at least 1. It counts tabs, not More.
+- The selected tab counts inside the cap. When it's past the cap, it takes the last place in the row: a cap of 4 never shows 5.
+- Room still applies: the row shows the smaller of the cap and what fits, and so does a column with a set height. A column with no set height shows exactly the cap.
+- An explicit `overflow="wrap"` or `overflow="scroll"` wins: the group ignores `max-visible`, with a warning in development.
+
 ### Long menu
 
 A menu with more tabs than fit shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) by default, so people can see there are more tabs to scroll to; `:overflow-menu-props="{ scrollbar: false }"` keeps the native one, and an app that turns the dropdown scrollbar off with `DROPDOWN_SCROLLBAR_DEFAULT_KEY` turns it off here too. It needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage); without them the menu keeps the native scrollbar.

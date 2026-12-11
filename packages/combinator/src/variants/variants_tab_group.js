@@ -20,6 +20,9 @@ const overflowPanels = (boxAttributes = '') => [
   '</dt-box>',
 ].join('\n');
 
+// maxVisible turns the More menu on only with a whole number, at least 1.
+const noCap = value => !(Number.isInteger(value) && value >= 1);
+
 // Unread counts for 'overflow: menu, with counts', by tab id.
 const UNREAD = { 'tab-1': 3, 'tab-4': 5, 'tab-7': 2, 'tab-9': 4, 'tab-15': 6, 'tab-19': 2 };
 const unreadBadge = n => (UNREAD[`tab-${n}`]
@@ -29,20 +32,36 @@ const unreadBadge = n => (UNREAD[`tab-${n}`]
 const UNREAD_TOTAL = `hiddenTabs.reduce((sum, tab) => sum + (${JSON.stringify(UNREAD).replaceAll('"', '\'')}[tab.id] || 0), 0)`;
 
 export default {
+  defaults: {
+    props: {
+      maxVisible: { slider: { min: 1, max: 10, step: 1 } },
+    },
+  },
+
   exclusions: [
     {
       when: { tabsClass: hasValue },
       ...disableAndClearProps(['tabListClass']),
     },
     {
-      // The More menu, and its row slot, exist only with overflow="menu". The #overflow slot stays enabled: it shares
-      // its name with the overflow prop, and disabled members are tracked by name, so disabling it disables the prop.
-      when: { overflow: value => value !== 'menu' },
+      // The More menu, and its row slot, exist only with overflow="menu", which maxVisible turns on by itself. The
+      // #overflow slot stays enabled: it shares its name with the overflow prop, and disabled members are tracked by
+      // name, so disabling it disables the prop.
+      when: { overflow: value => value !== 'menu', maxVisible: noCap },
       disable: {
         props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'],
         slots: ['overflowItem'],
       },
       clear: { props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
+    },
+    {
+      // An explicit wrap or scroll wins: no More menu, and maxVisible is ignored.
+      when: { overflow: value => value === 'wrap' || value === 'scroll' },
+      disable: {
+        props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'],
+        slots: ['overflowItem'],
+      },
+      clear: { props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
     },
   ],
 
@@ -103,6 +122,18 @@ export default {
 
   // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
   // More's label says how many tabs it holds and the unread total.
+  // At most five tabs, then More with the rest; the selected tab takes the fifth place.
+  'max visible': {
+    props: {
+      maxVisible: { initialValue: 5 },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels() },
+    },
+  },
+
   'overflow: menu, with counts': {
     props: {
       overflow: { initialValue: 'menu' },

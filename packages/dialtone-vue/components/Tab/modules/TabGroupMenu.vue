@@ -97,6 +97,8 @@ const props = defineProps({
   selectedPanelId: { type: String, default: '' },
   spread: { type: String, default: 'none' },
   size: { type: [String, Number], default: 300 },
+  // DtTabGroup's maxVisible, validated. A new cap re-renders this component, which lays it out again (onUpdated).
+  maxVisible: { type: Number, default: undefined },
   disabled: { type: Boolean, default: false },
   // The group's label, for the collapsed trigger's name.
   groupLabel: { type: String, default: '' },
@@ -137,6 +139,7 @@ const group = useOverflowGroup({
   isVertical: () => isVertical.value,
   spread: () => (isVertical.value ? 'none' : props.spread),
   canTruncate: () => !isVertical.value,
+  maxVisible: () => props.maxVisible,
   contextKeys: () => [props.spread, props.orientation],
   // With spread, a tab's content can change size while its grown box doesn't.
   observesContent: () => props.spread !== 'none' && !isVertical.value,
@@ -207,6 +210,7 @@ const tabsById = () => new Map(props.getTabs().map(tab => [tab.id, tab]));
 // own). Read only by the rows and hiddenTabs, which render in DtDropdown's slots: a bump re-renders them, never the
 // tablist, so the tabs aren't re-created by it.
 function registryChanged () {
+  group.rowsChanging();
   group.version.value += 1;
 }
 const menuTabs = computed(() => group.menuRecords.value.map(record => record.tab));

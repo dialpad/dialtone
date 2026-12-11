@@ -61,6 +61,7 @@
       :selected-panel-id="provideObj.selected"
       :spread="spread"
       :size="size"
+      :max-visible="validMaxVisible"
       :disabled="disabled"
       :group-label="label"
       :menu-props="allowedOverflowMenuProps"
@@ -172,7 +173,7 @@ import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
-import { ordinalSizeValidator } from '@/common/validators';
+import { maxVisibleValidator, ordinalSizeValidator } from '@/common/validators';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
 function menuPropProblem (key, value) {
@@ -363,6 +364,18 @@ export default {
     },
 
     /**
+     * The most tabs the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
+     * itself; an explicit `overflow="wrap"` or `"scroll"` ignores it, with a warning. A whole number, at least 1; it
+     * counts tabs, not More, and the selected tab counts inside it. The row still shows fewer when fewer fit; a column
+     * with no set height shows exactly this many. Unset, only the room decides, as with `overflow="menu"` alone.
+     */
+    maxVisible: {
+      type: Number,
+      default: undefined,
+      validator: maxVisibleValidator,
+    },
+
+    /**
      * For overflow="menu": how the More menu looks and where it opens. Takes DtDropdown's maxHeight, maxWidth,
      * placement, fallbackPlacements (DtDropdown's physical placement names), padding, listClass and transition;
      * the group owns the rest, and any other key is ignored with a warning. scrollbar is on by default: a menu with
@@ -468,8 +481,18 @@ export default {
       return this.overflow === 'scroll';
     },
 
+    // A cap the validator rejects (0, 2.5) is no cap.
+    validMaxVisible () {
+      return maxVisibleValidator(this.maxVisible) ? this.maxVisible : undefined;
+    },
+
+    // maxVisible turns the menu on by itself; an explicit wrap or scroll wins.
     isMenu () {
-      return this.overflow === 'menu';
+      return this.overflow === 'menu' || (this.overflow === undefined && this.validMaxVisible !== undefined);
+    },
+
+    ignoresMaxVisible () {
+      return this.validMaxVisible !== undefined && (this.overflow === 'wrap' || this.overflow === 'scroll');
     },
 
     allowedOverflowMenuProps () {
@@ -579,6 +602,13 @@ export default {
       immediate: true,
       handler (conflict) {
         if (conflict) warn('DtTabGroup: spread keeps one row, so overflow="wrap" has no effect with it.');
+      },
+    },
+
+    ignoresMaxVisible: {
+      immediate: true,
+      handler (ignored) {
+        if (ignored) warn(`DtTabGroup: maxVisible needs the More menu, so overflow="${this.overflow}" ignores it.`);
       },
     },
 

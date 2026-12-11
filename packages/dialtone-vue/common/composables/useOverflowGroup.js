@@ -26,7 +26,10 @@ import { useOverflowMenu } from './useOverflowMenu';
  *   leaves the group (a resize still reflows, and never hides the selection). Default false.
  * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (an item's value, say). Default false: '' is no
  *   item, so a selection of '' is no selection.
- * @param {() => Array} options.contextKeys What else the band depends on, besides the selection, sizes, reserve and gap.
+ * @param {() => number|undefined} [options.maxVisible] The most items the row shows, not counting More (the group's
+ *   maxVisible, validated). Unset, only the room decides.
+ * @param {() => Array} options.contextKeys What else the band depends on, besides the selection, sizes, reserve, gap
+ *   and cap.
  * @param {() => boolean} options.observesContent See useOverflowMeasure.
  * @param {() => (id: string) => boolean} options.sizedByContent See useOverflowMeasure.
  * @param {{ band: string, floor: string }} options.tokens See useOverflowMeasure.
@@ -66,6 +69,7 @@ export function useOverflowGroup (options) {
   const version = ref(0);
   let refreshQueued = false;
   function itemsChanged () {
+    rowsChanging();
     version.value += 1;
     if (refreshQueued) return;
     refreshQueued = true;
@@ -74,6 +78,25 @@ export function useOverflowGroup (options) {
       refresh();
     });
   }
+  // The focused element, inside the group's shadow root when it's in one.
+  const activeElement = () => options.container.value?.getRootNode?.().activeElement ?? document.activeElement;
+
+  // A focused menu row whose item leaves is removed before the next layout, and focus drops to the page. Noted while
+  // the row is still there, so that layout moves focus to the next row, else to the row's selected or first item.
+  let focusBeforeRowsChanged = null;
+  /** Call before an item joins or leaves, while the menu's rows are still the old ones. */
+  function rowsChanging () {
+    if (focusBeforeRowsChanged || !menu.open.value) return;
+    const active = activeElement();
+    if (!menu.menuEl()?.contains(active) || !options.menu.isRow(active)) return;
+    const row = options.menu.rowItemId(active);
+    // As menu.captureFocus has it (that one would also take over a refocus pending on More).
+    focusBeforeRowsChanged = { row, rowIndex: layout.menu.indexOf(row) };
+  }
+  // Nothing took focus since the row went: it's on the page's body, or nowhere.
+  const focusWasLost = () => typeof document !== 'undefined' &&
+    (!document.activeElement || document.activeElement === document.body);
+
   /** The records of the items the menu shows, in its order. */
   const menuRecords = computed(() => {
     void version.value;
@@ -127,10 +150,14 @@ export function useOverflowGroup (options) {
     gap = list ? parseFloat(getComputedStyle(list)[options.isVertical() ? 'rowGap' : 'columnGap']) || 0 : 0;
 
     const selected = options.selectedId(records);
+    const max = options.maxVisible?.() ?? Infinity;
+    // A capped column with no set height grows with its items: only the cap decides. Its own size would shrink with
+    // the cap's layout, and the next layout would read that as less room.
+    const room = Number.isFinite(max) && measure.columnFollowsItems ? Infinity : available;
     const decide = pinned => layoutOverflow({
       order,
       sizes,
-      available,
+      available: room,
       gap,
       reserve,
       band,
@@ -141,8 +168,9 @@ export function useOverflowGroup (options) {
       canCollapse: options.canCollapse,
       idsMayBeEmpty: options.idsMayBeEmpty,
       previous: memo,
+      max,
       // Everything but the available size: the band only holds while none of it changes.
-      context: [pinned, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap]
+      context: [pinned, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap, max]
         .join('|'),
     });
     // Holding the row: the item laid out last stays pinned while focus is in the group, so a new selection already in
@@ -159,7 +187,10 @@ export function useOverflowGroup (options) {
     if (pinned !== selected) releaseOnFocusLeave();
     memo = result.memo;
 
-    const focus = menu.captureFocus(el => records.find(record => record.el === el)?.id);
+    const focus = focusBeforeRowsChanged && focusWasLost()
+      ? focusBeforeRowsChanged
+      : menu.captureFocus(el => records.find(record => record.el === el)?.id);
+    focusBeforeRowsChanged = null;
     const next = {
       order,
       visible: result.visible,
@@ -180,7 +211,7 @@ export function useOverflowGroup (options) {
   // In the row, on More, or in the menu, wherever it renders.
   function isFocusWithin () {
     if (typeof document === 'undefined') return false;
-    const active = options.container.value?.getRootNode?.().activeElement ?? document.activeElement;
+    const active = activeElement();
     return Boolean(active && (options.container.value?.contains(active) || menu.menuEl()?.contains(active)));
   }
 
@@ -266,6 +297,7 @@ export function useOverflowGroup (options) {
     stopWatchingFocus?.();
     memo = null;
     heldId = null;
+    focusBeforeRowsChanged = null;
     closingMenu.value = null;
     pending.value = true;
     Object.assign(layout, {
@@ -298,6 +330,7 @@ export function useOverflowGroup (options) {
     menuIds,
     menuRecords,
     itemsChanged,
+    rowsChanging,
     onMenuOpened,
     apply,
     refresh,

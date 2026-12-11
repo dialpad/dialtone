@@ -387,12 +387,55 @@ By default, a segmented control doesn't handle items that don't fit: its labels 
 - In a row, the control takes its parent's width. Give it a parent with a width (a parent that sizes itself to its content gives it none).
 - In a row, More is a chevron pointing down. In a column, it's "More" with a chevron pointing toward the menu, at the inline end (aka right; mirrored in right to left). Its accessible name is "More, N options", and its tooltip "More options", above More or below it when there's no room above. Set `overflow-tooltip` for other tooltip text.
 - Every item needs a text name for its menu row: visible text, or for an icon-only item its `label`. A menu row shows the item's icon and its text.
-- In a column (`orientation="vertical"`), give the control a set height: More moves into place at the end of the column when the items don't fit.
+- In a column (`orientation="vertical"`), give the control a set height: More moves into place at the end of the column when the items don't fit. Or cap the column with [`max-visible`](#maximum-visible-items).
 - Only the More menu is offered: the control doesn't scroll or wrap.
+
+### Maximum visible items
+
+Set `max-visible` to cap how many items show before More. It turns on the More menu by itself, so `overflow="menu"` isn't needed with it. It's most useful in a column: a column with no set height never runs out of room, so without a cap it never shows More.
+
+```vue demo
+<dt-segmented-control
+  v-model="maxVisibleSelected"
+  :max-visible="4"
+  orientation="vertical"
+  aria-label="Contacts filter"
+>
+  <dt-segmented-control-item value="all">All</dt-segmented-control-item>
+  <dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>
+  <dt-segmented-control-item value="recent">Recent</dt-segmented-control-item>
+  <dt-segmented-control-item value="groups">Groups</dt-segmented-control-item>
+  <dt-segmented-control-item value="shared">Shared with me</dt-segmented-control-item>
+  <dt-segmented-control-item value="team">Team</dt-segmented-control-item>
+  <dt-segmented-control-item value="blocked">Blocked</dt-segmented-control-item>
+  <dt-segmented-control-item value="archived">Archived</dt-segmented-control-item>
+</dt-segmented-control>
+<!-- @code -->
+<dt-segmented-control
+  v-model="selected"
+  :max-visible="4"
+  orientation="vertical"
+  aria-label="Contacts filter"
+>
+  <dt-segmented-control-item value="all">All</dt-segmented-control-item>
+  <dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>
+  <dt-segmented-control-item value="recent">Recent</dt-segmented-control-item>
+  <dt-segmented-control-item value="groups">Groups</dt-segmented-control-item>
+  <dt-segmented-control-item value="shared">Shared with me</dt-segmented-control-item>
+  <dt-segmented-control-item value="team">Team</dt-segmented-control-item>
+  <dt-segmented-control-item value="blocked">Blocked</dt-segmented-control-item>
+  <dt-segmented-control-item value="archived">Archived</dt-segmented-control-item>
+</dt-segmented-control>
+```
+
+- `max-visible` is a whole number, at least 1. It counts items, not More.
+- The selected item counts inside the cap. When it's past the cap, it takes the last place in the row (or column): a cap of 4 never shows 5.
+- Room still applies: a row shows the smaller of the cap and what fits, and so does a column with a set height.
+- With `:max-visible="1"`, only the selected item and More show. A <dt-link to="select-menu.html">Select menu</dt-link> usually fits that space better.
 
 ### Keyboard with overflow
 
-With `overflow="menu"`, the keyboard works as it does in Tabs with a More menu, except on More in a column, where the arrow toward its chevron opens the menu:
+With `overflow="menu"` or `max-visible`, the keyboard works as it does in Tabs with a More menu, except on More in a column, where the arrow toward its chevron opens the menu:
 
 | Key | Where | What it does |
 | --- | --- | --- |
@@ -464,6 +507,7 @@ const iconSelected = ref('compact');
 const iconOnlySelected = ref('system');
 const trailingSelected = ref('apples');
 const overflowSelected = ref('all');
+const maxVisibleSelected = ref('all');
 </script>
 
 ## Vue API

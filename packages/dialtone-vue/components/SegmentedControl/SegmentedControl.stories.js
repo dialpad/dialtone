@@ -3,6 +3,7 @@ import DtSegmentedControl from './SegmentedControl.vue';
 import DtSegmentedControlDefaultTemplate from './SegmentedControlDefault.story.vue';
 import DtSegmentedControlVariantsTemplate from './SegmentedControlVariants.story.vue';
 import DtSegmentedControlOverflowTemplate from './SegmentedControlOverflow.story.vue';
+import DtSegmentedControlMaxVisibleTemplate from './SegmentedControlMaxVisible.story.vue';
 import {
   SEGMENTED_CONTROL_SIZES,
   SEGMENTED_CONTROL_SIZE_DEFAULT,
@@ -75,6 +76,9 @@ export const argTypesData = {
   },
   overflowTooltip: {
     control: 'text',
+  },
+  maxVisible: {
+    control: { type: 'number', min: 1, step: 1 },
   },
 
   // Slots
@@ -157,4 +161,23 @@ export const OverflowRightToLeft = {
   render: OverflowTemplate,
   args: { rtl: true },
   parameters: { controls: { include: ['size', 'spread', 'activationMode', 'disabled', 'overflowTooltip'] } },
+};
+
+const MaxVisibleTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtSegmentedControlMaxVisibleTemplate,
+);
+
+// maxVisible alone: a wide row, a column with no set height, and a column too short for the cap.
+export const OverflowMaxVisible = {
+  render: MaxVisibleTemplate,
+  args: { maxVisible: 4 },
+  parameters: { controls: { include: ['maxVisible', 'size', 'spread', 'activationMode', 'disabled'] } },
+};
+
+export const OverflowMaxVisibleRightToLeft = {
+  render: MaxVisibleTemplate,
+  args: { maxVisible: 4, rtl: true },
+  parameters: { controls: { include: ['maxVisible', 'size', 'spread', 'activationMode', 'disabled'] } },
 };

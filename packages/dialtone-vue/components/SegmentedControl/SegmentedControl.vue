@@ -142,7 +142,7 @@ import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
 import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
 import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/composables/useOverflowMenu';
 import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
-import { ordinalSizeValidator } from '@/common/validators';
+import { maxVisibleValidator, ordinalSizeValidator } from '@/common/validators';
 import DtSegmentedControlMenuRow from './modules/SegmentedControlMenuRow';
 import {
   SEGMENTED_CONTROL_SIZES,
@@ -294,6 +294,18 @@ const props = defineProps({
     type: String,
     default: undefined,
     validator: (v) => SEGMENTED_CONTROL_OVERFLOWS.includes(v),
+  },
+
+  /**
+   * The most items the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
+   * itself. A whole number, at least 1; it counts items, not More, and the selected item counts inside it. The row
+   * still shows fewer when fewer fit; a column with no set height shows exactly this many. Unset, only the room
+   * decides, as with `overflow="menu"` alone.
+   */
+  maxVisible: {
+    type: Number,
+    default: undefined,
+    validator: maxVisibleValidator,
   },
 
   /**
@@ -551,7 +563,10 @@ function moveFocusTo (items, newIndex) {
 // is in the control, a new selection already in the row keeps the row as it is until focus leaves (holdsRow).
 
 const i18n = new DialtoneLocalization();
-const isMenu = computed(() => props.overflow === 'menu');
+// A cap the validator rejects (0, 2.5) is no cap.
+const maxVisible = computed(() => (maxVisibleValidator(props.maxVisible) ? props.maxVisible : undefined));
+// maxVisible turns the menu on by itself. A new cap re-renders the control, which lays it out again (onUpdated).
+const isMenu = computed(() => props.overflow === 'menu' || maxVisible.value !== undefined);
 // The attributes that apply to the whole control, given to the box that holds the radiogroup and More as well: a
 // direction, and inert, hidden or aria-hidden, which would otherwise leave More out.
 const WHOLE_CONTROL_ATTRS = ['dir', 'inert', 'hidden', 'aria-hidden'];
@@ -600,6 +615,7 @@ const group = useOverflowGroup({
   spread: () => (!isVertical.value && props.spread === 'evenly' ? 'equal' : 'none'),
   canTruncate: () => false,
   canCollapse: false,
+  maxVisible: () => maxVisible.value,
   holdsRow: true,
   keepsMenuWhileClosing: true,
   // A value can be '' (an "Any" option, say).
