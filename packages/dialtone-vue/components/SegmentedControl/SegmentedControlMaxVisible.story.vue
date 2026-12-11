@@ -71,8 +71,8 @@ export default {
         {
           name: 'row',
           orientation: 'horizontal',
-          inlineSize: '800',
-          description: 'A row with room for every item: the cap decides. The selected item, far down, takes the last place.',
+          description: 'A row as wide as the page: the cap decides, or the width when it\'s narrower. The selected item, ' +
+            'far down, takes the last place.',
         },
         {
           name: 'column',
