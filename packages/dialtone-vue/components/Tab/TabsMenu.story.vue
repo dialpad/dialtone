@@ -20,7 +20,7 @@
         </dt-text>
         <dt-tab-group
           overflow="menu"
-          :label="example.label"
+          :aria-label="example.label"
           :size="$attrs.size"
           :spread="example.spread"
           :selected="selected[example.name]"

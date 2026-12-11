@@ -102,7 +102,7 @@ export default {
   },
 
   // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
-  // More's label says how many tabs it holds and the unread total.
+  // More's aria-label says how many tabs it holds and the unread total.
   'overflow: menu, with counts': {
     props: {
       overflow: { initialValue: 'menu' },
@@ -112,7 +112,7 @@ export default {
       tabs: { initialValue: overflowTabs(unreadBadge) },
       overflow: {
         initialValue: [
-          `<dt-tab-overflow :label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'" trailing-class="d-pie-100">`,
+          `<dt-tab-overflow :aria-label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'" trailing-class="d-pie-100">`,
           '  More',
           '  <template #trailing="{ iconSize }">',
           `    <dt-badge v-if="${UNREAD_TOTAL}" kind="count" aria-hidden="true" :text="String(${UNREAD_TOTAL})" />`,
@@ -261,13 +261,13 @@ export default {
     slots: {
       tabs: {
         initialValue: `
-<dt-tab id="tab-1" panel-id="panel-1" label="Inbox" selected>
+<dt-tab id="tab-1" panel-id="panel-1" aria-label="Inbox" selected>
   <template #startIcon="{ iconSize }"><dt-icon-inbox :size="iconSize" /></template>
 </dt-tab>
-<dt-tab id="tab-2" panel-id="panel-2" label="Send">
+<dt-tab id="tab-2" panel-id="panel-2" aria-label="Send">
   <template #startIcon="{ iconSize }"><dt-icon-send :size="iconSize" /></template>
 </dt-tab>
-<dt-tab id="tab-3" panel-id="panel-3" label="Archive">
+<dt-tab id="tab-3" panel-id="panel-3" aria-label="Archive">
   <template #startIcon="{ iconSize }"><dt-icon-archive :size="iconSize" /></template>
 </dt-tab>`
 ,

@@ -3,7 +3,7 @@ import { h, nextTick, ref, Transition } from 'vue';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
 
-const baseProps = { label: 'Views', selected: 'p2' };
+const baseProps = { ariaLabel: 'Views', selected: 'p2' };
 
 let mockProps = {};
 let mockSlots = {};

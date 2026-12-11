@@ -46,6 +46,8 @@ Use `$slots.name` for the inner fallback choice. Use `hasSlotContent(...)` only 
 
 ## Deprecated props
 
+Accessible-name prop renames use the new-wins recipe in `vue-components.md` (Props) instead.
+
 Use sentinel defaults with nullish coalescing:
 
 - string deprecated props: `default: undefined`, resolve with `??`;

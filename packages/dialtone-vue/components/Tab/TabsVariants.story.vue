@@ -28,7 +28,7 @@
           <dt-tab
             :id="`${i}5`"
             :panel-id="`${i}6`"
-            label="Third Label"
+            aria-label="Third Label"
           >
             Third
           </dt-tab>

@@ -10,7 +10,7 @@
     >
       <dt-tab-group
         overflow="scroll"
-        label="Workspace views"
+        aria-label="Workspace views"
         :size="$attrs.size"
         :spread="$attrs.spread"
         :selected="horizontalSelected"
@@ -44,7 +44,7 @@
         class="d-h100p"
         overflow="scroll"
         orientation="vertical"
-        label="Settings sections"
+        aria-label="Settings sections"
         :size="$attrs.size"
         :selected="verticalSelected"
         @change="event => { verticalSelected = event.selected; $attrs.onChange?.(event); }"

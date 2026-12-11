@@ -14,7 +14,7 @@ const MOCK_GROUP_CONTEXT = {
 const baseProps = {
   id: MOCK_ID,
   panelId: MOCK_PANEL_ID,
-  label: MOCK_LABEL,
+  ariaLabel: MOCK_LABEL,
 };
 const baseSlots = { default: MOCK_DEFAULT_SLOT };
 const baseProvide = {
@@ -363,6 +363,30 @@ describe('DtTab Tests', () => {
 
       it('aria-label should match the provided label', () => {
         expect(tab.attributes('aria-label')).toBe(MOCK_LABEL);
+      });
+
+      describe('Deprecated label', () => {
+        let warnSpy;
+
+        beforeEach(() => {
+          warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+          warnSpy.mockRestore();
+        });
+
+        // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+        it('still names the tab with a development warning, and loses to aria-label', () => {
+          mockProps = { ariaLabel: undefined, label: 'Old label' };
+          updateWrapper();
+          const oldNameOnly = tab.attributes('aria-label');
+          mockProps = { label: 'Old label' };
+          updateWrapper();
+
+          expect([oldNameOnly, tab.attributes('aria-label')]).toEqual(['Old label', MOCK_LABEL]);
+          expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTab] label is deprecated'));
+        });
       });
 
       it('role should be tab', () => {

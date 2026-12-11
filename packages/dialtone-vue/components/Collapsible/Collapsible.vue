@@ -6,7 +6,7 @@
   >
     <!-- Element for capturing keypress events -->
     <div
-      :id="!ariaLabelledBy && labelledBy"
+      :id="anchorId"
       ref="anchor"
       :class="anchorClass"
     >
@@ -80,6 +80,7 @@
 
 <script>
 import { extractVueListeners, getUniqueString, hasSlotContent } from '@/common/utils';
+import { warnDeprecatedProp } from '@/common/deprecated_prop';
 import DtCollapsibleLazyShow from './CollapsibleLazyShow.vue';
 import { DtButton } from '@/components/Button';
 import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
@@ -178,7 +179,7 @@ export default {
     },
 
     /**
-     * Label on the collapsible content. Should provide this or ariaLabelledBy but not both.
+     * Label on the collapsible content. Should provide this or ariaLabelledby but not both.
      */
     ariaLabel: {
       type: String,
@@ -186,8 +187,17 @@ export default {
     },
 
     /**
-     * Id of the element that labels the collapsible content. Defaults to the anchor element.
+     * Id of the element that labels the collapsible content (aria-labelledby). Defaults to the anchor element.
      * Should provide this or ariaLabel but not both.
+     */
+    ariaLabelledby: {
+      type: String,
+      default: null,
+    },
+
+    /**
+     * Id of the element that labels the collapsible content.
+     * @deprecated Use ariaLabelledby (aria-labelledby). Removed in the next major version.
      */
     ariaLabelledBy: {
       type: String,
@@ -218,10 +228,21 @@ export default {
   },
 
   computed: {
+    resolvedAriaLabelledby () {
+      return this.ariaLabelledby ?? this.ariaLabelledBy;
+    },
+
     labelledBy () {
       // aria-labelledby should be set only if aria-labelledby is passed as a prop, or if
       // there is no aria-label and the labelledby should point to the anchor
-      return this.ariaLabelledBy || (!this.ariaLabel && getUniqueString('DtCollapsible__anchor'));
+      // undefined, not false: Vue renders a false attribute as the string "false".
+      if (this.resolvedAriaLabelledby) return this.resolvedAriaLabelledby;
+      return this.ariaLabel ? undefined : getUniqueString('DtCollapsible__anchor');
+    },
+
+    // The anchor's id only when the region is labelled by the anchor.
+    anchorId () {
+      return this.resolvedAriaLabelledby ? undefined : this.labelledBy;
     },
 
     collapsibleListeners () {
@@ -243,6 +264,7 @@ export default {
 
   created () {
     this.validateProperAnchor();
+    warnDeprecatedProp('DtCollapsible', this.$.vnode.props, 'ariaLabelledBy', 'ariaLabelledby');
   },
 
   beforeUnmount () {

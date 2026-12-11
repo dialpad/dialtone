@@ -144,6 +144,7 @@ import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/comp
 import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 import { ordinalSizeValidator } from '@/common/validators';
 import DtSegmentedControlMenuRow from './modules/SegmentedControlMenuRow';
+import { itemName } from './modules/SegmentedControlItemName';
 import {
   SEGMENTED_CONTROL_SIZES,
   SEGMENTED_CONTROL_SIZE_DEFAULT,
@@ -695,14 +696,14 @@ function toggleMenu () {
   if (!props.disabled) open.value = !open.value;
 }
 
-// Every item needs a text name for its menu row: visible text, or a label for an icon-only item. (Development only.)
+// Every item needs a text name for its menu row: visible text, or an aria-label for an icon-only item. (Development only.)
 const warnedUnnamed = new Set();
 function warnUnnamedItems (records) {
   for (const { id, el, item } of records) {
-    if (warnedUnnamed.has(id) || item.label || readVisibleText(el)) continue;
+    if (warnedUnnamed.has(id) || itemName(item) || readVisibleText(el)) continue;
     warnedUnnamed.add(id);
     warn('DtSegmentedControl: with overflow="menu", every item needs a text name for its More menu row. ' +
-      `Give the item "${id}" visible text or a label.`);
+      `Give the item "${id}" visible text or an aria-label.`);
   }
 }
 
