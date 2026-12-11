@@ -560,6 +560,23 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       // 144px is three tabs and More exactly, as tall as a column with no set height that shows three. A set height
       // doesn't change when the tabs do, so no new measurement comes.
+      // 200px fits four tabs beside More.
+      it('shows the smaller of the cap and what fits a set height as the cap is raised and lowered', async () => {
+        capped(2, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(200);
+        await resizeColumn();
+        const atTwo = visibleIds();
+
+        await wrapper.setProps({ maxVisible: 6 });
+        await flushPromises();
+        const atSix = visibleIds();
+        await wrapper.setProps({ maxVisible: 3 });
+        await flushPromises();
+
+        expect([atTwo, atSix, visibleIds()]).toEqual([['1', '2'], ['1', '2', '3', '4'], ['1', '2', '3']]);
+      });
+
       it('keeps to a set height that the tabs it shows fill exactly', async () => {
         capped(6, { orientation: 'vertical' });
         await updateWrapper();

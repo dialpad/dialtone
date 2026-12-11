@@ -385,7 +385,7 @@ When the tabs don't fit their container, `overflow` sets what happens. Unset, th
 
 Choose `scroll` first. Every tab stays in the tablist, so arrow keys, screen readers and the selected tab work as they do without overflow. The W3C ARIA Authoring Practices task force names horizontal scrolling the preferred solution with ARIA 1.2, and a More menu the most complex one for accessibility ([w3c/aria-practices #2438](https://github.com/w3c/aria-practices/issues/2438)). Keep `menu` for view switchers with many destinations, where the row has to stay short. Leave `overflow` unset (`wrap`) when a second row of tabs is acceptable. In a vertical column, prefer `scroll`.
 
-Both modes need a parent that sets the group's width (for a column, its height, unless you cap it with `max-visible`). The examples below sit in a 384px box. Try every setting in Storybook's [Overflow Playground](https://dialtone.dialpad.com/vue/?path=/story/components-tabs--overflow-playground).
+Both modes need a parent that sets the group's width (for a column, its height; with `menu`, a `max-visible` cap can stand in for the height, but `scroll` still needs it). The examples below sit in a 384px box. Try every setting in Storybook's [Overflow Playground](https://dialtone.dialpad.com/vue/?path=/story/components-tabs--overflow-playground).
 
 ### Scroll
 
@@ -793,7 +793,7 @@ function moreLabel (count, hiddenTabs) {
 
 ### Vertical
 
-A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height, or cap it with `max-visible`. Each group here fills a box 320px high: the first scrolls, the second has More.
+A column scrolls, or puts More at its bottom with the menu opening beside it. Give the column a height. For More, a `max-visible` cap can stand in for it; a scrolling column always needs one. Each group here fills a box 320px high: the first scrolls, the second has More.
 
 ```vue demo
 <dt-box block-size="500" inline-size="100p">
