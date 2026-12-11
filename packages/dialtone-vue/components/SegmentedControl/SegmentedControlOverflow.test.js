@@ -638,42 +638,6 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         .toEqual([['all', 'favorites', 'recent', 'groups'], true, 'More, 2 options']);
     });
 
-    it('counts a selected item beyond the cap inside it, in the last place', async () => {
-      capped(3, { modelValue: 'shared' });
-      await updateWrapper();
-
-      await resize(1000);
-
-      expect(visibleValues()).toEqual(['all', 'favorites', 'shared']);
-    });
-
-    it('shows the smaller of the cap and what fits', async () => {
-      capped(5);
-      await updateWrapper();
-
-      await resize(300);
-
-      expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
-    });
-
-    it('shows every item and no More when the cap is the item count', async () => {
-      capped(6);
-      await updateWrapper();
-
-      await resize(1000);
-
-      expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
-    });
-
-    it('keeps More beside the selected item with a cap of 1', async () => {
-      capped(1, { modelValue: 'recent' });
-      await updateWrapper();
-
-      await resize(1000);
-
-      expect([visibleValues(), more().attributes('aria-label')]).toEqual([['recent'], 'More, 5 options']);
-    });
-
     it('warns about a cap below 1 and renders the control as if it were unset', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       capped(0);

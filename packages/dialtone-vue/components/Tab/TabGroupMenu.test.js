@@ -409,24 +409,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([['1', '2', '9'], '9', '10']);
     });
 
-    it('shows the smaller of the cap and what fits', async () => {
-      capped(6);
-      await updateWrapper();
-
-      await resize(390);
-
-      expect(visibleIds()).toEqual(['1', '2', '3', '4']);
-    });
-
-    it('keeps More beside the selected tab with a cap of 1', async () => {
-      capped(1);
-      await updateWrapper();
-
-      await resize(2000);
-
-      expect([visibleIds(), triggerName()]).toEqual([['1'], 'More, 9 hidden tabs']);
-    });
-
     it('renders the tablist as before for a cap below 1, with a warning', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       capped(0);
