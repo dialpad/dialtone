@@ -160,7 +160,7 @@ Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by
 </dt-stack>
 ```
 
-With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbors, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
+With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbors, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. A group with `expand-on-hover` raises nothing on hover: it spreads instead (see [Expand on hover](#expand-on-hover)). With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
 
 ### On a dark background
 
@@ -248,7 +248,7 @@ The `#overflow` slot replaces the tile's visible "+N". It gets `hiddenItems`, `h
 
 ### Interactive avatars
 
-Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Focusing an avatar raises it in front of its neighbors, the same way hovering does in any group that overlaps (see [Overlap](#overlap)): whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
+Set `interactive` to make every avatar a button, for example to open each person's profile. Each button is named by `item-name` and emits `avatar-click` with the item, its index and the click event. The group then becomes a list with one item per avatar. Either every avatar is a button or none is. `interactive` can't be combined with `expand-on-hover`: the avatars are buttons, so they stay together and `expand-on-hover` is ignored. In development, the group warns once. Focusing an avatar raises it in front of its neighbors, the same way hovering does (see [Overlap](#overlap)): whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), so the one you're about to click is the one you see. With `overlap="none"` nothing is covered, so nothing is raised.
 
 ```vue demo
 <dt-stack gap="300">
@@ -490,7 +490,7 @@ The group tells screen readers the names of the people it shows and how many mor
 
 Set `expand-on-hover` to spread the avatars apart when the pointer is over a person's avatar, and while keyboard focus is inside the group. Once spread, the group stays spread while the pointer is anywhere over it, the "+N" tile and the gaps between avatars included, and collapses when the pointer leaves. A pointer that enters the group on the "+N" tile doesn't spread it, so the tile stays under the pointer and clickable: it moves farther than its own width when the group spreads. Clicking the "+N" button focuses it, but that doesn't keep the group spread once the pointer leaves. A group with nothing focusable in it spreads on hover only.
 
-The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. While the group spreads, the avatar under the pointer is raised too, and the gap cut out of its neighbors closes as they move apart.
+The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. Hovering raises nothing in a group that spreads: the avatars move apart instead, and the gaps cut out of them close as they do.
 
 ```vue demo
 <dt-avatar-group
@@ -507,7 +507,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 />
 ```
 
-`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. It is ignored with `overlap="none"` too, since the avatars don't overlap. In development, the group warns once in either case. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a group can spread and still open a list of everyone.
+`expand-on-hover` doesn't work with `interactive`: when both are set, `interactive` wins, so the avatars are buttons that stay together and `expand-on-hover` is ignored. It is ignored with `overlap="none"` too, since the avatars don't overlap. In development, the group warns once in either case. It does work with `overflow-interactive`: the "+N" button stays clickable while the avatars are spread, so a group can spread and still open a list of everyone. The button keeps its hover and pressed fills, and focusing it raises it, so its focus ring shows whole.
 
 <!-- @example {"key":"with-overflow-button"} -->
 ```vue demo
@@ -528,7 +528,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. `animate` also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close; which avatar is in front still changes at once. With reduced motion, avatars only fade and the gaps change at once. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
+Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. `animate` also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close, in a group that raises it (one with `expand-on-hover` doesn't); which avatar is in front still changes at once. With reduced motion, avatars only fade and the gaps change at once. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
 
 ```vue demo
 <dt-stack gap="400">

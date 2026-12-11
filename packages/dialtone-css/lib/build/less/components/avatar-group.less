@@ -48,11 +48,19 @@
 @avatar-group-notch-end: .avatar-group-notch("--avatar-group-cut-end-side", "--avatar-group-cut-end-corner-x", "--avatar-group-cut-end-width")[@layers];
 
 //  What raises an avatar: hover, and the states that draw its focus ring in DtAvatar.
-//  Any avatar is raised on hover, a button or not. Only a button's avatar has
-//  .d-avatar--clickable, so only an interactive group (or an interactive "+N" tile)
-//  is ever raised by focus or press. A group with no overlap never raises: its
+//  Hover raises any avatar, a button or not, except in a group that spreads on hover
+//  (expand-on-hover): there the avatars move apart under the pointer, and raising the one
+//  under it as well looks awkward while they move, so nothing in it is raised on hover, the
+//  "+N" tile included. The :not() reaches up from the avatar to the group; the rules below use
+//  these inside :where(), so it adds no specificity.
+//  Only a button's avatar has .d-avatar--clickable, so only an interactive group (or an
+//  interactive "+N" tile) is ever raised by focus or press. In a group that spreads, that is
+//  only the "+N" button (interactive turns the spread off): it is still raised while focused
+//  or pressed, so its focus ring shows whole. A group with no overlap never raises: its
 //  z-index stays auto.
-@avatar-group-raised: ~".d-avatar:hover, .d-avatar--clickable:is(:focus-visible, :active)";
+@avatar-group-raised-by-hover: ~".d-avatar:not(.d-avatar-group--expand-on-hover *):hover";
+@avatar-group-raised-by-focus: ~".d-avatar--clickable:is(:focus-visible, :active)";
+@avatar-group-raised: ~"@{avatar-group-raised-by-hover}, @{avatar-group-raised-by-focus}";
 
 //  ============================================================================
 //  $   BASE STYLE
@@ -98,19 +106,13 @@
   //  Spreading moves each avatar by a translation (see __avatar), so the group's
   //  box keeps its collapsed size and nothing around it moves. Vue doesn't set the
   //  class when interactive is, so a group with button avatars never spreads.
+  //  Nothing in it is raised on hover (see @avatar-group-raised): the spread alone opens
+  //  the cut-outs, as the overlap closes. A focused or pressed "+N" button is still raised.
   &--expand-on-hover {
     transition: --avatar-group-spread var(--td200) var(--ttf-in-out);
 
     //  Keyboard focus inside keeps the group spread; mouse focus doesn't. Clicking the "+N"
     //  button focuses it, and :focus-within would keep the group spread after the pointer left.
-    //  The pointer spreads it from an avatar, not from the tile: the tile moves farther than its
-    //  own width, so a pointer that enters on it would end up over the avatar before it. Vue sets
-    //  --avatar-hovered once the pointer has been over an avatar and clears it when the pointer
-    //  leaves the group (CSS can't tell a pointer that came from an avatar from one that entered on
-    //  the tile, as both are :hover on the tile). While it is set, :hover keeps the group
-    //  spread over the tile and the gaps too, so moving from the last avatar onto the tile
-    //  doesn't flicker. Vue sets --avatar-hovered only when it sets expand-on-hover, so the
-    //  one modifier and :hover are enough: (0,2,0).
     &:has(:focus-visible) {
       --avatar-group-spread: 1;
     }
@@ -120,6 +122,14 @@
     }
   }
 
+  //  The pointer spreads the group from an avatar, not from the tile: the tile moves farther than
+  //  its own width, so a pointer that enters on it would end up over the avatar before it. Vue sets
+  //  --avatar-hovered once the pointer has been over an avatar and clears it when the pointer
+  //  leaves the group (CSS can't tell a pointer that came from an avatar from one that entered on
+  //  the tile, as both are :hover on the tile). While it is set, :hover keeps the group
+  //  spread over the tile and the gaps too, so moving from the last avatar onto the tile
+  //  doesn't flicker. Vue sets --avatar-hovered only when it sets expand-on-hover, so the
+  //  one modifier and :hover are enough: (0,2,0).
   &--avatar-hovered:hover {
     --avatar-group-spread: 1;
   }
@@ -163,9 +173,10 @@
     }
 
     // Keep a focused avatar's ring above its neighbors, and raise a hovered
-    // avatar the same way, in any group that overlaps: the avatar takes the pointer
-    // whether it is a button or not. The "+N" tile is already in front, so raising
-    // it changes nothing. The :where() keeps the hover at (0,1,0), like the mask rule below.
+    // avatar the same way, in any group that overlaps and doesn't spread on hover: the
+    // avatar takes the pointer whether it is a button or not. The "+N" tile is already in
+    // front, so raising it changes nothing. The :where() keeps the hover at (0,1,0), like the
+    // mask rule below.
     &:focus-within,
     &:where(:has(@{avatar-group-raised})) {
       z-index: var(--avatar-group-z-raised);
@@ -278,7 +289,8 @@
     mask-composite: subtract, add, add, add, add, add, add, add, add;
   }
 
-  //  While an avatar shows its focus ring or is hovered, it shows whole, in front
+  //  While an avatar shows its focus ring or is hovered (in a group that doesn't spread on
+  //  hover), it shows whole, in front
   //  of its neighbors: the item is raised above, so only its inline-end notch
   //  goes. Once raised, it covers part of its neighbors, so the pointer
   //  stays on it until it leaves the avatar's whole circle: moving along the group
