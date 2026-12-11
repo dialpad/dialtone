@@ -7,7 +7,7 @@ keywords: ["aria-label", "aria-labelledby", "accessible name", "label prop", "de
 ## TLDR
 
 > [!WARNING] Deprecated, not removed
-> Five props are renamed after the ARIA attribute they set. The old names keep working until the next major version, and warn once per page in development. Rename them by hand.
+> Five props are renamed after the ARIA attribute they set. The old names keep working until the next major version, and warn once per page in development. Rename them by hand; the `deprecated-accessible-name-props` ESLint rule finds them.
 
 ## What changed
 
@@ -72,17 +72,10 @@ Two attributes now reach the element they were always meant for:
 
 ## Migration
 
-Rename by hand. To find the old names in templates, search for the attribute on each component's tag:
+Rename by hand. To find the old names in templates, turn on the [`deprecated-accessible-name-props`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md) rule from `@dialpad/eslint-plugin-dialtone` (see the [ESLint plugin guide](/guides/eslint/) for setup). It reports each old name and its replacement, and doesn't change your code.
 
-```bash
-grep -rnE --include='*.vue' '<dt-(segmented-control-item|tab|tab-group|tab-overflow)[[:space:]]([^>]*[[:space:]:])?label[[:space:]]*=' src
-grep -rnE --include='*.vue' 'aria-labelled-by|ariaLabelledBy' src
-```
-
-The first search reads kebab-case tags written on one line. For PascalCase tags (`<DtTab>`), change the tag names. It can still miss a tag, so also run your app in development: each component warns once per page with the old name and its replacement, including names passed in a `v-bind` object or a render function.
+The rule can't read names passed in a `v-bind` object, a dynamic argument or a render function, and the rule's page lists the other cases it skips. Also run your app in development: each component warns once per page with the old name and its replacement.
 
 Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`.
 
 If an element passes both names, the old one still applies whenever the new one is `null` or `undefined`. Fold it into the new binding before you remove it: `label="Inbox" :aria-label="unreadName"` becomes `:aria-label="unreadName ?? 'Inbox'"`.
-
-An ESLint rule to flag the old names is planned.

@@ -1,0 +1,200 @@
+/**
+ * @fileoverview Tests for deprecated-accessible-name-props rule.
+ */
+"use strict";
+
+const assert = require("assert").strict;
+const RuleTester = require("eslint").RuleTester;
+// Stub only the metadata loading; consumer package selection has its own
+// filesystem suite (deprecated-class-props-consumer.js).
+const proxyquire = require("proxyquire").noCallThru().noPreserveCache();
+
+const UMBRELLA = "@dialpad/dialtone";
+const STANDALONE = "@dialpad/dialtone-vue";
+
+const renamed = (displayName, ...names) => ({ displayName, props: names.map(name => ({ name })) });
+
+// Metadata from a release that has the new names next to the deprecated ones.
+const CURRENT = [
+  renamed("DtSegmentedControlItem", "ariaLabel", "label", "labelClass"),
+  renamed("DtTab", "ariaLabel", "label", "labelClass"),
+  renamed("DtTabGroup", "ariaLabel", "label"),
+  renamed("DtTabOverflow", "ariaLabel", "label", "labelClass"),
+  renamed("DtCollapsible", "ariaLabel", "ariaLabelledby", "ariaLabelledBy"),
+  renamed("DtInput", "label", "showLabel"),
+  renamed("DtCheckbox", "label", "value"),
+];
+
+// An older release: the old names are the only ones, so there's nothing to rename to yet.
+const OLDER = [
+  renamed("DtSegmentedControlItem", "label"),
+  renamed("DtTab", "label"),
+  renamed("DtTabGroup", "label"),
+  renamed("DtTabOverflow", "label"),
+  renamed("DtCollapsible", "ariaLabel", "ariaLabelledBy"),
+];
+
+function ruleFor (packages) {
+  return proxyquire("../../../lib/rules/deprecated-accessible-name-props", {
+    "../util/consumer-component-data": { declaredPackages: () => new Map(packages) },
+  });
+}
+
+const ruleTester = new RuleTester({
+  languageOptions: {
+    parser: require("vue-eslint-parser"),
+    parserOptions: { ecmaVersion: "latest", sourceType: "module" },
+  },
+});
+
+const URL = "https://dialtone.dialpad.com/guides/migration/accessible-name-props/";
+const msg = (written, component, attribute, prop) =>
+  `'${written}' on ${component} is deprecated and is removed in the next major version. ` +
+  `Use '${attribute}' (${prop}) instead. See: ${URL}`;
+const label = (component, written = "label") => msg(written, component, "aria-label", "ariaLabel");
+const labelledBy = written => msg(written, "DtCollapsible", "aria-labelledby", "ariaLabelledby");
+
+const template = markup => `<template>${markup}</template>`;
+const setup = (script, markup) => `<script setup>${script}</script>${template(markup)}`;
+
+describe("deprecated-accessible-name-props", () => {
+  it("reports without offering a fix", () => {
+    const rule = ruleFor([]);
+    assert.equal(rule.meta.fixable, undefined);
+    assert.equal(rule.meta.hasSuggestions, undefined);
+  });
+});
+
+ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor([[UMBRELLA, CURRENT]]), {
+  valid: [
+    // The new names.
+    { code: template('<dt-tab aria-label="Inbox" />') },
+    { code: template('<dt-tab-group :aria-label="name" />') },
+    { code: template('<dt-collapsible aria-labelledby="heading" />') },
+    { code: template('<dt-collapsible :ariaLabelledby="headingId" />') },
+    // Other components' label is a real prop.
+    { code: template('<dt-input label="Email" />') },
+    { code: template('<dt-checkbox :label="name" />') },
+    { code: template('<dt-select-menu label="Choose" />') },
+    { code: template('<dt-collapsible label="Details" />') },
+    // Vue camelizes but doesn't lowercase: these aren't the deprecated props.
+    { code: template('<dt-tab Label="Inbox" />') },
+    { code: template('<dt-tab :Label="name" />') },
+    { code: template('<dt-collapsible arialabelledby="heading" />') },
+    // Spreads and dynamic arguments can't be checked; the runtime warning covers them.
+    { code: template('<dt-tab v-bind="tabProps" />') },
+    { code: template('<dt-tab :[key]="name" />') },
+    // .attr and .prop bind an attribute or DOM property, not the component prop.
+    { code: template('<dt-tab :label.attr="name" />') },
+    { code: template('<dt-tab :label.prop="name" />') },
+    // Inherited object keys never match, as attributes or as tag names.
+    { code: template('<dt-tab constructor="x" :to-string="y" __proto__="z" />') },
+    { code: template('<constructor label="x" /><to-string label="y" /><has-own-property label="z" />') },
+    // Markup under v-pre is not compiled.
+    { code: template('<div v-pre><dt-tab label="Inbox" /></div>') },
+    { code: template('<dt-tab v-pre label="Inbox" />') },
+    // A local component with a Dialtone name is not Dialtone's.
+    { code: setup('import DtTab from "./DtTab.vue";', '<dt-tab label="Inbox" />') },
+    { code: setup('import { DtTab } from "@/components";', '<DtTab label="Inbox" />') },
+    { code: setup('const DtTab = defineAsyncComponent(() => import("./Tab.vue"));', '<dt-tab label="Inbox" />') },
+    {
+      code: '<script>import LocalTab from "./LocalTab.vue";\n' +
+        'export default { components: { DtTab: LocalTab } };</script>' + template('<dt-tab label="Inbox" />'),
+    },
+    // Dialtone's Vue 2 build isn't the metadata this rule reads.
+    { code: setup('import { DtTab } from "@dialpad/dialtone/vue2";', '<dt-tab label="Inbox" />') },
+  ],
+  invalid: [
+    { code: template('<dt-tab label="Inbox" />'), output: null, errors: [{ message: label("DtTab") }] },
+    { code: template('<DtTab label="Inbox" />'), errors: [{ message: label("DtTab") }] },
+    { code: template('<dt-tab :label="name" />'), errors: [{ message: label("DtTab") }] },
+    { code: template('<dt-tab v-bind:label="name" />'), errors: [{ message: label("DtTab") }] },
+    { code: template("<dt-tab :label />"), errors: [{ message: label("DtTab") }] },
+    { code: template('<dt-tab :label.camel="name" />'), errors: [{ message: label("DtTab") }] },
+    {
+      code: template('<dt-tab label="A" :label.camel="b" />'),
+      output: null,
+      errors: [{ message: label("DtTab") }, { message: label("DtTab") }],
+    },
+    { code: template('<dt-tab aria-label="New" label="Old" />'), errors: [{ message: label("DtTab") }] },
+    { code: template('<dt-segmented-control-item label="Grid" />'), errors: [{ message: label("DtSegmentedControlItem") }] },
+    { code: template('<dt-tab-group label="Inbox" />'), errors: [{ message: label("DtTabGroup") }] },
+    { code: template('<dt-tab-overflow label="More" />'), errors: [{ message: label("DtTabOverflow") }] },
+    { code: template('<dt-collapsible aria-labelled-by="heading" />'), errors: [{ message: labelledBy("aria-labelled-by") }] },
+    { code: template('<dt-collapsible ariaLabelledBy="heading" />'), errors: [{ message: labelledBy("ariaLabelledBy") }] },
+    { code: template('<dt-collapsible :aria-labelled-by="id" />'), errors: [{ message: labelledBy("aria-labelled-by") }] },
+    {
+      code: template("<dt-collapsible :aria-labelled-by />"),
+      output: null,
+      errors: [{ message: labelledBy("aria-labelled-by") }],
+    },
+    { code: template('<dt-collapsible :ariaLabelledBy="id" />'), errors: [{ message: labelledBy("ariaLabelledBy") }] },
+    // Imported from Dialtone: an alias, a subpath and an Options API registration.
+    {
+      code: setup('import { DtTab as Tab } from "@dialpad/dialtone/vue3";', '<Tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+    {
+      code: setup('import { DtTabGroup } from "@dialpad/dialtone/vue/lib/tab";', '<dt-tab-group label="Inbox" />'),
+      errors: [{ message: label("DtTabGroup") }],
+    },
+    {
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3";\n' +
+        "export default defineComponent({ components: { DtTab } });</script>" + template('<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+  ],
+});
+
+ruleTester.run("deprecated-accessible-name-props (umbrella and an older standalone)", ruleFor([
+  [UMBRELLA, CURRENT],
+  [STANDALONE, OLDER],
+]), {
+  valid: [
+    // Imported from the older standalone, which has no aria-label prop to rename to.
+    { code: setup('import { DtTab } from "@dialpad/dialtone-vue";', '<dt-tab label="Inbox" />') },
+    { code: setup('import { DtCollapsible } from "@dialpad/dialtone-vue";', '<dt-collapsible aria-labelled-by="h" />') },
+    // No import: either package could supply the component, so don't guess.
+    { code: template('<dt-tab label="Inbox" />') },
+  ],
+  invalid: [
+    {
+      code: setup('import { DtTab } from "@dialpad/dialtone/vue3";', '<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+  ],
+});
+
+ruleTester.run("deprecated-accessible-name-props (standalone current, umbrella older)", ruleFor([
+  [UMBRELLA, OLDER],
+  [STANDALONE, CURRENT],
+]), {
+  valid: [
+    { code: setup('import { DtTab } from "@dialpad/dialtone/vue3";', '<dt-tab label="Inbox" />') },
+  ],
+  invalid: [
+    // The import decides, not the umbrella's precedence.
+    {
+      code: setup('import { DtTab } from "@dialpad/dialtone-vue/lib/tab";', '<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+  ],
+});
+
+ruleTester.run("deprecated-accessible-name-props (metadata gates)", ruleFor([[STANDALONE, OLDER]]), {
+  valid: [
+    // Only an older release is declared: no new name exists to point at.
+    { code: template('<dt-tab label="Inbox" />') },
+    { code: template('<dt-collapsible aria-labelled-by="h" />') },
+    // Imported from a package the consumer doesn't declare.
+    { code: setup('import { DtTab } from "@dialpad/dialtone/vue3";', '<dt-tab label="Inbox" />') },
+  ],
+  invalid: [],
+});
+
+ruleTester.run("deprecated-accessible-name-props (no metadata)", ruleFor([[UMBRELLA, null]]), {
+  valid: [
+    { code: template('<dt-tab label="Inbox" />') },
+  ],
+  invalid: [],
+});
