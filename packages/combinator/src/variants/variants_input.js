@@ -86,6 +86,27 @@ export default {
     },
   },
 
+  'with leading content': {
+    props: {
+      label: {
+        initialValue: 'Leading content',
+      },
+      type: {
+        initialValue: 'text',
+      },
+    },
+    attributes: {
+      placeholder: {
+        initialValue: 'Placeholder',
+      },
+    },
+    slots: {
+      leading: {
+        initialValue: '<dt-chip size="200" :interactive="false">Ada Lovelace</dt-chip>',
+      },
+    },
+  },
+
   'with custom label size and strength': {
     props: {
       label: {

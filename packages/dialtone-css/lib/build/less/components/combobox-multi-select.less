@@ -1,36 +1,95 @@
 @layer dialtone.components {
 .d-combobox-multi-select__chip {
-  z-index: var(--zi-base1);
-  max-inline-size: var(--dt-layout-100-percent);
+  max-inline-size: calc(var(--dt-layout-100-percent) - var(--dt-spacing-50));
   margin-inline: var(--dt-spacing-25);
 }
 
-.d-combobox-multi-select__chip-wrapper {
-  position: absolute;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  row-gap: var(--dt-spacing-50);
-  max-inline-size: calc(var(--dt-layout-100-percent) - var(--dt-spacing-50));
-  max-block-size: initial;
-  margin-inline: var(--dt-spacing-25);
-  padding-inline-start: var(--dt-spacing-1);
-  overflow-block: visible;
+//  DtInput's box. Chips and the text box share one wrapping row, so the text
+//  always starts after the last chip, in either text direction.
+//  Specificity only ties here, so import order decides: the field's own
+//  declarations (0,1,0) tie `.d-input__wrapper { padding: 0; overflow-block: auto }`
+//  and `> .d-input` (0,2,0) ties DtInput's `.d-input__wrapper .d-input`. Both win
+//  because components/input is imported before this file in dialtone.less.
+//  The `:has()` size blocks (0,2,0) beat the variables `.d-input__wrapper` sets.
+.d-combobox-multi-select__field {
+  // The least space above the first chip row and below the last. Without
+  // chips the text box cancels it with a negative margin, so an empty field
+  // keeps DtInput's own height.
+  --combobox-multi-select-row-inset: var(--dt-spacing-50);
+  --combobox-multi-select-chip-block-size: var(--dt-chip-size-200-block-size);
+  // A variable, so the size block below changes the gap without outranking the
+  // collapsed rule's row-gap.
+  --combobox-multi-select-row-gap: var(--dt-spacing-50);
 
-  &--xs {
-    row-gap: var(--dt-spacing-25);
+  flex-wrap: wrap;
+  row-gap: var(--combobox-multi-select-row-gap);
+  align-content: flex-start;
+  align-items: center;
+  padding-block: var(--combobox-multi-select-row-inset);
+
+  // The field takes the text box's size so the collapsed height below can be
+  // worked out from the same padding and line height. Copied from the
+  // input-and-select size mixins, which can't be used here: they also resize
+  // .d-btn__icon, which would hit the chips' close buttons.
+  &:has(.d-input--sm) {
+    --combobox-multi-select-row-inset: var(--dt-spacing-25);
+    --combobox-multi-select-chip-block-size: var(--dt-chip-size-100-block-size);
+    --input-padding-y: calc(var(--dt-spacing-75) - var(--input-border-width));
+    --input-typography: var(--dt-typography-inputs-sm);
+  }
+
+  &:has(.d-input--xs) {
+    --combobox-multi-select-row-inset: var(--dt-spacing-25);
+    --combobox-multi-select-chip-block-size: var(--dt-chip-size-100-block-size);
+    --input-padding-y: calc(calc(var(--dt-spacing-75) - var(--dt-spacing-1)) - var(--input-border-width));
+    --input-typography: var(--dt-typography-inputs-xs);
+    --combobox-multi-select-row-gap: var(--dt-spacing-25);
+  }
+
+  // With chips, every row is one chip high. The text box's extra height goes
+  // into the field's padding instead, so the space above the first row matches
+  // the space below the last, and the rows keep an even gap.
+  // .d-input__leading is display: contents, so it can't carry the inset itself.
+  // Without chips the placeholder lines up with a plain DtInput.
+  &:has(> .d-input__leading) {
+    padding-block: ~"max(var(--combobox-multi-select-row-inset), calc((1lh + 2 * var(--input-padding-y) - var(--combobox-multi-select-chip-block-size)) / 2))";
+    padding-inline-start: var(--dt-spacing-25);
+  }
+
+  > .d-input__leading,
+  .d-combobox-multi-select__chip-wrapper {
+    display: contents;
+  }
+
+  > .d-input {
+    flex: 1 1 var(--combobox-multi-select-input-min-inline-size, var(--dt-layout-50));
+    min-inline-size: min(var(--combobox-multi-select-input-min-inline-size, var(--dt-layout-50)), var(--dt-layout-100-percent));
+    margin-block: calc(var(--combobox-multi-select-row-inset) * -1);
+  }
+
+  > .d-input__leading + .d-input {
+    block-size: var(--combobox-multi-select-chip-block-size);
+    margin-block: 0;
+    padding-block: 0;
+    padding-inline-start: var(--dt-spacing-25);
   }
 }
 
-.d-combobox-multi-select__chip-wrapper-md--collapsed {
-  max-block-size: 2.8rem;
-  overflow-block: hidden;
+// One row: the taller of the text box and a chip with its inset. The field is a
+// flex item, so its height is pinned with min and max rather than block-size.
+// A row gap of a whole field pushes the second row out of view at every size.
+.d-combobox-multi-select__field--collapsed {
+  --combobox-multi-select-collapsed-block-size: ~"calc(max(1lh + 2 * var(--input-padding-y), var(--combobox-multi-select-chip-block-size) + 2 * var(--combobox-multi-select-row-inset)) + 2 * var(--input-border-width))";
+
+  row-gap: var(--combobox-multi-select-collapsed-block-size);
+  min-block-size: var(--combobox-multi-select-collapsed-block-size);
+  max-block-size: var(--combobox-multi-select-collapsed-block-size);
+  overflow: hidden;
 }
 
-.d-combobox-multi-select__chip-wrapper-sm--collapsed,
-.d-combobox-multi-select__chip-wrapper-xs--collapsed {
-  max-block-size: 2.5rem;
-  overflow-block: hidden;
+// Without chips, one row is the text box alone, so an empty field keeps its height on focus.
+.d-combobox-multi-select__field--collapsed:not(:has(> .d-input__leading)) {
+  --combobox-multi-select-collapsed-block-size: ~"calc(1lh + 2 * var(--input-padding-y) + 2 * var(--input-border-width))";
 }
 
 .d-combobox-multi-select__chip--truncate {
@@ -47,7 +106,6 @@
 }
 
 .d-combobox-multi-select__input-wrapper {
-  position: relative;
   display: block;
 }
 

@@ -40,16 +40,17 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 14 | [Component Props & Events](./component-props/) | **Yes** | `dialtone-migrate-props` | Value renames (including DtBox `surface`/`bc`, DtText `tone-strong`, DtButton `link-kind`), `show` becomes `open`, `hide-*` inversion, `title` becomes `header-text`, event/slot renames, `rootClass` removal. |
 | 15 | [DtChip interactive default](./chip-interactive/) | **Yes** | `dialtone-migrate-chip-interactive` | `interactive` prop default changed from `true` to `false`. Chips that need click/keyboard behavior must opt in with `:interactive="true"`. |
 | 16 | [Badge and Chip API updates](./badge-chip-api/) | **Yes** | `dialtone-migrate-badge-api`, `dialtone-migrate-chip-api` | Badge gains `kind` groups (`status`, `counter`, `release`, `lifecycle`) and moves to `variant`/`emphasis`/`label`, with `startIcon`, `endIcon`, `leading` and `trailing` slots; Chip moves to `variant`/`emphasis`, uses the `startIcon`, `startAvatar` and `endIcon` slots, defaults `showClose` to `false` (the remove button works without `interactive`), and puts attributes other than `class`, `style` and `data-qa` on the label. |
-| 17 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate-scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
-| 18 | [DtModal Native Dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
-| 19 | [Typography Utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`) on text elements with the `<dt-text>` component. |
+| 17 | [DtComboboxMultiSelect layout](./combobox-multi-select-layout/) | **Yes** | — | Chips and the text box now share one wrapping row inside `DtInput`'s new `leading` slot. The measuring methods and `d-combobox-multi-select__chip-wrapper--{size}` classes are removed, and `reservedRightSpace` now sets the text box minimum width (default 32px, was 64px reserved). |
+| 18 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate-scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
+| 19 | [DtModal Native Dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
+| 20 | [Typography Utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`) on text elements with the `<dt-text>` component. |
 
 ### Framework
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
-| 20 | [Theme to Mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
-| 21 | [Vue 2 Removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
+| 21 | [Theme to Mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
+| 22 | [Vue 2 Removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
 
 ## Quick Start
 

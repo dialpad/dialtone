@@ -17,47 +17,18 @@
     @highlight="comboboxHighlight"
   >
     <template #input="{ onInput }">
+      <!-- Pointer only: keyboard users already reach the text box and chips with Tab. -->
+      <!-- eslint-disable vuejs-accessibility/click-events-have-key-events -->
+      <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
       <span
-        ref="inputSlotWrapper"
         class="d-combobox-multi-select__input-wrapper"
         @focusin="handleInputFocusIn"
         @focusout="handleInputFocusOut"
+        @mousedown="onFieldMousedown"
+        @click="onFieldClick"
       >
-        <span
-          ref="chipsWrapper"
-          :class="['d-combobox-multi-select__chip-wrapper', chipWrapperClass]"
-        >
-          <template
-            v-for="(item, index) in selectedItems"
-            :key="`${index}-${item}`"
-          >
-            <!--
-              @slot Each selected item's chip. Bind the chipProps slot prop onto one DtChip.
-              @binding {string} item The selected item.
-              @binding {number} index The item's position in selectedItems.
-              @binding {object} chipProps Props and listeners the chip needs for removal and keyboard movement.
-              @binding {number} size The chip size that matches the field size.
-              @binding {boolean} disabled Whether the combobox is disabled.
-              @binding {string} removeLabel The remove button's accessible name for this item.
-              @binding {function} remove Removes the item. Does nothing while the combobox is disabled.
-            -->
-            <slot
-              name="chip"
-              :item="item"
-              :index="index"
-              :chip-props="getChipBindings(item)"
-              :size="chipSize"
-              :disabled="disabled"
-              :remove-label="removeItemLabel(item)"
-              :remove="() => onChipRemove(item)"
-            >
-              <dt-chip v-bind="getDefaultChipBindings(item)">
-                {{ item }}
-              </dt-chip>
-            </slot>
-          </template>
-        </span>
-
+        <!-- eslint-enable vuejs-accessibility/click-events-have-key-events -->
+        <!-- eslint-enable vuejs-accessibility/no-static-element-interactions -->
         <dt-input
           ref="input"
           v-model="value"
@@ -66,7 +37,8 @@
             inputClass, {
               'd-combobox-multi-select__input--hidden': hideInputText,
             }]"
-          :input-wrapper-class="inputWrapperClass"
+          :input-wrapper-class="fieldClass"
+          :style="inputStyle"
           :disabled="disabled"
           :aria-label="label"
           :aria-invalid="ariaInvalid"
@@ -79,7 +51,47 @@
           :size="size"
           v-bind="inputListeners"
           @update:model-value="onInput"
-        />
+        >
+          <template
+            v-if="selectedItems.length"
+            #leading
+          >
+            <span
+              ref="chipsWrapper"
+              class="d-combobox-multi-select__chip-wrapper"
+            >
+              <template
+                v-for="(item, index) in selectedItems"
+                :key="`${index}-${item}`"
+              >
+                <!--
+                  @slot Each selected item's chip. Bind the chipProps slot prop onto one DtChip.
+                  @binding {string} item The selected item.
+                  @binding {number} index The item's position in selectedItems.
+                  @binding {object} chipProps Props and listeners the chip needs for removal and keyboard movement.
+                  @binding {number} size The chip size that matches the field size.
+                  @binding {boolean} disabled Whether the combobox is disabled.
+                  @binding {string} removeLabel The remove button's accessible name for this item.
+                  @binding {function} remove Removes the item. Does nothing while the combobox is disabled.
+                -->
+                <slot
+                  name="chip"
+                  :item="item"
+                  :index="index"
+                  :chip-props="getChipBindings(item)"
+                  :size="chipSize"
+                  :disabled="disabled"
+                  :remove-label="removeItemLabel(item)"
+                  :remove="() => onChipRemove(item)"
+                >
+                  <dt-chip v-bind="getDefaultChipBindings(item)">
+                    {{ item }}
+                  </dt-chip>
+                </slot>
+              </template>
+            </span>
+          </template>
+        </dt-input>
 
         <dt-validation-messages
           :id="messagesId"
@@ -142,10 +154,18 @@
 import { camelize, mergeProps } from 'vue';
 import DtComboboxWithPopover from '@/components/ComboboxWithPopover/ComboboxWithPopover.vue';
 import DtInput from '@/components/Input/Input.vue';
+import { INPUT_STATE_CLASSES } from '@/components/Input/InputConstants';
 import DtChip from '@/components/Chip/Chip.vue';
 import DtValidationMessages from '@/components/ValidationMessages/ValidationMessages.vue';
 import { validationMessageValidator, ordinalSizeValidator } from '@/common/validators';
-import { extractVueListeners, extractNonListeners, hasSlotContent, getUniqueString, getValidationState } from '@/common/utils';
+import {
+  extractVueListeners,
+  extractNonListeners,
+  formatMessages,
+  hasSlotContent,
+  getUniqueString,
+  getValidationState,
+} from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -153,7 +173,7 @@ import {
 import {
   CHIP_SIZES,
 } from './ComboboxMultiSelectConstants';
-import { COMPONENT_SIZES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { DialtoneLocalization } from '@/localization';
 
 export default {
@@ -351,13 +371,13 @@ export default {
     },
 
     /**
-    * Amount of reserved space (in px) on the right side of the input
-    * before the chips and the input caret jump to the next line.
-    * default is 64
-    */
+     * Minimum width (in px) the text box keeps after the last chip.
+     * When less room is left, the text box moves to a new row.
+     * Defaults to the dt-layout-50 token (32px).
+     */
     reservedRightSpace: {
       type: Number,
-      default: 64,
+      default: null,
     },
 
     /**
@@ -485,6 +505,15 @@ export default {
     'keydown',
 
     /**
+     * Fired when focus enters the field, on the text box or a chip, from outside it.
+     * Moving between the text box and a chip fires nothing.
+     *
+     * @event focus
+     * @type {FocusEvent}
+     */
+    'focus',
+
+    /**
      * Native keydown event fired when a key is pressed while a chip is focused.
      *
      * @event chip-keydown
@@ -524,9 +553,6 @@ export default {
       value: '',
       popoverOffset: [0, 4],
       showValidationMessages: false,
-      resizeWindowObserver: null,
-      inputVisibilityObserver: null,
-      initialInputHeight: null,
       CHIP_SIZES,
       i18n: new DialtoneLocalization(),
       hasSlotContent,
@@ -593,106 +619,45 @@ export default {
       return getValidationState(this.maxSelectedMessage) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
 
+    // Unset, the CSS falls back to its token default.
+    inputStyle () {
+      if (this.reservedRightSpace == null) return null;
+      return { '--combobox-multi-select-input-min-inline-size': `${this.reservedRightSpace}px` };
+    },
+
+    // DtInput's box. Chips and the text share one wrapping row inside it.
+    fieldClass () {
+      return [
+        'd-combobox-multi-select__field',
+        // DtInput adds a border class for its own messages, and the later class in input.less
+        // wins, so the field takes the most severe state of both shown lists.
+        this.showValidationMessages && INPUT_STATE_CLASSES[getValidationState([
+          ...(this.showInputMessages ? formatMessages(this.inputMessages) : []),
+          ...formatMessages(this.maxSelectedMessage),
+        ])],
+        {
+          'd-combobox-multi-select__field--collapsed': this.collapseOnFocusOut && !this.inputFocused,
+        },
+        this.inputWrapperClass,
+      ];
+    },
+
     ariaDescribedBy () {
       return this.showValidationMessages && this.maxSelectedMessage.length > 0 ? this.messagesId : undefined;
-    },
-
-    // Sizes other than xs need a height floor so the box can grow for wrapped
-    // chip rows without collapsing back; xs renders correctly without one.
-    inputHeightFloor () {
-      return (this.initialInputHeight && this.size !== 'xs')
-        ? `${this.initialInputHeight}px`
-        : '';
-    },
-
-    chipWrapperClass () {
-      const size = COMPONENT_SIZES[String(this.size)] || this.size;
-      return [
-        // Always emitted so the CSS can size the row rhythm without reaching
-        // sideways into DtInput's markup to discover the size.
-        `d-combobox-multi-select__chip-wrapper--${size}`,
-        {
-          [`d-combobox-multi-select__chip-wrapper-${size}--collapsed`]: !this.inputFocused && this.collapseOnFocusOut,
-        },
-      ];
     },
   },
 
   watch: {
     selectedItems: {
       deep: true,
-      handler: async function () {
-        await this.initSelectedItems();
-      },
-    },
-
-    chipMaxWidth: {
-      async handler () {
-        await this.initSelectedItems();
-      },
-    },
-
-    async label () {
-      await this.$nextTick();
-      // Adjust the chips position if label changed
-      this.setChipsTopPosition();
-    },
-
-    async description () {
-      await this.$nextTick();
-      // Adjust the chips position if description changed
-      this.setChipsTopPosition();
-    },
-
-    size: {
-      async handler () {
-        await this.$nextTick();
-        const input = this.getInput();
-        this.revertInputPadding(input);
-        this.setInitialInputHeight();
-        this.setInputPadding();
-        this.setChipsTopPosition();
+      handler () {
+        this.checkMaxSelected();
       },
     },
   },
 
-  async mounted () {
-    this.setInitialInputHeight();
-    // Recalculate chip position and input padding when resizing window
-    this.resizeWindowObserver = new ResizeObserver(async () => {
-      this.setChipsTopPosition();
-      this.setInputPadding();
-    });
-    this.resizeWindowObserver.observe(document.body);
-
-    // The measurement above can land on a zero-size input — for example it's inside a collapsed
-    // panel or a not-yet-visible tab. Nothing else is guaranteed to react once the input later
-    // becomes visible: revealing it doesn't necessarily resize document.body, and with the
-    // default collapseOnFocusOut: false, focusing the input doesn't recompute anything either.
-    // Watch the input's own box directly so we can recover the instant it actually gets real
-    // layout, instead of depending on some other call site to happen to run again.
-    if (!this.initialInputHeight) {
-      const input = this.getInput();
-      if (input) {
-        this.inputVisibilityObserver = new ResizeObserver(() => {
-          if (this.initialInputHeight) return;
-          this.setInitialInputHeight();
-          if (!this.initialInputHeight) return;
-          this.setInputPadding();
-          this.setChipsTopPosition();
-          this.inputVisibilityObserver?.disconnect();
-          this.inputVisibilityObserver = null;
-        });
-        this.inputVisibilityObserver.observe(input);
-      }
-    }
-
-    await this.initSelectedItems();
-  },
-
-  beforeUnmount () {
-    this.resizeWindowObserver?.unobserve(document.body);
-    this.inputVisibilityObserver?.disconnect();
+  mounted () {
+    this.checkMaxSelected();
   },
 
   methods: {
@@ -746,14 +711,6 @@ export default {
       this.$emit('combobox-highlight', highlightIndex);
     },
 
-    async initSelectedItems () {
-      await this.$nextTick();
-      this.setInputPadding();
-      this.setChipsTopPosition();
-      this.setInputMinWidth();
-      this.checkMaxSelected();
-    },
-
     onChipRemove (item) {
       if (this.disabled) return;
       this.$emit('remove', item);
@@ -793,20 +750,6 @@ export default {
       return chipButtons && chipButtons[chipButtons.length - 1];
     },
 
-    getLastChip () {
-      const chips = this.getChips();
-      return chips && chips[chips.length - 1];
-    },
-
-    getFirstChip () {
-      const chips = this.getChips();
-      return chips && chips[0];
-    },
-
-    getInput () {
-      return this.$refs.input?.$refs.input;
-    },
-
     onChipKeyDown (event) {
       const key = event.code?.toLowerCase();
       if (key === 'arrowleft') {
@@ -844,8 +787,9 @@ export default {
       this.closeComboboxList();
     },
 
+    // Focus alone moves focus: an explicit blur() first would fire focusout with no
+    // relatedTarget, and DtInput would emit blur while focus stays in the field.
     moveFromChipToInput () {
-      this.getLastChipButton()?.blur();
       this.$refs.input?.focus();
       this.showComboboxList();
     },
@@ -857,127 +801,8 @@ export default {
       if (from < 0 || to < 0 || to >= buttons.length) {
         return;
       }
-      buttons[from].blur();
       buttons[to].focus();
       this.closeComboboxList();
-    },
-
-    setChipsTopPosition () {
-      // Centers the first row of chips on the input box's first line.
-      // Two offsets have to be measured rather than derived: the input's
-      // position within the slot wrapper (label and description heights vary),
-      // and the chip's position within its own wrapper (the chips are atomic
-      // inline boxes, so line-box metrics — not just the chip margin — decide
-      // where the row starts).
-      const input = this.getInput();
-      const chipsWrapper = this.$refs.chipsWrapper;
-      const firstChip = this.getFirstChip();
-      if (!input || !chipsWrapper || !firstChip) return;
-
-      const inputTop = input.getBoundingClientRect().top -
-                       this.$refs.inputSlotWrapper.getBoundingClientRect().top;
-      // The empty-input height, so chips stay on the first line rather than
-      // recentering on the whole box once it grows to fit wrapped rows.
-      const inputRowHeight = this.initialInputHeight || input.getBoundingClientRect().height;
-      const chipRect = firstChip.getBoundingClientRect();
-      const chipOffsetInWrapper = chipRect.top - chipsWrapper.getBoundingClientRect().top;
-
-      const top = inputTop + (inputRowHeight - chipRect.height) / 2 - chipOffsetInWrapper;
-      chipsWrapper.style.top = top + 'px';
-    },
-
-    setInputPadding () {
-      const lastChip = this.getLastChip();
-      const input = this.getInput();
-      if (!input) return;
-      this.revertInputPadding(input);
-      this.popoverOffset = [0, 4];
-      if (!lastChip) return;
-      // Avoid adding extra padding when the input is not focused if collapseOnFocusOut is true
-      // This ensures the input returns to its original state when resizing
-      if (this.collapseOnFocusOut && !this.inputFocused) return;
-
-      // Read while revertInputPadding() above has the inline override cleared,
-      // so this is the input's own padding rather than a previous run's value.
-      const inputPaddingTop = this.getComputedPx(input, 'paddingTop');
-
-      // Get the position of the last chip
-      // The input cursor should be the same "top" as that chip and next besides it
-      const left = lastChip.offsetLeft + this.getFullWidth(lastChip);
-      const spaceLeft = input.getBoundingClientRect().width - left;
-      const firstChip = this.getFirstChip();
-      const isWrapped = firstChip && lastChip.offsetTop > firstChip.offsetTop;
-
-      if (spaceLeft > this.reservedRightSpace) {
-        input.style.paddingInlineStart = left + 'px';
-      } else {
-        input.style.paddingInlineStart = '4px';
-      }
-
-      const caretRowTop = this.getCaretRowTop(lastChip, firstChip, spaceLeft > this.reservedRightSpace, isWrapped);
-      if (caretRowTop != null) {
-        // Adding the input's own padding reproduces the single-row layout on
-        // the caret's row, so the typed text keeps the same baseline relative
-        // to the chips beside it no matter how many rows have accumulated.
-        input.style.paddingTop = `${caretRowTop + inputPaddingTop}px`;
-        this.growInputForWrappedRows(input, caretRowTop);
-      }
-    },
-
-    growInputForWrappedRows (input, caretRowTop) {
-      // The grown box would otherwise end at the caret line, leaving the last
-      // chip row flush against the block-end border. Extend the height floor
-      // so the last row keeps the same breathing room the first row gets from
-      // centering: its row top plus the single-row envelope.
-      if (!this.initialInputHeight) return;
-      input.style.minHeight = `${caretRowTop + this.initialInputHeight}px`;
-    },
-
-    getComputedPx (el, property) {
-      return parseFloat(getComputedStyle(el)[property]) || 0;
-    },
-
-    // Distance from the first chip row to the row the caret belongs on.
-    getCaretRowTop (lastChip, firstChip, hasSpace, isWrapped) {
-      // Chip fits beside the cursor on the first row; CSS centers it already.
-      if (hasSpace && !isWrapped) return null;
-      // Measured rather than offsetTop, which rounds to whole pixels and drifts
-      // further out of alignment with every row added.
-      const rowTop = lastChip.getBoundingClientRect().top - firstChip.getBoundingClientRect().top;
-      // Chip wrapped onto a new row with space remaining; share that row.
-      if (hasSpace) return rowTop;
-      // No space left on that row — predict the next one. Row spacing belongs
-      // to the wrapper's row-gap, not to the chip.
-      const rowGap = this.getComputedPx(this.$refs.chipsWrapper, 'rowGap');
-      return rowTop + lastChip.getBoundingClientRect().height + rowGap;
-    },
-
-    revertInputPadding (input) {
-      input.style.paddingInlineStart = '';
-      // setInputPadding writes the physical paddingTop slot, so that is the
-      // slot to clear — the logical one is a different CSSOM property.
-      input.style.paddingTop = '';
-      // Restore the single-row height floor that setInitialInputHeight
-      // applies (setInputPadding grows it while rows are wrapped).
-      input.style.minHeight = this.inputHeightFloor;
-    },
-
-    getFullWidth (el) {
-      const styles = window.getComputedStyle(el);
-      return el.offsetWidth + parseInt(styles.marginLeft) + parseInt(styles.marginRight);
-    },
-
-    setInputMinWidth () {
-      // Ensure the width of the input is "slightly bigger" than the width of a single chip
-      const firstChip = this.getFirstChip();
-      const input = this.getInput();
-      if (!input) return;
-      if (firstChip) {
-        // Add 4px buffer for typing room
-        input.style.minWidth = (this.getFullWidth(firstChip) + 4) + 'px';
-      } else {
-        input.style.minWidth = '';
-      }
     },
 
     checkMaxSelected () {
@@ -990,39 +815,49 @@ export default {
       }
     },
 
-    setInitialInputHeight () {
-      const input = this.getInput();
-      if (!input) return;
-      input.style.minHeight = '';
-      input.style.height = '';
-      this.initialInputHeight = input.getBoundingClientRect().height;
-      // xs renders correctly without a min-height floor; other sizes need it to grow when chips wrap.
-      if (this.size !== 'xs') {
-        input.style.minHeight = `${this.initialInputHeight}px`;
-        input.style.height = 'auto';
+    // Field-level, to pair with DtInput's blur: moving between the text box and a chip
+    // keeps focus in the field, so it fires nothing.
+    handleInputFocusIn (event) {
+      if (!event.currentTarget.contains(event.relatedTarget)) {
+        this.$emit('focus', event);
       }
-    },
-
-    async handleInputFocusIn () {
       this.inputFocused = true;
-      if (this.collapseOnFocusOut) {
-        this.hideInputText = false;
-        await this.$nextTick();
-        this.setInputPadding();
-      }
+      this.hideInputText = false;
     },
 
-    async handleInputFocusOut () {
+    handleInputFocusOut () {
       this.inputFocused = false;
-      if (this.collapseOnFocusOut) {
-        this.hideInputText = true;
-        const input = this.getInput();
-        if (!input) return;
-        // Hide the input text when is not on first line
-        if (!input.style.paddingTop) {
-          return;
-        }
-        this.revertInputPadding(input);
+      // A collapsed field may clip the row the text is on, so hide the text.
+      this.hideInputText = this.collapseOnFocusOut;
+    },
+
+    // True when the event lands inside `within` but not on the text box, a chip or other control.
+    // Only controls inside the combobox count: a tabindex or link on an ancestor, such as a
+    // popover dialog or an app region, says nothing about what was clicked.
+    isFieldBackground (event, within) {
+      const target = event.target;
+      if (!(target instanceof Element)) return false;
+      const scope = target.closest(within);
+      if (!scope || !event.currentTarget.contains(scope)) return false;
+      const control = target.closest('input, textarea, button, a, [tabindex]');
+      return !control || !event.currentTarget.contains(control);
+    },
+
+    // Keeps focus where it is, so the box doesn't blur and refocus on the click below.
+    // Only inside the box: label and description text stay selectable.
+    onFieldMousedown (event) {
+      if (this.disabled || !this.isFieldBackground(event, '.d-input__wrapper')) return;
+      event.preventDefault();
+    },
+
+    // A click anywhere in the box focuses the text box and opens the list. Clicks on the
+    // label and description are left to the native label, so their text stays selectable.
+    onFieldClick (event) {
+      if (this.disabled || !this.isFieldBackground(event, '.d-input__wrapper')) return;
+      event.preventDefault();
+      this.$refs.input?.focus();
+      if (this.hasSuggestionList) {
+        this.showComboboxList();
       }
     },
   },
