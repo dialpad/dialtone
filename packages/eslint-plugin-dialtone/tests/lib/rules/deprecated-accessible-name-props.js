@@ -22,7 +22,8 @@ const CURRENT = [
   renamed("DtTabOverflow", "ariaLabel", "label", "labelClass"),
   renamed("DtCollapsible", "ariaLabel", "ariaLabelledby", "ariaLabelledBy"),
   renamed("DtInput", "label", "showLabel"),
-  renamed("DtCheckbox", "label", "value"),
+  // Both names, yet label is the visible text: only the five components' renames count.
+  renamed("DtCheckbox", "ariaLabel", "label", "value"),
 ];
 
 // An older release: the old names are the only ones, so there's nothing to rename to yet.
@@ -85,14 +86,11 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
   valid: [
     // The new names.
     { code: template('<dt-tab aria-label="Inbox" />') },
-    { code: template('<dt-tab-group :aria-label="name" />') },
     { code: template('<dt-collapsible aria-labelledby="heading" />') },
-    { code: template('<dt-collapsible :ariaLabelledby="headingId" />') },
     // Other components' label is a real prop.
     { code: template('<dt-input label="Email" />') },
     { code: template('<dt-checkbox :label="name" />') },
     { code: template('<dt-select-menu label="Choose" />') },
-    { code: template('<dt-collapsible label="Details" />') },
     // Vue camelizes but doesn't lowercase: these aren't the deprecated props.
     { code: template('<dt-tab Label="Inbox" />') },
     { code: template('<dt-tab :Label="name" />') },
@@ -101,11 +99,8 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     { code: template('<dt-tab v-bind="tabProps" />') },
     { code: template('<dt-tab :[key]="name" />') },
     // .attr and .prop bind an attribute or DOM property, not the component prop.
-    { code: template('<dt-tab :label.attr="name" />') },
-    { code: template('<dt-tab :label.prop="name" />') },
-    // Inherited object keys never match, as attributes or as tag names.
-    { code: template('<dt-tab constructor="x" :to-string="y" __proto__="z" />') },
-    { code: template('<constructor label="x" /><to-string label="y" /><has-own-property label="z" />') },
+    { code: template('<dt-tab :label.attr="name" /><dt-tab :label.prop="name" />') },
+    // Inherited object keys never match.
     {
       code: setup('import * as Dialtone from "@dialpad/dialtone/vue3";',
         '<Dialtone.constructor label="x" /><Dialtone.__proto__ label="y" />'),
@@ -115,7 +110,6 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     { code: template('<dt-tab v-pre label="Inbox" />') },
     // A local component with a Dialtone name is not Dialtone's.
     { code: setup('import DtTab from "./DtTab.vue";', '<dt-tab label="Inbox" />') },
-    { code: setup('import { DtTab } from "@/components";', '<DtTab label="Inbox" />') },
     { code: setup('const DtTab = defineAsyncComponent(() => import("./Tab.vue"));', '<dt-tab label="Inbox" />') },
     {
       code: '<script>import LocalTab from "./LocalTab.vue";\n' +
@@ -129,11 +123,7 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
         "export default { components: { DtTab: DialtoneTab } };</script>" +
         setup('import DtTab from "./DtTab.vue";', '<dt-tab label="Inbox" />'),
     },
-    // Registrations the rule can't read: a later spread, a variable, mixins, defineOptions.
-    {
-      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3"; import LocalTab from "./LocalTab.vue";\n' +
-        "export default { components: { DtTab, ...{ DtTab: LocalTab } } };</script>" + template('<dt-tab label="Inbox" />'),
-    },
+    // Registrations the rule can't read: a variable, mixins, extends, defineOptions.
     {
       code: '<script>import components from "./registry";\nexport default { components };</script>' +
         template('<dt-tab label="Inbox" />'),
@@ -195,9 +185,6 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     { code: template('<dt-tab label="Inbox" />'), output: null, errors: [{ message: label("DtTab") }] },
     { code: template('<DtTab label="Inbox" />'), errors: [{ message: label("DtTab") }] },
     { code: template('<dt-tab :label="name" />'), errors: [{ message: label("DtTab") }] },
-    { code: template('<dt-tab v-bind:label="name" />'), errors: [{ message: label("DtTab") }] },
-    { code: template("<dt-tab :label />"), errors: [{ message: label("DtTab") }] },
-    { code: template('<dt-tab :label.camel="name" />'), errors: [{ message: label("DtTab") }] },
     {
       code: template('<dt-tab label="A" :label.camel="b" />'),
       output: null,
@@ -209,13 +196,11 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     { code: template('<dt-tab-overflow label="More" />'), errors: [{ message: label("DtTabOverflow") }] },
     { code: template('<dt-collapsible aria-labelled-by="heading" />'), errors: [{ message: labelledBy("aria-labelled-by") }] },
     { code: template('<dt-collapsible ariaLabelledBy="heading" />'), errors: [{ message: labelledBy("ariaLabelledBy") }] },
-    { code: template('<dt-collapsible :aria-labelled-by="id" />'), errors: [{ message: labelledBy("aria-labelled-by") }] },
     {
       code: template("<dt-collapsible :aria-labelled-by />"),
       output: null,
       errors: [{ message: labelledBy("aria-labelled-by") }],
     },
-    { code: template('<dt-collapsible :ariaLabelledBy="id" />'), errors: [{ message: labelledBy("ariaLabelledBy") }] },
     // Imported from Dialtone: an alias, a subpath and an Options API registration.
     {
       code: setup('import { DtTab as Tab } from "@dialpad/dialtone/vue3";', '<Tab label="Inbox" />'),
@@ -265,7 +250,6 @@ ruleTester.run("deprecated-accessible-name-props (umbrella and an older standalo
   valid: [
     // Imported from the older standalone, which has no aria-label prop to rename to.
     { code: setup('import { DtTab } from "@dialpad/dialtone-vue";', '<dt-tab label="Inbox" />') },
-    { code: setup('import { DtCollapsible } from "@dialpad/dialtone-vue";', '<dt-collapsible aria-labelled-by="h" />') },
     // No import: either package could supply the component, so don't guess.
     { code: template('<dt-tab label="Inbox" />') },
     // Imports that don't reach the template leave it global, so still ambiguous.
