@@ -684,6 +684,34 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([event.type, payload, wrapper.emitted('change')[0][0].selected]).toEqual(['keydown', { selected: 'p6' }, 'p6']);
     });
 
+    it('keeps focus and the highlight on a menu row when a relayout moves tabs into the menu above it', async () => {
+      // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      vi.stubGlobal('CSS', { escape: value => value });
+      await updateWrapper();
+      await resize(700);
+      await openMenu();
+      row('9').focus();
+
+      // Tabs 4 to 7 move into the menu above row 9.
+      await resize(350);
+
+      // DtDropdown's highlight moves with focus, so the arrow keys go on from this row.
+      expect([document.activeElement === row('9'), row('9').classList.contains('d-list-item--highlighted')])
+        .toEqual([true, true]);
+    });
+
+    it('brings a hidden tab back only once the row has the band to spare', async () => {
+      await updateWrapper();
+      await resize(799);
+
+      // The band (16px) isn't spare at 810: 800px of tabs needs 816.
+      await resize(810);
+      const short = visibleIds().length;
+      await resize(817);
+
+      expect([short, visibleIds().length]).toEqual([9, 10]);
+    });
+
     it('closes the menu and focuses the picked tab, now pinned in the row', async () => {
       await updateWrapper();
       await resize(390);
