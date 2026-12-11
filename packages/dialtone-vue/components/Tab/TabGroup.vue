@@ -484,7 +484,6 @@ export default {
       return this.overflow === 'scroll';
     },
 
-    // A cap the validator rejects (0, 2.5) is no cap.
     validMaxVisible () {
       return validMaxVisible(this.maxVisible);
     },

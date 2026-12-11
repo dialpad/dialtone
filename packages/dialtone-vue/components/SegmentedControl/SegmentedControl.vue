@@ -565,7 +565,6 @@ function moveFocusTo (items, newIndex) {
 // is in the control, a new selection already in the row keeps the row as it is until focus leaves (holdsRow).
 
 const i18n = new DialtoneLocalization();
-// A cap the validator rejects (0, 2.5) is no cap.
 const maxVisible = computed(() => validMaxVisible(props.maxVisible));
 // maxVisible turns the menu on by itself. A new cap re-renders the control, which lays it out again (onUpdated).
 const isMenu = computed(() => props.overflow === 'menu' || maxVisible.value !== undefined);
