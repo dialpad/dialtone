@@ -1,3 +1,5 @@
+import { hasNoCap } from '@/src/lib/exclusion_rules';
+
 // The overflow presets' items: more than fit in the preview, the selected one far down the list.
 const OVERFLOW_ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
 <dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>
@@ -9,9 +11,6 @@ const OVERFLOW_ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented
 <dt-segmented-control-item value="blocked">Blocked</dt-segmented-control-item>
 <dt-segmented-control-item value="archived">Archived</dt-segmented-control-item>`;
 
-// maxVisible turns the More menu on only with a whole number, at least 1.
-const noCap = value => !(Number.isInteger(value) && value >= 1);
-
 export default {
   defaults: {
     props: {
@@ -22,7 +21,7 @@ export default {
   exclusions: [
     {
       // More, and its tooltip, exist only with overflow="menu", which maxVisible turns on by itself.
-      when: { overflow: value => value !== 'menu', maxVisible: noCap },
+      when: { overflow: value => value !== 'menu', maxVisible: hasNoCap },
       disable: { props: ['overflowTooltip'] },
       clear: { props: ['overflowTooltip'] },
     },

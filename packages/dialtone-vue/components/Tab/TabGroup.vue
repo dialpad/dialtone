@@ -174,7 +174,7 @@ import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
 import { ordinalSizeValidator } from '@/common/validators';
-import { maxVisibleValidator } from '@/common/composables/overflowLayout';
+import { maxVisibleValidator, validMaxVisible } from '@/common/composables/overflowLayout';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
 function menuPropProblem (key, value) {
@@ -353,8 +353,8 @@ export default {
     /**
      * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does (or as `menu`
      * does when `maxVisible` is set): tabs wrap onto more rows (one row with `spread`), and a vertical column grows.
-     * `scroll` keeps one row or column that
-     * scrolls, with edge fades. `menu` moves the tabs that don't fit into a More menu.
+     * `scroll` keeps one row or column that scrolls, with edge fades. `menu` moves the tabs that don't fit into a More
+     * menu.
      * @values wrap, scroll, menu
      */
     overflow: {
@@ -486,7 +486,7 @@ export default {
 
     // A cap the validator rejects (0, 2.5) is no cap.
     validMaxVisible () {
-      return maxVisibleValidator(this.maxVisible) ? this.maxVisible : undefined;
+      return validMaxVisible(this.maxVisible);
     },
 
     // maxVisible turns the menu on by itself; an explicit wrap or scroll wins. A null overflow is unset.

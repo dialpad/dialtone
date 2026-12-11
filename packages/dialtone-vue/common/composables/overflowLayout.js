@@ -13,6 +13,9 @@ export function maxVisibleValidator (value) {
   return Number.isInteger(value) && value >= 1;
 }
 
+/** A group's maxVisible, or undefined (no cap) when the validator rejects it. */
+export const validMaxVisible = value => (maxVisibleValidator(value) ? value : undefined);
+
 /**
  * @param {object} input
  * @param {string[]} input.order The item ids, in written order.

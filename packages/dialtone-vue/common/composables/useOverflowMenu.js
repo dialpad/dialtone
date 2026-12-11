@@ -179,12 +179,17 @@ export function useOverflowMenu (options) {
     if (refocus) return { trigger: true, refocus: true };
     if (!active || (!container.value?.contains(active) && !menuEl()?.contains(active))) return {};
     if (options.isRow(active) && !open.value) return { trigger: true };
-    if (options.isRow(active)) {
-      const rowItem = options.rowItemId(active);
-      return { row: rowItem, rowIndex: layout.menu.indexOf(rowItem) };
-    }
+    if (options.isRow(active)) return focusedRow();
     if (wrapper.value?.contains(active)) return { trigger: true };
     return { item: itemIdOf(active) };
+  }
+
+  /** The open menu's focused row and its place in the menu, as captureFocus has it; null when no row has focus. */
+  function focusedRow () {
+    const active = activeElement();
+    if (!open.value || !active || !menuEl()?.contains(active) || !options.isRow(active)) return null;
+    const row = options.rowItemId(active);
+    return { row, rowIndex: layout.menu.indexOf(row) };
   }
 
   /** After a new layout, puts focus back where captureFocus found it, wherever its item went. */
@@ -441,9 +446,11 @@ export function useOverflowMenu (options) {
     defaultPlacement,
     defaultFallbackPlacements,
     menuEl,
+    activeElement,
     focusTrigger,
     canFocusTrigger,
     captureFocus,
+    focusedRow,
     followFocus,
     closeForRemeasure,
     onUpdateOpen,

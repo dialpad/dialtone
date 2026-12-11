@@ -78,20 +78,12 @@ export function useOverflowGroup (options) {
       refresh();
     });
   }
-  // The focused element, inside the group's shadow root when it's in one.
-  const activeElement = () => options.container.value?.getRootNode?.().activeElement ?? document.activeElement;
-
   // A focused menu row whose item leaves is removed before the next layout, and focus drops to the page. Noted while
   // the row is still there, so that layout moves focus to the next row, else to the row's selected or first item.
   let focusBeforeRowsChanged = null;
   /** Call before an item joins or leaves, while the menu's rows are still the old ones. */
   function rowsChanging () {
-    if (focusBeforeRowsChanged || !menu.open.value) return;
-    const active = activeElement();
-    if (!menu.menuEl()?.contains(active) || !options.menu.isRow(active)) return;
-    const row = options.menu.rowItemId(active);
-    // As menu.captureFocus has it (that one would also take over a refocus pending on More).
-    focusBeforeRowsChanged = { row, rowIndex: layout.menu.indexOf(row) };
+    focusBeforeRowsChanged ??= menu.focusedRow();
   }
   // Nothing took focus since the row went: it's on the body of the group's document, or nowhere.
   const focusWasLost = () => {
@@ -141,12 +133,14 @@ export function useOverflowGroup (options) {
     return { minBlockSize: padding ? `calc(${rowLock.value}px + ${padding})` : `${rowLock.value}px` };
   });
 
+  // The items with a box: one the consumer hides is neither in the row nor in the menu.
+  const measuredRecords = records => records.filter(record => measure.sizes.get(record.id) > 0);
+
   /** Decides the row from cached sizes. Runs in the observer's callback, and on a change that needs no measuring. */
   function apply (allRecords = options.items()) {
     if (!measure.isMeasured(allRecords)) return;
     const { sizes, available, reserve, band, floor } = measure;
-    // The items with a box: one the consumer hides is neither in the row nor in the menu.
-    const records = allRecords.filter(record => sizes.get(record.id) > 0);
+    const records = measuredRecords(allRecords);
     const order = records.map(record => record.id);
     const list = options.list();
     gap = list ? parseFloat(getComputedStyle(list)[options.isVertical() ? 'rowGap' : 'columnGap']) || 0 : 0;
@@ -214,61 +208,58 @@ export function useOverflowGroup (options) {
     if (room === Infinity && result.visible.length > shownBefore) nextTick(checkColumn);
   }
 
-  // A capped column's room (orientation vertical, maxVisible set): its set height, or none when the column has no set
-  // height and grows with its items, so only the cap decides. Its own size can't tell, as it shrinks with the cap's
-  // layout. So the column's height is compared with what the items and More it shows need: they differ when its
-  // container sets the height (or the column grows past it). A match while items are in the menu can be either: the
-  // column follows its items until checkColumn, after a layout that shows more, finds it didn't grow.
+  // A capped column's room (orientation vertical, maxVisible set): its set height, or none when it has no set height
+  // and only the cap decides. Its own size shrinks with the cap's layout, so it's compared with what the items and More
+  // it shows need: a mismatch means a set height; a match while items are in the menu can be either (checkColumn).
   let columnFollowsItems = false;
   let checkedHeight = null;
   function columnRoom (records, available) {
-    // Unmounting: a refresh queued by an item that left finds the column gone.
-    if (!options.container.value || !options.trigger.value) return available;
-    const { height, content, shown } = columnHeights(records);
-    if (Math.abs(height - content) >= 1) {
+    const column = columnHeights(records);
+    if (!column) return available;
+    if (Math.abs(column.height - column.content) >= 1) {
       columnFollowsItems = false;
-    } else if (shown.length === records.length) {
+    } else if (column.shownCount === records.length) {
       columnFollowsItems = true;
-    } else if (!columnFollowsItems && checkedHeight !== height) {
+    } else if (!columnFollowsItems && checkedHeight !== column.height) {
       // Checked once per height: at a set height that the shown items happen to fill, the check returns here.
-      checkedHeight = height;
+      checkedHeight = column.height;
       columnFollowsItems = true;
     }
     return columnFollowsItems ? Infinity : available;
   }
 
-  // Once the cap's layout shows in the column: a column that didn't grow with it has a set height.
+  // Once a layout that shows more renders in the column: a column that didn't grow with it has a set height.
   function checkColumn () {
-    if (!options.container.value || !options.trigger.value || !columnFollowsItems) return;
-    const records = options.items().filter(record => measure.sizes.get(record.id) > 0);
-    const { height, content } = columnHeights(records);
-    if (Math.abs(height - content) < 1) return;
+    if (!columnFollowsItems) return;
+    const column = columnHeights(measuredRecords(options.items()));
+    if (!column || Math.abs(column.height - column.content) < 1) return;
     columnFollowsItems = false;
-    refresh();
+    apply();
   }
 
   // The column's content height, and what the items and More it shows need, both read from the page: the hidden items
-  // and a hidden More are out of the flow.
+  // and a hidden More are out of the flow. Null once the column is gone (a refresh queued by an item that left).
   function columnHeights (records) {
     const container = options.container.value;
-    const list = options.list();
     const trigger = options.trigger.value;
+    if (!container || !trigger) return null;
+    const list = options.list();
+    const containerStyle = getComputedStyle(container);
     const inFlow = el => !['absolute', 'fixed'].includes(getComputedStyle(el).position);
     const items = records.filter(record => inFlow(record.el));
     const itemsSize = items.reduce((sum, record) => sum + measure.sizes.get(record.id), 0) +
       gap * Math.max(0, items.length - 1);
     const more = inFlow(trigger)
-      ? (parseFloat(getComputedStyle(container).rowGap) || 0) + trigger.getBoundingClientRect().height
+      ? (parseFloat(containerStyle.rowGap) || 0) + trigger.getBoundingClientRect().height
       : 0;
     return {
-      height: container.getBoundingClientRect().height - blockEdges(container),
-      content: itemsSize + (list ? blockEdges(list) : 0) + more,
-      shown: items.map(record => record.id),
+      height: container.getBoundingClientRect().height - blockEdges(containerStyle),
+      content: itemsSize + (list ? blockEdges(getComputedStyle(list)) : 0) + more,
+      shownCount: items.length,
     };
   }
 
-  function blockEdges (el) {
-    const style = getComputedStyle(el);
+  function blockEdges (style) {
     return ['paddingBlockStart', 'paddingBlockEnd', 'borderBlockStartWidth', 'borderBlockEndWidth']
       .reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0);
   }
@@ -280,8 +271,7 @@ export function useOverflowGroup (options) {
 
   // In the row, on More, or in the menu, wherever it renders.
   function isFocusWithin () {
-    if (typeof document === 'undefined') return false;
-    const active = activeElement();
+    const active = menu.activeElement();
     return Boolean(active && (options.container.value?.contains(active) || menu.menuEl()?.contains(active)));
   }
 

@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
+import { disableAndClearProps, hasNoCap, hasValue } from '@/src/lib/exclusion_rules';
 
 // The overflow presets' tabs and panels, built from one list. The panels use DtBox props; DtBox has no border-style
 // prop, so d-bas-dashed stays.
@@ -19,9 +19,6 @@ const overflowPanels = (boxAttributes = '') => [
   ...OVERFLOW_VIEWS.map((view, i) => `<dt-tab-panel id="panel-${i + 1}" tab-id="tab-${i + 1}">\n<dt-text as="p" variant="code-xs" tone="muted" align="center"> <strong>${view}</strong> tab content panel </dt-text>\n</dt-tab-panel>`),
   '</dt-box>',
 ].join('\n');
-
-// maxVisible turns the More menu on only with a whole number, at least 1.
-const noCap = value => !(Number.isInteger(value) && value >= 1);
 
 // Unread counts for 'overflow: menu, with counts', by tab id.
 const UNREAD = { 'tab-1': 3, 'tab-4': 5, 'tab-7': 2, 'tab-9': 4, 'tab-15': 6, 'tab-19': 2 };
@@ -47,7 +44,7 @@ export default {
       // The More menu, and its row slot, exist only with overflow="menu", which maxVisible turns on by itself. The
       // #overflow slot stays enabled: it shares its name with the overflow prop, and disabled members are tracked by
       // name, so disabling it disables the prop.
-      when: { overflow: value => value !== 'menu', maxVisible: noCap },
+      when: { overflow: value => value !== 'menu', maxVisible: hasNoCap },
       disable: {
         props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'],
         slots: ['overflowItem'],
