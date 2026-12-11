@@ -1,0 +1,29 @@
+packages/combinator/src/lib/utils.test.js
+  s_8cb6028a65c149::t_9f78195324f54d 33
+packages/combinator/src/unsupported_components.json
+  s_8cb6028a65c149::t_9f78195324f54d 12
+packages/combinator/src/lib/utils.js
+  s_8cb6028a65c149::t_9f78195324f54d 151
+packages/combinator/src/variants/variants_tab_group.js
+  s_8cb6028a65c149::t_9f78195324f54d 10-14,31-63
+  s_8cb6028a65c149::t_71bc2bd6f8bec4 64
+packages/combinator/src/lib/exclusion_rules.test.js
+  s_8cb6028a65c149::t_8aae5cdfdaa893 239
+  s_8cb6028a65c149::t_9f78195324f54d 240-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "add7025aee185daa5483f96bab6fda3db6df53d1",
+  "prompts": {},
+  "sessions": {
+    "s_8cb6028a65c149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42104e5b-b244-47af-8b0e-2b15d5344a5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+apps/dialtone-documentation/docs/.vuepress/exampleComponents/ExamplePopover.vue
+  s_60ba2c2f325046::t_f88113e1b7d776 76
+apps/dialtone-documentation/docs/components/combobox-multi-select.md
+  s_60ba2c2f325046::t_989522c4427bbe 182
+apps/dialtone-documentation/docs/components/combobox-with-popover.md
+  s_60ba2c2f325046::t_a69f3a802a6b78 129
+apps/dialtone-documentation/docs/components/dropdown.md
+  s_60ba2c2f325046::t_44c7222a0dc6f2 130
+apps/dialtone-documentation/docs/components/filter-pill.md
+  s_60ba2c2f325046::t_c1f5e118eaf833 793
+apps/dialtone-documentation/docs/components/hovercard.md
+  s_60ba2c2f325046::t_f8a2cb53397571 86
+apps/dialtone-documentation/docs/components/modal.md
+  s_60ba2c2f325046::t_42d4514cd74cbc 354
+apps/dialtone-documentation/docs/components/popover.md
+  s_60ba2c2f325046::t_29763bcefbbbdb 292
+apps/dialtone-documentation/docs/components/progress-bar.md
+  s_60ba2c2f325046::t_633e023f84be64 267
+apps/dialtone-documentation/docs/components/progress-circle.md
+  s_60ba2c2f325046::t_d5b279298599de 258
+apps/dialtone-documentation/docs/components/scrollbar.md
+  s_60ba2c2f325046::t_c211619159abf5 193,248
+apps/dialtone-documentation/docs/components/split-button.md
+  s_60ba2c2f325046::t_98e589bbb8084a 45,53,61,77,85,93,108-110,119-120,155,163,335,345
+apps/dialtone-documentation/docs/components/tooltip.md
+  s_60ba2c2f325046::t_dc6824fad619a2 49,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf98d9c17beded0c14b98fedfe40f6b610a3d58c",
+  "prompts": {},
+  "sessions": {
+    "s_60ba2c2f325046": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37774f3c-669c-457a-9c6b-a68658fa392a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Joshua Hynes <jhynes@dialpad.com>"
+    }
+  }
+}

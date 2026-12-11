@@ -1,0 +1,26 @@
+packages/combinator/src/lib/variant_state.test.js
+  s_58a735aa29818b::t_52a5cab090a171 127-136
+  s_58a735aa29818b::t_9eba5995fc5e85 14,17
+packages/combinator/src/variants/variants_split_button.js
+  s_58a735aa29818b::t_d681663659c156 104-116
+packages/combinator/src/variants/variants_filter_pill.js
+  s_58a735aa29818b::t_b0ef32889fa7ac 109
+packages/dialtone-vue/components/Popover/Popover.vue
+  s_58a735aa29818b::t_b674dc9c25d41b 956-957,962-964
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d34b29f1f084af9bd078441e6a605cbb73bd97bc",
+  "prompts": {},
+  "sessions": {
+    "s_58a735aa29818b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "149aad0d-d4dc-4ff9-8c19-4f27f92132aa",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
