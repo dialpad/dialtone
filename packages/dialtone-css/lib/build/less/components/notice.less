@@ -101,6 +101,8 @@
 // Require exactly these three elements so extra legacy children stay in the flex layout.
 // The content class adds the specificity needed to override Toast's later flex rule.
 :is(.d-notice, .d-toast__dialog):has(> :where(.d-notice__icon:first-child) + .d-notice__content + :where(.d-notice__actions:last-child)) {
+    --notice-control-row-offset: var(--dt-spacing-0);
+
     display: grid;
     grid-template-areas:
         'icon copy actions'
@@ -108,27 +110,32 @@
     grid-template-rows: max-content minmax(0, 1fr);
     grid-template-columns: max-content minmax(auto, 1fr) minmax(min-content, max-content);
 
+    // Bring the controls toward the title while keeping the copy at its original insets.
+    &:where(:not(.d-notice--truncate, .d-notice--truncate *):has(> .d-notice__content > .d-notice__title + .d-notice__message):has(> .d-notice__actions:not([hidden], .d-d-none, .d-vi-hidden) > :not([hidden], .d-d-none, .d-vi-hidden, .sr-only, .d-vi-visible-sr))) {
+        --notice-control-row-offset: var(--dt-spacing-50);
+    }
+
     > :where(.d-notice__icon) {
+        --notice-icon-block-margin: calc(var(--notice-icon-block-offset, var(--dt-spacing-25)) / 2);
+
         grid-area: icon;
         align-self: center;
-        margin-block: calc(var(--notice-icon-block-offset, var(--dt-spacing-25)) / 2);
+        margin-block: calc(var(--notice-icon-block-margin) - var(--notice-control-row-offset))
+            calc(var(--notice-icon-block-margin) + var(--notice-control-row-offset));
 
         &:where(.d-notice__icon--has-title) {
-            margin-block: var(--dt-spacing-0);
+            --notice-icon-block-margin: var(--dt-spacing-0);
         }
     }
 
     > :where(.d-notice__content) {
         grid-area: copy;
-
-        &:where(:not(.d-notice--truncate *):has(+ .d-notice__actions:not([hidden], .d-d-none, .d-vi-hidden) > :not([hidden], .d-d-none, .d-vi-hidden, .sr-only, .d-vi-visible-sr))) {
-            padding-block: var(--dt-spacing-50);
-        }
     }
 
     > :where(.d-notice__actions) {
         grid-area: actions;
         align-self: var(--notice-actions-align, center);
+        margin-block: calc(-1 * var(--notice-control-row-offset)) var(--notice-control-row-offset);
     }
 }
 
