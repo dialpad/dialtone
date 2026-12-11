@@ -81,8 +81,9 @@ export function layoutOverflow ({
     let used = selectedSize;
     let widest = selectedSize;
     let count = 0;
-    for (const id of others.slice(0, Math.max(0, max - (hasSelected ? 1 : 0)))) {
+    for (const id of others) {
       const items = count + 1 + (hasSelected ? 1 : 0);
+      if (items > max) break;
       const nextWidest = Math.max(widest, sizeOf(id));
       const need = equal
         ? nextWidest * items + gap * (items - 1)
