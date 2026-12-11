@@ -1,0 +1,20 @@
+packages/dialtone-vue/components/Tab/TabsMaxVisible.story.vue
+  s_f04bc2626530e5::t_f8ff0ebcd9ba2a 6,9,11-19
+  s_f04bc2626530e5::t_4a4703fe0acb49 20-42,49,55-68,73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bbaea617e36c2638d9b0cb8077dee452262bfd77",
+  "prompts": {},
+  "sessions": {
+    "s_f04bc2626530e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33f08fc8-fc63-41aa-b0a0-2508ed6e3679",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

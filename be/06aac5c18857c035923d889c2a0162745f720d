@@ -1,0 +1,65 @@
+packages/dialtone-vue/components/Tab/TabGroup.vue
+  s_f04bc2626530e5::t_a2f0c0d196023b 356-357
+  s_f04bc2626530e5::t_f9b1a9b5c17b23 489
+  s_f04bc2626530e5::t_e93688ef56e647 177
+packages/dialtone-vue/common/composables/overflowLayout.js
+  s_f04bc2626530e5::t_d923490da9a8a9 16-18
+packages/dialtone-vue/components/Tab/TabsMaxVisible.story.vue
+  s_f04bc2626530e5::t_d87833a9174113 6-7,9-13,16-17,22,24,31,44-47,54-58
+packages/dialtone-vue/common/composables/useOverflowGroup.js
+  s_f04bc2626530e5::t_2dc4843211b527 274
+  s_f04bc2626530e5::t_a26e325d2ce873 86
+  s_f04bc2626530e5::t_cb4c62aa3426cb 136-138
+  s_f04bc2626530e5::t_86ad813d21dc36 211-213,217-219,221,223,225,231,233-235,237,241,245-247,256-258,262
+  s_f04bc2626530e5::t_a3ad0f3372c61f 253
+  s_f04bc2626530e5::t_1c59050890c689 143
+packages/combinator/src/variants/variants_tab_group.js
+  s_f04bc2626530e5::t_0727ab6099bce4 47
+  s_f04bc2626530e5::t_87ac58a302c826 2
+packages/dialtone-vue/components/SegmentedControl/SegmentedControl.vue
+  s_f04bc2626530e5::t_0ddb1dfb314aba 146
+  s_f04bc2626530e5::t_26a1ee8340e637 291-292
+  s_f04bc2626530e5::t_450c12492ae1de 569
+packages/dialtone-vue/common/composables/useOverflowMenu.js
+  s_f04bc2626530e5::t_16f7b60cc1b950 182,187-192
+  s_f04bc2626530e5::t_582e04cc338d95 449,453
+  s_eb8fe31608ddd5::t_b22e082fd79bfb 193-194
+packages/combinator/src/lib/exclusion_rules.js
+  s_f04bc2626530e5::t_b50532696a8bce 23-32
+  s_8fe5d3382d46dd::t_a1abe776e732ce 22
+packages/combinator/src/variants/variants_segmented_control.js
+  s_f04bc2626530e5::t_800fd815e8131c 1-2
+  s_f04bc2626530e5::t_b9cae62d51e84f 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "be06aac5c18857c035923d889c2a0162745f720d",
+  "prompts": {},
+  "sessions": {
+    "s_8fe5d3382d46dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26580-ed1a-76e1-bb03-9e3d33e38317",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_eb8fe31608ddd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fe3dff4-b2b3-4ec0-ae4e-fb4f3f9feace",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_f04bc2626530e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33f08fc8-fc63-41aa-b0a0-2508ed6e3679",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

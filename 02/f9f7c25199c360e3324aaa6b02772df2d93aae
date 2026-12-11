@@ -1,0 +1,135 @@
+.agents/resources/rules/logical-naming.md
+  s_f04bc2626530e5::t_2d35e5a2f3e06b 49-50
+.agents/resources/rules/vue-components.md
+  s_f04bc2626530e5::t_0694457234dc77 21
+.agents/resources/validation.md
+  s_f04bc2626530e5::t_42c5fecb9f00c5 37
+.agents/skills/migration-work/SKILL.md
+  s_f04bc2626530e5::t_85504434ad47e0 41,45
+.agents/skills/pr-prep/references/reviewer-lens.md
+  s_f04bc2626530e5::t_6d2ce4e21772a4 61
+.claude/rules/logical-naming.md
+  s_f04bc2626530e5::t_e7289309b8d8f2 45-46
+.github/workflows/unit_tests.yml
+  s_f04bc2626530e5::t_085b471ac79de4 404
+apps/dialtone-documentation/docs/.vuepress/baseComponents/CodeExampleTabs.vue
+  s_f04bc2626530e5::t_0c037da79de8d9 13,22
+apps/dialtone-documentation/docs/.vuepress/exampleComponents/ExampleTabs.vue
+  s_f04bc2626530e5::t_18e142de7b6336 3
+apps/dialtone-documentation/docs/.vuepress/theme/components/SidebarFooter.vue
+  s_f04bc2626530e5::t_a77f0a95c7b9c1 98,103,108
+apps/dialtone-documentation/docs/_data/site-nav.json
+  s_f04bc2626530e5::t_e64d3708ff7cc9 153-156
+apps/dialtone-documentation/docs/guides/migration/accessible-name-props/index.md
+  s_f04bc2626530e5::t_1ed3dd541f6e37 1-88
+apps/dialtone-documentation/docs/guides/migration/index.md
+  s_f04bc2626530e5::t_d82824a769bd69 45,51-52
+packages/combinator/src/components/code_example/code_example.vue
+  s_f04bc2626530e5::t_51d2c44146a5bc 16,25
+packages/combinator/src/variants/variants_segmented_control.js
+  s_f04bc2626530e5::t_18059aad0ed660 91,94,97
+packages/combinator/src/variants/variants_tab_group.js
+  s_f04bc2626530e5::t_4fc9fd9167997d 149,159,308,311,314
+packages/dialtone-docs/src/content/reference/reference-accessibility-checklist.md
+  s_f04bc2626530e5::t_d6ade3fd8d5bda 6,135
+packages/dialtone-docs/src/content/reference/reference-component-api-patterns.md
+  s_f04bc2626530e5::t_b324745dfb44c9 16-17,25,93-110
+packages/dialtone-vue/common/deprecated_prop.js
+  s_f04bc2626530e5::t_64a86b0d630f2f 1-26
+packages/dialtone-vue/common/deprecated_prop.test.js
+  s_f04bc2626530e5::t_c6feb01d6c3fa0 1-48
+packages/dialtone-vue/components/Collapsible/Collapsible.stories.js
+  s_f04bc2626530e5::t_f9af4a12a225c1 69,72-75
+packages/dialtone-vue/components/Collapsible/Collapsible.test.js
+  s_f04bc2626530e5::t_718b30eaa8568e 207-259
+packages/dialtone-vue/components/Collapsible/Collapsible.vue
+  s_f04bc2626530e5::t_f049cc7c25788b 9,83,182,190,193-201,231-234,238-245,267
+packages/dialtone-vue/components/Collapsible/CollapsibleDefault.story.vue
+  s_f04bc2626530e5::t_7173b90cd84cf9 14
+packages/dialtone-vue/components/EmojiPicker/Modules/EmojiTabset.vue
+  s_f04bc2626530e5::t_3159cf90df5fe8 18
+packages/dialtone-vue/components/SegmentedControl/SegmentedControl.test.js
+  s_f04bc2626530e5::t_b49bc017b1fcbd 180-206
+packages/dialtone-vue/components/SegmentedControl/SegmentedControl.vue
+  s_f04bc2626530e5::t_8b7190f21ae80d 147,718,722,725
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlItem.stories.js
+  s_f04bc2626530e5::t_7ccad2fddc9946 12,16-21
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlItem.vue
+  s_f04bc2626530e5::t_197a81ecf84eb2 13,94-95,125-135,202-204,234-235
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlOverflow.story.vue
+  s_f04bc2626530e5::t_328f4f87fa0fbf 34
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlOverflow.test.js
+  s_f04bc2626530e5::t_1d8dc21a2babdc 202-203
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlVariants.story.vue
+  s_f04bc2626530e5::t_14461b770e7301 172,180,188,207,215,223,295,303,311
+packages/dialtone-vue/components/SegmentedControl/modules/SegmentedControlItemName.js
+  s_f04bc2626530e5::t_e67c3b4f9793c8 1-5
+packages/dialtone-vue/components/SegmentedControl/modules/SegmentedControlMenuRow.js
+  s_f04bc2626530e5::t_5fb1c3a37e7410 3,7,28,33
+packages/dialtone-vue/components/Tab/Tab.test.js
+  s_f04bc2626530e5::t_32fbc19b69bfe6 17,368-391
+packages/dialtone-vue/components/Tab/Tab.vue
+  s_f04bc2626530e5::t_2f2ce7b93346e2 20,109,148-158,251-255,371-374
+packages/dialtone-vue/components/Tab/TabGroup.test.js
+  s_f04bc2626530e5::t_28fe97b13dc6e4 42,55,70,348,407,436,466,617,655,897-927
+packages/dialtone-vue/components/Tab/TabGroup.vue
+  s_f04bc2626530e5::t_ad46f193a604e2 13,41,66,83,105,138,176,208-217,486-489,661
+packages/dialtone-vue/components/Tab/TabGroupMenu.test.js
+  s_f04bc2626530e5::t_158a0010977104 29,255,264,302-337,340
+packages/dialtone-vue/components/Tab/TabGroupOverflow.test.js
+  s_f04bc2626530e5::t_16b00312f71ccb 23
+packages/dialtone-vue/components/Tab/TabGroupRegistry.test.js
+  s_f04bc2626530e5::t_d6b33f284cee41 6
+packages/dialtone-vue/components/Tab/TabOverflow.vue
+  s_f04bc2626530e5::t_9b085287545472 9,130,139,141,155-166,239,261-263,265
+packages/dialtone-vue/components/Tab/TabOverflowDefault.story.vue
+  s_f04bc2626530e5::t_14c877f65ad984 9,25
+packages/dialtone-vue/components/Tab/TabsDefault.story.vue
+  s_f04bc2626530e5::t_d546a34387a316 48
+packages/dialtone-vue/components/Tab/TabsMenu.story.vue
+  s_f04bc2626530e5::t_7d4aaad163129f 23
+packages/dialtone-vue/components/Tab/TabsMenuClipped.story.vue
+  s_f04bc2626530e5::t_f586cd5eb4ccf9 31
+packages/dialtone-vue/components/Tab/TabsMenuLong.story.vue
+  s_f04bc2626530e5::t_4e9f84afdf8198 26
+packages/dialtone-vue/components/Tab/TabsMenuVertical.story.vue
+  s_f04bc2626530e5::t_7a30cf5df6deb4 13
+packages/dialtone-vue/components/Tab/TabsOverflowPlayground.story.vue
+  s_f04bc2626530e5::t_a6cfdb1ff35d8c 53
+packages/dialtone-vue/components/Tab/TabsOverflowTrigger.story.vue
+  s_f04bc2626530e5::t_ed29a589a25bac 7,30
+packages/dialtone-vue/components/Tab/TabsScroll.story.vue
+  s_f04bc2626530e5::t_05d879d4076e42 13,47
+packages/dialtone-vue/components/Tab/TabsTabOverflow.stories.js
+  s_f04bc2626530e5::t_15af9526909720 21,25-28
+packages/dialtone-vue/components/Tab/TabsVariants.story.vue
+  s_f04bc2626530e5::t_14fa6461b55350 31
+packages/dialtone-vue/components/Tab/modules/TabOverflowMenuRow.js
+  s_f04bc2626530e5::t_4ff3098dee0ce3 23-24,27,37
+scripts/retrieval/ci-routing.test.mjs
+  s_f04bc2626530e5::t_f8e7061ee6cf8b 90
+scripts/tests/vue-accessible-name-props.test.mjs
+  s_f04bc2626530e5::t_2650abab061b5f 1-71
+apps/dialtone-documentation/docs/components/segmented-control.md
+  s_f04bc2626530e5::t_14e8ad2948a456 38,234,241,246,251,260,265,270,336,341,346,389,466
+apps/dialtone-documentation/docs/components/tabs.md
+  s_f04bc2626530e5::t_2e570ebb7511ee 21,39,53,71,89,103,120,143,162,179,193,206,219,232,245,260,277,312,344,373,396,430,450,484,506,540,565,599,615,619,635,684,694,712,716,730,770,779,801,841,864,904,955,965,985,1001
+packages/dialtone-vue/components/Tab/TabsMaxVisible.story.vue
+  s_f04bc2626530e5::t_c3415c9bba8b0c 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "02f9f7c25199c360e3324aaa6b02772df2d93aae",
+  "prompts": {},
+  "sessions": {
+    "s_f04bc2626530e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33f08fc8-fc63-41aa-b0a0-2508ed6e3679",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

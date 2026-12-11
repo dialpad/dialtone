@@ -1,0 +1,19 @@
+packages/combinator/src/variants/variants_tab_group.js
+  s_f04bc2626530e5::t_4d2a3d53f50054 135-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8f206b8fe3f88495d443137c119d6de832ebff8",
+  "prompts": {},
+  "sessions": {
+    "s_f04bc2626530e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33f08fc8-fc63-41aa-b0a0-2508ed6e3679",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+packages/dialtone-vue/common/composables/overflowLayout.js
+  s_f04bc2626530e5::t_3f9faac742c6f1 9-15
+  s_eabf15d75fbcd0::t_c6f1eac84408d6 8
+packages/dialtone-vue/components/Tab/TabGroup.vue
+  s_f04bc2626530e5::t_32378c13874621 490,492
+  s_f04bc2626530e5::t_a7a12dd5e82b05 176-177
+packages/dialtone-vue/components/SegmentedControl/SegmentedControl.vue
+  s_f04bc2626530e5::t_cf7dcefedc2166 145-146
+  s_f04bc2626530e5::t_77cfb1586eacd1 802-809
+packages/dialtone-vue/components/Tab/TabGroupMenu.test.js
+  s_f04bc2626530e5::t_997d32c8974248 381-390
+  s_f04bc2626530e5::t_c1e76ae7ee2b10 527-528,532-537,540
+  s_f04bc2626530e5::t_7755219327470b 543-544,549-550
+  s_f04bc2626530e5::t_834a3d5fa7f1b8 474-476,478-493,496,513-514,518-519,530-531,538,541-542,555-563,565
+  s_f04bc2626530e5::t_56eeddcafa8a87 545,551-554
+  s_f04bc2626530e5::t_c198cbd3ad5c57 502-512
+  s_f04bc2626530e5::t_9bdf5666a0435c 529
+  s_f04bc2626530e5::t_8b5e518394698a 539
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlOverflow.test.js
+  s_f04bc2626530e5::t_32576ee27e621b 799-802,808
+  s_f04bc2626530e5::t_3ec7d44203a1c1 902-919
+  s_f04bc2626530e5::t_6df4078f671650 797-798,803-804
+  s_f04bc2626530e5::t_787f1f47718e89 751-759,773-774,778-779,791-796,809-842
+  s_f04bc2626530e5::t_3e5fc5da1fc55c 762-772
+  s_f04bc2626530e5::t_f8cf11e08d5438 747-749
+packages/dialtone-vue/components/Tab/modules/TabGroupMenu.vue
+  s_f04bc2626530e5::t_4e4cc61895c15a 289-296
+packages/dialtone-vue/common/composables/useOverflowGroup.js
+  s_f04bc2626530e5::t_af66aab95cfddf 222-223
+  s_f04bc2626530e5::t_107cc3c4d6fccb 188-190
+  s_f04bc2626530e5::t_86b6e8685cb475 342
+  s_f04bc2626530e5::t_07d0862a43def9 154
+  s_f04bc2626530e5::t_760c630b06a98d 224,227,238-239,241,243-248,254-255,259-261,264-265,270
+  s_f04bc2626530e5::t_43af7fa5465311 249
+  s_f04bc2626530e5::t_5a85ffd61f78a8 209-221,225-226,228-237,240,242,250-253,256-258,262-263,266-269,271-283
+  s_f04bc2626530e5::t_91da67f3d4f047 377
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fdf5ce05b11babb02897c089fe71165344c1a5ee",
+  "prompts": {},
+  "sessions": {
+    "s_eabf15d75fbcd0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8539952d-e89f-40b2-aea9-aad428ddb28c",
+        "model": "unknown"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    },
+    "s_f04bc2626530e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33f08fc8-fc63-41aa-b0a0-2508ed6e3679",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

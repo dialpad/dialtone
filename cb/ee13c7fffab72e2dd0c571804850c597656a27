@@ -1,0 +1,22 @@
+packages/dialtone-vue/components/SegmentedControl/SegmentedControlOverflow.test.js
+  s_f04bc2626530e5::t_6daa6f0f6c4676 892-910
+packages/dialtone-vue/common/composables/useOverflowGroup.js
+  s_f04bc2626530e5::t_3923ff46cb6d9f 308-309
+  s_f04bc2626530e5::t_f5fa5dc8924248 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cbee13c7fffab72e2dd0c571804850c597656a27",
+  "prompts": {},
+  "sessions": {
+    "s_f04bc2626530e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33f08fc8-fc63-41aa-b0a0-2508ed6e3679",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
