@@ -690,6 +690,7 @@ export function DtPopover ({
       zIndex: modal ? 650 : calculateAnchorZindex(),
       onClickOutside: () => onClickOutside(),
       onShow: () => { onShow(); },
+      onMount: () => { latest.current.associateContainingDialog(); },
     });
     return tipRef.current;
   });
@@ -739,12 +740,20 @@ export function DtPopover ({
     if (!dialogEl.parentElement?.classList.contains('tippy-box')) container.appendChild(dialogEl);
   }, [container, dialogEl]);
 
+  // A dialog (such as DtModal) that contains the popper hides it on close, so the lock is released with the dialog.
+  // A popper appended outside the dialog stays visible, so it keeps its lock and no dialog is associated.
+  function containingDialogOfPopper (anchorEl: Element | null | undefined) {
+    const anchorDialog = anchorEl?.closest('dialog');
+    return anchorDialog?.contains(tipRef.current?.popper ?? null) ? anchorDialog : null;
+  }
+
   // An effect event, so it reads the render being committed (`modal` included), not the previous one `latest` holds
-  // while layout effects run. A containing dialog that closed while hidden has already released the lock.
+  // while layout effects run. A containing dialog that closed while hidden has already released the lock, but only
+  // when the popper is inside that dialog.
   const retakeScrollLock = useEffectEvent(() => {
     if (!visibility.current.isOpen) return;
-    const dialog = anchorElRef.current?.closest('dialog');
-    if (dialog && !dialog.open) return;
+    const anchorDialog = anchorElRef.current?.closest('dialog');
+    if (anchorDialog && !anchorDialog.open && containingDialogOfPopper(anchorElRef.current)) return;
     preventScrolling();
   });
 
@@ -914,6 +923,23 @@ export function DtPopover ({
     };
   }, [dialogEl]);
 
+  // The lock can be taken before the popper mounts (open and modal turning true together), when no containing dialog
+  // could be associated yet. tippy calls this when it mounts the popper, so a dialog that closes before the enter
+  // transition ends still releases the lock.
+  function associateContainingDialog () {
+    const held = scrollLockRef.current;
+    if (!held || held.parentPopoverBox || held.dialog) return;
+    const dialog = containingDialogOfPopper(anchorElRef.current);
+    if (!dialog) return;
+    // The dialog closed before the popper mounted: its close event has already fired, so release the lock now.
+    if (!dialog.open) {
+      latest.current.enableScrolling();
+      return;
+    }
+    dialog.addEventListener('close', onContainingDialogClose.current);
+    held.dialog = dialog;
+  }
+
   // Prevents scrolling outside of the currently opened modal popover by:
   //   - when anchor is not within another popover: setting the body to overflow: hidden
   //   - when anchor is within another popover: set the popover dialog container to its non-modal z-index since it is no
@@ -925,8 +951,7 @@ export function DtPopover ({
     if (!anchorEl || !element) return;
     if (element.tagName?.toLowerCase() === 'body') {
       const rootElement = shadowHostOf(anchorEl);
-      // A dialog (such as DtModal) closing around this popover hides it, so release with the dialog.
-      const dialog = anchorEl.closest('dialog');
+      const dialog = containingDialogOfPopper(anchorEl);
       dialog?.addEventListener('close', onContainingDialogClose.current);
       disableRootScrolling(rootElement, scrollLockOwner);
       scrollLockRef.current = { rootElement, dialog };
@@ -998,7 +1023,9 @@ export function DtPopover ({
   // What follows an await reads the props of the latest render, as Vue's `this` does: these closures are refreshed
   // after every commit.
   const finishEnter = (generation: number) => {
-    preventScrolling();
+    // A containing dialog that closed during the enter transition hides the popper: don't lock for it.
+    const anchorDialog = anchorElRef.current?.closest('dialog');
+    if (!(anchorDialog && !anchorDialog.open && containingDialogOfPopper(anchorElRef.current))) preventScrolling();
     onOpened?.(true, contentRef.current ?? undefined);
     if (isCurrentVisibility(generation, true) && open !== null) onOpenChange?.(true);
   };
@@ -1012,9 +1039,9 @@ export function DtPopover ({
     if (isCurrentVisibility(generation, false) && open !== null) onOpenChange?.(false);
   };
 
-  const latest = useRef({ finishEnter, finishLeave, enableScrolling, preventScrolling });
+  const latest = useRef({ finishEnter, finishLeave, enableScrolling, preventScrolling, associateContainingDialog });
   useLayoutEffect(() => {
-    latest.current = { finishEnter, finishLeave, enableScrolling, preventScrolling };
+    latest.current = { finishEnter, finishLeave, enableScrolling, preventScrolling, associateContainingDialog };
   });
 
   async function onEnterTransitionComplete () {

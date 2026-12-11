@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { getTabbableElements } from '../../common/focustrap/focustrap_utils';
 import { enableRootScrolling } from '../../common/utils';
 import { finishTransitions } from '../../tests/helpers/transition';
-import { DtPopover } from '../Popover';
+import { DtPopover, type DtPopoverProps } from '../Popover';
 import { DtModal, type DtModalProps } from './Modal';
 import { MODAL_BANNER_KINDS } from './ModalConstants';
 
@@ -411,13 +411,14 @@ describe('DtModal Tests', () => {
     interface HarnessProps { modalOpen?: boolean; popoverOpen?: boolean }
 
     // Vue's ModalWithPopover: the popover inside the modal, or next to it.
-    const harness = (popoverInside: boolean) => function Harness (
+    const harness = (popoverInside: boolean, popoverProps: Partial<DtPopoverProps> = {}) => function Harness (
       { modalOpen = false, popoverOpen = false }: HarnessProps,
     ) {
       const popover = (
         <DtPopover
           id="shared-lock-popover"
           open={popoverOpen}
+          {...popoverProps}
           anchor={({ attrs }) => <button {...attrs}>Anchor</button>}
           content="Popover content"
         />
@@ -438,9 +439,9 @@ describe('DtModal Tests', () => {
       await flushPromises();
     };
 
-    const mountWithPopover = (popoverInside: boolean) => {
+    const mountWithPopover = (popoverInside: boolean, popoverProps: Partial<DtPopoverProps> = {}) => {
       cleanup();
-      Harness = harness(popoverInside);
+      Harness = harness(popoverInside, popoverProps);
       result = render(<Harness />, { container: document.body.appendChild(document.createElement('div')) });
     };
 
@@ -495,6 +496,19 @@ describe('DtModal Tests', () => {
       // Close the dialog the way the modal's leave transition would.
       modalDialog.close();
       modalDialog.dispatchEvent(new Event('close'));
+      expect(isLocked()).toBe(false);
+    });
+
+    it('keeps the lock of a popover rendered outside the modal when the modal closes', async () => {
+      mountWithPopover(true, { appendTo: document.body });
+      await setHarnessProps({ modalOpen: true });
+      await openPopover(true);
+      await setHarnessProps({ modalOpen: false, popoverOpen: true });
+      const modalDialog = dialog();
+      modalDialog.close();
+      modalDialog.dispatchEvent(new Event('close'));
+      expect(isLocked()).toBe(true);
+      cleanup();
       expect(isLocked()).toBe(false);
     });
   });
