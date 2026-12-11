@@ -200,16 +200,10 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
 
     it('shows an icon-only item\'s label as its row text', async () => {
       mockItemProps = { archived: { label: 'Archived contacts' } };
-      const iconOnly = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value, ...mockItemProps[value] }, value === 'archived'
+      mockSlot = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value, ...mockItemProps[value] }, value === 'archived'
         ? { startIcon: () => h('svg', { 'data-qa': 'archive-icon' }) }
         : () => LABELS[value]));
-      wrapper = mount(DtSegmentedControl, {
-        attachTo: document.body,
-        props: { modelValue: 'all', ...baseProps },
-        slots: { default: iconOnly },
-        global: { plugins: [DtFocustrapDirective] },
-      });
-      await flushPromises();
+      await updateWrapper();
       await resize(300);
 
       await openMenu();
@@ -220,16 +214,10 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
 
     it('warns once about an item with no text name', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const unnamed = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value }, value === 'archived'
+      mockSlot = () => ITEMS.map(value => h(DtSegmentedControlItem, { key: value, value }, value === 'archived'
         ? { startIcon: () => h('svg') }
         : () => LABELS[value]));
-      wrapper = mount(DtSegmentedControl, {
-        attachTo: document.body,
-        props: { modelValue: 'all', ...baseProps },
-        slots: { default: unnamed },
-        global: { plugins: [DtFocustrapDirective] },
-      });
-      await flushPromises();
+      await updateWrapper();
       await resize(300);
 
       await resize(320);
@@ -462,14 +450,9 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
 
     it('keeps an item valued "constructor" in the row', async () => {
-      const valued = () => ['constructor', ...ITEMS.slice(1)].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
-      wrapper = mount(DtSegmentedControl, {
-        attachTo: document.body,
-        props: { modelValue: 'constructor', ...baseProps },
-        slots: { default: valued },
-        global: { plugins: [DtFocustrapDirective] },
-      });
-      await flushPromises();
+      mockProps = { modelValue: 'constructor' };
+      mockSlot = () => ['constructor', ...ITEMS.slice(1)].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
 
       await resize(300);
 
@@ -477,14 +460,9 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
 
     it('keeps a selected item valued "" in the row, pinned', async () => {
-      const valued = () => [...ITEMS.slice(0, 5), ''].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value || 'Any'));
-      wrapper = mount(DtSegmentedControl, {
-        attachTo: document.body,
-        props: { modelValue: '', ...baseProps },
-        slots: { default: valued },
-        global: { plugins: [DtFocustrapDirective] },
-      });
-      await flushPromises();
+      mockProps = { modelValue: '' };
+      mockSlot = () => [...ITEMS.slice(0, 5), ''].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value || 'Any'));
+      await updateWrapper();
 
       await resize(300);
 
@@ -492,14 +470,8 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
 
     it('gives an item valued "menu" a row id other than the menu\'s', async () => {
-      const valued = () => [...ITEMS.slice(0, 5), 'menu'].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
-      wrapper = mount(DtSegmentedControl, {
-        attachTo: document.body,
-        props: { modelValue: 'all', ...baseProps },
-        slots: { default: valued },
-        global: { plugins: [DtFocustrapDirective] },
-      });
-      await flushPromises();
+      mockSlot = () => [...ITEMS.slice(0, 5), 'menu'].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
       await resize(300);
 
       await openMenu();
