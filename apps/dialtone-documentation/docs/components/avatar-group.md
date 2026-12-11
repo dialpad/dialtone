@@ -160,7 +160,7 @@ Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by
 </dt-stack>
 ```
 
-With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbors, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. A group with `expand-on-hover` raises nothing on hover: it spreads instead (see [Expand on hover](#expand-on-hover)). With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
+With `default` and `compact`, the last avatar is in front, and the "+N" tile is in front of it. Hovering an avatar raises it in front of its neighbors, whole, with a gap cut out of the avatars on both sides of it (the "+N" tile included), whether or not the group is `interactive`. The tile is already in front, so hovering it changes nothing. A group that spreads with `expand-on-hover` raises nothing on hover: it spreads instead (see [Expand on hover](#expand-on-hover)). An `interactive` group doesn't spread, even with `expand-on-hover`, so its avatars are raised on hover as usual. With `none` nothing is covered, so nothing is cut out and a hovered or focused avatar isn't raised. `expand-on-hover` has no effect with `none`, since the avatars don't overlap, so there is nothing to spread.
 
 ### On a dark background
 
@@ -176,7 +176,7 @@ The space between avatars is transparent, so the group works on any background. 
 
 Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. Like other Dialtone buttons, it has a hover fill and a pressed fill, which shift the tile's gray a step darker. A tile that isn't a button has none. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
 
-To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. If that change leaves nobody hidden, the "+N" button goes while it has focus, and the group takes focus, so keyboard users stay in place (see [Accessibility](#accessibility)).
+To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. Before it closes, focus that is inside the popover moves back to the "+N" button, and stays there while someone is still hidden. If the change leaves nobody hidden, the button goes and the group takes focus, whether focus was on the button or inside the popover, so keyboard users stay in place (see [Accessibility](#accessibility)). Focus anywhere else isn't moved.
 
 ```vue demo
 <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
@@ -211,14 +211,22 @@ const participants = ref([
 
 const isPopoverOpen = ref(false);
 const hiddenPeople = ref([]);
+// The "+N" button, from the click event, to hand focus back to.
+let overflowButton = null;
 
-function showHiddenPeople (hiddenItems) {
+function showHiddenPeople (hiddenItems, event) {
+  overflowButton = event.currentTarget;
   hiddenPeople.value = hiddenItems;
   isPopoverOpen.value = !isPopoverOpen.value;
 }
 
 // The list is a snapshot from the click: close and clear it when the items change.
+// This runs before the group updates, so when focus is inside the popover it moves to the
+// "+N" button first. If the change leaves nobody hidden, the button goes and the group takes focus.
 watch(participants, () => {
+  const popoverId = overflowButton?.getAttribute('aria-controls');
+  const popover = popoverId && document.getElementById(popoverId);
+  if (popover?.contains(document.activeElement)) overflowButton.focus();
   isPopoverOpen.value = false;
   hiddenPeople.value = [];
 }, { deep: true });
@@ -490,7 +498,7 @@ The group tells screen readers the names of the people it shows and how many mor
 
 Set `expand-on-hover` to spread the avatars apart when the pointer is over a person's avatar, and while keyboard focus is inside the group. Once spread, the group stays spread while the pointer is anywhere over it, the "+N" tile and the gaps between avatars included, and collapses when the pointer leaves. A pointer that enters the group on the "+N" tile doesn't spread it, so the tile stays under the pointer and clickable: it moves farther than its own width when the group spreads. Clicking the "+N" button focuses it, but that doesn't keep the group spread once the pointer leaves. A group with nothing focusable in it spreads on hover only.
 
-The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. Hovering raises nothing in a group that spreads: the avatars move apart instead, and the gaps cut out of them close as they do.
+The first avatar stays where it is and the others move toward the inline end (aka right), so the spread group can overflow its box there. The spread doesn't change the layout: the group keeps its size and nothing around it moves, so leave room for the avatars next to other content. With reduced motion, the group spreads at once. Hovering raises nothing in a group that spreads: the avatars move apart instead, and the gaps cut out of them close as they do. With `interactive` the group doesn't spread, so its avatars are raised on hover as usual (see [Overlap](#overlap)).
 
 ```vue demo
 <dt-avatar-group
@@ -528,7 +536,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. `animate` also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close, in a group that raises it (one with `expand-on-hover` doesn't); which avatar is in front still changes at once. With reduced motion, avatars only fade and the gaps change at once. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
+Set `animate` to fade and scale avatars in as people join and out as they leave, and to slide the others into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. `animate` also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close, in a group that raises it (one that spreads with `expand-on-hover` doesn't); which avatar is in front still changes at once. With reduced motion, avatars only fade and the gaps change at once. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
 
 ```vue demo
 <dt-stack gap="400">

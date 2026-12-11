@@ -49,10 +49,12 @@
 
 //  What raises an avatar: hover, and the states that draw its focus ring in DtAvatar.
 //  Hover raises any avatar, a button or not, except in a group that spreads on hover
-//  (expand-on-hover): there the avatars move apart under the pointer, and raising the one
-//  under it as well looks awkward while they move, so nothing in it is raised on hover, the
-//  "+N" tile included. The :not() reaches up from the avatar to the group; the rules below use
-//  these inside :where(), so it adds no specificity.
+//  (the expand-on-hover class): there the avatars move apart under the pointer, and raising the
+//  one under it as well looks awkward while they move, so nothing in it is raised on hover, the
+//  "+N" tile included. Vue sets that class only when the group spreads, and interactive turns
+//  the spread off, so an interactive group with expandOnHover is still raised on hover.
+//  The :not() reaches up from the avatar to the group; the rules below use these inside
+//  :where(), so it adds no specificity.
 //  Only a button's avatar has .d-avatar--clickable, so only an interactive group (or an
 //  interactive "+N" tile) is ever raised by focus or press. In a group that spreads, that is
 //  only the "+N" button (interactive turns the spread off): it is still raised while focused

@@ -208,7 +208,8 @@ const props = defineProps({
   /**
    * How much avatars overlap: 25% of their size by default, 37.5% when compact. A hovered avatar
    * is raised in front of its neighbors, whole, with a gap cut out of them on both sides, except in a
-   * group that spreads with expandOnHover, where hover raises nothing. With none they
+   * group that spreads with expandOnHover, where hover raises nothing. An interactive group
+   * doesn't spread, so hover raises its avatars even with expandOnHover. With none they
    * don't overlap: they sit side by side with a 4px gap, as separate
    * avatars would, and nothing is cut out or raised on hover or focus.
    * @values default, compact, none
@@ -256,7 +257,8 @@ const props = defineProps({
    * Hovering raises nothing in a group that spreads: the avatars move apart instead, and the gaps cut
    * out of them close as they do. A focused or pressed "+N" button is still raised, so its focus ring
    * shows whole, and it keeps its hover fill.
-   * Ignored when interactive is set, or when overlap is none (the avatars don't overlap, so there is
+   * Ignored when interactive is set (the group doesn't spread, and hover raises its avatars as
+   * usual), or when overlap is none (the avatars don't overlap, so there is
    * nothing to spread). It works with overflowInteractive: the "+N" button stays
    * clickable while the avatars are spread.
    * @values true, false
