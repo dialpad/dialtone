@@ -85,14 +85,15 @@ describe('DtProgressCircle Tests', () => {
     });
   });
 
-  // The deprecated `progress` prop isn't ported, since no other component uses it (skips.json).
   describe('Deprecated progress prop', () => {
     describe('When only progress is given', () => {
-      it.skip('still sets the value', () => {});
+      beforeEach(() => { mockProps = { progress: 40 }; updateWrapper(); });
+      it('still sets the value', () => { expect(progressCircle).toHaveAttribute('aria-valuenow', '40'); });
     });
 
     describe('When value and progress are both given', () => {
-      it.skip('uses value', () => {});
+      beforeEach(() => { mockProps = { value: 30, progress: 70 }; updateWrapper(); });
+      it('uses value', () => { expect(progressCircle).toHaveAttribute('aria-valuenow', '30'); });
     });
   });
 

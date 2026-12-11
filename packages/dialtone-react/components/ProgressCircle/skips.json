@@ -1,4 +1,1 @@
-{
-  "DtProgressCircle Tests › Deprecated progress prop › When only progress is given › still sets the value": "The deprecated progress prop isn't ported: no other component uses it, and value replaces it.",
-  "DtProgressCircle Tests › Deprecated progress prop › When value and progress are both given › uses value": "The deprecated progress prop isn't ported: no other component uses it, and value replaces it."
-}
+{}

@@ -22,6 +22,12 @@ interface DtProgressCircleOwnProps {
   value?: number;
 
   /**
+   * Current progress value (0–100).
+   * @deprecated Use value
+   */
+  progress?: number;
+
+  /**
    * Shows a spinning arc instead of a value, and omits aria-valuenow.
    * @values true, false
    */
@@ -111,6 +117,7 @@ function getCssVars (value: number, indeterminate: boolean): CSSProperties {
 export function DtProgressCircle ({
   ariaLabel,
   value,
+  progress,
   indeterminate = false,
   size = 500,
   kind = 'default',
@@ -119,7 +126,8 @@ export function DtProgressCircle ({
   ...rest
 }: DtProgressCircleProps) {
   // Out-of-range values clamp for the visuals and aria-valuenow, like DtProgressBar. NaN falls back to 0.
-  const clampedValue = Math.min(Math.max(value ?? 0, 0), 100) || 0;
+  // value wins over the deprecated progress.
+  const clampedValue = Math.min(Math.max(value ?? progress ?? 0, 0), 100) || 0;
   const isAi = kind === 'ai';
   // Unique per-instance to avoid collisions when multiple progress circles coexist.
   const aiGradientId = `progress-circle-ai-gradient-${useId()}`;
