@@ -3,12 +3,10 @@
  */
 "use strict";
 
-const { declaredPackages } = require("../util/consumer-component-data");
+const { declaredPackages, packageForImport } = require("../util/consumer-component-data");
 
 const RULE_NAME = "deprecated-accessible-name-props";
 const MIGRATION_URL = "https://dialtone.dialpad.com/guides/migration/accessible-name-props/";
-const UMBRELLA = "@dialpad/dialtone";
-const STANDALONE = "@dialpad/dialtone-vue";
 
 // Component → deprecated prop → replacement prop. Maps, so inherited object
 // keys such as `constructor` never match.
@@ -29,13 +27,6 @@ const pascalize = name => {
   return camel.charAt(0).toUpperCase() + camel.slice(1);
 };
 const hyphenate = name => name.replace(/\B([A-Z])/g, "-$1").toLowerCase();
-
-// The Vue 3 entry points of each package; the umbrella's vue2 build is not covered.
-function dialtonePackage (source) {
-  if (/^@dialpad\/dialtone\/vue3?(\/lib\/.+)?$/.test(source)) return UMBRELLA;
-  if (/^@dialpad\/dialtone-vue(\/lib\/.+)?$/.test(source)) return STANDALONE;
-  return null;
-}
 
 const propsCache = new WeakMap();
 
@@ -65,18 +56,27 @@ function keyName (property) {
   return typeof property.key.value === "string" ? property.key.value : null;
 }
 
-// What the script makes of each name the template can use. A binding is
-// `{ packageName, component }` for a Dialtone import, or null for anything else.
-function scriptScope (program) {
+// Top-level names the script declares. A binding is `{ packageName, component }`
+// for a Dialtone import, `{ packageName, namespace: true }` for a Dialtone
+// namespace import, or null for anything else. Type-only imports don't render.
+function scriptBindings (program) {
   const bindings = new Map();
   for (const node of program?.body ?? []) {
     if (node.type === "ImportDeclaration") {
-      const packageName = dialtonePackage(node.source.value);
+      if (node.importKind === "type") continue;
+      const packageName = packageForImport(node.source.value);
       for (const specifier of node.specifiers) {
-        const imported = specifier.type === "ImportSpecifier"
-          ? specifier.imported.name ?? specifier.imported.value
-          : specifier.local.name;
-        bindings.set(specifier.local.name, packageName && { packageName, component: imported });
+        if (specifier.importKind === "type") continue;
+        let binding = null;
+        if (packageName && specifier.type === "ImportNamespaceSpecifier") {
+          binding = { packageName, namespace: true };
+        } else if (packageName) {
+          const component = specifier.type === "ImportSpecifier"
+            ? specifier.imported.name ?? specifier.imported.value
+            : specifier.local.name;
+          binding = { packageName, component };
+        }
+        bindings.set(specifier.local.name, binding);
       }
     } else if (node.type === "VariableDeclaration") {
       for (const declarator of node.declarations) {
@@ -86,28 +86,55 @@ function scriptScope (program) {
       bindings.set(node.id.name, null);
     }
   }
+  return bindings;
+}
 
-  // Options API `components`, from `export default {}` or `export default defineComponent({})`.
+// Options API `components` from `export default`, `defineComponent()` or
+// `defineOptions()`. `unknown` means a registration the rule can't read (a
+// spread, a variable, mixins or extends) could supply any tag.
+function componentRegistry (program, bindings) {
   const registry = new Map();
-  let registrySpread = false;
-  for (const node of program?.body ?? []) {
-    if (node.type !== "ExportDefaultDeclaration") continue;
-    let options = node.declaration;
-    if (options.type === "CallExpression") options = options.arguments[0];
-    if (options?.type !== "ObjectExpression") continue;
-    const components = options.properties.find(p => p.type === "Property" && keyName(p) === "components");
-    if (components?.value.type !== "ObjectExpression") continue;
-    for (const property of components.value.properties) {
-      const name = property.type === "Property" && keyName(property);
-      if (!name) {
-        registrySpread = true;
+  let unknown = false;
+  const read = (options) => {
+    if (options?.type === "CallExpression") options = options.arguments[0];
+    if (options?.type !== "ObjectExpression") {
+      unknown = true;
+      return;
+    }
+    for (const property of options.properties) {
+      const name = property.type === "Property" ? keyName(property) : null;
+      if (!name || name === "mixins" || name === "extends") unknown = true;
+      if (name !== "components") continue;
+      if (property.value.type !== "ObjectExpression") {
+        unknown = true;
         continue;
       }
-      const value = property.value.type === "Identifier" ? bindings.get(property.value.name) : null;
-      registry.set(name, value ?? null);
+      for (const entry of property.value.properties) {
+        const key = entry.type === "Property" ? keyName(entry) : null;
+        if (!key) {
+          // A spread can replace any registration before it.
+          registry.clear();
+          unknown = true;
+          continue;
+        }
+        registry.set(key, entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null);
+      }
     }
+  };
+  for (const node of program?.body ?? []) {
+    if (node.type === "ExportDefaultDeclaration") read(node.declaration);
+    const call = node.type === "ExpressionStatement" ? node.expression : null;
+    if (call?.type === "CallExpression" && call.callee.name === "defineOptions") read(call.arguments[0]);
   }
-  return { bindings, registry, registrySpread };
+  return { registry, unknown };
+}
+
+function hasScriptSetup (parserServices) {
+  const fragment = parserServices.getDocumentFragment?.();
+  // Without the SFC blocks, assume <script setup> as the earlier parsers' Vue 3 default.
+  if (!fragment) return true;
+  return fragment.children.some(node => node.type === "VElement" && node.name === "script" &&
+    node.startTag.attributes.some(a => !a.directive && a.key.name === "setup"));
 }
 
 // Vue looks a tag up as written, camelized, then capitalized.
@@ -129,10 +156,11 @@ function isUnderVPre (element) {
 // statically (`v-bind="obj"`, `:[key]`) or doesn't set a prop (`.attr`, `.prop`).
 function writtenPropName (attribute) {
   if (!attribute.directive) return attribute.key.rawName;
-  if (attribute.key.name.name !== "bind") return null;
+  const directive = attribute.key.name.name;
+  if (directive !== "bind" && directive !== "model") return null;
   const argument = attribute.key.argument;
   if (argument?.type !== "VIdentifier") return null;
-  if (attribute.key.modifiers.some(m => m.name === "attr" || m.name === "prop")) return null;
+  if (directive === "bind" && attribute.key.modifiers.some(m => m.name === "attr" || m.name === "prop")) return null;
   return argument.rawName;
 }
 
@@ -161,13 +189,28 @@ module.exports = {
 
     // The component a tag renders and the package it's imported from (none when
     // registered globally), or null when it isn't Dialtone's or can't be told
-    // apart from a local component.
+    // apart from a local component. Follows Vue's order: <script setup>
+    // bindings, then the `components` option, then global registration.
     function resolveComponent (rawName) {
-      if (!scope) scope = scriptScope(sourceCode.ast);
-      const registered = lookup(scope.registry, rawName);
-      const bound = registered.found ? registered : lookup(scope.bindings, rawName);
-      if (bound.found) return bound.value;
-      if (scope.registrySpread) return null;
+      if (!scope) {
+        const bindings = scriptBindings(sourceCode.ast);
+        scope = {
+          setupBindings: hasScriptSetup(sourceCode.parserServices) ? bindings : new Map(),
+          ...componentRegistry(sourceCode.ast, bindings),
+        };
+      }
+      const dot = rawName.indexOf(".");
+      if (dot > 0) {
+        const namespace = scope.setupBindings.get(rawName.slice(0, dot));
+        return namespace?.namespace
+          ? { component: rawName.slice(dot + 1), packageName: namespace.packageName }
+          : null;
+      }
+      for (const map of [scope.setupBindings, scope.registry]) {
+        const bound = lookup(map, rawName);
+        if (bound.found) return bound.value?.namespace ? null : bound.value;
+      }
+      if (scope.unknown) return null;
       return { component: pascalize(rawName), packageName: null };
     }
 

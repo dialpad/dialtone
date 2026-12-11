@@ -18,15 +18,15 @@ See the [accessible-name props migration guide](https://dialtone.dialpad.com/gui
 
 ## Rule Details
 
-The rule reads attribute names the way Vue resolves props: `aria-labelled-by`, `ariaLabelledBy` and `:label.camel` are the deprecated props, but `Label` and `arialabelledby` are not. Static attributes, `:prop` and `v-bind:prop` bindings and the same-name shorthand (`:label`) are all reported.
+The rule reads attribute names the way Vue resolves props: `aria-labelled-by`, `ariaLabelledBy` and `:label.camel` are the deprecated props, but `Label` and `arialabelledby` are not. Static attributes, `:prop` and `v-bind:prop` bindings, the same-name shorthand (`:label`) and `v-model:label` are all reported.
 
-It reports a prop only when the component comes from Dialtone and the installed release has the new name:
+It reports a prop only when the component comes from Dialtone and the installed release has the new name. It finds the component the way Vue does: `<script setup>` imports first (aliases and namespace tags such as `<Dialtone.DtTab>` included), then the Options API `components` option, then global registration.
 
-- A component imported in the file (`<script setup>` imports, aliases included, or an Options API `components` registration) is checked against the package it's imported from: `@dialpad/dialtone/vue` or `@dialpad/dialtone/vue3` (and their `lib/*` subpaths), or `@dialpad/dialtone-vue` (and `lib/*`). A component imported from anywhere else is a local component and isn't checked.
-- A component that isn't imported in the file is taken to be registered globally. When the project declares both `@dialpad/dialtone` and `@dialpad/dialtone-vue`, the rule can't tell which one registered it, so it reports only when both releases have the new name.
+- A component imported from `@dialpad/dialtone/vue` or `@dialpad/dialtone/vue3` (or their `lib/*` subpaths), or from `@dialpad/dialtone-vue` (or `lib/*`), is checked against that package. A component imported from anywhere else is a local component and isn't checked. Type-only imports don't count.
+- A component that isn't imported or registered in the file is taken to be registered globally. When the project declares both `@dialpad/dialtone` and `@dialpad/dialtone-vue`, the rule can't tell which one registered it, so it reports only when both releases have the new name.
 - A release that doesn't have the new prop yet isn't reported: there's nothing to rename to.
 
-The rule finds the installed packages the way [deprecated-class-props](deprecated-class-props.md#component-metadata-resolution) does, from the dependencies the linted file's project declares. If a declared package's metadata can't be loaded, the rule warns once and reports nothing for that project.
+The rule finds the installed packages the way [deprecated-class-props](deprecated-class-props.md#component-metadata-resolution) does, from the dependencies the linted file's project declares. If a declared package's metadata can't be loaded, the rule warns once and doesn't check components that could come from that package.
 
 ### Examples of incorrect code
 
@@ -55,6 +55,8 @@ The rule finds the installed packages the way [deprecated-class-props](deprecate
 <dt-input label="Email" />
 ```
 
+When you rename a same-name shorthand, keep the variable it read: `:label` becomes `:aria-label="label"`, and `:aria-labelled-by` becomes `:aria-labelledby="ariaLabelledBy"`.
+
 ## What it can't check
 
 The runtime development warning covers these:
@@ -63,7 +65,8 @@ The runtime development warning covers these:
 - Components rendered from a render function, JSX, or `<component :is>`.
 - A component registered globally when both `@dialpad/dialtone` and an older `@dialpad/dialtone-vue` without the new names are declared.
 - A local component registered globally under a Dialtone name (`app.component('DtTab', MyTab)`): the rule reports it as Dialtone's.
-- Components registered in an Options API `components` object that uses a spread (`...components`).
+- Components in a file whose registrations it can't read: a `components` option that is a variable or uses a spread, `mixins` or `extends`, or an `export default` that isn't an object literal.
+- Templates written in another language, such as Pug.
 
 Markup under `v-pre` isn't compiled by Vue, so the rule skips it.
 

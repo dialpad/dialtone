@@ -75,14 +75,14 @@ describe("deprecated-accessible-name-props installed packages", () => {
     assert.deepEqual(warnings, []);
   });
 
-  it("warns once and reports nothing when a declared package's metadata is missing", () => {
+  it("warns once and skips only what the package with missing metadata could supply", () => {
     const root = project({ [UMBRELLA]: "^10", [STANDALONE]: "^3" });
     install(root, UMBRELLA, CURRENT);
     install(root, STANDALONE);
     assert.deepEqual(lint(root), []);
-    assert.deepEqual(lint(root), []);
+    assert.deepEqual(lint(root, "@dialpad/dialtone-vue"), []);
+    assert.equal(lint(root, "@dialpad/dialtone/vue3").length, 1);
     assert.equal(warnings.length, 1);
-    assert.ok(warnings[0].includes("deprecated-accessible-name-props"));
-    assert.ok(warnings[0].includes(STANDALONE));
+    assert.ok(warnings[0].includes(`won't check components that could come from ${STANDALONE}`));
   });
 });

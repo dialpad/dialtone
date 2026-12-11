@@ -36,7 +36,7 @@ const OLDER = [
 
 function ruleFor (packages) {
   return proxyquire("../../../lib/rules/deprecated-accessible-name-props", {
-    "../util/consumer-component-data": { declaredPackages: () => new Map(packages) },
+    "../util/consumer-component-data": { declaredPackages: () => new Map(packages), "@noCallThru": false },
   });
 }
 
@@ -46,6 +46,13 @@ const ruleTester = new RuleTester({
     parserOptions: { ecmaVersion: "latest", sourceType: "module" },
   },
 });
+
+// `<script setup lang="ts">`, for type-only imports.
+const typescript = {
+  // The workspace root declares the TypeScript parser.
+  // eslint-disable-next-line n/no-extraneous-require
+  parserOptions: { ecmaVersion: "latest", sourceType: "module", parser: require("@typescript-eslint/parser") },
+};
 
 const URL = "https://dialtone.dialpad.com/guides/migration/accessible-name-props/";
 const msg = (written, component, attribute, prop) =>
@@ -103,6 +110,34 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     },
     // Dialtone's Vue 2 build isn't the metadata this rule reads.
     { code: setup('import { DtTab } from "@dialpad/dialtone/vue2";', '<dt-tab label="Inbox" />') },
+    // A <script setup> binding wins over an Options API registration.
+    {
+      code: '<script>import { DtTab as DialtoneTab } from "@dialpad/dialtone/vue3";\n' +
+        "export default { components: { DtTab: DialtoneTab } };</script>" +
+        setup('import DtTab from "./DtTab.vue";', '<dt-tab label="Inbox" />'),
+    },
+    // Registrations the rule can't read: a later spread, a variable, mixins, defineOptions.
+    {
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3"; import LocalTab from "./LocalTab.vue";\n' +
+        "export default { components: { DtTab, ...{ DtTab: LocalTab } } };</script>" + template('<dt-tab label="Inbox" />'),
+    },
+    {
+      code: '<script>import components from "./registry";\nexport default { components };</script>' +
+        template('<dt-tab label="Inbox" />'),
+    },
+    {
+      code: '<script>import options from "./options";\nexport default options;</script>' + template('<dt-tab label="Inbox" />'),
+    },
+    {
+      code: '<script>import tabs from "./tabs-mixin";\nexport default { mixins: [tabs] };</script>' +
+        template('<dt-tab label="Inbox" />'),
+    },
+    {
+      code: setup('import LocalTab from "./LocalTab.vue";\ndefineOptions({ components: { DtTab: LocalTab } });',
+        '<dt-tab label="Inbox" />'),
+    },
+    // A local namespace.
+    { code: setup('import * as Local from "./components";', '<Local.DtTab label="Inbox" />') },
   ],
   invalid: [
     { code: template('<dt-tab label="Inbox" />'), output: null, errors: [{ message: label("DtTab") }] },
@@ -143,6 +178,24 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
         "export default defineComponent({ components: { DtTab } });</script>" + template('<dt-tab label="Inbox" />'),
       errors: [{ message: label("DtTab") }],
     },
+    // An explicit Dialtone registration after a spread still counts.
+    {
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3";\n' +
+        "export default { components: { ...others, DtTab } };</script>" + template('<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+    // A plain <script> import the template can't see: the tag is the global DtTab.
+    {
+      code: '<script>import DtTab from "./DtTab.vue";\nexport default {};</script>' + template('<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+    // A <script setup> import of Dialtone's DtTab wins over a local registration.
+    {
+      code: '<script>import LocalTab from "./LocalTab.vue";\nexport default { components: { DtTab: LocalTab } };</script>' +
+        setup('import { DtTab } from "@dialpad/dialtone/vue3";', '<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+    { code: template('<dt-tab v-model:label="name" />'), errors: [{ message: label("DtTab") }] },
   ],
 });
 
@@ -156,10 +209,30 @@ ruleTester.run("deprecated-accessible-name-props (umbrella and an older standalo
     { code: setup('import { DtCollapsible } from "@dialpad/dialtone-vue";', '<dt-collapsible aria-labelled-by="h" />') },
     // No import: either package could supply the component, so don't guess.
     { code: template('<dt-tab label="Inbox" />') },
+    // Imports that don't reach the template leave it global, so still ambiguous.
+    {
+      code: '<script>import { DtTab } from "@dialpad/dialtone/vue3";\nexport default {};</script>' +
+        template('<dt-tab label="Inbox" />'),
+    },
+    {
+      code: '<script setup lang="ts">import type { DtTab } from "@dialpad/dialtone/vue3";</script>' +
+        template('<dt-tab label="Inbox" />'),
+      languageOptions: typescript,
+    },
+    {
+      code: '<script setup lang="ts">import { type DtTab } from "@dialpad/dialtone/vue3";</script>' +
+        template('<dt-tab label="Inbox" />'),
+      languageOptions: typescript,
+    },
+    { code: setup('import * as Dialtone from "@dialpad/dialtone-vue";', '<Dialtone.DtTab label="Inbox" />') },
   ],
   invalid: [
     {
       code: setup('import { DtTab } from "@dialpad/dialtone/vue3";', '<dt-tab label="Inbox" />'),
+      errors: [{ message: label("DtTab") }],
+    },
+    {
+      code: setup('import * as Dialtone from "@dialpad/dialtone/vue3";', '<Dialtone.DtTab label="Inbox" />'),
       errors: [{ message: label("DtTab") }],
     },
   ],

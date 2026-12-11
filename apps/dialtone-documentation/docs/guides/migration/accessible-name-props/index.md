@@ -76,6 +76,6 @@ Rename by hand. To find the old names in templates, turn on the [`deprecated-acc
 
 The rule can't read names passed in a `v-bind` object, a dynamic argument or a render function, and the rule's page lists the other cases it skips. Also run your app in development: each component warns once per page with the old name and its replacement.
 
-Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`.
+Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`. A same-name shorthand reads the variable named after the old prop, so write that variable out: `:label` becomes `:aria-label="label"`, and `:aria-labelled-by` becomes `:aria-labelledby="ariaLabelledBy"`.
 
 If an element passes both names, the old one still applies whenever the new one is `null` or `undefined`. Fold it into the new binding before you remove it: `label="Inbox" :aria-label="unreadName"` becomes `:aria-label="unreadName ?? 'Inbox'"`.

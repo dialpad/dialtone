@@ -13,6 +13,12 @@ const METADATA = {
   "@dialpad/dialtone-vue": "component-documentation.json",
 };
 const PACKAGES = Object.keys(METADATA);
+// The Vue 3 entry points whose components METADATA describes; the umbrella's
+// vue2 build is not among them.
+const ENTRY_POINTS = {
+  "@dialpad/dialtone": /^@dialpad\/dialtone\/vue3?(\/lib\/.+)?$/,
+  "@dialpad/dialtone-vue": /^@dialpad\/dialtone-vue(\/lib\/.+)?$/,
+};
 const DEPENDENCIES = ["dependencies", "devDependencies", "peerDependencies"];
 const consumers = new Map();
 const cache = new Map();
@@ -86,13 +92,12 @@ function loadComponents (consumer, packageName) {
   return cache.get(key);
 }
 
-function warnOnce (consumer, ruleName, problem) {
+function warnOnce (consumer, ruleName, problem, consequence) {
   const key = `${consumer.dir}\0${ruleName}`;
   if (warned.has(key)) return;
   warned.add(key);
   console.warn(
-    `[eslint-plugin-dialtone] ${problem} ` +
-    `The ${ruleName} rule will not flag anything for this consumer. ` +
+    `[eslint-plugin-dialtone] ${problem} The ${ruleName} rule ${consequence}. ` +
     "Check its dependencies and reinstall if needed."
   );
 }
@@ -103,12 +108,14 @@ function missingProblem (consumer, packageName) {
     : `No @dialpad/dialtone or @dialpad/dialtone-vue dependency is declared in ${consumer.dir}.`;
 }
 
+const FLAGS_NOTHING = "will not flag anything for this consumer";
+
 // The declared package with the highest precedence supplies the metadata.
 module.exports = function consumerComponents (context) {
   const consumer = resolveConsumer(context);
   const components = loadComponents(consumer, consumer.packageName);
   if (components === null) {
-    warnOnce(consumer, "deprecated-class-props", missingProblem(consumer, consumer.packageName));
+    warnOnce(consumer, "deprecated-class-props", missingProblem(consumer, consumer.packageName), FLAGS_NOTHING);
   }
   return components ?? [];
 };
@@ -120,6 +127,16 @@ module.exports.declaredPackages = function declaredPackages (context, ruleName) 
   const consumer = resolveConsumer(context);
   const packages = new Map(consumer.packageNames.map(name => [name, loadComponents(consumer, name)]));
   const missing = consumer.packageNames.find(name => packages.get(name) === null);
-  if (!packages.size || missing) warnOnce(consumer, ruleName, missingProblem(consumer, missing));
+  if (!packages.size) warnOnce(consumer, ruleName, missingProblem(consumer), FLAGS_NOTHING);
+  else if (missing) {
+    warnOnce(consumer, ruleName, missingProblem(consumer, missing),
+      `won't check components that could come from ${missing}`);
+  }
   return packages;
+};
+
+// The package an import specifier's components come from, or null when it
+// isn't one of the Vue 3 entry points the metadata describes.
+module.exports.packageForImport = function packageForImport (source) {
+  return PACKAGES.find(name => ENTRY_POINTS[name].test(source)) ?? null;
 };
