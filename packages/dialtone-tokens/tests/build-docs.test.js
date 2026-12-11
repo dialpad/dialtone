@@ -15,6 +15,27 @@ describe('token documentation', () => {
     }
   });
 
+  it('writes the same string whatever order the platform builds finish in', () => {
+    const write = vi.spyOn(fs, 'writeFile').mockImplementation(() => {});
+    const platforms = ['less/variables', 'css/variables', 'android/resources'];
+    const token = { name: 'dt-space-100', value: '10px', path: ['space', '100'] };
+    const build = (theme, order) => order.forEach(platform => {
+      buildDocs(platform, theme, { ...token, path: [...token.path] });
+    });
+    const written = (theme) => JSON.parse(write.mock.calls.at(-1)[1])[theme];
+    try {
+      build('fixture-order-a', platforms);
+      writeDocs();
+      const first = JSON.stringify(written('fixture-order-a'));
+      build('fixture-order-b', [...platforms].reverse());
+      writeDocs();
+      const second = JSON.stringify(written('fixture-order-b'));
+      expect(second).toBe(first);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
   it('gives only the CSS entry the deprecation record, with CSS names', () => {
     const write = vi.spyOn(fs, 'writeFile').mockImplementation(() => {});
     const deprecation = {
