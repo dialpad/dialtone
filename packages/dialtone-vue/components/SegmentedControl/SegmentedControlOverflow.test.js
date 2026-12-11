@@ -365,7 +365,7 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       });
 
       it('opens the menu from More with Left in right to left, toward the mirrored chevron, and not with Right', async () => {
-        mockProps = { orientation: 'vertical', style: 'direction: rtl' };
+        mockProps = { orientation: 'vertical', dir: 'rtl' };
         await updateWrapper();
         await resize(300);
         more().element.focus();
@@ -375,6 +375,18 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         await keydown(more().element, 'ArrowLeft');
 
         expect([afterRight, more().attributes('aria-expanded')]).toEqual(['false', 'true']);
+      });
+
+      // The chevron mirrors with the dir attribute (:dir(rtl)), as Tabs' does; a CSS direction alone doesn't flip it.
+      it('opens the menu toward the chevron when only a CSS direction is right to left', async () => {
+        mockProps = { orientation: 'vertical', style: 'direction: rtl' };
+        await updateWrapper();
+        await resize(300);
+        more().element.focus();
+
+        await keydown(more().element, 'ArrowRight');
+
+        expect(more().attributes('aria-expanded')).toBe('true');
       });
     });
   });

@@ -580,8 +580,10 @@ provide(SEGMENTED_CONTROL_REGISTRY_KEY, {
 const registeredItems = () => registry.items(groupEl(), el => el.getAttribute('role') === 'radio');
 const findItem = value => registry.all().find(item => item.value === value);
 
-// The control's direction, read when it's needed (a key): it can come from any ancestor and change at any time.
-const isRtl = () => Boolean(headEl.value) && getComputedStyle(headEl.value).direction === 'rtl';
+// The control's direction, read when it's needed (a key): it can come from any ancestor and change at any time. By
+// :dir(rtl), the rule More's chevron mirrors by (the dir attribute, as HTML sets direction), so the opening key always
+// points where the chevron does.
+const isRtl = () => Boolean(headEl.value?.matches(':dir(rtl)'));
 
 // Rows in their own namespace, apart from the menu's id whatever an item's value.
 const rowId = value => `${props.id}-more-row-${value}`;
