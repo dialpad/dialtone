@@ -221,7 +221,8 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       await updateWrapper();
       await resize(300);
 
-      await resize(320);
+      // A narrower row: a new layout, which checks the names again.
+      await resize(220);
 
       expect(warn.mock.calls.filter(([message]) => message.includes('"archived"'))).toHaveLength(1);
     });
