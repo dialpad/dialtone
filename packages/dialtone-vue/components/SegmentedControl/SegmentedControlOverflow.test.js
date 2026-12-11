@@ -3,6 +3,7 @@ import { h, nextTick } from 'vue';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtSegmentedControl from './SegmentedControl.vue';
 import DtSegmentedControlItem from './SegmentedControlItem.vue';
+import { DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
 
 // jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
 class ResizeObserverStub {
@@ -208,6 +209,23 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       await resize(320);
 
       expect(warn.mock.calls.filter(([message]) => message.includes('"archived"'))).toHaveLength(1);
+    });
+
+    // A component's own menu has the Dialtone scrollbar on by default; the app's dropdown switch can turn it off.
+    it.each([
+      [undefined, true],
+      [false, false],
+      [true, true],
+    ])('gives the More menu the Dialtone scrollbar, with the app\'s dropdown switch %s: %s', async (appDefault, expected) => {
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: document.body,
+        props: { modelValue: 'all', ...baseProps },
+        slots: { default: items },
+        global: { plugins: [DtFocustrapDirective], provide: { [DROPDOWN_SCROLLBAR_DEFAULT_KEY]: appDefault } },
+      });
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'DtDropdown' }).props('scrollbar')).toBe(expected);
     });
 
     it('gives More the tooltip "More options", or the overflowTooltip text', async () => {

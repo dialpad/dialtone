@@ -39,6 +39,7 @@
         :fallback-placements="menu.defaultFallbackPlacements.value"
         :max-height="MENU_MAX_HEIGHT"
         :max-width="MENU_MAX_WIDTH"
+        :scrollbar="menuScrollbar"
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
@@ -106,13 +107,14 @@
 
 <script setup>
 import {
-  ref, computed, reactive, watchEffect, watch, provide, onMounted, onBeforeUnmount, onUpdated, nextTick, warn,
+  ref, computed, reactive, watchEffect, watch, provide, inject, onMounted, onBeforeUnmount, onUpdated, nextTick, warn,
 } from 'vue';
 import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 import { getUniqueString } from '@/common/utils';
 import { DtStack } from '@/components/Stack';
 import { DtButton } from '@/components/Button';
-import { DtDropdown } from '@/components/Dropdown';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
+import { resolveMenuScrollbar } from '@/components/Dropdown/dropdown_scrollbar_default';
 import { DtTooltip } from '@/components/Tooltip';
 import { DialtoneLocalization } from '@/localization';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
@@ -637,6 +639,10 @@ const moreName = computed(() => plainMessage(
   i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TRIGGER_NAME', { count: layout.menu.length }),
 ));
 const tooltipText = computed(() => props.overflowTooltip ?? i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TOOLTIP'));
+// The Dialtone scrollbar on the menu, as on the other components' own menus: the app's dropdown switch when it's
+// provided as true or false, else on. (The control has no setting of its own.)
+const appScrollbar = inject(DROPDOWN_SCROLLBAR_DEFAULT_KEY, undefined);
+const menuScrollbar = computed(() => resolveMenuScrollbar(undefined, appScrollbar));
 // aria-controls names the menu by the id it has, the server's after hydration.
 const menuControls = ref(menuId);
 watch(open, value => {
