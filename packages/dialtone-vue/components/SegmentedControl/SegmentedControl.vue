@@ -2,8 +2,8 @@
   <div
     v-if="isMenu"
     ref="headEl"
-    :class="overflowClasses"
-    :style="lockStyle"
+    :class="[overflowClasses, $attrs.class]"
+    :style="$attrs.style"
     data-qa="dt-segmented-control-overflow"
   >
     <dt-stack
@@ -11,11 +11,13 @@
       ref="container"
       align="stretch"
       class="d-segmented-control__group"
+      :style="lockStyle"
       :direction="stackDirection"
       role="radiogroup"
       :aria-label="ariaLabel"
       :aria-orientation="orientation"
       data-qa="dt-segmented-control"
+      v-bind="withoutClassAndStyle($attrs)"
       @keydown="handleKeyDown"
     >
       <slot />
@@ -98,6 +100,7 @@
     :aria-label="ariaLabel"
     :aria-orientation="orientation"
     data-qa="dt-segmented-control"
+    v-bind="$attrs"
     @keydown="handleKeyDown"
   >
     <!-- @slot DtSegmentedControlItem children -->
@@ -143,7 +146,14 @@ import {
   SEGMENTED_CONTROL_DATA_VALUE_ATTR,
 } from './SegmentedControlConstants.js';
 
-defineOptions({ name: 'DtSegmentedControl' });
+// Attributes are bound by hand: without overflow on the radiogroup (the root, as before). With overflow="menu", the box
+// that holds the radiogroup and More takes the consumer's class and style, and every other attribute and listener
+// goes to the radiogroup, as it does without overflow.
+defineOptions({ name: 'DtSegmentedControl', inheritAttrs: false });
+
+function withoutClassAndStyle (attrs) {
+  return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style'));
+}
 
 const props = defineProps({
   /**
@@ -361,12 +371,14 @@ onMounted(ensureTabbable);
 
 watch(() => [props.modelValue, props.disabled], ensureTabbable, { flush: 'post' });
 
-// The items in the row: with overflow="menu", not the ones in the More menu.
+// The items in the row. With overflow="menu", once laid out, only the ones the layout shows: not those in the More
+// menu, nor one the consumer hides (no size).
 function getItems () {
   const el = container.value?.$el || container.value;
   const items = el ? Array.from(el.querySelectorAll(SEGMENTED_CONTROL_ITEM_SELECTOR)) : [];
-  if (!isMenu.value) return items;
-  return items.filter(item => !overflowContext.hidden[item.getAttribute(SEGMENTED_CONTROL_DATA_VALUE_ATTR)]);
+  if (!isMenu.value || group.pending.value) return items;
+  const visible = new Set(layout.visible);
+  return items.filter(item => visible.has(item.getAttribute(SEGMENTED_CONTROL_DATA_VALUE_ATTR)));
 }
 
 function setFocus (value) {
@@ -558,13 +570,15 @@ provide(SEGMENTED_CONTROL_REGISTRY_KEY, {
 const registeredItems = () => registry.items(groupEl(), el => el.getAttribute('role') === 'radio');
 const itemsByValue = () => new Map(registeredItems().map(item => [item.value, item]));
 
-// Where the layout puts each item, read by DtSegmentedControlItem.
+// Where the layout puts each item, read by DtSegmentedControlItem. menu follows overflow: the items register only with
+// overflow="menu".
 const overflowContext = reactive({
-  menu: false, hidden: {}, positions: {}, last: null, pinned: null, beforePinned: null,
+  menu: isMenu, hidden: {}, positions: {}, last: null, pinned: null, beforePinned: null,
 });
 provide(SEGMENTED_CONTROL_OVERFLOW_KEY, overflowContext);
 
-const rowId = value => `${props.id}-more-${value}`;
+// Rows in their own namespace, apart from the menu's id whatever an item's value.
+const rowId = value => `${props.id}-more-row-${value}`;
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-segmented-control-overflow-item';
 
 const group = useOverflowGroup({
@@ -596,7 +610,13 @@ const group = useOverflowGroup({
     isRow,
     rowItemId: el => el.dataset.value,
     rowId,
-    focusItem: value => itemsByValue().get(value)?.$el?.focus({ preventScroll: true }),
+    // A disabled item can't take focus: the row's first enabled one does instead.
+    focusItem: value => {
+      const items = getItems();
+      const target = items.find(item => item.getAttribute(SEGMENTED_CONTROL_DATA_VALUE_ATTR) === value);
+      (target && !isItemDisabled(target) ? target : items.find(item => !isItemDisabled(item)))
+        ?.focus({ preventScroll: true });
+    },
     hasItem: value => itemsByValue().has(value),
     selectedId: () => props.modelValue,
     // More's arrows back into the row run as the row's own do: Home in the row, or an arrow onto an item, which is
@@ -691,7 +711,7 @@ function pick (value, key) {
   if (!selectValue(value, { animate: false })) return false;
   menu.afterPick(key, () => {
     const el = itemsByValue().get(value)?.$el;
-    if (el && !overflowContext.hidden[value]) el.focus({ preventScroll: true });
+    if (el && !Object.hasOwn(overflowContext.hidden, value)) el.focus({ preventScroll: true });
     else menu.focusTrigger();
   });
   return true;
@@ -707,18 +727,15 @@ function onMoreKeydownCapture (event) {
   if (menu.onTriggerArrow(event)) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   if (!isRow(event.target)) return;
+  // Consumed whether or not the pick goes through: a disabled row or a canceled pick doesn't scroll the page.
   event.stopPropagation();
-  if (!open.value || event.repeat) {
-    event.preventDefault();
-    return;
-  }
-  if (pick(event.target.dataset.value, event.key)) event.preventDefault();
+  event.preventDefault();
+  if (open.value && !event.repeat) pick(event.target.dataset.value, event.key);
 }
 
 // ------------------------------------------------------------------ lifecycle
 
 function startOverflow () {
-  overflowContext.menu = true;
   const style = getComputedStyle(headEl.value);
   group.measure.readTokens(style);
   if (typeof ResizeObserver === 'undefined') return;
@@ -728,10 +745,8 @@ function startOverflow () {
 }
 
 function stopOverflow () {
-  group.measure.stop();
-  menu.stop();
   open.value = false;
-  overflowContext.menu = false;
+  group.stop();
   resetOverflowContext();
 }
 
@@ -759,8 +774,9 @@ watch(() => [props.size, props.orientation], ([, orientation], [, previousOrient
   if (!isMenu.value) return;
   group.restart();
   if (isVertical.value || orientation !== previousOrientation) {
-    group.showEveryItem();
-    resetOverflowContext();
+    // Every item in the row until it's measured again, with its place in the set.
+    const order = group.showEveryItem();
+    syncOverflowContext(order, { visible: order, menu: [], overflow: false, pinned: null });
   }
 });
 
@@ -769,8 +785,5 @@ onUpdated(() => {
   if (isMenu.value) group.refresh();
 });
 
-onBeforeUnmount(() => {
-  group.measure.stop();
-  menu.stop();
-});
+onBeforeUnmount(() => group.stop());
 </script>

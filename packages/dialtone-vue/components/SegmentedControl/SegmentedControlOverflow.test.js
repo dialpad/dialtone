@@ -368,6 +368,117 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
   });
 
+  describe('Edge cases', () => {
+    const placesOf = () => {
+      const inRow = visibleValues();
+      const inMenu = rows().map(r => r.dataset.value);
+      return ITEMS.map(value => inRow.filter(v => v === value).length + inMenu.filter(v => v === value).length);
+    };
+
+    it('puts every item in one place after overflow is turned off and on again', async () => {
+      await updateWrapper();
+      await resize(300);
+
+      await wrapper.setProps({ overflow: undefined });
+      await flushPromises();
+      await wrapper.setProps({ overflow: 'menu' });
+      await flushPromises();
+      await resize(300);
+      await openMenu();
+
+      expect(placesOf()).toEqual(ITEMS.map(() => 1));
+    });
+
+    it('keeps every item\'s place in the set after an orientation change, when everything fits', async () => {
+      await updateWrapper();
+      await resize(300);
+
+      await wrapper.setProps({ orientation: 'vertical' });
+      await flushPromises();
+      await resize(600);
+
+      expect(wrapper.findAll('[data-qa="dt-segmented-control-item"]').map(el => el.attributes('aria-posinset')))
+        .toEqual(['1', '2', '3', '4', '5', '6']);
+    });
+
+    it('goes from the row\'s last item to More past an item the consumer hides', async () => {
+      mockProps = { activationMode: 'manual' };
+      await updateWrapper();
+      // "archived" has no size: hidden by the consumer, so it's neither in the row nor in the menu.
+      await resize(300, { archived: 0 });
+      item('recent').element.focus();
+
+      await keydown(item('recent').element, 'ArrowRight');
+
+      expect(document.activeElement).toBe(more().element);
+    });
+
+    it('moves focus from More to an enabled item when More goes away and the selected item is disabled', async () => {
+      mockItemProps = { all: { disabled: true } };
+      await updateWrapper();
+      await resize(300);
+      more().element.focus();
+
+      // Every item fits, with the band to spare coming back from overflow.
+      await resize(600);
+
+      expect(document.activeElement).toBe(item('favorites').element);
+    });
+
+    it('names its radiogroup with an aria-labelledby given to the control', async () => {
+      mockProps = { ariaLabel: undefined, 'aria-labelledby': 'filter-heading' };
+      await updateWrapper();
+
+      expect([
+        wrapper.find('[role="radiogroup"]').attributes('aria-labelledby'),
+        wrapper.find('[data-qa="dt-segmented-control-overflow"]').attributes('aria-labelledby'),
+      ]).toEqual(['filter-heading', undefined]);
+    });
+
+    it('keeps an item valued "constructor" in the row', async () => {
+      const valued = () => ['constructor', ...ITEMS.slice(1)].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: document.body,
+        props: { modelValue: 'constructor', ...baseProps },
+        slots: { default: valued },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+
+      await resize(300);
+
+      expect(visibleValues()).toContain('constructor');
+    });
+
+    it('gives an item valued "menu" a row id other than the menu\'s', async () => {
+      const valued = () => [...ITEMS.slice(0, 5), 'menu'].map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      wrapper = mount(DtSegmentedControl, {
+        attachTo: document.body,
+        props: { modelValue: 'all', ...baseProps },
+        slots: { default: valued },
+        global: { plugins: [DtFocustrapDirective] },
+      });
+      await flushPromises();
+      await resize(300);
+
+      await openMenu();
+
+      expect(row('menu').id).not.toBe(more().attributes('aria-controls'));
+    });
+
+    it('consumes Space on a disabled row', async () => {
+      mockItemProps = { shared: { disabled: true } };
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+      const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+
+      row('shared').dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+
   describe('Default mode', () => {
     it('renders no More, and its radiogroup as before, without overflow', async () => {
       mockProps = { overflow: undefined };

@@ -383,7 +383,8 @@ By default, a segmented control doesn't handle items that don't fit: its labels 
 ```
 
 - The items that fit stay in the row, in written order. The rest are in the menu.
-- The selected item always stays in the row. One picked from the menu joins the row, last, and focus moves to it. Select another item and it goes back to the menu, once focus leaves the control: while you're still in it, the row holds still.
+- The selected item always stays in the row. One picked from the menu joins the row in written order, and focus moves to it. Select another item and it goes back to the menu, once focus leaves the control: while you're still in it, the row holds still.
+- In a row, the control takes its parent's width. Give it a parent with a width (a parent that sizes itself to its content gives it none).
 - More is a chevron. Its accessible name is "More, N options", and its tooltip "More options". Set `overflow-tooltip` for other tooltip text.
 - Every item needs a text name for its menu row: visible text, or for an icon-only item its `label`. A menu row shows the item's icon and its text.
 - In a column (`orientation="vertical"`), give the control a set height: More moves into place at the end of the column when the items don't fit.

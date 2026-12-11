@@ -140,26 +140,40 @@
 
   position: relative;
   display: flex;
+  //  The row's width comes from the control's parent, never from its segments, in any parent (a toolbar row or a
+  //  centered column sizes its children to their content, which here would be next to nothing).
+  inline-size: 100%;
   min-inline-size: 0;
-  //  The row's width comes from the control's parent, never from its segments.
   contain: inline-size;
 
   //  A column: its height comes from its parent, as a vertical tablist's with overflow="menu", never from its
   //  segments. The segments that don't fit go to the menu.
   &.d-segmented-control--vertical {
     flex-direction: column;
+    inline-size: auto;
     block-size: 100%;
     min-block-size: 0;
     contain: none;
   }
 
   //  --  THE RADIOGROUP
+  //  In a row it grows to fill, but never shrinks below its segments: too narrow even for the selected segment and
+  //  More, the control overflows its container rather than More overlapping the segment.
   > .d-segmented-control__group {
     position: relative;
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     gap: var(--padding-segmented-control);
-    min-inline-size: 0;
+  }
+
+  //  In a column, segments keep their own height (measured, so the column can tell when they fit again), and More
+  //  follows the last one.
+  &.d-segmented-control--vertical > .d-segmented-control__group {
+    flex: 0 1 auto;
     min-block-size: 0;
+
+    > :where(.d-segmented-control__item) {
+      flex-grow: 0;
+    }
   }
 
   //  In a row, segments keep their width on one line: a long one doesn't wrap to fit, it goes to the menu.
@@ -181,16 +195,13 @@
     content: '';
   }
 
+  //  Positioned with logical insets: at each item's start edge, in the gap, in either direction.
   &:where(:not(.d-segmented-control--vertical)) > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child))::before,
   &:where(:not(.d-segmented-control--vertical)) > :where(.d-segmented-control__more)::before {
     inline-size: var(--dt-size-border-100);
+    inset-block: calc(var(--radius-segmented-control-item) / 2);
     /* stylelint-disable-next-line meowtec/no-px */
-    inset:
-      calc(var(--radius-segmented-control-item) / 2)
-      auto
-      calc(var(--radius-segmented-control-item) / 2)
-      calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px)
-    ;
+    inset-inline-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
   }
 
   &.d-segmented-control--vertical > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child))::before,
@@ -198,8 +209,8 @@
     block-size: var(--dt-size-border-100);
     inline-size: auto;
     /* stylelint-disable-next-line meowtec/no-px */
-    inset:
-      calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px) calc(var(--radius-segmented-control-item) / 2) auto;
+    inset-block-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
+    inset-inline: calc(var(--radius-segmented-control-item) / 2);
   }
 
   //  Hidden beside an active, hovered or focused segment, as the control's own. The row's last segment before the
@@ -278,12 +289,27 @@
 
 .d-segmented-control--vertical > .d-segmented-control__more {
   flex-direction: column;
+
+  //  As tall as a text segment: one line of the button's text and its padding and border. (Icon-only, DtButton is
+  //  as tall as its icon; in a row, More stretches to the segments' height instead.)
+  :where(.d-segmented-control__more-trigger) {
+    min-block-size: calc(1lh + 2 * var(--button-padding-y) + 2 * var(--button-border-width));
+  }
+}
+
+//  A More menu row's start or end content (icons, badges), in a line, as in DtTabGroup's More menu.
+.d-segmented-control__menu-region {
+  display: inline-flex;
+  gap: var(--dt-spacing-100);
+  align-items: center;
 }
 
 //  Before JavaScript (a server render): whole segments in written order on one clipped row, and no More until the
 //  control has measured.
 .d-segmented-control--overflow-pending {
   > .d-segmented-control__group {
+    flex-shrink: 1;
+    min-inline-size: 0;
     overflow: hidden;
   }
 
