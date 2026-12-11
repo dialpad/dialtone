@@ -100,6 +100,13 @@ export function layoutOverflow ({
   // then overflows its container.
   if (!shown.size) shown.add(order[0]);
   const visible = order.filter(id => shown.has(id));
+  // A lone item that stands in: no More that would have nothing in it.
+  if (!canCollapse && visible.length === order.length) {
+    return {
+      visible, menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+      memo: { overflow: false, count: order.length, context },
+    };
+  }
   const lastOther = count ? order.indexOf(others[count - 1]) : -1;
   return {
     visible,

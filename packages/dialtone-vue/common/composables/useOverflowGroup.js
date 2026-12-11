@@ -224,5 +224,24 @@ export function useOverflowGroup (options) {
     if (!isOpen) closingMenu.value = null;
   }
 
-  return { layout, pending, menu, measure, lockStyle, menuIds, onMenuOpened, apply, refresh, restart, showEveryItem };
+  /**
+   * Ends the overflow session (a group that turns overflow off): stops measuring, the menu's listeners and the hold's
+   * focus watcher, and forgets the layout, so a later session starts as on mount.
+   */
+  function stop () {
+    measure.stop();
+    menu.stop();
+    stopWatchingFocus?.();
+    memo = null;
+    heldId = null;
+    closingMenu.value = null;
+    pending.value = true;
+    Object.assign(layout, {
+      order: [], visible: [], menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+    });
+  }
+
+  return {
+    layout, pending, menu, measure, lockStyle, menuIds, onMenuOpened, apply, refresh, restart, showEveryItem, stop,
+  };
 }

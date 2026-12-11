@@ -185,6 +185,10 @@ export function useOverflowMeasure (options) {
   function stop () {
     resizeObserver?.disconnect();
     mutationObserver?.disconnect();
+    // Stopped for good, until start: a later observe() can't revive the observer.
+    resizeObserver = null;
+    mutationObserver = null;
+    observedEls.clear();
   }
 
   /**

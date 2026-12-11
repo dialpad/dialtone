@@ -138,6 +138,12 @@ describe('layoutTabs Tests', () => {
       });
     });
 
+    it('shows a lone item that can\'t collapse without a More that would have nothing in it', () => {
+      const lone = run(60, null, { order: ['t0'], canCollapse: false });
+
+      expect([lone.visible, lone.menu, lone.overflow]).toEqual([['t0'], [], false]);
+    });
+
     it('keeps the first item beside More when it can\'t collapse and nothing is selected', () => {
       expect(arrangement(run(RESERVE + GAP + 40, null, { canCollapse: false }))).toEqual({
         visible: ['t0'], menu: order.slice(1), overflow: true, pinned: null, collapsed: false, truncate: 0,
