@@ -577,10 +577,11 @@ function roomAboveFloor(p: WorkingPanel, floor = 0): number {
  * panel was sized by hand, so they open at their initial size (or the size a
  * hand resize gave them before they closed) instead of 0. The hand-sized
  * panels give up space in proportion to their room above their minimums (or
- * the floors given), and never go below them. When some other panel was never
- * sized by hand, the late panels share the free space with it as usual and
- * nothing changes. Returns only the ratios that change; empty when nothing has
- * to move.
+ * the floors given), and never go below them. When that is not enough, a late
+ * panel with a stored share gives up the rest of it, down to its minimum. When
+ * some other panel was never sized by hand, the late panels share the free
+ * space with it as usual and nothing changes. Returns only the ratios that
+ * change; empty when nothing has to move.
  */
 export function ratiosForLatePanels(
   input: LayoutInput,
@@ -613,13 +614,27 @@ export function ratiosForLatePanels(
 
   const room = others.map(p => roomAboveFloor(p, floors.get(p.config.id)));
   const totalRoom = room.reduce((sum, r) => sum + r, 0);
-  if (totalRoom <= 0) return changes;
 
   // Never more than the room there is, so no share goes below its minimum.
   const take = Math.min(shortfall, totalRoom);
-  others.forEach((p, i) => {
-    changes.set(p.config.id, (p.width - (take * room[i]) / totalRoom) / containerSize);
-  });
+  if (take > 0) {
+    others.forEach((p, i) => {
+      changes.set(p.config.id, (p.width - (take * room[i]) / totalRoom) / containerSize);
+    });
+  }
+
+  // What the others cannot give comes off the late panels' own stored shares.
+  // Left as is, the shares would overshoot the group and the layout would drop
+  // them all, which takes the others below the floors kept above.
+  const lateShared = late.filter(p => !p.isFixed && p.manualTargetRatio !== undefined);
+  const lateRoom = lateShared.map(p => roomAboveFloor(p));
+  const totalLateRoom = lateRoom.reduce((sum, r) => sum + r, 0);
+  const cut = Math.min(shortfall - take, totalLateRoom);
+  if (cut > 0) {
+    lateShared.forEach((p, i) => {
+      changes.set(p.config.id, (p.width - (cut * lateRoom[i]) / totalLateRoom) / containerSize);
+    });
+  }
   return changes;
 }
 

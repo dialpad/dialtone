@@ -574,6 +574,29 @@ describe('A panel that mounts after a hand resize', () => {
     expect(sizes()).toEqual({ a: 450, b: 471, menu: 79 });
   });
 
+  it('cuts the late panel\'s saved share to what is left, so the siblings stay above their collapse rule', async () => {
+    const collapseRules = [{ panelId: 'b', priority: 1, minSizeBeforeCollapse: '40p' }];
+    // The menu was last sized to 80%, which the saved siblings cannot give up room for.
+    localStorage.setItem('late-big-share', JSON.stringify([
+      { id: 'a', pixelSize: 500, manualTargetRatio: 0.5 },
+      { id: 'b', pixelSize: 500, manualTargetRatio: 0.5 },
+      { id: 'menu', pixelSize: 800, manualTargetRatio: 0.8 },
+    ]));
+    wrapper = mount(LateMenu, {
+      props: { collapsibleB: true, collapseRules, storageKey: 'late-big-share' },
+      attachTo: document.body,
+    });
+    await settle();
+    expect(sizes()).toEqual({ a: 500, b: 500 });
+    await wrapper.setProps({ showMenu: true });
+    await settle();
+    // a goes to its 100 px minimum, b to 401 (one above where the rule collapses it); the menu gets the rest.
+    expect(sizes()).toEqual({ a: 100, b: 401, menu: 499 });
+    await wrapper.setProps({ showMenu: false });
+    await settle();
+    expect(sizes()).toEqual({ a: 500, b: 500 });
+  });
+
   it('ignores a saved panel that is not shown when it checks whether the saved panels fill the group', async () => {
     // x is saved without a share and not shown; the 40% menu has no saved entry.
     localStorage.setItem('late-absent', JSON.stringify([
