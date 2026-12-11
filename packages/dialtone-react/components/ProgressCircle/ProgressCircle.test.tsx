@@ -196,7 +196,7 @@ describe('DtProgressCircle Tests', () => {
       it.each([
         [150, '100', 100],
         [-10, '0', 0],
-      ])('clamps %s for the visuals and aria-valuenow', (value, valueNow, clamped) => {
+      ])('warns and clamps %s for the visuals and aria-valuenow', (value, valueNow, clamped) => {
         mockProps = { value: clamped };
         updateWrapper();
         const clampedSvg = screen.getByTestId('dt-progress-circle-bar').outerHTML;

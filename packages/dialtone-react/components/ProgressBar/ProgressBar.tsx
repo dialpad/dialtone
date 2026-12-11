@@ -107,9 +107,9 @@ export function DtProgressBar ({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
+      aria-valuenow={indeterminate ? undefined : clampedValue}
       data-qa="dt-progress-bar"
       {...rest}
-      aria-valuenow={indeterminate ? undefined : clampedValue}
     >
       <div className="d-progress-bar__track">
         <div className="d-progress-bar__fill" />

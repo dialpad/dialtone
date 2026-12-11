@@ -245,7 +245,7 @@ describe('DtProgressBar Tests', () => {
       it.each([
         [150, '100', '100%'],
         [-10, '0', ''],
-      ])('clamps %s for the fill and aria-valuenow', (value, valueNow, fill) => {
+      ])('warns and clamps %s for the fill and aria-valuenow', (value, valueNow, fill) => {
         mockProps = { value };
         updateWrapper();
 
@@ -256,7 +256,7 @@ describe('DtProgressBar Tests', () => {
 
     // The type is the validator: an unsupported size is a type error, and it renders without a size class.
     describe('When size is not a supported value', () => {
-      it('renders without a size class', () => {
+      it('warns', () => {
         // @ts-expect-error 500 isn't one of the bar's sizes
         mockProps = { size: 500 };
         updateWrapper();
