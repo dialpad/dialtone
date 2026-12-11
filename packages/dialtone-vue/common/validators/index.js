@@ -32,14 +32,6 @@ export function ordinalSizeValidator (validSizes) {
   return (size) => keys.includes(String(size));
 }
 
-/**
- * Validates an overflow group's maxVisible (DtTabGroup, DtSegmentedControl): a whole number of items, at least 1.
- * The groups treat a value that fails it as unset.
- */
-export function maxVisibleValidator (value) {
-  return Number.isInteger(value) && value >= 1;
-}
-
 export default {
   validationMessageValidator,
   ordinalSizeValidator,

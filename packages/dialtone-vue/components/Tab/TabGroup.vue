@@ -173,7 +173,8 @@ import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
-import { maxVisibleValidator, ordinalSizeValidator } from '@/common/validators';
+import { ordinalSizeValidator } from '@/common/validators';
+import { maxVisibleValidator } from '@/common/composables/overflowLayout';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
 function menuPropProblem (key, value) {
@@ -486,9 +487,9 @@ export default {
       return maxVisibleValidator(this.maxVisible) ? this.maxVisible : undefined;
     },
 
-    // maxVisible turns the menu on by itself; an explicit wrap or scroll wins.
+    // maxVisible turns the menu on by itself; an explicit wrap or scroll wins. A null overflow is unset.
     isMenu () {
-      return this.overflow === 'menu' || (this.overflow === undefined && this.validMaxVisible !== undefined);
+      return this.overflow === 'menu' || (this.overflow == null && this.validMaxVisible !== undefined);
     },
 
     ignoresMaxVisible () {

@@ -67,9 +67,6 @@ export function useOverflowMeasure (options) {
   // For the group's locks: the tallest item's block size, and a column's inline size while no item is in the menu.
   const rowLock = ref(0);
   const columnLock = ref(0);
-  // Whether the column is as tall as its items, read while every item shows: with no set height it grows with them, so
-  // its size is no limit (and with items in the menu, it would shrink with them). A row always has its parent's width.
-  let columnFollowsItems = false;
 
   const axisSize = box => (options.isVertical() ? box.blockSize : box.inlineSize);
 
@@ -130,10 +127,6 @@ export function useOverflowMeasure (options) {
         available = content ? axisSize(content) : (isVertical ? entry.contentRect.height : entry.contentRect.width);
         if (isVertical && !options.isOverflowing()) {
           columnLock.value = content ? content.inlineSize : entry.contentRect.width;
-          const list = options.list();
-          columnFollowsItems = Boolean(list) && Math.abs(available - list.getBoundingClientRect().height) < 1;
-        } else if (!isVertical) {
-          columnFollowsItems = false;
         }
         continue;
       }
@@ -231,7 +224,6 @@ export function useOverflowMeasure (options) {
     get reserve () { return reserve; },
     get band () { return band; },
     get floor () { return floor; },
-    get columnFollowsItems () { return columnFollowsItems; },
     /** Whether the room and every one of these items ({ id }) have been measured. */
     isMeasured: items => available > 0 && items.every(item => sizes.has(item.id)),
     /** More's next measurement replaces the reserve instead of growing it (a new size or orientation). */

@@ -744,20 +744,39 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(visibleValues()).toEqual(['all', 'favorites']);
     });
 
+    // A capped column shows the smaller of the cap and what fits its container's set height, or the cap when the
+    // container sets no height: at mount, after a cap change, after the container's height changes, and once the cap
+    // is unset.
     describe('in a column', () => {
-      // The column's measured height, and the radiogroup's: equal when the column is as tall as its items.
-      const resizeColumn = async (available, groupHeight) => {
-        wrapper.find('[data-qa="dt-segmented-control"]').element.getBoundingClientRect = () => ({ height: groupHeight });
-        await resize(available);
+      // The column's height: a set height, or with 'auto' as tall as the items and More it shows (80px and 40px), as
+      // a browser lays out a column with no set height. Measured as the observer and the control read it.
+      let height = 'auto';
+      const columnHeight = () => (height === 'auto' ? visibleValues().length * 80 + (moreShows() ? 40 : 0) : height);
+      const resizeColumn = async (newHeight = height) => {
+        height = newHeight;
+        wrapper.find('[data-qa="dt-segmented-control-overflow"]').element.getBoundingClientRect = () => ({ height: columnHeight() });
+        wrapper.find('[data-qa="dt-segmented-control-more"]').element.getBoundingClientRect = () => ({ height: 40 });
+        await resize(columnHeight());
       };
 
-      // With every item showing the column is 480px tall; capped at 3 it's 280px (three items and More). Read as room,
-      // 280px would keep the column at three.
+      // As the control's CSS has it: the hidden items and a hidden More are out of the flow.
+      let style;
+      beforeEach(() => {
+        style = document.head.appendChild(document.createElement('style'));
+        style.textContent = '.d-segmented-control__item--overflow-hidden, .d-segmented-control__more--hidden { position: absolute; }';
+      });
+
+      afterEach(() => {
+        height = 'auto';
+        style.remove();
+      });
+
+      // Capped at 3 the column is 280px tall (three items and More). Read as room, 280px would keep it at three.
       it('follows the cap alone in a column with no set height, also once the cap is raised', async () => {
         capped(3, { orientation: 'vertical' });
         await updateWrapper();
-        await resizeColumn(480, 480);
-        await resizeColumn(280, 280);
+        await resizeColumn();
+        await resizeColumn();
 
         await wrapper.setProps({ maxVisible: 5 });
         await flushPromises();
@@ -769,9 +788,57 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         capped(5, { orientation: 'vertical' });
         await updateWrapper();
 
-        await resizeColumn(300, 480);
+        await resizeColumn(300);
+        await resizeColumn();
 
         expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      // 280px is three items and More exactly, as tall as a column with no set height that shows three. A set height
+      // doesn't change when the items do, so no new measurement comes.
+      it('keeps to a set height that the items it shows fill exactly', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+
+        await resizeColumn(280);
+        await flushPromises();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      it('follows a set height the column gets after it\'s laid out', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await resizeColumn(200);
+
+        expect(visibleValues()).toEqual(['all', 'favorites']);
+      });
+
+      it('follows the cap again once the column loses its set height', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(300);
+        await resizeColumn();
+
+        await resizeColumn('auto');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      it('shows every item again once the cap is unset with overflow="menu" in a column with no set height', async () => {
+        capped(3, { orientation: 'vertical', overflow: 'menu' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await wrapper.setProps({ maxVisible: undefined });
+        await flushPromises();
+        await resizeColumn();
+
+        expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
       });
     });
 
@@ -832,6 +899,24 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
     });
 
     // No item in the row can take focus, so More, an enabled button in the tab order, is how the keyboard gets in.
+    // The new item isn't measured yet, so its layout waits; meanwhile focus leaves the row, which is still there.
+    it('leaves focus where the user moved it after an item is added while a menu row had focus', async () => {
+      const values = ref(ITEMS);
+      capped(3);
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      rows()[0].focus();
+
+      values.value = [...ITEMS, 'new'];
+      await flushPromises();
+      document.activeElement.blur();
+      await resize(1000);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
     it('keeps More a Tab stop when every item in the row is disabled', async () => {
       capped(2, { modelValue: 'missing' });
       mockItemProps = { all: { disabled: true }, favorites: { disabled: true } };

@@ -142,7 +142,8 @@ import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
 import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
 import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/composables/useOverflowMenu';
 import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
-import { maxVisibleValidator, ordinalSizeValidator } from '@/common/validators';
+import { ordinalSizeValidator } from '@/common/validators';
+import { maxVisibleValidator } from '@/common/composables/overflowLayout';
 import DtSegmentedControlMenuRow from './modules/SegmentedControlMenuRow';
 import {
   SEGMENTED_CONTROL_SIZES,
@@ -796,6 +797,14 @@ watch(open, value => {
   inertObserver.observe(headEl.value.ownerDocument.documentElement, {
     subtree: true, attributes: true, attributeFilter: ['inert'],
   });
+});
+
+// The cap unset in a column with overflow="menu": the column is measured again with every item in it, as it was
+// capped, and with no set height it may have shrunk to the cap's items.
+watch(maxVisible, (value, previous) => {
+  if (!isMenu.value || !isVertical.value || value !== undefined || previous === undefined) return;
+  group.restart();
+  group.showEveryItem();
 });
 
 // More's reserve holds within one size and orientation; a new one measures again.

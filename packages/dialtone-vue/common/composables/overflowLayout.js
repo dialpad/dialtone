@@ -6,6 +6,14 @@
 const EPSILON = 0.01;
 
 /**
+ * Validates a group's maxVisible (DtTabGroup, DtSegmentedControl): a whole number of items, at least 1. The groups
+ * treat a value that fails it as unset.
+ */
+export function maxVisibleValidator (value) {
+  return Number.isInteger(value) && value >= 1;
+}
+
+/**
  * @param {object} input
  * @param {string[]} input.order The item ids, in written order.
  * @param {Map<string, number>} input.sizes Each item's natural size on the axis.

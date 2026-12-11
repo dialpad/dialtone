@@ -286,6 +286,14 @@ watch(() => [props.size, props.orientation], ([, orientation], [, previousOrient
   if (isVertical.value || layout.collapsed || orientation !== previousOrientation) showEveryTab();
 });
 
+// The cap unset in a column (overflow="menu" stays): the column is measured again with every tab in it, as it was
+// capped, and with no set height it may have shrunk to the cap's tabs.
+watch(() => props.maxVisible, (value, previous) => {
+  if (!isVertical.value || value !== undefined || previous === undefined) return;
+  group.restart();
+  showEveryTab();
+});
+
 function showEveryTab () {
   const order = group.showEveryItem();
   // More follows the layout: from More alone, it's measured again as More, not at the selected tab's label.
