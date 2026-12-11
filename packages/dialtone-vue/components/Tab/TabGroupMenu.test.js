@@ -324,18 +324,14 @@ describe('DtTabGroup overflow="menu" Tests', () => {
           .toEqual(['More tabs, 6 hidden', false]);
       });
 
-      // Runs before the next test: the deprecation warns once per page.
-      it('still takes the deprecated label, with a development warning', async () => {
-        const more = await mountNamedMore({ label: 'More tabs, 6 hidden' });
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it('still takes the deprecated label with a development warning, and aria-label wins over it', async () => {
+        const oldNameOnly = (await mountNamedMore({ label: 'More tabs, 6 hidden' })).attributes('aria-label');
+        wrapper.unmount();
+        const bothNames = (await mountNamedMore({ 'aria-label': 'More tabs', label: 'Old more' })).attributes('aria-label');
 
-        expect(more.attributes('aria-label')).toBe('More tabs, 6 hidden');
+        expect([oldNameOnly, bothNames]).toEqual(['More tabs, 6 hidden', 'More tabs']);
         expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTabOverflow] label is deprecated'));
-      });
-
-      it('prefers aria-label when both names are passed', async () => {
-        const more = await mountNamedMore({ 'aria-label': 'More tabs', label: 'Old more' });
-
-        expect(more.attributes('aria-label')).toBe('More tabs');
       });
     });
 

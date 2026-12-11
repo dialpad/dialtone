@@ -376,20 +376,16 @@ describe('DtTab Tests', () => {
           warnSpy.mockRestore();
         });
 
-        // Runs before the next test: the deprecation warns once per page.
-        it('still names the tab, with a development warning', () => {
+        // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+        it('still names the tab with a development warning, and loses to aria-label', () => {
           mockProps = { ariaLabel: undefined, label: 'Old label' };
           updateWrapper();
-
-          expect(tab.attributes('aria-label')).toBe('Old label');
-          expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTab] label is deprecated'));
-        });
-
-        it('loses to aria-label when both names are passed', () => {
+          const oldNameOnly = tab.attributes('aria-label');
           mockProps = { label: 'Old label' };
           updateWrapper();
 
-          expect(tab.attributes('aria-label')).toBe(MOCK_LABEL);
+          expect([oldNameOnly, tab.attributes('aria-label')]).toEqual(['Old label', MOCK_LABEL]);
+          expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTab] label is deprecated'));
         });
       });
 

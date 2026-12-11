@@ -919,14 +919,13 @@ describe('DtTabGroup Tests', () => {
       expect(mountNamed({ 'aria-label': 'Views' }).attributes('aria-label')).toBe('Views');
     });
 
-    // Runs before the next test: the deprecation warns once per page.
-    it('still takes the deprecated label, with a development warning', () => {
-      expect(mountNamed({ label: 'Views' }).attributes('aria-label')).toBe('Views');
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTabGroup] label is deprecated'));
-    });
+    // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+    it('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
+      const oldNameOnly = mountNamed({ label: 'Views' }).attributes('aria-label');
+      const bothNames = mountNamed({ 'aria-label': 'Views', label: 'Old views' }).attributes('aria-label');
 
-    it('prefers aria-label when both names are passed', () => {
-      expect(mountNamed({ 'aria-label': 'Views', label: 'Old views' }).attributes('aria-label')).toBe('Views');
+      expect([oldNameOnly, bothNames]).toEqual(['Views', 'Views']);
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTabGroup] label is deprecated'));
     });
   });
 

@@ -198,14 +198,14 @@ describe('DtSegmentedControl Tests', () => {
         expect(firstItemName({ 'aria-label': 'All contacts' })).toBe('All contacts');
       });
 
-      // Runs before the next test: the deprecation warns once per page.
-      it('still takes the deprecated label, with a development warning', () => {
-        expect(firstItemName({ label: 'All contacts' })).toBe('All contacts');
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtSegmentedControlItem] label is deprecated'));
-      });
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
+        const oldNameOnly = firstItemName({ label: 'All contacts' });
+        wrapper.unmount();
+        const bothNames = firstItemName({ 'aria-label': 'All contacts', label: 'Everyone' });
 
-      it('prefers aria-label when both names are passed', () => {
-        expect(firstItemName({ 'aria-label': 'All contacts', label: 'Everyone' })).toBe('All contacts');
+        expect([oldNameOnly, bothNames]).toEqual(['All contacts', 'All contacts']);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtSegmentedControlItem] label is deprecated'));
       });
     });
   });
