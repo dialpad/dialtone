@@ -1,10 +1,6 @@
 import '../css/dialtone-globals.less';
 import '@dialpad/dialtone-css/lib/dist/dialtone.css';
 import 'overlayscrollbars/overlayscrollbars.css';
-// Import layered token CSS files
-import '@dialpad/dialtone-tokens/layered/tokens-core.css';
-import '@dialpad/dialtone-tokens/layered/tokens-base-colors.css';
-import '@dialpad/dialtone-tokens/layered/tokens-dp-colors.css';
 import { addons } from 'storybook/preview-api';
 import { setMode, setBrand, setContrast, initDialtoneTheme } from '@dialpad/dialtone-tokens/themes/config';
 import { createThemeController } from './theme-controller.js';
@@ -79,6 +75,9 @@ let currentDarkMode = (() => {
 })();
 let currentBrandTheme = 'dp';
 
+// initDialtoneTheme is the only source of token CSS here, as it is for consumers. Don't also
+// import the static @dialpad/dialtone-tokens/layered/*.css files: every token block would then
+// load twice, and the static copy would hide a runtime theming bug.
 const themeController = createThemeController({
   brandImports: BRAND_IMPORTS,
   highContrastImport,
