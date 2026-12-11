@@ -153,7 +153,8 @@ defineOptions({ name: 'DtTabOverflow' });
 const props = defineProps({
   /**
    * Replaces the whole accessible name (aria-label). Required when the trigger has no visible text, as an icon-only
-   * (kebab) trigger does; include the hidden count, for example "More tabs, 6 hidden".
+   * (kebab) trigger does; include the hidden count, for example "More tabs, 6 hidden". Without a default slot, the
+   * trigger then shows only its icon.
    */
   ariaLabel: {
     type: String,
