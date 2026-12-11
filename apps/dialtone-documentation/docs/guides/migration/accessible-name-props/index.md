@@ -72,7 +72,7 @@ Two attributes now reach the element they were always meant for:
 
 ## Migration
 
-Rename by hand. To find the old names in templates, turn on the [`deprecated-accessible-name-props`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md) rule from `@dialpad/eslint-plugin-dialtone` (see the [ESLint plugin guide](/guides/eslint/) for setup). It reports each old name and its replacement, and doesn't change your code.
+Rename by hand. To find the old names in templates, turn on the [`deprecated-accessible-name-props`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md) rule from `@dialpad/eslint-plugin-dialtone` (see the [ESLint plugin guide](/guides/eslint/) for setup). The rule needs `@dialpad/eslint-plugin-dialtone` 1.17.0 or later. It reports each old name and its replacement, and doesn't change your code.
 
 The rule can't read names passed in a `v-bind` object, a dynamic argument or a render function, and the rule's page lists the other cases it skips. Also run your app in development: each component warns once per page with the old name and its replacement.
 

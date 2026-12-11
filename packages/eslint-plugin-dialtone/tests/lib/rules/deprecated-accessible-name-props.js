@@ -106,6 +106,10 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     // Inherited object keys never match, as attributes or as tag names.
     { code: template('<dt-tab constructor="x" :to-string="y" __proto__="z" />') },
     { code: template('<constructor label="x" /><to-string label="y" /><has-own-property label="z" />') },
+    {
+      code: setup('import * as Dialtone from "@dialpad/dialtone/vue3";',
+        '<Dialtone.constructor label="x" /><Dialtone.__proto__ label="y" />'),
+    },
     // Markup under v-pre is not compiled.
     { code: template('<div v-pre><dt-tab label="Inbox" /></div>') },
     { code: template('<dt-tab v-pre label="Inbox" />') },
@@ -139,6 +143,10 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
     },
     {
       code: '<script>import tabs from "./tabs-mixin";\nexport default { mixins: [tabs] };</script>' +
+        template('<dt-tab label="Inbox" />'),
+    },
+    {
+      code: '<script>import Base from "./Base.vue";\nexport default { extends: Base };</script>' +
         template('<dt-tab label="Inbox" />'),
     },
     {

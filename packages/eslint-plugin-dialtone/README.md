@@ -63,6 +63,7 @@ Then configure the rules you want to use under the rules section.
 ## Supported Rules
 
 * [custom-implementation](docs/rules/custom-implementation.md)
+* [deprecated-accessible-name-props](docs/rules/deprecated-accessible-name-props.md)
 * [deprecated-base-color-classes](docs/rules/deprecated-base-color-classes.md)
 * [deprecated-component](docs/rules/deprecated-component.md)
 * [deprecated-directive](docs/rules/deprecated-directive.md)

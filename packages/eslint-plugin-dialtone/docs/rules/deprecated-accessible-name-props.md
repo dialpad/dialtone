@@ -20,7 +20,7 @@ See the [accessible-name props migration guide](https://dialtone.dialpad.com/gui
 
 The rule reads attribute names the way Vue resolves props: `aria-labelled-by`, `ariaLabelledBy` and `:label.camel` are the deprecated props, but `Label` and `arialabelledby` are not. Static attributes, `:prop` and `v-bind:prop` bindings, the same-name shorthand (`:label`) and `v-model:label` are all reported.
 
-It reports a prop only when it can tell that the tag renders Dialtone's component and the installed release has the new name. When it can't tell, it skips the tag. It finds the component the way Vue does: names the `<script setup>` file declares or imports first (aliases and namespace tags such as `<Dialtone.DtTab>` included), then the Options API `components` option, then global registration.
+It reports a prop only when it can tell that the tag renders Dialtone's component and the installed release has the new name. When it can't tell, it skips the tag. It finds the component the way Vue does: first the names declared or imported in a file with `<script setup>` (aliases and namespace tags such as `<Dialtone.DtTab>` included), then the Options API `components` option, then global registration.
 
 - A component imported from `@dialpad/dialtone/vue` or `@dialpad/dialtone/vue3` (or their `lib/*` subpaths), or from `@dialpad/dialtone-vue` (or `lib/*`), is checked against that package. A component imported or declared any other way is a local component and isn't checked. Type-only imports don't count.
 - The `components` option is read only from one plain `export default {}` or `export default defineComponent({})`, with literal keys and a literal `components` object.
@@ -90,4 +90,4 @@ export default [
 ];
 ```
 
-The rule requires `vue-eslint-parser` as the template parser.
+The rule requires `vue-eslint-parser` as the template parser. If you already use `eslint-plugin-vue`, the parser is already configured and no additional setup is needed. Otherwise, follow the [ESLint plugin guide](https://dialtone.dialpad.com/guides/eslint/), whose config sets `files` and `languageOptions.parser` for `.vue` files.
