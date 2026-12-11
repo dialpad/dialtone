@@ -36,7 +36,7 @@ const optionRows = (root: ParentNode = document) =>
   [...root.querySelectorAll<HTMLElement>('[data-qa="dt-filter-pill__option"]')];
 const labelText = () => screen.getByTestId('dt-filter-pill__label').textContent ?? '';
 const nativeClick = (element: HTMLElement | null | undefined) => act(async () => { element?.click(); });
-const open = () => act(async () => { fireEvent.click(anchorOf()); });
+const open = async () => { await act(async () => { fireEvent.click(anchorOf()); }); await settle(); };
 
 describe('DtFilterPill controlled selection', () => {
   let result: Pick<RenderResult, 'unmount' | 'rerender'> | undefined;
