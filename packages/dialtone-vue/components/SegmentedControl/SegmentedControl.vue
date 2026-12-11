@@ -763,6 +763,25 @@ watch(() => props.disabled, value => {
   if (value) open.value = false;
 });
 
+// While the menu is open, it closes once the control (or a section around it) is made inert: it renders in the body,
+// outside that lock. inert comes from the attribute (the property reflects to it); a modal dialog makes the menu
+// inert too. Watched only while the menu is open.
+let inertObserver = null;
+function stopWatchingInert () {
+  inertObserver?.disconnect();
+  inertObserver = null;
+}
+watch(open, value => {
+  stopWatchingInert();
+  if (!value || !headEl.value || typeof MutationObserver === 'undefined') return;
+  inertObserver = new MutationObserver(() => {
+    if (headEl.value?.closest('[inert]')) open.value = false;
+  });
+  inertObserver.observe(headEl.value.ownerDocument.documentElement, {
+    subtree: true, attributes: true, attributeFilter: ['inert'],
+  });
+});
+
 // More's reserve holds within one size and orientation; a new one measures again.
 watch(() => [props.size, props.orientation], ([, orientation], [, previousOrientation]) => {
   if (!isMenu.value) return;
@@ -779,5 +798,8 @@ onUpdated(() => {
   menu.resyncHighlight();
 });
 
-onBeforeUnmount(() => group.stop());
+onBeforeUnmount(() => {
+  stopWatchingInert();
+  group.stop();
+});
 </script>

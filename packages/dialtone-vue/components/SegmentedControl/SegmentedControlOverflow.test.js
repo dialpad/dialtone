@@ -587,6 +587,17 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(row('menu').id).not.toBe(more().attributes('aria-controls'));
     });
 
+    it('closes the menu when the control is made inert while it\'s open', async () => {
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+
+      wrapper.element.setAttribute('inert', '');
+      await flushPromises();
+
+      expect(more().attributes('aria-expanded')).toBe('false');
+    });
+
     it('closes the menu and selects nothing on a pick once the control has been made inert', async () => {
       await updateWrapper();
       await resize(300);
