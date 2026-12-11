@@ -27,26 +27,35 @@
           ref="chipsWrapper"
           :class="['d-combobox-multi-select__chip-wrapper', chipWrapperClass]"
         >
-          <dt-chip
+          <template
             v-for="(item, index) in selectedItems"
-            ref="chips"
             :key="`${index}-${item}`"
-            :interactive="true"
-            :show-close="true"
-            :remove-button-aria-label="removeItemLabel(item)"
-            :label-class="['d-chip__label--focus-always']"
-            :class="[
-              'd-combobox-multi-select__chip',
-              { 'd-combobox-multi-select__chip--truncate': !!chipMaxWidth },
-            ]"
-            :style="{ maxWidth: chipMaxWidth }"
-            :size="CHIP_SIZES[String(size)]"
-            :disabled="disabled"
-            v-on="chipListeners"
-            @close="onChipRemove(item)"
           >
-            {{ item }}
-          </dt-chip>
+            <!--
+              @slot Each selected item's chip. Bind the chipProps slot prop onto one DtChip.
+              @binding {string} item The selected item.
+              @binding {number} index The item's position in selectedItems.
+              @binding {object} chipProps Props and listeners the chip needs for removal and keyboard movement.
+              @binding {number} size The chip size that matches the field size.
+              @binding {boolean} disabled Whether the combobox is disabled.
+              @binding {string} removeLabel The remove button's accessible name for this item.
+              @binding {function} remove Removes the item. Does nothing while the combobox is disabled.
+            -->
+            <slot
+              name="chip"
+              :item="item"
+              :index="index"
+              :chip-props="getChipBindings(item)"
+              :size="chipSize"
+              :disabled="disabled"
+              :remove-label="removeItemLabel(item)"
+              :remove="() => onChipRemove(item)"
+            >
+              <dt-chip v-bind="getDefaultChipBindings(item)">
+                {{ item }}
+              </dt-chip>
+            </slot>
+          </template>
         </span>
 
         <dt-input
@@ -130,12 +139,13 @@
 
 <script>
 /* eslint-disable max-lines */
+import { camelize, mergeProps } from 'vue';
 import DtComboboxWithPopover from '@/components/ComboboxWithPopover/ComboboxWithPopover.vue';
 import DtInput from '@/components/Input/Input.vue';
 import DtChip from '@/components/Chip/Chip.vue';
 import DtValidationMessages from '@/components/ValidationMessages/ValidationMessages.vue';
 import { validationMessageValidator, ordinalSizeValidator } from '@/common/validators';
-import { extractVueListeners, extractNonListeners, hasSlotContent, returnFirstEl, getUniqueString, getValidationState } from '@/common/utils';
+import { extractVueListeners, extractNonListeners, hasSlotContent, getUniqueString, getValidationState } from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -361,6 +371,17 @@ export default {
     },
 
     /**
+     * Props applied to every selected item's DtChip, for example `{ variant: 'people' }`.
+     * Accepts any DtChip prop except `id` and `ariaLabel`, and drops an `aria-labelledby` attribute.
+     * The combobox keeps control of `interactive`, `showClose`, `size`, `disabled` and the remove
+     * button label. Not applied to chips rendered through the chip slot.
+     */
+    chipProps: {
+      type: Object,
+      default: () => ({}),
+    },
+
+    /**
      * Additional class name for the input element.
      * Can accept String, Object, and Array, i.e. has the
      * same API as Vue's built-in handling of the class attribute.
@@ -520,14 +541,20 @@ export default {
       return this.selectedItems?.length > 0 ? '' : this.placeholder;
     },
 
-    chipListeners () {
-      return {
-        keydown: event => {
-          if (this.disabled) return;
-          this.onChipKeyDown(event);
-          this.$emit('chip-keydown', event);
-        },
-      };
+    // An id or accessible name would repeat on every chip, so they are left out: each chip
+    // is named by its item.
+    sharedChipProps () {
+      const rest = { ...this.chipProps };
+      delete rest.id;
+      delete rest.ariaLabel;
+      delete rest['aria-label'];
+      delete rest.ariaLabelledby;
+      delete rest['aria-labelledby'];
+      return rest;
+    },
+
+    chipSize () {
+      return CHIP_SIZES[String(this.size)];
     },
 
     inputListeners () {
@@ -674,6 +701,46 @@ export default {
       return this.i18n.$t('DIALTONE_COMBOBOX_MULTI_SELECT_REMOVE_ITEM_LABEL', { item: String(item) });
     },
 
+    // What the combobox needs on every chip: removal, keyboard movement, size and layout classes.
+    // The chip slot gets only this; the consumer owns the rest of a slotted chip.
+    getChipBindings (item) {
+      return {
+        interactive: true,
+        showClose: true,
+        removeButtonAriaLabel: this.removeItemLabel(item),
+        labelClass: 'd-chip__label--focus-always',
+        class: [
+          'd-combobox-multi-select__chip',
+          { 'd-combobox-multi-select__chip--truncate': !!this.chipMaxWidth },
+        ],
+
+        // An empty maxWidth would override the consumer's in the merge, so leave style unset without chipMaxWidth.
+        style: this.chipMaxWidth ? { maxWidth: this.chipMaxWidth } : undefined,
+        size: this.chipSize,
+        disabled: this.disabled,
+        onKeydown: event => {
+          if (this.disabled) return;
+          this.onChipKeyDown(event);
+          this.$emit('chip-keydown', event);
+        },
+
+        onClose: () => this.onChipRemove(item),
+      };
+    },
+
+    // The default chip: chipProps first, so class, style and listeners merge and ours win.
+    getDefaultChipBindings (item) {
+      const own = this.getChipBindings(item);
+      const bindings = mergeProps(this.sharedChipProps, own);
+      // Vue applies a prop's spellings in key order, so a kebab-case copy could override ours.
+      for (const key of Object.keys(bindings)) {
+        if (key.includes('-') && camelize(key) in own) delete bindings[key];
+      }
+      const labelClass = this.chipProps?.labelClass ?? this.chipProps?.['label-class'];
+      bindings.labelClass = [labelClass, 'd-chip__label--focus-always'];
+      return bindings;
+    },
+
     extractNonListeners,
     comboboxHighlight (highlightIndex) {
       this.$emit('combobox-highlight', highlightIndex);
@@ -688,6 +755,7 @@ export default {
     },
 
     onChipRemove (item) {
+      if (this.disabled) return;
       this.$emit('remove', item);
       this.$refs.input?.focus();
     },
@@ -709,28 +777,15 @@ export default {
     },
 
     getChips () {
-      if (!this.selectedItems.length || !this.$refs.chips) return null;
-
-      // Use the order from selectedItems to not rely on DOM order which may be stale.
-      // Track matched indices to handle duplicate item names correctly.
-      const matched = new Set();
-      const chips = this.selectedItems.map(item => {
-        return this.$refs.chips.find((chip, index) => {
-          if (matched.has(index)) return false;
-          const chipLabel = returnFirstEl(chip.$el)?.querySelector('.d-chip__label')?.textContent?.trim();
-          if (chipLabel === item) {
-            matched.add(index);
-            return true;
-          }
-          return false;
-        });
-      });
-      return chips.filter(Boolean).map(chip => returnFirstEl(chip.$el));
+      if (!this.selectedItems.length || !this.$refs.chipsWrapper) return null;
+      // The wrapper's children are the chips in selectedItems order. Template refs do not keep
+      // that order after updates, and a chip rendered through the chip slot has no ref.
+      return Array.from(this.$refs.chipsWrapper.children);
     },
 
     getChipButtons () {
       const chips = this.getChips();
-      return chips && chips.map(chip => returnFirstEl(chip).querySelector('button'));
+      return chips && chips.map(chip => chip.querySelector('button'));
     },
 
     getLastChipButton () {
@@ -758,7 +813,7 @@ export default {
         // Move to the previous chip
         this.navigateBetweenChips(event.target, true);
       } else if (key === 'arrowright') {
-        if (event.target.id === this.getLastChipButton().id) {
+        if (event.target === this.getLastChipButton()) {
           // Move to the input if it's the last chip
           this.moveFromChipToInput();
         } else {
@@ -784,25 +839,26 @@ export default {
     },
 
     moveFromInputToChip () {
-      this.getLastChipButton().focus();
+      this.getLastChipButton()?.focus();
       this.$refs.input?.blur();
       this.closeComboboxList();
     },
 
     moveFromChipToInput () {
-      this.getLastChipButton().blur();
+      this.getLastChipButton()?.blur();
       this.$refs.input?.focus();
       this.showComboboxList();
     },
 
     navigateBetweenChips (target, toLeft) {
-      const from = this.getChipButtons().indexOf(target);
+      const buttons = this.getChipButtons();
+      const from = buttons.indexOf(target);
       const to = toLeft ? from - 1 : from + 1;
-      if (to < 0 || to >= this.$refs.chips?.length) {
+      if (from < 0 || to < 0 || to >= buttons.length) {
         return;
       }
-      this.getChipButtons()[from].blur();
-      this.getChipButtons()[to].focus();
+      buttons[from].blur();
+      buttons[to].focus();
       this.closeComboboxList();
     },
 

@@ -1,4 +1,6 @@
+import { h, mergeProps } from 'vue';
 import { mount } from '@vue/test-utils';
+import DtChip from '@/components/Chip/Chip.vue';
 import DtComboboxMultiSelect from './ComboboxMultiSelect.vue';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { flushPromises } from '@/common/utils';
@@ -474,6 +476,196 @@ describe('DtComboboxMultiSelect Tests', () => {
         _setChildWrappers();
         await chips.at(0).trigger('keydown', { key: 'ArrowLeft', code: 'ArrowLeft' });
         expect(wrapper.emitted('chip-keydown')).toBeUndefined();
+      });
+    });
+  });
+
+  describe('Chip Customization Tests', () => {
+    const remount = async () => {
+      wrapper.unmount();
+      _setWrappers();
+      await flushPromises();
+      _setChildWrappers();
+    };
+
+    // Catches chipProps not reaching the chip: the people variant was impossible before.
+    it('should apply chipProps to every chip', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { variant: 'people' } };
+      await remount();
+      expect(chips.length).toBe(2);
+      chips.forEach(chip => expect(chip.classes()).toContain('d-chip__label--people'));
+    });
+
+    // Catches an id in chipProps repeating on every chip: ArrowRight compared ids and jumped to the input.
+    it('should move to the next chip on ArrowRight when chipProps has an id', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo', 'Cy'], chipProps: { id: 'shared' } };
+      await remount();
+      await chips.at(0).trigger('keydown', { code: 'ArrowRight' });
+      expect(document.activeElement).toBe(chips.at(1).element);
+    });
+
+    // Catches the same id landing on every chip: ids must be unique in the page.
+    it('should not repeat an id from chipProps on the chips', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { id: 'shared' } };
+      await remount();
+      expect(document.querySelectorAll('#shared').length).toBe(0);
+    });
+
+    // Catches one aria-label naming every chip the same: each chip must be named by its item.
+    it('should not give every chip the aria-label from chipProps', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { ariaLabel: 'Person' } };
+      await remount();
+      chips.forEach(chip => expect(chip.attributes('aria-label')).not.toBe('Person'));
+    });
+
+    // Catches chipProps overriding what removal and keyboard movement depend on.
+    it('should keep the combobox in control of interactive, showClose and size', async () => {
+      props = {
+        ...baseProps,
+        selectedItems: ['Ann', 'Bo'],
+        chipProps: { interactive: false, showClose: false, size: 700 },
+      };
+      await remount();
+      const dtChips = wrapper.findAllComponents(DtChip);
+      expect(dtChips.length).toBe(2);
+      dtChips.forEach(chip => {
+        expect(chip.props('interactive')).toBe(true);
+        expect(chip.props('showClose')).toBe(true);
+        expect(chip.props('size')).toBe(wrapper.vm.chipSize);
+      });
+    });
+
+    // Catches a kebab-case copy in chipProps winning because Vue applies it after ours.
+    it('should keep showClose when chipProps sets it in both spellings', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: { showClose: false, 'show-close': false } };
+      await remount();
+      expect(wrapper.findComponent(DtChip).props('showClose')).toBe(true);
+    });
+
+    it('should merge a kebab-case label-class from chipProps', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: { 'label-class': 'my-label' } };
+      await remount();
+      expect(wrapper.findComponent(DtChip).props('labelClass')).toContain('my-label');
+    });
+
+    it('should render chips when chipProps is null', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: null };
+      await remount();
+      expect(chips.length).toBe(1);
+    });
+
+    // Catches one aria-labelledby naming every chip the same.
+    it('should not give every chip the aria-labelledby from chipProps', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { 'aria-labelledby': 'shared' } };
+      await remount();
+      expect(document.querySelectorAll('[aria-labelledby="shared"]').length).toBe(0);
+    });
+
+    // Catches the slot's remove callback skipping the disabled check DtChip does for its own button.
+    it('should not emit remove from the chip slot while disabled', async () => {
+      let remove;
+      props = { ...baseProps, selectedItems: ['Ann'], disabled: true };
+      slots = {
+        chip: (slotProps) => {
+          remove = slotProps.remove;
+          return h(DtChip, slotProps.chipProps, () => slotProps.item);
+        },
+      };
+      await remount();
+      remove();
+      expect(wrapper.emitted('remove')).toBeUndefined();
+    });
+
+    // Catches an empty maxWidth from the combobox wiping the one in chipProps.style.
+    it('should keep a maxWidth from chipProps.style when chipMaxWidth is unset', async () => {
+      props = { ...baseProps, selectedItems: ['Ann'], chipProps: { style: { maxWidth: '120px' } } };
+      await remount();
+      expect(wrapper.find('.d-combobox-multi-select__chip').element.style.maxWidth).toBe('120px');
+    });
+
+    it('should cap and truncate chips at chipMaxWidth, over a maxWidth in chipProps.style', async () => {
+      props = {
+        ...baseProps,
+        selectedItems: ['Ann'],
+        chipMaxWidth: '80px',
+        chipProps: { style: { maxWidth: '120px' } },
+      };
+      await remount();
+      const chip = wrapper.find('.d-combobox-multi-select__chip');
+      expect(chip.element.style.maxWidth).toBe('80px');
+      expect(chip.classes()).toContain('d-combobox-multi-select__chip--truncate');
+    });
+
+    it('should merge a class from chipProps with the combobox chip class', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo'], chipProps: { class: 'my-chip' } };
+      await remount();
+      wrapper.findAllComponents(DtChip).forEach(chip => {
+        expect(chip.classes()).toEqual(expect.arrayContaining(['my-chip', 'd-combobox-multi-select__chip']));
+      });
+    });
+
+    // Catches chip lookup going stale after a middle chip is removed: focus went to a removed or wrong chip.
+    it('should focus the new last chip after a middle chip is removed', async () => {
+      props = { ...baseProps, selectedItems: ['Ann', 'Bo', 'Cy'] };
+      await remount();
+      await wrapper.setProps({ selectedItems: ['Ann', 'Cy'] });
+      await flushPromises();
+      _setChildWrappers();
+      await input.trigger('keydown', { key: 'Backspace' });
+      expect(document.activeElement).toBe(chips.at(1).element);
+      await chips.at(1).trigger('keydown', { code: 'ArrowLeft' });
+      expect(document.activeElement).toBe(chips.at(0).element);
+    });
+
+    describe('When the chip slot is used', () => {
+      beforeEach(async () => {
+        props = { ...baseProps, selectedItems: ['Ann', 'Bo'] };
+        slots = {
+          chip: ({ item, chipProps }) => h(
+            DtChip,
+            mergeProps(chipProps, { variant: item === 'Ann' ? 'people' : 'default' }),
+            () => item,
+          ),
+        };
+        await remount();
+      });
+
+      // Catches a slot rendered once for all items, or given the wrong item.
+      it('should render a chip per item, each with its own props', () => {
+        expect(chips.map(chip => chip.text())).toEqual(['Ann', 'Bo']);
+        expect(chips.at(0).classes()).toContain('d-chip__label--people');
+        expect(chips.at(1).classes()).not.toContain('d-chip__label--people');
+      });
+
+      // Catches the chipProps prop leaking into a slotted chip, which the consumer owns.
+      it('should not apply the chipProps prop to slotted chips', async () => {
+        await wrapper.setProps({ chipProps: { emphasis: 'strong' } });
+        await flushPromises();
+        _setChildWrappers();
+        chips.forEach(chip => expect(chip.classes()).not.toContain('d-chip__label--strong'));
+      });
+
+      // Catches a slotted chip that lost the combobox's remove wiring.
+      it('should emit remove when the remove button is clicked', async () => {
+        await wrapper.findAll('[data-qa="dt-chip-close"]').at(1).trigger('click');
+        expect(wrapper.emitted('remove')).toEqual([['Bo']]);
+      });
+
+      it('should emit remove when Backspace is pressed on the chip', async () => {
+        await chips.at(0).trigger('keydown', { key: 'Backspace' });
+        expect(wrapper.emitted('remove')).toEqual([['Ann']]);
+      });
+
+      // Catches chip lookup that only finds the default chip: Backspace in the input then had no chip to focus.
+      it('should focus the last chip when Backspace is pressed in the empty input', async () => {
+        await input.trigger('keydown', { key: 'Backspace' });
+        expect(document.activeElement).toBe(chips.at(1).element);
+      });
+
+      // Catches a slotted chip that lost the combobox's keydown wiring.
+      it('should move to the next chip on ArrowRight', async () => {
+        await chips.at(0).trigger('keydown', { code: 'ArrowRight' });
+        expect(document.activeElement).toBe(chips.at(1).element);
       });
     });
   });

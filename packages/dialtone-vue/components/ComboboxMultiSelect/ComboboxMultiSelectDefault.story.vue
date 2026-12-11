@@ -16,6 +16,7 @@
     :show-list="$attrs.showList"
     :selected-items="$attrs.selectedItems"
     :chip-max-width="$attrs.chipMaxWidth"
+    :chip-props="$attrs.chipProps"
     :max-selected="$attrs.maxSelected"
     :list-max-height="$attrs.listMaxHeight"
     :list-max-width="$attrs.listMaxWidth"
@@ -38,6 +39,15 @@
       #header
     >
       <span v-html="$attrs.header" />
+    </template>
+    <template
+      v-if="$attrs.chip"
+      #chip="slotProps"
+    >
+      <component
+        :is="$attrs.chip"
+        v-bind="slotProps"
+      />
     </template>
     <template #list>
       <!-- eslint-disable-next-line dialtone/deprecated-stack-flow-classes -->
