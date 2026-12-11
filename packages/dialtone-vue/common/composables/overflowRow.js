@@ -1,5 +1,6 @@
-// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): what a More menu row shows for an item it stands for,
-// by calling the item's own slot functions (slot parity), plus small text helpers for the row and More's names.
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): what a More menu row shows
+// for an item it stands for, by calling the item's own slot functions (slot parity), plus small text helpers for the
+// row and More's names.
 import { h } from 'vue';
 import { hasSlotContent } from '@/common/utils';
 

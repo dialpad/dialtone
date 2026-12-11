@@ -1,9 +1,9 @@
 import { computed, nextTick, ref, warn, watch } from 'vue';
 
-// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): the generic part of the More menu, a non-modal
-// DtDropdown. It opens and closes the menu, places it (in the body or next to More, with the group's direction and
-// color mode), moves focus to and from More, keeps focus on the same item when a new layout moves it, and handles
-// More's own arrow keys. The group renders the trigger and the rows, and picks an item.
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): the generic part of the More
+// menu, a non-modal DtDropdown. It opens and closes the menu, places it (in the body or next to More, with the group's
+// direction and color mode), moves focus to and from More, keeps focus on the same item when a new layout moves it,
+// and handles More's own arrow keys. The group renders the trigger and the rows, and picks an item.
 
 // The first element after More in the page's tab order that takes focus (one that's hidden doesn't).
 const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
@@ -26,6 +26,10 @@ function* composedElements (root) {
 
 // By shape rather than instanceof ShadowRoot, so a group rendered into another window's document (an iframe's) is seen.
 const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
+
+// The open menu fits the viewport: a non-modal DtPopover doesn't clamp its own height.
+export const OVERFLOW_MENU_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
+export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spacing-200) * 2))';
 
 /**
  * @param {object} options
@@ -55,10 +59,6 @@ const isShadowRoot = root => root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && '
  * @param {(event: MouseEvent) => void} [options.onRowAuxclick] A middle click in the menu, for link rows.
  * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (a value). Default false: '' is no item.
  */
-
-// The open menu fits the viewport: a non-modal DtPopover doesn't clamp its own height.
-export const OVERFLOW_MENU_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
-export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spacing-200) * 2))';
 export function useOverflowMenu (options) {
   const { container, wrapper, dropdown, layout, appendToProp = 'appendTo' } = options;
   // An item's id, or nothing: '' is an id only with idsMayBeEmpty.

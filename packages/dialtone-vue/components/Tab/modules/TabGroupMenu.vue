@@ -79,9 +79,8 @@ import { resolveMenuScrollbar } from '../../Dropdown/dropdown_scrollbar_default'
 import { DialtoneLocalization } from '@/localization';
 import { useOverflowGroup } from '@/common/composables/useOverflowGroup';
 import { OVERFLOW_MENU_MAX_HEIGHT, OVERFLOW_MENU_MAX_WIDTH } from '@/common/composables/useOverflowMenu';
-import DtTabOverflowMenuRow, {
-  plainMessage, readVisibleText, rowId, tabDisabled, tabName, tabPanelId, tabRecord,
-} from './TabOverflowMenuRow';
+import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
+import DtTabOverflowMenuRow, { rowId, tabDisabled, tabName, tabPanelId, tabRecord } from './TabOverflowMenuRow';
 import { getUniqueString } from '@/common/utils';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `menu`. The shared overflow core (useOverflowGroup) measures
@@ -127,15 +126,13 @@ const isVertical = computed(() => props.orientation === 'vertical');
 // By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
 const triggerButton = () => moreEl.value?.querySelector('.d-tablist__more');
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-tab-overflow-item';
-// The core's item record for a tab.
-const tabRecords = tabs => tabs.map(tab => ({ id: tab.id, el: tab.$el, tab }));
 
 const group = useOverflowGroup({
   container: headEl,
   trigger: moreEl,
   // The tablist.
   list: () => headEl.value?.firstElementChild,
-  items: () => tabRecords(props.getTabs()),
+  items: () => props.getTabs().map(tab => ({ id: tab.id, el: tab.$el, tab })),
   selectedId: records => selectedTabId(records.map(record => record.tab)),
   isVertical: () => isVertical.value,
   spread: () => (isVertical.value ? 'none' : props.spread),

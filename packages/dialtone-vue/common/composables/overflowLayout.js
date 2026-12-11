@@ -1,5 +1,5 @@
-// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): decides which items the row shows and which go to the
-// More menu. The selected item is pinned into the row when it doesn't fit in written order.
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): decides which items the row
+// shows and which go to the More menu. The selected item is pinned into the row when it doesn't fit in written order.
 // Pure arithmetic over cached sizes, on one axis (inline sizes in a row, block sizes in a column).
 
 // Sub-pixel tolerance, so a size that fits exactly isn't pushed out by rounding.

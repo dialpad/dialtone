@@ -5,8 +5,6 @@ import { h } from 'vue';
 import { DtListItem } from '../../ListItem';
 import { overflowRowSlots } from '@/common/composables/overflowRow';
 
-export { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
-
 export function rowId (tabId) {
   return `dt-tab-overflow-row-${tabId}`;
 }

@@ -3,9 +3,10 @@ import { layoutOverflow } from './overflowLayout';
 import { useOverflowMeasure } from './useOverflowMeasure';
 import { useOverflowMenu } from './useOverflowMenu';
 
-// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): a group's whole overflow cycle. It measures the items
-// (useOverflowMeasure), decides the row (overflowLayout), and owns the More menu (useOverflowMenu), with focus kept on
-// its item through each new layout. The group supplies its items, its selection and what to do with each layout.
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): a group's whole overflow
+// cycle. It measures the items (useOverflowMeasure), decides the row (overflowLayout), and owns the More menu
+// (useOverflowMenu), with focus kept on its item through each new layout. The group supplies its items, its selection
+// and what to do with each layout.
 
 /**
  * @param {object} options
@@ -137,7 +138,7 @@ export function useOverflowGroup (options) {
       selected: pinned,
       spread: options.spread(),
       canTruncate: options.canTruncate(),
-      canCollapse: options.canCollapse ?? true,
+      canCollapse: options.canCollapse,
       idsMayBeEmpty: options.idsMayBeEmpty,
       previous: memo,
       // Everything but the available size: the band only holds while none of it changes.
