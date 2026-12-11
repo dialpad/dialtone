@@ -253,6 +253,24 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect([byDefault, wrapper.findComponent({ name: 'DtTooltip' }).props('message')]).toEqual(['More options', 'More filters']);
     });
 
+    it('shows More as a chevron pointing down in a row, and as "More" with a chevron toward the menu in a column', async () => {
+      await updateWrapper();
+      const inRow = [more().text(), more().findComponent({ name: 'DtIconChevronDown' }).exists()];
+
+      await wrapper.setProps({ orientation: 'vertical' });
+      await flushPromises();
+
+      expect([...inRow, more().text(), more().findComponent({ name: 'DtIconChevronRight' }).exists(),
+        more().attributes('aria-label').startsWith(more().text())]).toEqual(['', true, 'More', true, true]);
+    });
+
+    it('opens More\'s tooltip above it, or below when there\'s no room above, never to a side', async () => {
+      await updateWrapper();
+      const tooltip = wrapper.findComponent({ name: 'DtTooltip' });
+
+      expect([tooltip.props('placement'), tooltip.props('fallbackPlacements')]).toEqual(['top', ['bottom']]);
+    });
+
     describe('Arrow keys and More, in a row', () => {
       it('goes from the row\'s last item to More, selecting nothing', async () => {
         mockProps = { activationMode: 'manual' };
@@ -322,6 +340,41 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         await keydown(more().element, 'ArrowUp');
 
         expect([fromItem, document.activeElement]).toEqual([more().element, item('recent').element]);
+      });
+
+      it('goes from More to the column\'s first item with Down, without opening the menu', async () => {
+        mockProps = { orientation: 'vertical', activationMode: 'manual' };
+        await updateWrapper();
+        await resize(300);
+        more().element.focus();
+
+        await keydown(more().element, 'ArrowDown');
+
+        expect([document.activeElement, more().attributes('aria-expanded')]).toEqual([item('all').element, 'false']);
+      });
+
+      it('opens the menu from More with Right, toward the chevron', async () => {
+        mockProps = { orientation: 'vertical' };
+        await updateWrapper();
+        await resize(300);
+        more().element.focus();
+
+        await keydown(more().element, 'ArrowRight');
+
+        expect(more().attributes('aria-expanded')).toBe('true');
+      });
+
+      it('opens the menu from More with Left in right to left, toward the mirrored chevron, and not with Right', async () => {
+        mockProps = { orientation: 'vertical', style: 'direction: rtl' };
+        await updateWrapper();
+        await resize(300);
+        more().element.focus();
+
+        await keydown(more().element, 'ArrowRight');
+        const afterRight = more().attributes('aria-expanded');
+        await keydown(more().element, 'ArrowLeft');
+
+        expect([afterRight, more().attributes('aria-expanded')]).toEqual(['false', 'true']);
       });
     });
   });

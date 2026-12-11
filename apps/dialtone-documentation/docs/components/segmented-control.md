@@ -385,14 +385,14 @@ By default, a segmented control doesn't handle items that don't fit: its labels 
 - The items that fit stay in the row, in written order. The rest are in the menu.
 - The selected item always stays in the row. One picked from the menu joins the row in written order, and focus moves to it. Select another item and it goes back to the menu, once focus leaves the control: while you're still in it, the row holds still.
 - In a row, the control takes its parent's width. Give it a parent with a width (a parent that sizes itself to its content gives it none).
-- More is a chevron. Its accessible name is "More, N options", and its tooltip "More options". Set `overflow-tooltip` for other tooltip text.
+- In a row, More is a chevron pointing down. In a column, it's "More" with a chevron pointing toward the menu, at the inline end (aka right; mirrored in right to left). Its accessible name is "More, N options", and its tooltip "More options", above More or below it when there's no room above. Set `overflow-tooltip` for other tooltip text.
 - Every item needs a text name for its menu row: visible text, or for an icon-only item its `label`. A menu row shows the item's icon and its text.
 - In a column (`orientation="vertical"`), give the control a set height: More moves into place at the end of the column when the items don't fit.
 - Only the More menu is offered: the control doesn't scroll or wrap.
 
 ### Keyboard with overflow
 
-With `overflow="menu"`, the keyboard works as it does in Tabs with a More menu:
+With `overflow="menu"`, the keyboard works as it does in Tabs with a More menu, except on More in a column, where the arrow toward its chevron opens the menu:
 
 | Key | Where | What it does |
 | --- | --- | --- |
@@ -402,15 +402,18 @@ With `overflow="menu"`, the keyboard works as it does in Tabs with a More menu:
 | `Tab` | Items | Moves to More, after the items. |
 | `Right` | More, in a row | Moves to the first item in the row. |
 | `Left` | More, in a row | Moves to the last item in the row. |
+| `Down` | More, in a column | Moves to the first item in the column. |
 | `Up` | More, in a column | Moves to the last item in the column. |
-| `Enter`, `Space`, `Down` | More | Opens the menu on its first row. |
+| `Enter`, `Space` | More | Opens the menu on its first row. |
+| `Down` | More, in a row | Opens the menu on its first row. |
 | `Up` | More, in a row | Opens the menu on its last row. |
+| `Right` (`Left` in right to left) | More, in a column | Opens the menu on its first row, toward More's chevron. |
 | `Up`, `Down`, `Home`, `End` | Menu | Move between rows. |
 | `Enter`, `Space` | Menu row | Selects the item, closes the menu and focuses the item in the row. |
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-Arrow keys move in written order, right to left too. With `activation-mode="auto"` (the default), arrow keys select as they move, and an arrow or `End` onto More selects nothing.
+Arrow keys between the items move in written order, right to left too. In a column, the arrow that opens the menu follows More's chevron: `Right`, or `Left` in right to left. With `activation-mode="auto"` (the default), arrow keys select as they move, and an arrow or `End` onto More selects nothing.
 
 ### When even one item doesn't fit
 

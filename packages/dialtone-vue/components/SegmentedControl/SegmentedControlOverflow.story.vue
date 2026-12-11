@@ -59,7 +59,7 @@
         variant="body-sm"
         tone="tertiary"
       >
-        A column 160px tall: More at the end of the column.
+        A column 160px tall: the items that fit, then More.
       </dt-text>
       <dt-box
         block-size="250"
@@ -75,7 +75,7 @@
           aria-label="Contacts filter"
         >
           <dt-segmented-control-item
-            v-for="item in items"
+            v-for="item in columnItems"
             :key="item.value"
             :value="item.value"
           >
@@ -96,7 +96,7 @@
       >
         Drag the box's corner to try other widths.
       </dt-text>
-      <div class="d-ofx-hidden d-p8 d-ba d-bc-subtle d-bar4 segmented-overflow-story__resizable">
+      <div class="d-p8 d-ba d-bc-subtle d-bar4 segmented-overflow-story__resizable">
         <dt-segmented-control
           v-model="selected.resizable"
           overflow="menu"
@@ -142,6 +142,19 @@ export default {
         { value: 'archived', label: 'Archived', icon: 'archive' },
       ],
 
+      // A longer list for the column.
+      columnItems: [
+        { value: 'all', label: 'All' },
+        { value: 'favorites', label: 'Favorites' },
+        { value: 'recent', label: 'Recent' },
+        { value: 'groups', label: 'Groups' },
+        { value: 'shared', label: 'Shared with me' },
+        { value: 'archived', label: 'Archived' },
+        { value: 'blocked', label: 'Blocked' },
+        { value: 'unknown', label: 'Unknown callers' },
+        { value: 'spam', label: 'Spam' },
+      ],
+
       rows: [
         { name: 'row', inlineSize: '500', description: 'A row 320px wide: the items that fit, then More.' },
         {
@@ -163,6 +176,8 @@ export default {
   min-inline-size: var(--dt-layout-150);
   max-inline-size: 100%;
   inline-size: var(--dt-layout-700);
+  /* resize needs an overflow other than visible: without it there's no corner to drag. */
+  overflow: hidden;
   resize: horizontal;
 }
 </style>

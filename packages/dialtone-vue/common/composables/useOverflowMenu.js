@@ -58,6 +58,10 @@ export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - 
  *   after More's own arrow keys (onRowKeydown): the group picks the row's item.
  * @param {(event: MouseEvent) => void} [options.onRowAuxclick] A middle click in the menu, for link rows.
  * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (a value). Default false: '' is no item.
+ * @param {boolean} [options.downToFirstInColumn] In a column, Down on More goes to the column's first item, as Right
+ *   does in a row; the menu then opens with openKeys. Default false: Down opens the menu.
+ * @param {() => string[]|undefined} [options.openKeys] More arrows that open its menu on the first row, besides Down
+ *   and Up (Up on the last row), read at each key.
  */
 export function useOverflowMenu (options) {
   const { container, wrapper, dropdown, layout, appendToProp = 'appendTo' } = options;
@@ -79,6 +83,7 @@ export function useOverflowMenu (options) {
   // remeasures, which drops focus: the next layout puts it back (on More, or with no overflow on an item).
   let refocusTrigger = false;
   let openedWithUp = false;
+  let openedWithOtherKey = false;
   let heldKey = null;
 
   const defaultPlacement = computed(() => {
@@ -242,8 +247,12 @@ export function useOverflowMenu (options) {
     if (isOpen && openedWithUp) {
       // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
       nextTick(() => dropdown.value?.onEndKey());
+    } else if (isOpen && openedWithOtherKey) {
+      // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
+      nextTick(() => dropdown.value?.onHomeKey());
     }
     openedWithUp = false;
+    openedWithOtherKey = false;
     if (!isOpen && menuEl()?.contains(activeElement())) focusTrigger();
   }
 
@@ -305,7 +314,7 @@ export function useOverflowMenu (options) {
   // Enter and Space on a row, before DtListItem acts on them: each input has one path. Runs before DtDropdown opens the
   // menu on a column's Up.
   function onRowKeydown (event) {
-    if (onTriggerArrow(event)) return;
+    if (onTriggerArrow(event) || onTriggerOpenKey(event)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     if (options.isRow(event.target)) options.onRowKey(event, event.target);
   }
@@ -356,7 +365,8 @@ export function useOverflowMenu (options) {
       return true;
     }
     const previous = options.isVertical() ? 'ArrowUp' : 'ArrowLeft';
-    const next = options.isVertical() ? null : 'ArrowRight';
+    const columnNext = options.downToFirstInColumn ? 'ArrowDown' : null;
+    const next = options.isVertical() ? columnNext : 'ArrowRight';
     if (event.key !== previous && event.key !== next) return false;
     const visible = new Set(layout.visible);
     const row = layout.order.filter(id => visible.has(id));
@@ -365,6 +375,18 @@ export function useOverflowMenu (options) {
     event.preventDefault();
     event.stopPropagation();
     onRove(id);
+    return true;
+  }
+
+  // The group's own opening keys (openKeys), on More. DtPopover forwards only Down and Up from More to DtDropdown,
+  // which opens on those itself (onMenuKeydown): any other opening key is handled here, and opens on the first row.
+  function onTriggerOpenKey (event) {
+    const keys = options.openKeys?.();
+    if (open.value || !keys?.includes(event.key) || !options.triggerButton()?.contains(event.target)) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    openedWithOtherKey = true;
+    open.value = true;
     return true;
   }
 

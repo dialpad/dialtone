@@ -294,6 +294,17 @@
     flex: 1 1 auto;
   }
 
+  //  Focused by keyboard, More looks as it does hovered, with its focus ring. Open, it keeps its pressed look.
+  &-trigger:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active) {
+    --button-color-text: var(--dt-action-color-foreground-muted-hover);
+    --button-color-background: var(--dt-action-color-background-muted-hover);
+  }
+
+  //  In a column More's chevron points toward the menu, at the inline end: mirrored in right to left, as Tabs' is.
+  :where(.d-segmented-control__more-chevron:dir(rtl)) {
+    transform: scaleX(-1);
+  }
+
   //  When the menu mounts next to More (always inside a shadow root), its positioned root sizes to its rows.
   > :where([data-tippy-root]) {
     inline-size: max-content;

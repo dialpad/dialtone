@@ -53,6 +53,7 @@
             :message="tooltipText"
             :enabled="!open"
             placement="top"
+            :fallback-placements="MORE_TOOLTIP_FALLBACKS"
           >
             <template #anchor>
               <dt-button
@@ -69,8 +70,24 @@
                 data-qa="dt-segmented-control-more-trigger"
                 @click="toggleMenu"
               >
-                <template #startIcon="{ iconSize }">
+                <!-- A chevron in a row; "More" and a chevron toward the menu (the inline end) in a column. -->
+                <template
+                  v-if="!isVertical"
+                  #startIcon="{ iconSize }"
+                >
                   <dt-icon-chevron-down :size="iconSize" />
+                </template>
+                <template v-if="isVertical">
+                  {{ moreText }}
+                </template>
+                <template
+                  v-if="isVertical"
+                  #endIcon="{ iconSize }"
+                >
+                  <dt-icon-chevron-right
+                    class="d-segmented-control__more-chevron"
+                    :size="iconSize"
+                  />
                 </template>
               </dt-button>
             </template>
@@ -112,7 +129,7 @@ import {
   ref, computed, reactive, watchEffect, watch, provide, inject, onMounted, onBeforeUnmount, onUpdated, nextTick, warn,
   mergeProps,
 } from 'vue';
-import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
+import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
 import { getUniqueString, removeClassStyleAttrs } from '@/common/utils';
 import { DtStack } from '@/components/Stack';
 import { DtButton } from '@/components/Button';
@@ -563,6 +580,9 @@ provide(SEGMENTED_CONTROL_REGISTRY_KEY, {
 const registeredItems = () => registry.items(groupEl(), el => el.getAttribute('role') === 'radio');
 const findItem = value => registry.all().find(item => item.value === value);
 
+// The control's direction, read when it's needed (a key): it can come from any ancestor and change at any time.
+const isRtl = () => Boolean(headEl.value) && getComputedStyle(headEl.value).direction === 'rtl';
+
 // Rows in their own namespace, apart from the menu's id whatever an item's value.
 const rowId = value => `${props.id}-more-row-${value}`;
 const isRow = el => el?.getAttribute?.('data-qa') === 'dt-segmented-control-overflow-item';
@@ -623,6 +643,10 @@ const group = useOverflowGroup({
       if (!isItemDisabled(items[target])) moveFocusTo(items, target);
     },
     onRowKey,
+    // In a column the axis arrows move between More and the items (Down to the first, Up to the last), and the arrow
+    // toward the chevron opens the menu: Right, or Left in right to left, where the chevron and the menu mirror.
+    downToFirstInColumn: true,
+    openKeys: () => (isVertical.value ? [isRtl() ? 'ArrowLeft' : 'ArrowRight'] : undefined),
   },
   onLayout: ({ records, changed }) => {
     if (!changed) return;
@@ -651,6 +675,10 @@ const moreName = computed(() => plainMessage(
   i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TRIGGER_NAME', { count: layout.menu.length }),
 ));
 const tooltipText = computed(() => props.overflowTooltip ?? i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TOOLTIP'));
+// More's visible text in a column. Its accessible name ("More, N options") starts with it.
+const moreText = computed(() => i18n.$t('DIALTONE_SEGMENTED_CONTROL_OVERFLOW_TRIGGER_TEXT'));
+// More's tooltip opens above it, or below when there's no room above; never to a side, over the row's segments.
+const MORE_TOOLTIP_FALLBACKS = ['bottom'];
 // The Dialtone scrollbar on the menu, as on the other components' own menus: the app's dropdown switch when it's
 // provided as true or false, else on. (The control has no setting of its own.)
 const appScrollbar = inject(DROPDOWN_SCROLLBAR_DEFAULT_KEY, undefined);
