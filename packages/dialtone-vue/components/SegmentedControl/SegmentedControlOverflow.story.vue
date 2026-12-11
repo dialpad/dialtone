@@ -71,6 +71,7 @@
           orientation="vertical"
           :size="$attrs.size"
           :activation-mode="$attrs.activationMode"
+          :disabled="$attrs.disabled"
           aria-label="Contacts filter"
         >
           <dt-segmented-control-item
@@ -102,6 +103,7 @@
           :size="$attrs.size"
           :spread="$attrs.spread"
           :activation-mode="$attrs.activationMode"
+          :disabled="$attrs.disabled"
           aria-label="Contacts filter"
         >
           <dt-segmented-control-item

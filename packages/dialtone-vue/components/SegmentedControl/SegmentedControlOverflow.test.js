@@ -438,6 +438,14 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect(wrapper.find('[data-qa="dt-segmented-control-overflow"]').attributes('dir')).toBe('rtl');
     });
 
+    it('takes More along when the control is made inert, hidden or aria-hidden', async () => {
+      mockProps = { inert: '', hidden: '', 'aria-hidden': 'true' };
+      await updateWrapper();
+      const box = wrapper.find('[data-qa="dt-segmented-control-overflow"]');
+
+      expect([box.attributes('inert'), box.attributes('hidden'), box.attributes('aria-hidden')]).toEqual(['', '', 'true']);
+    });
+
     it('keeps every item\'s place in the set after an orientation change, when everything fits', async () => {
       await updateWrapper();
       await resize(300);

@@ -4,7 +4,7 @@
     ref="headEl"
     :class="[overflowClasses, $attrs.class]"
     :style="$attrs.style"
-    :dir="$attrs.dir"
+    v-bind="boxAttrs($attrs)"
     data-qa="dt-segmented-control-overflow"
   >
     <dt-stack
@@ -148,9 +148,9 @@ import {
 } from './SegmentedControlConstants.js';
 
 // Attributes are bound by hand: without overflow on the radiogroup (the root, as before). With overflow="menu", the box
-// that holds the radiogroup and More takes the consumer's class and style, and its dir too, so More follows a direction
-// set on the control. Every attribute and listener but class and style goes to the radiogroup, as it does without
-// overflow.
+// that holds the radiogroup and More takes the consumer's class and style, and the attributes that apply to the whole
+// control (boxAttrs), so More follows them too. Every attribute and listener but class and style goes to the
+// radiogroup, as it does without overflow.
 defineOptions({ name: 'DtSegmentedControl', inheritAttrs: false });
 
 const props = defineProps({
@@ -535,6 +535,11 @@ function moveFocusTo (items, newIndex) {
 
 const i18n = new DialtoneLocalization();
 const isMenu = computed(() => props.overflow === 'menu');
+// The attributes that apply to the whole control, given to the box that holds the radiogroup and More as well: a
+// direction, and inert, hidden or aria-hidden, which would otherwise leave More out.
+const WHOLE_CONTROL_ATTRS = ['dir', 'inert', 'hidden', 'aria-hidden'];
+const boxAttrs = attrs => Object.fromEntries(WHOLE_CONTROL_ATTRS.filter(name => name in attrs)
+  .map(name => [name, attrs[name]]));
 const isVertical = computed(() => props.orientation === 'vertical');
 const headEl = ref(null);
 const moreEl = ref(null);

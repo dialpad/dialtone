@@ -166,10 +166,10 @@
   }
 
   //  In a column, segments keep their own height (measured, so the column can tell when they fit again), and More
-  //  follows the last one.
+  //  follows the last one. It never shrinks below its segments either: too short for the selected segment and More,
+  //  the control overflows its container.
   &.d-segmented-control--vertical > .d-segmented-control__group {
-    flex: 0 1 auto;
-    min-block-size: 0;
+    flex: 0 0 auto;
 
     > :where(.d-segmented-control__item) {
       flex-grow: 0;
