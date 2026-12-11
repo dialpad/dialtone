@@ -1158,9 +1158,14 @@ describe('DtPopover Tests', () => {
       fireEvent.click(within(activity.container).getByTestId('dt-button'));
       await completeTransition();
       expect(isLocked()).toBe(true);
+      expect(dialog.querySelector('.tippy-box')).not.toBeNull();
       activity.rerender(tree('hidden'));
+      // The state of the popper while hidden decides which path the retake check takes.
+      expect(dialog.querySelector('.tippy-box')).toBeNull();
       dialog.removeAttribute('open');
       activity.rerender(tree('visible'));
+      // The popper is back inside the closed dialog by the time the retake check runs, so it skips the lock.
+      expect(dialog.querySelector('.tippy-box')).not.toBeNull();
       expect(isLocked()).toBe(false);
       dialog.remove();
     });

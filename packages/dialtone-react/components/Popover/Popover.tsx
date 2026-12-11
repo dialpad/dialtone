@@ -940,8 +940,7 @@ export function DtPopover ({
   //   - when anchor is within another popover: set the popover dialog container to its non-modal z-index since it is no
   //     longer the active modal. This puts it underneath the overlay and prevents scrolling.
   function preventScrolling () {
-    if (!modal) return;
-    if (scrollLockRef.current) return;
+    if (!modal || scrollLockRef.current) return;
     const anchorEl = anchorElRef.current;
     const element = anchorEl?.closest('body, .tippy-box');
     if (!anchorEl || !element) return;
