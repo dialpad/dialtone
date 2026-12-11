@@ -220,10 +220,17 @@ focus away still closes the tooltip at once, and a controlled tooltip (`open` se
 
 Only one tooltip is open at a time. When hover or keyboard focus opens a tooltip, any other open one closes, and it
 does not reopen when the new one closes. A tooltip that is still waiting out its delay stays closed if another one
-opens first. When the pointer leaves an open tooltip, a neighbor with `delay` set to `false` that it reaches during
-the leave delay waits: it opens when the first tooltip closes, or after 300 ms, whichever comes first. If the pointer
+opens first. When the pointer leaves an open tooltip, a neighbor that it reaches during the leave delay waits: it
+opens when the first tooltip closes, or after 300 ms, whichever comes first. If the pointer
 moves on first, for example to the first tooltip's bubble, the neighbor stays closed. Tooltips controlled by the
 `open` prop are left out: they stay open while others open, and opening them closes nothing.
+
+Moving along a toolbar doesn't wait at every button. A tooltip the pointer reaches while another is waiting out its
+leave delay skips the hover delay, waits for that one to close as described above, and shows with no fade. After the
+pointer moves off a tooltip and it closes, the next tooltip the pointer reaches within 300 ms shows at once, with no
+fade. Closing a tooltip with Escape or by moving focus away doesn't start this window, and a tooltip opened by
+keyboard focus still fades in. Escape on an open tooltip also ends a window that's running. Moving the pointer off
+a tooltip that keyboard focus opened doesn't skip the next tooltip's delay.
 
 ### Focus & keyboard
 

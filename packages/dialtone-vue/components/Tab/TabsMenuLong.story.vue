@@ -23,7 +23,7 @@
       >
         <dt-tab-group
           overflow="menu"
-          label="Channels"
+          aria-label="Channels"
           :orientation="example.orientation"
           :class="{ 'd-h100p': example.orientation === 'vertical' }"
           :size="$attrs.size"

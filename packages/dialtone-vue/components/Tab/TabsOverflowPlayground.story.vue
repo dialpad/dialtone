@@ -50,7 +50,7 @@
       <dt-tab-group
         ref="group"
         :key="groupKey"
-        label="Workspace views"
+        aria-label="Workspace views"
         :overflow="$attrs.overflow === 'unset' ? undefined : $attrs.overflow"
         :orientation="$attrs.orientation"
         :size="$attrs.size"

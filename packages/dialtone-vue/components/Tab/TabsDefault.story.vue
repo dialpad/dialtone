@@ -45,7 +45,7 @@
         <dt-tab
           id="5"
           panel-id="6"
-          label="Third Label"
+          aria-label="Third Label"
         >
           <p
             v-if="$attrs.tabs"

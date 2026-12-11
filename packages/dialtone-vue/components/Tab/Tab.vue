@@ -17,7 +17,7 @@
     role="tab"
     :aria-selected="`${isSelected}`"
     :aria-controls="`dt-panel-${panelId}`"
-    :aria-label="label"
+    :aria-label="resolvedAriaLabel"
     :aria-disabled="isDisabled ? 'true' : undefined"
     :aria-posinset="overflowPosition?.posinset"
     :aria-setsize="overflowPosition?.setsize"
@@ -106,6 +106,7 @@
 
 <script>
 import { DtButton } from '../Button';
+import { warnDeprecatedProp } from '@/common/deprecated_prop';
 
 /**
  * Tabs allow users to navigation between grouped content in different views while within the same page context.
@@ -144,7 +145,17 @@ export default {
     },
 
     /**
-     * Describes the tab
+     * Accessible name for the tab (aria-label). Visible text comes from the default slot, not this prop.
+     * Required for an icon-only tab. With overflow="menu", an icon-only tab's More menu row shows it as its text.
+     */
+    ariaLabel: {
+      type: String,
+      default: undefined,
+    },
+
+    /**
+     * Accessible name for the tab.
+     * @deprecated Use ariaLabel (aria-label). Removed in the next major version.
      */
     label: {
       type: String,
@@ -237,6 +248,11 @@ export default {
   ],
 
   computed: {
+    // The More menu row reads this too (TabOverflowMenuRow's tabName).
+    resolvedAriaLabel () {
+      return this.ariaLabel ?? this.label;
+    },
+
     tabListeners () {
       return {
         click: event => {
@@ -350,6 +366,10 @@ export default {
         this.setFocus(newId);
       }
     },
+  },
+
+  created () {
+    warnDeprecatedProp('DtTab', this.$.vnode.props, 'label', 'ariaLabel');
   },
 
   mounted () {

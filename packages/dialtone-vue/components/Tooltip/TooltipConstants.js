@@ -9,6 +9,10 @@ export const TOOLTIP_DIRECTIONS = [
 
 export const TOOLTIP_DELAY_MS = 300;
 
+// For this long after a tooltip closes, the next one the pointer reaches shows at once, with no
+// fade, so moving along a toolbar doesn't wait at every button.
+export const TOOLTIP_WARM_WINDOW_MS = 300;
+
 // Default time the bubble stays open after the pointer leaves the anchor or the bubble, so the
 // pointer can cross the gap between them and rest on the bubble (WCAG 1.4.13, hoverable).
 export const TOOLTIP_LEAVE_DELAY_MS = 100;
@@ -39,6 +43,7 @@ export const TOOLTIP_HIDE_ON_CLICK_VARIANTS = [true, false, 'toggle'];
 export default {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_DELAY_MS,
+  TOOLTIP_WARM_WINDOW_MS,
   TOOLTIP_LEAVE_DELAY_MS,
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_STICKY_VALUES,

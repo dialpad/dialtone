@@ -96,6 +96,26 @@
       "item": "aria-disabled",
       "applies": ".d-segmented-control__item",
       "description": "Set to \"true\" on disabled items. Arrow key navigation skips disabled items."
+    },
+    {
+      "item": "aria-posinset, aria-setsize",
+      "applies": ".d-segmented-control__item",
+      "description": "With overflow=\"menu\", each item in the row gives its place in the whole set, the items in the More menu included."
+    },
+    {
+      "item": "aria-haspopup=\"menu\"",
+      "applies": ".d-segmented-control__more-trigger",
+      "description": "With overflow=\"menu\", marks More as the button for the menu of the items that don't fit. Its name is \"More, N options\"."
+    },
+    {
+      "item": "aria-expanded=\"[true/false]\"",
+      "applies": ".d-segmented-control__more-trigger",
+      "description": "Whether the More menu is open. While it's open, aria-controls points at the menu."
+    },
+    {
+      "item": "role=\"menuitemradio\"",
+      "applies": "More menu rows",
+      "description": "Each row in the More menu is a radio option. Picking one selects its item, which then shows in the row."
     }
   ]
 }

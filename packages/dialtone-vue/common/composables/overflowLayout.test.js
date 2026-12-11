@@ -1,4 +1,4 @@
-import { layoutTabs } from './TabOverflowLayout';
+import { layoutOverflow as layoutTabs } from './overflowLayout';
 
 const GAP = 4;
 const RESERVE = 70;
@@ -130,6 +130,24 @@ describe('layoutTabs Tests', () => {
 
     it('collapses to More alone when no tab fits and nothing is selected', () => {
       expect(run(RESERVE + GAP + 40, null).collapsed).toBe(true);
+    });
+
+    it('keeps the selected item whole beside More, never More alone, when it can\'t collapse or truncate', () => {
+      expect(arrangement(run(RESERVE + GAP + 40, 't3', { canCollapse: false, canTruncate: false }))).toEqual({
+        visible: ['t3'], menu: order.filter(id => id !== 't3'), overflow: true, pinned: 't3', collapsed: false, truncate: 0,
+      });
+    });
+
+    it('shows a lone item that can\'t collapse without a More that would have nothing in it', () => {
+      const lone = run(60, null, { order: ['t0'], canCollapse: false });
+
+      expect([lone.visible, lone.menu, lone.overflow]).toEqual([['t0'], [], false]);
+    });
+
+    it('keeps the first item beside More when it can\'t collapse and nothing is selected', () => {
+      expect(arrangement(run(RESERVE + GAP + 40, null, { canCollapse: false }))).toEqual({
+        visible: ['t0'], menu: order.slice(1), overflow: true, pinned: null, collapsed: false, truncate: 0,
+      });
     });
 
     it('needs the band to spare before coming back from More alone', () => {

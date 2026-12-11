@@ -23,6 +23,7 @@ Each `dt-segmented-control-item` wraps a `DtButton` internally and inherits its 
 | **Hierarchy** | Lower-level, often **within** a tabbed section | Top-level content organization |
 | **ARIA role** | `radiogroup` with `radio` items | `tablist` with `tab` items and associated `tabpanel`s |
 | **Content panel** | None — consumers manage their own view switching | Built-in panel association via `aria-controls` |
+| **Overflow** | `overflow="menu"`: a More menu | `overflow="scroll"` or `overflow="menu"` |
 
 ### Guidelines
 
@@ -34,7 +35,7 @@ Each `dt-segmented-control-item` wraps a `DtButton` internally and inherits its 
 - Keep label lengths consistent across items for visual balance.
 - Use for switching between **views or formats**: grid/list, all/filtered, map/satellite.
 - Provide an `aria-label` on the segmented control that describes the purpose of the group.
-- Use the `label` prop on icon-only items for accessibility.
+- Give icon-only items an `aria-label`.
 
 </template>
 
@@ -244,24 +245,24 @@ Use `#startIcon` or `#endIcon` on `dt-segmented-control-item` to place an icon a
 
 ### Icon only
 
-Omit the default slot text to create icon-only items. Use the `label` prop for accessibility.
+Omit the default slot text to create icon-only items, and give each one an `aria-label`.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="100" align="center">
   <div class="d-w-750">
     <dt-segmented-control v-model="iconOnlySelected" aria-label="Appearance mode">
-      <dt-segmented-control-item value="system" label="System">
+      <dt-segmented-control-item value="system" aria-label="System">
         <template #startIcon="{ iconSize }">
           <dt-icon-laptop-2 :size="iconSize" />
         </template>
       </dt-segmented-control-item>
-      <dt-segmented-control-item value="light" label="Light">
+      <dt-segmented-control-item value="light" aria-label="Light">
         <template #startIcon="{ iconSize }">
           <dt-icon-sun :size="iconSize" />
         </template>
       </dt-segmented-control-item>
-      <dt-segmented-control-item value="dark" label="Dark">
+      <dt-segmented-control-item value="dark" aria-label="Dark">
         <template #startIcon="{ iconSize }">
           <dt-icon-moon :size="iconSize" />
         </template>
@@ -270,17 +271,17 @@ Omit the default slot text to create icon-only items. Use the `label` prop for a
   </div>
   <div>
     <dt-segmented-control v-model="iconOnlySelected" aria-label="Appearance mode" class="d-d-inline-flex">
-      <dt-segmented-control-item value="system" label="System">
+      <dt-segmented-control-item value="system" aria-label="System">
         <template #startIcon="{ iconSize }">
           <dt-icon-laptop-2 :size="iconSize" />
         </template>
       </dt-segmented-control-item>
-      <dt-segmented-control-item value="light" label="Light">
+      <dt-segmented-control-item value="light" aria-label="Light">
         <template #startIcon="{ iconSize }">
           <dt-icon-sun :size="iconSize" />
         </template>
       </dt-segmented-control-item>
-      <dt-segmented-control-item value="dark" label="Dark">
+      <dt-segmented-control-item value="dark" aria-label="Dark">
         <template #startIcon="{ iconSize }">
           <dt-icon-moon :size="iconSize" />
         </template>
@@ -346,17 +347,17 @@ Set `orientation="vertical"` to stack items vertically.
     </dt-segmented-control>
   </div>
   <dt-segmented-control v-model="iconOnlySelected" aria-label="Appearance mode" orientation="vertical">
-    <dt-segmented-control-item value="system" label="System">
+    <dt-segmented-control-item value="system" aria-label="System">
       <template #startIcon="{ iconSize }">
         <dt-icon-laptop-2 :size="iconSize" />
       </template>
     </dt-segmented-control-item>
-    <dt-segmented-control-item value="light" label="Light">
+    <dt-segmented-control-item value="light" aria-label="Light">
       <template #startIcon="{ iconSize }">
         <dt-icon-sun :size="iconSize" />
       </template>
     </dt-segmented-control-item>
-    <dt-segmented-control-item value="dark" label="Dark">
+    <dt-segmented-control-item value="dark" aria-label="Dark">
       <template #startIcon="{ iconSize }">
         <dt-icon-moon :size="iconSize" />
       </template>
@@ -368,6 +369,73 @@ Set `orientation="vertical"` to stack items vertically.
   ...
 </dt-segmented-control>
 ```
+
+## Overflow
+
+By default, a segmented control doesn't handle items that don't fit: its labels run into each other and past its border. Set `overflow="menu"` to move the items that don't fit into a More menu at the end of the row (or column), as <dt-link to="tabs.html#more-menu">Tabs</dt-link> does. Leave `overflow` unset and the control works as it always has.
+
+```vue demo
+<dt-box inline-size="500">
+  <dt-segmented-control v-model="overflowSelected" overflow="menu" aria-label="Contacts filter">
+    <dt-segmented-control-item value="all">All</dt-segmented-control-item>
+    <dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>
+    <dt-segmented-control-item value="recent">Recent</dt-segmented-control-item>
+    <dt-segmented-control-item value="groups">Groups</dt-segmented-control-item>
+    <dt-segmented-control-item value="shared">Shared with me</dt-segmented-control-item>
+    <dt-segmented-control-item value="archived">Archived</dt-segmented-control-item>
+  </dt-segmented-control>
+</dt-box>
+<!-- @code -->
+<dt-segmented-control v-model="selected" overflow="menu" aria-label="Contacts filter">
+  <dt-segmented-control-item value="all">All</dt-segmented-control-item>
+  <dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>
+  <dt-segmented-control-item value="recent">Recent</dt-segmented-control-item>
+  <dt-segmented-control-item value="groups">Groups</dt-segmented-control-item>
+  <dt-segmented-control-item value="shared">Shared with me</dt-segmented-control-item>
+  <dt-segmented-control-item value="archived">Archived</dt-segmented-control-item>
+</dt-segmented-control>
+```
+
+- The items that fit stay in the row, in written order. The rest are in the menu.
+- The selected item always stays in the row. One picked from the menu joins the row in written order, and focus moves to it. Select another item and it goes back to the menu, once focus leaves the control: while you're still in it, the row holds still.
+- In a row, the control takes its parent's width. Give it a parent with a width (a parent that sizes itself to its content gives it none).
+- In a row, More is a chevron pointing down. In a column, it's "More" with a chevron pointing toward the menu, at the inline end (aka right; mirrored in right to left). Its accessible name is "More, N options", and its tooltip "More options", above More or below it when there's no room above. Set `overflow-tooltip` for other tooltip text.
+- Every item needs a text name for its menu row: visible text, or for an icon-only item its `aria-label`. A menu row shows the item's icon and its text.
+- In a column (`orientation="vertical"`), give the control a set height: More moves into place at the end of the column when the items don't fit.
+- Only the More menu is offered: the control doesn't scroll or wrap.
+
+### Keyboard with overflow
+
+With `overflow="menu"`, the keyboard works as it does in Tabs with a More menu, except on More in a column, where the arrow toward its chevron opens the menu:
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| Arrow keys along the control | Items | Move between the items in the row (or column), then to More: past the last item, or before the first, focus goes to More. Disabled items are skipped. |
+| `Home` | Items, More | Moves to the first item in the row. |
+| `End` | Items, More | Moves to More, or stays there. When every item fits and More is hidden, moves to the last item. |
+| `Tab` | Items | Moves to More, after the items. |
+| `Right` | More, in a row | Moves to the first item in the row. |
+| `Left` | More, in a row | Moves to the last item in the row. |
+| `Down` | More, in a column | Moves to the first item in the column. |
+| `Up` | More, in a column | Moves to the last item in the column. |
+| `Enter`, `Space` | More | Opens the menu on its first row. |
+| `Down` | More, in a row | Opens the menu on its first row. |
+| `Up` | More, in a row | Opens the menu on its last row. |
+| `Right` (`Left` in right to left) | More, in a column | Opens the menu on its first row, toward More's chevron. |
+| `Up`, `Down`, `Home`, `End` | Menu | Move between rows. |
+| `Enter`, `Space` | Menu row | Selects the item, closes the menu and focuses the item in the row. |
+| `Escape` | Menu | Closes the menu and focuses More. |
+| `Tab` | Menu | Closes the menu and moves on. |
+
+Arrow keys between the items move in written order, right to left too. In a column, the arrow that opens the menu follows More's chevron: `Right`, or `Left` in right to left. With `activation-mode="auto"` (the default), arrow keys select as they move, and an arrow or `End` onto More selects nothing.
+
+### When even one item doesn't fit
+
+The selected item keeps its whole label beside More. When the control is too narrow for even those two, it overflows its container. Avoid that state; for a very narrow container, use one of these instead:
+
+- **Stack the items** with `orientation="vertical"`.
+- **Icon-only items**, when every item has a clear icon (each with an `aria-label`).
+- **A <dt-link to="select-menu.html">Select menu</dt-link>** showing the current value, when there's no room for the options side by side.
 
 ## Advanced usages
 
@@ -409,6 +477,7 @@ const spreadSelected = ref('1');
 const iconSelected = ref('compact');
 const iconOnlySelected = ref('system');
 const trailingSelected = ref('apples');
+const overflowSelected = ref('all');
 </script>
 
 ## Vue API

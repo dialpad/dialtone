@@ -10,7 +10,7 @@
       :class="tabListClasses()"
       v-bind="tabListChildProps"
       role="tablist"
-      :aria-label="label"
+      :aria-label="resolvedAriaLabel"
       :aria-orientation="orientation"
       @keydown.left="tabLeft"
       @keydown.right="tabRight"
@@ -38,7 +38,7 @@
         :class="tabListClasses(['d-tablist--overflow-scroll'])"
         v-bind="tabListChildProps"
         role="tablist"
-        :aria-label="label"
+        :aria-label="resolvedAriaLabel"
         :aria-orientation="orientation"
         @keydown.left="tabLeft"
         @keydown.right="tabRight"
@@ -62,7 +62,7 @@
       :spread="spread"
       :size="size"
       :disabled="disabled"
-      :group-label="label"
+      :group-label="resolvedAriaLabel"
       :menu-props="allowedOverflowMenuProps"
       :item-class="overflowItemClass"
       :overflow-class="overflowClass"
@@ -79,7 +79,7 @@
           :class="tabListClasses(['d-tablist--overflow-menu', { 'd-tablist--overflow-collapsed': collapsed }])"
           v-bind="tabListChildProps"
           role="tablist"
-          :aria-label="label"
+          :aria-label="resolvedAriaLabel"
           :aria-orientation="orientation"
           @keydown.left="tabLeft"
           @keydown.right="tabRight"
@@ -101,7 +101,7 @@
           @slot Your own More trigger, for overflow="menu": one DtTabOverflow. Leave it out for "More" with a chevron.
           @binding {number} count How many tabs are in the menu.
           @binding {boolean} open Whether the menu is open.
-          @binding {object[]} hiddenTabs The tabs in the menu, in written order, as { id, panelId, label, disabled }; label is the tab's label prop, empty for a tab named by its text. While More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
+          @binding {object[]} hiddenTabs The tabs in the menu, in written order, as { id, panelId, label, disabled }; label is the tab's aria-label, which an icon-only tab's menu row shows as its text; empty for a tab named by its text. While More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
         -->
         <slot
           name="overflow"
@@ -134,7 +134,7 @@
         <!-- eslint-disable max-len -->
         <!--
           @slot What a More menu row shows, instead of the tab's own slots. The row keeps its role, focus, link and activation.
-          @binding {object} tab The row's tab, as { id, panelId, label, disabled }; label is the tab's label prop, empty for a tab named by its text.
+          @binding {object} tab The row's tab, as { id, panelId, label, disabled }; label is the tab's aria-label, which an icon-only tab's row shows as its text; empty for a tab named by its text.
         -->
         <slot
           name="overflowItem"
@@ -171,6 +171,8 @@ import DtTabGroupMenu from './modules/TabGroupMenu.vue';
 import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
+import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
+import { warnDeprecatedProp } from '@/common/deprecated_prop';
 import { ordinalSizeValidator } from '@/common/validators';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
@@ -202,7 +204,16 @@ export default {
 
   props: {
     /**
-     * Identifies the tab group
+     * Accessible name for the tab list (aria-label). With overflow="menu", it also names More when More shows alone.
+     */
+    ariaLabel: {
+      type: String,
+      default: undefined,
+    },
+
+    /**
+     * Accessible name for the tab list.
+     * @deprecated Use ariaLabel (aria-label). Removed in the next major version.
      */
     label: {
       type: String,
@@ -455,6 +466,10 @@ export default {
   },
 
   computed: {
+    resolvedAriaLabel () {
+      return this.ariaLabel ?? this.label;
+    },
+
     hasHorizontalUnderline () {
       return this.orientation === 'horizontal' && !this.outlined && this.kind !== 'muted';
     },
@@ -609,9 +624,10 @@ export default {
   },
 
   created () {
-    // The DtTab instances that registered with this group. Not reactive: it's read when the tabs are needed.
-    this.registeredTabs = [];
-    this.unmountedTabs = new WeakSet();
+    warnDeprecatedProp('DtTabGroup', this.$.vnode.props, 'label', 'ariaLabel');
+    // The DtTab instances that registered with this group. Not returned from setup, so it stays out of the
+    // component's public instance type.
+    this.registry = createOverflowRegistry();
   },
 
   mounted () {
@@ -665,19 +681,13 @@ export default {
     },
 
     registerTab (tab) {
-      this.registeredTabs.push(tab);
+      this.registry.register(tab);
       if (this.isMenu) this.onMenuRegistryChange();
     },
 
-    // An unmounted tab whose element is still in the document is leaving through a transition. Like today's
-    // DOM scan, the group keeps it until its element is gone.
+    // A tab leaving through a transition stays in the registry until its element is gone.
     unregisterTab (tab) {
-      if (tab.$el?.isConnected) {
-        this.unmountedTabs.add(tab);
-        return;
-      }
-      this.registeredTabs = this.registeredTabs.filter(registered => registered !== tab);
-      if (this.isMenu) this.onMenuRegistryChange();
+      if (this.registry.unregister(tab) && this.isMenu) this.onMenuRegistryChange();
     },
 
     // The registry isn't reactive, and nothing the group renders reads it: a parent that re-creates the tabs on each
@@ -697,13 +707,8 @@ export default {
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
     // records match what's on screen, including attributes passed through to the tab.
     getTabChildren () {
-      const tabList = this.$refs.tabs;
-      this.registeredTabs = this.registeredTabs.filter(tab => !this.unmountedTabs.has(tab) || tab.$el?.isConnected);
-      return this.registeredTabs
-        .map(tab => tab.$el)
-        .filter(el => el?.nodeType === Node.ELEMENT_NODE && el.getAttribute('role') === 'tab' && tabList?.contains(el))
-        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-        .map(el => {
+      return this.registry.items(this.$refs.tabs, el => el.getAttribute('role') === 'tab')
+        .map(({ $el: el }) => {
           return ({
             context: el,
             panelId: el.getAttribute('aria-controls')?.replace('dt-panel-', ''),
@@ -724,7 +729,7 @@ export default {
 
     // The registered DtTab instances inside the tablist, in written (DOM) order.
     getMenuTabs () {
-      const byElement = new Map(this.registeredTabs.map(tab => [tab.$el, tab]));
+      const byElement = new Map(this.registry.all().map(tab => [tab.$el, tab]));
       return this.getTabChildren().map(item => byElement.get(item.context)).filter(Boolean);
     },
 
@@ -876,7 +881,7 @@ export default {
 
     getSelectedTabElement () {
       const tabList = this.$refs.tabs;
-      return this.registeredTabs
+      return this.registry.all()
         .map(tab => tab.$el)
         .find(el => el?.nodeType === Node.ELEMENT_NODE && el.getAttribute('aria-selected') === 'true' &&
           tabList?.contains(el));

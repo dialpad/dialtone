@@ -4,7 +4,7 @@
        with the same 8px after the chevron as after a tab's badge. -->
   <dt-tab-overflow
     v-if="recipe === 'combined'"
-    :label="combinedName"
+    :aria-label="combinedName"
     trailing-class="d-pie-100"
   >
     More
@@ -22,11 +22,12 @@
     </template>
   </dt-tab-overflow>
 
-  <!-- Icon only: the label names it, with the count, and the tooltip shows that name to sighted readers. -->
+  <!-- Icon only: the label names it, with the count, and the tooltip shows that name to sighted readers. The tooltip
+    opens above More, or below when there's no room: never to a side, over the tabs. -->
   <dt-tab-overflow
     v-else-if="recipe === 'kebab'"
-    v-dt-tooltip="kebabName"
-    :label="kebabName"
+    v-dt-tooltip="{ message: kebabName, placement: 'top', fallbackPlacements: ['bottom'] }"
+    :aria-label="kebabName"
   >
     <template #startIcon="{ iconSize }">
       <dt-icon

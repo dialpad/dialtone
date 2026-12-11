@@ -62,6 +62,10 @@ import {
   waitForSlot,
   stopWaiting,
   cancelHandOff,
+  closedRecently,
+  anotherPointerTooltipIsLeaving,
+  startWarmWindow,
+  endWarmWindow,
 } from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
@@ -271,8 +275,10 @@ export default {
      * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
      * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
      * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
-     * button or link does not show it. With `false`, a tooltip the pointer reaches while another one
-     * waits out its leave delay still waits, for that one to close or at most 300 ms.
+     * button or link does not show it. The pointer skips the delay while a tooltip it opened waits out
+     * its leave delay, and for 300 ms after the pointer moves off one it opened and it closes. A
+     * tooltip the pointer reaches while another one waits out its leave delay waits for that one to
+     * close, or at most 300 ms, with either value.
      * @values true, false
      */
     delay: {
@@ -352,6 +358,13 @@ export default {
       // Follows the OS reduced motion setting, live.
       prefersReducedMotion: false,
 
+      // Set when the pointer reaches the anchor soon after another tooltip closed: it shows with no
+      // fade. It still fades out.
+      instantShow: false,
+      // Whether the pointer, not keyboard focus or the app, opened the tooltip. Only then does
+      // leaving it let the next tooltip skip its hover delay.
+      openedByPointer: false,
+
       // Internal state for whether the tooltip is shown. Changing the prop
       // will update this.
       internalShow: false,
@@ -412,7 +425,8 @@ export default {
     // Reduced motion turns the fade off by giving tippy a zero duration. A CSS override would not
     // work: tippy waits for transitionend before it unmounts, and a zero-length transition never fires it.
     fadeDuration () {
-      return this.prefersReducedMotion ? 0 : TOOLTIP_FADE_MS;
+      if (this.prefersReducedMotion) return 0;
+      return this.instantShow ? [0, TOOLTIP_FADE_MS] : TOOLTIP_FADE_MS;
     },
 
     anchor () {
@@ -457,7 +471,10 @@ export default {
 
     internalShow (value) {
       this.toggleEscapeListener(value);
-      if (!value) releaseTooltip(this.closeNow);
+      if (!value) {
+        this.instantShow = false;
+        releaseTooltip(this.closeNow);
+      }
       if (!this.tip || !this.anchor) return;
 
       if (value) {
@@ -488,12 +505,15 @@ export default {
     this.toggleEscapeListener(this.internalShow);
     if (this.externalAnchor || this.externalAnchorElement) {
       await flushPromises();
-      this.addExternalAnchorEventListeners();
+      // The tooltip may have been removed during the wait: its listeners would then never be removed.
+      if (!this.removed) this.addExternalAnchorEventListeners();
     }
     warnIfUnmounted(returnFirstEl(this.$el), this.$options.name);
   },
 
   beforeUnmount () {
+    this.removed = true;
+    endWarmWindow(this.closeNow);
     stopWaiting(this.closeNow);
     releaseTooltip(this.closeNow);
     clearTimeout(this.inTimer);
@@ -530,16 +550,27 @@ export default {
       return this.anchor.matches(':focus-visible');
     },
 
+    // The pointer is moving along the toolbar: another tooltip is waiting out its leave delay, or
+    // closed soon ago. The tooltip then skips the hover delay; while another is leaving, it waits for it.
+    pointerMovesAlong (e) {
+      return e.type !== 'focusin' && (closedRecently() || anotherPointerTooltipIsLeaving(this.closeNow));
+    },
+
+    // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+    waitsHoverDelay (e) {
+      return this.delay && !this.instantShow && this.inTimer === null && e.type !== 'focusin';
+    },
+
     onEnterAnchor (e) {
       if (!this.enabled) return;
-      // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
-      if (e.type !== 'focusin' || this.hasVisibleFocus()) {
-        this.clearHideTimer();
-        markStaying(this.closeNow);
-      }
+      // Focus that isn't from the keyboard, such as a click or a popover handing focus back, changes
+      // nothing: it doesn't keep this one open or cancel a pending show without a fade.
+      if (e.type === 'focusin' && !this.hasVisibleFocus()) return;
+      this.clearHideTimer();
+      markStaying(this.closeNow);
       if (this.internalShow) return;
-      // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
-      if (this.delay && this.inTimer === null && e.type !== 'focusin') {
+      this.instantShow = this.pointerMovesAlong(e);
+      if (this.waitsHoverDelay(e)) {
         const noneOpenedSince = noneOpenedSinceNow();
         this.inTimer = setTimeout(() => {
           // the tooltip may have been disabled, or another opened, during the wait
@@ -560,6 +591,7 @@ export default {
         // closing it with the mouse would trigger the tooltip to display as
         // the anchor is focused on close. Not what we want.
         if (this.open === null && this.hasVisibleFocus()) {
+          this.openedByPointer = false;
           this.internalShow = true;
         }
       } else {
@@ -567,13 +599,14 @@ export default {
       }
     },
 
-    // While the open tooltip waits out its leave delay, a neighbor with no delay that the pointer
-    // reaches waits for it to close instead of closing it, so the pointer can still cross the
-    // neighbor to that bubble. It waits no longer than the hover delay. A tooltip with a delay has
-    // already waited that long, so it opens now.
+    // While the open tooltip waits out its leave delay, a neighbor with no delay, or one that skipped
+    // it, that the pointer reaches waits for it to close instead of closing it, so the pointer can
+    // still cross the neighbor to that bubble. It waits no longer than the hover delay. A tooltip
+    // that waited out its delay has already waited that long, so it opens now.
     showOrWait () {
       const show = () => {
         if (!this.enabled || this.open !== null) return false;
+        this.openedByPointer = true;
         this.internalShow = true;
         return true;
       };
@@ -583,15 +616,18 @@ export default {
         if (!show()) stopWaiting(this.closeNow);
       };
       // A tooltip with no content never shows, so it must not take the place of a waiting one.
-      if (this.delay || (this.tip && !this.tooltipHasContent(this.tip)) || !waitForSlot(this.closeNow, showWhenFree)) {
+      const empty = this.tip && !this.tooltipHasContent(this.tip);
+      if ((this.delay && !this.instantShow) || empty || !waitForSlot(this.closeNow, showWhenFree)) {
         show();
         return;
       }
       clearTimeout(this.inTimer);
+      // Another copy of Dialtone on the page can open a tooltip without cancelling this wait.
+      const noneOpenedSince = noneOpenedSinceNow();
       this.inTimer = setTimeout(() => {
         this.inTimer = null;
         stopWaiting(this.closeNow);
-        show();
+        if (noneOpenedSince()) show();
       }, TOOLTIP_DELAY_MS);
     },
 
@@ -645,14 +681,22 @@ export default {
       this.clearHideTimer();
       // No timer for 0, so a test that awaits one mouseleave sees the tooltip hidden.
       if (this.leaveDelayMs === 0) {
-        this.triggerHide();
+        this.hideAfterPointerLeft();
         return;
       }
-      markLeaving(this.closeNow);
+      markLeaving(this.closeNow, this.openedByPointer);
       this.outTimer = setTimeout(() => {
         this.outTimer = null;
-        this.triggerHide();
+        this.hideAfterPointerLeft();
       }, this.leaveDelayMs);
+    },
+
+    // Escape, focus loss and unmount close without this, so they leave the next tooltip's delay alone.
+    hideAfterPointerLeft () {
+      const wasShowing = this.isShowing();
+      this.triggerHide();
+      // a controlled tooltip stays open, so the pointer isn't moving along from it
+      if (wasShowing && this.open === null && this.openedByPointer) startWarmWindow(this.closeNow);
     },
 
     clearHideTimer () {
@@ -679,6 +723,8 @@ export default {
       if (e.key !== EVENT_KEYNAMES.escape || e.isComposing || e.keyCode === 229) return;
       // empty content cancels the show but leaves internalShow true; let the key through
       if (!this.tip?.state.isVisible) return;
+      // the user dismissed tooltips, so the next one the pointer reaches waits its hover delay again
+      endWarmWindow();
       if (this.open === null) {
         this.closeNow();
       } else {
@@ -714,6 +760,9 @@ export default {
         stopWaiting(this.closeNow);
         clearTimeout(this.inTimer);
         this.inTimer = null;
+        // a neighbor the pointer crossed keeps its skipped fade; the app's show fades in as usual
+        this.instantShow = false;
+        this.openedByPointer = false;
         releaseTooltip(this.closeNow);
         this.noneOpenedSinceControl = noneOpenedSinceNow();
         return;

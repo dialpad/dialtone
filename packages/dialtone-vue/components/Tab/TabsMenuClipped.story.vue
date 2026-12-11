@@ -28,7 +28,7 @@
           overflow="menu"
           :orientation="example.orientation"
           :class="{ 'd-h100p': example.orientation === 'vertical' }"
-          :label="example.label"
+          :aria-label="example.label"
           :size="$attrs.size"
           :selected="selected[example.name]"
           :overflow-menu-props="example.menuProps"

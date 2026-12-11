@@ -13,7 +13,7 @@
         <div>
           <dt-tab
             :id="vueTabId"
-            label="Vue code"
+            aria-label="Vue code"
             :panel-id="vuePanelId"
             selected
           >
@@ -22,7 +22,7 @@
           <dt-tab
             v-if="!!htmlCode"
             :id="htmlTabId"
-            label="HTML code"
+            aria-label="HTML code"
             :panel-id="htmlPanelId"
           >
             HTML

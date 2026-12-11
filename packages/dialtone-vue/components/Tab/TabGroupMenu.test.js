@@ -26,7 +26,7 @@ class ResizeObserverStub {
 const LABELS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations',
   'Members', 'Audit log'];
 
-const baseProps = { label: 'Views', overflow: 'menu', selected: 'p1' };
+const baseProps = { ariaLabel: 'Views', overflow: 'menu', selected: 'p1' };
 let mockProps = {};
 let mockAttrs = {};
 let mockSlots = {};
@@ -141,6 +141,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(visibleIds()).toEqual(['1', '2', '3', '9']);
     });
 
+    it('lays out a group whose tab renders another DtTab as its root', async () => {
+      // Built on DtTab with extends, it registers too, on the same element as the DtTab it renders.
+      const WrappedTab = { extends: DtTab, render: () => h(DtTab, { id: 'inner', panelId: 'p-inner' }, () => 'Inner') };
+      mockSlots = { tabs: () => [h(WrappedTab, { key: 'wrapped', id: 'outer', panelId: 'p-outer' }), ...tabs()] };
+      await updateWrapper();
+
+      await resize(390);
+
+      expect(wrapper.find('[data-qa="dt-tab-group-menu"]').classes()).not.toContain('d-tablist__head--pending');
+    });
+
     it('leaves a tab the consumer hides out of the layout, and keeps one tab stop', async () => {
       await updateWrapper();
 
@@ -241,7 +252,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('names More alone without an empty field when the group has no label', async () => {
-      mockProps = { selected: 'p9', label: '' };
+      mockProps = { selected: 'p9', ariaLabel: '' };
       await updateWrapper();
 
       await resize(100);
@@ -250,7 +261,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('gives #overflow the hidden count, the open state and the hidden tabs', async () => {
-      const overflow = vi.fn(() => h(DtTabOverflow, { label: 'More tabs' }));
+      const overflow = vi.fn(() => h(DtTabOverflow, { 'aria-label': 'More tabs' }));
       mockSlots = { overflow };
       await updateWrapper();
 
@@ -288,9 +299,45 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(triggerName()).toBe('Members (4), Views, 10 tabs');
     });
 
+    describe('A named More', () => {
+      let warnSpy;
+
+      const mountNamedMore = async (moreProps) => {
+        mockSlots = { overflow: () => h(DtTabOverflow, moreProps) };
+        await updateWrapper();
+        await resize(390);
+        return trigger();
+      };
+
+      beforeEach(() => {
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        warnSpy.mockRestore();
+      });
+
+      it('takes aria-label as its whole name, in place of the hidden count', async () => {
+        const more = await mountNamedMore({ 'aria-label': 'More tabs, 6 hidden' });
+
+        expect([more.attributes('aria-label'), wrapper.find('[data-qa="dt-tab-overflow-name"]').exists()])
+          .toEqual(['More tabs, 6 hidden', false]);
+      });
+
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it('still takes the deprecated label with a development warning, and aria-label wins over it', async () => {
+        const oldNameOnly = (await mountNamedMore({ label: 'More tabs, 6 hidden' })).attributes('aria-label');
+        wrapper.unmount();
+        const bothNames = (await mountNamedMore({ 'aria-label': 'More tabs', label: 'Old more' })).attributes('aria-label');
+
+        expect([oldNameOnly, bothNames]).toEqual(['More tabs, 6 hidden', 'More tabs']);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTabOverflow] label is deprecated'));
+      });
+    });
+
     it('shows a labeled More\'s text when its default slot depends on the count', async () => {
       mockSlots = {
-        overflow: () => h(DtTabOverflow, { label: 'More tabs' }, {
+        overflow: () => h(DtTabOverflow, { 'aria-label': 'More tabs' }, {
           default: ({ count }) => (count ? h('span', `${count} more`) : null),
         }),
       };
@@ -671,6 +718,34 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       const [[event, payload]] = wrapper.emitted('before-change');
       expect([event.type, payload, wrapper.emitted('change')[0][0].selected]).toEqual(['keydown', { selected: 'p6' }, 'p6']);
+    });
+
+    it('keeps focus and the highlight on a menu row when a relayout moves tabs into the menu above it', async () => {
+      // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      vi.stubGlobal('CSS', { escape: value => value });
+      await updateWrapper();
+      await resize(700);
+      await openMenu();
+      row('9').focus();
+
+      // Tabs 4 to 7 move into the menu above row 9.
+      await resize(350);
+
+      // DtDropdown's highlight moves with focus, so the arrow keys go on from this row.
+      expect([document.activeElement === row('9'), row('9').classList.contains('d-list-item--highlighted')])
+        .toEqual([true, true]);
+    });
+
+    it('brings a hidden tab back only once the row has the band to spare', async () => {
+      await updateWrapper();
+      await resize(799);
+
+      // The band (16px) isn't spare at 810: 800px of tabs needs 816.
+      await resize(810);
+      const short = visibleIds().length;
+      await resize(817);
+
+      expect([short, visibleIds().length]).toEqual([9, 10]);
     });
 
     it('closes the menu and focuses the picked tab, now pinned in the row', async () => {

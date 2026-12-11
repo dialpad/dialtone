@@ -87,6 +87,7 @@ test('lookup source, data, adapter and harness changes route to the mandatory su
     'scripts/tests/vue-doc-checks.test.mjs',
     'scripts/tests/vue-doc-data.test.mjs',
     'scripts/tests/vue-deprecated-values.test.mjs',
+    'scripts/tests/vue-accessible-name-props.test.mjs',
     'dialtone-combinator:check-controls',
     'scripts/retrieval/*.test.mjs',
     'dialtone-mcp-server:test-startup',

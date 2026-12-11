@@ -6,7 +6,7 @@
     :size="buttonSize"
     :active="open"
     :disabled="trigger?.disabled"
-    :aria-label="label || undefined"
+    :aria-label="resolvedAriaLabel || undefined"
     :aria-haspopup="trigger ? 'menu' : undefined"
     :aria-expanded="trigger ? String(open) : undefined"
     :aria-controls="open ? trigger?.controls : undefined"
@@ -127,7 +127,7 @@
     </span>
     <!-- The whole name in one hidden run: split runs make Chrome compute "More , 6 hidden tabs". -->
     <span
-      v-if="!label"
+      v-if="!resolvedAriaLabel"
       class="d-tablist__more-name"
       data-qa="dt-tab-overflow-name"
     >{{ hiddenName }}</span>
@@ -136,11 +136,12 @@
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, inject, onMounted, onUpdated, ref, useSlots, warn } from 'vue';
+import { computed, getCurrentInstance, inject, onMounted, onUpdated, ref, useSlots, warn } from 'vue';
 import { DtButton, BUTTON_ICON_SIZES } from '../Button';
+import { warnDeprecatedProp } from '@/common/deprecated_prop';
 import { DialtoneLocalization } from '@/localization';
 import { hasSlotContent } from '@/common/utils';
-import { plainMessage, readVisibleText } from './modules/TabOverflowMenuRow';
+import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 
 /**
  * The More trigger of a DtTabGroup with overflow="menu": drawn like a tab, announced as a menu button. Put one in the
@@ -151,8 +152,18 @@ defineOptions({ name: 'DtTabOverflow' });
 
 const props = defineProps({
   /**
-   * Replaces the whole accessible name. Required when the trigger has no visible text, as an icon-only
-   * (kebab) trigger does; include the hidden count, for example "More tabs, 6 hidden".
+   * Replaces the whole accessible name (aria-label). Required when the trigger has no visible text, as an icon-only
+   * (kebab) trigger does; include the hidden count, for example "More tabs, 6 hidden". Without a default slot, the
+   * trigger then shows only its icon.
+   */
+  ariaLabel: {
+    type: String,
+    default: undefined,
+  },
+
+  /**
+   * Replaces the whole accessible name.
+   * @deprecated Use ariaLabel (aria-label). Removed in the next major version.
    */
   label: {
     type: String,
@@ -225,6 +236,7 @@ const groupContext = inject('groupContext', null);
 if (!trigger && process.env.NODE_ENV !== 'production') {
   warn('DtTabOverflow: use it inside the #overflow slot of a DtTabGroup with overflow="menu".');
 }
+warnDeprecatedProp('DtTabOverflow', getCurrentInstance().vnode.props, 'label', 'ariaLabel');
 
 const count = computed(() => trigger?.count ?? 0);
 const open = computed(() => Boolean(trigger?.open));
@@ -246,9 +258,11 @@ const CollapsedIcon = () => collapsedIconSlot.value?.({ iconSize: iconSize.value
 // "More", or when only More shows, the selected tab's label.
 const defaultText = computed(() => trigger?.collapsedText || i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT'));
 
-// Text shows unless the trigger is icon-only: a label and no default slot.
+const resolvedAriaLabel = computed(() => props.ariaLabel ?? props.label);
+
+// Text shows unless the trigger is icon-only: an aria-label and no default slot.
 // Checked at each render, with the slot's own props: a default slot can depend on the count, or on the consumer's state.
-const hasVisibleText = () => !props.label || hasSlotContent(slots.default, slotProps.value);
+const hasVisibleText = () => !resolvedAriaLabel.value || hasSlotContent(slots.default, slotProps.value);
 
 // The visible text, read from what rendered, skipping anything marked aria-hidden inside it (a visible count).
 const visibleTextEl = ref(null);
