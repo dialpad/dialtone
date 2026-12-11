@@ -1,7 +1,10 @@
 <template>
   <dt-button
     class="d-segmented-control__item"
+    :class="overflowClasses"
     role="radio"
+    :aria-posinset="position?.posinset"
+    :aria-setsize="position?.setsize"
     :aria-checked="String(isSelected)"
     :tabindex="isSelected && !isDisabled ? '0' : '-1'"
     :active="isSelected"
@@ -86,12 +89,14 @@
 </template>
 
 <script setup>
-import { computed, inject } from 'vue';
+import { computed, getCurrentInstance, inject, onMounted, onUnmounted } from 'vue';
 import { DtButton } from '@/components/Button';
 import {
   SEGMENTED_CONTROL_CONTEXT_KEY,
   SEGMENTED_CONTROL_SELECT_KEY,
   SEGMENTED_CONTROL_FOCUS_KEY,
+  SEGMENTED_CONTROL_REGISTRY_KEY,
+  SEGMENTED_CONTROL_OVERFLOW_KEY,
   SEGMENTED_CONTROL_SIZE_DEFAULT,
 } from './SegmentedControlConstants.js';
 
@@ -177,6 +182,37 @@ const emit = defineEmits([
 const groupContext = inject(SEGMENTED_CONTROL_CONTEXT_KEY, { selected: '', disabled: false, size: SEGMENTED_CONTROL_SIZE_DEFAULT, labelClass: '' });
 const selectValue = inject(SEGMENTED_CONTROL_SELECT_KEY, () => {});
 const setFocus = inject(SEGMENTED_CONTROL_FOCUS_KEY, () => {});
+
+const registry = inject(SEGMENTED_CONTROL_REGISTRY_KEY, null);
+const overflow = inject(SEGMENTED_CONTROL_OVERFLOW_KEY, null);
+
+// With overflow="menu", the control reads its items in written order from this registration (the control switching
+// overflow on or off renders its items again). Unregistered after unmount, not before: an item leaving through a
+// transition is still in the row until it ends.
+const instance = getCurrentInstance().proxy;
+onMounted(() => {
+  if (overflow?.menu) registry?.register(instance);
+});
+onUnmounted(() => registry?.unregister(instance));
+
+// With overflow="menu", where the layout (the overflow core's) puts this item: in the row or the More menu, and its
+// place in the whole set.
+const layout = computed(() => (overflow?.menu ? overflow.layout : null));
+const position = computed(() => {
+  const index = layout.value ? layout.value.order.indexOf(props.value) : -1;
+  return index === -1 ? undefined : { posinset: index + 1, setsize: layout.value.order.length };
+});
+const overflowClasses = computed(() => {
+  if (!layout.value) return undefined;
+  const { menu, visible, overflow: overflowing, pinned } = layout.value;
+  return {
+    'd-segmented-control__item--overflow-hidden': menu.includes(props.value),
+    // More's neighbor, and the last item before the pinned selection (the hidden items sit between them in the DOM).
+    'd-segmented-control__item--overflow-last': overflowing && visible.at(-1) === props.value,
+    'd-segmented-control__item--overflow-pinned': pinned !== null && pinned === props.value,
+    'd-segmented-control__item--overflow-before-pinned': pinned !== null && visible.at(-2) === props.value,
+  };
+});
 
 const isSelected = computed(() => groupContext.selected === props.value);
 const isDisabled = computed(() => groupContext.disabled || props.disabled);

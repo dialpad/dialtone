@@ -650,7 +650,7 @@ function moreLabel (count, hiddenTabs) {
 
 ### Icon-only More
 
-An icon-only More needs `label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called. The directive needs installing once in your app: `app.use(DtTooltipDirective)`.
+An icon-only More needs `label`, with the count in it, and a tooltip with the same text (`v-dt-tooltip`) so sighted readers see what it's called. Give the tooltip `placement: 'top'` and `fallbackPlacements: ['bottom']`: it opens above More, or below when there's no room above, never to a side over the tabs. The directive needs installing once in your app: `app.use(DtTooltipDirective)`.
 
 ```vue demo
 <dt-box inline-size="600">
@@ -667,7 +667,7 @@ An icon-only More needs `label`, with the count in it, and a tooltip with the sa
     </template>
     <template #overflow="{ count, hiddenTabs }">
       <dt-tab-overflow
-        v-dt-tooltip="kebabMoreLabel(count, hiddenTabs)"
+        v-dt-tooltip="{ message: kebabMoreLabel(count, hiddenTabs), placement: 'top', fallbackPlacements: ['bottom'] }"
         :label="kebabMoreLabel(count, hiddenTabs)"
       >
         <template #startIcon="{ iconSize }">
@@ -715,7 +715,10 @@ function moreLabel (count, hiddenTabs) {
         </dt-tab>
       </template>
       <template #overflow="{ count, hiddenTabs }">
-        <dt-tab-overflow v-dt-tooltip="moreLabel(count, hiddenTabs)" :label="moreLabel(count, hiddenTabs)">
+        <dt-tab-overflow
+          v-dt-tooltip="{ message: moreLabel(count, hiddenTabs), placement: 'top', fallbackPlacements: ['bottom'] }"
+          :label="moreLabel(count, hiddenTabs)"
+        >
           <template #startIcon="{ iconSize }">
             <dt-icon-more-vertical :size="iconSize" />
           </template>

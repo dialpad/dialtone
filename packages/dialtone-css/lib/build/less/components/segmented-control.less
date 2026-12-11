@@ -128,4 +128,218 @@
     flex: 0 0 auto;
   }
 }
+
+//  @@  OVERFLOW: MENU
+//  ----------------------------------------------------------------------------
+//  DtSegmentedControl with overflow="menu": the control's box holds the radiogroup and More, side by side. The
+//  segments that don't fit stay mounted, out of flow and hidden, so they keep their natural size for measuring.
+.d-segmented-control--overflow-menu {
+  //  --  CSS VARS: read by the control (registered below, so they resolve to pixels).
+  --segmented-control-overflow-band: var(--dt-spacing-200);
+  --segmented-control-overflow-floor: var(--dt-layout-100);
+
+  position: relative;
+  display: flex;
+  //  The row's width comes from the control's parent, never from its segments, in any parent (a toolbar row or a
+  //  centered column sizes its children to their content, which here would be next to nothing).
+  inline-size: 100%;
+  min-inline-size: 0;
+  contain: inline-size;
+
+  //  A column: its height comes from its parent, as a vertical tablist's with overflow="menu", never from its
+  //  segments. The segments that don't fit go to the menu.
+  &.d-segmented-control--vertical {
+    flex-direction: column;
+    inline-size: auto;
+    block-size: 100%;
+    min-block-size: 0;
+    contain: none;
+  }
+
+  //  --  THE RADIOGROUP
+  //  In a row it grows to fill, but never shrinks below its segments: too narrow even for the selected segment and
+  //  More, the control overflows its container rather than More overlapping the segment.
+  > .d-segmented-control__group {
+    position: relative;
+    flex: 1 0 auto;
+    gap: var(--padding-segmented-control);
+  }
+
+  //  In a column, segments keep their own height (measured, so the column can tell when they fit again), and More
+  //  follows the last one. It never shrinks below its segments either: too short for the selected segment and More,
+  //  the control overflows its container.
+  &.d-segmented-control--vertical > .d-segmented-control__group {
+    flex: 0 0 auto;
+
+    > :where(.d-segmented-control__item) {
+      flex-grow: 0;
+    }
+  }
+
+  //  In a row, segments keep their width on one line: a long one doesn't wrap to fit, it goes to the menu.
+  &:where(:not(.d-segmented-control--vertical)) > .d-segmented-control__group > :where(.d-segmented-control__item) {
+    white-space: nowrap;
+  }
+
+  &.d-segmented-control--spread-evenly > .d-segmented-control__group > :where(.d-segmented-control__item) {
+    flex: 1;
+  }
+
+  //  --  DIVIDERS, as the control's own: before each segment in the row but the first, and before More. Positioned
+  //  with logical insets, at the start edge in the gap, in either direction.
+  &:where(:not(.d-segmented-control--hide-divider)) {
+    > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child)),
+    > :where(.d-segmented-control__more) {
+      &::before {
+        position: absolute;
+        background-color: var(--dt-color-border-subtle);
+        border-radius: var(--radius-segmented-control-item);
+        opacity: var(--dt-opacity-1100);
+        content: '';
+      }
+    }
+  }
+
+  &:where(:not(.d-segmented-control--vertical)) {
+    > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child)),
+    > :where(.d-segmented-control__more) {
+      &::before {
+        inline-size: var(--dt-size-border-100);
+        inset-block: calc(var(--radius-segmented-control-item) / 2);
+        /* stylelint-disable-next-line meowtec/no-px */
+        inset-inline-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
+      }
+    }
+  }
+
+  &.d-segmented-control--vertical {
+    > .d-segmented-control__group > :where(.d-segmented-control__item:not(:first-child)),
+    > :where(.d-segmented-control__more) {
+      &::before {
+        block-size: var(--dt-size-border-100);
+        inline-size: auto;
+        /* stylelint-disable-next-line meowtec/no-px */
+        inset-block-start: calc(calc(calc(var(--padding-segmented-control) * .5) * -1) - 1.5px);
+        inset-inline: calc(var(--radius-segmented-control-item) / 2);
+      }
+    }
+  }
+
+  //  Hidden beside an active, hovered or focused segment, as the control's own. The row's last segment before the
+  //  pinned selection isn't its DOM neighbor (the hidden segments sit between): it's marked by the control.
+  > .d-segmented-control__group > :where(
+    .d-segmented-control__item:is(.d-btn--active, :hover, :focus-visible),
+    :is(.d-btn--active, :hover, :focus-visible) + .d-segmented-control__item,
+    .d-segmented-control__item--overflow-before-pinned:is(.d-btn--active, :hover, :focus-visible) ~ .d-segmented-control__item--overflow-pinned
+  )::before {
+    opacity: 0;
+  }
+
+  //  More's divider: hidden beside the row's last segment when it's active, hovered or focused, and when More itself
+  //  is hovered, focused or open. Never for a segment further along the row.
+  &:has(> .d-segmented-control__group > .d-segmented-control__item--overflow-last:is(.d-btn--active, :hover, :focus-visible)) > .d-segmented-control__more::before,
+  > .d-segmented-control__more:has(.d-segmented-control__more-trigger:is(.d-btn--active, :hover, :focus-visible))::before {
+    opacity: 0;
+  }
+}
+
+/* stylelint-disable meowtec/no-px */
+@property --segmented-control-overflow-band { syntax: '<length>'; inherits: true; initial-value: 16px; }
+
+@property --segmented-control-overflow-floor { syntax: '<length>'; inherits: true; initial-value: 64px; }
+/* stylelint-enable meowtec/no-px */
+
+.d-segmented-control__item {
+  //  A segment in the menu: out of the row at its natural size. visibility, not aria-hidden: it also leaves the focus
+  //  order and the accessibility tree.
+  &--overflow-hidden {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: max-content;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.d-segmented-control--vertical > .d-segmented-control__group > :where(.d-segmented-control__item--overflow-hidden) {
+  inset-inline: 0;
+  inline-size: auto;
+}
+
+//  More: a segment with only a chevron, after the radiogroup.
+.d-segmented-control__more {
+  position: relative;
+  display: flex;
+  flex: none;
+
+  //  Nothing overflows: More stays measurable (its size is reserved), but out of the row and unseen. After the rule
+  //  above, which it overrides.
+  &--hidden {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  //  The dropdown's and tooltip's wrappers between More and its button (some without a class) take More's size, so
+  //  the button is as tall as the segments in a row and as wide as them in a column.
+  :where(:has(.d-segmented-control__more-trigger)) {
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  &-trigger {
+    flex: 1 1 auto;
+  }
+
+  //  Focused by keyboard, More looks as it does hovered, with its focus ring. Open, it keeps its pressed look.
+  &-trigger:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active) {
+    --button-color-text: var(--dt-action-color-foreground-muted-hover);
+    --button-color-background: var(--dt-action-color-background-muted-hover);
+  }
+
+  //  In a column More's chevron points toward the menu, at the inline end: mirrored in right to left, as Tabs' is.
+  :where(.d-segmented-control__more-chevron:dir(rtl)) {
+    transform: scaleX(-1);
+  }
+
+  //  When the menu mounts next to More (always inside a shadow root), its positioned root sizes to its rows.
+  > :where([data-tippy-root]) {
+    inline-size: max-content;
+  }
+}
+
+.d-segmented-control--vertical > .d-segmented-control__more {
+  flex-direction: column;
+
+  //  As tall as a text segment: one line of the button's text and its padding and border. (Icon-only, DtButton is
+  //  as tall as its icon; in a row, More stretches to the segments' height instead.)
+  :where(.d-segmented-control__more-trigger) {
+    min-block-size: calc(1lh + 2 * var(--button-padding-y) + 2 * var(--button-border-width));
+  }
+}
+
+//  A More menu row's start or end content (icons, badges), in a line, as in DtTabGroup's More menu.
+.d-segmented-control__menu-region {
+  display: inline-flex;
+  gap: var(--dt-spacing-100);
+  align-items: center;
+}
+
+//  Before JavaScript (a server render): whole segments in written order on one clipped row, and no More until the
+//  control has measured.
+.d-segmented-control--overflow-pending {
+  > .d-segmented-control__group {
+    flex-shrink: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  > .d-segmented-control__more {
+    position: absolute;
+    visibility: hidden;
+  }
+}
 }

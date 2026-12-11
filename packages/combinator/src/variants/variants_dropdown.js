@@ -1,4 +1,7 @@
 
+const SCROLLBAR_COPY_NOTICE = 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css ' +
+  'stylesheet in the app; see https://dialtone.dialpad.com/components/dropdown.html#with-the-dialtone-scrollbar.';
+
 export default {
   defaults: {
     slots: {
@@ -6,10 +9,12 @@ export default {
     },
   },
   default: {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
       modal: { initialValue: false },
+      scrollbar: { initialValue: true },
     },
     slots: {
       anchor: { initialValue: `<dt-button
@@ -34,10 +39,12 @@ export default {
   },
 
   'with groups': {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
       modal: { initialValue: false },
+      scrollbar: { initialValue: true },
     },
     slots: {
       anchor: { initialValue: `<dt-button
@@ -68,8 +75,7 @@ export default {
 
   'with scrollbar': {
     metadata: {
-      copyNotice: 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css stylesheet ' +
-        'in the app; see https://dialtone.dialpad.com/components/dropdown.html#with-the-dialtone-scrollbar.',
+      copyNotice: SCROLLBAR_COPY_NOTICE,
       lookupExclude: {
         reason: 'Generated example apps install no directive plugins or stylesheets yet, so the copy would show ' +
           'the native scrollbar. Include it once the generator can set up DtScrollbarDirective and its stylesheet.',
@@ -113,11 +119,13 @@ export default {
   },
 
   'persistent choices': {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
       modal: { initialValue: false },
       appendTo: { initialValue: 'root' },
+      scrollbar: { initialValue: true },
     },
     slots: {
       anchor: { initialValue: `<dt-button
