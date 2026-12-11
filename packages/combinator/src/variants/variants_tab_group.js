@@ -132,6 +132,19 @@ export default {
     },
   },
 
+  // A column with no set height: the cap alone decides where More goes.
+  'max visible, vertical': {
+    props: {
+      maxVisible: { initialValue: 5 },
+      orientation: { initialValue: 'vertical' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels(' inline-size="100p"') },
+    },
+  },
+
   // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
   // More's label says how many tabs it holds and the unread total.
   'overflow: menu, with counts': {
