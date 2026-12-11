@@ -889,6 +889,25 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect([rows().length, document.activeElement]).toEqual([0, item('favorites').element]);
     });
 
+    // Hidden (no room), the control lays out nothing when the item leaves; shown again much later, it lays out anew.
+    it('leaves focus on the page when the focused menu row\'s item leaves while the control is hidden', async () => {
+      vi.stubGlobal('CSS', { escape: value => value });
+      const values = ref(ITEMS);
+      capped(3);
+      mockSlot = () => values.value.map(value => h(DtSegmentedControlItem, { key: value, value }, () => value));
+      await updateWrapper();
+      await resize(1000);
+      await openMenu();
+      rows()[0].focus();
+
+      await resize(0);
+      values.value = ITEMS.filter(value => value !== 'groups');
+      await flushPromises();
+      await resize(1000);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
     // The control in another document (an iframe the page renders into): it's that document's focus that drops.
     it('focuses the selected item when removals empty the menu, in another document', async () => {
       const frame = document.body.appendChild(document.createElement('iframe'));

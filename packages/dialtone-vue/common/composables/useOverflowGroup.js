@@ -80,6 +80,7 @@ export function useOverflowGroup (options) {
   }
   // A focused menu row whose item leaves is removed before the next layout, and focus drops to the page. Noted while
   // the row is still there, so that layout moves focus to the next row, else to the row's selected or first item.
+  // Only the refresh that follows uses the note.
   let focusBeforeRowsChanged = null;
   /** Call before an item joins or leaves, while the menu's rows are still the old ones. */
   function rowsChanging () {
@@ -304,6 +305,8 @@ export function useOverflowGroup (options) {
     const records = options.items();
     measure.observe(records);
     apply(records);
+    // A note the layout couldn't use (the group was hidden, or an item unmeasured) is stale by the next one.
+    focusBeforeRowsChanged = null;
   }
 
   /**
