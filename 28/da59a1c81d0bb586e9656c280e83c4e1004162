@@ -1,0 +1,22 @@
+packages/dialtone-vue/common/composables/useOverflowMenu.js
+  s_924caa6c5ceeba::t_97b459d0b0cb70 167-171
+  s_924caa6c5ceeba::t_89b16690c4d889 43-44
+packages/dialtone-vue/components/Tab/modules/TabGroupMenu.vue
+  s_924caa6c5ceeba::t_5671fe5e1e65b5 149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "28da59a1c81d0bb586e9656c280e83c4e1004162",
+  "prompts": {},
+  "sessions": {
+    "s_924caa6c5ceeba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45e1e0ba-2abe-4f1f-a250-44f9fdef6752",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}

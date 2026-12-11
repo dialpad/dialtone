@@ -1,0 +1,21 @@
+packages/dialtone-vue/common/composables/useOverflowMeasure.js
+  s_924caa6c5ceeba::t_284b57742def59 64
+packages/dialtone-vue/common/composables/overflowRegistry.js
+  s_924caa6c5ceeba::t_8d6118a7b76854 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b319f33c168764ab03a311b2c4207394dfd1beca",
+  "prompts": {},
+  "sessions": {
+    "s_924caa6c5ceeba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "45e1e0ba-2abe-4f1f-a250-44f9fdef6752",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "francisrupert <francis.rupert@dialpad.com>"
+    }
+  }
+}
