@@ -26,7 +26,7 @@ class ResizeObserverStub {
 const LABELS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations',
   'Members', 'Audit log'];
 
-const baseProps = { label: 'Views', overflow: 'menu', selected: 'p1' };
+const baseProps = { ariaLabel: 'Views', overflow: 'menu', selected: 'p1' };
 let mockProps = {};
 let mockAttrs = {};
 let mockSlots = {};
@@ -252,7 +252,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('names More alone without an empty field when the group has no label', async () => {
-      mockProps = { selected: 'p9', label: '' };
+      mockProps = { selected: 'p9', ariaLabel: '' };
       await updateWrapper();
 
       await resize(100);
@@ -261,7 +261,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('gives #overflow the hidden count, the open state and the hidden tabs', async () => {
-      const overflow = vi.fn(() => h(DtTabOverflow, { label: 'More tabs' }));
+      const overflow = vi.fn(() => h(DtTabOverflow, { 'aria-label': 'More tabs' }));
       mockSlots = { overflow };
       await updateWrapper();
 
@@ -299,9 +299,49 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(triggerName()).toBe('Members (4), Views, 10 tabs');
     });
 
+    describe('A named More', () => {
+      let warnSpy;
+
+      const mountNamedMore = async (moreProps) => {
+        mockSlots = { overflow: () => h(DtTabOverflow, moreProps) };
+        await updateWrapper();
+        await resize(390);
+        return trigger();
+      };
+
+      beforeEach(() => {
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        warnSpy.mockRestore();
+      });
+
+      it('takes aria-label as its whole name, in place of the hidden count', async () => {
+        const more = await mountNamedMore({ 'aria-label': 'More tabs, 6 hidden' });
+
+        expect([more.attributes('aria-label'), wrapper.find('[data-qa="dt-tab-overflow-name"]').exists()])
+          .toEqual(['More tabs, 6 hidden', false]);
+      });
+
+      // Runs before the next test: the deprecation warns once per page.
+      it('still takes the deprecated label, with a development warning', async () => {
+        const more = await mountNamedMore({ label: 'More tabs, 6 hidden' });
+
+        expect(more.attributes('aria-label')).toBe('More tabs, 6 hidden');
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTabOverflow] label is deprecated'));
+      });
+
+      it('prefers aria-label when both names are passed', async () => {
+        const more = await mountNamedMore({ 'aria-label': 'More tabs', label: 'Old more' });
+
+        expect(more.attributes('aria-label')).toBe('More tabs');
+      });
+    });
+
     it('shows a labeled More\'s text when its default slot depends on the count', async () => {
       mockSlots = {
-        overflow: () => h(DtTabOverflow, { label: 'More tabs' }, {
+        overflow: () => h(DtTabOverflow, { 'aria-label': 'More tabs' }, {
           default: ({ count }) => (count ? h('span', `${count} more`) : null),
         }),
       };

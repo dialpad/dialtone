@@ -169,7 +169,7 @@
         >
           <dt-segmented-control-item
             value="system"
-            label="System"
+            aria-label="System"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-laptop2 :size="iconSize" />
@@ -177,7 +177,7 @@
           </dt-segmented-control-item>
           <dt-segmented-control-item
             value="light"
-            label="Light"
+            aria-label="Light"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-sun :size="iconSize" />
@@ -185,7 +185,7 @@
           </dt-segmented-control-item>
           <dt-segmented-control-item
             value="dark"
-            label="Dark"
+            aria-label="Dark"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-moon :size="iconSize" />
@@ -204,7 +204,7 @@
         >
           <dt-segmented-control-item
             value="system"
-            label="System"
+            aria-label="System"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-laptop2 :size="iconSize" />
@@ -212,7 +212,7 @@
           </dt-segmented-control-item>
           <dt-segmented-control-item
             value="light"
-            label="Light"
+            aria-label="Light"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-sun :size="iconSize" />
@@ -220,7 +220,7 @@
           </dt-segmented-control-item>
           <dt-segmented-control-item
             value="dark"
-            label="Dark"
+            aria-label="Dark"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-moon :size="iconSize" />
@@ -292,7 +292,7 @@
         >
           <dt-segmented-control-item
             value="system"
-            label="System"
+            aria-label="System"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-laptop2 :size="iconSize" />
@@ -300,7 +300,7 @@
           </dt-segmented-control-item>
           <dt-segmented-control-item
             value="light"
-            label="Light"
+            aria-label="Light"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-sun :size="iconSize" />
@@ -308,7 +308,7 @@
           </dt-segmented-control-item>
           <dt-segmented-control-item
             value="dark"
-            label="Dark"
+            aria-label="Dark"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-moon :size="iconSize" />

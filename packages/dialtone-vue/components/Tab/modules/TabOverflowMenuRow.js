@@ -20,11 +20,11 @@ export function tabPanelId (tab) {
 }
 
 /**
- * A tab's accessible name as it renders: a passed-through aria-label, else its label prop. '' for a tab named by its
- * text, including one whose passed-through aria-label is empty (which clears the name on the tab too).
+ * A tab's accessible name as it renders: its aria-label (ariaLabel), else the deprecated label. '' for a tab named by
+ * its text, including one whose aria-label is empty (which clears the name on the tab too).
  */
 export function tabName (tab) {
-  return attr(tab, 'aria-label', 'ariaLabel') ?? tab.label;
+  return tab.resolvedAriaLabel;
 }
 
 /** Whether a tab is disabled. */
@@ -34,7 +34,7 @@ export function tabDisabled (tab) {
 
 /** The record #overflow's hiddenTabs and #overflowItem's tab give consumers: plain data, no component instance. */
 export function tabRecord (tab) {
-  return { id: tab.id, panelId: tabPanelId(tab), label: tab.label, disabled: tabDisabled(tab) };
+  return { id: tab.id, panelId: tabPanelId(tab), label: tabName(tab), disabled: tabDisabled(tab) };
 }
 
 export default {

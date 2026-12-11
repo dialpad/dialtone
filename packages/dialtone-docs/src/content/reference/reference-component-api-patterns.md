@@ -104,7 +104,7 @@ A prop whose only job is an accessible name or description is named after the AR
 
 A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtButton.
 
-An older name stays as a deprecated alias until the next major version. Both names work, the new one wins when both are set, and the old one warns once per page in development. DtCollapsible's `ariaLabelledBy` is one: Vue binds `aria-labelledby` to `ariaLabelledby`, never to `ariaLabelledBy`.
+An older name stays as a deprecated alias until the next major version. Both names work, the new one wins when both are set, and the old one warns once per page in development. The deprecated aliases are `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow, and `ariaLabelledBy` on DtCollapsible, which Vue never binds `aria-labelledby` to. The `deprecated-accessible-name-props` ESLint rule finds them and renames them.
 
 ## v-model Contract
 

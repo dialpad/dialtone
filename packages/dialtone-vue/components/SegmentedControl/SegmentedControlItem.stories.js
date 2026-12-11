@@ -9,11 +9,16 @@ import { action } from 'storybook/actions';
 
 export const argsData = {
   value: 'option1',
-  label: undefined,
+  ariaLabel: undefined,
   disabled: false,
 };
 
-export const argTypesData = {};
+export const argTypesData = {
+  label: {
+    table: { category: 'Deprecated' },
+    description: 'Use `ariaLabel` (`aria-label`) instead.',
+  },
+};
 
 // Story Collection
 export default {

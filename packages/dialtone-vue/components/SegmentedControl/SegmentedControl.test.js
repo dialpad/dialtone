@@ -177,6 +177,37 @@ describe('DtSegmentedControl Tests', () => {
       const items = wrapper.findAll('[data-qa="dt-segmented-control-item"]');
       expect(items[1].attributes('aria-disabled')).toBe('true');
     });
+
+    describe('Item name', () => {
+      let warnSpy;
+
+      const firstItemName = (itemProps) => {
+        _setWrapper({}, { default: defaultSlot([itemProps]) });
+        return wrapper.find('[data-qa="dt-segmented-control-item"]').attributes('aria-label');
+      };
+
+      beforeEach(() => {
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        warnSpy.mockRestore();
+      });
+
+      it('takes aria-label', () => {
+        expect(firstItemName({ 'aria-label': 'All contacts' })).toBe('All contacts');
+      });
+
+      // Runs before the next test: the deprecation warns once per page.
+      it('still takes the deprecated label, with a development warning', () => {
+        expect(firstItemName({ label: 'All contacts' })).toBe('All contacts');
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtSegmentedControlItem] label is deprecated'));
+      });
+
+      it('prefers aria-label when both names are passed', () => {
+        expect(firstItemName({ 'aria-label': 'All contacts', label: 'Everyone' })).toBe('All contacts');
+      });
+    });
   });
 
   describe('Change Event Tests', () => {

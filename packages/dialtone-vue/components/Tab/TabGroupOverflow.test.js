@@ -20,7 +20,7 @@ vi.mock('overlayscrollbars', () => {
   return { OverlayScrollbars: OverlayScrollbarsMock, ClickScrollPlugin: vi.fn() };
 });
 
-const baseProps = { label: 'Views', selected: 'p2' };
+const baseProps = { ariaLabel: 'Views', selected: 'p2' };
 
 let mockProps = {};
 let mockSlots = {};

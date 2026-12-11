@@ -15,7 +15,7 @@
           :id="tab.id"
           :key="tab.id"
           :ref="el => { if (el) setTabsetRef(el) }"
-          :label="tab.label"
+          :aria-label="tab.label"
           :panel-id="tab.panelId"
           :tabindex="index + 1"
           aria-controls="d-emoji-picker-list"

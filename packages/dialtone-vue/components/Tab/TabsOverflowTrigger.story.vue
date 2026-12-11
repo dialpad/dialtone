@@ -4,7 +4,7 @@
        with the same 8px after the chevron as after a tab's badge. -->
   <dt-tab-overflow
     v-if="recipe === 'combined'"
-    :label="combinedName"
+    :aria-label="combinedName"
     trailing-class="d-pie-100"
   >
     More
@@ -27,7 +27,7 @@
   <dt-tab-overflow
     v-else-if="recipe === 'kebab'"
     v-dt-tooltip="{ message: kebabName, placement: 'top', fallbackPlacements: ['bottom'] }"
-    :label="kebabName"
+    :aria-label="kebabName"
   >
     <template #startIcon="{ iconSize }">
       <dt-icon
