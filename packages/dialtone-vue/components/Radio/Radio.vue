@@ -38,6 +38,7 @@
       class="d-radio__messages"
       data-qa="radio-description-messages"
     >
+      <!-- eslint-disable vue/attributes-order -- :id after v-bind, so the referenced id is the rendered one -->
       <dt-text
         v-if="hasDescription()"
         kind="body"
@@ -45,7 +46,8 @@
         tone="tertiary"
         as="div"
         :class="['d-description', descriptionClass]"
-        v-bind="descriptionAttrs"
+        v-bind="descriptionChildProps"
+        :id="descriptionId()"
         data-qa="radio-description"
       >
         <!-- @slot slot for Radio Description -->
@@ -53,6 +55,7 @@
           {{ description }}
         </slot>
       </dt-text>
+      <!-- eslint-enable vue/attributes-order -->
       <dt-validation-messages
         v-bind="messagesChildProps"
         :id="messagesId"
@@ -77,7 +80,6 @@ import { DtValidationMessages } from '../ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
 import { hasSlotContent, removeClassStyleAttrs, getUniqueString, getValidationState } from '@/common/utils';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
-import { mergeProps } from 'vue';
 
 // The input emits its value as a string, so a group bound to numbers holds '2' once someone picks the radio
 // with :value="2". A numeric radio also matches its string form; everything else stays strict, as before.
@@ -222,18 +224,6 @@ export default {
     ariaInvalid () {
       return getValidationState(this.formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
-
-    // A consumer's id wins when it's set. Otherwise the id derives from messagesId, so a mount takes no extra
-    // generated id and later ids on the page stay as they were.
-    resolvedDescriptionId () {
-      const id = this.descriptionChildProps?.id;
-      return id == null || id === '' ? `${this.messagesId}-description` : id;
-    },
-
-    // Merged the way v-bind merges descriptionChildProps, with the id the input points at always last.
-    descriptionAttrs () {
-      return mergeProps(this.descriptionChildProps, { id: this.resolvedDescriptionId });
-    },
   },
 
   watch: {
@@ -255,14 +245,22 @@ export default {
   methods: {
     removeClassStyleAttrs,
 
-    // Methods, not computeds: $slots isn't reactive in a computed.
+    // Methods, not computeds, read on each render: $slots isn't reactive in a computed, and the template's
+    // v-bind reads descriptionChildProps on each render too.
     hasDescription () {
       return !!(this.$slots.description || this.description);
     },
 
+    // A consumer's id wins when it's set. Otherwise the id derives from messagesId, so a mount takes no extra
+    // generated id and later ids on the page stay as they were.
+    descriptionId () {
+      const id = this.descriptionChildProps?.id;
+      return id == null || id === '' ? `${this.messagesId}-description` : id;
+    },
+
     ariaDescribedBy () {
       return [
-        this.hasDescription() && String(this.resolvedDescriptionId),
+        this.hasDescription() && String(this.descriptionId()),
         this.hasMessages && this.messagesId,
       ].filter(Boolean).join(' ') || undefined;
     },

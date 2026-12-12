@@ -419,6 +419,21 @@ describe('DtCheckbox Tests', () => {
         });
       });
 
+      // As v-bind does, the description reads descriptionChildProps on each render, including an object the
+      // consumer changed in place.
+      describe('When the description child props object changes in place', () => {
+        it('should pass its current contents to the description on the next render', async () => {
+          const descriptionChildProps = { 'data-help': 'before' };
+          mockProps = { description: 'Description', descriptionChildProps };
+          updateWrapper();
+
+          descriptionChildProps['data-help'] = 'after';
+          await wrapper.setProps({ description: 'Changed description' });
+
+          expect(findDescription().attributes('data-help')).toBe('after');
+        });
+      });
+
       describe('When aria-describedby is provided as an attribute', () => {
         beforeEach(() => {
           mockProps = { description: 'Description' };
