@@ -265,12 +265,10 @@ export default {
     },
 
     ariaDescribedBy () {
-      const ids = [
-        this.hasDescription() ? this.resolvedDescriptionId : null,
-        this.showMessages && this.formattedMessages.length > 0 ? this.messagesId : null,
-      ].filter(Boolean);
-
-      return ids.length ? ids.join(' ') : undefined;
+      return [
+        this.hasDescription() && this.resolvedDescriptionId,
+        this.hasMessages && this.messagesId,
+      ].filter(Boolean).join(' ') || undefined;
     },
 
     runValidations () {

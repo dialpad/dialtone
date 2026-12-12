@@ -388,20 +388,6 @@ describe('DtCheckbox Tests', () => {
 
       const findDescription = () => wrapper.find('[data-qa="checkbox-description"]');
 
-      describe('When a description is provided', () => {
-        beforeEach(() => {
-          mockProps = { description: 'Description' };
-
-          updateWrapper();
-          description = findDescription();
-        });
-
-        it('should set aria-describedby on the input pointing to the description', () => {
-          expect(description.attributes('id')).toBeTruthy();
-          expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
-        });
-      });
-
       describe('When a description and a validation message are provided', () => {
         beforeEach(() => {
           mockProps = {
@@ -448,6 +434,7 @@ describe('DtCheckbox Tests', () => {
       });
 
       describe.each([
+        ['a description is provided', { description: 'Description' }, {}],
         ['the description is slotted', {}, { description: 'Slotted description' }],
         ['the description child props are null', { description: 'Description', descriptionChildProps: null }, {}],
         ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }, {}],
@@ -476,6 +463,7 @@ describe('DtCheckbox Tests', () => {
         mockProps = { description: 'Description' };
         updateWrapper();
 
+        // One for the mount, one for this nextId() call.
         expect(nextId()).toBe(before + 2);
       });
     });
