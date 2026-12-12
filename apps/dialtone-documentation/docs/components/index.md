@@ -11,6 +11,19 @@ next:
 ## Newest components
 
 <DtBox class="d-d-grid d-g-300 md:d-g-cols3 d-mbe-400">
+  <DtLink to="/components/avatar-group.html" tone="muted" :underline="false" class="d-d-block d-bar-400 h:d-td-none">
+    <DtStack direction="row" gap="200">
+      <DtBox :padding="viewport.pick({ default: '100', md: '200' })" border-width="100" border-color="subtle" border-radius="400" surface="secondary">
+        <DtStack>
+          <dt-icon class="d-fc-tertiary" name="component" :size="viewport.pick({ default: '300', md: '500' })" />
+        </DtStack>
+      </DtBox>
+      <DtStack>
+        <dt-text as="h3" kind="headline" size="200">DtAvatarGroup</dt-text>
+        <dt-text as="p" kind="body" size="200" wrap="pretty">Overlapping avatars for showing who is in a group.</dt-text>
+      </DtStack>
+    </DtStack>
+  </DtLink>
   <DtLink to="/components/box.html" tone="muted" :underline="false" class="d-d-block d-bar-400 h:d-td-none">
     <DtStack direction="row" gap="200">
       <DtBox :padding="viewport.pick({ default: '100', md: '200' })" border-width="100" border-color="subtle" border-radius="400" surface="secondary">

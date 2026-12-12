@@ -1,0 +1,513 @@
+//
+//  DIALTONE
+//  COMPONENTS: AVATAR GROUP
+//
+//  Overlapping DtAvatars with a "+N" tile. For further documentation,
+//  visit https://dialtone.dialpad.com/components/avatar-group.html
+//
+//  TABLE OF CONTENTS
+//  • @PROPERTY REGISTRATIONS
+//  • BASE STYLE
+//  • AVATARS AND CUT-OUT
+//  • TILE
+//  • MOTION
+//
+//  @@  @PROPERTY REGISTRATIONS
+//  ----------------------------------------------------------------------------
+//  How far the group has spread, from 0 (together) to 1 (spread). Registered so
+//  it can transition: the translation and the cut-out both compute from it, so
+//  they move together while the group spreads.
+@property --avatar-group-spread { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+//  Where an item is in the group (Vue sets it on each item). Registered so it can transition while
+//  the list changes with animate: the spread moves each item by its index, so a plain index would
+//  make a spread group jump a full step when an item joins or leaves (see MOTION).
+@property --avatar-group-item-index { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+//  How open each of a canvas's two notches is, from 0 (no notch) to 1 (the full cut-out). A notch's
+//  width is the cut width times this, so with animate it can ease open and closed as an avatar is
+//  raised and lowered (see MOTION). Without animate nothing sets them, so both stay 1, and which
+//  notches a canvas has is the rules' choice. At 0 a notch draws nothing.
+@property --avatar-group-cut-start-open { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+@property --avatar-group-cut-end-open { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+//  One notch of the cut-out, as the four mask layers that draw it: a straight
+//  strip between two corner circles, and a full-height strip past the circles.
+//  @side, @corner-x and @width are the names of the custom properties that pick the
+//  side the notch is on, where its corner circles are centered and how wide it is.
+.avatar-group-notch(@side, @corner-x, @width) {
+  @strip: ~"linear-gradient(to var(@{side}), transparent, #000 var(--avatar-group-cut-edge-fade)) var(@{side}) center / var(@{width}) calc(100% - 2 * var(--avatar-border-radius) + 2 * var(--avatar-group-cut-strip-overlap)) no-repeat";
+  @corner-start: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) var(--avatar-border-radius), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
+  @corner-end: ~"radial-gradient(circle var(--avatar-group-cut-radius) at var(@{corner-x}) calc(100% - var(--avatar-border-radius)), #000 calc(100% - var(--avatar-group-cut-edge-fade)), transparent)";
+  @past-corners: ~"linear-gradient(#000 0 0) var(@{side}) / max(var(--dt-spacing-0), calc(var(@{width}) - var(--avatar-group-cut-radius))) 100% no-repeat";
+  @layers: ~"@{strip}, @{corner-start}, @{corner-end}, @{past-corners}";
+}
+
+@avatar-group-notch-start: .avatar-group-notch("--avatar-group-cut-start-side", "--avatar-group-cut-start-corner-x", "--avatar-group-cut-start-width")[@layers];
+@avatar-group-notch-end: .avatar-group-notch("--avatar-group-cut-end-side", "--avatar-group-cut-end-corner-x", "--avatar-group-cut-end-width")[@layers];
+
+//  What raises an avatar: hover, and the states that draw its focus ring in DtAvatar.
+//  Hover raises any avatar, a button or not, except in a group that spreads on hover
+//  (the expand-on-hover class): there the avatars move apart under the pointer, and raising the
+//  one under it as well looks awkward while they move, so nothing in it is raised on hover, the
+//  "+N" tile included. Vue sets that class only when the group spreads, and interactive turns
+//  the spread off, so an interactive group with expandOnHover is still raised on hover.
+//  The :not() reaches up from the avatar to the group; the rules below use these inside
+//  :where(), so it adds no specificity.
+//  Only a button's avatar has .d-avatar--clickable, so only an interactive group (or an
+//  interactive "+N" tile) is ever raised by focus or press. In a group that spreads, that is
+//  only the "+N" button (interactive turns the spread off): it is still raised while focused
+//  or pressed, so its focus ring shows whole. A group with no overlap never raises: its
+//  z-index stays auto.
+@avatar-group-raised-by-hover: ~".d-avatar:not(.d-avatar-group--expand-on-hover *):hover";
+@avatar-group-raised-by-focus: ~".d-avatar--clickable:is(:focus-visible, :active)";
+@avatar-group-raised: ~"@{avatar-group-raised-by-hover}, @{avatar-group-raised-by-focus}";
+
+//  ============================================================================
+//  $   BASE STYLE
+//  ----------------------------------------------------------------------------
+@layer dialtone.components {
+.d-avatar-group {
+  // Overlap as a fraction of the avatar size; it sets the group's layout, which
+  // never changes. Spread, the overlap turns into a gap as wide as the cut-out's
+  // (the expanded ratio is that overlap), so the cut-out has closed by then.
+  --avatar-group-overlap-ratio: 0.25;
+  --avatar-group-gap-ratio: calc(3 / 32);
+  --avatar-group-expanded-ratio: calc(var(--avatar-group-gap-ratio) * -1);
+  --avatar-group-spread: 0;
+  // What a hovered or focused item is raised to: above every other item, which are in
+  // the group's own stacking context, and in front of the tile too. A group with no overlap
+  // covers nothing, so it sets auto (below).
+  --avatar-group-z-raised: var(--zi-active);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: var(--dt-spacing-0);
+  padding: var(--dt-spacing-0);
+  list-style: none;
+  isolation: isolate;
+
+  &--compact {
+    --avatar-group-overlap-ratio: 0.375;
+  }
+
+  //  No overlap: the avatars sit side by side, as separate avatars would. The overlap
+  //  is 0, so the avatars' margins are 0, and the group's gap spaces each avatar from the
+  //  next, the tile included: 4px at every size. Nothing is covered, so Vue gives no item
+  //  the cut-out class, nothing is raised (z-index stays auto), and the group never spreads
+  //  (Vue doesn't set the expand-on-hover class), so the shift stays 0.
+  &--no-overlap {
+    --avatar-group-overlap-ratio: 0;
+    --avatar-group-z-raised: auto;
+
+    gap: var(--dt-spacing-50);
+  }
+
+  //  Spreading moves each avatar by a translation (see __avatar), so the group's
+  //  box keeps its collapsed size and nothing around it moves. Vue doesn't set the
+  //  class when interactive is, so a group with button avatars never spreads.
+  //  Nothing in it is raised on hover (see @avatar-group-raised): the spread alone opens
+  //  the cut-outs, as the overlap closes. A focused or pressed "+N" button is still raised.
+  &--expand-on-hover {
+    transition: --avatar-group-spread var(--td200) var(--ttf-in-out);
+
+    //  Keyboard focus inside keeps the group spread; mouse focus doesn't. Clicking the "+N"
+    //  button focuses it, and :focus-within would keep the group spread after the pointer left.
+    &:has(:focus-visible) {
+      --avatar-group-spread: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  //  The pointer spreads the group from an avatar, not from the tile: the tile moves farther than
+  //  its own width, so a pointer that enters on it would end up over the avatar before it. Vue sets
+  //  --avatar-hovered once the pointer has been over an avatar and clears it when the pointer
+  //  leaves the group (CSS can't tell a pointer that came from an avatar from one that entered on
+  //  the tile, as both are :hover on the tile). While it is set, :hover keeps the group
+  //  spread over the tile and the gaps too, so moving from the last avatar onto the tile
+  //  doesn't flicker. Vue sets --avatar-hovered only when it sets expand-on-hover, so the
+  //  one modifier and :hover are enough: (0,2,0).
+  &--avatar-hovered:hover {
+    --avatar-group-spread: 1;
+  }
+
+  //  --  ITEM
+  //  One per avatar and for the tile. Vue sets --avatar-group-item-index (0 for
+  //  the first avatar, then 1, 2... and the tile's is the number of avatars). The
+  //  last item is in front: items paint in DOM order.
+  //  Vue also gives it DtAvatar's size class, so --avatar-size-shape is declared
+  //  here too and the spacing below computes on the item; the avatar inherits it.
+  //  ------------------------------------------------------------------------
+  //  Size 300 is DtAvatar's default, declared on its root and not in its size
+  //  class, so the item has its own, and takes nothing from outside the group.
+  //  It is 32px, as DtAvatar's, but from the layout token DtAvatar's other sizes use
+  //  (half of --dt-layout-100, which is 64px), not a spacing token used as a dimension.
+  //  The :where() keeps it at (0,0,0), so DtAvatar's size classes win at any size.
+  :where(&__item) {
+    --avatar-size-shape: calc(var(--dt-layout-100) * 0.5);
+  }
+
+  &__item {
+    --avatar-group-size: var(--avatar-size-shape);
+    --avatar-group-overlap: calc(var(--avatar-group-size) * var(--avatar-group-overlap-ratio));
+    --avatar-group-gap: calc(var(--avatar-group-size) * var(--avatar-group-gap-ratio));
+    --avatar-group-spread-distance: calc(var(--avatar-group-size) * (var(--avatar-group-overlap-ratio) - var(--avatar-group-expanded-ratio)));
+    // How far each item has moved from the one before it so far.
+    --avatar-group-shift: calc(var(--avatar-group-spread-distance) * var(--avatar-group-spread));
+    --avatar-group-direction: 1;
+    // How far the avatar has moved from where its item lays it out, toward the inline end...
+    --avatar-group-travel: calc(var(--avatar-group-item-index, 0) * var(--avatar-group-shift));
+    // ...and the same as a physical translation, which flips in RTL.
+    --avatar-group-offset: calc(var(--avatar-group-direction) * var(--avatar-group-travel));
+
+    position: relative;
+    // The item's box stays where the avatar was laid out, so spread, it would sit
+    // over a neighbor's avatar. Only the avatar and the strip below take the pointer.
+    pointer-events: none;
+
+    &:where(:dir(rtl)) {
+      --avatar-group-direction: -1;
+    }
+
+    // Keep a focused avatar's ring above its neighbors, and raise a hovered
+    // avatar the same way, in any group that overlaps and doesn't spread on hover: the
+    // avatar takes the pointer whether it is a button or not. The "+N" tile is already in
+    // front, so raising it changes nothing. The :where() keeps the hover at (0,1,0), like the
+    // mask rule below.
+    &:focus-within,
+    &:where(:has(@{avatar-group-raised})) {
+      z-index: var(--avatar-group-z-raised);
+    }
+
+    //  While spread, this strip covers the gap before the avatar, so the pointer
+    //  moving across the gap is still over the group. Transforms don't move the
+    //  group's box, so nothing else would be there. It is on the item, not in the
+    //  avatar's button, so a click in the gap hits no button: the "+N" button is the
+    //  only one that can spread, since interactive avatars never do. Its inline-end edge
+    //  is the avatar's inline-start edge: the item's edge, plus the overlap the
+    //  avatar's margin pulls it back by, moved by the avatar's translation. Its
+    //  width is the gap that has opened (none until the overlap has closed; with no
+    //  overlap the group never spreads, so none), so it never reaches past it, and
+    //  nothing before the first avatar.
+    &::before {
+      position: absolute;
+      inset-block: var(--dt-spacing-0);
+      inset-inline-end: calc(var(--dt-layout-100-percent) + var(--avatar-group-overlap) - var(--avatar-group-travel));
+      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-group-shift) - var(--avatar-group-overlap)) * min(var(--avatar-group-item-index, 0), 1))";
+      content: '';
+      pointer-events: auto;
+    }
+  }
+
+  //  ============================================================================
+  //  $   AVATARS AND CUT-OUT
+  //  ----------------------------------------------------------------------------
+  //  The margin lays the avatars out collapsed. Spreading moves every avatar but
+  //  the first toward the inline end by its index times the extra spacing: the
+  //  overlap and the gap it opens. The move is a translation, so it changes no
+  //  layout. Its sign flips in RTL, with :dir() on the item.
+  &__avatar {
+    inline-size: auto;
+    pointer-events: auto;
+    margin-inline-start: calc(var(--avatar-group-overlap) * -1);
+    translate: var(--avatar-group-offset);
+
+    &--first {
+      margin-inline-start: var(--dt-spacing-0);
+    }
+
+    //  DtAvatar draws its focus ring as a box-shadow, which forced colors remove, leaving
+    //  no focus indicator. Draw it as an outline there, in the system's highlight color.
+    //  __avatar is on every DtAvatar the group renders, the "+N" tile's included, so this
+    //  covers the avatar buttons and the "+N" button.
+    @media (forced-colors: active) {
+      &:focus-visible {
+        outline: var(--dt-size-border-200) solid Highlight;
+        outline-offset: var(--dt-size-border-100);
+      }
+    }
+  }
+
+  //  The covered avatar's canvas loses a notch shaped like its neighbor, grown
+  //  by the gap, so the neighbor sits in a transparent gap. An item can be covered
+  //  on both sides (see below), and loses one notch on each. Each notch's side and
+  //  corner position are custom properties, so RTL only has to swap them.
+  &__canvas {
+    // The overlap that is left, as the avatars spread: it closes to the gap's width.
+    --avatar-group-cut-width: max(var(--dt-spacing-0), calc(var(--avatar-group-overlap) - var(--avatar-group-shift) + var(--avatar-group-gap)));
+    --avatar-group-cut-radius: calc(var(--avatar-border-radius) + var(--avatar-group-gap));
+    // Half a pixel, so the cut is about as sharp as a border-radius edge.
+    --avatar-group-cut-edge-fade: var(--dt-size-border-50);
+    // How far the straight strip reaches into each corner circle, so its hard ends sit inside the circles.
+    --avatar-group-cut-strip-overlap: var(--dt-spacing-1);
+    // Each notch is as wide as the cut-out, as open as it is (see @property above).
+    --avatar-group-cut-start-width: calc(var(--avatar-group-cut-width) * var(--avatar-group-cut-start-open));
+    --avatar-group-cut-end-width: calc(var(--avatar-group-cut-width) * var(--avatar-group-cut-end-open));
+    --avatar-group-cut-start-side: left;
+    --avatar-group-cut-start-corner-x: calc(var(--avatar-group-cut-start-width) - var(--avatar-group-cut-radius));
+    --avatar-group-cut-end-side: right;
+    --avatar-group-cut-end-corner-x: calc(100% - var(--avatar-group-cut-end-width) + var(--avatar-group-cut-radius));
+
+    &:where(:dir(rtl)) {
+      --avatar-group-cut-start-side: right;
+      --avatar-group-cut-start-corner-x: calc(100% - var(--avatar-group-cut-start-width) + var(--avatar-group-cut-radius));
+      --avatar-group-cut-end-side: left;
+      --avatar-group-cut-end-corner-x: calc(var(--avatar-group-cut-end-width) - var(--avatar-group-cut-radius));
+    }
+  }
+
+  //  The first layer is the whole canvas and each notch's layers are subtracted
+  //  from it.
+  //  Covered on the inline-end side by the next item.
+  &__canvas--cut-end {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-end;
+    mask-composite: subtract, add, add, add, add;
+  }
+
+  //  While an item is raised (see @avatar-group-raised), the next item is covered
+  //  on its inline-start side by it, and loses a notch there, so the raised avatar
+  //  sits in a transparent gap on both sides: the item before it has its inline-end
+  //  notch, and the next one this inline-start notch. The tile is the next item
+  //  of the last avatar, and is cut like any other, for as long as that avatar is
+  //  raised. The notch's width follows the overlap, so it closes as the group spreads.
+  //  A group with no overlap covers nothing, so it has no notch: its canvases keep
+  //  the plain class, which this rule would otherwise match, so it is left out here.
+  //  The :where() keeps these at (0,1,0), like the rules above, and they win by
+  //  coming after them.
+  :where(&:not(&--no-overlap) &__item:has(@{avatar-group-raised}) + &__item) &__canvas {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-start;
+    mask-composite: subtract, add, add, add, add;
+  }
+
+  //  The next item is covered on its inline-end side too, by the item after it:
+  //  the two notches are subtracted together.
+  :where(&__item:has(@{avatar-group-raised}) + &__item) &__canvas--cut-end {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-start, @avatar-group-notch-end;
+    mask-composite: subtract, add, add, add, add, add, add, add, add;
+  }
+
+  //  While an avatar shows its focus ring or is hovered (in a group that doesn't spread on
+  //  hover), it shows whole, in front
+  //  of its neighbors: the item is raised above, so only its inline-end notch
+  //  goes. Once raised, it covers part of its neighbors, so the pointer
+  //  stays on it until it leaves the avatar's whole circle: moving along the group
+  //  raises one avatar at a time. It wins over the rules above by coming after them.
+  :where(&__item:has(@{avatar-group-raised})) &__canvas--cut-end {
+    mask: none;
+  }
+
+  //  An item raised right after another raised one (a focused avatar and a hovered
+  //  one, say) keeps the notch the one before it cuts, and loses only its own.
+  :where(&__item:has(@{avatar-group-raised}) + &__item:has(@{avatar-group-raised})) &__canvas--cut-end {
+    mask: linear-gradient(#000 0 0), @avatar-group-notch-start;
+    mask-composite: subtract, add, add, add, add;
+  }
+
+  //  ============================================================================
+  //  $   TILE
+  //  ----------------------------------------------------------------------------
+  //  The tile is at least as wide as an avatar, and grows wider when its count
+  //  is wider than the room between the side spaces an avatar leaves around its
+  //  initials (about the initials' width), so the count is never cut off. Its
+  //  height and corners stay an avatar's. Set on the tile's DtAvatar canvas only;
+  //  avatars keep their size.
+  &__tile-canvas {
+    inline-size: auto;
+    min-inline-size: var(--avatar-size-shape);
+
+    // Fills the canvas, rather than a percentage of the canvas's automatic width.
+    > :where(.d-avatar__canvas-inner) {
+      flex-grow: 1;
+      inline-size: auto;
+    }
+  }
+
+  //  The count's side padding sets when the tile starts to grow: a count that fits
+  //  between the paddings keeps the tile square. The tile is last, so no item after
+  //  it cuts it at its inline-end; it is cut at its inline-start only while the
+  //  avatar before it is raised (see above), and nothing else takes up its width.
+  //  The padding is the side space a regular avatar leaves around a typical pair of
+  //  initials at the same size: half of what is left of its width after the letters.
+  //  The pair is "JD", in DtAvatar's bold uppercase text, measured in Chromium with
+  //  the system UI font stack ("-apple-system", "system-ui", ...). It is 1.28em to
+  //  1.39em wide at sizes 100 to 600 (the pair's width in em grows as the text gets
+  //  smaller), and 0.63em is half of 1.26em, a hair under the narrowest (size 600), so
+  //  the padding is never less than the avatar's. That is 2.3px at 100, 5.9px at 300,
+  //  8.7px at 400 and 18.1px at 600. "AB", "KL" and "SR" are within 0.1em of "JD".
+  //  "JD" leaves more room than half the corner radius (the padding before) at every
+  //  size, so there is no floor.
+  //  The count's digits are tabular (font-variant-numeric), so counts as long as each other
+  //  are as wide as each other, and the tile doesn't change width as the count changes
+  //  between them. The side space above is the same with them, since it is set by "JD"
+  //  and not by the digits. The tile measures, in the same font stack: "+9" 32.7px at
+  //  300 and 40.6px at 400 (32.9px and 40.8px with proportional digits, a hair wider than the
+  //  32px and 40px avatars); "+10" and "+18" 43.1px at 300 and 52.2px at 400 (40.8px and 49.5px
+  //  for "+10", 40.9px and 49.7px for "+18", before, when the narrow "1" made them differ).
+  &__overflow {
+    // The text size the avatar sets its initials in. The tile's own small text at
+    // 100 and 150 is set below, as it is the text the count uses there.
+    --avatar-group-initials-size: var(--avatar-size-text);
+
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    color: var(--dt-color-foreground-secondary);
+    font-weight: var(--dt-font-weight-bold);
+    font-size: var(--avatar-size-text);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--dt-font-line-height-100);
+    white-space: nowrap;
+    background-color: var(--dt-color-surface-moderate);
+    user-select: none;
+    block-size: var(--dt-layout-100-percent);
+    padding-inline: ~"calc(var(--avatar-size-shape) / 2 - var(--avatar-group-initials-size) * 0.63)";
+
+    :where(.d-avatar--size-100, .d-avatar--xs, .d-avatar--size-150) & {
+      --avatar-group-initials-size: calc(var(--dt-font-size-100) * 0.75);
+    }
+
+    &--small-text {
+      font-size: calc(var(--avatar-size-text) * 0.75);
+
+      // DtAvatar sets no text size at 100, where it shows no initials, so the
+      // tile takes 150's.
+      :where(.d-avatar--size-100, .d-avatar--xs) & {
+        font-size: calc(var(--dt-font-size-100) * 0.75);
+      }
+    }
+  }
+
+  //  The "+N" button's hover and pressed fills, as other Dialtone buttons have: DtButton's muted
+  //  overlays, layered over the tile's gray fill as a background-image, so they shift it a step
+  //  in light and dark alike. Only a button is .d-avatar--clickable, so a tile that isn't one
+  //  doesn't change. The :where() keeps these at (0,1,0), and the pressed rule comes last, so
+  //  it wins while the pointer is still over the button.
+  :where(&__avatar.d-avatar--clickable:hover) &__overflow {
+    background-image: linear-gradient(var(--dt-action-color-background-muted-hover), var(--dt-action-color-background-muted-hover));
+  }
+
+  :where(&__avatar.d-avatar--clickable:active) &__overflow {
+    background-image: linear-gradient(var(--dt-action-color-background-muted-active), var(--dt-action-color-background-muted-active));
+  }
+
+  //  The #overflow slot's content can fill the tile, so a tooltip or popover anchored on
+  //  it lines up with the tile, as it does on an avatar. Without this, the wrapper is a
+  //  block flex item of DtAvatar's icon wrapper, which centers it, so it is only as tall
+  //  as its content, and a height: 100% inside it has nothing to resolve against.
+  //  Stretching makes its height definite. The default count is centered the same way.
+  &__overflow-content {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  //  ============================================================================
+  //  $   MOTION
+  //  ----------------------------------------------------------------------------
+  //  Classes set by TransitionGroup when animate is on. Vue pins a leaving
+  //  item's inline-start and block-start before it leaves the flow.
+  //
+  //  A spread group moves each avatar by a translation computed from its index, which a
+  //  list change changes in one frame, while Vue's move only animates the item's transform
+  //  (the change in its layout position). So with animate, the index transitions too, over the
+  //  move's duration and easing: the spread offset then moves with the item. This is only the
+  //  index: the spread's own transition (above) is on --avatar-group-spread and doesn't change,
+  //  and a group that is collapsed has no spread offset to animate. The transition is on the item
+  //  all the time and not only with the move class, since Vue adds that after the DOM changes,
+  //  when the new index is already in effect and a transition could no longer start; the move
+  //  rule repeats it, as its transition would otherwise cancel this one. With reduced motion
+  //  the index doesn't transition (it is behind no-preference, so the enter and leave rules
+  //  below keep their fade). The :where() keeps it at (0,1,0) and it comes before them, which win.
+  @media (prefers-reduced-motion: no-preference) {
+    :where(&--animate) &__item {
+      transition: --avatar-group-item-index var(--td200) var(--ttf-in-out);
+    }
+  }
+
+  &__item--enter-active {
+    transition:
+      opacity var(--td200) var(--ttf-out),
+      transform var(--td200) var(--ttf-out);
+  }
+
+  &__item--leave-active {
+    position: absolute;
+    transition:
+      opacity var(--td100) var(--ttf-in),
+      transform var(--td100) var(--ttf-in);
+  }
+
+  &__item--enter-from,
+  &__item--leave-to {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+
+  &__item--move {
+    transition:
+      transform var(--td200) var(--ttf-in-out),
+      --avatar-group-item-index var(--td200) var(--ttf-in-out);
+  }
+
+  //  Reduced motion: fade only.
+  @media (prefers-reduced-motion: reduce) {
+    &__item--enter-from,
+    &__item--leave-to {
+      transform: none;
+    }
+
+    &__item--move {
+      transition: none;
+    }
+  }
+
+  //  The cut-outs around a raised avatar, with animate. Which avatar is in front (z-index) can't
+  //  ease, so it swaps at once; the cut-outs ease instead. Every canvas of an overlapping group
+  //  then always has both notches, and the rules above only set how open each is, so a notch
+  //  eases open or closed as the open amount transitions. The picture stays continuous
+  //  through the swap: the gap between the raised avatar and its neighbor is always as wide as the
+  //  cut-out's (one notch opens as the other closes, by the same amount and at the same pace), and
+  //  at the instant of the swap the notches are still as they were, so it looks as it did.
+  //  At rest, the open amounts are what the rules above give (notch at the inline-end of an item
+  //  covered by the next, nothing else), and a notch that is 0 open draws nothing, so the
+  //  end of every transition is what the same state looks like without animate.
+  //  Behind no-preference, so with reduced motion nothing here applies and the cut-outs swap
+  //  at once, as without animate. The :where() keeps these at (0,1,0), and they come after the
+  //  rules above, so they win; the later of them win over the earlier.
+  @media (prefers-reduced-motion: no-preference) {
+    :where(&--animate:not(&--no-overlap)) &__canvas {
+      --avatar-group-cut-start-open: 0;
+      --avatar-group-cut-end-open: 0;
+
+      mask: linear-gradient(#000 0 0), @avatar-group-notch-start, @avatar-group-notch-end;
+      mask-composite: subtract, add, add, add, add, add, add, add, add;
+      transition:
+        --avatar-group-cut-start-open var(--td150) var(--ttf-in-out),
+        --avatar-group-cut-end-open var(--td150) var(--ttf-in-out);
+    }
+
+    //  Covered at its inline-end by the next item.
+    :where(&--animate:not(&--no-overlap)) &__canvas--cut-end {
+      --avatar-group-cut-end-open: 1;
+    }
+
+    //  Covered at its inline-start by the raised item before it.
+    :where(&--animate:not(&--no-overlap) &__item:has(@{avatar-group-raised}) + &__item) &__canvas {
+      --avatar-group-cut-start-open: 1;
+    }
+
+    //  Raised, so whole at its inline-end.
+    :where(&--animate:not(&--no-overlap) &__item:has(@{avatar-group-raised})) &__canvas--cut-end {
+      --avatar-group-cut-end-open: 0;
+    }
+  }
+}
+}

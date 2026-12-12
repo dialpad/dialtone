@@ -1,4 +1,5 @@
 import DtAvatar from './variants_avatar.js';
+import DtAvatarGroup from './variants_avatar_group.js';
 import DtBadge from './variants_badge.js';
 import DtBanner from './variants_banner.js';
 import DtButton from './variants_button.js';
@@ -66,6 +67,7 @@ import DtValidationMessages from './variants_validation_messages.js';
 export default function variants () {
   return {
     DtAvatar,
+    DtAvatarGroup,
     DtBadge,
     DtBanner,
     DtButton,

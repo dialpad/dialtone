@@ -1,6 +1,7 @@
 module.exports = [
   'datepicker.vue',
   'avatar.vue',
+  'avatar_group.vue',
   'badge.vue',
   'banner.vue',
   'box.vue',

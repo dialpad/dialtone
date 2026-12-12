@@ -351,6 +351,10 @@
           "link": "/components/avatar.html"
         },
         {
+          "text": "Avatar Group",
+          "link": "/components/avatar-group.html"
+        },
+        {
           "text": "Badge",
           "link": "/components/badge.html"
         },
