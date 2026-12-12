@@ -43,11 +43,8 @@ function propsByComponent (components) {
   return map;
 }
 
-// Only a release that declares both names has a replacement to point at.
-function offersRename (components, component, oldProp, newProp) {
-  if (!Array.isArray(components)) return false;
-  const props = propsByComponent(components).get(component);
-  return Boolean(props?.has(oldProp) && props.has(newProp));
+function declaredProps (components, component) {
+  return Array.isArray(components) ? propsByComponent(components).get(component) : undefined;
 }
 
 function keyName (property) {
@@ -210,6 +207,8 @@ module.exports = {
     messages: {
       deprecatedProp: "'{{written}}' on {{component}} is deprecated and is removed in the next major version. " +
         "Use '{{attribute}}' ({{prop}}) instead. See: " + MIGRATION_URL,
+      removedProp: "'{{written}}' on {{component}} was removed in a major version. " +
+        "Use '{{attribute}}' ({{prop}}) instead. See: " + MIGRATION_URL,
     },
   },
 
@@ -273,13 +272,13 @@ module.exports = {
         for (const { attribute, written, camel } of found) {
           const replacement = renames.get(camel);
           if (!replacement) continue;
-          const confirmed = packageNames.every(name =>
-            offersRename(packages.get(name), resolved.component, camel, replacement)
-          );
-          if (!confirmed) continue;
+          // A release without the new name has nothing to rename to. One that
+          // also lacks the old name has removed it.
+          const declared = packageNames.map(name => declaredProps(packages.get(name), resolved.component));
+          if (!declared.every(props => props?.has(replacement))) continue;
           context.report({
             node: attribute,
-            messageId: "deprecatedProp",
+            messageId: declared.some(props => props.has(camel)) ? "deprecatedProp" : "removedProp",
             data: {
               written,
               component: resolved.component,

@@ -35,6 +35,12 @@ const OLDER = [
   renamed("DtCollapsible", "ariaLabel", "ariaLabelledBy"),
 ];
 
+// The next major: the old names are gone.
+const NEXT = [
+  renamed("DtTab", "ariaLabel", "labelClass"),
+  renamed("DtCollapsible", "ariaLabel", "ariaLabelledby"),
+];
+
 function ruleFor (packages) {
   return proxyquire("../../../lib/rules/deprecated-accessible-name-props", {
     "../util/consumer-component-data": { declaredPackages: () => new Map(packages), "@noCallThru": false },
@@ -70,6 +76,8 @@ const msg = (written, component, attribute, prop) =>
   `Use '${attribute}' (${prop}) instead. See: ${URL}`;
 const label = (component, written = "label") => msg(written, component, "aria-label", "ariaLabel");
 const labelledBy = written => msg(written, "DtCollapsible", "aria-labelledby", "ariaLabelledby");
+const removed = (written, component, attribute, prop) =>
+  `'${written}' on ${component} was removed in a major version. Use '${attribute}' (${prop}) instead. See: ${URL}`;
 
 const template = markup => `<template>${markup}</template>`;
 const setup = (script, markup) => `<script setup>${script}</script>${template(markup)}`;
@@ -306,6 +314,25 @@ ruleTester.run("deprecated-accessible-name-props (metadata gates)", ruleFor([[ST
     { code: setup('import { DtTab } from "@dialpad/dialtone/vue3";', '<dt-tab label="Inbox" />') },
   ],
   invalid: [],
+});
+
+ruleTester.run("deprecated-accessible-name-props (next major)", ruleFor([[UMBRELLA, NEXT]]), {
+  valid: [],
+  invalid: [
+    // The old name no longer exists, so it no longer does anything.
+    { code: template('<dt-tab label="Inbox" />'), errors: [{ message: removed("label", "DtTab", "aria-label", "ariaLabel") }] },
+  ],
+});
+
+ruleTester.run("deprecated-accessible-name-props (next major umbrella, current standalone)", ruleFor([
+  [UMBRELLA, NEXT],
+  [STANDALONE, CURRENT],
+]), {
+  valid: [],
+  invalid: [
+    // A global tag could still be the standalone release, where the old name works.
+    { code: template('<dt-collapsible aria-labelled-by="h" />'), errors: [{ message: labelledBy("aria-labelled-by") }] },
+  ],
 });
 
 ruleTester.run("deprecated-accessible-name-props (no metadata)", ruleFor([[UMBRELLA, null]]), {

@@ -74,7 +74,7 @@ Two attributes now reach the element they were always meant for:
 
 Rename by hand. To find the old names in templates, turn on the [`deprecated-accessible-name-props`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-accessible-name-props.md) rule from `@dialpad/eslint-plugin-dialtone` (see the [ESLint plugin guide](/guides/eslint/) for setup). The rule needs `@dialpad/eslint-plugin-dialtone` 1.17.0 or later. It reports each old name and its replacement, and doesn't change your code.
 
-The rule can't read names passed in a `v-bind` object, a dynamic argument or a render function, and the rule's page lists the other cases it skips. Also run your app in development: each component warns once per page with the old name and its replacement.
+The rule can't read names passed in a `v-bind` object, a dynamic argument or a render function, and the rule's page lists the other cases it skips or gets wrong. Also run your app in development: each component warns once per page with the old name and its replacement.
 
 Keep the binding as it was when you rename: `label="Grid view"` becomes `aria-label="Grid view"`, and `:label="name"` becomes `:aria-label="name"`. A same-name shorthand reads the variable named after the old prop, so write that variable out: `:label` becomes `:aria-label="label"`, and `:aria-labelled-by` becomes `:aria-labelledby="ariaLabelledBy"`.
 
