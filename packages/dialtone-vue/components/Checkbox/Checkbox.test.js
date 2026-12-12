@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import DtCheckbox from './Checkbox.vue';
 import { DtText } from '@/components/Text';
 import { getUniqueString } from '@/common/utils';
@@ -454,6 +455,13 @@ describe('DtCheckbox Tests', () => {
         ['the description is slotted', {}, { description: 'Slotted description' }],
         ['the description child props are null', { description: 'Description', descriptionChildProps: null }, {}],
         ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }, {}],
+        ['the description child props set an empty id', { description: 'Description', descriptionChildProps: { id: '' } }, {}],
+        ['the description child props set the id 0', { description: 'Description', descriptionChildProps: { id: 0 } }, {}],
+        ['the messages are hidden', {
+          description: 'Description',
+          messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          showMessages: false,
+        }, {}],
       ])('When %s', (_, props, slots) => {
         beforeEach(() => {
           mockProps = props;
@@ -467,6 +475,26 @@ describe('DtCheckbox Tests', () => {
           expect(description.attributes('id')).toBeTruthy();
           expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
         });
+      });
+    });
+
+    describe('When the description slot appears after mount', () => {
+      it('should render the description and point aria-describedby at it', async () => {
+        const parent = mount({
+          components: { DtCheckbox },
+          data: () => ({ showDescription: false }),
+          template: `
+            <dt-checkbox label="Label" value="value">
+              <template v-if="showDescription" #description>Added later</template>
+            </dt-checkbox>`,
+        });
+
+        parent.vm.showDescription = true;
+        await nextTick();
+
+        const description = parent.find('[data-qa="checkbox-description"]');
+        expect(description.attributes('id')).toBeTruthy();
+        expect(parent.find('input').attributes('aria-describedby')).toBe(description.attributes('id'));
       });
     });
 

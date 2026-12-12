@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { RADIO_INPUT_VALIDATION_CLASSES } from './RadioConstants';
 import DtRadio from './Radio.vue';
@@ -589,6 +590,13 @@ describe('DtRadio Tests', () => {
       it('should not be checked', () => {
         expect(input.element.checked).toBe(false);
       });
+
+      // The emit guard compares strictly on purpose: '2' isn't the group's 2, so picking the radio still emits.
+      it('should emit the radio\'s value when it is picked', async () => {
+        await input.trigger('change');
+
+        expect(wrapper.emitted('update:modelValue')[0][0]).toBe('2');
+      });
     });
 
     describe('When the value does not match the Radio', () => {
@@ -721,6 +729,13 @@ describe('DtRadio Tests', () => {
         ['the description is slotted', {}, { description: 'Slotted description' }],
         ['the description child props are null', { description: 'Description', descriptionChildProps: null }, {}],
         ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }, {}],
+        ['the description child props set an empty id', { description: 'Description', descriptionChildProps: { id: '' } }, {}],
+        ['the description child props set the id 0', { description: 'Description', descriptionChildProps: { id: 0 } }, {}],
+        ['the messages are hidden', {
+          description: 'Description',
+          messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          showMessages: false,
+        }, {}],
       ])('When %s', (_, props, slots) => {
         beforeEach(() => {
           mockProps = props;
@@ -734,6 +749,26 @@ describe('DtRadio Tests', () => {
           expect(description.attributes('id')).toBeTruthy();
           expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
         });
+      });
+    });
+
+    describe('When the description slot appears after mount', () => {
+      it('should render the description and point aria-describedby at it', async () => {
+        const parent = mount({
+          components: { DtRadio },
+          data: () => ({ showDescription: false }),
+          template: `
+            <dt-radio label="Label" value="value">
+              <template v-if="showDescription" #description>Added later</template>
+            </dt-radio>`,
+        });
+
+        parent.vm.showDescription = true;
+        await nextTick();
+
+        const description = parent.find('[data-qa="radio-description"]');
+        expect(description.attributes('id')).toBeTruthy();
+        expect(parent.find('input').attributes('aria-describedby')).toBe(description.attributes('id'));
       });
     });
 
