@@ -136,9 +136,8 @@ The best accessibility is semantic HTML. Most screen readers understand how to p
 - All inputs should have an `id` attribute.
 - Associate radio labels with their inputs using the `for` attribute. This correlates with the radio's `id`.
 - If you have a group of related radios, use a `fieldset` to group them and a `legend` to title the group. For further information, please visit Gov.UK's article, ["Using the fieldset and legend elements"](https://accessibility.blog.gov.uk/2016/07/22/using-the-fieldset-and-legend-elements).
-- Input with description text should have `aria-describedby` with the `id` of the description text.
+- DtRadio links its description and any validation messages to the input with `aria-describedby`, description first.
 - If the input is a required field, use the `aria-required` property and use the validation message for input errors.
-- Input with validation errors should have `aria-describedby` with the `id` of the validation message.
 
 ## Vue API
 
