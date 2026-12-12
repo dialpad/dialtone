@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -33,7 +33,8 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 ### Form Inputs (DtInput, DtCheckbox, DtRadio, DtToggle)
 
 - Native semantic elements (`<input>`, `<label>`) used wherever possible
-- `aria-details` linking input to its description element
+- `aria-details` links DtInput to its description element
+- DtCheckbox and DtRadio put their description's id in `aria-describedby`, ahead of the validation messages' id
 - `aria-checked` as string on DtToggle (supports `'mixed'` for indeterminate)
 - `aria-disabled` as string attribute (not just the `disabled` HTML prop)
 - Validation messages connected via `aria-describedby`
