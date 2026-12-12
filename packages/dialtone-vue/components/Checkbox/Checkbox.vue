@@ -14,7 +14,7 @@
           :class="['d-checkbox', inputValidationClass, inputClass]"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
+          :aria-describedby="ariaDescribedBy()"
           v-bind="removeClassStyleAttrs($attrs)"
           :indeterminate.prop="internalIndeterminate"
           v-on="inputListeners"
@@ -40,7 +40,8 @@
       data-qa="checkbox-description-messages"
     >
       <dt-text
-        v-if="$slots.description || description"
+        v-if="hasDescription()"
+        :id="resolvedDescriptionId"
         kind="body"
         :size="200"
         tone="tertiary"
@@ -154,6 +155,7 @@ export default {
   data () {
     return {
       messagesId: getUniqueString(),
+      descriptionId: getUniqueString(),
     };
   },
 
@@ -186,8 +188,8 @@ export default {
       return getValidationState(this.formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
 
-    ariaDescribedBy () {
-      return this.showMessages && this.formattedMessages.length > 0 ? this.messagesId : undefined;
+    resolvedDescriptionId () {
+      return this.descriptionChildProps.id ?? this.descriptionId;
     },
 
     inputListeners () {
@@ -223,6 +225,20 @@ export default {
 
   methods: {
     removeClassStyleAttrs,
+
+    // Methods, not computeds: $slots isn't reactive in a computed.
+    hasDescription () {
+      return !!(this.$slots.description || this.description);
+    },
+
+    ariaDescribedBy () {
+      const ids = [
+        this.hasDescription() ? this.resolvedDescriptionId : null,
+        this.showMessages && this.formattedMessages.length > 0 ? this.messagesId : null,
+      ].filter(Boolean);
+
+      return ids.length ? ids.join(' ') : undefined;
+    },
 
     emitValue (target) {
       let { value, checked } = target;

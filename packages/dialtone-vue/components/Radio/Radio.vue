@@ -14,7 +14,7 @@
           :class="['d-radio', inputValidationClass, inputClass]"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
+          :aria-describedby="ariaDescribedBy()"
           v-bind="removeClassStyleAttrs($attrs)"
           v-on="inputListeners"
         >
@@ -39,7 +39,8 @@
       data-qa="radio-description-messages"
     >
       <dt-text
-        v-if="$slots.description || description"
+        v-if="hasDescription()"
+        :id="resolvedDescriptionId"
         kind="body"
         :size="200"
         tone="tertiary"
@@ -77,6 +78,17 @@ import { DtValidationMessages } from '../ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
 import { hasSlotContent, removeClassStyleAttrs, getUniqueString, getValidationState } from '@/common/utils';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+
+const isStringOrNumber = value => typeof value === 'string' || typeof value === 'number';
+
+// The input emits its value as a string, so a group bound to numbers holds '2' once someone picks the radio
+// with :value="2". Compare strings and numbers as strings; anything else stays strict.
+function valuesMatch (groupValue, value) {
+  if (isStringOrNumber(groupValue) && isStringOrNumber(value)) {
+    return String(groupValue) === String(value);
+  }
+  return groupValue === value;
+}
 
 /**
  * Radios are control elements that allow the user to make a single selection.
@@ -169,6 +181,7 @@ export default {
     return {
       hasSlotContent,
       messagesId: getUniqueString(),
+      descriptionId: getUniqueString(),
     };
   },
 
@@ -201,6 +214,7 @@ export default {
          * (once on the input element and once by the emitted input event by the change listener).
         */
         input: () => {},
+        focus: event => this.$emit('focus', event),
         focusin: event => this.$emit('focusin', event),
         focusout: event => this.$emit('focusout', event),
         change: event => this.emitValue(event.target.value),
@@ -215,8 +229,8 @@ export default {
       return getValidationState(this.formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
 
-    ariaDescribedBy () {
-      return this.showMessages && this.formattedMessages.length > 0 ? this.messagesId : undefined;
+    resolvedDescriptionId () {
+      return this.descriptionChildProps.id ?? this.descriptionId;
     },
   },
 
@@ -226,7 +240,7 @@ export default {
       handler (newRadioGroupValue) {
         if (this.hasGroup) {
           // update internal value when the radio group value changes
-          this.internalChecked = newRadioGroupValue === this.value;
+          this.internalChecked = valuesMatch(newRadioGroupValue, this.value);
         }
       },
     },
@@ -238,6 +252,20 @@ export default {
 
   methods: {
     removeClassStyleAttrs,
+
+    // Methods, not computeds: $slots isn't reactive in a computed.
+    hasDescription () {
+      return !!(this.$slots.description || this.description);
+    },
+
+    ariaDescribedBy () {
+      const ids = [
+        this.hasDescription() ? this.resolvedDescriptionId : null,
+        this.showMessages && this.formattedMessages.length > 0 ? this.messagesId : null,
+      ].filter(Boolean);
+
+      return ids.length ? ids.join(' ') : undefined;
+    },
 
     runValidations () {
       if (!this.hasLabelContent && !this.$attrs['aria-label']) {

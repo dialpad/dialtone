@@ -381,6 +381,71 @@ describe('DtCheckbox Tests', () => {
         });
       });
     });
+
+    describe('ARIA description wiring', () => {
+      let description;
+
+      const findDescription = () => wrapper.find('[data-qa="checkbox-description"]');
+
+      describe('When a description is provided', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description' };
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should set aria-describedby on the input pointing to the description', () => {
+          expect(description.attributes('id')).toBeTruthy();
+          expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
+        });
+      });
+
+      describe('When a description and a validation message are provided', () => {
+        beforeEach(() => {
+          mockProps = {
+            description: 'Description',
+            messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          };
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should point aria-describedby at the description, then the messages', () => {
+          const messagesContainer = wrapper.find('[data-qa="dt-checkbox-validation-messages"]');
+
+          expect(input.attributes('aria-describedby'))
+            .toBe(`${description.attributes('id')} ${messagesContainer.attributes('id')}`);
+        });
+      });
+
+      describe('When the description child props provide an id', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description', descriptionChildProps: { id: 'my-description' } };
+
+          updateWrapper();
+        });
+
+        it('should point aria-describedby at that id', () => {
+          expect(input.attributes('aria-describedby')).toBe('my-description');
+        });
+      });
+
+      describe('When aria-describedby is provided as an attribute', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description' };
+          mockAttrs = { 'aria-describedby': 'my-help' };
+
+          updateWrapper();
+        });
+
+        // Unchanged from before descriptions were linked: the consumer's value replaces the component's.
+        it('should use the provided value', () => {
+          expect(input.attributes('aria-describedby')).toBe('my-help');
+        });
+      });
+    });
   });
 
   describe('Interactivity Tests', () => {

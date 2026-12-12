@@ -409,6 +409,24 @@ describe('DtRadio Tests', () => {
 
           expect(wrapper.emitted('update:modelValue')[0][0]).toBe(MOCK_VALUE);
         });
+
+        it('should emit a numeric value as the input reports it, a string', async () => {
+          mockProps = { value: 2 };
+
+          updateWrapper();
+
+          await input.trigger('change');
+
+          expect(wrapper.emitted('update:modelValue')[0][0]).toBe('2');
+        });
+      });
+
+      describe('When the input is focused', () => {
+        it('should emit focus with the focus event', async () => {
+          await input.trigger('focus');
+
+          expect(wrapper.emitted('focus')[0][0]).toBeInstanceOf(FocusEvent);
+        });
       });
     });
 
@@ -528,6 +546,28 @@ describe('DtRadio Tests', () => {
       });
     });
 
+    // The input reports its value as a string, so a group bound to numbers holds strings once someone picks.
+    describe('When the group holds the string form of a numeric value', () => {
+      beforeEach(() => {
+        mockProvide = {
+          groupContext: {
+            name: MOCK_GROUP_NAME,
+            selectedValue: '2',
+            disabled: false,
+            validationState: null,
+          },
+        };
+
+        mockProps = { value: 2 };
+
+        updateWrapper();
+      });
+
+      it('should be checked', () => {
+        expect(input.element.checked).toBe(true);
+      });
+    });
+
     describe('When the value does not match the Radio', () => {
       beforeEach(() => {
         mockProvide = {
@@ -583,6 +623,71 @@ describe('DtRadio Tests', () => {
 
         it('should not set aria-describedby on the input', () => {
           expect(input.attributes('aria-describedby')).toBeUndefined();
+        });
+      });
+    });
+
+    describe('ARIA description wiring', () => {
+      let description;
+
+      const findDescription = () => wrapper.find('[data-qa="radio-description"]');
+
+      describe('When a description is provided', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description' };
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should set aria-describedby on the input pointing to the description', () => {
+          expect(description.attributes('id')).toBeTruthy();
+          expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
+        });
+      });
+
+      describe('When a description and a validation message are provided', () => {
+        beforeEach(() => {
+          mockProps = {
+            description: 'Description',
+            messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          };
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should point aria-describedby at the description, then the messages', () => {
+          const messagesContainer = wrapper.find('[data-qa="dt-radio-validation-messages"]');
+
+          expect(input.attributes('aria-describedby'))
+            .toBe(`${description.attributes('id')} ${messagesContainer.attributes('id')}`);
+        });
+      });
+
+      describe('When the description child props provide an id', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description', descriptionChildProps: { id: 'my-description' } };
+
+          updateWrapper();
+        });
+
+        it('should point aria-describedby at that id', () => {
+          expect(input.attributes('aria-describedby')).toBe('my-description');
+        });
+      });
+
+      describe('When aria-describedby is provided as an attribute', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description' };
+          mockAttrs = { 'aria-describedby': 'my-help' };
+
+          updateWrapper();
+        });
+
+        // Unchanged from before descriptions were linked: the consumer's value replaces the component's.
+        it('should use the provided value', () => {
+          expect(input.attributes('aria-describedby')).toBe('my-help');
         });
       });
     });
