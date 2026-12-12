@@ -324,9 +324,9 @@ ruleTester.run("deprecated-accessible-name-props (next major)", ruleFor([[UMBREL
   ],
 });
 
-ruleTester.run("deprecated-accessible-name-props (next major umbrella, current standalone)", ruleFor([
-  [UMBRELLA, NEXT],
+ruleTester.run("deprecated-accessible-name-props (current standalone, next major umbrella)", ruleFor([
   [STANDALONE, CURRENT],
+  [UMBRELLA, NEXT],
 ]), {
   valid: [],
   invalid: [
@@ -336,6 +336,13 @@ ruleTester.run("deprecated-accessible-name-props (next major umbrella, current s
 });
 
 ruleTester.run("deprecated-accessible-name-props (no metadata)", ruleFor([[UMBRELLA, null]]), {
+  valid: [
+    { code: template('<dt-tab label="Inbox" />') },
+  ],
+  invalid: [],
+});
+
+ruleTester.run("deprecated-accessible-name-props (no Dialtone package declared)", ruleFor([]), {
   valid: [
     { code: template('<dt-tab label="Inbox" />') },
   ],
