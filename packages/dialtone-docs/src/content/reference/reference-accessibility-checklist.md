@@ -33,7 +33,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 ### Form Inputs (DtInput, DtCheckbox, DtRadio, DtToggle)
 
 - Native semantic elements (`<input>`, `<label>`) used wherever possible
-- `aria-details` linking input to its description element
+- `aria-details` linking DtInput to its description element; DtCheckbox and DtRadio list their description in `aria-describedby`, before any validation messages
 - `aria-checked` as string on DtToggle (supports `'mixed'` for indeterminate)
 - `aria-disabled` as string attribute (not just the `disabled` HTML prop)
 - Validation messages connected via `aria-describedby`
