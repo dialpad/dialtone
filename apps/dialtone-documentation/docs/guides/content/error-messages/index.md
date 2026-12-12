@@ -53,13 +53,13 @@ If the error cause is visible, show the error message as close to the problem so
 
 Occasionally it is helpful to provide error feedback to the user while the user is still typing. These type of error messages should not be used for “empty state” errors.
 
-<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx-750" />
 
 ### Warnings
 
 When an input is valid, but has potentially unexpected consequences, inform the user clearly and concisely about the impact(s) of this change.
 
-<img alt="Picture shows input warning error" src="/assets/images/content/validation-warning@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input warning error" src="/assets/images/content/validation-warning@2x.png" class="d-w100p d-wmx-750" />
 
 ### Placement
 
@@ -69,13 +69,13 @@ Good warning and error messages are placed close to the problem source, however 
 
 Placing a message within or next to a component can help users make better decisions with routine tasks.
 
-<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx-750" />
 
 ### Component
 
 Place a message on top of the component when the message relates to multiple areas within the component.
 
-<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx-750" />
 
 ### Page
 
@@ -86,7 +86,7 @@ The use of page-level banners should only be reserved for when:
 * Multiple problems exist and need to be summarized
 * The problem was delayed and you’re informing the user of the issue when they return or reload the page or area
 
-<img alt="Picture shows page level banner" src="/assets/images/content/page-level@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows page level banner" src="/assets/images/content/page-level@2x.png" class="d-w100p d-wmx-750" />
 
 ### App
 
@@ -95,7 +95,7 @@ Error notifications should be rarely shown on the Launchpad page. Always attempt
 * A high-priority task that must be completed to continue using Dialpad (e.g., expired billing payment information)
 * An active product doesn’t have necessary information to continue working (e.g., broken chatbot knowledge)
 
-<img alt="Picture shows app level banner" src="/assets/images/content/app-banner@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows app level banner" src="/assets/images/content/app-banner@2x.png" class="d-w100p d-wmx-750" />
 
 ### Error pages
 
@@ -180,7 +180,7 @@ When writing message copy:
 * Avoid using words such as “invalid” to define an error
 * Only need to explain why the error happened. Optionally, the message can clarify next steps or offer one-click fixes.
 
-<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx-750" />
 
 Perform validation checks once a user finishes typing in the field. Users can be considered to be finished typing only when keyboard focus moves away to another field and at least one character has been added to the field. This helps avoid marking a field as not valid before users have attempted to add information.
 
@@ -190,7 +190,7 @@ Once an error has been identified, complete the validation check after each keys
 
 If the validation process takes less than a second but not instant, show a spinner within the field to visually indicate a validation process is in progress.
 
-<img alt="Picture shows input submission progress" src="/assets/images/content/input-submission@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input submission progress" src="/assets/images/content/input-submission@2x.png" class="d-w100p d-wmx-750" />
 
 ### Forms
 
@@ -202,13 +202,13 @@ Don’t point out how many errors occurred, rather explain how to proceed. Be de
 
 Always indicate submission progress. If the fields aren’t valid, don’t clear or alter them on the user’s behalf during validation.
 
-<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx-750" />
 
 If the form submission has a single error, move the scroll position to the field that isn’t valid, focus on the field, and show an error message below the field.
 
 If the form submission has multiple errors, move the scroll position to the top of the page, use a banner to display a summary of the errors, and show an error message below each invalid field so users can quickly scroll through the page and make corrections..
 
-<img alt="Picture shows error list above the form" src="/assets/images/content/form-error-list@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows error list above the form" src="/assets/images/content/form-error-list@2x.png" class="d-w100p d-wmx-750" />
 
 ## Warnings
 
@@ -262,7 +262,7 @@ Other considerations:
 * Try adding the next step, whether in a button or link
 * Use a banner when there is more than one call to action
 
-<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx-750" />
 
 ## Lists
 
@@ -281,7 +281,7 @@ Other considerations:
 * A title is optional
 * Links are optional, but are not common because the list item is already actionable
 
-<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx-750" />
 
 ## App unavailable errors
 

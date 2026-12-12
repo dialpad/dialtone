@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-02
+last_updated: 2026-12-11
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -81,9 +81,9 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 ### `dialtone-documentation-tests.yml`
 
-**Trigger:** Push to `staging` and pull requests touching `apps/dialtone-documentation/**`, the Vue docs generator, `scripts/lib/**/*.mjs`, `scripts/tests/**`, `scripts/retrieval/profiles.mjs`, the imported common helper, this workflow, or `pnpm-lock.yaml`.
+**Trigger:** Push to `staging` and pull requests touching `apps/dialtone-documentation/**`, `.agents/evals/deprecated-names.mjs`, the Vue docs generator, `scripts/lib/**/*.mjs`, `scripts/tests/**`, `scripts/retrieval/profiles.mjs`, the imported common helper, this workflow, or `pnpm-lock.yaml`.
 
-**What it does:** On pull requests, first checks page frontmatter against the PR base, including that a new component page starts at `new` or `beta` (`lint-frontmatter.mjs --base HEAD^1`). Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip the new-page part. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the new-page rule) with `pnpm nx run dialtone-documentation:build`, and verifies that `llms.txt` and `llms-full.txt` exist and are nonempty. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
+**What it does:** Checks Markdown pages and Vue examples under `apps/dialtone-documentation/docs` and the site's `postcss.config.mjs` for deprecated pixel utility classes shown as current. Migration guides, What's New posts, and test fixtures are exempt. On pull requests, it also checks page frontmatter against the PR base, including that a new component page starts at `new` or `beta` (`lint-frontmatter.mjs --base HEAD^1`). Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip the new-page part. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the new-page rule) with `pnpm nx run dialtone-documentation:build`, and verifies that `llms.txt` and `llms-full.txt` exist and are nonempty. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
 
 ---
 
