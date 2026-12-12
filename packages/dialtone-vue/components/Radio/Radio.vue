@@ -40,13 +40,12 @@
     >
       <dt-text
         v-if="hasDescription()"
-        :id="resolvedDescriptionId"
         kind="body"
         :size="200"
         tone="tertiary"
         as="div"
         :class="['d-description', descriptionClass]"
-        v-bind="descriptionChildProps"
+        v-bind="descriptionAttrs"
         data-qa="radio-description"
       >
         <!-- @slot slot for Radio Description -->
@@ -181,7 +180,6 @@ export default {
     return {
       hasSlotContent,
       messagesId: getUniqueString(),
-      descriptionId: getUniqueString(),
     };
   },
 
@@ -229,8 +227,16 @@ export default {
       return getValidationState(this.formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
 
+    // A consumer's id wins when it's set. Otherwise the id derives from messagesId, so a mount takes no extra
+    // generated id and later ids on the page stay as they were.
     resolvedDescriptionId () {
-      return this.descriptionChildProps.id ?? this.descriptionId;
+      const id = this.descriptionChildProps?.id;
+      return id == null || id === '' ? `${this.messagesId}-description` : String(id);
+    },
+
+    // The id the input points at is always the one that renders.
+    descriptionAttrs () {
+      return { ...this.descriptionChildProps, id: this.resolvedDescriptionId };
     },
   },
 
@@ -276,6 +282,7 @@ export default {
     },
 
     emitValue (value) {
+      // Strict on purpose, unlike valuesMatch: comparing as strings here would drop an event that fires today.
       if (value !== this.radioGroupValue) {
         // update provided value if injected
         this.setGroupValue(value);

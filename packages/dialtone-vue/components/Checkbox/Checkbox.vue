@@ -41,13 +41,12 @@
     >
       <dt-text
         v-if="hasDescription()"
-        :id="resolvedDescriptionId"
         kind="body"
         :size="200"
         tone="tertiary"
         as="div"
         :class="['d-description', descriptionClass]"
-        v-bind="descriptionChildProps"
+        v-bind="descriptionAttrs"
         data-qa="checkbox-description"
       >
         <!-- @slot slot for Checkbox Description -->
@@ -155,7 +154,6 @@ export default {
   data () {
     return {
       messagesId: getUniqueString(),
-      descriptionId: getUniqueString(),
     };
   },
 
@@ -188,8 +186,16 @@ export default {
       return getValidationState(this.formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
 
+    // A consumer's id wins when it's set. Otherwise the id derives from messagesId, so a mount takes no extra
+    // generated id and later ids on the page stay as they were.
     resolvedDescriptionId () {
-      return this.descriptionChildProps.id ?? this.descriptionId;
+      const id = this.descriptionChildProps?.id;
+      return id == null || id === '' ? `${this.messagesId}-description` : String(id);
+    },
+
+    // The id the input points at is always the one that renders.
+    descriptionAttrs () {
+      return { ...this.descriptionChildProps, id: this.resolvedDescriptionId };
     },
 
     inputListeners () {

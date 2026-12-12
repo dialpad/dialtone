@@ -3,6 +3,7 @@ import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { RADIO_INPUT_VALIDATION_CLASSES } from './RadioConstants';
 import DtRadio from './Radio.vue';
 import { DtText } from '@/components/Text';
+import { getUniqueString } from '@/common/utils';
 
 const MOCK_VALUE = 'Value';
 const MOCK_GROUP_NAME = 'radioGroup';
@@ -689,6 +690,38 @@ describe('DtRadio Tests', () => {
         it('should use the provided value', () => {
           expect(input.attributes('aria-describedby')).toBe('my-help');
         });
+      });
+
+      describe.each([
+        ['the description is slotted', {}, { description: 'Slotted description' }],
+        ['the description child props are null', { description: 'Description', descriptionChildProps: null }, {}],
+        ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }, {}],
+      ])('When %s', (_, props, slots) => {
+        beforeEach(() => {
+          mockProps = props;
+          mockSlots = slots;
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should set aria-describedby on the input pointing to the description', () => {
+          expect(description.attributes('id')).toBeTruthy();
+          expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
+        });
+      });
+    });
+
+    describe('Generated ids', () => {
+      // A consumer's later generated ids, and their snapshots, depend on how many ids each mount takes.
+      it('should take one id per mount, as before descriptions were linked', () => {
+        const nextId = () => Number(getUniqueString(''));
+        const before = nextId();
+
+        mockProps = { description: 'Description' };
+        updateWrapper();
+
+        expect(nextId()).toBe(before + 2);
       });
     });
   });
