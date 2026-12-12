@@ -681,7 +681,8 @@ describe('DtRadio Tests', () => {
           updateWrapper();
         });
 
-        it('should point aria-describedby at that id', () => {
+        it('should render that id and point aria-describedby at it', () => {
+          expect(findDescription().attributes('id')).toBe('my-description');
           expect(input.attributes('aria-describedby')).toBe('my-description');
         });
       });
