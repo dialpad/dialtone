@@ -77,16 +77,12 @@ import { DtValidationMessages } from '../ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
 import { hasSlotContent, removeClassStyleAttrs, getUniqueString, getValidationState } from '@/common/utils';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
-
-const isStringOrNumber = value => typeof value === 'string' || typeof value === 'number';
+import { mergeProps } from 'vue';
 
 // The input emits its value as a string, so a group bound to numbers holds '2' once someone picks the radio
-// with :value="2". Compare strings and numbers as strings; anything else stays strict.
+// with :value="2". A numeric radio also matches its string form; everything else stays strict, as before.
 function valuesMatch (groupValue, value) {
-  if (isStringOrNumber(groupValue) && isStringOrNumber(value)) {
-    return String(groupValue) === String(value);
-  }
-  return groupValue === value;
+  return groupValue === value || (typeof value === 'number' && String(value) === groupValue);
 }
 
 /**
@@ -231,12 +227,12 @@ export default {
     // generated id and later ids on the page stay as they were.
     resolvedDescriptionId () {
       const id = this.descriptionChildProps?.id;
-      return id == null || id === '' ? `${this.messagesId}-description` : String(id);
+      return id == null || id === '' ? `${this.messagesId}-description` : id;
     },
 
-    // The id the input points at is always the one that renders.
+    // Merged the way v-bind merges descriptionChildProps, with the id the input points at always last.
     descriptionAttrs () {
-      return { ...this.descriptionChildProps, id: this.resolvedDescriptionId };
+      return mergeProps(this.descriptionChildProps, { id: this.resolvedDescriptionId });
     },
   },
 
@@ -266,7 +262,7 @@ export default {
 
     ariaDescribedBy () {
       return [
-        this.hasDescription() && this.resolvedDescriptionId,
+        this.hasDescription() && String(this.resolvedDescriptionId),
         this.hasMessages && this.messagesId,
       ].filter(Boolean).join(' ') || undefined;
     },

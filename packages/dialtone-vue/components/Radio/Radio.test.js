@@ -569,6 +569,28 @@ describe('DtRadio Tests', () => {
       });
     });
 
+    // Only a numeric radio matches its string form; the reverse stays strict, as before.
+    describe('When the group holds a number and the radio its string form', () => {
+      beforeEach(() => {
+        mockProvide = {
+          groupContext: {
+            name: MOCK_GROUP_NAME,
+            selectedValue: 2,
+            disabled: false,
+            validationState: null,
+          },
+        };
+
+        mockProps = { value: '2' };
+
+        updateWrapper();
+      });
+
+      it('should not be checked', () => {
+        expect(input.element.checked).toBe(false);
+      });
+    });
+
     describe('When the value does not match the Radio', () => {
       beforeEach(() => {
         mockProvide = {

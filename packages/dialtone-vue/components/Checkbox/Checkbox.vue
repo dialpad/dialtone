@@ -76,6 +76,7 @@ import {
 } from '@/common/mixins/input';
 import { removeClassStyleAttrs, getUniqueString, getValidationState } from '@/common/utils';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { mergeProps } from 'vue';
 import { CHECKBOX_INPUT_VALIDATION_CLASSES } from './CheckboxConstants';
 import { DtValidationMessages } from '../ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
@@ -190,12 +191,12 @@ export default {
     // generated id and later ids on the page stay as they were.
     resolvedDescriptionId () {
       const id = this.descriptionChildProps?.id;
-      return id == null || id === '' ? `${this.messagesId}-description` : String(id);
+      return id == null || id === '' ? `${this.messagesId}-description` : id;
     },
 
-    // The id the input points at is always the one that renders.
+    // Merged the way v-bind merges descriptionChildProps, with the id the input points at always last.
     descriptionAttrs () {
-      return { ...this.descriptionChildProps, id: this.resolvedDescriptionId };
+      return mergeProps(this.descriptionChildProps, { id: this.resolvedDescriptionId });
     },
 
     inputListeners () {
@@ -239,7 +240,7 @@ export default {
 
     ariaDescribedBy () {
       return [
-        this.hasDescription() && this.resolvedDescriptionId,
+        this.hasDescription() && String(this.resolvedDescriptionId),
         this.hasMessages && this.messagesId,
       ].filter(Boolean).join(' ') || undefined;
     },
