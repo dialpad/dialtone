@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: classes an interactive artboard's script computes</title>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<div class="dt-text-body-md" data-theme="light">
+<!-- Passes: the script gives this button d-btn. -->
+<button class="{{saveClass}}" type="button">Save</button>
+<!-- Passes: a binding the check can't read is skipped, not called hand-built. -->
+<button class="{{fromElsewhere}}" type="button">More</button>
+<!-- Fails twice: the CSS-only legacy tab, d-tab and d-tab--selected. -->
+<div class="d-tablist" role="tablist">
+<button class="{{planTabCls}}" type="button" role="tab" aria-selected="true">Plan</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+renderVals() {
+var dirty = this.state && this.state.dirty;
+return {
+saveClass: 'd-btn d-btn--primary' + (dirty ? '' : ' d-btn--disabled'),
+planTabCls: 'd-tab' + (this.state.tab === 'plan' ? ' d-tab--selected' : ''),
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 const path = require('path');
 
 const fixLogicalProperties = path.resolve(__dirname, 'packages/stylelint-plugin-dialtone/bin/fix-logical-properties.js');
+const claudeDesignScrub = path.resolve(__dirname, 'packages/dialtone-claude-design/scrub.mjs');
 
 module.exports = {
   '*.{js,mjs,cjs}': [
@@ -14,5 +15,9 @@ module.exports = {
   ],
   '*.{vue,md,html}': [
     `node ${fixLogicalProperties}`,
+  ],
+  // The Claude Design package's scrub check: no local path, private link or account id in what it publishes.
+  '{packages/dialtone-claude-design/**,packages/dialtone-docs/src/content/workflows/workflow-claude-design.md}': [
+    `node ${claudeDesignScrub}`,
   ],
 };

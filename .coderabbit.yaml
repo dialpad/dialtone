@@ -63,6 +63,7 @@ reviews:
     - "!packages/dialtone-icons/android/src/**"       # generated Android resources
     - "!packages/dialtone-vue/storybook-static/**"    # Storybook build output
     - "!packages/dialtone-vue/functions/generated/**"
+    - "!packages/dialtone-claude-design/out/**"       # generated system (gitignored)
 
   path_instructions:
     # Vue components
@@ -293,6 +294,26 @@ reviews:
 
         - Credentials (Figma PAT, file key) belong in a gitignored .env, never inline
           or in a commit. Flag any literal token/key.
+
+    # Claude Design generator (private package, never published)
+    - path: 'packages/dialtone-claude-design/**'
+      instructions: >
+        - It generates a Claude Design system for a private account from this public
+          repo. Flag anything private: a person's name, a local path, a claude.ai
+          link, an artifact or account id, a private host or a credential. The
+          package's scrub check (scrub.mjs) covers the patterns; names it can't.
+
+        - Its output must be reproducible: the same commit gives the same bytes.
+          Flag anything that reads the clock, a random source, the network or the
+          machine (paths, locale) into what it writes, unless it's fixed from the
+          source commit as the renderer does.
+
+        - A change to a check, a fixture or the coverage floor in checks.mjs should
+          say why. Lowering a floor or an expected fixture count is a deliberate loss
+          and needs the reason in the PR.
+
+        - The package is private ("private": true) with no release-ci.config.cjs.
+          Flag anything that would publish it or add it to release or publish lists.
 
     # CI workflows
     - path: '.github/workflows/**'

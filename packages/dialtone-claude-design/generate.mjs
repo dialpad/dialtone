@@ -1,0 +1,836 @@
+#!/usr/bin/env node
+// Generates the "Dialtone Product Design System" (Claude Design) from dialpad/dialtone.
+//
+//   node generate.mjs [--repo <dialtone checkout>] [--ref HEAD] [--out ./out] [--work ./.work] [--index <design-system.json>]
+//
+// Reads the sources through git at --ref (default HEAD) of --repo (default: the workspace this package is in), with no
+// checkout. The rendering uses this workspace's Dialtone build (render/workspace.mjs: run `nx run dialtone:build`
+// first), so when --repo is this workspace, --ref must be its HEAD. --work, inside this package, holds the extracted
+// sources and render jobs.
+// --index is the published system's design-system.json, whose createdOnFiles and convertedFrom carry over (optional).
+//
+// Builds the four token themes it needs (base and dp, light and dark) with Dialtone's own Style Dictionary config, and
+// dialtone-css; renders the docs' component examples; then writes out/project/: tokens.json, components/bundle.css
+// (tokens re-scoped to [data-theme], text style classes, dialtone-css), components/bundle.js (Icon), the component
+// cards and READMEs, README.md, design-system.json and the cover, plus out/report.json, out/role-data.json (for
+// role-check.mjs) and out/manifest.json (every project file's sha256). Same ref in, same files out: every date comes
+// from the source commit.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildTokens } from './lib/build-tokens.mjs';
+import { buildCss } from './lib/build-css.mjs';
+import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES } from './lib/components.mjs';
+import crypto from 'node:crypto';
+import { upstreamFor, cardOf } from './lib/upstream.mjs';
+import { readSection, checkSections } from './lib/readme-sections.mjs';
+import { statePairs, layoutPx } from './lib/states.mjs';
+import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
+import { buildIcons } from './lib/icons.mjs';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
+import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
+import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, themeMapsFromCss, styleKey, tokenFamily } from './lib/roles.mjs';
+import { WORKSPACE_ROOT, icons as workspaceIcons } from './render/workspace.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []));
+const REPO = path.resolve(args.repo ?? WORKSPACE_ROOT);
+const REF = args.ref ?? 'HEAD';
+const OUT = path.resolve(args.out ?? path.join(HERE, 'out'));
+const WORK = path.resolve(args.work ?? path.join(HERE, '.work'));
+const INDEX_IN = args.index;
+{
+  // The extracted token and CSS builds load their packages (style-dictionary, less…) from this package's node_modules.
+  if (path.relative(HERE, WORK).startsWith('..')) { console.error('generate: --work must be inside this package'); process.exit(2); }
+  const gitTop = (dir) => fs.realpathSync(execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim());
+  const commit = (rev) => execFileSync('git', ['-C', REPO, 'rev-parse', '--verify', `${rev}^{commit}`], { encoding: 'utf8' }).trim();
+  if (gitTop(REPO) === gitTop(WORKSPACE_ROOT) && commit(REF) !== commit('HEAD')) {
+    console.error(`generate: ${REF} isn't this workspace's HEAD, and the rendering uses this workspace's build; check out ${REF} or pass --repo`);
+    process.exit(2);
+  }
+}
+
+const SYSTEM_TITLE = 'Dialtone Product Design System';
+const NAMESPACE = 'DialtoneProduct';
+// Who design-system.json names as the last change: the team, not a person.
+const PUBLISHER = 'Dialtone team';
+
+// Claude Design themes: id, name, Style Dictionary layers (later wins), color-scheme. Light and dark only (the
+// system's owners chose to ship no high contrast themes).
+const THEMES = [
+  { id: 'light', name: 'Light', layers: ['base-light', 'dp-light'], scheme: 'light', selector: ':root, [data-theme="light"]' },
+  { id: 'dark', name: 'Dark', layers: ['base-dark', 'dp-dark'], scheme: 'dark', selector: '[data-theme="dark"]' },
+];
+
+const report = { errors: [], skipped: [], counts: {} };
+const skip = (name, reason) => report.skipped.push({ name, reason });
+
+// ---------------------------------------------------------------- build
+const built = await buildTokens({ repo: REPO, ref: REF, workRoot: WORK });
+// Dialtone's component and utility CSS at the same commit (needs the token build's dist/*.json).
+const dialtoneCss = await buildCss({ repo: REPO, sha: built.source.sha, root: path.resolve(built.pkgDir, '../..') });
+const { source } = built;
+const sdMaps = Object.fromEntries(Object.entries(built.css).map(([k, v]) => [k, parseCustomProperties(v)]));
+// Dialtone sizes its rem tokens for a 10px root (dialtone-css globals: `html, body { font-size: 10px }`).
+// A Claude Design canvas keeps the browser's root size, so every rem becomes px at 10px, the same
+// conversion Dialtone's own postcss/rem-to-px.js makes for embedded use.
+const remToPx = (v) => v.replace(/(-?\d*\.?\d+)rem\b/g, (m, n) => `${Math.round(Number(n) * 10 * 1000) / 1000}px`);
+const themeMaps = Object.fromEntries(THEMES.map(t => {
+  const merged = mergeMaps(...t.layers.map(l => sdMaps[l]));
+  for (const [k, v] of merged) merged.set(k, remToPx(v));
+  return [t.id, merged];
+}));
+const resolvers = Object.fromEntries(THEMES.map(t => [t.id, makeResolver(themeMaps[t.id])]));
+const light = themeMaps.light;
+const allNames = [...light.keys()];
+
+// Source metadata: deprecations and descriptions, keyed by CSS name.
+const deprecated = new Map();
+const descriptions = new Map();
+{
+  const tokensDir = path.join(built.pkgDir, 'tokens');
+  const files = ['root.json', 'base/default.json', 'base/dark.json', 'theme/dp/default.json', 'theme/dp/dark.json', 'theme/dp/high-contrast.json', 'theme/dp/high-contrast-dark.json'];
+  const walk = (node, p) => {
+    if (!node || typeof node !== 'object') return;
+    if ('value' in node || '$value' in node) {
+      const name = `--dt-${p.join('-')}`;
+      if (node.$deprecated) deprecated.set(name, String(node.$deprecated));
+      const d = node.$description ?? node.description;
+      if (d && !descriptions.has(name)) descriptions.set(name, String(d).trim());
+      return;
+    }
+    for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) walk(v, [...p, k]);
+  };
+  for (const f of files) walk(JSON.parse(fs.readFileSync(path.join(tokensDir, f), 'utf8')), []);
+}
+const usageOf = (name) => {
+  const d = descriptions.get(name);
+  return d ? d.slice(0, 1000) : undefined;
+};
+const bare = (name) => name.slice(2); // --dt-x -> dt-x (Claude Design compiles it back to --dt-x)
+
+// ---------------------------------------------------------------- tokens.json: color
+// Base and semantic colors, plus the component color families Dialtone's own CSS uses: buttons
+// (--dt-action-color-*), fields (--dt-inputs-color-*) and checkboxes (--dt-checkbox-color-*).
+const COMPONENT_COLOR = /^--dt-(action|inputs|checkbox)-color-/;
+const colorNames = allNames.filter(n => n.startsWith('--dt-color-') || COMPONENT_COLOR.test(n)).filter(n => {
+  if (deprecated.has(n)) { skip(n, `deprecated: ${deprecated.get(n)}`); return false; }
+  if (tokenFamily(n) === 'base') { skip(n, 'base color: use-dialtone deprecates base colors (still in components/bundle.css)'); return false; }
+  if (/gradient/.test(light.get(n))) { skip(n, 'gradient, not a single color (still in components/bundle.css)'); return false; }
+  return true;
+});
+const colorSet = new Set(colorNames);
+const colorTokens = [];
+for (const n of colorNames) {
+  const value = {};
+  let ok = true;
+  for (const t of THEMES) {
+    const raw = themeMaps[t.id].get(n);
+    const ref = /^var\((--dt-[a-z0-9-]+)\)$/.exec(raw ?? '');
+    if (ref && colorSet.has(ref[1])) { value[t.id] = `{${bare(ref[1])}}`; continue; }
+    let v = resolvers[t.id](n);
+    if (v === 'transparent') v = '#00000000';
+    if (!COLOR_RE.test(v)) { ok = false; skip(n, `${t.id}: unreadable color value "${v}"`); break; }
+    value[t.id] = v;
+  }
+  if (!ok) continue;
+  const tok = { name: bare(n), value };
+  const u = usageOf(n);
+  if (u) tok.usage = u;
+  colorTokens.push(tok);
+}
+// The editor's colour picker shows one token name per color, and Dialtone gives many tokens the same value
+// (in Light, foreground-critical = border-critical = link-critical = red-600). Which of the tied names it shows
+// didn't follow any order we could reproduce, so the label can't be trusted; the code (var(--dt-…)) is what counts.
+// The order still helps whoever browses the list: the README's core tokens, then the semantic roles with plain
+// names before variants (inverted, hover, strong…), then the component families, brand, base palette, and charts last.
+const CORE_COLORS = ['foreground-primary', 'foreground-secondary', 'foreground-tertiary', 'surface-primary', 'surface-secondary',
+  'border-default', 'border-subtle', 'foreground-critical', 'foreground-positive', 'foreground-warning'].map(s => `dt-color-${s}`);
+const ROLES = ['foreground', 'surface', 'border', 'link', 'action', 'inputs', 'checkbox', 'brand'];
+// eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
+const VARIANT_WORD = /^(inverted|opaque|hover|active|overlay|backdrop|contrast|subtle|strong|bold|moderate|background|disabled|focus)$/;
+const colorRank = (name) => {
+  const core = CORE_COLORS.indexOf(name);
+  if (core >= 0) return [0, core, 0];
+  const m = /^dt-(?:color-([a-z]+)|([a-z]+)-color)-(.*)$/.exec(name);
+  const role = m[1] ?? m[2];
+  const r = ROLES.indexOf(role);
+  return [r >= 0 ? 1 + r : role === 'chart' ? 99 : 50, 0, m[3].split('-').filter(w => VARIANT_WORD.test(w)).length];
+};
+colorTokens.sort((a, b) => {
+  const [x, y] = [colorRank(a.name), colorRank(b.name)];
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.name.localeCompare(b.name, 'en', { numeric: true });
+});
+
+// ---------------------------------------------------------------- tokens.json: lengths and other families
+function lengthFamily (prefix, { allowNegative = false } = {}) {
+  const out = [];
+  for (const n of allNames.filter(x => x.startsWith(prefix))) {
+    if (deprecated.has(n)) { skip(n, `deprecated: ${deprecated.get(n)}`); continue; }
+    if (!allowNegative && /negative/.test(n)) { skip(n, 'negative step (kept in components/bundle.css)'); continue; }
+    const v = resolvers.light(n);
+    if (!LENGTH_RE.test(v)) { skip(n, `unreadable length "${v}"`); continue; }
+    const tok = { name: bare(n), value: v };
+    const u = usageOf(n);
+    if (u) tok.usage = u;
+    out.push(tok);
+  }
+  const px = (v) => (v.endsWith('%') ? 1e6 + parseFloat(v) : parseFloat(v));
+  return out.sort((a, b) => px(a.value) - px(b.value) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+}
+const spacing = lengthFamily('--dt-spacing-');
+const layout = lengthFamily('--dt-layout-');
+const radius = lengthFamily('--dt-size-radius-');
+const borderWidth = lengthFamily('--dt-size-border-');
+const opacity = [];
+for (const n of allNames.filter(x => /^--dt-opacity-/.test(x))) {
+  const v = resolvers.light(n);
+  if (!/^\d*\.?\d+$/.test(v)) { skip(n, `unreadable opacity "${v}"`); continue; }
+  opacity.push({ name: bare(n), value: v, ...(usageOf(n) ? { usage: usageOf(n) } : {}) });
+}
+
+const shadow = [];
+for (const n of allNames.filter(x => (
+  /^--dt-shadow-[a-z-]+$/.test(x) && !/-(offset-x|offset-y|blur|spread|color|type)$/.test(x)
+))) {
+  const value = {};
+  let ok = true;
+  for (const t of THEMES) {
+    const v = resolvers[t.id](n);
+    if (hasForbidden(v) || v.length > 400) { ok = false; skip(n, `${t.id}: unreadable shadow "${v.slice(0, 80)}"`); break; }
+    value[t.id] = v;
+  }
+  if (ok) shadow.push({ name: bare(n), value, ...(usageOf(n) ? { usage: usageOf(n) } : {}) });
+}
+
+// ---------------------------------------------------------------- tokens.json: type
+const dedupeStack = (stack, max = 200) => {
+  const seen = new Set();
+  const items = stack.split(',').map(s => s.trim()).filter(s => {
+    const key = s.replace(/["']/g, '').toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const generic = items.filter(s => /^(sans-serif|serif|monospace|system-ui)$/.test(s));
+  const named = items.filter(s => !generic.includes(s) && !/emoji|symbol/i.test(s));
+  const out = [];
+  for (const s of named) {
+    if ([...out, s, ...generic].join(', ').length > max) break;
+    out.push(s);
+  }
+  return [...out, ...generic].join(', ');
+};
+const families = {
+  body: dedupeStack(resolvers.light('--dt-font-family-body')),
+  mono: dedupeStack(resolvers.light('--dt-font-family-mono')),
+};
+// The --dt-text-* styles, plus the button and field styles Dialtone's button and input CSS use.
+const TEXT_GROUPS = [['text-headline', 'Headline'], ['text-body', 'Body'], ['text-label', 'Label'], ['text-code', 'Code'],
+  ['typography-button', 'Button'], ['typography-inputs', 'Input']];
+const typeGroups = [];
+for (const [key, title] of TEXT_GROUPS) {
+  const styleNames = allNames.filter(n => new RegExp(`^--dt-${key}-[a-z0-9]+$`).test(n));
+  const styles = [];
+  for (const n of styleNames) {
+    if (deprecated.has(n)) { skip(n, `deprecated: ${deprecated.get(n)}`); continue; }
+    const fontSize = resolvers.light(`${n}-font-size`);
+    const lineHeight = resolvers.light(`${n}-line-height`);
+    const fontWeight = Number(resolvers.light(`${n}-font-weight`));
+    const familyRaw = light.get(`${n}-font-family`) ?? '';
+    const style = { name: bare(n), fontSize, lineHeight, fontWeight };
+    if (/mono/.test(familyRaw)) style.family = 'mono';
+    const ls = resolvers.light(`${n}-letter-spacing`);
+    if (ls && LENGTH_RE.test(ls) && ls !== '0' && ls !== '0px') style.letterSpacing = ls;
+    const u = usageOf(n);
+    if (u) style.usage = u;
+    if (!LENGTH_RE.test(fontSize) || !(LENGTH_RE.test(lineHeight)) || !Number.isFinite(fontWeight)) {
+      skip(n, `unreadable type style (${fontSize} / ${lineHeight} / ${fontWeight})`);
+      continue;
+    }
+    styles.push(style);
+  }
+  if (styles.length) typeGroups.push({ name: title, family: key === 'text-code' ? 'mono' : 'body', styles });
+}
+
+const tokensJson = {
+  name: SYSTEM_TITLE,
+  version: 1,
+  meta: {
+    source: 'github',
+    repo: 'dialpad/dialtone',
+    ref: /^([0-9a-f]{7,40}|HEAD)$/.test(REF) ? source.shortSha : `${REF.replace(/^origin\//, '')}@${source.shortSha}`,
+    package: 'packages/dialtone-tokens',
+    dialtone: source.dialtoneVersion,
+    dialtoneTokens: source.tokensVersion,
+    paths: { tokens: ['packages/dialtone-tokens/tokens'] },
+    synced: source.commitDate,
+    generator: 'Dialtone Product Design System generator',
+  },
+  color: { themes: THEMES.map(t => ({ id: t.id, name: t.name })), tokens: colorTokens },
+  type: { fonts: [], families, groups: typeGroups },
+  spacing: { note: 'Dialtone spacing scale (--dt-spacing-*). Negative steps are in components/bundle.css only.', tokens: spacing },
+  radius: { tokens: radius },
+  shadow: { tokens: shadow },
+  layout: { note: 'Dialtone layout scale (--dt-layout-*) for widths, heights and larger gaps.', tokens: layout },
+  borderWidth: { tokens: borderWidth },
+  opacity: { tokens: opacity },
+};
+
+// ---------------------------------------------------------------- components/bundle.css
+const header = `/* Dialtone Product Design System: Dialtone's own CSS for Claude Design.
+   Generated from dialpad/dialtone ${source.sha} (${source.commitDate}), @dialpad/dialtone ${source.dialtoneVersion},
+   @dialpad/dialtone-tokens ${source.tokensVersion}. Three parts:
+   1. Tokens: static per-theme token files (base + dp, light and dark), unlayered, re-scoped from Dialtone's
+      data-dt-mode to Claude Design's [data-theme]. Every --dt-* token is declared in full in each
+      theme block, so data-theme works on any element.
+   2. Text style classes, one per style in tokens.json.
+   3. dialtone-css (components and d-* utilities), built like its no-layers build and minified, with dark rules
+      re-scoped to [data-theme], brand-theme rules and Season @font-face removed.
+   rem values are converted to px at Dialtone's 10px root (as Dialtone's postcss/rem-to-px.js does). Do not edit: regenerate. */\n`;
+const blocks = THEMES.map(t => {
+  const decls = [...themeMaps[t.id]].map(([k, v]) => `  ${k}: ${v};`).join('\n');
+  return `${t.selector} {\n  color-scheme: ${t.scheme};\n${decls}\n}\n`;
+});
+// One class per text style, named as the editor names them, so `class="dt-text-body-md"` works on a canvas
+// (and the editor's Text style menu can see it) without the page-compiled tokens.css.
+const textClasses = `/* Text styles: one class per style in tokens.json. */\n${typeGroups.flatMap(g => g.styles)
+  .map(s => `.${s.name} { font: var(--${s.name}); }`).join('\n')}\n`;
+const bundleCss = `${header}${blocks.join('\n')}\n${textClasses}\n/* dialtone-css ${source.dialtoneVersion} (staging ${source.shortSha}) */\n${dialtoneCss.min}\n`;
+// Caps count the stored form: a JSON string with < written as <.
+const storedSize = (s) => JSON.stringify(s).replace(/</g, '\\u003c').length;
+
+// ---------------------------------------------------------------- README.md
+const count = (arr) => arr.length;
+// "Rules 4, 11 and 18": the checklist numbers of some rules, as readmeChecklist() numbers them.
+const ruleNumbers = (ids) => {
+  const n = ids.map(id => RULES.findIndex(r => r.id === id) + 1).sort((a, b) => a - b);
+  if (n.some(x => x < 1)) throw new Error(`unknown rule in ${ids.join(', ')}`);
+  return `Rules ${n.slice(0, -1).join(', ')} and ${n.at(-1)}`;
+};
+const typeStyleCount = typeGroups.reduce((s, g) => s + g.styles.length, 0);
+const date = source.commitDate.slice(0, 10);
+
+// The color rules come from Dialtone's own guidance at the same commit: the use-dialtone skill, the color docs,
+// and the tokens each component's dialtone-css stylesheet assigns.
+const skillColor = skillRule(REPO, source.sha, 'Color');
+const docs = colorDocs(REPO, source.sha);
+const styleSet = new Set(typeGroups.flatMap(g => g.styles.map(s => s.name)));
+const showValue = (v) => v.replace(/var\((--dt-[a-z0-9-]+)\)/g, (m, t) => (styleSet.has(t.slice(2)) ? `\`${t.slice(2)}\` (class)` : `\`${t}\``));
+const recipeLines = recipes(REPO, source.sha).map(r => `- **${r.label}** (dialtone-css \`${r.source}\`): ${r.entries.map(([k, v]) => `${k} ${showValue(v)}`).join(', ')}.`).join('\n');
+const blob = `https://github.com/dialpad/dialtone/blob/${source.sha}`;
+const charts = chartGuide(REPO, source.sha);
+const colorSection = `## Pick each color by its role
+
+From Dialtone's [use-dialtone skill](${blob}/${GUIDANCE_PATHS.skill}): ${skillColor}
+
+So the base colors aren't in this system's pickers. They're still in \`components/bundle.css\`, because the semantic tokens are built on them. On a canvas, when no semantic token fits, don't use a base color: name the part that needs one, for a product designer to decide.
+
+From Dialtone's [Color in product](https://dialtone.dialpad.com/foundations/colors/usage/) and [Chart colors](https://dialtone.dialpad.com/foundations/colors/chart-colors/) docs:
+
+- **Text and icons:** \`--dt-color-foreground-*\`. ${docs.foreground}
+- **Backgrounds:** \`--dt-color-surface-*\`. ${docs.surfaces}
+- **Borders:** \`--dt-color-border-*\`. ${docs.borders}
+- **Charts:** \`--dt-color-chart-*\`, in charts only. ${docs.charts}
+- **Semantics over base values:** ${docs.semantics}
+
+Common picks: text \`--dt-color-foreground-primary\`, \`--dt-color-foreground-secondary\`, \`--dt-color-foreground-tertiary\`; the page \`--dt-color-surface-secondary\` and cards \`--dt-color-surface-primary\`; edges \`--dt-color-border-subtle\` and \`--dt-color-border-default\`; status text \`--dt-color-foreground-critical\`, \`--dt-color-foreground-positive\`, \`--dt-color-foreground-warning\`. Links take \`--dt-color-link-*\`, on links only.
+
+Many tokens share a value: in Light, \`--dt-color-foreground-critical\`, \`--dt-color-border-critical\` and \`--dt-color-link-critical\` are one red. The role decides, not the value. The editor's color picker names a color by its value, so it can show a sibling's name: go by the \`var()\` in the code, not the picker's label.
+
+### Charts
+
+From Dialtone's [Chart colors](https://dialtone.dialpad.com/foundations/colors/chart-colors/) guide, pick the palette by what the data means:
+
+${charts.types.map(([t, s]) => `- **${t}:** ${s}`).join('\n')}
+
+Its rules: ${charts.donts.join(' ')} So one series over time (calls per day this week) is single color, \`--dt-color-chart-accent\`, not seven categorical colors, which would read as seven categories. Size the chart's container with layout tokens; the bars and points come from the data. Give the key values in text too.
+
+### Component tokens, for custom parts
+
+Use a Dialtone component's own markup first (above). When a part needs custom CSS, these are the tokens Dialtone's own components use. Buttons take only \`--dt-action-color-*\` and fields only \`--dt-inputs-color-*\`. Checkboxes take \`--dt-checkbox-color-*\`, plus the two inputs tokens Dialtone's own checkbox uses: \`--dt-inputs-color-background-default\` unchecked and \`--dt-inputs-color-border-disabled\` disabled. None of them takes surface, foreground or brand colors; \`-hover\`, \`-active\` and \`-disabled\` siblings cover the other states, and focus rings take \`--dt-shadow-focus\`.
+
+${recipeLines}`;
+
+// ---------------------------------------------------------------- components (cards from the docs and the Combinator)
+// Every component docs page: its examples, and the Combinator's presets for the same component, rendered to static
+// HTML in a headless browser (render/browser-render.mjs: Playwright's pinned Chromium, the workspace's
+// @dialpad/dialtone build, this system's bundle.css), then cards, component READMEs and a README index.
+const docsComponents = componentDocs(REPO, source.sha);
+const workDir = path.resolve(built.pkgDir, '../..');
+// The Combinator's src/ at the same commit, materialized into templates with its own code (render/presets.mjs).
+const combinatorDir = path.join(workDir, 'combinator');
+fs.rmSync(combinatorDir, { recursive: true, force: true });
+fs.mkdirSync(combinatorDir, { recursive: true });
+execFileSync('tar', ['-x', '-C', combinatorDir, '--strip-components=2'], {
+  input: execFileSync('git', ['-C', REPO, 'archive', source.sha, 'packages/combinator/src', 'packages/combinator/package.json'], { maxBuffer: 256 * 1024 * 1024 }),
+});
+const presetsOut = path.join(workDir, 'presets.json');
+execFileSync('node', [path.join(HERE, 'render/presets.mjs'), combinatorDir, presetsOut], { stdio: ['ignore', 'ignore', 'inherit'] });
+const presetData = JSON.parse(fs.readFileSync(presetsOut, 'utf8'));
+const docsPages = new Set(docsComponents.map(d => d.name));
+const presetCount = {};
+const presets = presetData.presets.map(p => {
+  const page = presetPage(p.component);
+  presetCount[page] = (presetCount[page] ?? 0) + 1;
+  return { id: `preset/${page}/${presetCount[page] - 1}`, page, name: p.preset, component: p.component, template: p.template };
+});
+const presetsWithoutPage = [...new Set(presets.filter(p => !docsPages.has(p.page)).map(p => p.component))];
+// Closed and open state frames for the layered components (lib/states.mjs), from the opening presets and from
+// recipes written there.
+const statePairList = statePairs(presetData.presets).map((p, i) => ({ ...p, id: `state/${p.page}/${i}` }));
+const stateItems = statePairList.flatMap(p => ['closed', 'open'].map(s => ({
+  id: `${p.id}/${s}`, template: p[s],
+  frame: { width: layoutPx(p.frame[0]), height: layoutPx(p.frame[1]), layer: p.layer, ...(s === 'open' && p.click ? { click: p.click } : {}) },
+})));
+// Step 3: each docs page's Vue components (its "Vue API" section), their API and the Combinator's default preset
+// with one prop changed at a time (render/combos.mjs). Box, Stack and Text get an API table only: their props are
+// utility shorthands.
+const runCombos = (input, name) => {
+  const inPath = path.join(workDir, `${name}-in.json`);
+  const outPath = path.join(workDir, `${name}-out.json`);
+  fs.writeFileSync(inPath, JSON.stringify(input));
+  execFileSync('node', [path.join(HERE, 'render/combos.mjs'), combinatorDir, inPath, outPath], { stdio: ['ignore', 'ignore', 'inherit'] });
+  return JSON.parse(fs.readFileSync(outPath, 'utf8'));
+};
+const sweepData = runCombos({ mode: 'sweep', components: docsComponents.flatMap(d => d.apis.map(name => ({ page: d.name, name }))), noSweep: ['DtBox', 'DtStack', 'DtText'] }, 'sweep');
+const swept = sweepData.components.filter(c => c.sweep);
+const sweepItems = swept.flatMap(c => [
+  ...Object.entries(c.sweep.bases).map(([k, t]) => ({ id: `${COMBO_PREFIX}${c.name}/base${k ? `+${k}` : ''}`, template: t, layers: true, routerLink: true })),
+  ...c.sweep.changes.map((ch, i) => (ch.same ? null : { id: `${COMBO_PREFIX}${c.name}/${i}`, template: ch.template, layers: true, routerLink: true })).filter(Boolean),
+]);
+const renderJob = path.join(workDir, 'render-job.json');
+const renderOut = path.join(workDir, 'render-out.json');
+const renderCss = path.join(workDir, 'render-bundle.css');
+fs.writeFileSync(renderCss, bundleCss);
+fs.writeFileSync(renderJob, JSON.stringify({
+  css: renderCss,
+  now: source.commitDate,
+  items: [
+    ...docsComponents.flatMap(d => d.examples.map((e, i) => ({ id: `${d.name}/${i}`, page: d.name, template: prepareTemplate(d.name, e.template), ...(e.ownScript ? { ownScript: e.ownScript } : {}) }))),
+    ...Object.entries(README_SAMPLES).map(([page, template]) => ({ id: `sample/${page}`, template })),
+    ...presets.filter(p => docsPages.has(p.page)).map(p => ({ id: p.id, template: p.template })),
+    ...stateItems,
+    ...sweepItems,
+  ],
+  pages: Object.fromEntries(docsComponents.map(d => [d.name, { script: d.script, data: d.data }])),
+}));
+execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), renderJob, renderOut], { stdio: ['ignore', 'ignore', 'inherit'] });
+const rendered = JSON.parse(fs.readFileSync(renderOut, 'utf8'));
+// Copyable markup (lib/components.mjs copyable()): what a docs example adds only to show itself off comes out of
+// every render, so the cards, READMEs and class maps all show what an agent should copy.
+const copyStats = {};
+const copyableResult = (r) => {
+  if (r.html) r.html = copyable(r.html, copyStats);
+  if (r.layers) r.layers = copyable(r.layers, copyStats);
+};
+rendered.results.forEach(copyableResult);
+// The class map of each swept component, its visual axes, and a capped pairwise grid of them from the Combinator
+// (render/combos.mjs grid), rendered in a second pass with each cell's size.
+const byRender = new Map(rendered.results.map(r => [r.id, r]));
+const classMaps = new Map(swept.map(c => [c.name, classMap(c, byRender)]));
+const gridAxes = swept
+  .map(c => ({ c, axes: visualAxes(c, classMaps.get(c.name).outcomes) }))
+  .filter(x => x.axes.length >= 2);
+const gridData = runCombos({ mode: 'grid', grids: gridAxes.map(({ c, axes }) => ({ component: c.name, preset: c.sweep.preset, ...gridShape(axes) })) }, 'grid');
+const grids = gridData.grids.map((g, i) => ({ ...g, page: gridAxes[i].c.page, ...gridShape(gridAxes[i].axes) }));
+const gridItems = grids.flatMap(g => g.cells.map((cl, k) => (cl.template ? { id: `${COMBO_PREFIX}${g.component}/grid/${k}`, template: cl.template, measure: true, routerLink: true } : null)).filter(Boolean));
+const gridJob = path.join(workDir, 'grid-render-job.json');
+const gridOut = path.join(workDir, 'grid-render-out.json');
+fs.writeFileSync(gridJob, JSON.stringify({ css: renderCss, now: source.commitDate, items: gridItems, pages: {} }));
+execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), gridJob, gridOut], { stdio: ['ignore', 'ignore', 'inherit'] });
+const gridResults = JSON.parse(fs.readFileSync(gridOut, 'utf8')).results;
+gridResults.forEach(copyableResult);
+const gridRendered = new Map(gridResults.map(r => [r.id, r]));
+for (const g of grids) {
+  g.rendered = new Map(g.cells.map((cl, k) => [cl, gridRendered.get(`${COMBO_PREFIX}${g.component}/grid/${k}`)]).filter(([, r]) => r && !r.error && r.html));
+  g.failed = g.cells.map((cl, k) => gridRendered.get(`${COMBO_PREFIX}${g.component}/grid/${k}`)).filter(r => r && (r.error || !r.html)).map(r => `${r.id}: ${r.error ?? 'empty'}`);
+}
+const cssClasses = new Set([...bundleCss.matchAll(/\.((?:d|dt)-[a-z0-9_-]+)/g)].map(m => m[1]));
+const markupClasses = new Set([...rendered.results, ...gridRendered.values()].flatMap(r => [...`${r.html ?? ''}${r.layers ?? ''}`.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/))));
+
+// Icons: components/bundle.js with DialtoneProduct.Icon, from the workspace's @dialpad/dialtone-icons build (checked
+// against the source's packages/dialtone-icons below).
+const iconsVersion = workspaceIcons.version;
+const repoIconsVersion = JSON.parse(execFileSync('git', ['-C', REPO, 'show', `${source.sha}:packages/dialtone-icons/package.json`], { encoding: 'utf8' })).version;
+const icons = buildIcons({
+  iconsDir: workspaceIcons.svgDir(),
+  keywordsPath: workspaceIcons.keywords(),
+  namespace: NAMESPACE,
+  version: iconsVersion,
+});
+
+// Class data for the role check, from dialtone-css's own helpers: classes the Less source marks @deprecated, and
+// legacy Dialtone 9 utilities with their replacements (migration-metadata.cjs).
+const cssPkg = path.join(workDir, 'packages/dialtone-css/postcss');
+const cssRequire = createRequire(path.join(cssPkg, 'x.cjs'));
+const { lessDeprecations } = cssRequire('./less-deprecations.cjs');
+const { utilityMetadata } = cssRequire('./migration-metadata.cjs');
+const deprecatedClasses = {};
+for (const [cls, meta] of lessDeprecations(path.join(workDir, 'packages/dialtone-css/lib/build/less')).marked) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : (meta.reason ?? 'deprecated');
+for (const cls of [...cssClasses].sort()) {
+  const meta = utilityMetadata(cls, (c) => cssClasses.has(c));
+  if (meta) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : 'legacy Dialtone 9 class with no exact replacement';
+}
+Object.assign(deprecatedClasses, LEGACY_CLASSES);
+// The missing-layer check: every open frame shows its layer and no closed frame does.
+const byRenderId = new Map(rendered.results.map(r => [r.id, r]));
+const stateFailures = [];
+const states = [];
+for (const p of statePairList) {
+  const closed = byRenderId.get(`${p.id}/closed`);
+  const open = byRenderId.get(`${p.id}/open`);
+  const why = [
+    closed?.error && `closed: ${closed.error}`,
+    open?.error && `open: ${open.error}`,
+    !open?.layer?.visible && `open frame doesn't show its layer (${p.layer})`,
+    closed?.layer?.visible && `closed frame shows its layer (${p.layer})`,
+  ].filter(Boolean);
+  if (why.length) { stateFailures.push(`${p.page} (${p.name}): ${why.join('; ')}`); continue; }
+  states.push({ page: p.page, name: p.name, frame: p.frame, closed: closed.html, open: open.html });
+}
+const comps = buildComponents({
+  docs: docsComponents,
+  rendered,
+  presets,
+  states,
+  dialtoneVersion: rendered.versions.dialtone,
+  knownClasses: new Set([...cssClasses, ...markupClasses]),
+  deprecatedClasses,
+  step3: { apis: sweepData.components.filter(c => c.api), classMaps, grids },
+});
+// Component base classes: each docs class table's base, plus each card's own base (d-avatar, d-btn-group), so a
+// clickable avatar's <button class="d-avatar"> is Dialtone markup. The primitives (Box, Stack, Text) aren't components.
+const componentBases = [...new Set([...docsComponents.filter(d => !['box', 'stack', 'text'].includes(d.name))
+  .map(d => d.classes.find(c => c.applies === 'N/A')?.class), ...comps.pageBases])]
+  .filter(c => c && /^d-[a-z-]+$/.test(c) && !['d-box', 'd-stack', 'd-text'].includes(c)).sort();
+const componentSection = `## Build with Dialtone's components first
+
+From Dialtone's use-dialtone skill, pick the first that fits: a component made for the job; the primitives (Box, Stack, Text); utility classes; and only then custom CSS with tokens, never raw values.
+
+On a canvas a component is its dialtone-css markup, in \`components/bundle.css\`. Each one below has a card with live examples, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
+
+Give every copy its own ids. When you use an example more than once (three filter chips, two switches), rename each copy's ids and every reference to them: \`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\` and \`url(#…)\` in SVGs. For instance, the second copy of the interactive chip changes \`id="chip-2-2"\` and \`aria-labelledby="chip-2-2"\` to \`id="filter-missed-label"\` and \`aria-labelledby="filter-missed-label"\`; with one id, all three chips would read the first one's label. An example that names ids it doesn't include (a tab strip without its panels) says so above its markup: it shows the styling only.
+
+### Filters, views and counts
+
+From the components' own docs: a segmented control switches between views or formats of the same content (all or filtered, grid or list); a filter pill filters a list by one attribute, with a dropdown for one choice or a checkbox popover for several, and isn't an on/off setting or a general action; a chip is a selected value or a dismissible item, and its close button removes it. So an inbox's All / Unread / Missed is a segmented control, a "Channel" filter with options is a filter pill, and a chip is for a filter value someone can remove. Counts are a count badge (\`d-badge--count\`); keep its critical type for something that needs action, not a plain unread count.
+
+### Layered components: closed and open frames
+
+Behavior isn't included: nothing here opens, closes or responds to keys. Instead, the layered components (${[...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p).join(', ')}) come as state frames: the closed state and the open one, rendered by Dialtone and kept the same size, with the open layer where Dialtone's positioning puts it. Each card shows a pair, and the component's README holds every pair under "States (closed and open)".
+
+- To show an open menu, popover, dialog or toast, use the open frame's markup with its container (\`position: relative; contain: paint\` at the frame's size).
+- To show what happens, put the closed and open frames side by side, or on separate artboards.
+- A frame is a specimen at a fixed size. To show a dialog over a screen, make the container the artboard's size and build the screen inside it, under the dialog: the backdrop covers the container, not the page. Leave out the specimen's own trigger ("Delete voicemail") when the screen has its own.
+- An open menu or popover keeps the place Dialtone measured next to its trigger (its \`transform\`, \`inset\` and \`min-inline-size\`). If you move the trigger or change its label, move the layer with it and keep those properties; they're the one exception to "no raw sizes".
+- Never script the toggle: no \`<script>\`, \`onclick\` or \`:hover\` rule that opens or closes a layer. A Select menu's open list is drawn by the operating system, so it has no open frame.
+
+### Hover and focus
+
+Hover and keyboard focus are pseudo-classes (\`:hover\`, \`:focus-visible\`): Dialtone has no hover or focus modifier class (an invented d-btn--hover draws a normal button), so a static frame can't show them by class. Name a frame that should show one ("Save, focused") and leave the look to a product designer; don't fake it with inline colors. A tooltip is shown with its open frame, never with \`d-tooltip--hover\`.
+
+${comps.index}
+
+${comps.noCard.length ? `No card yet: ${comps.noCard.join(', ')}. None of their examples renders on its own (they need the docs page's own components, or load images). ` : ''}Dialtone's utility classes (\`d-*\`) are all in \`components/bundle.css\`; use the logical ones (\`d-mis-*\`, \`d-pie-*\`), not left and right.`;
+
+// Hand-written sections (templates/), checked against the built CSS with the rest of the README (lib/readme-sections.mjs).
+const composeSection = readSection(path.join(HERE, 'templates'), 'readme-compose.md');
+const utilitiesSection = readSection(path.join(HERE, 'templates'), 'readme-utilities.md');
+const readme = `# ${SYSTEM_TITLE}
+
+Dialtone's **product UI** design tokens: the colors, spacing, type, radius and shadows of the Dialpad app. Use it for in-app screens, settings, flows and dialogs. It is **not** the Dialpad brand system: for marketing pages, decks, social or campaign work, use the brand system instead.
+
+Generated from [dialpad/dialtone](https://github.com/dialpad/dialtone) \`staging\` at \`${source.shortSha}\` (${date}), Dialtone ${source.dialtoneVersion}, tokens ${source.tokensVersion}. Owned by the Dialtone team; it is regenerated from code, so edits made on this page are overwritten.
+
+## What's here, and what isn't yet
+
+- **Tokens:** ${count(colorTokens)} colors in light and dark, ${count(spacing)} spacing steps, ${count(layout)} layout sizes, ${count(radius)} radii, ${count(shadow)} shadows, ${count(borderWidth)} border widths, ${count(opacity)} opacity steps and ${typeStyleCount} text styles.
+- **Components:** ${comps.count} Dialtone components as cards, with dialtone-css's component and \`d-*\` utility classes, all in \`components/bundle.css\`.
+- **Every Dialtone token at runtime** (${light.size} per theme, component tokens included) in \`components/bundle.css\`.
+- **Icons:** all ${icons.count} Dialtone icons by name, through the one React component in \`components/bundle.js\`.
+- **States:** ${states.length} closed and open frame pairs for ${new Set(states.map(s => s.page)).size} layered components.
+- **Not yet:** component behavior (menus, popovers and modals come as closed and open frames, not working controls), the material themes and brand (shell) themes, and the expressive Season font.
+
+## Themes
+
+Light and Dark. Set \`data-theme\` on the artboard root, or on any container, to \`light\` or \`dark\`: the tokens and the components inside follow the nearest \`data-theme\`, so a dark panel in a light screen (or the reverse) works, checkbox and switch glyphs included. That's checked in a browser for both nestings. Dialtone's own mode attribute (\`data-dt-mode\`, from its \`v-dt-mode\` directive or a \`content-mode\` prop) does nothing here; the examples already carry \`data-theme\` in its place, and an inverted look is a theme boundary, not an \`--inverted\` class.
+
+## On a Design canvas
+
+After the system's \`tokens.css\`, link \`components/bundle.css\` on every artboard. It holds Dialtone's full token set for both themes, a class for every text style, and Dialtone's component and utility CSS; \`tokens.json\` alone covers only the editor's pickers. Dialtone's CSS sets the root font size to 10px, so give the artboard root a text style class (\`dt-text-body-md\`). When an artboard shows icons, load \`components/bundle.js\` too, after the stylesheet.
+
+Only Icon is a JavaScript export (\`${NAMESPACE}.Icon\`). Every other component is markup: there's no \`${NAMESPACE}.Toggle\` or \`${NAMESPACE}.Modal\`. If the editor shows a card or an API for one of them, still take its markup from its \`components/<Name>/README.md\`.
+
+## Consuming
+
+The bundle's global is \`${NAMESPACE}\`, and its one component is **Icon**: Dialtone's icons by name, as inline SVG in \`currentColor\`.
+
+\`<x-import component-from-global-scope="${NAMESPACE}.Icon" name="phone" size="300"></x-import>\`
+
+The ${icons.count} names are in \`components/Icon/README.md\`; sizes \`100\` to \`800\`, \`200\` by default. Set its color on the parent with a foreground token. Use an inline SVG only for an icon Dialtone lacks, and never emoji. Every other component below is dialtone-css markup, not a React component.
+
+${componentSection}
+
+${composeSection}
+
+${colorSection}
+
+## Space, type and the rest
+
+1. **Space with \`--dt-spacing-*\`** (\`--dt-spacing-200\` is 16px) and size layouts with \`--dt-layout-*\`. Radius: \`--dt-size-radius-*\`. Elevation: \`--dt-shadow-small\`, \`--dt-shadow-medium\`, \`--dt-shadow-card\`.
+2. **Set text with a text style class** on the element: \`dt-text-headline-lg\`, \`dt-text-body-md\`, \`dt-text-label-sm\` and the rest; \`dt-typography-button-md\` on buttons and \`dt-typography-inputs-md\` in fields. Use the class, not \`font: var(…)\`: the editor's Text style menu reads the class. Product UI uses the system font stack: \`--dt-font-family-body\`.
+3. **Sizes are px.** Dialtone writes some tokens in rem for a 10px root; here they are converted to px, so they render at Dialtone's sizes on any canvas.
+
+${utilitiesSection}
+
+## Check before you finish
+
+Read your markup and styles against these rules before you finish. A design that breaks one isn't done. On a canvas this is a read-through, not a test: most rules can be checked by reading the classes, tokens and attributes you wrote. ${ruleNumbers(['legacy-class', 'deprecated', 'unknown-token', 'unknown-class', 'contrast'])} need the system's full class and token data or the resolved colors, so read those against \`components/bundle.css\` and the component READMEs as well as you can. The system's role check runs every rule on saved or exported HTML, outside the editor.
+
+${readmeChecklist()}
+`;
+
+// ---------------------------------------------------------------- design-system.json
+const prior = INDEX_IN ? JSON.parse(fs.readFileSync(INDEX_IN, 'utf8')) : {};
+const index = {
+  v: 3,
+  layout: 'files',
+  ...(prior.createdOnFiles ? { createdOnFiles: prior.createdOnFiles } : {}),
+  ...(prior.convertedFrom ? { convertedFrom: prior.convertedFrom } : {}),
+  title: SYSTEM_TITLE,
+  namespace: NAMESPACE,
+  libraries: [],
+  sections: {},
+  groups: [],
+  assetGroups: {},
+  blobs: {},
+  docs: { readme: 'project/README.md', sections: [] },
+  lastChange: {
+    by: PUBLISHER,
+    at: source.commitDate,
+    via: `Dialtone generator · dialpad/dialtone@${source.shortSha}`,
+    note: `Generated from Dialtone ${source.dialtoneVersion} (staging ${source.shortSha}): tokens, dialtone-css, icons, and component cards rendered in a headless browser from the docs examples and the Combinator's presets, with API tables, class maps and pairwise grids from the Combinator's code.`,
+  },
+};
+
+// ---------------------------------------------------------------- cover
+const cover = fs.readFileSync(path.join(HERE, 'templates/cover.html'), 'utf8');
+
+// ---------------------------------------------------------------- checks
+const check = (cond, msg) => { if (!cond) report.errors.push(msg); };
+// Initials avatars compute their background from --dt-avatar-anchor-hue in a calc(): it must be a number of degrees in
+// both themes (lib/build-tokens.mjs patchAnchorHue, until dialtone #1783).
+const anchorHue = Object.fromEntries(THEMES.map(t => [t.id, resolvers[t.id]('--dt-avatar-anchor-hue')]));
+for (const [t, v] of Object.entries(anchorHue)) check(/^-?\d+(\.\d+)?$/.test(v ?? ''), `--dt-avatar-anchor-hue in ${t} is "${v}", not a hue number: avatars would draw no background`);
+for (const f of stateFailures) report.errors.push(`state frame ${f}`);
+const familyNames = [colorTokens, spacing, layout, radius, shadow, borderWidth, opacity].flat().map(t => t.name);
+check(new Set(familyNames).size === familyNames.length, 'duplicate token names across families');
+for (const n of familyNames) check(NAME_RE.test(n), `bad token name ${n}`);
+check(colorTokens.length <= 600, `too many colors: ${colorTokens.length}`);
+for (const n of CORE_COLORS) check(colorTokens.some(t => t.name === n) && readme.includes(`--${n}\``), `core color ${n} missing from tokens.json or the README`);
+for (const [k, arr] of Object.entries({ spacing, layout, radius, shadow, borderWidth, opacity })) check(arr.length <= 60, `${k} has ${arr.length} tokens (cap 60)`);
+check(THEMES.length <= 8, 'too many themes');
+check(typeStyleCount <= 80 && typeGroups.length <= 12, 'too many type styles or groups');
+for (const f of Object.values(families)) check(f.length <= 200 && !/[;{}<>\\()]/.test(f), `bad family stack ${f}`);
+for (const t of colorTokens) {
+  for (const [th, v] of Object.entries(t.value)) {
+    if (isColorAlias(v)) check(colorSet.has(`--${v.slice(1, -1)}`), `${t.name} ${th}: alias to missing ${v}`);
+    else check(COLOR_RE.test(v), `${t.name} ${th}: bad color ${v}`);
+  }
+}
+// README may name only tokens, classes and themes that exist.
+for (const m of readme.matchAll(/--dt-[a-z0-9-]+/g)) {
+  const name = m[0];
+  const isFamilyPrefix = /-$/.test(name) || readme.includes(`${name}*`);
+  check(isFamilyPrefix || light.has(name), `README names missing token ${name}`);
+}
+const styleNames = new Set(typeGroups.flatMap(g => g.styles.map(s => s.name)));
+for (const m of readme.matchAll(/`(dt-(?:text|typography)-[a-z0-9-]+)`/g)) check(styleNames.has(m[1]), `README names missing text style ${m[1]}`);
+// The cover card must follow the same role rules the README asks of every design.
+for (const f of checkStyles(stylesFromHtml(cover, 'cover'), { defined: new Set(light.keys()) })) if (f.severity === 'error') report.errors.push(`cover breaks role rule ${f.rule}: ${f.prop}: ${f.value}`);
+for (const m of readme.matchAll(/`((?:light|dark)(?:-high-contrast)?)`/g)) check(THEMES.some(t => t.id === m[1]), `README names missing theme ${m[1]}`);
+for (const m of cover.matchAll(/var\((--dt-[a-z0-9-]+)\)/g)) check(light.has(m[1]), `cover uses missing token ${m[1]}`);
+check(storedSize(bundleCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(bundleCss)} stored`);
+// Components: the renderer's Dialtone matches the source, caps hold, and every class the README names exists.
+check(rendered.versions.dialtone === source.dialtoneVersion, `the workspace's @dialpad/dialtone is ${rendered.versions.dialtone}, the source is ${source.dialtoneVersion}: render from a build of the source commit`);
+check(iconsVersion === repoIconsVersion, `the workspace's @dialpad/dialtone-icons is ${iconsVersion}, the source's packages/dialtone-icons is ${repoIconsVersion}`);
+check(storedSize(icons.js) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(icons.js)}`);
+check(!/<\/script|<!--/i.test(icons.js), 'bundle.js contains </script or <!--');
+check(storedSize(icons.readme) <= 64 * 1024 && storedSize(icons.preview) <= 256 * 1024, 'Icon README or card over its cap');
+check(storedSize(readme) <= 200 * 1024, `README over 200 KB: ${storedSize(readme)}`);
+// The role data role-check.mjs needs, from this build: deprecated tokens (from every source token's metadata, not only
+// the picker's), deprecated and legacy classes, component base classes, every known class, and the exact classes and
+// inline style of each element Dialtone styles at runtime in the rendered markup (an open layer's measured position),
+// so a copy of that markup passes the raw-size rule.
+const capturedStyles = new Set();
+for (const r of [...rendered.results, ...gridResults]) {
+  for (const h of [r.html, r.layers]) {
+    for (const m of (h ?? '').matchAll(/<[a-z][\w-]*\b([^>]*)>/g)) {
+      const st = /\sstyle="([^"]*)"/.exec(m[1])?.[1];
+      if (st && /\d(px|rem|em)\b/.test(st)) capturedStyles.add(styleKey((/\sclass="([^"]*)"/.exec(m[1])?.[1] ?? '').split(/\s+/).filter(Boolean), st));
+    }
+  }
+}
+const knownClasses = new Set([...cssClasses, ...markupClasses]);
+// The classes Dialtone's own rendered markup puts on a <button> that belong to a component (d-btn, d-chip__close,
+// d-tablist__item, d-avatar): a <button> needs one of them. Utilities on a Dialtone button (d-mt-100) don't count.
+const isComponentClass = (c) => /^d-btn(--|$)/.test(c) || /__/.test(c) || componentBases.some(b => c === b || c.startsWith(`${b}--`) || c.startsWith(`${b}__`));
+const buttonClasses = new Set();
+for (const r of [...rendered.results, ...gridResults]) {
+  for (const h of [r.html, r.layers]) for (const m of (h ?? '').matchAll(/<button\b[^>]*\sclass="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (/^d-/.test(c) && isComponentClass(c)) buttonClasses.add(c);
+}
+const roleData = {
+  source: { sha: source.sha, shortSha: source.shortSha, dialtone: source.dialtoneVersion, date: source.commitDate },
+  rulesVersion: crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'lib/roles.mjs'))).digest('hex').slice(0, 12),
+  deprecatedTokens: [...new Set([
+    ...deprecated.keys(),
+    ...report.skipped.filter(s => /^deprecated/.test(s.reason)).map(s => s.name),
+  ])].sort(),
+  deprecatedClasses: Object.fromEntries(Object.entries(deprecatedClasses).sort(([a], [b]) => a.localeCompare(b))),
+  componentBases: [...new Set(componentBases)].sort(),
+  knownClasses: [...knownClasses].sort(),
+  buttonClasses: [...buttonClasses].sort(),
+  capturedStyles: [...capturedStyles].sort(),
+};
+const roleOptions = {
+  defined: new Set(light.keys()),
+  deprecated: new Set(roleData.deprecatedTokens),
+  themes: themeMapsFromCss(bundleCss),
+  classData: { componentBases: roleData.componentBases, deprecatedClasses, knownClasses, buttonClasses },
+  captured: capturedStyles,
+};
+// Findings on the cards that come from Dialtone's own markup and are out of this system's hands are listed in
+// lib/upstream.mjs, each with its reason. Anything else the role check finds on a card fails the build.
+const cardFindings = { checked: 0, upstream: [] };
+for (const [rel, text] of Object.entries(comps.files)) {
+  check(storedSize(text) <= (rel.endsWith('preview.html') ? 256 : 64) * 1024, `${rel} over its cap: ${storedSize(text)}`);
+  if (rel.endsWith('preview.html')) {
+    // Dialtone's own markup, as the cards show it, must pass the same role check a design gets (cards are HTML bodies,
+    // checked like an exported design): a finding here is a rule that's wrong for Dialtone, a defect in the copyable
+    // markup, or a known Dialtone issue listed in UPSTREAM.
+    cardFindings.checked++;
+    for (const f of checkHtml(text, rel, roleOptions)) {
+      if (f.severity !== 'error') continue;
+      const up = upstreamFor({ card: cardOf(rel), rule: f.rule, message: f.message });
+      if (up) cardFindings.upstream.push(`${rel}: ${f.rule}: ${f.message} (${up.why})`);
+      else report.errors.push(`${rel} breaks role rule ${f.rule}: ${f.message}`);
+    }
+  }
+}
+// The copyable markup in the component READMEs gets the same check, one example at a time; findings are reported (an
+// example that names ids it leaves out carries a note in its README).
+const readmeFindings = {};
+for (const [rel, text] of Object.entries(comps.files)) {
+  if (!rel.endsWith('README.md')) continue;
+  let k = 0;
+  for (const m of text.matchAll(/```html\n([\s\S]*?)\n```/g)) {
+    const doc = `<!doctype html><html><body><main class="dt-text-body-md">${m[1]}</main></body></html>`;
+    for (const f of checkHtml(doc, `${rel}#${k}`, roleOptions)) if (f.severity === 'error') (readmeFindings[f.rule] ??= []).push(`${rel}#${k}: ${f.message}`);
+    k++;
+  }
+}
+for (const u of comps.appliesToUnknown) report.errors.push(`class table: ${u}, which the system doesn't have`);
+for (const f of checkSections(bundleCss, [composeSection, utilitiesSection])) report.errors.push(f);
+for (const c of COPYABLE_CLASSES) {
+  check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
+  check(!deprecatedClasses[c], `copyable() adds ${c}, which is deprecated (${deprecatedClasses[c]}): examples carrying it would be dropped`);
+}
+for (const m of readme.matchAll(/`((?:d|dt)-[a-z0-9_-]+)`(?!\*)/g)) {
+  if (/^dt-(text|typography)-/.test(m[1])) continue; // text styles are checked above
+  check(cssClasses.has(m[1]) || markupClasses.has(m[1]), `README names missing class ${m[1]}`);
+}
+check(!/<\/style/i.test(bundleCss), 'bundle.css contains </style');
+check(JSON.stringify(tokensJson).length < 512 * 1024, 'tokens.json over 512 KB');
+
+report.source = source;
+report.counts = {
+  themes: THEMES.length,
+  colors: colorTokens.length,
+  spacing: spacing.length,
+  layout: layout.length,
+  radius: radius.length,
+  shadow: shadow.length,
+  borderWidth: borderWidth.length,
+  opacity: opacity.length,
+  textStyles: typeStyleCount,
+  runtimeTokensPerTheme: Object.fromEntries(THEMES.map(t => [t.id, themeMaps[t.id].size])),
+  skipped: report.skipped.length,
+  bundleCssBytes: bundleCss.length,
+  bundleCssStored: storedSize(bundleCss),
+  roleData: { file: 'role-data.json', rulesVersion: roleData.rulesVersion, deprecatedTokens: roleData.deprecatedTokens.length, deprecatedClasses: Object.keys(roleData.deprecatedClasses).length, componentBases: roleData.componentBases.length, knownClasses: roleData.knownClasses.length, buttonClasses: roleData.buttonClasses.length, capturedStyles: roleData.capturedStyles.length },
+  workarounds: { avatarAnchorHue: { patch: built.anchorHue, values: anchorHue, until: 'dialtone #1783 (DLT-3958)' } },
+  fixPass: {
+    copyable: copyStats,
+    incompleteExamples: comps.fixStats.incompleteExamples,
+    notedExamples: comps.fixStats.notedExamples,
+    incompleteOffCards: comps.fixStats.incompleteOffCards,
+    cardsRoleChecked: cardFindings.checked,
+    cardFindingsUpstream: cardFindings.upstream,
+    readmeExampleFindings: Object.fromEntries(
+      Object.entries(readmeFindings).map(([k, v]) => [k, { count: v.length, first: v.slice(0, 12) }]),
+    ),
+    scopedThemeRules: dialtoneCss.stats.scopedRules ?? 0,
+  },
+  components: { cards: comps.count, noCard: comps.noCard, excludedPages: EXCLUDED_DOCS_PAGES, examplesRendered: rendered.results.filter(r => !r.error && !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesTotal: rendered.results.filter(r => !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesFailed: rendered.results.filter(r => r.error && !/^(sample|preset|state|combo)\//.test(r.id)).map(r => `${r.id}: ${r.error}`), presets: { combinator: presetData.combinator, materialized: presetData.presets.length, skipped: presetData.skipped.map(s => `${s.component}${s.preset ? `#${s.preset}` : ''}: ${s.reason}`), withoutDocsPage: presetsWithoutPage, rendered: rendered.results.filter(r => r.id.startsWith('preset/') && !r.error).length, failed: rendered.results.filter(r => r.id.startsWith('preset/') && r.error).map(r => `${r.id}: ${r.error}`), ...comps.presetStats }, samples: rendered.results.filter(r => r.id.startsWith('sample/')).map(r => r.error ? `${r.id}: ${r.error}` : r.id), docsClassesNotInCss: comps.unknownDocClasses, legacyExamplesLeftOut: comps.legacyDropped, states: { pairs: states.length, components: [...new Set(states.map(s => s.page))], failed: stateFailures }, step3: {
+    apis: sweepData.components.filter(c => c.api).length,
+    noApiData: sweepData.components.filter(c => !c.api).map(c => `${c.page}: ${c.name}`),
+    swept: swept.length,
+    notSwept: sweepData.components.filter(c => c.api && !c.sweep).map(c => `${c.name}: ${c.noSweep}`),
+    changes: swept.reduce((s, c) => s + c.sweep.changes.length, 0),
+    renders: sweepItems.length,
+    renderFailed: rendered.results.filter(r => r.id.startsWith(COMBO_PREFIX) && r.error).map(r => `${r.id}: ${r.error}`),
+    linesByComponent: Object.fromEntries([...classMaps].map(([k, m]) => [k, m.counts.lines])),
+    grids: grids.map(g => `${g.component}: ${g.rows.label} ${g.rows.values.length} × ${g.cols.label} ${g.cols.values.length}${g.others.length ? ` + ${g.others.map(o => `${o.label} ${o.values.length}`).join(', ')}` : ''}; pairs ${g.pairs.covered}/${g.pairs.total}`),
+    gridCells: grids.reduce((s, g) => s + g.cells.length, 0),
+    gridEmpty: grids.reduce((s, g) => s + g.cells.filter(cl => cl.invalid).length, 0),
+    gridFailed: grids.flatMap(g => g.failed),
+    ...comps.step3Stats,
+  }, render: rendered.versions },
+  dialtoneCss: {
+    bytes: dialtoneCss.min.length,
+    droppedSelectors: dialtoneCss.stats.droppedSelectors.length,
+    fontFacesRemoved: dialtoneCss.stats.fontFacesRemoved,
+    remConverted: dialtoneCss.stats.remConverted,
+  },
+};
+
+// ---------------------------------------------------------------- write
+const proj = path.join(OUT, 'project');
+fs.rmSync(OUT, { recursive: true, force: true });
+const write = (rel, text) => {
+  const p = path.join(proj, rel);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, text);
+};
+write('tokens.json', `${JSON.stringify(tokensJson, null, 2)}\n`);
+write('components/bundle.css', bundleCss);
+write('README.md', readme);
+write('components/Cover/preview.html', cover);
+for (const [rel, text] of Object.entries(comps.files)) write(rel, text);
+write('components/bundle.js', icons.js);
+write('components/index.d.ts', icons.dts);
+write('components/Icon/preview.html', icons.preview);
+write('components/Icon/README.md', icons.readme);
+write('design-system.json', `${JSON.stringify(index, null, 2)}\n`);
+fs.writeFileSync(path.join(OUT, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+fs.writeFileSync(path.join(OUT, 'role-data.json'), `${JSON.stringify(roleData, null, 1)}\n`);
+// The manifest: every project file's served path, size and sha256, so a publish can send what changed, remove what's
+// gone and verify what's served.
+const manifestFiles = [];
+const walkOut = (dir) => {
+  for (const f of fs.readdirSync(dir).sort()) {
+    const p = path.join(dir, f);
+    if (fs.statSync(p).isDirectory()) { walkOut(p); continue; }
+    const bytes = fs.readFileSync(p);
+    manifestFiles.push({ path: `project/${path.relative(proj, p).split(path.sep).join('/')}`, size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') });
+  }
+};
+walkOut(proj);
+fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify({ source: roleData.source, files: manifestFiles }, null, 1)}\n`);
+
+console.log(JSON.stringify({ source: `${source.shortSha} (${source.commitDate}) dialtone ${source.dialtoneVersion}`, counts: report.counts, errors: report.errors }, null, 2));
+if (report.errors.length) process.exit(1);

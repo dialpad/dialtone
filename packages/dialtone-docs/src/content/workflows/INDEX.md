@@ -1,9 +1,9 @@
 ---
 type: workflow
 category: workflows
-keywords: [workflows, index, release, branch-strategy, conventional-commits, component-lifecycle, figma-sync, ci-pipeline]
-ai_summary: Index of workflow documentation for Dialtone covering releases, branching, commit conventions, component lifecycle, Figma sync, and CI pipeline.
-last_updated: 2026-03-04
+keywords: [workflows, index, release, branch-strategy, conventional-commits, component-lifecycle, figma-sync, ci-pipeline, claude-design]
+ai_summary: Index of workflow documentation for Dialtone covering releases, branching, commit conventions, component lifecycle, Figma sync, CI pipeline, and the Claude Design system.
+last_updated: 2026-12-14
 ---
 
 # Workflow Documentation
@@ -18,3 +18,4 @@ Process and workflow documentation for contributing to and releasing the Dialton
 - [Component Lifecycle](./workflow-component-lifecycle.md) — The three component status values (ready, beta, planned), where they are set, and how they surface in the documentation site
 - [Figma Sync](./workflow-figma-sync.md) — The two sync scripts, what each does, required environment variables, and when to run each direction
 - [CI Pipeline](./workflow-ci-pipeline.md) — All GitHub Actions workflows, required checks before merge, deployment destinations, and secrets reference
+- [Claude Design](./workflow-claude-design.md) — How the Dialtone Product Design System for Claude Design is generated from this repo, how to run and check it, and the scrub check that keeps private details out

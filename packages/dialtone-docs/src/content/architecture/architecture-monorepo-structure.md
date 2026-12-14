@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [monorepo, pnpm, nx, packages, apps, dialtone-vue, dialtone-css, dialtone-tokens, dialtone-icons, workspace]
 ai_summary: Overview of the Dialtone pnpm and Nx workspace layout, package roles, and relationships; current membership and versions are defined in source.
-last_updated: 2026-10-23
+last_updated: 2026-12-14
 related_packages: [dialtone-vue, dialtone-css, dialtone-tokens, dialtone-icons, dialtone-emojis, dialtone-mcp-server]
 ---
 
@@ -19,7 +19,7 @@ All packages share the same versioning strategy, CI pipeline, and release cadenc
 
 ```
 dialtone/
-├── packages/        # NPM-publishable libraries
+├── packages/        # NPM-publishable libraries and a few private tools
 ├── apps/            # Deployable applications
 ├── scripts/         # Shared build scripts
 ├── common/          # Shared config files across packages
@@ -62,6 +62,8 @@ These four packages form the foundation. They have a strict dependency order:
 **`postcss-responsive-variations`** — PostCSS plugin that generates responsive variants of utility classes.
 
 **`@dialpad/language-server`** — Volar-based language tools for IDE autocompletion and validation when writing Dialtone code.
+
+**`@dialpad/dialtone-claude-design`** (private, never published) — Generates the Dialtone Product Design System for Claude Design from this repo's sources and its `dialtone:build` output. See the Claude Design workflow page.
 
 ## Apps
 
