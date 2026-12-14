@@ -11,7 +11,7 @@ keywords: ["scrollable", "d-scrollbar", "v-dt-scrollbar", "DtScrollbarDirective"
 Allows to add overlay scrollbars that will look the same for every browser. The directive sets up the scrollbars from the library [OverlayScrollbars](https://kingsora.github.io/OverlayScrollbars/).
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar>
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar>
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -61,7 +61,7 @@ To customize the behavior of the scrollbar, you can use different show modes wit
 Show the scrollbar when the mouse enters the scrollable area. This is the default option, so no configuration is needed.
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar>
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar>
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -75,7 +75,7 @@ Show the scrollbar when the mouse enters the scrollable area. This is the defaul
 Always show the scrollbar if the region is overflowing the available space.
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar:always>
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar:always>
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -97,7 +97,7 @@ The object syntax is also supported:
 Show the scrollbar on scroll.
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar:scroll>
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar:scroll>
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -111,7 +111,7 @@ Show the scrollbar on scroll.
 Show the scrollbar when the mouse moves inside the scrollable area.
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar:move>
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar:move>
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -174,7 +174,7 @@ Put it on an element that can hold the two scrollbar `div` elements, not directl
 The `offset` option allows you to adjust the positioning of scrollbars to accommodate fixed headers, footers, or other UI elements that overlap with the scrollable region. This eliminates the need for manual CSS overrides.
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ offset: { blockStart: 20, blockEnd: 20 }, showScrollbar: 'always' }">
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ offset: { blockStart: 20, blockEnd: 20 }, showScrollbar: 'always' }">
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -231,7 +231,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 #### Block axis (vertical) scrollbar classes
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ blockClasses: 'd-w12 d-bgc-purple-300', showScrollbar: 'always' }">
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ blockClasses: 'd-w-25 d-bgc-purple-300', showScrollbar: 'always' }">
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
@@ -243,7 +243,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 #### Inline axis (horizontal) scrollbar classes
 
 ```vue code-only
-<div v-dt-scrollbar="{ inlineClasses: 'd-h8 d-bgc-blue-300' }">
+<div v-dt-scrollbar="{ inlineClasses: 'd-h-8px d-bgc-blue-300' }">
   <div>Scrollable content with styled horizontal scrollbar</div>
 </div>
 ```
@@ -252,8 +252,8 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 
 ```vue code-only
 <div v-dt-scrollbar="{
-  blockClasses: 'd-w12',
-  inlineClasses: 'd-h8'
+  blockClasses: 'd-w-25',
+  inlineClasses: 'd-h-8px'
 }">
   <div>Different classes for each scrollbar</div>
 </div>
@@ -262,7 +262,7 @@ The directive supports applying custom CSS classes to scrollbar elements, allowi
 #### Combined with offset
 
 ```vue demo
-<div class="d-hmx164 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ offset: { blockStart: 20, blockEnd: 20 }, blockClasses: 'd-w12 d-bgc-magenta-300', showScrollbar: 'always' }">
+<div class="d-hmx-250 d-w30p d-bar-400 d-ba" v-dt-scrollbar="{ offset: { blockStart: 20, blockEnd: 20 }, blockClasses: 'd-w-25 d-bgc-magenta-300', showScrollbar: 'always' }">
   <dt-stack>
     <div v-for="item in items" class="item">
       {{ item}}
