@@ -31,7 +31,7 @@
     --check-radio-color-border-disabled: var(--dt-inputs-color-border-disabled);
     --check-radio-color-background: var(--dt-inputs-color-background-default);
     --check-radio-color-background-checked: var(--dt-checkbox-color-background-checked);
-    --check-radio-color-background-disabled: var(--dt-inputs-color-background-disabled);
+    --check-radio-color-background-disabled: var(--dt-checkbox-color-background-disabled);
     --check-radio-border-width: var(--dt-size-border-100);
 
     //  [1] Check to see if we can use custom styles, if so reset the defaults
@@ -279,6 +279,8 @@
 //  $   RADIOS
 //  ----------------------------------------------------------------------------
 .d-radio {
+    --check-radio-color-background-disabled: var(--dt-radio-color-background-disabled);
+
     @supports ((-webkit-appearance: none) or (-moz-appearance: none) or (appearance: none)) {
         border-radius: var(--dt-size-radius-circle);
 

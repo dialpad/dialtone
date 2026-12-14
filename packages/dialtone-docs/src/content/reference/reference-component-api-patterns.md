@@ -13,6 +13,8 @@ keywords:
     v-model,
     provide-inject,
     aria,
+    aria-label,
+    accessible-name,
     data-qa,
     icon-sizes,
     dt-text,
@@ -20,7 +22,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-09
+last_updated: 2026-12-11
 related_packages: [dialtone-vue]
 ---
 
@@ -88,6 +90,24 @@ Components expose class customization where their API defines it. Examples inclu
 
 These are bound with Vue's `:class` binding on the inner element, separate from the root element's `class` prop.
 
+### Accessible Name Props
+
+A prop whose only job is an accessible name or description is named after the ARIA attribute it sets, camelCased the way Vue camelizes that attribute. Consumers then write the real attribute in a template, and Vue binds it to the prop:
+
+| Sets | Prop | Consumers write |
+| --- | --- | --- |
+| `aria-label` | `ariaLabel` | `aria-label="…"` |
+| `aria-labelledby` | `ariaLabelledby` (lowercase `b`) | `aria-labelledby="…"` |
+| `aria-describedby` | `ariaDescribedby` (no component takes one yet) | `aria-describedby="…"` |
+| `aria-label` on a part other than the main element | `<part>AriaLabel`, such as DtAvatar's `iconAriaLabel` or DtSplitButton's `startAriaLabel` | `icon-aria-label="…"` |
+| Visually hidden text in the DOM | `screenReaderText`, as on DtKeyboardShortcut and DtMotionText | `screen-reader-text="…"` |
+
+`label` is for text that's visible, or visible by default with `showLabel` to hide it, as on DtInput and DtCheckbox. A prop that only sets `aria-label` isn't called `label`.
+
+A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtLink.
+
+An older name stays as a deprecated alias until the next major version. In releases that include the renames in the [migration guide](https://dialtone.dialpad.com/guides/migration/accessible-name-props/), both names work, the new one wins when both are passed (unless it's `null` or `undefined`), and the old one warns once per page in development. Earlier releases take only the old names. Two older names stay for now and aren't a pattern to copy: DtPresence's `srText`, and DtModal's `describedById`, which pairs with `labelledById` (the id DtModal puts on its own title).
+
 ## v-model Contract
 
 Most form components implement Vue 3 v-model via `modelValue` prop + `update:modelValue` emit:
@@ -100,6 +120,7 @@ Most form components implement Vue 3 v-model via `modelValue` prop + `update:mod
 | DtSelectMenu | `String \| Number`  |                                              |
 | DtToggle     | `Boolean \| String` | Supports `'mixed'` for indeterminate state   |
 | DtSlider     | `Number \| [Number, Number]` | A number is single-thumb mode, a 2-length array is range mode. Also emits `change` on commit only (pointer up / blur), separate from the continuous `update:modelValue` |
+| DtChoiceCardGroup | `String \| Number \| null` (single), `Array` (multiple) | `multiple` sets the shape and is fixed for the group's life. Emits each card's declared value, so a number stays a number; on a user change, multiple emits a new array of the mounted cards' values in card order, then any selected value whose card isn't rendered; a value the parent sets, and a reset to it, keep their own order. `v-model` is optional: without it the group keeps its own selection. A cancelable `before-change` (new value in `event.detail.value`) fires first; `preventDefault()` refuses the change |
 
 FilterPill's `overlayMinInlineSize` defaults to `anchor`: both overlays have a minimum inline size matching the full pill, including Clear, while longer content may widen them. Custom values follow DtBox layout stops: `"300"` resolves to `var(--dt-layout-300)` and `"0"` restores natural content sizing. The shared fixed layout scale validates these values; this prop does not accept percentages or arbitrary CSS lengths. `popoverMaxWidth` still caps the result. Shared Popover/Dropdown `contentWidth="anchor"` remains an exact trigger-width setting.
 
@@ -223,7 +244,7 @@ computed: {
 
 ### A component's own menu, on by default
 
-A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`) has the scrollbar on by default and its own `dropdownScrollbar` prop. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
+A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`, DtTabGroup's and DtSegmentedControl's More menus) has the scrollbar on by default and its own setting: the `dropdownScrollbar` prop, or for DtTabGroup the `scrollbar` key of `overflowMenuProps`. DtSegmentedControl's More menu has no setting of its own and starts at step 2. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
 
 1. The component's own prop, when set.
 2. The app default, when provided as `true` or `false`; `false` turns these menus off app-wide.

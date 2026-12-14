@@ -39,6 +39,11 @@
         "type": "color",
         "description": "Used for text paired with disabled content or components, like the form elements."
       },
+      "brand": {
+        "value": "{color.link.primary}",
+        "type": "color",
+        "description": "The brand color for text and icons that mark a choice or highlight, such as a selected indicator. Matches the primary link color in every theme."
+      },
       "critical": {
         "value": "{color.red.600}",
         "type": "color",

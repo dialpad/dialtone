@@ -1,4 +1,6 @@
 import DtTabPanel from './TabPanel.vue';
+import DtTabPanelDefaultTemplate from './TabPanelDefault.story.vue';
+import { createTemplateFromVueFile } from '@/common/storybook_utils';
 
 // Default Prop Values
 export const argsData = {
@@ -18,18 +20,9 @@ export default {
   excludeStories: /.*Data$/,
 };
 
+const DefaultTemplate = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtTabPanelDefaultTemplate);
+
 export const TabPanel = {
-  render: (args, { argTypes }) => ({
-    components: { DtTabPanel },
-    props: Object.keys(argTypes),
-    provide: {
-      groupContext: {
-        selected: '1',
-        disabled: false,
-      },
-    },
-    template: `<DtTabPanel v-bind="$props">
-                Tab panel content
-               </DtTabPanel>`,
-  }),
+  render: DefaultTemplate,
+  args: {},
 };

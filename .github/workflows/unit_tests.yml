@@ -401,6 +401,7 @@ jobs:
           scripts/tests/vue-doc-checks.test.mjs
           scripts/tests/vue-doc-data.test.mjs
           scripts/tests/vue-deprecated-values.test.mjs
+          scripts/tests/vue-accessible-name-props.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs

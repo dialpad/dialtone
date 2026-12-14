@@ -39,7 +39,7 @@ const optionTabs = [
   {
     id: '5',
     panelId: '6',
-    label: 'Third Label',
+    ariaLabel: 'Third Label',
     slot: 'Third',
   },
 ];
@@ -52,7 +52,7 @@ const tabPanelComponents = {
 
 const tabComponents = {
   render () {
-    return h('div', {}, optionTabs.map(option => h(DtTab, { id: option.id, panelId: option.panelId, selected: option.selected, label: option.label }, () => option.slot)));
+    return h('div', {}, optionTabs.map(option => h(DtTab, { id: option.id, panelId: option.panelId, selected: option.selected, ariaLabel: option.ariaLabel }, () => option.slot)));
   },
 };
 
@@ -67,7 +67,7 @@ describe('DtTabGroup Tests', () => {
   let attrs;
 
   const props = {
-    label: 'area-label',
+    ariaLabel: 'area-label',
   };
 
   beforeEach(() => {
@@ -345,7 +345,7 @@ describe('DtTabGroup Tests', () => {
       beforeEach(() => {
         wrapper = mount(DtTabGroup, {
           attachTo: document.body,
-          props: { label: 'area-label' },
+          props: { ariaLabel: 'area-label' },
           slots: {
             tabs: disabledTabComponents,
             default: tabPanelComponents,
@@ -404,7 +404,7 @@ describe('DtTabGroup Tests', () => {
         wrapper.unmount();
         wrapper = mount(DtTabGroup, {
           attachTo: document.body,
-          props: { label: 'area-label' },
+          props: { ariaLabel: 'area-label' },
           slots: {
             tabs: firstDisabledTabs,
             default: tabPanelComponents,
@@ -433,7 +433,7 @@ describe('DtTabGroup Tests', () => {
         wrapper.unmount();
         wrapper = mount(DtTabGroup, {
           attachTo: document.body,
-          props: { label: 'area-label' },
+          props: { ariaLabel: 'area-label' },
           slots: {
             tabs: lastDisabledTabs,
             default: tabPanelComponents,
@@ -463,7 +463,7 @@ describe('DtTabGroup Tests', () => {
       beforeEach(() => {
         wrapper = mount(DtTabGroup, {
           attachTo: document.body,
-          props: { label: 'area-label', activationMode: 'auto' },
+          props: { ariaLabel: 'area-label', activationMode: 'auto' },
           slots: {
             tabs: disabledTabComponents,
             default: tabPanelComponents,
@@ -614,7 +614,7 @@ describe('DtTabGroup Tests', () => {
         wrapper.unmount();
         wrapper = mount(DtTabGroup, {
           attachTo: document.body,
-          props: { label: 'area-label' },
+          props: { ariaLabel: 'area-label' },
           attrs,
           slots: {
             default: tabPanelComponents,
@@ -652,7 +652,7 @@ describe('DtTabGroup Tests', () => {
 
     it('should render correct attributes', () => {
       expect(tabList.attributes('role')).toBe('tablist');
-      expect(tabList.attributes('aria-label')).toBe(props.label);
+      expect(tabList.attributes('aria-label')).toBe(props.ariaLabel);
     });
 
     it('should have selected element', () => {
@@ -891,6 +891,37 @@ describe('DtTabGroup Tests', () => {
       _mountWrapper();
 
       expect(wrapper.vm.provideObj.spread).toBe('grow');
+    });
+  });
+
+  describe('Tab list name', () => {
+    let warnSpy;
+
+    const mountNamed = (nameProps) => {
+      wrapper.unmount();
+      wrapper = mount(DtTabGroup, {
+        attachTo: document.body,
+        props: nameProps,
+        slots: { default: tabPanelComponents, tabs: tabComponents },
+      });
+      return wrapper.find('[role="tablist"]');
+    };
+
+    beforeEach(() => {
+      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      warnSpy.mockRestore();
+    });
+
+    // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+    it('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
+      const oldNameOnly = mountNamed({ label: 'Views' }).attributes('aria-label');
+      const bothNames = mountNamed({ 'aria-label': 'Views', label: 'Old views' }).attributes('aria-label');
+
+      expect([oldNameOnly, bothNames]).toEqual(['Views', 'Views']);
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTabGroup] label is deprecated'));
     });
   });
 

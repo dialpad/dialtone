@@ -1,10 +1,6 @@
 import '../css/dialtone-globals.less';
 import '@dialpad/dialtone-css/lib/dist/dialtone.css';
 import 'overlayscrollbars/overlayscrollbars.css';
-// Import layered token CSS files
-import '@dialpad/dialtone-tokens/layered/tokens-core.css';
-import '@dialpad/dialtone-tokens/layered/tokens-base-colors.css';
-import '@dialpad/dialtone-tokens/layered/tokens-dp-colors.css';
 import { addons } from 'storybook/preview-api';
 import { setMode, setBrand, setContrast, initDialtoneTheme } from '@dialpad/dialtone-tokens/themes/config';
 import { createThemeController } from './theme-controller.js';
@@ -78,7 +74,13 @@ let currentDarkMode = (() => {
   return false; // Default to light mode
 })();
 let currentBrandTheme = 'dp';
+// The controller rejects every update with the same error once a theme chunk fails, so log each
+// distinct error once instead of on every story render.
+const loggedThemeErrors = new Set();
 
+// initDialtoneTheme is the only source of token CSS here, as Dialtone's setup guide tells
+// consumers. Don't also import the static @dialpad/dialtone-tokens/layered/*.css files: every
+// token block would then load twice, and the static copy would hide a runtime theming bug.
 const themeController = createThemeController({
   brandImports: BRAND_IMPORTS,
   highContrastImport,
@@ -95,10 +97,18 @@ const updateTheme = (isDark, isHighContrast, brandTheme = 'dp') => {
   currentContrast = isHighContrast ? 'high' : 'default';
   currentBrandTheme = brandTheme;
 
-  void themeController.update({
+  themeController.update({
     mode: isDark ? 'dark' : 'light',
     brand: brandTheme,
     highContrast: isHighContrast,
+  }).catch((error) => {
+    if (loggedThemeErrors.has(error)) return;
+
+    loggedThemeErrors.add(error);
+    console.error(
+      '[Storybook] A Dialtone theme failed to load, so mode, brand and contrast switching won\'t apply until you reload.',
+      error,
+    );
   });
 };
 
@@ -271,6 +281,9 @@ export default {
       return story();
     },
   ],
+
+  // Hold the first render until the base theme's tokens are in the page.
+  beforeAll: () => themeController.ready,
 
   tags: ['autodocs'],
 };

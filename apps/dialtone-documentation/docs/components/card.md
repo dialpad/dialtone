@@ -14,6 +14,8 @@ combinator: DtCard
 Cards are surfaces that display content and actions on a single topic.
 They should be easy to scan for relevant and actionable information. Elements, like text and images, should be placed on them in a way that clearly indicates hierarchy.
 
+A card isn't selectable. For a form question whose options look like cards, use [choice cards](choice-card.md) (`DtChoiceCardGroup`): a form field, not a selectable card.
+
 <dialtone-usage>
 <template #do>
 

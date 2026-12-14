@@ -33,16 +33,20 @@ export function useIndicatorAnimation (containerRef, durationVar, easingVar) {
 
   onBeforeUnmount(() => { cancel(); });
 
-  /**
-   * Capture a snapshot of an element's position and computed style.
-   * @param {string} selector - CSS selector to find the element within the container
-   * @returns {{ rect: DOMRect, style: CSSStyleDeclaration, el: HTMLElement }|null}
-   */
-  function snapshot (selector) {
-    if (!supported) return null;
+  function findInContainer (selector) {
     const container = typeof containerRef === 'function' ? containerRef() : unref(containerRef);
     const containerEl = container?.$el || container;
-    const el = containerEl?.querySelector(selector);
+    return containerEl?.querySelector(selector);
+  }
+
+  /**
+   * Capture a snapshot of an element's position and computed style.
+   * @param {string|HTMLElement} target - the element itself, or a CSS selector to find it within the container
+   * @returns {{ rect: DOMRect, style: CSSStyleDeclaration, el: HTMLElement }|null}
+   */
+  function snapshot (target) {
+    if (!supported) return null;
+    const el = typeof target === 'string' ? findInContainer(target) : target;
     if (!el) return null;
     const cs = getComputedStyle(el);
     return {

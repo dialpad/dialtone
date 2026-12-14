@@ -13,6 +13,8 @@ combinator: DtRadio
 
 Radio buttons are a common way to allow users to make a single selection from a list of options. Since only one radio button can be selected at a time (within the same group), each available choice must be its own item and label. Upon selection of a radio item in a group, the group cannot be easily reset to zero selections.
 
+To ask one question with several options, use [DtRadioGroup](radio-group.md). When each option needs explaining, use [choice cards](choice-card.md).
+
 <dialtone-usage>
 <template #do>
 
@@ -134,9 +136,8 @@ The best accessibility is semantic HTML. Most screen readers understand how to p
 - All inputs should have an `id` attribute.
 - Associate radio labels with their inputs using the `for` attribute. This correlates with the radio's `id`.
 - If you have a group of related radios, use a `fieldset` to group them and a `legend` to title the group. For further information, please visit Gov.UK's article, ["Using the fieldset and legend elements"](https://accessibility.blog.gov.uk/2016/07/22/using-the-fieldset-and-legend-elements).
+- DtRadio links its description and any validation messages to the input with `aria-describedby`, description first.
 - If the input is a required field, use the `aria-required` property and use the validation message for input errors.
-- Input with validation errors should have `aria-describedby` with the `id` of the validation message.
-- Input with validation errors should have `aria-describedby` with the `id` of the validation message.
 
 ## Vue API
 

@@ -128,7 +128,7 @@ describe('curated public-page discovery', () => {
     ['autocomplete', ['DtCombobox', 'DtComboboxWithPopover'], 'components/combobox'],
     ['typeahead', ['DtCombobox', 'DtComboboxWithPopover'], 'components/combobox'],
     ['notification', ['DtBanner', 'DtNotice', 'DtToast'], 'components/notice'],
-    ['tab navigation', ['DtTab', 'DtTabGroup', 'DtTabPanel'], 'components/tabs'],
+    ['tab navigation', ['DtTab', 'DtTabGroup', 'DtTabOverflow', 'DtTabPanel'], 'components/tabs'],
   ])('%s leads with supported subjects before incidental text', (query, expected, docId) => {
     const found = searchComponents(query, components, componentDocumentation).results;
     expect(found.slice(0, expected.length).map(r => r.name)).toEqual(expected);
