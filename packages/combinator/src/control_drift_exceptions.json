@@ -1,0 +1,12 @@
+{
+  "DtText": {
+    "slide": {
+      "missing-value": {
+        "true": "true is the same as once. The control offers once and loop and removes to off, as reviewed in the slide PR."
+      },
+      "default-mismatch": {
+        "false->null": "Removing the control sends null, which turns sliding off like the Vue default false. This keeps the add/remove interaction."
+      }
+    }
+  }
+}

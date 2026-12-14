@@ -148,9 +148,6 @@ export default {
       },
     },
     attributes: {
-      'aria-label': {
-        initialValue: 'Search items',
-      },
       placeholder: {
         initialValue: 'Search Items',
       },

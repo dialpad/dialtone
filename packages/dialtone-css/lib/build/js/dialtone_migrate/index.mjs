@@ -40,6 +40,7 @@ import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
+import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -131,7 +132,7 @@ const MIGRATIONS = [
     type: 'config',
     configName: 'size-to-layout',
     detectPatterns: [
-      /var\(--dt-size-\d+\)/,
+      /var\(--dt-size-\d+(?:-negative|-percent)?\)/,
     ],
     fileExtensions: ['.css', '.less', '.scss', '.html', '.vue', '.js', '.ts', '.jsx', '.tsx'],
   },
@@ -257,6 +258,7 @@ const MIGRATIONS = [
     detectPatterns: [
       /var\(--dt-color-(?:foreground|surface|border|link)-success/,
       /d-(?:fc|bgc|bc)-success/,
+      /var\(--dt-(?:badge-color-(?:background|foreground)|inputs-color-border)-success\)/,
     ],
     fileExtensions: ['.css', '.less', '.html', '.vue', '.js', '.ts', '.jsx', '.tsx'],
   },
@@ -824,15 +826,8 @@ async function runConfigMigration (migration, opts) {
     try {
       data = await fs.readFile(file, 'utf8');
     } catch { continue; }
-    // Skip likely minified files
-    if ((data.match(/[\n\r]/g) || []).length <= 3) continue;
-    let matchCount = 0;
-    for (const expr of configData.expressions) {
-      const testRe = new RegExp(expr.from.source, expr.from.flags.replace('g', ''));
-      if (testRe.test(data)) matchCount++;
-    }
-    if (matchCount > 0) {
-      matched.push({ file, data, matches: 0 });
+    if (fileNeedsMigration(configData, data)) {
+      matched.push({ file, data });
     }
   }
 
@@ -861,29 +856,12 @@ async function runConfigMigration (migration, opts) {
   }
 
   // Apply expressions and write files.
-  // Loop until convergence: some config regexes only match one token per
-  // property declaration per pass (e.g. border-width with two var(--dt-size-*)).
   for (const entry of matched) {
-    let changed;
-    do {
-      changed = false;
-      for (const expr of configData.expressions) {
-        const before = entry.data;
-        // String.prototype.replace handles both string ($1 backrefs) and
-        // function replacers natively — no callback wrapper needed for
-        // strings. The previous match.replace() approach broke lookaheads
-        // because the matched substring doesn't include lookahead chars.
-        entry.data = entry.data.replace(expr.from, expr.to);
-        if (entry.data !== before) {
-          entry.matches++;
-          changed = true;
-        }
-      }
-    } while (changed && !configData.singlePass);
-    if (entry.matches > 0) {
-      await fs.writeFile(entry.file, entry.data, 'utf8');
+    const { data, matches } = applyConfigUntilStable(configData, entry.data);
+    if (matches > 0) {
+      await fs.writeFile(entry.file, data, 'utf8');
       const shortname = path.relative(opts.cwd, entry.file);
-      console.log(`  >> ${shortname}, ${entry.matches} changes`);
+      console.log(`  >> ${shortname}, ${matches} changes`);
     }
   }
 

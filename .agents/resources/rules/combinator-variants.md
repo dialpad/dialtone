@@ -72,7 +72,7 @@ export default {
 - Use `initialValue` for values a preset applies to a prop, attribute, or slot.
 - Slot values are Vue template strings.
 - Token-numbered values are strings, for example `'200'`, not `200`.
-- Match member names exactly to docgen output. Unknown names are silently ignored during variant merge.
+- Match member names exactly to docgen output. The variant merge ignores unknown names, and `check-controls` fails on them.
 
 ## Defaults and token categories
 
@@ -137,8 +137,21 @@ Do not write exclusions for simple parent-off, child-disabled cases. The Combina
 ## Control type
 
 Control type is normally inferred from the prop type and values by
-`packages/combinator/src/lib/control.js`. To change selectable values, edit the
-component's prop constants and JSDoc. The narrow slider exception follows.
+`packages/combinator/src/lib/control.js`. A Boolean prop that also takes modes
+(`true, false, reference, popper`) gets a selection of all of them, not a switch.
+To change selectable values, edit the component's prop constants and JSDoc. The
+narrow slider exception follows.
+
+## Control drift check
+
+`pnpm nx run dialtone-combinator:check-controls` builds the docs data, then compares
+every supported component's controls and presets with its Vue-resolved props: values a
+control emits that the validator rejects, accepted values a control can't show, Boolean
+switches on mode props, defaults that disagree, unknown bank members, and presets that
+set a deprecated prop. It also compares every public component's documented defaults
+with the runtime defaults. Fix the source first. Only an intentional difference gets a
+reasoned, value-keyed entry in `packages/combinator/src/control_drift_exceptions.json`;
+an entry whose finding no longer fires fails the check.
 
 ## Explicit slider opt-in
 

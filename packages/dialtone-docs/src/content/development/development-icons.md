@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [icons, svg, dialtone-icons, gulp, vue-components, keywords, categories, accessibility, naming]
 ai_summary: How to add SVG icons to dialtone-icons — SVG requirements, categories, keywords, Gulp pipeline, and generated Vue components.
-last_updated: 2026-10-23
+last_updated: 2026-12-01
 related_packages: [dialtone-icons, dialtone-vue]
 ---
 
@@ -56,7 +56,7 @@ Example: `src/svg/icons/general/my-new-icon.svg`
 - Use `fill` attributes on paths — the build replaces all fill colors (`#000`, `#000000`, `black`, `#0D0C0F`, `#222`, `#222222`) with `fill="currentColor"`. This is what allows icons to inherit the text color from CSS.
 - Do not use hardcoded `id` attributes in clip-paths or gradient elements — the build generates unique IDs at component creation time via `uniqueID` to prevent collisions when multiple instances of the same icon appear on a page.
 - `width` and `height` attributes on the root `<svg>` will be stripped. Use `viewBox` to preserve proportions.
-- For `brand-full-color` icons: fill colors are preserved (not replaced with `currentColor`) since full-color brand marks are intended to retain their original colors.
+- For `brand-full-color` icons: brand colors and gradients are preserved, but the black fills listed above still become `currentColor`, as in `brand-full-color/x-brand.svg`.
 
 ### Step 2 — Add Keywords
 
@@ -66,13 +66,13 @@ Open `src/keywords-icons.json` and add the icon under its category:
 {
   "categories": {
     "general": {
-      "my-new-icon": ["keyword1", "search-term", "alias"]
+      "my-new-icon": ["keyword1", "search term", "alias"]
     }
   }
 }
 ```
 
-Keywords power the icon search in the Dialtone documentation site and in any icon picker built on top of `keywords-icons.json`. Use descriptive synonyms a designer or developer would search for.
+Keywords power the icon search in the Dialtone documentation site and in any icon picker built on top of `keywords-icons.json`. Use descriptive synonyms a designer or developer would search for. Each keyword is one lowercase term (phrases with spaces are fine; no hyphens or capitals), appears once per icon, and isn't the icon's name or a run of words from it. The build fails otherwise.
 
 ### Step 3 — Run the Build
 
@@ -99,7 +99,7 @@ The Gulp pipeline transforms each SVG through several stages:
 
 2. **Transform to Vue** — The `transformSVGtoVue.cjs` script injects the processed SVG into `IconTemplate.vue`, replacing placeholders with the SVG content and the PascalCase component name. The template also adds reactive props (`size`, `ariaLabel`) and a `uniqueID` for any clip-paths or gradients.
 
-3. **Update keyword index** — Any icons found in `src/svg/icons/` that are not yet in `keywords-icons.json` are added with an empty keywords array. Existing entries are preserved.
+3. **Update keyword index** — The keyword index is rewritten, sorted by icon file. Before writing anything, the build checks every icon: an SVG with no keyword entry, or an entry with no SVG, stops the build with a message naming the file. Illustrations with no entry still get an empty keywords array.
 
 4. **Regenerate `index.js`** — All icon names are collected, sorted, and exported as both individual named exports and a glob-based `icons` object.
 

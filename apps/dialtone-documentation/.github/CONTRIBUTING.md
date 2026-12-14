@@ -33,11 +33,12 @@ Here's an overview of important properties and the values they need/can have:
 
 - title `(required)`: Used as the page title, and also as the component name for [Components overview page].
 - shortTitle `(optional)`: This property is used to fix linking issues on [Components overview page] when the title is different from the component name.
-- description `(optional)`: Used as the page subtitle and in the page metadata. For component pages, follow [Component page descriptions](#component-page-descriptions).
-- status `(optional)`: CSS Component status, used to display a badge on [Components overview page] and
-also to define the component status on [Components status page],
-  - Status options available: `['wip', 'planned', 'new', 'ready', null]`
-  if status is not defined, the component will have a "N/A" CSS status on [Components status page].
+- description `(required on component pages)`: Used as the page subtitle and in the page metadata. For component pages, follow [Component page descriptions](#component-page-descriptions).
+- status `(required on component pages)`: CSS Component status, used to display a badge on [Components overview page] and
+also to define the component status on [Components status page].
+  - Status options available: `ready`, `planned`, `deprecated`, `new`, `beta`. Any other value fails the docs build.
+  - A new component page starts at `new`. Use `beta` only on purpose: a `beta` page is left out of CLI/MCP lookup and examples until it's promoted, and an example with an explicit ID on it fails the lookup build unless it has an authored exclusion. The component owner moves a page off `beta` in the PR that declares the API stable.
+  - On a page that isn't a component page, if status is not defined, the component will have a "N/A" CSS status on [Components status page].
 - thumb `(optional)`: Boolean to define if the component in [Components overview page] will have a thumbnail
   - Thumbnails are **auto-generated** from each component's default rendering. Run `pnpm nx run dialtone-documentation:thumbs` to regenerate; output lands at `apps/dialtone-documentation/docs/.vuepress/public/assets/images/components/<slug>-{light,dark}.png` (e.g. `button-group-light.png`).
   - If the default rendering doesn't read well as a thumbnail (overlay components, layout primitives, etc.), author an override `.vue` file at `apps/dialtone-documentation/thumbs/<slug>.vue` — see [`apps/dialtone-documentation/thumbs/README.md`](../thumbs/README.md) for the override-authoring guide and `?gallery` preview URL.
@@ -62,7 +63,7 @@ Write one short, consumer-facing statement of the component's role and primary p
 - Add a brief qualifier only when it distinguishes similar components, and keep it when shortening. For example, Prose is "Typography for rendered native HTML…" and Text is "Semantic typography for individual text elements authored in Vue."
 - Put gestures, precision advice, and other guidance in the page's Usage section.
 
-**Length.** Aim for 6-12 words, roughly 40-80 characters, and stay under 90 characters where practical. Treat this as editorial guidance. Review longer descriptions on their merits.
+**Length.** Aim for 6-12 words, roughly 40-80 characters. Keep it to 90 characters or fewer; the docs build enforces this on component pages.
 
 [Components overview page]: https://dialtone.dialpad.com/components/
 [Components status page]: https://dialtone.dialpad.com/components/status/

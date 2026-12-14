@@ -12,7 +12,8 @@
         "{projectRoot}/src/keywords-icons.json",
         "{projectRoot}/src/keywords-illustrations.json",
         "{projectRoot}/transformSVGtoVue.cjs",
-        "{projectRoot}/gulpfile.cjs"
+        "{projectRoot}/gulpfile.cjs",
+        "{projectRoot}/icon-checks.cjs"
       ],
       "outputs": [
         "{projectRoot}/src/icons",
@@ -30,11 +31,19 @@
       "inputs": [
         "{projectRoot}/src/**/*",
         "{projectRoot}/transformSVGtoVue.cjs",
-        "{projectRoot}/gulpfile.cjs"
+        "{projectRoot}/gulpfile.cjs",
+        "{projectRoot}/icon-checks.cjs"
       ],
       "outputs": [
         "{projectRoot}/vue/dist"
       ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "node --test icon-checks.test.cjs"
+      }
     },
     "build:android": {
       "dependsOn": ["pre-build"],

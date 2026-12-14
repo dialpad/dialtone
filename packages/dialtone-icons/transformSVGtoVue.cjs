@@ -1,5 +1,5 @@
-/* eslint-disable no-template-curly-in-string */
 const fs = require('node:fs');
+const { toExportName } = require('./icon-checks.cjs');
 
 (function () {
   /**
@@ -17,10 +17,7 @@ const fs = require('node:fs');
     fileNames.forEach(function (fileName) {
       const svgContent = fs.readFileSync(`./dist/svg/icons/${fileName}`, 'utf8');
       const template = fs.readFileSync('./src/IconTemplate.vue', 'utf8');
-      const iconName = `dt-icon-${fileName.replace('.svg', '')}`.toLowerCase()
-        .split('-')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-        .join('');
+      const iconName = toExportName(fileName.replace('.svg', ''));
 
       let result = template.replace('__SVG_CONTENT__', svgContent);
       result = result.replaceAll('__ICON_NAME__', iconName);

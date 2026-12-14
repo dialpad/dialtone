@@ -1,6 +1,9 @@
-import type { LanguageServicePlugin, LanguageServicePluginInstance, MarkupContent } from "@volar/language-server/node";
-import { resolveCSSVariables, cssVariablesDocumentation } from "../resolvers/css-variables";
+import type { Diagnostic, LanguageServicePlugin, LanguageServicePluginInstance, MarkupContent } from "@volar/language-server/node";
+import { DiagnosticSeverity, DiagnosticTag } from "@volar/language-server/node";
+import { resolveCSSVariables, cssVariablesDocumentation, tokenDeprecations } from "../resolvers/css-variables";
 import { getContent, getCurrentWord, getEmbeddedLanguage } from "../utils";
+import { isStyleCode } from "../embedded-codes";
+import { deprecationMessage, findDeprecatedTokenRanges, tokenAt } from "../deprecated-tokens";
 
 export type DialtoneTokenDoc = {
     [theme: string]: {
@@ -21,13 +24,16 @@ export function create(): LanguageServicePlugin {
                 triggerCharacters: ['(', '-'],
             },
             hoverProvider: true,
+            diagnosticProvider: {
+                interFileDependencies: false,
+                workspaceDiagnostics: false,
+            },
         },
         create(context): LanguageServicePluginInstance {
-            console.log('Created Dialtone Tokens service');
+            console.error('Created Dialtone Tokens service');
             return {
                 provideCompletionItems(document, position) {
-                    const language = getEmbeddedLanguage(document, context);
-                    if (language !== 'style') return;
+                    if (!isStyleCode(getEmbeddedLanguage(document, context))) return;
 
                     const content = getContent(document, context);
                     if (!content) return;
@@ -39,52 +45,49 @@ export function create(): LanguageServicePlugin {
 
                     const currentWord = getCurrentWord(currentLine, position.character);
 
-                    console.info(`Token completion context (current-word: ${currentWord})`);
+                    console.error(`Token completion context (current-word: ${currentWord})`);
 
                     return resolveCSSVariables(currentWord);
 
                 },
                 async provideHover(document, position) {
-                    const language = getEmbeddedLanguage(document, context);
-                    if (language !== 'style') return;
+                    if (!isStyleCode(getEmbeddedLanguage(document, context))) return;
 
                     const content = getContent(document, context);
                     if (!content) return;
 
                     const currentLine: string = content.split('\n')[position.line];
 
-                    if (!currentLine.includes('var(--dt-')) return;
+                    if (!currentLine.includes('--dt-')) return;
 
-                    const variableMatch = /(--dt-[\w-]+)/gi.exec(currentLine);
+                    // Any token on the line, not only the first.
+                    const token = tokenAt(currentLine, position.character);
+                    if (!token) return;
 
-                    if (!variableMatch) return;
+                    console.error(`Token hover context (current-word: ${token.name}, start: ${token.start}, end: ${token.end})`);
 
-                    const matchStart = variableMatch.index;
-                    const matchEnd = matchStart + variableMatch[0].length;
-                    const isHoveringVariable = (position.character >= matchStart && position.character <= matchEnd);
-
-                    if (!isHoveringVariable) return;
-
-                    const variableName = variableMatch[0];
-
-                    console.info(`Token hover context (current-word: ${variableName}, start: ${matchStart}, end: ${matchEnd})`);
-
-                    const cssVariable = cssVariablesDocumentation.find(item => item.label === variableName);
+                    const cssVariable = cssVariablesDocumentation.find(item => item.label === token.name);
                     if (!cssVariable) return;
 
                     return {
                         contents: cssVariable.documentation as MarkupContent,
                         range: {
-                            start: {
-                                line: position.line,
-                                character: matchStart,
-                            },
-                            end: {
-                                line: position.line,
-                                character: matchEnd,
-                            }
+                            start: { line: position.line, character: token.start },
+                            end: { line: position.line, character: token.end },
                         }
                     };
+                },
+                provideDiagnostics(document) {
+                    if (!isStyleCode(getEmbeddedLanguage(document, context))) return;
+
+                    const ranges = findDeprecatedTokenRanges(document.getText(), name => tokenDeprecations.has(name));
+                    return ranges.map(({ name, start, end }): Diagnostic => ({
+                        range: { start: document.positionAt(start), end: document.positionAt(end) },
+                        severity: DiagnosticSeverity.Warning,
+                        tags: [DiagnosticTag.Deprecated],
+                        source: 'dialtone',
+                        message: deprecationMessage(name, tokenDeprecations.get(name)!),
+                    }));
                 },
             };
         },

@@ -180,7 +180,7 @@ Find design tokens (CSS variables) from Dialtone's design system. Use when your 
 - `limit` (optional): Maximum returned tokens or theme records (default 15)
 - `offset` (optional): Record offset (default 0)
 
-Readable Markdown results preserve three named theme samples and token usage, label the sample as incomplete, and supply an exact `projection: "themes"` call. The theme projection returns complete available named source records and migration metadata as text, with limit/offset continuations. Samples and detail values do not identify your active installed theme.
+Readable Markdown results preserve three named theme samples and token usage, label the sample as incomplete, and supply an exact `projection: "themes"` call. The theme projection returns complete available named source records and migration metadata as text, with limit/offset continuations. In both projections, a deprecated token lists its replacement for each context it applies to (spacing, layout, border, radius, or any use), marking value changes with `≈`, swaps the migration won't make as manual, and contexts with no token. Samples and detail values do not identify your active installed theme.
 
 ### Components
 

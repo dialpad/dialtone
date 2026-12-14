@@ -49,6 +49,16 @@ Hover over a dialtone component, prop, utility class or token to see documentati
 
 ![Dialtone token hover example](https://github.com/dialpad/dialtone/blob/staging/packages/language-server/vscode/media/hover/tokens.gif?raw=true)
 
+### Deprecated tokens
+
+Tokens deprecated in Dialtone 10, such as numeric size tokens (`--dt-size-300`), space tokens (`--dt-space-400`) and success color tokens, are flagged in every Vue `<style>` block and in `.css` and `.less` files:
+
+- completions show them struck through;
+- hover starts with "Deprecated in Dialtone 10" and the replacement for each context (spacing, layout, border, radius), or says when there is none;
+- each reference gets a warning, which clears once the token is replaced.
+
+Hints follow the Dialtone version the extension bundles, so projects still on Dialtone 9 may see them for tokens that are current there.
+
 ## Extension Commands
 
 ### Dialtone: Show Output

@@ -1,10 +1,11 @@
 import type { CodeMapping, LanguagePlugin, VirtualCode } from "@volar/language-core";
 import type { IScriptSnapshot } from "typescript";
 import type { URI } from "vscode-uri";
+import { buildEmbeddedCodes } from "./embedded-codes";
 
 export const dialtoneLanguagePlugin: LanguagePlugin<URI> = {
-  createVirtualCode(_scriptId, _languageId, snapshot): DialtoneVirtualCode {
-    return new DialtoneVirtualCode(snapshot);
+  createVirtualCode(scriptId, _languageId, snapshot): DialtoneVirtualCode {
+    return new DialtoneVirtualCode(snapshot, scriptId.path);
   },
 
   updateVirtualCode(_fileId, languageCode: DialtoneVirtualCode, snapshot): VirtualCode {
@@ -17,71 +18,17 @@ export const dialtoneLanguagePlugin: LanguagePlugin<URI> = {
   },
 };
 
-function _findEmbeddedLanguages(content: string): { id: string, languageId: string, content: string, mappings: CodeMapping[] }[] {
-  let template;
-  let style;
-
-  const mappings = [];
-
-  const templateTagMatch = /<template>/.exec(content);
-  const styleTagMatch = /<style[^>]*>/.exec(content);
-
-  if (templateTagMatch) {
-    const templateTagStart = templateTagMatch.index + templateTagMatch[0].length;
-    const templateTagEnd = content.lastIndexOf('</template>');
-
-    template = content.substring(templateTagStart, templateTagEnd)
-
-    mappings.push({
-      id: 'template',
-      languageId: 'html',
-      content: template,
-      mappings: [{
-        sourceOffsets: [templateTagStart],
-        lengths: [template.length],
-        generatedOffsets: [0],
-        data: {
-          completion: true,
-          semantic: true,
-        }
-      }]
-    })
-  }
-
-  if (styleTagMatch) {
-    const styleTagStart = styleTagMatch.index + styleTagMatch[0].length;
-    const styleTagEnd = content.indexOf('</style>', styleTagStart);
-
-    style = content.substring(styleTagStart, styleTagEnd);
-
-    mappings.push(
-      {
-        id: 'style',
-        languageId: 'css',
-        content: style,
-        mappings: [{
-          sourceOffsets: [styleTagStart],
-          lengths: [style.length],
-          generatedOffsets: [0],
-          data: {
-            completion: true,
-            semantic: true,
-          }
-        }]
-      }
-    )
-  }
-
-  return mappings;
-}
-
 export class DialtoneVirtualCode implements VirtualCode {
   id = "main";
   languageId = "dialtone";
   mappings: CodeMapping[] = [];
   embeddedCodes: VirtualCode[] = [];
+  snapshot: IScriptSnapshot;
+  fileName: string;
 
-  constructor(public snapshot: IScriptSnapshot) {
+  constructor(snapshot: IScriptSnapshot, fileName: string) {
+    this.snapshot = snapshot;
+    this.fileName = fileName;
     this.onSnapshotUpdated();
   }
 
@@ -93,11 +40,8 @@ export class DialtoneVirtualCode implements VirtualCode {
   onSnapshotUpdated() {
     const snapshotContent = this.snapshot.getText(0, this.snapshot.getLength());
 
-    // Find embedded languages
-    const embeddedLanguages = _findEmbeddedLanguages(snapshotContent);
-
     // Create virtual code objects for embedded languages
-    this.embeddedCodes = embeddedLanguages.map(embeddedLanguage => {
+    this.embeddedCodes = buildEmbeddedCodes(snapshotContent, this.fileName).map(embeddedLanguage => {
       return {
         id: embeddedLanguage.id,
         languageId: embeddedLanguage.languageId,

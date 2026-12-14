@@ -116,7 +116,6 @@ const props = defineProps({
      * The array with custom emojis object
      * This list is necessary to fill the custom tab
      * @type {Array}
-     * @default []
      * @example
      * <dt-emoji-picker :customEmojis="[emojiObject, emojiObject]" />
      */

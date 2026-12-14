@@ -124,6 +124,22 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(r.stderr).toContain('--dt-spacing-100');
   });
 
+  test('a deprecated size token keeps the JSON name list and gives per-context advice on stderr', () => {
+    const r = run(['token', '--name=--dt-size-300', '--format', 'json']);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)[0]).toBe('--dt-size-300');
+    expect(r.stderr).toContain('spacing → --dt-spacing-50');
+    expect(r.stderr).toContain('layout → no token: no layout token at 4px');
+  });
+
+  test('--values carries the per-context entries in JSON and prints them in minimal output', () => {
+    const json = run(['token', '--name=--dt-size-300', '--values', '--format', 'json']);
+    expect(JSON.parse(json.stdout).metadata).toMatchObject({ migration: 'size-to-layout', replacementsByContext: expect.arrayContaining([{ context: 'spacing', token: '--dt-spacing-50', automated: true }]) });
+    const minimal = run(['token', '--name=--dt-size-300', '--values']);
+    expect(minimal.stdout).toContain('  Deprecated: Deprecated in Dialtone 10.');
+    expect(minimal.stdout).toContain('    spacing → --dt-spacing-50');
+  });
+
   test('docs JSON retains known directives and reports missing identifiers on stderr', () => {
     const r = run(['docs', 'v-dt-tooltip and v-dt-nope', '--format', 'json']);
     expect(r.status).toBe(0);

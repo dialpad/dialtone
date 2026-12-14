@@ -70,7 +70,7 @@ Rules:
 
 ## Rules (`.claude/rules/`)
 
-Path-scoped review/development rules loaded by the `/review` skill and as context injection by Claude Code.
+Path-scoped review/development rules. Claude Code loads them as context when it reads matching files; the `/review` skill routes through `.agents/resources/rule-map.md` instead.
 
 Rules:
 

@@ -9,7 +9,7 @@ Use the local Dialtone CLI first for version-sensitive work. Run it from the pro
 - `./node_modules/.bin/dialtone search "<query>" --format json`
 - `./node_modules/.bin/dialtone component <name> --format json`
 - `./node_modules/.bin/dialtone component <name> --prop <prop>`
-- `./node_modules/.bin/dialtone token "<query>" --format json`
+- `./node_modules/.bin/dialtone token "<query>" --format json` (when you name a token, use `--name=--dt-*` and add `--values`: deprecated tokens carry per-context replacements under `metadata.replacementsByContext`)
 - `./node_modules/.bin/dialtone utility "<query>" --format json`
 - `./node_modules/.bin/dialtone prompt <name> --format json`
 

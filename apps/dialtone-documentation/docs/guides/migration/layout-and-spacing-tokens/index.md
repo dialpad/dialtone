@@ -12,8 +12,8 @@ keywords: ["size tokens", "dimension tokens", "css variables", "whitespace", "st
 - `--dt-size-*` → `--dt-layout-*` for layout use (widths, heights — 64px base unit)
 - `--dt-space-*` → `--dt-spacing-*` for spacing use (padding, margin, gap — 8px base unit)
 - Old tokens still compile (deprecated aliases) but will be removed in a future major version
-- Migration tool available: `npx dialtone-migration-helper`
-- The previous `space-to-size` config has been **removed** — use the new configs instead
+- A fixed migration helper is pending; review manually until it is published (see [Migration tool](#migration-tool))
+- The previous `space-to-size` config has been **removed**; its replacements, `space-to-spacing` and `size-to-layout`, wait on the fixed helper
 
 The 8px and 64px bases are fixed Dialtone values. Migration changes which scale a value uses; it does not configure either scale per project.
 
@@ -38,6 +38,7 @@ Use layout tokens for `width`, `height`, `min-width`, `max-width`, `min-height`,
 
 | Old Token | Old Value | New Token | New Value |
 | --- | --- | --- | --- |
+| `--dt-size-0` | 0px | `--dt-layout-0` | 0px |
 | `--dt-size-500` | 16px | `--dt-layout-25` | 16px |
 | `--dt-size-600` | 32px | `--dt-layout-50` | 32px |
 | `--dt-size-650` | 48px | `--dt-layout-75` | 48px |
@@ -67,18 +68,29 @@ These old tokens have no exact equivalent in the new scale. The migration tool m
 | `--dt-size-1060` | 828px | `--dt-layout-1300` | 832px | 4px |
 | `--dt-size-1080` | 912px | `--dt-layout-1400` | 896px | 16px |
 
-### Tokens converted to raw values
+### Tokens above the layout scale
 
-The following tokens exceed the layout scale (max `--dt-layout-1600` = 1024px) and have no token equivalent. The migration tool converts them to raw `rem` values and adds a `TODO` comment so they can be updated when a token is added.
+The following tokens exceed the layout scale (max `--dt-layout-1600` = 1024px) and have no token equivalent. The migration tool leaves them as is and adds a `TODO` comment, so you can choose a replacement by hand.
 
-| Old Token | Old Value | Migration output |
+| Old Token | Old Value |
+| --- | --- |
+| `--dt-size-1115` | 1140px |
+| `--dt-size-1120` | 1268px |
+| `--dt-size-1125` | 1280px |
+| `--dt-size-1130` | 1340px |
+| `--dt-size-1150` | 1536px |
+| `--dt-size-1200` | 2048px |
+
+Earlier versions of the tool replaced these tokens with raw `rem` values that assumed a 16px root, so they render smaller than the original token (Dialtone's root is 10px). To find them, search for `TODO: no --dt-layout-* equivalent for --dt-size-`. Each comment names the original stop, but the earlier tool also dropped a `-negative` suffix and gave it the same output and comment, so check the file's history for the original token before you restore it and choose a replacement by hand.
+
+| Old Token | Earlier output | Rendered |
 | --- | --- | --- |
-| `--dt-size-1115` | 1140px | `71.25rem` |
-| `--dt-size-1120` | 1268px | `79.25rem` |
-| `--dt-size-1125` | 1280px | `80rem` |
-| `--dt-size-1130` | 1340px | `83.75rem` |
-| `--dt-size-1150` | 1536px | `96rem` |
-| `--dt-size-1200` | 2048px | `128rem` |
+| `--dt-size-1115` | `71.25rem` | 712.5px |
+| `--dt-size-1120` | `79.25rem` | 792.5px |
+| `--dt-size-1125` | `80rem` | 800px |
+| `--dt-size-1130` | `83.75rem` | 837.5px |
+| `--dt-size-1150` | `96rem` | 960px |
+| `--dt-size-1200` | `128rem` | 1280px |
 
 If you need a token at one of these sizes, [open a request](https://github.com/dialpad/dialtone/issues).
 
@@ -111,25 +123,15 @@ Tokens at `--dt-space-720` (72px), `--dt-space-730` (84px), and `--dt-space-750`
 
 ## Migration Tool
 
-Run the migration helper from your project root:
+A fixed migration helper for these tokens is pending. Until it is published, review and replace them manually. The [lint rules](#lint-rule) and `dialtone token --name=--dt-size-300` name the replacement for each use.
 
-```bash
-npx dialtone-migration-helper --cwd ./src
-```
-
-Two new configs are available:
+The helper will have two configs:
 
 - **`space-to-spacing`** — migrates `--dt-space-*` → `--dt-spacing-*`
-- **`size-to-layout`** — migrates `--dt-size-*` → `--dt-layout-*` or `--dt-spacing-*` based on CSS property context (spacing properties route to `--dt-spacing-*`, layout properties route to `--dt-layout-*`)
+- **`size-to-layout`** — migrates `--dt-size-*` → `--dt-layout-*` or `--dt-spacing-*` based on the property of each token's own declaration (spacing properties route to `--dt-spacing-*`, layout properties route to `--dt-layout-*`, and every value in a shorthand follows that shorthand). Tokens in other properties or outside a declaration fall back to the layout map. Negative tokens outside spacing properties, and tokens above the layout scale, are left as is with a `TODO` comment.
 
-To apply changes without interactive confirmation:
-
-```bash
-npx dialtone-migration-helper --cwd ./src --force
-```
-
-**Note:** The previous `space-to-size` config has been removed. If you previously ran it and are now on `--dt-size-*`, run `size-to-layout` next. If you still have `--dt-space-*` tokens, run `space-to-spacing` directly — you can skip `space-to-size` entirely.
+**Note:** The previous `space-to-size` config has been removed. Tokens it produced (`--dt-size-*`) follow the size-to-layout mapping; `--dt-space-*` tokens follow space-to-spacing directly, with no `space-to-size` step.
 
 ## Lint Rule
 
-A new stylelint rule `@dialpad/stylelint-plugin-dialtone/no-deprecated-size-tokens` warns on any remaining `--dt-size-*` or `--dt-space-*` usage after migration. The rule message points to the appropriate migration helper config.
+The Stylelint rule `@dialpad/stylelint-plugin-dialtone/no-deprecated-size-tokens` warns on each remaining `--dt-size-*` occurrence and names the replacement for the declaration's property, or says there is none. It also reports `--dt-space-*` unless you set `includeSpaceTokens: false` and enable `no-deprecated-space-tokens` instead. The opt-in `@dialpad/stylelint-plugin-dialtone/recommended` preset sets that up. For inline styles, `:style` bindings and script strings, enable the ESLint rule `dialtone/deprecated-tokens`. See the [Stylelint guide](../../stylelint/).

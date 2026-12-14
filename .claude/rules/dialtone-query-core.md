@@ -123,8 +123,12 @@ interface Metadata {
   alternatives?: string[];
   docs?: string;
   replacement?: string;
+  replacementsByContext?: DeprecationEntry[];
+  migration?: string | null;
 }
 ```
+
+For a deprecated token, `replacementsByContext` holds one `DeprecationEntry` per context (spacing, layout, border, radius, or `any`): the replacement token, or `token: null` with a `note` for a gap, plus `automated`, `valueChange` and `raw` when they apply. `migration` is the migration id, or `null` when none applies. Read installed data through the resolver, which drops malformed entries, and render the advice with `formatTokenDeprecation` (`src/deprecation-entry.ts`), the one formatter MCP and the CLI share.
 
 Use `applySmartFilter` (from `src/utils/filters.ts`) to apply consistent deprecation/replacement behavior. Do NOT add ad-hoc deprecation flags to result `details` — extend `Metadata` if a new signal is needed.
 

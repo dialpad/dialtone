@@ -47,9 +47,28 @@ jobs:
     steps:
       - name: Check out branch
         uses: actions/checkout@v4
+        with:
+          # The PR merge commit and its first parent (the base tip), for the new-page check.
+          fetch-depth: 2
 
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
+
+      # On a pull_request, HEAD is the merge commit, so HEAD^1 is the base tip. A new
+      # component page must start at new or beta; branch-sync PRs are skipped by the script.
+      - name: Check page frontmatter
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::Checked-out HEAD isn't the PR merge commit ($GITHUB_SHA); no comparison was made."
+            exit 1
+          fi
+          node apps/dialtone-documentation/scripts/lint-frontmatter.mjs --base HEAD^1 \
+            --head-ref "$HEAD_REF" --head-repo "$HEAD_REPO" --base-repo "$BASE_REPO"
 
       - name: Test documentation scripts
         run: pnpm nx run dialtone-documentation:test

@@ -53,9 +53,19 @@
         "command": "vitest run apps/dialtone-documentation/scripts"
       }
     },
+    "lint-frontmatter": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["generate-tooling-docs"],
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "node apps/dialtone-documentation/scripts/lint-frontmatter.mjs"
+      }
+    },
     "build": {
       "executor": "nx:run-commands",
       "dependsOn": [
+        "lint-frontmatter",
         "generate-token-data",
         "generate-tooling-docs",
         "dialtone-css:build",

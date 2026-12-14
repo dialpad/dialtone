@@ -6,18 +6,6 @@ export default {
       skinTone: {
         initialValue: 'Default',
       },
-      skinSelectorButtonTooltipLabel: {
-        initialValue: 'Change default skin tone',
-      },
-      searchResultsLabel: {
-        initialValue: 'Search results',
-      },
-      searchNoResultsLabel: {
-        initialValue: 'No results',
-      },
-      searchPlaceholderLabel: {
-        initialValue: 'Search...',
-      },
     },
   },
 };

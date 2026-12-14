@@ -2,6 +2,8 @@
 // TYPE DEFINITIONS
 // ============================================================================
 
+import type { DeprecationEntry } from './deprecation-entry.js';
+
 export interface ValueObject {
   prop?: string;
   value?: string;
@@ -16,6 +18,10 @@ export interface Metadata {
   alternatives?: string[];
   docs?: string;
   replacement?: string;
+  /** Deprecated tokens: the replacement, or a noted gap, for each context. */
+  replacementsByContext?: DeprecationEntry[];
+  /** Deprecated tokens: the migration id, or null when no migration applies. */
+  migration?: string | null;
 }
 
 export interface ClassData {

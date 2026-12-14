@@ -77,5 +77,29 @@ describe('info.js test', function () {
 
       expect(info.attributes).toBeUndefined();
     });
+
+    it('uses the child\'s default when it redefines an inherited prop', function () {
+      const parent = { props: { dataQa: { type: String, default: 'input-group' } } };
+      const component = { extends: parent, props: { dataQa: { type: String, default: 'checkbox-group' } } };
+
+      const info = getComponentInfo(component, { props: [{ name: 'dataQa', type: { name: 'string' } }] });
+
+      expect(info.props[0].initialValue).toBe('checkbox-group');
+    });
+
+    it('lets own props beat mixins, and a later mixin beat an earlier one', function () {
+      const component = {
+        mixins: [
+          { props: { value: { default: null }, kind: { default: 'first' } } },
+          { props: { kind: { default: 'second' } } },
+        ],
+        props: { value: { type: String, default: '' } },
+      };
+      const docProps = [{ name: 'value', type: { name: 'string' } }, { name: 'kind', type: { name: 'string' } }];
+
+      const info = getComponentInfo(component, { props: docProps });
+
+      expect(info.props.map(prop => prop.initialValue)).toEqual(['', 'second']);
+    });
   });
 });

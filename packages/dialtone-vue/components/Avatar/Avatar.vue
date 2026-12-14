@@ -206,6 +206,7 @@ export default {
      * Avatar - accepts PRESENCE_STATES values: 'busy', 'away', 'offline',
      * 'active', or 'dnd'. By default, it's null and nothing is shown.
      * @values null, busy, away, offline, active, dnd
+     * @default ''
      */
     presence: {
       type: String,

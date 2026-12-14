@@ -51,7 +51,7 @@ Dialtone's CSS library offers a framework of [CSS Utilities](/utilities/) classe
   <dt-stack
     direction="row"
     gap="100"
-    justify="between"
+    justify="space-between"
     class="
       d-w100p
       d-bar-400
@@ -78,7 +78,7 @@ Dialtone's CSS library offers a framework of [CSS Utilities](/utilities/) classe
 <dt-stack
   direction="row"
   gap="100"
-  justify="between"
+  justify="space-between"
   class="
     d-w100p
     d-bar-400

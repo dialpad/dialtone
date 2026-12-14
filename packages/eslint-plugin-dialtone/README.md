@@ -70,4 +70,5 @@ Then configure the rules you want to use under the rules section.
 * [deprecated-grid-gap-classes](docs/rules/deprecated-grid-gap-classes.md)
 * [deprecated-icons](docs/rules/deprecated-icons.md)
 * [deprecated-stack-alignment-classes](docs/rules/deprecated-stack-alignment-classes.md)
+* [deprecated-tokens](docs/rules/deprecated-tokens.md)
 * [recommend-typography-style](docs/rules/recommend-typography-style.md)

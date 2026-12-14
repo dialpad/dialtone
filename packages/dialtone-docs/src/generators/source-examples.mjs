@@ -133,7 +133,8 @@ function definitionFor(candidate, options) {
   try { checkTemplateApi(baseParse(template, parserOptions), context.metadata, definition.directives, context.icons); }
   catch (error) {
     if (!(error instanceof TemplateApiError)) throw error;
-    return { kind: error.code === 'deprecated' ? 'deprecated-api' : 'unresolved-api', reason: `API ${error.code}: ${error.message}` };
+    const deprecated = error.code === 'deprecated' || error.code === 'deprecated-value';
+    return { kind: deprecated ? 'deprecated-api' : 'unresolved-api', reason: `API ${error.code}: ${error.message}` };
   }
   return { kind: 'vue-template-candidate', componentTags: names, definition };
 }

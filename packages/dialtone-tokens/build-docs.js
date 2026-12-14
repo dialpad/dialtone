@@ -20,6 +20,7 @@ export function buildDocs (platformName, theme, currentObj) {
   const tokenPath = currentObj?.path;
   const isCompositionToken = currentObj?.isCompositionToken ?? undefined;
   const tokenDeprecated = currentObj?.$deprecated ?? currentObj?.deprecated ?? undefined;
+  const tokenDeprecation = currentObj?.$extensions?.dt?.deprecation;
 
   if (tokenValue !== undefined && tokenValue !== null && tokenPath) {
     const tokenKey = tokenPath.join('/');
@@ -33,6 +34,8 @@ export function buildDocs (platformName, theme, currentObj) {
         keywords: getTokenKeywords(keywordsJson, tokenPath),
         isCompositionToken,
         deprecated: tokenDeprecated,
+        // Replacements are CSS names, so only the CSS entry carries them.
+        ...(platformName === 'css/variables' && tokenDeprecation && cssDeprecation(tokenDeprecation)),
       },
     };
     return null;
@@ -61,6 +64,15 @@ function getTokenKeywords (obj, tokenPath, keywords = []) {
   tokenPath.shift();
   getTokenKeywords(obj[currentCategory], tokenPath, keywords);
   return keywords.length > 0 ? keywords : undefined;
+}
+
+// The source record ($extensions.dt.deprecation) with each replacement token path as
+// its CSS custom property name.
+function cssDeprecation ({ migration, replacements }) {
+  return {
+    migration,
+    replacements: replacements.map(entry => ({ ...entry, token: entry.token && `--dt-${entry.token.replaceAll('.', '-')}` })),
+  };
 }
 
 function formatTokenName (platformName, tokenName) {

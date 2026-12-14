@@ -9,9 +9,6 @@ export default {
       imageAlt: {
         initialValue: 'Image Alt Text',
       },
-      closeAriaLabel: {
-        initialValue: 'Close',
-      },
       imageButtonClass: { initialValue: 'd-w-150' },
     },
   },
@@ -23,9 +20,6 @@ export default {
       },
       imageAlt: {
         initialValue: 'Image Alt Text',
-      },
-      closeAriaLabel: {
-        initialValue: 'Close',
       },
       imageButtonClass: { initialValue: 'd-wmn-100 d-hmn-100 d-wmx-500 d-hmx-500' },
       ariaLabel: {

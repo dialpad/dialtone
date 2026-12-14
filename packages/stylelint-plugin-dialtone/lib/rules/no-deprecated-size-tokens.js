@@ -1,58 +1,42 @@
 const stylelint = require('stylelint');
+const { reportDeprecatedTokens } = require('../deprecated-token-rule');
 
 const {
   createPlugin,
-  utils: { report, ruleMessages, validateOptions },
+  utils: { ruleMessages, validateOptions },
 } = stylelint;
 
 const ruleName = '@dialpad/stylelint-plugin-dialtone/no-deprecated-size-tokens';
 
 const messages = ruleMessages(ruleName, {
-  deprecatedSizeToken:
-    '--dt-size-* tokens have been replaced. Use --dt-layout-* for layout (widths/heights) or --dt-spacing-* for spacing (padding/margin). Run "npx dialtone-migration-helper" and select "size-to-layout".',
-  deprecatedSpaceToken:
-    '--dt-space-* tokens have been replaced by --dt-spacing-*. Run "npx dialtone-migration-helper" and select "space-to-spacing".',
+  deprecated: (message) => message,
 });
 
 const meta = {
-  description: 'Detects deprecated size and space tokens that should use layout or spacing tokens.',
+  description: 'Detects deprecated numeric size tokens and names the replacement for the declaration\'s property.',
   url: 'https://github.com/dialpad/dialtone/blob/staging/packages/stylelint-plugin-dialtone/docs/rules/no-deprecated-size-tokens.md',
 };
 
 /** @type {import('stylelint').Rule} */
-const ruleFunction = (primary) => {
+const ruleFunction = (primary, secondaryOptions = {}) => {
   return (root, result) => {
-    const validOptions = validateOptions(result, ruleName, {
-      actual: primary,
-    });
+    const validOptions = validateOptions(
+      result,
+      ruleName,
+      { actual: primary },
+      { actual: secondaryOptions, possible: { includeSpaceTokens: [true, false] }, optional: true },
+    );
 
     if (!validOptions) return;
 
-    root.walkDecls((declaration) => {
-      // Match --dt-size-{number} but NOT --dt-size-border-* or --dt-size-radius-* (those are valid)
-      const sizeTokenMatches = declaration.value.match(/var\(--dt-size-(?!border-|radius-)[^)]+\)/g);
-      if (sizeTokenMatches) {
-        sizeTokenMatches.forEach(() => {
-          report({
-            result,
-            ruleName,
-            node: declaration,
-            message: messages.deprecatedSizeToken,
-          });
-        });
-      }
-
-      const spaceTokenMatches = declaration.value.match(/var\(--dt-space-[^)]+\)/g);
-      if (spaceTokenMatches) {
-        spaceTokenMatches.forEach(() => {
-          report({
-            result,
-            ruleName,
-            node: declaration,
-            message: messages.deprecatedSpaceToken,
-          });
-        });
-      }
+    // Space tokens stay included by default so existing size-only configs keep flagging them.
+    const includeSpaceTokens = secondaryOptions.includeSpaceTokens ?? true;
+    reportDeprecatedTokens({
+      root,
+      result,
+      ruleName,
+      message: messages.deprecated,
+      owns: (name) => /^--dt-size-\d/.test(name) || (includeSpaceTokens && name.startsWith('--dt-space-')),
     });
   };
 };

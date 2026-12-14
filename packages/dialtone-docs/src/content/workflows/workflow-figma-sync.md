@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [figma, figma-sync, sync-scripts, design-tokens, figma-variables, style-dictionary, figma-api, personal-access-token, tokens-studio]
 ai_summary: How Dialtone tokens reach Figma variables — the resolver, the scope policy, the CSS check, how to run it locally, and how CI triggers it.
-last_updated: 2026-11-05
+last_updated: 2026-12-02
 related_packages: [dialtone-tokens]
 ---
 
@@ -92,7 +92,7 @@ Everything lives in `packages/dialtone-tokens/sync-scripts/`.
 |------|--------|
 | `--dry-run` | Report what would change and post nothing |
 | `--file-key KEY` | Override `FILE_KEY`, for pointing at a scratch file |
-| `--out FILE` | Also write the payload to a file, for inspection |
+| `--out FILE` | Also write the output to a file, for inspection: the payload for `build_variables.ts`, or each material's desired overrides plus its write and delete records for `build_materials.ts` |
 | `--local-snapshot FILE` | Skip the REST read of existing variables and use this JSON dump instead, shaped like the `/variables/local` response. A recovery path for when that endpoint returns a stale or wrong view; build the file from the Plugin API's live state, not from another REST call |
 
 The sync is idempotent. It reads the file first and sends only the difference, so a second run reports nothing to post.

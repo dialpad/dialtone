@@ -48,6 +48,7 @@ import { DtSegmentedControl, DtSegmentedControlItem, DtText } from '@dialpad/dia
 
 import DtcControlClearableShell from './control_clearable_shell.vue';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
+import { CLEARED_VALUE, segmentedValueMap } from '@/src/lib/control_emit';
 import { resolveTokenValue } from '@/src/lib/tokens';
 import { useClearableState } from '@/src/lib/utils_vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -108,13 +109,7 @@ const options = computed(() => {
 });
 
 // DtSegmentedControl coerces values to strings — map back to original types on selection
-const valueMap = computed(() => {
-  const map = {};
-  props.validValues?.forEach(v => {
-    map[String(v)] = v;
-  });
-  return map;
-});
+const valueMap = computed(() => segmentedValueMap(props.validValues));
 
 const { isEmpty, clearDisabled } = useClearableState(props);
 
@@ -142,7 +137,7 @@ function clearValue () {
   if (clearDisabled.value) return;
   expanded.value = false;
   hasPendingValue.value = false;
-  emit(VALUE_UPDATE_EVENT, null);
+  emit(VALUE_UPDATE_EVENT, CLEARED_VALUE);
 }
 
 watch(() => props.value, () => {

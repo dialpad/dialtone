@@ -651,8 +651,8 @@ export default {
     /**
      * Sets the element to which the
      * <a class="d-link" href="https://dialtone.dialpad.com/components/popover.html#vue-api" target="_blank">popover component</a>
-     *  is going to append to
-     * @values body, parent, root, HTMLElement
+     *  is going to append to. An HTMLElement is also accepted.
+     * @values body, parent, root
      */
     popoverAppendTo: {
       type: [HTML_ELEMENT_TYPE, String],
@@ -789,6 +789,7 @@ export default {
     /**
      * Applies a color mode to the positioned content element.
      * @values light, dark, invert
+     * @default null
      */
     contentMode: CONTENT_MODE_PROP,
 

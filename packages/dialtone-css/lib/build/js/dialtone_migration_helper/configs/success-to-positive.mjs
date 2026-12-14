@@ -35,7 +35,8 @@ export default {
       'var(--dt-color-{foreground|surface|border|link}-positive*)\n\t' +
       'eg. var(--dt-color-foreground-success-strong) → var(--dt-color-foreground-positive-strong)\n' +
     '- Component-specific tokens: var(--dt-badge-color-background-success) →\n\t' +
-      'var(--dt-badge-color-background-positive); var(--dt-inputs-color-border-success) →\n\t' +
+      'var(--dt-badge-color-background-positive); var(--dt-badge-color-foreground-success) →\n\t' +
+      'var(--dt-badge-color-foreground-positive); var(--dt-inputs-color-border-success) →\n\t' +
       'var(--dt-inputs-color-border-positive).\n' +
     '- Utility classes: d-{fc|bgc|bc}-success* → d-{fc|bgc|bc}-positive*\n\t' +
       'eg. d-bgc-success-subtle-opaque → d-bgc-positive-subtle-opaque\n' +
@@ -58,6 +59,10 @@ export default {
     {
       from: /var\(--dt-badge-color-background-success\)/g,
       to: () => 'var(--dt-badge-color-background-positive)',
+    },
+    {
+      from: /var\(--dt-badge-color-foreground-success\)/g,
+      to: () => 'var(--dt-badge-color-foreground-positive)',
     },
     {
       from: /var\(--dt-inputs-color-border-success\)/g,

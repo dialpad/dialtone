@@ -47,6 +47,16 @@
         "script": "test"
       }
     },
+    "check-controls": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "dialtone-vue:build"
+      ],
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "pnpm exec vitest run src/control_drift.test.js"
+      }
+    },
     "release": {
       "executor": "nx:run-commands",
       "options": {

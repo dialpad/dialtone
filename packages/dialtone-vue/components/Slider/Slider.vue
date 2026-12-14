@@ -447,6 +447,7 @@ const props = defineProps({
    * same units as step — rounded to the nearest whole number of steps (at
    * least one), so the result always lands on the step grid and always
    * moves, even when step is coarser than largeStep itself.
+   * @default 10
    */
   largeStep: {
     type: Number,

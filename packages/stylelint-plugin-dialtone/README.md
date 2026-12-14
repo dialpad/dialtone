@@ -35,3 +35,17 @@ Then configure the rules you want to use under the rules section.
   }
 }
 ```
+
+### Recommended preset
+
+To report deprecated Dialtone tokens with one warning per occurrence, extend the opt-in preset instead of enabling the deprecation rules one by one:
+
+```json
+{
+  "extends": ["@dialpad/stylelint-plugin-dialtone/recommended"]
+}
+```
+
+It enables `no-deprecated-size-tokens` (with `includeSpaceTokens: false`), `no-deprecated-space-tokens` and `no-deprecated-success-tokens`, each at `warning`.
+
+Adding a rule to `recommended`, or raising a rule's severity there, is a breaking change for anyone who extends it, so it only happens in a major release.

@@ -47,6 +47,7 @@ import { computed, reactive, watch } from 'vue';
 import { convert } from '@/src/lib/convert';
 import { getSliderControlConfig } from '@/src/lib/slider_control';
 import { controlMap } from '@/src/lib/control';
+import { isClearableMember, isDocDeprecated } from '@/src/lib/control_emit';
 import { buildDependencyMap, shouldHideProp } from '@/src/lib/prop_dependencies';
 import { shouldDisable, shouldClear, getDisabledValues } from '@/src/lib/exclusion_rules';
 import { isIconSlot } from '@/src/lib/icons';
@@ -292,22 +293,17 @@ function extendMember (member) {
   const dynamicHide = !member.required
     && shouldHideProp(key, dependencyMap.value, props.values);
 
-  const isDocDeprecated = !!member.tags?.deprecated
-    || member.description?.startsWith('@deprecated');
-
   const isDisabled = !member.required
     && (
       shouldDisable(key, props.memberGroup, props.exclusionRules, props.propValues, props.slotValues) ||
       (props.memberGroup === 'props' && shouldDisableSlotClassProp(key, props.slotValues))
     );
-  const deprecated = isDocDeprecated;
+  const deprecated = isDocDeprecated(member);
   const inactive = dynamicHide || isDisabled;
 
   const clearValue = !member.required
     && shouldClear(key, props.memberGroup, props.exclusionRules, props.propValues, props.slotValues);
-  // clearable = true when the member has no concrete default (prop is optional, user explicitly set it)
-  const clearable = !member.required
-    && (member.clearable ?? (member.defaultValue == null || member.defaultValue === ''));
+  const clearable = isClearableMember(member);
   const hiddenBySettings = !props.searchActive && (
     (props.settings.controls.hideDeprecated && deprecated) ||
     (props.settings.controls.hideInactive && inactive)

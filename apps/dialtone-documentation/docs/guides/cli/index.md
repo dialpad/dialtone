@@ -182,10 +182,28 @@ Use `--name` for a canonical CSS token identifier that begins with `--`. It take
 dialtone token --name=--dt-spacing-100 --values
 ```
 
-An exact legacy name remains available for migration inspection. The CLI reports its deprecation reason and qualified alternatives on stderr; add `--values --format json` to include metadata and theme values in JSON:
+An exact legacy name remains available for migration inspection. The CLI reports the deprecation on stderr in every format, with the replacement for each context it applies to (spacing, layout, border, radius, or any use), so the token list and JSON output on stdout stay unchanged:
 
 ```bash
-dialtone token --name=--dt-space-400 --values --format json
+dialtone token --name=--dt-size-300
+```
+
+```text
+Note: --dt-size-300 is deprecated. Deprecated in Dialtone 10. The replacement depends on how the token is used.
+Replacement by context (migration: size-to-layout):
+  spacing → --dt-spacing-50
+  layout → no token: no layout token at 4px
+  border → --dt-size-border-300
+  radius → --dt-size-radius-300
+Guide: https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/
+```
+
+`≈` marks a replacement that changes the value, with the change in parentheses. "manual" marks one the migration doesn't make for you, and "no token" a context with no replacement. Data installed from an older Dialtone has no per-context entries, so the note lists its flat alternatives instead.
+
+Add `--values` to print the same advice on stdout with the theme values. Add `--values --format json` to include the metadata, with the per-context entries under `metadata.replacementsByContext`:
+
+```bash
+dialtone token --name=--dt-size-300 --values --format json
 ```
 
 Use `--values` to show theme values for the first match:

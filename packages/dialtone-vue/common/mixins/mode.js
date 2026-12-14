@@ -26,6 +26,7 @@ export default {
      * `light` and `dark` are explicit overrides. `invert` computes the
      * opposite of the nearest ancestor's mode and stays reactive.
      * @values light, dark, invert
+     * @default null
      */
     contentMode: CONTENT_MODE_PROP,
   },

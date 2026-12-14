@@ -24,6 +24,7 @@
 	"devDependencies": {
 		"@dialpad/dialtone-css": "workspace:*",
 		"@dialpad/dialtone-vue": "workspace:vue3-next",
-		"@dialpad/dialtone-tokens": "workspace:*"
+		"@dialpad/dialtone-tokens": "workspace:*",
+		"tsx": "^4.0.0"
 	}
 }

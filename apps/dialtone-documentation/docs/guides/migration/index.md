@@ -23,8 +23,8 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 2 | [Color Stops](./color-stops/) | **Yes** | `dialtone-migration-helper` | Base color ramps standardized to a 12-stop scale. Old stops removed. |
 | 3 | [HSL to OKLCH](./hsl-to-oklch/) | **Yes** | `dialtone-migration-helper` | Color tokens moved from HSL to OKLCH. Per-channel breakout variables removed (~3,200 CSS vars). |
 | 4 | [Base to Semantic Colors](./color-stops/#adopting-semantic-color-tokens) | Deprecation | `dialtone-migration-helper` | Upgrade base color utilities/tokens to theme-aware semantic equivalents. |
-| 5 | [Layout & Spacing Tokens](./layout-and-spacing-tokens/) | **Yes** | `dialtone-migration-helper` | `--dt-size-*` becomes `--dt-layout-*`, `--dt-space-*` becomes `--dt-spacing-*`. |
-| 6 | [Success to Positive](./success-to-positive/) | Deprecation | `dialtone-migration-helper` | `success*` design tokens and `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes deprecated in favor of `positive*`. Includes ESLint and Stylelint rules. |
+| 5 | [Layout & Spacing Tokens](./layout-and-spacing-tokens/) | **Yes** | Fixed helper pending; review manually | `--dt-size-*` becomes `--dt-layout-*`, `--dt-space-*` becomes `--dt-spacing-*`. |
+| 6 | [Success to Positive](./success-to-positive/) | Deprecation | Fixed helper pending; review manually | `success*` design tokens and `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes deprecated in favor of `positive*`. Includes ESLint and Stylelint rules. |
 | 7 | [Border-Radius Logical Names](./border-radius/) | **Yes** | ESLint + `dialtone-migrate-border-radius` | Physical directional radius classes (`d-btr*`, `d-bbr*`, `d-blr*`, `d-brr*`) replaced by logical equivalents (`d-bbsr*`, `d-bber*`, `d-bisr*`, `d-bier*`). Numeric stops standardized. |
 
 ### Components
@@ -56,24 +56,18 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
+> [!WARNING] Layout, spacing and success tokens: a fixed helper is pending
+> The space-to-spacing, size-to-layout and success-to-positive migrations are waiting on a fixed helper. Until it is published, review manually: don't run these three, and don't use `--all`, `--include-opt-in` or the interactive selection of every migration, which include them. Use `--only` for other migrations. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the replacement for each use.
+
 ```bash
 # Check which migrations your codebase still needs
 npx dialtone-migrate --health-check --cwd ./src
 
-# Run all required (breaking-change) migrations interactively
-npx dialtone-migrate --cwd ./src
-
-# Run all required migrations non-interactively
-npx dialtone-migrate --all --yes --cwd ./src
-
-# Run required + opt-in migrations non-interactively
-npx dialtone-migrate --all --include-opt-in --yes --cwd ./src
-
-# Dry-run to preview changes first
-npx dialtone-migrate --all --dry-run --cwd ./src
-
 # Run specific migrations only
 npx dialtone-migrate --only color-stops,border-radius --cwd ./src
+
+# Dry-run to preview changes first
+npx dialtone-migrate --only color-stops,border-radius --dry-run --cwd ./src
 
 # Run Dialtone under a custom package alias (injected component imports use it)
 npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone-next --cwd ./src
@@ -82,7 +76,7 @@ npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone
 > [!INFO] Custom package name
 > Some teams run multiple versions of Dialtone side by side during an incremental migration by installing the new version under an alias such as `@dialpad/dialtone-next`. Pass `--package <name>` so migrations that inject component imports (Flex to Stack, Typography) reference that alias instead of `@dialpad/dialtone-vue`.
 >
-> Both import-injecting migrations are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
+> Both import-injecting migrations are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`.
 
 ### Individual scripts
 
@@ -101,17 +95,8 @@ npx dialtone-migration-helper --cwd ./src
 npx dialtone-migration-helper --cwd ./src
 # Select "base to semantic"
 
-# 4. Space to spacing tokens
-npx dialtone-migration-helper --cwd ./src
-# Select "space-to-spacing"
-
-# 5. Size to layout tokens
-npx dialtone-migration-helper --cwd ./src
-# Select "size-to-layout"
-
-# 6. Success to positive (tokens + utility classes)
-npx dialtone-migration-helper --cwd ./src
-# Select "success-to-positive"
+# 4–6. Space to spacing, size to layout, success to positive:
+# a fixed helper is pending; review manually (see the warning above)
 
 # 7. Border-radius logical names
 npx dialtone-migrate-border-radius --cwd ./src
@@ -149,7 +134,7 @@ npx dialtone-migrate --only typography --cwd ./src
 npx eslint --fix "src/**/*.vue"
 ```
 
-After running all tools, review terminal output for warnings about skipped cases that need manual attention. The size-to-layout migration also leaves inline `/* TODO: no --dt-layout-* … */` comments for tokens that exceed the layout scale.
+After running all tools, review terminal output for warnings about skipped cases that need manual attention.
 
 ## Need Help?
 

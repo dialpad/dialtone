@@ -65,6 +65,8 @@ Start typing a Dialtone custom property in a Vue style block, CSS file, or Less 
 
 The extension suggests matching tokens. Hover over a token to see its documentation and value.
 
+Tokens deprecated in Dialtone 10 appear struck through in suggestions, and each use gets a warning. Hovering one shows the replacement for each context it applies to, or says there is none. To catch the same tokens in lint and CI, extend the [Stylelint plugin's](/guides/stylelint/) `recommended` preset.
+
 ## CSS utility completions
 
 Completions are available inside static `class` attributes in Vue templates:

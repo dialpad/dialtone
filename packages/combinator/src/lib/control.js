@@ -118,7 +118,8 @@ export function getControlByMemberType (type, args) {
   const values = args?.values ?? [];
 
   if (isMixedBooleanEnum(values)) return 'segmented';
-  if (type === 'boolean') return 'boolean';
+  // A switch can't offer modes: a Boolean prop that also takes modes lists true and false as options.
+  if (type === 'boolean' && !hasModeValues(values)) return 'boolean';
   if (type === 'number' && getSliderControlConfig(args)) return 'slider';
 
   if (values.length > 0) {
@@ -126,6 +127,58 @@ export function getControlByMemberType (type, args) {
   }
 
   return type === 'string' ? 'string' : type;
+}
+
+/**
+ * Gets an array of controls for a binding.
+ * Calls the utility function `getControlByMemberType(...)` which converts
+ * each type for a member to a given control.
+ *
+ * Extra controls can be passed in as parameters.
+ *
+ * @param binding - The binding member.
+ * @param value - The binding member value.
+ * @param controls - The extra controls to allow.
+ * @returns {Array} Array of a default control and valid controls.
+ */
+export function getBindingControls (binding, value, ...controls) {
+  const typeControls = binding.types?.map(type => getControlByMemberType(type, binding)) ?? [];
+  const validControls = [
+    ...typeControls,
+    ...controls,
+  ];
+
+  const valueControl = getControlByValue(value);
+  const defaultControl = valueControl === 'null' && typeControls.length > 0
+    ? typeControls[0]
+    : validControls.find(control => control === valueControl) ?? validControls[0];
+
+  return [
+    validControls,
+    defaultControl,
+  ];
+}
+
+/**
+ * Whether documented values include modes beyond on, off and unset, so a Boolean
+ * switch can't represent them.
+ *
+ * @param {Array} values - The documented values.
+ * @returns {boolean}
+ */
+export function hasModeValues (values = []) {
+  return values.some(value => ![true, false, null, undefined, 'null'].includes(value));
+}
+
+/**
+ * The option bar's controls for a prop or attribute: its type controls plus the nullish control.
+ *
+ * @param {object} member - The member.
+ * @param {*} value - Its current value.
+ * @returns {Array} Valid controls and the default control.
+ */
+export function getMemberControls (member, value) {
+  return getBindingControls(member, value, 'null');
 }
 
 function isMixedBooleanEnum (values) {

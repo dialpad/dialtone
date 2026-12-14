@@ -141,6 +141,7 @@ export default {
     /**
      * Applies a color mode to the positioned content element.
      * @values light, dark, invert
+     * @default null
      */
     contentMode: CONTENT_MODE_PROP,
 
@@ -350,7 +351,8 @@ export default {
     /**
      * Sets the element to which the popover is going to append to.
      * 'body' will append to the nearest body (supports shadow DOM).
-     * @values 'body', 'parent', 'root', HTMLElement,
+     * An HTMLElement is also accepted.
+     * @values 'body', 'parent', 'root'
      */
     appendTo: {
       type: [HTML_ELEMENT_TYPE, String],

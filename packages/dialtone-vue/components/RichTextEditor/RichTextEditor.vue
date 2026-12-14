@@ -183,7 +183,7 @@ export default {
      * - `Number` Sets the focus to a specific position in the input
      * - `true`   Defaults to `start`
      * - `false`  Disables autofocus
-     * @values true, false, start, end, all, number
+     * @values true, false, start, end, all
      */
     autoFocus: {
       type: [Boolean, String, Number],

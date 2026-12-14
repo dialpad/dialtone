@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { applySmartFilterKeepingExact, sortExactFirst } from '../utils/filters.js';
+import { formatTokenDeprecation } from '../deprecation-entry.js';
 import type {
   TokensData,
   TokenData,
@@ -135,8 +136,8 @@ export function formatTokenResults(results: SearchResult[], query: string, page?
         output += `   ⚠️  **DISCOURAGED:** ${result.metadata.reason}\n`;
       }
 
-      if (result.metadata.alternatives && result.metadata.alternatives.length > 0) {
-        output += `   📝 **Use instead:** ${result.metadata.alternatives.join(', ')}\n`;
+      for (const line of formatTokenDeprecation(result.metadata)) {
+        output += `   ${line}\n`;
       }
 
       if (result.metadata.docs) {

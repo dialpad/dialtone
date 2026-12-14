@@ -50,7 +50,7 @@ All builds use Nx. Run from the repo root:
 
 ## Commit Convention
 
-Read [.github/COMMIT_CONVENTION.md](.github/COMMIT_CONVENTION.md) before preparing a commit or PR title. The imported contributor guide owns ticket selection and shared safeguards; the Claude commit reference supplies its workflow steps.
+Read [.github/COMMIT_CONVENTION.md](.github/COMMIT_CONVENTION.md) before preparing a commit or PR title. The imported contributor guide owns ticket selection and shared safeguards; the shared commit skill (`.agents/skills/commit/SKILL.md`, loaded through `.claude/skills/commit/SKILL.md`) supplies its workflow steps.
 
 ## PR Conventions
 

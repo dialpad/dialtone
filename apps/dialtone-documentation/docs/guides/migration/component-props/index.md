@@ -33,7 +33,7 @@ keywords: ["slots", "v-model", "component api", "Vue", "rootClass", "wrapperClas
 | `dt-box` | Prop value | `bc="success*"` (subtle, strong) | `bc="positive*"` |
 
 > [!INFO] CSS variables and utility classes also rename
-> The success-to-positive rename also covers `var(--dt-color-*-success-*)` design tokens, `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes, and ships an ESLint rule and Stylelint rule. See the [Success to Positive](../success-to-positive/) migration guide for the CSS / token side and run `dialtone-migration-helper`.
+> The success-to-positive rename also covers `var(--dt-color-*-success-*)` design tokens, `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes, and ships an ESLint rule and Stylelint rule. See the [Success to Positive](../success-to-positive/) migration guide for the CSS / token side. A fixed migration helper for it is pending; review manually until it is published.
 
 ### Visibility and open state
 

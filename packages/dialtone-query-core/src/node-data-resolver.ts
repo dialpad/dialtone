@@ -34,6 +34,7 @@ import { normalizeComponents } from './component-identity.js';
 import type { BundledProvenance, DomainStamp } from './retrieval.js';
 import type { UtilityClassesData, TokensData, Component, IconsData, DocumentationRecord } from './types.js';
 import { parseComponentExports } from './component-exports.js';
+import { normalizeTokens, object } from './deprecation-entry.js';
 
 export const DOMAINS = ['components', 'utilities', 'tokens', 'icons', 'docs'] as const;
 export type Domain = typeof DOMAINS[number];
@@ -154,8 +155,6 @@ function findProject(cwd: string): { projectDir: string; spec: string | null } {
   return { projectDir: cwd, spec: null };
 }
 
-const object = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function readManifest(pkgPath: string): unknown {
   try {
@@ -224,7 +223,8 @@ function assemble(candidates: Parts[] = [], names?: string[] | null): ResolvedDa
       names: names === undefined ? installedComponentNames(components, importFrom) : names,
     }) : bundledComponents,
     utilityClasses: (utilities?.data as UtilityClassesData) ?? bundledUtilityClasses,
-    tokens: (tokens?.data as TokensData) ?? bundledTokens,
+    // Both readers come through here, so CLI and MCP drop the same malformed fields.
+    tokens: normalizeTokens((tokens?.data as TokensData) ?? bundledTokens),
     icons: (icons?.data as IconsData) ?? bundledIcons,
     documentation: bundledDocumentation,
     sources: {

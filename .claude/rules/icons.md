@@ -7,7 +7,7 @@ paths:
 
 ## Source SVG Location
 
-Source SVGs live in `packages/dialtone-icons/src/svg/icons/<category>/`. The 18 categories are: alerts, arrows, brand, brand-full-color, communication, controls, data, devices, editing, general, os, people, places, time, weather.
+Source SVGs live in `packages/dialtone-icons/src/svg/icons/<category>/`. The 15 categories are: alerts, arrows, brand, brand-full-color, communication, controls, data, devices, editing, general, os, people, places, time, weather.
 
 Standard icons use `12x12` viewBox. Full-color gradient icons in `brand-full-color/` may use `24x24`.
 
@@ -15,7 +15,7 @@ Standard icons use `12x12` viewBox. Full-color gradient icons in `brand-full-col
 
 Always source from the Figma component's **12px size** (size 100).
 
-**Note:** Icons in the `brand-full-color` category are exempt from the cleanup rules below. They may use solid brand hex colors (e.g., `#5059C9`), gradients, and other attributes that should be preserved as-is.
+**Note:** Icons in the `brand-full-color` category are exempt from the cleanup rules below. They keep solid brand hex colors (e.g., `#5059C9`), gradients, and other attributes as exported, but the black fills listed below still become `currentColor`, as in `brand-full-color/x-brand.svg`.
 
 ### Fill color normalization
 
@@ -39,9 +39,9 @@ The root `<svg>` must have: `width`, `height`, `viewBox`, `fill="none"`, `xmlns=
 
 ## Build Pipeline
 
-The gulp build (`gulpfile.cjs`) transforms source SVGs:
+The gulp build (`gulpfile.cjs`) first checks every icon with `icon-checks.cjs` (see Icon Checks below) and stops before cleaning or writing any output if a check fails. It then transforms source SVGs:
 
-1. Strips `fill="none"` from `<svg>` tag
+1. Strips every `fill="none"` attribute, on any element, not only `<svg>`
 2. Replaces recognized fill colors with `fill="currentColor"`
 3. Strips `width` and `height` from `<svg>` tag
 4. Injects accessibility attributes: `aria-hidden`, `focusable`, `role`, `data-name`, `class`
@@ -76,11 +76,25 @@ Each icon needs keywords in `src/keywords-icons.json` for discoverability. Struc
 }
 ```
 
+Each keyword is one lowercase term (phrases with single spaces are fine; no hyphens, capitals or punctuation), appears once per icon, and is not the icon's name or a run of words from it. An empty list is allowed. The build enforces these.
+
+## Icon Checks
+
+The build fails, naming the file, when:
+
+- a standard icon uses a stroke, an element outside `svg g path circle ellipse rect polygon polyline line defs clipPath`, an attribute outside the supported fill-only set (`style`, `color` and `opacity` included), or `fill="none"` below the root `<svg>`;
+- a built standard icon has no filled shape, or a shape whose fill doesn't resolve to `currentColor`;
+- an SVG isn't at `src/svg/icons/<category>/<name>.svg` with a kebab-case name, lacks a keyword entry, or an entry lacks its SVG;
+- two icons share a name or generated export name;
+- a keyword breaks the rules above.
+
+It can't detect blank geometry (zero-area paths, paths outside the viewBox, fully clipped shapes) or off-centre glyphs; check those on the docs icon page. Unit tests: `pnpm nx run dialtone-icons:test`.
+
 ## Verification
 
 After adding or updating icons:
 
 1. Run `pnpm nx run dialtone-icons:build`
-2. Check dist SVGs: mono icons have `fill="currentColor"`, gradient icons preserve gradients
+2. Check dist SVGs: gradient icons preserve gradients (the build already checks mono icons resolve to `currentColor`)
 3. Spot-check a generated `.vue` file in `src/icons/`
 4. Validate rendering at `http://localhost:4000/design/icons/`

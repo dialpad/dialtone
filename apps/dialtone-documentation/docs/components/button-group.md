@@ -1,6 +1,7 @@
 ---
 title: Button Group
 description: Grouped actions with shared context and visual alignment.
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-button-group--default
 keywords: ["button set", "btn group", "action group", "d-btn-group", "DtButtonGroup", "dt-button-group", "toolbar", "segmented button"]
