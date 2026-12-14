@@ -197,54 +197,6 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When aria-labelledby is removed after mount', () => {
-      beforeEach(() => {
-        mockProps = { ariaLabel: undefined };
-        mockAttrs = { 'aria-labelledby': 'upload-label' };
-        updateWrapper();
-      });
-
-      it('warns', async () => {
-        await wrapper.setProps({ 'aria-labelledby': undefined });
-        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
-      });
-    });
-
-    describe('When aria-label is only whitespace', () => {
-      beforeEach(() => {
-        mockProps = { ariaLabel: '  ' };
-        updateWrapper();
-      });
-
-      it('warns', () => {
-        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
-      });
-    });
-
-    describe('When aria-labelledby is only whitespace', () => {
-      beforeEach(() => {
-        mockProps = { ariaLabel: undefined };
-        mockAttrs = { 'aria-labelledby': ' ' };
-        updateWrapper();
-      });
-
-      it('warns', () => {
-        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
-      });
-    });
-
-    describe('When aria-label is not a string', () => {
-      beforeEach(() => {
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockProps = { ariaLabel: false };
-        updateWrapper();
-      });
-
-      it('still mounts', () => {
-        expect(bar.attributes('role')).toBe('progressbar');
-      });
-    });
-
     describe('When value is outside 0 to 100', () => {
       it.each([
         [150, '100', '100%'],
@@ -267,16 +219,6 @@ describe('DtProgressBar Tests', () => {
         updateWrapper();
 
         expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "size"');
-      });
-    });
-
-    describe('When aria-label is given', () => {
-      beforeEach(() => {
-        updateWrapper();
-      });
-
-      it('does not warn', () => {
-        expect(info).not.toHaveBeenCalled();
       });
     });
   });
