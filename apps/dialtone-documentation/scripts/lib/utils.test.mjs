@@ -21,6 +21,7 @@ test('resolveRawLink computes the path relative to the current raw folder', () =
 
 test('resolveRawLink collapses index pages into their parent page', () => {
   assert.equal(resolveRawLink('/components/button/index.html', 'dialtone'), '../components/button.md');
+  assert.equal(resolveRawLink('/foundations/typography/index.md#styles', 'dialtone'), '../foundations/typography.md#styles');
   assert.equal(resolveRawLink('/components/button/', 'dialtone'), '../components/button.md');
   assert.equal(resolveRawLink('/components/', 'dialtone'), '../components/index.md');
 });
