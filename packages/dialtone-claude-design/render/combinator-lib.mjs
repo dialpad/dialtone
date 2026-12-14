@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dialtone, icons, workspaceRequire } from './workspace.mjs';
+import { dialtone, workspaceRequire } from './workspace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -17,9 +17,7 @@ export async function loadCombinator (rootIn) {
   const { build } = await import('esbuild');
   // CommonJS, so Dialtone's runtime loads as its .cjs build (its ESM build imports JSON without an import attribute,
   // which Node refuses). Dialtone, its icons and vue stay external, resolved to the workspace's files.
-  const runtimePath = (spec) => (spec === '@dialpad/dialtone-vue' ? dialtone.vueRequire()
-    : spec === '@dialpad/dialtone-icons/icons.js' ? icons.vueRequire()
-      : workspaceRequire.resolve(spec));
+  const runtimePath = (spec) => (spec === '@dialpad/dialtone-vue' ? dialtone.vueRequire() : workspaceRequire.resolve(spec));
   const bundlePath = path.join(HERE, '.build', 'combinator.cjs');
   fs.mkdirSync(path.dirname(bundlePath), { recursive: true });
   await build({
@@ -50,6 +48,11 @@ export { isSupportedComponent, getUnsupportedComponentReason } from '@/src/lib/c
           for (const ext of ['', '.js', '.json', '/index.js']) if (fs.existsSync(p + ext) && fs.statSync(p + ext).isFile()) return { path: p + ext };
           return { path: p };
         });
+        // The icons' name list is a plain ES module, so it's bundled in from the icons package's build.
+        b.onResolve(
+          { filter: /^@dialpad\/dialtone-icons\/icons\.js$/ },
+          a => ({ path: workspaceRequire.resolve(a.path) }),
+        );
         b.onResolve(
           { filter: /^(vue|@dialpad\/dialtone-vue|@dialpad\/dialtone-icons)(\/|$)/ },
           a => ({ path: runtimePath(a.path), external: true }),

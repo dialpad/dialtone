@@ -301,8 +301,8 @@ those hits against the source.
   Update `templates/readme-*.md` and `UTILITY_CLAIMS` in `lib/readme-sections.mjs` to match dialtone-css.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add
   a `patch` in `CLASS_CORRECTIONS`.
-- **"the workspace's @dialpad/dialtone is X, the source is Y":** the build in `dist/` isn't from the commit being read.
-  Run `pnpm nx run dialtone:build`.
+- **"commit or set aside these changes first …":** the sources Dialtone's build reads have uncommitted changes, so the
+  render and the sources would come from different code. Commit them, or set them aside, and run it again.
 - **"… is missing: run pnpm nx run dialtone:build first":** there's no workspace build to render with.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
   matching `--role-data`.

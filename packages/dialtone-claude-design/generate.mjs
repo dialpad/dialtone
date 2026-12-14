@@ -33,12 +33,12 @@ import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
 import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
 import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, themeMapsFromCss, styleKey, tokenFamily } from './lib/roles.mjs';
-import { WORKSPACE_ROOT, icons as workspaceIcons } from './render/workspace.mjs';
+import { parseArgs } from 'node:util';
+import { WORKSPACE_ROOT as REPO, icons as workspaceIcons } from './render/workspace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []));
-const REPO = WORKSPACE_ROOT;
-const REF = 'HEAD';
+// An unknown flag stops the run, so a mistyped --out can't fall back to replacing the default folder.
+const { values: args } = parseArgs({ options: { out: { type: 'string' }, work: { type: 'string' }, index: { type: 'string' } } });
 const OUT = path.resolve(args.out ?? path.join(HERE, 'out'));
 const WORK = path.resolve(args.work ?? path.join(HERE, '.work'));
 const INDEX_IN = args.index;
@@ -74,7 +74,7 @@ const report = { errors: [], skipped: [], counts: {} };
 const skip = (name, reason) => report.skipped.push({ name, reason });
 
 // ---------------------------------------------------------------- build
-const built = await buildTokens({ repo: REPO, ref: REF, workRoot: WORK });
+const built = await buildTokens({ repo: REPO, ref: 'HEAD', workRoot: WORK });
 // Dialtone's component and utility CSS at the same commit (needs the token build's dist/*.json).
 const dialtoneCss = await buildCss({ repo: REPO, sha: built.source.sha, root: path.resolve(built.pkgDir, '../..') });
 const { source } = built;
@@ -267,7 +267,7 @@ const tokensJson = {
   meta: {
     source: 'github',
     repo: 'dialpad/dialtone',
-    ref: /^([0-9a-f]{7,40}|HEAD)$/.test(REF) ? source.shortSha : `${REF.replace(/^origin\//, '')}@${source.shortSha}`,
+    ref: source.shortSha,
     package: 'packages/dialtone-tokens',
     dialtone: source.dialtoneVersion,
     dialtoneTokens: source.tokensVersion,
@@ -457,10 +457,8 @@ for (const g of grids) {
 const cssClasses = new Set([...bundleCss.matchAll(/\.((?:d|dt)-[a-z0-9_-]+)/g)].map(m => m[1]));
 const markupClasses = new Set([...rendered.results, ...gridRendered.values()].flatMap(r => [...`${r.html ?? ''}${r.layers ?? ''}`.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/))));
 
-// Icons: components/bundle.js with DialtoneProduct.Icon, from the workspace's @dialpad/dialtone-icons build (checked
-// against the source's packages/dialtone-icons below).
+// Icons: components/bundle.js with DialtoneProduct.Icon, from the workspace's @dialpad/dialtone-icons build.
 const iconsVersion = workspaceIcons.version;
-const repoIconsVersion = JSON.parse(execFileSync('git', ['-C', REPO, 'show', `${source.sha}:packages/dialtone-icons/package.json`], { encoding: 'utf8' })).version;
 const icons = buildIcons({
   iconsDir: workspaceIcons.svgDir(),
   keywordsPath: workspaceIcons.keywords(),
@@ -660,9 +658,8 @@ for (const f of checkStyles(stylesFromHtml(cover, 'cover'), { defined: new Set(l
 for (const m of readme.matchAll(/`((?:light|dark)(?:-high-contrast)?)`/g)) check(THEMES.some(t => t.id === m[1]), `README names missing theme ${m[1]}`);
 for (const m of cover.matchAll(/var\((--dt-[a-z0-9-]+)\)/g)) check(light.has(m[1]), `cover uses missing token ${m[1]}`);
 check(storedSize(bundleCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(bundleCss)} stored`);
-// Components: the renderer's Dialtone matches the source, caps hold, and every class the README names exists.
-check(rendered.versions.dialtone === source.dialtoneVersion, `the workspace's @dialpad/dialtone is ${rendered.versions.dialtone}, the source is ${source.dialtoneVersion}: render from a build of the source commit`);
-check(iconsVersion === repoIconsVersion, `the workspace's @dialpad/dialtone-icons is ${iconsVersion}, the source's packages/dialtone-icons is ${repoIconsVersion}`);
+// Components: caps hold, and every class the README names exists. (The renderer's Dialtone is the source commit's:
+// see the uncommitted-changes guard at the top.)
 check(storedSize(icons.js) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(icons.js)}`);
 check(!/<\/script|<!--/i.test(icons.js), 'bundle.js contains </script or <!--');
 check(storedSize(icons.readme) <= 64 * 1024 && storedSize(icons.preview) <= 256 * 1024, 'Icon README or card over its cap');

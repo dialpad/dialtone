@@ -26,7 +26,6 @@ export const dialtone = {
 export const icons = {
   version: readJson(path.join(ICONS_ROOT, 'package.json')).version,
   vueImport: () => built(exportOf(ICONS_ROOT, './vue', 'import')),
-  vueRequire: () => built(exportOf(ICONS_ROOT, './vue', 'require')),
   svgDir: () => built(path.join(ICONS_ROOT, 'dist/svg/icons')),
   keywords: () => built(path.join(ICONS_ROOT, 'dist/keywords-icons.json')),
 };

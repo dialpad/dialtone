@@ -21,13 +21,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../..');
 
 // Repo-relative paths this check covers at commit, before push and in CI. `check` also runs it on the build's output.
-export const SCOPE = [
+const SCOPE = [
   'packages/dialtone-claude-design/',
   'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md',
 ];
 const SKIP_DIRS = new Set(['node_modules', '.work', 'out', '.build']);
 
-export const PATTERNS = [
+const PATTERNS = [
   { id: 'local path', re: /(?:\/Users\/|\/home\/(?!runner\/)|[A-Za-z]:\\Users\\)[A-Za-z0-9._-]+/ },
   { id: 'home path', re: /(?:^|[\s'"`(=])~\/[A-Za-z.]/ },
   { id: 'scratch folder', re: /(?:^|[\s/'"`(])\.temp\// },
@@ -47,21 +47,20 @@ export function scrubText (text, { terms = [] } = {}) {
   text.split('\n').forEach((line, i) => {
     for (const p of PATTERNS) {
       const matches = line.match(new RegExp(p.re.source, `${p.re.flags}g`)) ?? [];
-      if (matches.some(x => !p.allow?.test(x.trim()))) findings.push({ line: i + 1, pattern: p.id });
+      if (matches.some(x => !p.allow?.test(x))) findings.push({ line: i + 1, pattern: p.id });
     }
     if (lowered.some(t => line.toLowerCase().includes(t))) findings.push({ line: i + 1, pattern: 'private term' });
   });
   return findings;
 }
 
-export const inScope = (rel) => SCOPE.some(s => (s.endsWith('/') ? rel.startsWith(s) : rel === s));
+const inScope = (rel) => SCOPE.some(s => (s.endsWith('/') ? rel.startsWith(s) : rel === s));
 
 function filesUnder (p) {
   if (!fs.existsSync(p)) return [];
   if (!fs.statSync(p).isDirectory()) return [p];
   return fs.readdirSync(p).sort().filter(f => !SKIP_DIRS.has(f)).flatMap(f => filesUnder(path.join(p, f)));
 }
-
 
 // What a push sends that touches SCOPE, commit by commit: each file as that commit wrote it (a string added and removed
 // again later is still in the history being pushed), the paths and the message. Merges count against each parent.
@@ -73,14 +72,16 @@ export function prePushTargets (stdin, { repo = REPO_ROOT, remote } = {}) {
   for (const line of stdin.split('\n').filter(Boolean)) {
     const [, localSha] = line.split(' ');
     if (/^0+$/.test(localSha)) continue; // a deleted ref sends nothing
-    for (const sha of lines(['rev-list', localSha, '--not', remote ? `--remotes=${remote}` : '--remotes'])) {
-      const tree = ['diff-tree', '-m', '-r', '--root', '--no-commit-id', '--name-only'];
-      const changed = [...new Set(lines([...tree, sha]).filter(inScope))];
-      if (!changed.length) continue;
+    // Only the commits that touch SCOPE, so any other push costs one git call. --full-history keeps merges that do.
+    const outgoing = ['rev-list', '--full-history', localSha, '--not', remote ? `--remotes=${remote}` : '--remotes'];
+    for (const sha of lines([...outgoing, '--', ...SCOPE])) {
+      // A path and its status against each parent: a deletion (D) sends the path's name but no content.
+      const entries = lines(['diff-tree', '-m', '-r', '--root', '--no-commit-id', '--no-renames', '--name-status', sha])
+        .map(entry => entry.split('\t')).filter(([, rel]) => inScope(rel));
       const short = sha.slice(0, 9);
       targets.push({ name: `commit ${short} message`, text: run(['show', '-s', '--format=%B', sha]) });
-      targets.push({ name: `commit ${short} file names`, text: changed.join('\n') });
-      for (const rel of new Set(lines([...tree, '--diff-filter=d', sha]).filter(inScope))) {
+      targets.push({ name: `commit ${short} file names`, text: [...new Set(entries.map(([, rel]) => rel))].join('\n') });
+      for (const rel of new Set(entries.filter(([status]) => status !== 'D').map(([, rel]) => rel))) {
         targets.push({ name: `${rel} (${short})`, text: run(['show', `${sha}:${rel}`]) });
       }
     }
@@ -104,9 +105,10 @@ if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href)
     targets = prePushTargets(fs.readFileSync(0, 'utf8'), { remote: argv[prePush + 1] });
   } else {
     const roots = argv.length ? argv.map(a => path.resolve(a)) : SCOPE.map(s => path.join(REPO_ROOT, s));
-    targets = roots.flatMap(filesUnder).map(f => ({ name: path.relative(process.cwd(), f), text: fs.readFileSync(f, 'utf8') }));
+    const files = roots.flatMap(filesUnder);
+    targets = files.map(f => ({ name: path.relative(process.cwd(), f), text: fs.readFileSync(f, 'utf8') }));
     // File names count too: a fixture or receipt named after a person is a leak.
-    targets.push({ name: 'file names', text: roots.flatMap(filesUnder).map(f => path.relative(REPO_ROOT, f)).join('\n') });
+    targets.push({ name: 'file names', text: files.map(f => path.relative(REPO_ROOT, f)).join('\n') });
   }
   // A name that is itself a finding is reported by number, so the log doesn't repeat it.
   const label = (t, i) => (scrubText(t.name, { terms }).length ? `file #${i + 1} (its name has a finding)` : t.name);
