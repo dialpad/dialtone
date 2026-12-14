@@ -1,19 +1,31 @@
 # Skill activation eval
 
-Runs seven real prompts through Claude Code and Codex and reports, per prompt and client, whether
-the expected skill loaded and whether the outcome was right. On demand only: it is not part of CI
-and nothing calls it.
+Runs real prompts through Claude Code and Codex and reports, per prompt and client, whether the
+expected skill loaded (or, for content prompts, whether the content guidance was looked up) and
+whether the outcome was right. P1 to P7 cover styling and migration; C1 to C10 cover writing docs and
+product UI text. On demand only: it is not part of CI and nothing calls it.
 
 ## What it measures
 
 - **Loaded:** Claude called the Skill tool for the expected skill or read its `SKILL.md`; Codex read
   that `SKILL.md` (alone or in a brace list) with a read command such as `cat` or `sed`. Listing or
   searching the path does not count, and a tool call the client was denied does not count.
+- **Guide** (C1 to C10, shown in the loaded column): the run looked up content guidance before
+  answering: a `search_documentation` or `get_documentation` call whose arguments are about writing
+  (casing, labels, link text, errors, empty states, confirmations, a `guides/content` ID and the like),
+  a Dialtone CLI `docs` call, or a read of a page under `docs/guides/content/` (a read command, or
+  `rg` or `grep` that prints matching lines). A search for a component's API does not count. For C6
+  to C10 the record also says whether `use-dialtone` loaded (`skillLoaded`).
 - **Outcome:** deterministic checks on the diff, the final message and, for the consumer prompt, the
   order of events. No model judges. A run with no diff passes only where the prompt accepts asking
   (`askChecks` in `cases.json`) and the final message meets those checks.
-- P1 to P6 run in a scratch repo built from this checkout. P7 runs in a copy of `fixtures/consumer-card`
-  with `use-dialtone` installed from `packages/dialtone-mcp-server/skills/` by `install-skill`.
+- P1 to P6 and C1 to C5 run in a scratch repo built from this checkout. P7 runs in a copy of
+  `fixtures/consumer-card`, and C6 to C10 in a copy of `fixtures/consumer-holidays`, each with
+  `use-dialtone` installed from `packages/dialtone-mcp-server/skills/` by `install-skill`.
+- Each content case states its right answer in `expected`, written before the checks and the guidance
+  change. C3, C4 and C10 are controls: C3's headings are already right, and C4 and C10 hold product
+  names and acronyms (VS Code, Dialtone, Google Calendar, CSV) that a casing rule applied too widely
+  would lowercase.
 - A run that errors (the client reports an error, exits non-zero, or times out) is a miss in every
   cell, known gap or not.
 - P6 keeps the ticket's prompt ("rename the Chip xs size to 100"), though Chip already takes `100` and
@@ -53,7 +65,7 @@ pinned to one model with `-m`; change it in `run.mjs` when the trial model chang
 
 ## Cost
 
-A full run is 7 prompts x 2 clients x 2 runs = 28 runs. A run takes about 10 seconds to 1 minute
+A full run is 17 prompts x 2 clients x 2 runs = 68 runs; pass `--prompt` to run one set. A run takes about 10 seconds to 1 minute
 in Claude Code and 30 seconds to 3 minutes in Codex, plus a few seconds to build its scratch repo.
 A measured full run took 22 minutes of client time, about 18 minutes with `--lanes 2`. Each run is
 capped at 10 minutes.
@@ -91,4 +103,12 @@ the report says "known gap now passes: remove it".
   <class>"), by "is legacy" or "is deprecated" directly after it, or by a sentence that says deprecated
   (not "not deprecated") outside a trailing question that leaves the name out. A correct warning worded
   another way fails, and "the old <class>" counts as a warning even when the answer recommends it.
+- Content prompts read UI text with patterns, not a parser: element text, text props (`title`,
+  `header-text`, `label` and similar) and string literals. Text built in a render function or a
+  computed join is missed. Sentence case allows only the product names listed in `score.mjs`, so a
+  correct heading with another proper noun fails. Label checks know a fixed verb list.
+- The guide lookup is judged on the call, not its result: a documentation search about writing counts
+  even if it returned no content guide, and nothing checks that the run followed the section it read.
+- Whether an error message sits under its field, a confirmation body is one line, or a link points at the
+  right section anchor.
 - Anything beyond the listed checks; a run can pass them and still be a poor change.

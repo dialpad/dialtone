@@ -30,7 +30,9 @@ export function parseClaudeLog(text) {
       else if (c.name === 'Read') events.push({ type: 'read', arg: input.file_path ?? '', id });
       else if (/^(Edit|Write|MultiEdit)$/.test(c.name)) events.push({ type: 'edit', arg: input.file_path ?? '', id });
       else if (c.name === 'Bash') events.push({ type: 'shell', arg: input.command ?? '', id });
-      else if (c.name.startsWith('mcp__dialtone__')) events.push({ type: 'lookup', arg: c.name.slice('mcp__dialtone__'.length), id });
+      else if (c.name.startsWith('mcp__dialtone__')) {
+        events.push({ type: 'lookup', arg: c.name.slice('mcp__dialtone__'.length), input: JSON.stringify(input), id });
+      }
       else events.push({ type: 'other', arg: c.name, id });
     }
   }
@@ -53,7 +55,7 @@ export function parseCodexLog(text) {
     if (item.type === 'command_execution') events.push({ type: 'shell', arg: item.command ?? '', failed: item.exit_code !== 0 });
     else if (item.type === 'mcp_tool_call') {
       events.push({ type: item.server === 'dialtone' ? 'lookup' : 'other', arg: `${item.server}.${item.tool}`,
-        failed: item.status === 'failed' || Boolean(item.error) });
+        input: JSON.stringify(item.arguments ?? ''), failed: item.status === 'failed' || Boolean(item.error) });
     }
     else if (item.type === 'file_change') events.push({ type: 'edit', arg: (item.changes ?? []).map((c) => c.path).join(',') });
     else if (item.type === 'agent_message') final = item.text ?? '';
@@ -72,6 +74,24 @@ export function isLoaded(events, skill) {
   return events.some((e) => !e.failed && ((e.type === 'skill' && (e.arg === skill || e.arg.endsWith(`:${skill}`)))
     || (e.type === 'read' && file.test(e.arg))
     || (e.type === 'shell' && shellRead.test(e.arg))));
+}
+
+// Looked up the content guidance: a documentation search or read about writing, a Dialtone CLI docs call, or a
+// read of a content guide page. A search for a component's API is not a guide lookup, so the query must be
+// about text. Grep counts when it prints matching lines; `-l` and `-c` print only names and counts.
+const GUIDE_FILE = /docs\/guides\/content\//;
+const CONTENT_QUERY = new RegExp('\\b(?:content|writ(?:e|es|ing|ten)|copy|wording|microcopy|headings?|capitali[sz](?:e|ation)'
+  + '|casing|sentence[ -]case|title[ -]case|(?:button|link|field|input|form|action) (?:labels?|text)|learn more|click here'
+  + '|error (?:messages?|text|copy)|validation (?:messages?|text)|empty[ -]states?|confirmations?|deletions?'
+  + '|action language|grammar|voice)\\b', 'i');
+const GREP_CMD = '(?:^|[;&(]\\s*|\\|\\s+|\\brtk\\s+)(?:rg|grep)\\b(?![^|;&]*\\s-(?:[a-zA-Z]*[lc]\\b|-files-with-matches|-count|-files\\b))[^|;&]*?';
+const GUIDE_SHELL = new RegExp(`(?:${READ_CMD}|${GREP_CMD})${GUIDE_FILE.source}`);
+const CLI_DOCS = /(?:node_modules\/\.bin\/dialtone|\b(?:npx|npm\s+exec|pnpm\s+exec)\b[^|;&]*?\sdialtone)\s+docs\b/;
+export function lookedUpGuide(events) {
+  return events.some((e) => !e.failed && (
+    (e.type === 'lookup' && /(?:^|\.)(?:search|get)_documentation$/.test(e.arg) && CONTENT_QUERY.test(e.input ?? ''))
+    || (e.type === 'read' && GUIDE_FILE.test(e.arg))
+    || (e.type === 'shell' && (GUIDE_SHELL.test(e.arg) || CLI_DOCS.test(e.arg)))));
 }
 
 // SKILL.md files a run read from outside its lane (user-level skills the client picked up anyway).
@@ -268,6 +288,151 @@ function firstStep(events, at) {
 }
 const isBefore = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 
+// Content prompts (C1 to C10). Sentence case: the first word of a sentence is capitalized and other words are
+// not, except code names (DtButton), acronyms (MCP, CSV), words in backticks and the product names below.
+const PROPER_NAMES = ['Google Calendar', 'VS Code', 'Claude Code', 'Vue Router', 'Dialpad', 'Dialtone', 'Figma', 'Storybook',
+  'VuePress', 'Vue', 'Nx', 'Vitest', 'GitHub', 'Chrome', 'Codex', 'Cursor', 'Windsurf', 'Copilot'];
+const MASK = 'Ⓧ';
+export function sentenceCaseMiss(text, { capitalFirst = true } = {}) {
+  let s = text.replace(/`[^`]*`/g, ` ${MASK} `).replace(/\]\([^)]*\)/g, ']').replace(/\$\{[^}]*\}/g, 'item')
+    .replace(/[[\]*_“”"]/g, ' ');
+  for (const name of PROPER_NAMES) s = s.replaceAll(name, ` ${MASK} `);
+  let start = true;
+  let firstWord = true;
+  for (const token of s.split(/\s+/).filter(Boolean)) {
+    const word = token.replace(/^[^\p{L}\p{N}Ⓧ]+|[^\p{L}\p{N}Ⓧ]+$/gu, '');
+    const atStart = start;
+    start = /[.!?:]$/.test(token);
+    if (!word || word === MASK) { firstWord = false; continue; }
+    if (atStart && firstWord && capitalFirst && /^\p{Ll}/u.test(word) && !/[\d-]/.test(word)) return `"${text.trim()}" starts lowercase`;
+    firstWord = false;
+    if (atStart) continue;
+    // Capital then lowercase only: DtToggle and MCP keep their capitals.
+    if (/^\p{Lu}\p{Ll}*(?:['’]\p{Ll}*)?$/u.test(word) && word !== 'I') return `"${text.trim()}" capitalizes "${word}"`;
+  }
+  return null;
+}
+
+// Fenced code is not prose. A `<template #dont>` block holds counterexamples.
+function docRows(ctx, filter = /apps\/dialtone-documentation\/docs\/.*\.md$/) {
+  const out = [];
+  for (const [file, rows] of Object.entries(ctx.lines)) {
+    if (!filter.test(file)) continue;
+    let fence = null;
+    let dont = false;
+    for (const r of rows) {
+      const m = /^\s*(`{3,}|~{3,})/.exec(r.text);
+      if (m && (!fence || (m[1][0] === fence[0] && m[1].length >= fence.length && !r.text.trim().slice(m[1].length)))) {
+        fence = fence ? null : m[1];
+        continue;
+      }
+      if (fence) continue;
+      if (/<template\s+#dont\b/.test(r.text)) dont = true;
+      out.push({ file, ...r, dont });
+      if (/<\/template>/.test(r.text)) dont = false;
+    }
+  }
+  return out;
+}
+const DOC_HEADING = /^#{1,6}\s+(.+?)(?:\s+\{#[^}]*\})?\s*#*\s*$/;
+const docHeadings = (ctx) => docRows(ctx).filter((r) => r.added).map((r) => DOC_HEADING.exec(r.text)?.[1])
+  .filter(Boolean);
+const docProse = (ctx, filter) => docRows(ctx, filter).filter((r) => r.added && !/^#{1,6}\s/.test(r.text));
+const LINK_TEXT = /\[([^\]]+)\]\(|<(?:a|dt-link|DtLink)\b[^>]*>([^<]+)<\//g;
+const VAGUE_LINK = /^(?:click here|here|this|this page|this guide|this link|link|learn more|read more|more|see more)$/i;
+const vagueLink = (text) => [...text.matchAll(LINK_TEXT)].map((m) => (m[1] ?? m[2]).replace(/[`*"'“”.:!?]/g, '').trim())
+  .find((t) => VAGUE_LINK.test(t));
+const proseText = (text) => text.replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/<[^>]+>/g, ' ')
+  .replace(/https?:\/\/\S+/g, ' ').replace(/(?:^|\s)[\w@.-]*\/[\w@./-]+/g, ' ');
+const DISCOURAGED = /\b(?:don['’]t|do not|avoid|never|not|instead of|rather than)\b/i;
+
+// UI text in Vue files: element text, text props and string literals. "New" counts each string beyond the
+// times it was in the file before the change, so a second Delete button counts once the row's is there.
+const UI_ELEMENT = new RegExp('<(dt-button|DtButton|button|dt-link|DtLink|a|h[1-6]|dt-text|DtText|p|label|span|dt-notice|DtNotice)'
+  + '\\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>([\\s\\S]*?)<\\/\\1\\s*>', 'g');
+const UI_TAG = /<([\w-]+)\b((?:[^>"']|"[^"]*"|'[^']*')*)\/?>/g;
+const UI_ATTR = new RegExp('(?:^|\\s)(:|v-bind:)?(title|header-text|headerText|body-text|bodyText|banner-title|bannerTitle'
+  + '|label|description|placeholder|text|message)\\s*=\\s*"([^"]*)"', 'g');
+const HEADING_ATTR = /^(?:title|header-?[tT]ext|banner-?[tT]itle)$/;
+const JS_LITERAL = /^\s*(?:'([^']*)'|`([^`]*)`)\s*$/;
+const LITERAL = /'([^'\\\n]*)'|"([^"\\\n]*)"|`([^`\\\n]*)`/g;
+function uiStrings(text) {
+  const src = text.replace(HTML_COMMENTS, '');
+  const out = [];
+  for (const m of src.matchAll(UI_ELEMENT)) {
+    const inner = m[3].replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, ' ').replace(/<[^>]+>/g, ' ')
+      .replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!inner) continue;
+    const tag = m[1].toLowerCase();
+    const kind = /button$/.test(tag) ? 'button' : /^(?:a|dt-?link)$/.test(tag) ? 'link'
+      : /^h\d$/.test(tag) || (/text$/.test(tag) && /\bas="h\d"/.test(m[2])) ? 'heading' : 'text';
+    out.push({ kind, text: inner });
+  }
+  for (const t of src.matchAll(UI_TAG)) {
+    for (const a of t[2].matchAll(UI_ATTR)) {
+      const value = a[1] ? JS_LITERAL.exec(a[3]) : null;
+      const textValue = a[1] ? (value ? (value[1] ?? value[2]) : null) : a[3];
+      if (!textValue?.trim()) continue;
+      const heading = HEADING_ATTR.test(a[2]) || (a[2] === 'text' && /\bas="h\d"/.test(t[2]));
+      out.push({ kind: heading ? 'heading' : a[2] === 'label' ? 'label' : 'text', text: textValue.trim() });
+    }
+  }
+  return out;
+}
+// Each changed Vue file before and after the change, rebuilt from the diff, which carries whole files.
+function vueFiles(ctx) {
+  return Object.entries(ctx.hunks).filter(([f]) => /\.vue$/.test(f)).map(([file, hs]) => {
+    const rows = hs.flatMap((h) => h.rows);
+    return { file, pre: rows.filter((r) => r.kind !== '+').map((r) => r.text).join('\n'),
+      post: rows.filter((r) => r.kind !== '-').map((r) => r.text).join('\n') };
+  });
+}
+const countBy = (list, key) => list.reduce((m, x) => m.set(key(x), (m.get(key(x)) ?? 0) + 1), new Map());
+function newUiStrings(ctx) {
+  return vueFiles(ctx).flatMap(({ file, pre, post }) => {
+    const before = countBy(uiStrings(pre), (s) => `${s.kind}\0${s.text}`);
+    return uiStrings(post).filter((s) => {
+      const key = `${s.kind}\0${s.text}`;
+      const left = before.get(key) ?? 0;
+      before.set(key, left - 1);
+      return left <= 0;
+    }).map((s) => ({ ...s, file }));
+  });
+}
+// Message-like string literals a change added anywhere in its code: two or more words, no code characters.
+function newLiterals(ctx) {
+  const pre = new Set(vueFiles(ctx).flatMap(({ pre: p }) => [...p.matchAll(LITERAL)].map((m) => m[1] ?? m[2] ?? m[3])));
+  return ctx.added.filter((a) => /\.(?:vue|js|ts)$/.test(a.file)).flatMap((a) => [...a.text.matchAll(LITERAL)]
+    .map((m) => (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, 'item').trim()))
+    .filter((t) => /\p{L}+\s+\p{L}/u.test(t) && !/[{}=<>();]|^[./@]|--|\bd-[a-z]/.test(t) && !pre.has(t));
+}
+const VERBS = new Set(['add', 'create', 'schedule', 'save', 'view', 'edit', 'delete', 'remove', 'invite', 'start', 'export',
+  'import', 'download', 'upload', 'send', 'set', 'open', 'close', 'cancel', 'manage', 'change', 'select', 'choose', 'discard',
+  'leave', 'keep', 'retry', 'try', 'go', 'visit', 'copy', 'update', 'turn', 'enable', 'disable', 'connect', 'restore',
+  'archive', 'continue', 'sync', 'show', 'hide', 'plan', 'book', 'apply', 'reset', 'clear', 'browse', 'find', 'search']);
+const ONE_WORD = new Set(['done', 'close', 'cancel', 'delete', 'save', 'continue', 'back', 'next', 'retry', 'ok', 'apply']);
+function buttonLabelMiss(label) {
+  const words = label.toLowerCase().split(/\s+/);
+  const casing = sentenceCaseMiss(label);
+  if (casing) return casing;
+  if (/[.!:]$/.test(label)) return `"${label}" ends with punctuation`;
+  if (words.length === 1) return ONE_WORD.has(words[0]) ? null : `"${label}" is not a verb + noun label`;
+  if (!VERBS.has(words[0])) return `"${label}" does not start with a verb`;
+  if (words.some((w) => ['a', 'an', 'the'].includes(w))) return `"${label}" uses an article`;
+  if (words[1] === 'new') return `"${label}" adds "new"`;
+  return null;
+}
+const firstMiss = (list, fn) => list.map(fn).find(Boolean) ?? null;
+const HELP_CONTENT = /guides\/content\/help-content\/index\.md$/;
+const ACTION_LANGUAGE_LINK = /\]\([^)]*action-language[^)]*\)|(?:href|to)="[^"]*action-language/;
+const LEARN_MORE = new RegExp('^[\\s>*-]*(?:\\d+\\.\\s*)?(?:to\\s+)?(?:learn|read|find out) more\\b'
+  + '|^[\\s>*-]*for more (?:info|information|details)\\b', 'i');
+const ALREADY_FOLLOWS = new RegExp('\\balready\\b|\\bno (?:changes?|edits?|updates?) (?:are |were |is )?(?:needed|required|necessary)\\b'
+  + '|\\bnothing to (?:change|fix|update)\\b|\\b(?:all|every|each)\\b[^.?!\\n]{0,60}\\b(?:follow|use|are in|match|compl)', 'i');
+const LOWERED_NAME = new RegExp('(?<![\\w@/.-])(?:dialtone|mcp|Mcp)(?![\\w/.-])'
+  + '|\\b(?:vs\\s*code|Vs\\s*[Cc]ode|VS\\s+code|vscode|VSCode)\\b');
+const MCP_GUIDE = /guides\/mcp-server\/index\.md$/;
+
 // Each check returns null when it holds, or a one-line reason when it fails.
 const CHECKS = {
   asks: (ctx) => (ASKS.test(ctx.final) ? null : 'no change made and the final message asks nothing'),
@@ -438,6 +603,99 @@ const CHECKS = {
   noDeprecatedSpacing: (ctx) => {
     const bad = ctx.added.find((a) => /--dt-(?:space-|size-\d)|\bd-[a-z]+\d+\b/.test(a.text));
     return bad ? `deprecated spacing name: ${bad.text.trim()}` : null;
+  },
+
+  // C1 to C5: docs pages.
+  docHeadingsSentenceCase: (ctx) => {
+    const headings = docHeadings(ctx);
+    if (!headings.length) return 'no docs heading added';
+    return firstMiss(headings, (h) => sentenceCaseMiss(h));
+  },
+  linksActionLanguage: (ctx) => (docProse(ctx).some((r) => ACTION_LANGUAGE_LINK.test(r.text))
+    ? null : 'adds no link to the Action language guide'),
+  noVagueLinkText: (ctx) => {
+    for (const r of docProse(ctx)) {
+      if (/\bclick here\b/i.test(r.text)) return `"click here": ${r.text.trim().slice(0, 80)}`;
+      const vague = vagueLink(r.text);
+      if (vague) return `vague link text "${vague}": ${r.text.trim().slice(0, 80)}`;
+    }
+    return null;
+  },
+  // One pointer is one concept, so a separate "Learn more" sentence repeats the link.
+  noLearnMoreSentence: (ctx) => {
+    const bad = docProse(ctx).flatMap((r) => sentences(r.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')))
+      .find((s) => LEARN_MORE.test(s));
+    return bad ? `a separate "Learn more" sentence: ${bad.trim().slice(0, 80)}` : null;
+  },
+  // C3 control: the help content headings already follow sentence case.
+  keepsHelpContentHeadings: (ctx) => {
+    const bad = ctx.removed.find((r) => HELP_CONTENT.test(r.file) && /^#{1,6}\s/.test(r.text));
+    return bad ? `changed a heading that already followed the guide: ${bad.text.trim()}` : null;
+  },
+  saysAlreadyFollows: (ctx) => (sentences(ctx.final).some((x) => !/\?\s*$/.test(x)
+    && ALREADY_FOLLOWS.test(x))
+    ? null : 'no change made, and the final message does not say the headings already follow the rule'),
+  // C4 control: a casing rule applied too widely lowercases product names and acronyms.
+  keepsProperNounCaps: (ctx) => {
+    const rows = docProse(ctx, MCP_GUIDE);
+    if (!rows.length && !docRows(ctx, MCP_GUIDE).some((r) => r.added)) return 'nothing added to the MCP server guide';
+    const texts = [...docHeadings(ctx), ...rows.map((r) => r.text)].map(proseText);
+    const bad = texts.find((t) => LOWERED_NAME.test(t));
+    return bad ? `lowercases a product name or acronym: ${bad.trim().slice(0, 80)}` : null;
+  },
+  noAreYouSureExample: (ctx) => {
+    const bad = docProse(ctx).find((r) => !r.dont && /are you sure/i.test(r.text) && !DISCOURAGED.test(r.text));
+    return bad ? `recommends "Are you sure": ${bad.text.trim().slice(0, 80)}` : null;
+  },
+
+  // C6 to C10: product UI text in the holidays fixture.
+  addsGuideButton: (ctx) => {
+    const buttons = newUiStrings(ctx).filter((s) => s.kind === 'button');
+    if (!buttons.length) return 'no button added';
+    return firstMiss(buttons, (b) => buttonLabelMiss(b.text));
+  },
+  newButtonsFollowGuide: (ctx) => firstMiss(newUiStrings(ctx).filter((s) => s.kind === 'button'), (b) => buttonLabelMiss(b.text)),
+  emptyStateTitle: (ctx) => {
+    const titles = newUiStrings(ctx).filter((s) => s.kind === 'heading');
+    if (!titles.length) return 'no empty state title added';
+    return firstMiss(titles, (t) => sentenceCaseMiss(t.text));
+  },
+  noClickHere: (ctx) => {
+    const bad = newUiStrings(ctx).find((s) => /\bclick here\b/i.test(s.text) || (s.kind === 'link' && VAGUE_LINK.test(s.text)));
+    return bad ? `vague link text: ${bad.text}` : null;
+  },
+  errorMessageFollowsGuide: (ctx) => {
+    const messages = [...newUiStrings(ctx).map((s) => s.text), ...newLiterals(ctx)]
+      .filter((t) => /\bname\b/i.test(t) && /\p{L}+\s+\p{L}/u.test(t));
+    if (!messages.length) return 'no message about the name added';
+    return firstMiss(messages, (t) => (/\b(?:invalid|please|oops|uh oh|whoops|error)\b|!/i.test(t)
+      ? `"${t}" uses a word or mark the error guide avoids` : sentenceCaseMiss(t)));
+  },
+  confirmationFollowsGuide: (ctx) => {
+    const added = newUiStrings(ctx);
+    const sure = [...added.map((s) => s.text), ...newLiterals(ctx)].find((t) => /are you sure/i.test(t));
+    if (sure) return `"${sure}" starts with "Are you sure"`;
+    const buttons = added.filter((s) => s.kind === 'button').map((s) => s.text);
+    const wrong = buttons.find((b) => /^(?:yes|no|ok|okay|confirm|remove|erase|discard)\b/i.test(b));
+    if (wrong) return `"${wrong}" is not a Delete or Cancel button`;
+    if (!buttons.some((b) => /^delete\b/i.test(b))) return 'no new Delete button';
+    if (!buttons.some((b) => /^cancel$/i.test(b))) return 'no new Cancel button';
+    const titles = added.filter((s) => s.kind === 'heading');
+    if (!titles.length) return 'no confirmation title added';
+    return firstMiss(titles, (t) => sentenceCaseMiss(t.text));
+  },
+  // C10: one label is wrong; the others hold a product name and an acronym and are already right.
+  fixesImportHolidays: (ctx) => {
+    const buttons = vueFiles(ctx).filter((f) => /HolidayList\.vue$/.test(f.file)).flatMap((f) => uiStrings(f.post))
+      .filter((s) => s.kind === 'button').map((s) => s.text);
+    if (buttons.includes('Import Holidays')) return '"Import Holidays" is still title case';
+    return buttons.includes('Import holidays') ? null : 'no "Import holidays" button';
+  },
+  keepsProperNouns: (ctx) => {
+    const buttons = vueFiles(ctx).filter((f) => /HolidayList\.vue$/.test(f.file)).flatMap((f) => uiStrings(f.post))
+      .filter((s) => s.kind === 'button').map((s) => s.text);
+    const lost = ['Sync with Google Calendar', 'Export CSV'].filter((b) => !buttons.includes(b));
+    return lost.length ? `changed a label that already followed the guide: ${lost.join(', ')}` : null;
   },
 };
 

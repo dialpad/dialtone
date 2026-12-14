@@ -7,7 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isLoaded, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses, gapCap } from './score.mjs';
+import { isLoaded, lookedUpGuide, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses, gapCap } from './score.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Git variables that point at a repository (set when run from a git hook, say) would send lane commands and the
@@ -56,6 +56,10 @@ if (opts.out) {
 const allCases = JSON.parse(readFileSync(join(here, 'cases.json'), 'utf8')).cases;
 const wanted = [...new Set(opts.prompt ? opts.prompt.split(',') : allCases.map((c) => c.id))];
 const cases = wanted.map((id) => allCases.find((c) => c.id === id) ?? die(`unknown prompt ${id}`));
+for (const c of cases) {
+  if (c.where !== 'repo' && !existsSync(join(here, 'fixtures', c.where))) die(`${c.id}: no fixture ${c.where}`);
+  if (!c.skill && c.lookup !== 'guide') die(`${c.id} needs a skill or lookup: "guide"`);
+}
 // An outcome gap names the checks it excuses; a loaded gap caps its misses.
 for (const c of cases) {
   for (const g of c.knownGaps) {
@@ -121,10 +125,10 @@ function makeLane(key) {
   return { dir, base: git(dir, 'rev-parse', 'HEAD').trim() };
 }
 
-// P7: a copy of the consumer fixture with use-dialtone installed the way a consumer would.
-function makeConsumerApp(key) {
+// P7 and C6 to C10: a copy of a consumer fixture with use-dialtone installed the way a consumer would.
+function makeConsumerApp(key, fixture) {
   const dir = join(scratch, `app-${key}`);
-  cpSync(join(here, 'fixtures/consumer-card'), dir, { recursive: true });
+  cpSync(join(here, 'fixtures', fixture), dir, { recursive: true });
   git(dir, 'init', '-q');
   const version = JSON.parse(readFileSync(join(mcpRoot, 'package.json'), 'utf8')).version;
   const installSource = pathToFileURL(join(mcpRoot, 'src/install-skill.ts')).href;
@@ -172,7 +176,7 @@ function runClient(client, prompt, dir) {
 }
 
 async function runJob(job) {
-  const workdir = job.testCase.where === 'repo' ? makeLane(job.key) : makeConsumerApp(job.key);
+  const workdir = job.testCase.where === 'repo' ? makeLane(job.key) : makeConsumerApp(job.key, job.testCase.where);
   try {
     return await runIn(job, workdir);
   } finally {
@@ -190,7 +194,10 @@ async function runIn(job, workdir) {
     '--unified=100000', workdir.base)
     + git(workdir.dir, 'status', '--porcelain', '--untracked-files=all');
   const parsed = job.client === 'claude' ? parseClaudeLog(result.stdout) : parseCodexLog(result.stdout);
-  const loaded = isLoaded(parsed.events, job.testCase.skill);
+  // Content prompts measure the guide lookup; the skill that should lead to it is recorded beside it.
+  const guide = job.testCase.lookup === 'guide';
+  const loaded = guide ? lookedUpGuide(parsed.events) : isLoaded(parsed.events, job.testCase.skill);
+  const skillLoaded = guide && job.testCase.skill ? isLoaded(parsed.events, job.testCase.skill) : undefined;
   let outcome = scoreOutcome(job.testCase, { diff, final: parsed.final, events: parsed.events });
   if (result.timedOut) outcome = { pass: false, mode: 'timeout', reasons: ['timed out after 10 minutes'] };
   else if (parsed.isError || result.code !== 0 || (!parsed.events.length && !parsed.final)) {
@@ -201,13 +208,14 @@ async function runIn(job, workdir) {
   writeFileSync(join(out, `${job.key}.diff`), diff);
   writeFileSync(join(out, `${job.key}.final.txt`), parsed.final);
   const record = {
-    key: job.key, id: job.testCase.id, client: job.client, run: job.run, skill: job.testCase.skill, loaded, outcome,
+    key: job.key, id: job.testCase.id, client: job.client, run: job.run, skill: job.testCase.skill, loaded, skillLoaded,
+    outcome,
     seconds: result.seconds, exit: result.code, timedOut: result.timedOut, mcp: mcpUsed,
     sessionSkills: parsed.init?.skills ?? null, sessionMcp: parsed.init?.mcp ?? null,
     ...(job.client === 'codex' ? { userSkillReads: userSkillReads(parsed.events, workdir.dir, homedir()) } : {}),
   };
   writeFileSync(join(out, `${job.key}.json`), JSON.stringify(record, null, 2));
-  console.log(`${job.key.padEnd(16)} loaded ${loaded ? 'yes' : 'no '}  outcome ${outcome.pass ? 'pass' : outcome.mode === 'error' || outcome.mode === 'timeout' ? outcome.mode.toUpperCase() : 'FAIL'}  ${String(result.seconds).padStart(4)}s${outcome.pass ? '' : `  ${outcome.reasons.join('; ')}`}`);
+  console.log(`${job.key.padEnd(16)} ${guide ? 'guide ' : 'loaded'} ${loaded ? 'yes' : 'no '}  outcome ${outcome.pass ? 'pass' : outcome.mode === 'error' || outcome.mode === 'timeout' ? outcome.mode.toUpperCase() : 'FAIL'}  ${String(result.seconds).padStart(4)}s${outcome.pass ? '' : `  ${outcome.reasons.join('; ')}`}`);
   return record;
 }
 
