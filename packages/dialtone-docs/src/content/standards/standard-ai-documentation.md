@@ -152,7 +152,7 @@ Each category directory has an `INDEX.md` that lists all documents with brief de
 - INDEX.md files exist in each category directory
 - No placeholder content ("TODO", "FIXME", "TBD", "Coming soon") outside code and double-quoted strings (single-quoted text is still checked); `INDEX.md` files are skipped
 
-**Freshness:** `pnpm nx run dialtone-docs:check-freshness` lists every `standards/` document whose `last_verified` is missing or older than 90 days. The `standards-freshness.yml` workflow runs it on pull requests that touch `standards/` and comments on the PR when a standard is stale. The comment never blocks a merge.
+**Freshness:** `pnpm nx run dialtone-docs:check-freshness` lists every `standards/` document whose `last_verified` is missing or older than 90 days. The `standards-freshness.yml` workflow runs it on pull requests that touch `standards/` and comments on the PR when a standard is stale. The comment never blocks a merge. On pull requests from forks the workflow's token is read-only, so the comment is skipped and the job still passes: run `pnpm nx run dialtone-docs:check-freshness` locally to see the stale list.
 
 ### Review Checks
 
