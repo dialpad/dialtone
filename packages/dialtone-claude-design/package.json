@@ -2,7 +2,7 @@
   "name": "@dialpad/dialtone-claude-design",
   "version": "0.0.0",
   "private": true,
-  "description": "Generates the Dialtone Product Design System for Claude Design from this repo's sources and build. Not published.",
+  "description": "Generates the Dialtone Product Design System for Claude Design from this repo's sources and the published Dialtone packages. Not published itself.",
   "type": "module",
   "scripts": {
     "lint": "eslint .",

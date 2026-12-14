@@ -21,10 +21,13 @@ export function resolveSource (repo, ref) {
   const subject = git(repo, ['show', '-s', '--format=%s', sha]);
   const rootPkg = JSON.parse(git(repo, ['show', `${sha}:package.json`]));
   const tokensPkg = JSON.parse(git(repo, ['show', `${sha}:packages/dialtone-tokens/package.json`]));
-  const iconsPkg = JSON.parse(git(repo, ['show', `${sha}:packages/dialtone-icons/package.json`]));
   return {
-    sha, shortSha: sha.slice(0, 9), commitDate, subject,
-    dialtoneVersion: rootPkg.version, tokensVersion: tokensPkg.version, iconsVersion: iconsPkg.version,
+    sha,
+    shortSha: sha.slice(0, 9),
+    commitDate,
+    subject,
+    dialtoneVersion: rootPkg.version,
+    tokensVersion: tokensPkg.version,
   };
 }
 

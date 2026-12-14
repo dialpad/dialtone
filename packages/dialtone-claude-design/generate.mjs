@@ -47,19 +47,22 @@ const { values: args } = parseArgs({ options: { out: { type: 'string' }, work: {
 const OUT = path.resolve(args.out ?? path.join(HERE, 'out'));
 const WORK = path.resolve(args.work ?? path.join(HERE, '.work'));
 const INDEX_IN = args.index;
+// Written into every output, so a folder holding anything else is never replaced.
+const OUTPUT_MARKER = '.dialtone-claude-design-output';
 {
   const stop = (msg) => { console.error(`generate: ${msg}`); process.exit(2); };
   // The published packages resolve their dependencies from this workspace's install, which the commit's lockfile pins.
   if (path.relative(HERE, WORK).startsWith('..')) stop('--work must be inside this package');
-  if (fs.existsSync(OUT) && fs.readdirSync(OUT).length && !fs.existsSync(path.join(OUT, 'manifest.json'))) {
-    stop(`${OUT} has files that aren't an earlier output, and --out is replaced on each run`);
+  if (fs.existsSync(OUT) && fs.readdirSync(OUT).length && !fs.existsSync(path.join(OUT, OUTPUT_MARKER))) {
+    stop(`${OUT} has files that aren't an earlier output of this generator, and --out is replaced on each run`);
   }
 }
+// The render scripts this starts, and anything that formats a date, run in UTC.
+process.env.TZ = 'UTC';
 const source = resolveSource(REPO, 'HEAD');
-process.env.DIALTONE_PUBLISHED_DIR = fetchPublished(path.join(WORK, 'published'), {
-  '@dialpad/dialtone': source.dialtoneVersion,
-  '@dialpad/dialtone-icons': source.iconsVersion,
-});
+const publishedDir = path.join(WORK, 'published');
+const publishedInputs = fetchPublished(publishedDir, source.dialtoneVersion);
+process.env.DIALTONE_PUBLISHED_DIR = publishedDir;
 
 const SYSTEM_TITLE = 'Dialtone Product Design System';
 const NAMESPACE = 'DialtoneProduct';
@@ -99,7 +102,9 @@ const anchorHuePatch = {};
 for (const t of THEMES) {
   if (themeMaps[t.id].get(ANCHOR_HUE) !== 'var(--dt-shell-base-color-accent)') continue;
   const accent = makeResolver(themeMaps[t.id])('--dt-shell-base-color-accent');
-  const { h = 0 } = converter('oklch')(parseColor(accent));
+  const color = parseColor(accent);
+  if (!color) throw new Error(`--dt-shell-base-color-accent in ${t.id} is "${accent}", not a color: can't compute the avatar hue`);
+  const { h = 0 } = converter('oklch')(color);
   themeMaps[t.id].set(ANCHOR_HUE, String(Math.round(h * 10) / 10));
   anchorHuePatch[t.id] = `computed from the accent ${accent}`;
 }
@@ -377,8 +382,8 @@ ${recipeLines}`;
 
 // ---------------------------------------------------------------- components (cards from the docs and the Combinator)
 // Every component docs page: its examples, and the Combinator's presets for the same component, rendered to static
-// HTML in a headless browser (render/browser-render.mjs: Playwright's pinned Chromium, the workspace's
-// @dialpad/dialtone build, this system's bundle.css), then cards, component READMEs and a README index.
+// HTML in a headless browser (render/browser-render.mjs: Playwright's pinned Chromium, the published
+// @dialpad/dialtone, this system's bundle.css), then cards, component READMEs and a README index.
 const docsComponents = componentDocs(REPO, source.sha);
 const workDir = path.resolve(built.pkgDir, '../..');
 // The Combinator's src/ at the same commit, materialized into templates with its own code (render/presets.mjs).
@@ -641,7 +646,7 @@ const cover = fs.readFileSync(path.join(HERE, 'templates/cover.html'), 'utf8');
 // ---------------------------------------------------------------- checks
 const check = (cond, msg) => { if (!cond) report.errors.push(msg); };
 // Initials avatars compute their background from --dt-avatar-anchor-hue in a calc(): it must be a number of degrees in
-// both themes (lib/build-tokens.mjs patchAnchorHue, until dialtone #1783).
+// both themes (the hue workaround near the top, until a release ships dialtone #1783).
 const anchorHue = Object.fromEntries(THEMES.map(t => [t.id, resolvers[t.id]('--dt-avatar-anchor-hue')]));
 for (const [t, v] of Object.entries(anchorHue)) check(/^-?\d+(\.\d+)?$/.test(v ?? ''), `--dt-avatar-anchor-hue in ${t} is "${v}", not a hue number: avatars would draw no background`);
 for (const f of stateFailures) report.errors.push(`state frame ${f}`);
@@ -673,8 +678,7 @@ for (const f of checkStyles(stylesFromHtml(cover, 'cover'), { defined: new Set(l
 for (const m of readme.matchAll(/`((?:light|dark)(?:-high-contrast)?)`/g)) check(THEMES.some(t => t.id === m[1]), `README names missing theme ${m[1]}`);
 for (const m of cover.matchAll(/var\((--dt-[a-z0-9-]+)\)/g)) check(light.has(m[1]), `cover uses missing token ${m[1]}`);
 check(storedSize(bundleCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(bundleCss)} stored`);
-// Components: caps hold, and every class the README names exists. (The renderer's Dialtone is the source commit's:
-// see the uncommitted-changes guard at the top.)
+// Components: caps hold, and every class the README names exists.
 check(storedSize(icons.js) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(icons.js)}`);
 check(!/<\/script|<!--/i.test(icons.js), 'bundle.js contains </script or <!--');
 check(storedSize(icons.readme) <= 64 * 1024 && storedSize(icons.preview) <= 256 * 1024, 'Icon README or card over its cap');
@@ -764,6 +768,8 @@ check(!/<\/style/i.test(bundleCss), 'bundle.css contains </style');
 check(JSON.stringify(tokensJson).length < 512 * 1024, 'tokens.json over 512 KB');
 
 report.source = source;
+// The published tarballs this build rendered from, each checked against the registry's integrity.
+report.published = publishedInputs;
 report.counts = {
   themes: THEMES.length,
   colors: colorTokens.length,
@@ -818,6 +824,8 @@ report.counts = {
 // ---------------------------------------------------------------- write
 const proj = path.join(OUT, 'project');
 fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, OUTPUT_MARKER), '');
 const write = (rel, text) => {
   const p = path.join(proj, rel);
   fs.mkdirSync(path.dirname(p), { recursive: true });

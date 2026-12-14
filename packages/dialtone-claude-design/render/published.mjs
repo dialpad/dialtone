@@ -1,28 +1,47 @@
-// The published Dialtone this package renders and styles with: the @dialpad/dialtone and @dialpad/dialtone-icons
-// tarballs npm holds for the source commit's versions, unpacked under the work folder. Their own dependencies (vue,
-// Floating UI…) resolve from this workspace's install, which the commit's lockfile pins.
+// The published Dialtone this package renders and styles with: the @dialpad/dialtone tarball npm holds for the source
+// commit's version, and the @dialpad packages its components import at runtime (icons, emojis) at the versions it pins,
+// unpacked under the work folder. Their other dependencies (vue, Floating UI…) resolve from this workspace's install,
+// which the commit's lockfile pins.
 //
 // generate.mjs fetches them and sets DIALTONE_PUBLISHED_DIR, so the render scripts it starts read the same copies.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+// The public registry, whatever a local .npmrc says (a GitHub Packages scope, a mirror).
+const REGISTRY = 'https://registry.npmjs.org/';
+// The @dialpad packages the umbrella's components import at runtime, fetched at its pins.
+const RUNTIME_DEPENDENCIES = ['@dialpad/dialtone-icons', '@dialpad/dialtone-emojis'];
 
-// Unpacks name@version into <dir>/node_modules/<name> (once), and returns <dir>.
-export function fetchPublished (dir, versions) {
-  for (const [name, version] of Object.entries(versions)) {
-    const target = path.join(dir, 'node_modules', name);
-    if (fs.existsSync(path.join(target, 'package.json')) && readJson(path.join(target, 'package.json')).version === version) continue;
-    fs.rmSync(target, { recursive: true, force: true });
-    fs.mkdirSync(target, { recursive: true });
-    const packed = execFileSync('npm', ['pack', `${name}@${version}`, '--pack-destination', dir, '--silent'], { encoding: 'utf8' });
-    const tarball = path.join(dir, packed.trim().split('\n').at(-1));
-    execFileSync('tar', ['-xzf', tarball, '-C', target, '--strip-components=1']);
-    fs.rmSync(tarball);
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const npm = (...args) => execFileSync('npm', [...args, '--registry', REGISTRY], { encoding: 'utf8' }).trim();
+
+// Unpacks name@version into <dir>/node_modules/<name> after checking the tarball against the registry's integrity, and
+// returns { name, version, integrity }.
+function fetchOne (dir, name, version) {
+  const target = path.join(dir, 'node_modules', name);
+  const integrity = npm('view', `${name}@${version}`, 'dist.integrity');
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.mkdirSync(target, { recursive: true });
+  const packed = npm('pack', `${name}@${version}`, '--pack-destination', dir, '--silent');
+  const tarball = path.join(dir, packed.split('\n').at(-1));
+  const got = `sha512-${crypto.createHash('sha512').update(fs.readFileSync(tarball)).digest('base64')}`;
+  if (got !== integrity) {
+    throw new Error(`${name}@${version}: the tarball's integrity ${got} isn't the registry's ${integrity}`);
   }
-  return dir;
+  execFileSync('tar', ['-xzf', tarball, '-C', target, '--strip-components=1']);
+  fs.rmSync(tarball);
+  return { name, version, integrity };
+}
+
+// Fetches @dialpad/dialtone@version and its runtime @dialpad dependencies into <dir>; returns what it fetched.
+export function fetchPublished (dir, version) {
+  fs.mkdirSync(dir, { recursive: true });
+  const umbrella = fetchOne(dir, '@dialpad/dialtone', version);
+  const pins = readJson(path.join(dir, 'node_modules/@dialpad/dialtone/package.json')).dependencies;
+  return [umbrella, ...RUNTIME_DEPENDENCIES.map(name => fetchOne(dir, name, pins[name]))];
 }
 
 function packageAt (root) {

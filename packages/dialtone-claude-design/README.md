@@ -19,9 +19,11 @@ The render and the checks open pages in Playwright's Chromium. Install it once w
 `pnpm --filter @dialpad/dialtone-claude-design exec playwright install chromium-headless-shell`.
 
 `generate` doesn't build Dialtone. It reads the sources (the docs pages and their examples, the Combinator's presets,
-token metadata, the guidance it quotes) through git at `HEAD`, and fetches from npm the published `@dialpad/dialtone`
-at `HEAD`'s version and `@dialpad/dialtone-icons` at the icons package's version (`render/published.mjs`). Their
-components render the examples; their token CSS and no-layers dialtone.css make `bundle.css`. At a release tag that is
+token metadata, the guidance it quotes) through git at `HEAD`, and fetches from the public npm registry the published
+`@dialpad/dialtone` at `HEAD`'s version, plus the `@dialpad` packages its components import (icons, emojis) at the
+versions it pins (`render/published.mjs`). Each tarball is checked against the registry's integrity, and
+`report.json` `published` records what was used. Their components render the examples; their token CSS and no-layers
+dialtone.css make `bundle.css`. At a release tag that is
 exactly what the release shipped. Between releases, the sources can be newer than the published packages, so a docs
 example that needs an unreleased component doesn't render. The published packages' own dependencies resolve from this
 workspace's install, so run `pnpm install` first. Same commit in, same files out: every date comes from the source
@@ -35,7 +37,8 @@ commit, and the renderer seeds the components' random ids.
 | `out/role-data.json` | The role check's data for this build only |
 
 `--index <design-system.json>` carries a published system's `createdOnFiles` and `convertedFrom` into the new index.
-`--out` is replaced on each run, so the generator refuses a folder that has files and isn't an earlier output.
+`--out` is replaced on each run, so the generator refuses a folder that has files and no `.dialtone-claude-design-output`
+marker (which every output gets).
 
 ## The checks
 
@@ -288,6 +291,10 @@ those hits against the source.
   `lib/build-tokens.mjs`, or the paths in `render/published.mjs`.
 - **`npm pack` fails for @dialpad/dialtone@X:** that version isn't on npm yet (between a version bump and its
   publish), or the network is down. The release workflow waits for npm before it starts.
+- **"the tarball's integrity … isn't the registry's …":** the bytes npm handed over aren't the ones the registry lists
+  for that version (a corrupt cache or a tampered mirror). Don't work around it.
+- **"… has files that aren't an earlier output of this generator":** `--out` points at a folder without the output
+  marker. Pick another folder, or delete an output folder made before the marker existed.
 - **Cap errors:** Dialtone added tokens. Trim a family, or drop deprecated tokens if the source marks them.
 - **"use-dialtone has no Color rule", "docs heading not found" or "no token declarations for …":** the skill, the docs
   page or a component stylesheet changed shape. Update `lib/guidance.mjs` (`PATHS`, the headings, or `RECIPES`).
