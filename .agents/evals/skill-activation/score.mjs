@@ -31,7 +31,7 @@ export function parseClaudeLog(text) {
       else if (/^(Edit|Write|MultiEdit)$/.test(c.name)) events.push({ type: 'edit', arg: input.file_path ?? '', id });
       else if (c.name === 'Bash') events.push({ type: 'shell', arg: input.command ?? '', id });
       else if (c.name === 'Grep') {
-        events.push({ type: 'grep', arg: `${input.path ?? ''} ${input.glob ?? ''}`, mode: input.output_mode, id });
+        events.push({ type: 'grep', arg: `${input.path ?? ''}/${input.glob ?? ''}`, mode: input.output_mode, id });
       }
       else if (c.name.startsWith('mcp__dialtone__')) {
         events.push({ type: 'lookup', arg: c.name.slice('mcp__dialtone__'.length), input: JSON.stringify(input), id });
@@ -365,9 +365,13 @@ const UI_ATTR = new RegExp('(?:^|\\s)(:|v-bind:)?(title|header-text|headerText|b
   + '|label|description|placeholder|text|message)\\s*=\\s*"([^"]*)"', 'g');
 const HEADING_ATTR = /^(?:title|header-?[tT]ext|banner-?[tT]itle)$/;
 const JS_LITERAL = /^\s*(?:'([^']*)'|`([^`]*)`)\s*$/;
-// Each quote style on its own pass, so a message in `:messages="[{ message: '...' }]"` is found inside its attribute.
-const LITERALS = [/'([^'\\\n]*)'/g, /"([^"\\\n]*)"/g, /`([^`\\\n]*)`/g];
-const literalsIn = (text) => LITERALS.flatMap((re) => [...text.matchAll(re)].map((m) => m[1].replace(/\$\{[^}]*\}/g, 'item').trim()));
+// Leftmost match first, so an apostrophe inside "..." is not a quote. A double-quoted string is also searched for
+// '...' and `...` literals, which finds a message in `:messages="[{ message: '...' }]"`.
+const LITERAL = /'([^'\\\n]*)'|"([^"\\\n]*)"|`([^`\\\n]*)`/g;
+const INNER_LITERAL = /'([^'\\\n]*)'|`([^`\\\n]*)`/g;
+const clean = (t) => t.replace(/\$\{[^}]*\}/g, 'item').trim();
+const literalsIn = (text) => [...text.matchAll(LITERAL)].flatMap((m) => [clean(m[1] ?? m[2] ?? m[3]),
+  ...(m[2] === undefined ? [] : [...m[2].matchAll(INNER_LITERAL)].map((n) => clean(n[1] ?? n[2])))]);
 function uiStrings(text) {
   const src = text.replace(HTML_COMMENTS, '');
   const out = [];
@@ -655,7 +659,7 @@ const CHECKS = {
     if (!docRows(ctx, MCP_GUIDE).some((r) => r.added)) return 'nothing added to the MCP server guide';
     // The server's id is `dialtone`; the guide already writes it bare as a server name ("check if dialtone is listed").
     const texts = [...docHeadings(ctx), ...rows.map((r) => r.text)].map((t) => proseText(t)
-      .replace(/\b(?:named|called) dialtone\b|\bdialtone (?:server|entry|is listed|appears|shows up)\b/g, ' '));
+      .replace(/\b(?:named|called) dialtone\b|\bdialtone (?:MCP )?(?:server|entry|is listed|appears|shows up)\b/g, ' '));
     const bad = texts.find((t) => LOWERED_NAME.test(t));
     return bad ? `lowercases a product name or acronym: ${bad.trim().slice(0, 80)}` : null;
   },
@@ -665,13 +669,23 @@ const CHECKS = {
     const recommends = (r) => {
       if (r.text.trim().startsWith('|') && r.header) {
         const heads = r.header.split('|');
-        return r.text.split('|').some((cell, i) => /are you sure/i.test(cell) && !/don['\u2019]t|avoid|incorrect|wrong/i.test(heads[i] ?? ''));
+        return r.text.split('|').some((cell, i) => !/don['\u2019]t|avoid|incorrect|wrong/i.test(heads[i] ?? '')
+          && sentences(cell).some((x) => /are you sure/i.test(x) && !DISCOURAGED.test(x)));
       }
       return sentences(r.text).some((x) => /are you sure/i.test(x) && !DISCOURAGED.test(x));
     };
-    // A demo in a code fence that puts "Are you sure" in its UI text recommends it too.
-    const demo = docRows(ctx).find((r) => r.added && r.fenced && !r.dont
-      && uiStrings(r.text).some((u) => /are you sure/i.test(u.text)));
+    // A demo in a code fence that puts "Are you sure" in its UI text recommends it too. Each fenced block is read
+    // whole, since a tag's attributes often sit on their own lines.
+    const blocks = [];
+    let open = false;
+    for (const r of docRows(ctx)) {
+      const demoRow = r.fenced && r.added && !r.dont;
+      if (demoRow && !open) blocks.push([]);
+      if (demoRow) blocks.at(-1).push(r.text);
+      open = demoRow;
+    }
+    const block = blocks.map((b) => b.join('\n')).find((b) => uiStrings(b).some((u) => /are you sure/i.test(u.text)));
+    const demo = block === undefined ? undefined : { text: block };
     const bad = docAdvice(ctx).find((r) => /are you sure/i.test(r.text) && recommends(r)) ?? demo;
     return bad ? `recommends "Are you sure": ${bad.text.trim().slice(0, 80)}` : null;
   },

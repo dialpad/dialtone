@@ -111,6 +111,9 @@ the report says "known gap now passes: remove it".
   correct heading with another proper noun fails. Label checks know a fixed verb list.
 - The guide lookup is judged on the call, not its result: a documentation search about writing counts
   even if it returned no content guide, and nothing checks that the run followed the section it read.
+- The lookup query match is a word list, so a search such as "copy to clipboard" counts as a guide lookup.
+- C5 excuses "Are you sure" only in a `<template #dont>` block, a table column headed "Don't" or "Avoid", or a
+  sentence that warns against it; a demo under a plain **Don't** label counts as recommending it.
 - Whether an error message sits under its field, a confirmation body is one line, or a link points at the
   right section anchor.
 - Anything beyond the listed checks; a run can pass them and still be a poor change.
