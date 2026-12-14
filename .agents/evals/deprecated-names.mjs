@@ -4,8 +4,10 @@
 // A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
 // Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
 // Pass --docs to check pixel class names in the public documentation site.
-import { execFileSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -268,7 +270,50 @@ export function selfTestDeprecatedNames() {
   for (const snippet of SELF_TEST.pass) {
     if (namesIn(snippet).length > 0) failures.push(`deprecated-names self-test flagged ${JSON.stringify(snippet)}`);
   }
-  return failures;
+  return [...failures, ...selfTestDocsCli()];
+}
+
+function selfTestDocsCli() {
+  const fixture = mkdtempSync(join(tmpdir(), 'dialtone-deprecated-names-'));
+  // Keep the fixture independent of any worktree or index selected by the caller.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  const write = (file, content) => {
+    const path = join(fixture, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${content}\n`);
+  };
+  const scan = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--docs', fixture], { env, encoding: 'utf8' });
+  const oldExample = '<div class="d-p8"></div>';
+  try {
+    execFileSync('git', ['-C', fixture, 'init', '--quiet'], { env });
+    write(`${DOCS_ROOT}/current.md`, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
+    write(`${DOCS_ROOT}/guides/migration/current.md`, oldExample);
+    write(`${DOCS_ROOT}/dialtone/whats-new/posts/original.md`, oldExample);
+    write(`${DOCS_ROOT}/examples/card.test.vue`, oldExample);
+    const clean = scan();
+    assert.ifError(clean.error);
+    assert.equal(clean.status, 0, `Expected clean fixtures to pass. ${clean.stderr}${clean.stdout}`);
+    assert.equal(clean.stdout.trim(), 'No deprecated pixel classes shown as current.');
+
+    const currentPage = `${DOCS_ROOT}/current.md`;
+    const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
+    const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
+    write(currentPage, oldExample);
+    write(currentDemo, `<template>${oldExample}</template>`);
+    write(postcss, String.raw`export default [/\.d-pt16$/];`);
+    const violations = scan();
+    assert.ifError(violations.error);
+    assert.equal(violations.status, 1, `Expected current docs examples to fail. ${violations.stderr}${violations.stdout}`);
+    assert.ok(violations.stdout.includes('3 deprecated pixel classes shown as current.'), violations.stdout);
+    for (const file of [currentPage, currentDemo, postcss]) {
+      assert.ok(violations.stdout.includes(`${file}:1 [pixel-class]`), `Expected a pixel-class finding for ${file}.`);
+    }
+    return [];
+  } catch (error) {
+    return [`deprecated-names --docs self-test: ${error.message}`];
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
 }
 
 function isEntryPoint() {
@@ -284,6 +329,7 @@ if (isEntryPoint()) {
   const docs = process.argv[2] === '--docs';
   const start = resolve(process.argv[docs ? 3 : 2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
   const root = execFileSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  // Keep the docs gate scoped to the pixel utility migration. Other naming families stay in the guidance check.
   const hits = docs
     ? findDeprecatedNames(root, DOCS_PATHS).filter(({ rule }) => rule === 'pixel-class')
     : findDeprecatedNames(root);
