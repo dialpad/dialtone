@@ -13,7 +13,7 @@
 // dialtone-css; renders the docs' component examples; then writes out/project/: tokens.json, components/bundle.css
 // (tokens re-scoped to [data-theme], text style classes, dialtone-css), components/bundle.js (Icon), the component
 // cards and READMEs, README.md, design-system.json and the cover, plus out/report.json, out/role-data.json (for
-// role-check.mjs) and out/manifest.json (every project file's sha256). Same ref in, same files out: every date comes
+// role-check.mjs) and out/manifest.json (every project file's sha256). Same commit in, same files out: every date comes
 // from the source commit.
 
 import fs from 'node:fs';

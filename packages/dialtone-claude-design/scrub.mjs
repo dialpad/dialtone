@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Scrub check: the Claude Design system is generated for a private claude.ai account from this public repo, so nothing
-// private may reach the package, its guide page or anything the build emits: no local path, private
-// link, artifact or account identifier, email address or credential. A finding prints its file, line and pattern, never
-// the matched text, so a CI log doesn't repeat what it caught.
+// private may reach the package, its guide page or anything the build emits: no local path, private link, artifact or
+// account identifier, credential, or email address other than the team's and reserved example ones. A finding prints
+// its file, line and pattern, never the matched text, so a CI log doesn't repeat what it caught.
 //
 //   node scrub.mjs [file or folder…]   the files given, or everything in SCOPE
 //   node scrub.mjs --pre-push [remote] git's pre-push input on stdin: each outgoing commit that touches SCOPE, its
