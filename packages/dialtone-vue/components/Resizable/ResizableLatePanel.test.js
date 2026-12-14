@@ -70,11 +70,18 @@ const ThreePanels = defineComponent({
     menuSize: { type: String, default: '15p' },
     cCollapseSize: { type: String, default: undefined },
     storageKey: { type: String, default: null },
+    closeMenuOnResizeEnd: { type: Boolean, default: false },
+  },
+
+  data: () => ({ menuClosedByApp: false }),
+
+  methods: {
+    onResizeEnd () { if (this.closeMenuOnResizeEnd) this.menuClosedByApp = true; },
   },
 
   template: `
     <div style="width: 1000px; height: 400px;">
-      <dt-resizable ref="resizable" :storage-key="storageKey">
+      <dt-resizable ref="resizable" :storage-key="storageKey" @resize-end="onResizeEnd">
         <dt-resizable-panel id="a" initial-size="40p" :user-min-size="minA" :user-max-size="maxA" />
         <template v-if="showB">
           <dt-resizable-handle />
@@ -84,7 +91,7 @@ const ThreePanels = defineComponent({
           <dt-resizable-handle />
           <dt-resizable-panel id="c" initial-size="30p" :user-min-size="minC" :collapsible="!!cCollapseSize" :collapse-size="cCollapseSize" />
         </template>
-        <template v-if="showMenu">
+        <template v-if="showMenu && !menuClosedByApp">
           <dt-resizable-handle />
           <dt-resizable-panel id="menu" :initial-size="menuSize" />
         </template>
@@ -398,7 +405,7 @@ describe('A panel that mounts after a hand resize', () => {
     expect(saved.b.manualTargetRatio).toBeGreaterThanOrEqual(0.45);
   });
 
-  it('saves the sizes on screen when the user resizes while the late panel is open, so a reload with it matches', async () => {
+  it('saves the sizes on screen when the user resizes the late panel itself, so a reload with it matches', async () => {
     wrapper = mount(LateMenu, { props: { storageKey: 'late-resize-open' }, attachTo: document.body });
     await settle();
     await key(0, 'ArrowRight');
@@ -736,5 +743,115 @@ describe('A panel that mounts after a hand resize', () => {
       await measure(1000);
       expect(sizes()).toEqual({ a: 400, b: 200, c: 400 });
     });
+  });
+
+  describe('when the user resizes the panels that made room while the late panel is open', () => {
+    async function openAfterHandResize (storageKey) {
+      wrapper = mount(LateMenu, { props: { storageKey }, attachTo: document.body });
+      await settle();
+      await key(0, 'ArrowRight');
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      expect(sizes()).toEqual({ a: 406, b: 394, menu: 200 });
+    }
+
+    async function drag (from, to, index) {
+      wrapper.findComponent(DtResizable).element.getBoundingClientRect = () => (
+        { left: 0, right: 1000, top: 0, bottom: 400, width: 1000, height: 400, x: 0, y: 0 }
+      );
+      const handle = wrapper.findAll('[data-qa="dt-resizable-handle"]')[index].element;
+      handle.dispatchEvent(new MouseEvent('pointerdown', { clientX: from, clientY: 200, bubbles: true, cancelable: true }));
+      await nextTick();
+      document.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: to, clientY: 200, bubbles: true }));
+      document.dispatchEvent(new MouseEvent('pointerup', { clientX: to, clientY: 200, bubbles: true }));
+      await settle();
+    }
+
+    async function openBesideMax (storageKey, props = {}) {
+      localStorage.setItem(storageKey, JSON.stringify([
+        { id: 'a', pixelSize: 440, manualTargetRatio: 0.44 },
+        { id: 'b', pixelSize: 280, manualTargetRatio: 0.28 },
+        { id: 'c', pixelSize: 280, manualTargetRatio: 0.28 },
+      ]));
+      wrapper = mount(ThreePanels, { props: { maxA: '45p', storageKey, ...props }, attachTo: document.body });
+      await settle();
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      expect(sizes()).toEqual({ a: 374, b: 238, c: 238, menu: 150 });
+    }
+
+    it('applies a keyboard step to the user\'s split, so closing the late panel keeps the step and not the squeezed sizes', async () => {
+      await openAfterHandResize('late-step-user');
+      await key(0, 'ArrowRight');
+      // The step lands where it would on screen: a and b had given 3/4 of their room above the minimum.
+      expect(sizes()).toEqual({ a: 414, b: 386, menu: 200 });
+      // 8 px on screen is 8 / 0.75 on the user's split.
+      const saved = stored('late-step-user');
+      expect(saved.a.manualTargetRatio).toBeCloseTo(0.5187, 3);
+      expect(saved.b.manualTargetRatio).toBeCloseTo(0.4813, 3);
+      await wrapper.setProps({ showMenu: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 519, b: 481 });
+    });
+
+    it('applies a drag to the user\'s split the same way', async () => {
+      await openAfterHandResize('late-drag-user');
+      await drag(406, 456, 0);
+      expect(sizes()).toEqual({ a: 456, b: 344, menu: 200 });
+      await wrapper.setProps({ showMenu: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 575, b: 425 });
+    });
+
+    it('reloads the user\'s split, and with the late panel shown, the sizes that were on screen', async () => {
+      await openAfterHandResize('late-step-reload');
+      await key(0, 'ArrowRight');
+      wrapper.unmount();
+
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-step-reload' }, attachTo: document.body });
+      await settle();
+      expect(sizes()).toEqual({ a: 519, b: 481 });
+      wrapper.unmount();
+
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-step-reload', showMenu: true }, attachTo: document.body });
+      await settle();
+      expect(sizes()).toEqual({ a: 414, b: 386, menu: 200 });
+    });
+
+    it('saves the sizes on screen when the user\'s share would pass its maximum, so the screen stays where the drag left it', async () => {
+      await openBesideMax('late-drag-max');
+      // On the user's split a would need 51%, past its 45% maximum.
+      await drag(374, 434, 0);
+      expect(sizes()).toEqual({ a: 434, b: 178, c: 238, menu: 150 });
+      const resizeEnd = wrapper.findComponent(DtResizable).emitted('resize-end');
+      expect(resizeEnd.at(-1)[1]).toEqual({ a: 434, b: 178, c: 238, menu: 150 });
+      const saved = stored('late-drag-max');
+      expect(saved.a.manualTargetRatio).toBeCloseTo(0.434, 3);
+      expect(saved.b.manualTargetRatio).toBeCloseTo(0.178, 3);
+    });
+
+    it('saves the same sizes when the app closes the late panel from resize-end', async () => {
+      await openBesideMax('late-drag-close', { closeMenuOnResizeEnd: true });
+      await drag(374, 434, 0);
+      expect(stored('late-drag-close').a.manualTargetRatio).toBeCloseTo(0.434, 3);
+      expect(sizes()).toEqual({ a: 434, b: 178, c: 388 });
+    });
+  });
+
+  it('works the room out again from the saved split when a panel that made room closes', async () => {
+    localStorage.setItem('late-donor-close', JSON.stringify([
+      { id: 'a', pixelSize: 400, manualTargetRatio: 0.4 },
+      { id: 'b', pixelSize: 400, manualTargetRatio: 0.4 },
+      { id: 'c', pixelSize: 200, manualTargetRatio: 0.2 },
+    ]));
+    wrapper = mount(ThreePanels, { props: { menuSize: '20p', storageKey: 'late-donor-close' }, attachTo: document.body });
+    await settle();
+    await wrapper.setProps({ showMenu: true });
+    await settle();
+    expect(sizes()).toEqual({ a: 320, b: 320, c: 160, menu: 200 });
+    await wrapper.setProps({ showC: false });
+    await settle();
+    // The same as closing c before the menu opened.
+    expect(sizes()).toEqual({ a: 400, b: 400, menu: 200 });
   });
 });
