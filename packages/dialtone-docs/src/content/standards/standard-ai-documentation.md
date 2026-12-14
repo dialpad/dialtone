@@ -85,7 +85,7 @@ Built with our static site generator and deployed automatically.
 | Field | Type | Description |
 | ----- | ---- | ----------- |
 | `last_updated` | string | YYYY-MM-DD format. Set when the file is edited. |
-| `last_verified` | string | YYYY-MM-DD format. Set when a human re-reads the document and confirms it is still accurate — distinct from `last_updated`, which only records edits. Required on all `standards/` documents (the docs tests check it); optional elsewhere. By convention, bump only after substantive review (not just housekeeping edits). |
+| `last_verified` | string | YYYY-MM-DD format. Set when a human re-reads the document and confirms it is still accurate — distinct from `last_updated`, which only records edits. Required on all `standards/` documents (the docs tests check the top-level ones, and `check-freshness` flags any standard without it); optional elsewhere. By convention, bump only after substantive review (not just housekeeping edits). |
 | `related_packages` | array | Package names this doc relates to |
 | `related_docs` | array | Links to related documentation |
 
@@ -136,7 +136,7 @@ Each category directory has an `INDEX.md` that lists all documents with brief de
 
 ### Automated Checks
 
-`pnpm nx run dialtone-docs:test` checks every file in `packages/dialtone-docs/src/content/`. The `docs_tests.yml` workflow runs it on pull requests that touch `packages/dialtone-docs/`.
+`pnpm nx run dialtone-docs:test` checks every file in `packages/dialtone-docs/src/content/`. Run `pnpm nx run dialtone-docs:build` first: the test reads `dist/ai-docs.json` and doesn't build it. The `docs_tests.yml` workflow runs both, in that order, on pull requests that touch `packages/dialtone-docs/`.
 
 **YAML Frontmatter** (`tests/tests/schema.test.js`):
 
@@ -145,12 +145,12 @@ Each category directory has an `INDEX.md` that lists all documents with brief de
 - `type` matches allowed values
 - `keywords` is array with 3+ items
 - `ai_summary` is ≤150 characters
-- Every `standards/` document has `last_verified` in YYYY-MM-DD format
+- Every document at the top level of `standards/` has `last_verified` in YYYY-MM-DD format
 
 **File Structure and Content** (`tests/tests/content-quality.test.js`):
 
 - INDEX.md files exist in each category directory
-- No placeholder content ("TODO", "FIXME", "TBD", "Coming soon") outside code and quoted strings; `INDEX.md` files are skipped
+- No placeholder content ("TODO", "FIXME", "TBD", "Coming soon") outside code and double-quoted strings (single-quoted text is still checked); `INDEX.md` files are skipped
 
 **Freshness:** `pnpm nx run dialtone-docs:check-freshness` lists every `standards/` document whose `last_verified` is missing or older than 90 days. The `standards-freshness.yml` workflow runs it on pull requests that touch `standards/` and posts the result as a non-blocking PR comment.
 
