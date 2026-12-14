@@ -77,8 +77,8 @@ Prefer the info string for `demo-only`/`code-only`. Use the directive form when 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="400">
-  <dt-button> Place Call </dt-button>
-  <dt-button importance="outlined"> Place Call </dt-button>
+  <dt-button> Place call </dt-button>
+  <dt-button importance="outlined"> Place call </dt-button>
 </dt-stack>
 ```
 
@@ -197,7 +197,7 @@ The plugin always adds `:show-close="false"` and `class="d-wmx100p d-my-200 dial
 ### Examples
 
 ```md
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 > [!INFO] Accessibility
