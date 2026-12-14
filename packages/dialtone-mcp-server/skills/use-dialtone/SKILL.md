@@ -1,6 +1,6 @@
 ---
 name: use-dialtone
-description: Use before building, fixing or restyling UI in an app that uses Dialtone (@dialpad/dialtone or @dialpad/dialtone-vue), even when the request never says "Dialtone", for example a page, form or component; spacing, layout, sizes, colors, typography, hover or dark-mode changes; matching a Figma design or screenshot; or writing a style block, inline style, hex color or pixel value. Also use when asked which Dialtone component, token, utility class or icon fits.
+description: Use before building, fixing or restyling UI in an app that uses Dialtone (@dialpad/dialtone or @dialpad/dialtone-vue), even when the request never says "Dialtone", for example a page, form or component; spacing, layout, sizes, colors, typography, hover or dark-mode changes; matching a Figma design or screenshot; writing a style block, inline style, hex color or pixel value; or writing UI text such as a button label, heading, empty state, error or confirmation. Also use when asked which Dialtone component, token, utility class or icon fits.
 ---
 
 # Use Dialtone
@@ -16,6 +16,7 @@ With the Dialtone MCP server connected, use its tools this way (its connection i
 - **You know the component:** call `get_component` directly and ask for the one field you need, such as `{ "component": "DtBox", "field": "padding" }`.
 - **You don't know the name:** search first. Use `search_components` for components, `search_tokens` for tokens, `search_utility_classes` for utility classes and `search_icons` for icons. For guides and longer examples, use `search_documentation`, then `get_documentation` for the section you pick. Search results are summaries; read the selected component or section before relying on details.
 - **Continuations:** follow one only when the item you need is not on the page you already have.
+- **UI text:** before you write or change a heading, label, link, empty state, error or confirmation, call `search_documentation` for that kind of text (such as `button label` or `confirmation`) and follow the guide section it returns.
 
 With CLI-only access, use the installed CLI from the application directory: start with `npm exec --no -- dialtone --help`, then the relevant command.
 
