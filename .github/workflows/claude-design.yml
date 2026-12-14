@@ -2,14 +2,17 @@ name: Claude Design
 
 # Builds the Dialtone Product Design System for Claude Design (packages/dialtone-claude-design) from each stable
 # release once Publish Web has published it, and attaches the checked build to that release with a GitHub build
-# attestation. It renders from the published @dialpad/dialtone and @dialpad/dialtone-icons plus the repo at the tag:
-# Dialtone isn't rebuilt.
+# attestation. It renders from the published @dialpad/dialtone, @dialpad/dialtone-icons and @dialpad/dialtone-emojis
+# plus the repo at the tag: Dialtone isn't rebuilt.
 #
-# workflow_run: a successful Publish Web run on production. The release job looks for the stable dialtone/vX.Y.Z tag at
-#   that run's commit; a run without one (one package, a prerelease) ends there and builds nothing.
+# workflow_run: a successful Publish Web run on production. The release is the root package.json version at that run's
+#   commit; a prerelease version, a release that already has both assets, or a tag older than the generator ends there
+#   and builds nothing. When that run published the release, its qualification receipt is checked against npm first.
 # workflow_dispatch: build and check any stable tag; inputs.upload attaches it too (off by default: a dry run).
 #
-# Nothing here publishes to Claude Design: whoever publishes reads the release asset.
+# Only runs of this file on staging attach anything, so a release asset's attestation names
+# .github/workflows/claude-design.yml at refs/heads/staging. Nothing here publishes to Claude Design: whoever publishes
+# reads the release asset.
 
 on:
   workflow_run:
@@ -44,32 +47,74 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # Publish Web's qualification receipt
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STABLE: '^dialtone/v[0-9]+\.[0-9]+\.[0-9]+$'
     steps:
+      # Full history and tags, to find the tag and check it's in the published history.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
       - name: Find the stable tag
         id: tag
         env:
+          EVENT: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          if [ -n "$INPUT_TAG" ]; then
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
             tag="$INPUT_TAG"
+            [[ "$tag" =~ $STABLE ]] || { echo "::error::$tag isn't a stable release tag (dialtone/vX.Y.Z)"; exit 1; }
           else
-            # An annotated tag's peeled line (^{}) carries the commit; a lightweight tag's line does.
-            tag=$(git ls-remote --tags "$REPO_URL" 'refs/tags/dialtone/v*' \
-              | awk -v sha="$HEAD_SHA" '$1 == sha { t = $2; sub("refs/tags/", "", t); sub(/\^\{\}$/, "", t); print t }' \
-              | grep -E '^dialtone/v[0-9]+\.[0-9]+\.[0-9]+$' | sort -u | head -n 1 || true)
+            # The release a Publish Web run carries is the root package's version at its commit.
+            version=$(git show "$HEAD_SHA:package.json" | jq -r .version)
+            tag="dialtone/v$version"
+            if ! [[ "$tag" =~ $STABLE ]]; then
+              echo "$HEAD_SHA is at $version, not a stable release: nothing to build."
+              exit 0
+            fi
           fi
-          if [[ "$tag" =~ ^dialtone/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          elif [ -n "$INPUT_TAG" ]; then
-            echo "::error::Not a stable release tag"
+          commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}") || { echo "::error::There's no tag $tag"; exit 1; }
+
+          if [ "$EVENT" = workflow_run ]; then
+            git merge-base --is-ancestor "$commit" "$HEAD_SHA" \
+              || { echo "::error::$tag isn't in the history Publish Web published ($HEAD_SHA)"; exit 1; }
+            # A run that published only another package still names the last release: build it only if it's missing.
+            if gh release view "$tag" --json assets > release.json 2> release.err; then
+              attached=$(jq '[.assets[].name | select(. == "claude-design.tar.gz" or . == "claude-design-manifest.json")] | length' release.json)
+              if [ "$attached" = 2 ]; then
+                echo "$tag already has its Claude Design build: nothing to build."
+                exit 0
+              fi
+            elif ! grep -q 'release not found' release.err; then
+              cat release.err
+              exit 1
+            fi
+          fi
+
+          if ! git cat-file -e "$commit:packages/dialtone-claude-design/release.mjs" 2> /dev/null; then
+            if [ "$EVENT" = workflow_run ]; then
+              echo "$tag predates the Claude Design generator: nothing to build."
+              exit 0
+            fi
+            echo "::error::$tag predates the Claude Design generator (no packages/dialtone-claude-design/release.mjs)"
             exit 1
-          else
-            echo "No stable dialtone release at $HEAD_SHA: nothing to build."
           fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          [ "$EVENT" = workflow_run ] && [ "$commit" = "$HEAD_SHA" ] && echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "Building $tag ($commit)."
 
       # Publish Web can succeed without publishing the umbrella package (a run for one package), and npm can lag.
       - name: Wait for the release on npm
@@ -79,11 +124,46 @@ jobs:
         run: |
           version="${TAG#dialtone/v}"
           for _ in $(seq 1 30); do
-            [ "$(npm view "@dialpad/dialtone@$version" version 2> /dev/null)" = "$version" ] && exit 0
+            [ "$(npm view "@dialpad/dialtone@$version" version --registry https://registry.npmjs.org/ 2> /dev/null)" = "$version" ] && exit 0
             sleep 20
           done
           echo "::error::@dialpad/dialtone@$version isn't on npm after 10 minutes"
           exit 1
+
+      - name: Get Publish Web's qualification receipt
+        if: ${{ steps.tag.outputs.published == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: release-qualification
+          path: qualification
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # The render checks each tarball against npm's integrity; this ties npm's to the bytes Publish Web qualified.
+      - name: Check npm against the receipt
+        if: ${{ steps.tag.outputs.published == 'true' }}
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          receipt=qualification/receipt.json
+          [ "$(jq -r .sourceCommit "$receipt")" = "$HEAD_SHA" ] \
+            || { echo "::error::Publish Web's receipt is for another commit"; exit 1; }
+          [ "$(jq -r .archives.dialtone.version "$receipt")" = "${TAG#dialtone/v}" ] \
+            || { echo "::error::Publish Web's receipt is for another @dialpad/dialtone version"; exit 1; }
+          for key in dialtone dialtone-icons dialtone-emojis; do
+            read -r name version qualified < <(jq -r --arg k "$key" '.archives[$k] | "\(.name) \(.version) \(.integrity)"' "$receipt")
+            published=""
+            for _ in $(seq 1 15); do
+              published=$(npm view "$name@$version" dist.integrity --registry https://registry.npmjs.org/ 2> /dev/null || true)
+              [ -n "$published" ] && break
+              sleep 20
+            done
+            [ "$published" = "$qualified" ] \
+              || { echo "::error::$name@$version on npm isn't the archive Publish Web qualified"; exit 1; }
+            echo "$name@$version matches the receipt."
+          done
 
   build:
     needs: release
@@ -92,11 +172,17 @@ jobs:
     timeout-minutes: 60
     env:
       TAG: ${{ needs.release.outputs.tag }}
+      COMMIT: ${{ needs.release.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ needs.release.outputs.tag }}
+
+      # The tag could have moved since the release job resolved it.
+      - name: Check the checkout is the release commit
+        run: |
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "::error::$TAG no longer points at $COMMIT"; exit 1; }
 
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
@@ -118,13 +204,16 @@ jobs:
 
   attach:
     needs: [release, build]
-    if: ${{ github.event_name == 'workflow_run' || inputs.upload }}
+    if: ${{ github.ref == 'refs/heads/staging' && (github.event_name == 'workflow_run' || inputs.upload) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: write     # attach the asset to the release
       id-token: write     # sign the build attestation
       attestations: write # store it
+    concurrency:
+      group: claude-design-attach-${{ needs.release.outputs.tag }}
+      cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -145,31 +234,43 @@ jobs:
           echo "::error::No GitHub release for $TAG after 30 minutes"
           exit 1
 
-      # A rerun with the same build is a no-op. A different build for the same release is never replaced here.
-      - name: Check for a build already attached
+      # Each asset already attached must be this build's; a missing one is uploaded. A different build for the same
+      # release is never replaced here.
+      - name: Compare with what's attached
         id: existing
         run: |
-          if gh release download "$TAG" --pattern claude-design-manifest.json --dir existing 2> /dev/null; then
-            if cmp -s existing/claude-design-manifest.json release/claude-design-manifest.json; then
-              echo "attached=true" >> "$GITHUB_OUTPUT"
-              exit 0
+          set -euo pipefail
+          gh release view "$TAG" --json assets --jq '.assets[].name' > attached.txt
+          missing=""
+          for asset in claude-design.tar.gz claude-design-manifest.json; do
+            if grep -qx "$asset" attached.txt; then
+              gh release download "$TAG" --pattern "$asset" --dir existing
+              cmp -s "existing/$asset" "release/$asset" \
+                || { echo "::error::$TAG already has a different $asset; replacing it is a maintainer's call"; exit 1; }
+            else
+              missing="$missing $asset"
             fi
-            echo "::error::$TAG already has a different Claude Design build attached; replacing it is a maintainer's call"
-            exit 1
-          fi
-          echo "attached=false" >> "$GITHUB_OUTPUT"
+          done
+          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
 
       - name: Attest the build
-        if: ${{ steps.existing.outputs.attached == 'false' }}
+        if: ${{ steps.existing.outputs.missing != '' }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             release/claude-design.tar.gz
             release/claude-design-manifest.json
 
+      # The manifest goes last: a release that has it has the whole build.
       - name: Attach the build to the release
-        if: ${{ steps.existing.outputs.attached == 'false' }}
-        run: gh release upload "$TAG" release/claude-design.tar.gz release/claude-design-manifest.json
+        if: ${{ steps.existing.outputs.missing != '' }}
+        env:
+          MISSING: ${{ steps.existing.outputs.missing }}
+        run: |
+          set -euo pipefail
+          for asset in claude-design.tar.gz claude-design-manifest.json; do
+            case " $MISSING " in *" $asset "*) gh release upload "$TAG" "release/$asset" ;; esac
+          done
 
   # Posts to the Dialtone channel through the same function release-notification.yml uses, only when a release's run
   # fails (not for manual runs).
@@ -198,7 +299,8 @@ jobs:
         env:
           ID_TOKEN: ${{ steps.auth.outputs.id_token }}
         run: |
-          message="The Claude Design build for Dialtone ${TAG#dialtone/v} failed, so the release has no Claude Design asset: $RUN_URL"
+          release="${TAG#dialtone/v}"
+          message="The Claude Design build for Dialtone ${release:-a release} failed, so the release has no Claude Design asset: $RUN_URL"
           jq -n --arg message "$message" '{message: $message}' |
             curl -m 70 -X POST "$API_URL" \
               -H "Authorization: bearer $ID_TOKEN" \

@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ownershipOf } from './lib/ownership.mjs';
+import { deterministicTarGz } from './lib/tar.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RELEASE_DIR = path.join(HERE, 'release');
@@ -34,8 +35,15 @@ const step = (label, args) => {
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 
 const head = git('rev-parse', 'HEAD');
-if (tag && !STABLE_TAG.test(tag)) fail(`${tag} isn't a stable release tag (dialtone/vX.Y.Z)`);
-if (tag && git('rev-parse', `${tag}^{commit}`) !== head) fail(`${tag} doesn't point at HEAD; check it out first`);
+if (tag) {
+  if (!STABLE_TAG.test(tag)) fail(`${tag} isn't a stable release tag (dialtone/vX.Y.Z)`);
+  if (git('rev-parse', `${tag}^{commit}`) !== head) fail(`${tag} doesn't point at HEAD; check it out first`);
+  // The generator renders the root package's version: the tag has to name the same one.
+  const version = JSON.parse(git('show', 'HEAD:package.json')).version;
+  if (STABLE_TAG.exec(tag)[1] !== version) fail(`${tag} is on a commit whose @dialpad/dialtone is ${version}`);
+  // The manifest names the committed generator, so a release runs it unmodified.
+  if (git('status', '--porcelain', '--', '.')) fail('packages/dialtone-claude-design has uncommitted changes');
+}
 
 // Two builds, each from an empty work folder, so a cached extraction or render can't hide a difference.
 for (const dir of ['.work', '.work-b', 'out', 'out-b', 'render/.build', 'release']) {
@@ -50,11 +58,16 @@ if (first !== second) {
   const differ = [...new Set([...a.keys(), ...b.keys()])].filter(p => a.get(p) !== b.get(p));
   fail(`the two builds differ:\n${differ.map(p => `  ${p}`).join('\n') || '  (manifest source fields)'}`);
 }
+// The tarball is packed from each build too, with fixed metadata, so the released archive is as reproducible as its files.
+const mtime = Number(git('show', '-s', '--format=%ct', head));
+const [tarball, tarballB] = ['out', 'out-b'].map(d => deterministicTarGz(path.join(HERE, d), 'project', mtime));
+if (!tarball.equals(tarballB)) fail('the two builds\' archives differ');
 console.log('release: the two builds are byte-identical');
 
 step('checks', ['checks.mjs']);
 
 const built = JSON.parse(first);
+const { published } = JSON.parse(fs.readFileSync(path.join(HERE, 'out/report.json'), 'utf8'));
 const files = built.files.map(f => ({ path: f.path, class: ownershipOf(f.path), size: f.size, sha256: f.sha256 }));
 const manifest = {
   schema: 1,
@@ -65,14 +78,21 @@ const manifest = {
     commit: head,
     date: built.source.date,
   },
-  generator: { path: 'packages/dialtone-claude-design', tree: git('rev-parse', `${head}:packages/dialtone-claude-design`) },
+  // The generator's committed tree and the lockfile that pinned its tools (git object ids at the release commit).
+  generator: {
+    path: 'packages/dialtone-claude-design',
+    tree: git('rev-parse', `${head}:packages/dialtone-claude-design`),
+    lockfile: git('rev-parse', `${head}:pnpm-lock.yaml`),
+  },
+  // The published tarballs the system was rendered from, with the registry's integrity for each.
+  inputs: published,
   // The digest a publish checks a downloaded payload against: sha256 of "<sha256>  <path>\n" for every file, in order.
   payload: { files: files.length, digest: sha256(files.map(f => `${f.sha256}  ${f.path}\n`).join('')) },
   files,
 };
 fs.mkdirSync(RELEASE_DIR, { recursive: true });
 fs.writeFileSync(path.join(RELEASE_DIR, 'claude-design-manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
-execFileSync('tar', ['-czf', path.join(RELEASE_DIR, 'claude-design.tar.gz'), '-C', path.join(HERE, 'out'), 'project']);
+fs.writeFileSync(path.join(RELEASE_DIR, 'claude-design.tar.gz'), tarball);
 
 // checks.mjs scrubbed out/; the release manifest is the one new file.
 step('scrub', ['scrub.mjs', 'release/claude-design-manifest.json']);

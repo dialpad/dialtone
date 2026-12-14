@@ -40,9 +40,9 @@ The generator reads its sources through git at `HEAD` and fetches the published 
 
 `.github/workflows/claude-design.yml` runs after each successful Publish Web run on `production`, so it starts from what the release actually published. Its jobs:
 
-1. **`release`** finds the stable `dialtone/vX.Y.Z` tag at that run's commit. A run without one (a single package, a prerelease) stops here and builds nothing. It then waits, for up to 10 minutes, until npm shows that `@dialpad/dialtone` version, and fails if it never does.
-2. **`build`** (read-only, no secrets) checks out the tag and renders the system twice from empty work folders, each time from the published packages, and fails on any byte difference. Dialtone isn't rebuilt. It runs every check, the coverage floor and the scrub, then writes the release asset (`packages/dialtone-claude-design/release.mjs`).
-3. **`attach`**, a separate job, runs only after `build` passes. It's the only job with write access. As `github-actions[bot]` it waits for the GitHub release, creates a GitHub build attestation for the asset, and uploads it to the release. A rerun with the same build changes nothing. A different build for a release that already has one fails the job and is left for a maintainer.
+1. **`release`** takes the release from the root `package.json` version at that run's commit and finds its `dialtone/vX.Y.Z` tag, which must be in the published history. It stops without building for a prerelease version, for a release that already has both assets (a run that published only another package), and for a tag older than the generator. It waits, for up to 10 minutes, until npm shows that `@dialpad/dialtone` version, and fails if it never does. When that Publish Web run published the release, it also checks that npm's integrity for `@dialpad/dialtone`, `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` matches the archives in Publish Web's qualification receipt.
+2. **`build`** (read-only, no secrets) checks out the tag, confirms it's still the commit `release` found, and renders the system twice from empty work folders, each time from the published packages, and fails on any byte difference. Dialtone isn't rebuilt. It runs every check, the coverage floor and the scrub, then writes the release asset (`packages/dialtone-claude-design/release.mjs`).
+3. **`attach`**, a separate job, runs only after `build` passes, and only in runs from `staging`. It's the only job with write access. As `github-actions[bot]` it waits for the GitHub release, creates a GitHub build attestation for the asset, and uploads whichever of the two files the release doesn't have yet, the manifest last. A rerun with the same build changes nothing. A different file already attached fails the job and is left for a maintainer.
 
 If a release's run fails, a last job posts one line to the Dialtone channel through the function `release-notification.yml` uses, linking the run.
 
@@ -52,12 +52,19 @@ If a release's run fails, a last job posts one line to the Dialtone channel thro
 
 | File | What it is |
 |------|------------|
-| `claude-design.tar.gz` | `project/`, the system's files |
-| `claude-design-manifest.json` | The release (tag, version, commit, date), the generator's git tree at that commit, and every file's path, ownership class, size and sha256, with a payload digest over that list |
+| `claude-design.tar.gz` | `project/`, the system's files. Its bytes depend only on the files (sorted entries, fixed owner, mode and time), so both builds' archives must match too |
+| `claude-design-manifest.json` | The release (tag, version, commit, date); the generator's git tree and the lockfile's blob at that commit; the published tarballs it rendered from, with their integrity; and every file's path, ownership class, size and sha256, with a payload digest over that list |
 
 There are two ownership classes. `generated` means the generator writes the whole file. `merged` means the live copy keeps fields the generator doesn't write; only `design-system.json`, the system's index, is `merged`. The payload digest is the sha256 of one `<sha256>  <path>` line per file, in manifest order.
 
-Publishing to Claude Design isn't done from this repo. A publisher verifies the attestation (`gh attestation verify <file> --repo dialpad/dialtone`) and the hashes before writing anything, and works out what to remove by comparing the manifest with what's live.
+Publishing to Claude Design isn't done from this repo. A publisher verifies both files' attestation and the hashes before writing anything, and works out what to remove by comparing the manifest with what's live:
+
+```sh
+gh attestation verify claude-design.tar.gz --repo dialpad/dialtone \
+  --signer-workflow dialpad/dialtone/.github/workflows/claude-design.yml --source-ref refs/heads/staging
+```
+
+The attestation proves the files came from this workflow on `staging`. The release commit and tag inside the manifest are what that run says it built, checked by the run but not by the attestation.
 
 ## Pull request checks
 
