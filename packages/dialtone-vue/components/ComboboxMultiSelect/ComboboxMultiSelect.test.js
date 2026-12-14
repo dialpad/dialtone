@@ -169,6 +169,28 @@ describe('DtComboboxMultiSelect Tests', () => {
     });
   });
 
+  describe('Label target Tests', () => {
+    const labelControl = () => wrapper.find('[data-qa="dt-input-label-wrapper"]').element.control;
+
+    it('should keep the text box as the label\'s control after the first item is added', async () => {
+      await wrapper.setProps({ selectedItems: ['1'] });
+      await flushPromises();
+      _setChildWrappers();
+
+      expect(labelControl()).toBe(input.element);
+    });
+
+    it('should keep the text box as the label\'s control after the items are cleared and added again', async () => {
+      await wrapper.setProps({ selectedItems: ['1'] });
+      await wrapper.setProps({ selectedItems: [] });
+      await wrapper.setProps({ selectedItems: ['2'] });
+      await flushPromises();
+      _setChildWrappers();
+
+      expect(labelControl()).toBe(input.element);
+    });
+  });
+
   describe('Accessibility Tests', () => {
     let firstChip;
     let secondChip;
@@ -702,68 +724,285 @@ describe('DtComboboxMultiSelect Tests', () => {
     });
   });
 
-  describe('Input Visibility Recovery Tests', () => {
-    // jsdom never lays anything out, so getBoundingClientRect() returns 0 for every element by
-    // default — exactly the "input had a zero layout box at mount" condition this recovers from.
-    // The real ResizeObserver is mocked out globally as a no-op (tests/setupTests.js), so a local
-    // stub is installed here to capture the callback the component registers on the input itself,
-    // letting the test invoke it directly to simulate the input actually gaining layout later.
-    let inputEl;
-    let inputObserverCallback;
-    let OriginalResizeObserver;
+  describe('Layout Tests', () => {
+    let field;
 
-    beforeEach(() => {
-      wrapper.unmount();
-      OriginalResizeObserver = global.ResizeObserver;
-      global.ResizeObserver = class {
-        constructor (callback) {
-          this.callback = callback;
-        }
-
-        observe (target) {
-          if (target?.classList?.contains('d-input__input')) {
-            inputObserverCallback = this.callback;
-          }
-        }
-
-        disconnect () {}
-        unobserve () {}
-      };
-
-      // selectedItems is populated *before* mount, matching a real "mounted hidden with
-      // preselected items" case: initSelectedItems() runs at mount too, but only ever reads
-      // whatever height the initial (still-hidden) measurement found.
-      props = { ...baseProps, selectedItems: ['item1'] };
-      _setWrappers();
-      inputEl = wrapper.find('[data-qa="dt-input-input"]').element;
+    beforeEach(async () => {
+      await wrapper.setProps({ selectedItems: ['item1', 'item2'] });
+      _setChildWrappers();
+      field = wrapper.find('[data-qa="dt-input-wrapper"]');
     });
 
-    afterEach(() => {
-      global.ResizeObserver = OriginalResizeObserver;
+    // Chips and the text box share one row in DOM order, which is what puts the text after the
+    // last chip in both text directions.
+    it('renders the chips inside the input box, before the text box', () => {
+      const leading = field.find('[data-qa="dt-input-leading"]');
+      expect(leading.findAll('[data-qa="dt-chip"]').length).toBe(2);
+      expect(leading.element.nextElementSibling).toBe(input.element);
     });
 
-    it('should have a falsy initialInputHeight before the input has ever had real layout', () => {
-      expect(wrapper.vm.initialInputHeight).toBeFalsy();
+    // Catches the leading slot rendering without chips: the label then pointed at the text box for nothing.
+    it('renders no leading element and no label for without chips', async () => {
+      await wrapper.setProps({ selectedItems: [] });
+      expect(field.find('[data-qa="dt-input-leading"]').exists()).toBe(false);
+      expect(wrapper.find('[data-qa="dt-input-label-wrapper"]').attributes('for')).toBeUndefined();
     });
 
-    it('should register a visibility observer on the input itself', () => {
-      expect(inputObserverCallback).toBeInstanceOf(Function);
+    // The multi-select names its text box with aria-label, so DtInput's label-text naming stays off.
+    it('names the text box with aria-label, not aria-labelledby', () => {
+      expect(input.attributes('aria-label')).toBe(baseProps.label);
+      expect(input.attributes('aria-labelledby')).toBeUndefined();
     });
 
-    describe('When the input later gains real layout on its own, with no other trigger', () => {
-      beforeEach(() => {
-        vi.spyOn(inputEl, 'getBoundingClientRect').mockReturnValue({
-          top: 0, left: 0, width: 300, height: 40, bottom: 40, right: 300,
+    it('leaves the text box minimum width to the CSS default when reservedRightSpace is not set', () => {
+      const root = wrapper.find('[data-qa="dt-input"]').element;
+      expect(root.style.getPropertyValue('--combobox-multi-select-input-min-inline-size')).toBe('');
+    });
+
+    it('passes reservedRightSpace to the CSS as the text box minimum width', async () => {
+      await wrapper.setProps({ reservedRightSpace: 80 });
+      const root = wrapper.find('[data-qa="dt-input"]').element;
+      expect(root.style.getPropertyValue('--combobox-multi-select-input-min-inline-size')).toBe('80px');
+    });
+
+    describe('When collapseOnFocusOut is true', () => {
+      beforeEach(async () => {
+        await wrapper.setProps({ collapseOnFocusOut: true });
+      });
+
+      it('collapses the field while it does not have focus', () => {
+        expect(field.classes()).toContain('d-combobox-multi-select__field--collapsed');
+      });
+
+      it('expands the field when the text box gets focus', async () => {
+        await input.trigger('focusin');
+        expect(field.classes()).not.toContain('d-combobox-multi-select__field--collapsed');
+      });
+    });
+
+    describe('When the field is clicked outside the chips and the text box', () => {
+      let showListSpy;
+      let mousedown;
+
+      beforeEach(async () => {
+        await wrapper.setProps({ showList: null });
+        showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        field.element.dispatchEvent(mousedown);
+        await field.trigger('click');
+      });
+
+      it('keeps focus in place on mousedown', () => {
+        expect(mousedown.defaultPrevented).toBe(true);
+      });
+
+      it('focuses the text box', () => {
+        expect(document.activeElement).toBe(input.element);
+      });
+
+      it('opens the list', () => {
+        expect(showListSpy).toHaveBeenCalled();
+      });
+    });
+
+    describe('When the combobox sits inside a tabindex container', () => {
+      let container;
+      let showListSpy;
+      let mousedown;
+
+      beforeEach(async () => {
+        wrapper.unmount();
+        // A popover dialog or an app region such as <main tabindex="-1"> looks like this.
+        container = document.createElement('div');
+        container.setAttribute('tabindex', '-1');
+        document.body.appendChild(container);
+        wrapper = mount(DtComboboxMultiSelect, {
+          props: { ...baseProps, showList: null, selectedItems: ['item1', 'item2'] },
+          global: { stubs: { transition: false } },
+          attachTo: container,
         });
-        inputObserverCallback();
+        _setChildWrappers();
+        field = wrapper.find('[data-qa="dt-input-wrapper"]');
+        showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        field.element.dispatchEvent(mousedown);
+        await field.trigger('click');
       });
 
-      it('should recover a non-zero initialInputHeight instead of staying stuck at 0', () => {
-        expect(wrapper.vm.initialInputHeight).toBe(40);
+      // The outer afterEach unmounts the wrapper.
+      afterEach(() => {
+        container.remove();
       });
 
-      it('should set a min-height on the input so wrapped rows have room to grow into', () => {
-        expect(inputEl.style.minHeight).toBe('40px');
+      it('keeps focus in place on mousedown', () => {
+        expect(mousedown.defaultPrevented).toBe(true);
+      });
+
+      it('focuses the text box', () => {
+        expect(document.activeElement).toBe(input.element);
+      });
+
+      it('opens the list', () => {
+        expect(showListSpy).toHaveBeenCalled();
+      });
+    });
+
+    describe('When the component is disabled and the field is clicked', () => {
+      let showListSpy;
+      let mousedown;
+
+      beforeEach(async () => {
+        await wrapper.setProps({ showList: null, disabled: true });
+        showListSpy = vi.spyOn(wrapper.vm.$refs.comboboxWithPopover, 'showComboboxList');
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        field.element.dispatchEvent(mousedown);
+        await field.trigger('click');
+      });
+
+      it('does not take over mousedown', () => {
+        expect(mousedown.defaultPrevented).toBe(false);
+      });
+
+      it('does not focus the text box', () => {
+        expect(document.activeElement).not.toBe(input.element);
+      });
+
+      it('does not open the list', () => {
+        expect(showListSpy).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the label text is clicked', () => {
+      let mousedown;
+      let click;
+
+      beforeEach(() => {
+        const labelText = inputLabel.element;
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        labelText.dispatchEvent(mousedown);
+        click = new MouseEvent('click', { bubbles: true, cancelable: true });
+        labelText.dispatchEvent(click);
+      });
+
+      it('leaves the label text selectable', () => {
+        expect(mousedown.defaultPrevented).toBe(false);
+      });
+
+      // Catches the click handler taking over label clicks: it ended a text selection there.
+      it('leaves the click to the native label', () => {
+        expect(click.defaultPrevented).toBe(false);
+      });
+
+      // jsdom doesn't run label activation, so check what the browser uses to focus the text box.
+      it('points the label at the text box', () => {
+        const label = wrapper.find('[data-qa="dt-input-label-wrapper"]').element;
+        expect(input.element.id).not.toBe('');
+        expect(label.htmlFor).toBe(input.element.id);
+      });
+    });
+
+    describe('When the combobox sits inside another input box and its label text is pressed', () => {
+      let outerBox;
+      let mousedown;
+
+      beforeEach(() => {
+        wrapper.unmount();
+        // For example, a multi-select placed in another DtInput's slot.
+        outerBox = document.createElement('div');
+        outerBox.className = 'd-input__wrapper';
+        document.body.appendChild(outerBox);
+        wrapper = mount(DtComboboxMultiSelect, {
+          props: { ...baseProps, selectedItems: ['item1'] },
+          global: { stubs: { transition: false } },
+          attachTo: outerBox,
+        });
+        _setChildWrappers();
+        mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        inputLabel.element.dispatchEvent(mousedown);
+      });
+
+      // The outer afterEach unmounts the wrapper.
+      afterEach(() => {
+        outerBox.remove();
+      });
+
+      it('leaves the label text selectable', () => {
+        expect(mousedown.defaultPrevented).toBe(false);
+      });
+    });
+
+    describe('When a consumer listens for blur', () => {
+      let onBlur;
+
+      beforeEach(async () => {
+        onBlur = vi.fn();
+        attrs = { onBlur };
+        props = { ...baseProps, selectedItems: ['item1', 'item2'] };
+        wrapper.unmount();
+        _setWrappers();
+      });
+
+      it('emits blur when focus leaves the field from a chip', async () => {
+        await chips[0].trigger('focusout', { relatedTarget: document.body });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not emit blur when focus moves from the text box to a chip', async () => {
+        await input.trigger('blur', { relatedTarget: chips[1].element });
+        expect(onBlur).not.toHaveBeenCalled();
+      });
+
+      // Catches arrow keys blurring the chip before focusing the next one: focusout then had no relatedTarget.
+      it('does not emit blur when arrow keys move between chips and the text box', async () => {
+        chips[0].element.focus();
+        await chips[0].trigger('keydown', { code: 'ArrowRight' });
+        await chips[1].trigger('keydown', { code: 'ArrowRight' });
+        expect(document.activeElement).toBe(input.element);
+        expect(onBlur).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When a consumer listens for focus and blur', () => {
+      let events;
+
+      beforeEach(async () => {
+        events = [];
+        attrs = { onFocus: () => events.push('focus'), onBlur: () => events.push('blur') };
+        props = { ...baseProps, selectedItems: ['item1', 'item2'] };
+        wrapper.unmount();
+        _setWrappers();
+      });
+
+      // Catches focus coming from the text box alone: Tab onto a chip emitted nothing.
+      it('emits focus once when Tab moves onto a chip', async () => {
+        await chips[0].trigger('focusin', { relatedTarget: document.body });
+        expect(events).toEqual(['focus']);
+      });
+
+      // Catches DtInput's own focus being forwarded: coming back to the text box emitted it again.
+      it('emits nothing more when focus moves from the text box to a chip and back', async () => {
+        await input.trigger('focusin', { relatedTarget: document.body });
+        await input.trigger('focus');
+        await input.trigger('blur', { relatedTarget: chips[0].element });
+        await chips[0].trigger('focusin', { relatedTarget: input.element });
+        await chips[0].trigger('focusout', { relatedTarget: input.element });
+        await input.trigger('focusin', { relatedTarget: chips[0].element });
+        await input.trigger('focus');
+        expect(events).toEqual(['focus']);
+      });
+
+      it('emits blur after focus when Shift+Tab leaves the field from a chip', async () => {
+        await chips[0].trigger('focusin', { relatedTarget: document.body });
+        await chips[0].trigger('focusout', { relatedTarget: document.body });
+        expect(events).toEqual(['focus', 'blur']);
+      });
+    });
+
+    describe('When a chip is clicked', () => {
+      it('leaves focus on the chip', async () => {
+        chips[0].element.focus();
+        await chips[0].trigger('click');
+        expect(document.activeElement).toBe(chips[0].element);
       });
     });
   });
@@ -791,6 +1030,45 @@ describe('DtComboboxMultiSelect Tests', () => {
         await flushPromises();
         _setChildWrappers();
         expect(validationMsg.text()).toBe('More than 2 selected');
+      });
+
+      it('gives the field the critical border when the message is critical', async () => {
+        await wrapper.setProps({
+          selectedItems: ['item1', 'item2', 'item3'],
+          maxSelectedMessage: [{ message: 'Too many', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+        });
+        await flushPromises();
+        expect(wrapper.find('[data-qa="dt-input-wrapper"]').classes()).toContain('d-input--critical');
+      });
+
+      it('gives the field the warning border for a warning message', async () => {
+        await wrapper.setProps({ selectedItems: ['item1', 'item2', 'item3'] });
+        await flushPromises();
+        const classes = wrapper.find('[data-qa="dt-input-wrapper"]').classes();
+        expect(classes).toContain('d-input--warning');
+        expect(classes).not.toContain('d-input--critical');
+      });
+
+      it('drops the border once the count is back under the max', async () => {
+        await wrapper.setProps({ selectedItems: ['item1', 'item2', 'item3'] });
+        await flushPromises();
+        await wrapper.setProps({ selectedItems: ['item1'] });
+        await flushPromises();
+        expect(wrapper.find('[data-qa="dt-input-wrapper"]').classes()).not.toContain('d-input--warning');
+      });
+
+      // Catches a positive max-selected message turning a critical field green: .d-input--positive comes last.
+      it('keeps the critical border when inputMessages is critical and the max message is positive', async () => {
+        await wrapper.setProps({
+          selectedItems: ['item1', 'item2', 'item3'],
+          showInputMessages: true,
+          inputMessages: [{ message: 'Required', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          maxSelectedMessage: [{ message: 'Over the max', type: VALIDATION_MESSAGE_TYPES.POSITIVE }],
+        });
+        await flushPromises();
+        const classes = wrapper.find('[data-qa="dt-input-wrapper"]').classes();
+        expect(classes).toContain('d-input--critical');
+        expect(classes).not.toContain('d-input--positive');
       });
     });
   });

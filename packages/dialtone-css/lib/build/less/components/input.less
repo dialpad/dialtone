@@ -14,6 +14,7 @@
 //    - Validation States
 //    - Sizes
 //  • INPUT ICONS
+//  • LEADING CONTENT
 //
 
 //  $  INPUTS
@@ -291,6 +292,17 @@
 
 //  $$  VALIDATION STATES
 //  ----------------------------------------------------------------------------
+//  Least severe first: where two state classes meet on one box, such as a
+//  multi-select's own messages and its max-selected message, the later rule wins.
+.d-input--positive {
+    --input-color-border: var(--dt-inputs-color-border-positive) !important;
+}
+
+// @deprecated Use .d-input--positive
+.d-input--success {
+    --input-color-border: var(--dt-inputs-color-border-positive) !important;
+}
+
 .d-input--warning {
     --input-color-border: var(--dt-inputs-color-border-warning) !important;
 }
@@ -302,15 +314,6 @@
 // @deprecated Use .d-input--critical
 .d-input--error {
     --input-color-border: var(--dt-inputs-color-border-critical) !important;
-}
-
-.d-input--positive {
-    --input-color-border: var(--dt-inputs-color-border-positive) !important;
-}
-
-// @deprecated Use .d-input--positive
-.d-input--success {
-    --input-color-border: var(--dt-inputs-color-border-positive) !important;
 }
 
 //  ============================================================================
@@ -335,5 +338,16 @@
     &--left:not(:empty) {
         margin-inline-start: var(--dt-spacing-100);
     }
+}
+
+//  ============================================================================
+//  $  LEADING CONTENT
+//  ----------------------------------------------------------------------------
+//  Freeform content before the text, such as chips. Same inset as a start icon.
+.d-input__leading {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-inline-start: var(--dt-spacing-100);
 }
 }

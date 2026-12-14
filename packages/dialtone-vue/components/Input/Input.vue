@@ -7,6 +7,7 @@
   >
     <label
       class="d-input__label"
+      :for="labelFor()"
       :aria-details="$slots.description || description ? descriptionKey : undefined"
       data-qa="dt-input-label-wrapper"
     >
@@ -14,6 +15,7 @@
       <slot name="label">
         <dt-text
           v-if="showLabel && label"
+          :id="labelTextId"
           ref="label"
           data-qa="dt-input-label"
           kind="label"
@@ -58,6 +60,7 @@
       <div
         :class="inputWrapperClasses()"
         :read-only="disabled === true ? true : undefined"
+        data-qa="dt-input-wrapper"
       >
         <span
           :class="['d-input-icon', 'd-input-icon--left', startIconClass]"
@@ -77,8 +80,18 @@
             :icon-size="iconSize"
           />
         </span>
+        <span
+          v-if="hasSlotContent($slots.leading)"
+          :class="['d-input__leading', leadingClass]"
+          data-qa="dt-input-leading"
+          @focusout="onBlur"
+        >
+          <!-- @slot Freeform content inside the box, before the text, such as chips -->
+          <slot name="leading" />
+        </span>
         <textarea
           v-if="isTextarea"
+          :id="labelFor() ?? $attrs.id"
           ref="input"
           :name="name"
           :disabled="disabled"
@@ -87,13 +100,15 @@
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
+          :aria-labelledby="labelledBy()"
+          :aria-describedby="describedBy()"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="nativeAttrs()"
           v-on="inputListeners"
         />
         <input
           v-else
+          :id="labelFor() ?? $attrs.id"
           ref="input"
           :value="modelValue"
           :name="name"
@@ -104,9 +119,10 @@
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
+          :aria-labelledby="labelledBy()"
+          :aria-describedby="describedBy()"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="nativeAttrs()"
           v-on="inputListeners"
         >
         <span
@@ -365,6 +381,14 @@ export default {
       type: [String, Array, Object],
       default: '',
     },
+
+    /**
+     * Used to customize the leading container
+     */
+    leadingClass: {
+      type: [String, Array, Object],
+      default: '',
+    },
   },
 
   emits: [
@@ -440,6 +464,8 @@ export default {
       isComposing: false,
       justEndedComposition: false,
       messagesId: getUniqueString(),
+      leadingInputId: getUniqueString('dt-input-'),
+      labelTextId: getUniqueString('dt-input-label-'),
     };
   },
 
@@ -663,7 +689,40 @@ export default {
   },
 
   methods: {
-    removeClassStyleAttrs,
+    // The label wraps the whole box. Without `for`, the browser makes the first
+    // focusable leading item (a chip) the label's control, so hovering the field
+    // hovers that chip and the chip is named by the label. A method, not a computed:
+    // $slots is not reactive, so a computed would miss the slot appearing later.
+    labelFor () {
+      if (!hasSlotContent(this.$slots.leading)) return undefined;
+      return this.$attrs.id || this.leadingInputId;
+    },
+
+    // The label wraps the whole box, so leading content (chips and their remove buttons)
+    // would join the text box's name. Name it from the label text alone. An aria-label
+    // or aria-labelledby the consumer sets still wins.
+    labelledBy () {
+      if (!hasSlotContent(this.$slots.leading) || hasSlotContent(this.$slots.label)) return undefined;
+      if (!this.showLabel || !this.label || this.$attrs['aria-label'] || this.$attrs.ariaLabel) return undefined;
+      return this.labelTextId;
+    },
+
+    // With labelledBy, the description inside the label no longer reaches the text box's
+    // name, so it describes the text box instead.
+    describedBy () {
+      const hasDescription = hasSlotContent(this.$slots.description) || this.description || this.shouldValidateLength;
+      const ids = [this.labelledBy() && hasDescription ? this.descriptionKey : null, this.ariaDescribedBy];
+      return ids.filter(Boolean).join(' ') || undefined;
+    },
+
+    // The id is bound on its own, so an id attribute set to null or undefined can't
+    // replace the one the label points at.
+    nativeAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      delete attrs.id;
+      return attrs;
+    },
+
     inputClasses () {
       return [
         'd-input__input',

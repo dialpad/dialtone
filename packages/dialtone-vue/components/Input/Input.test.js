@@ -270,6 +270,113 @@ describe('DtInput tests', () => {
       });
     });
 
+    describe('When leading content is provided', () => {
+      beforeEach(() => {
+        mockSlots = { leading: '<span data-qa="leading-content">chip</span>' };
+
+        updateWrapper();
+      });
+
+      it('should render it inside the input box, just before the text box', () => {
+        const leading = wrapper.find('.d-input__wrapper > [data-qa="dt-input-leading"]');
+        expect(leading.find('[data-qa="leading-content"]').exists()).toBe(true);
+        expect(leading.element.nextElementSibling).toBe(nativeInput.element);
+      });
+
+      it('should apply leadingClass to the leading wrapper', async () => {
+        await wrapper.setProps({ leadingClass: 'custom-leading-class' });
+        const leading = wrapper.find('[data-qa="dt-input-leading"]');
+        expect(leading.classes()).toContain('d-input__leading');
+        expect(leading.classes()).toContain('custom-leading-class');
+      });
+
+      // Catches leading content joining the text box's name, since the label wraps the whole box.
+      it('should name the text box from the label text alone', () => {
+        expect(label.attributes('id')).toBeTruthy();
+        expect(nativeInput.attributes('aria-labelledby')).toBe(label.attributes('id'));
+      });
+
+      // Catches the description going silent: it sits inside the label, which no longer names the text box.
+      it('should describe the text box with the description', () => {
+        mockProps = { description: 'Who owns this' };
+        updateWrapper();
+
+        const descriptionId = wrapper.find('[data-qa="dt-input-description"]').attributes('id');
+        expect(descriptionId).toBeTruthy();
+        expect(nativeInput.attributes('aria-describedby')).toBe(descriptionId);
+      });
+
+      it('should not point at the label text when it is hidden', () => {
+        mockProps = { showLabel: false };
+        updateWrapper();
+
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('should leave the name to an aria-label the consumer sets', () => {
+        mockAttrs = { 'aria-label': 'Assignee' };
+        updateWrapper();
+
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('should emit blur when focus leaves the input from the leading content', async () => {
+        await wrapper.find('[data-qa="leading-content"]').trigger('focusout', { relatedTarget: document.body });
+        expect(wrapper.emitted('blur')).toHaveLength(1);
+      });
+
+      describe('When the leading content is a button', () => {
+        beforeEach(() => {
+          mockSlots = { leading: '<button type="button" data-qa="leading-content">chip</button>' };
+
+          updateWrapper();
+        });
+
+        it('should keep the text box as the label\'s control', () => {
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        it('should use the id the consumer gives the input', () => {
+          mockAttrs = { id: 'consumer-input-id' };
+          updateWrapper();
+
+          expect(nativeInput.attributes('id')).toBe('consumer-input-id');
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        // Catches a wrapper that passes `:id="id"` with no value replacing the generated id.
+        it('should keep the label\'s control when the id attribute is undefined', () => {
+          mockAttrs = { id: undefined };
+          updateWrapper();
+
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        // Catches an empty id surviving: the label got for="" and named nothing.
+        it('should keep the label\'s control when the id attribute is empty', () => {
+          mockAttrs = { id: '' };
+          updateWrapper();
+
+          expect(nativeInput.attributes('id')).toBeTruthy();
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+      });
+    });
+
+    describe('When no leading content is provided', () => {
+      it('should not render the leading wrapper', () => {
+        expect(wrapper.find('[data-qa="dt-input-leading"]').exists()).toBe(false);
+      });
+
+      it('should leave the label without a for attribute', () => {
+        expect(labelWrapper.attributes('for')).toBeUndefined();
+      });
+
+      it('should leave the text box without aria-labelledby', () => {
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+    });
+
     describe('When an end icon is provided', () => {
       beforeEach(() => {
         mockSlots = { endIcon: iconPlus };
