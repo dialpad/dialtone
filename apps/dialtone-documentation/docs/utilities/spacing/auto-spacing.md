@@ -10,7 +10,7 @@ keywords: ["margin","padding","gap","whitespace"]
 ## Adding space vertically
 
 ```vue demo
-<div class="d-bgc-bold d-stack16 d-bar-400 lg:d-w-150 d-w-200">
+<div class="d-bgc-bold d-stack16 d-bar-400 d-w-200">
   <div class="d-p-200 d-bar-400 d-bgc-moderate d-ta-center">1</div>
   <div class="d-p-200 d-bar-400 d-bgc-moderate d-ta-center">2</div>
   <div class="d-p-200 d-bar-400 d-bgc-moderate d-ta-center">3</div>
@@ -21,9 +21,9 @@ keywords: ["margin","padding","gap","whitespace"]
 
 ```vue demo
 <div class="d-fl-center d-bgc-bold d-flow24 d-bar-400 d-ta-center">
-  <div class="lg:d-w-150 d-w-200 d-p-200 d-bar-400 d-bgc-moderate">1</div>
-  <div class="lg:d-w-150 d-w-200 d-p-200 d-bar-400 d-bgc-moderate">2</div>
-  <div class="lg:d-w-150 d-w-200 d-p-200 d-bar-400 d-bgc-moderate">3</div>
+  <div class="d-w-200 d-p-200 d-bar-400 d-bgc-moderate">1</div>
+  <div class="d-w-200 d-p-200 d-bar-400 d-bgc-moderate">2</div>
+  <div class="d-w-200 d-p-200 d-bar-400 d-bgc-moderate">3</div>
 </div>
 ```
 
