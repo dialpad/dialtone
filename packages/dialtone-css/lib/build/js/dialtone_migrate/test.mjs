@@ -51,13 +51,13 @@ describe('migration selection', () => {
 
   it('--all --include-opt-in selects every migration', () => {
     const output = runDryRun(['--all', '--include-opt-in']);
-    assert.equal(selectedCount(output), 21);
+    assert.equal(selectedCount(output), 22);
     assert.ok(output.includes('[OPT-IN]'), 'opt-in migrations should be selected');
   });
 
   it('--include-opt-in on its own also selects every migration', () => {
     const output = runDryRun(['--include-opt-in']);
-    assert.equal(selectedCount(output), 21);
+    assert.equal(selectedCount(output), 22);
   });
 });
 

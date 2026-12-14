@@ -24,6 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
+import { stackWrapSupport } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
  * Simple recursive file finder (replaces glob)
@@ -205,9 +206,10 @@ const FLEX_TO_PROP = {
 // Classes to remove (redundant on dt-stack)
 const CLASSES_TO_REMOVE = ['d-d-flex', 'd-fl-center'];
 
-// Classes that have no prop equivalent - retain as classes on dt-stack
+// Classes that have no prop equivalent - retain as classes on dt-stack.
+// d-fw-wrap becomes the wrap prop instead, where the installed DtStack has it.
 const RETAIN_PATTERNS = [
-  /^d-fw-/,      // flex-wrap
+  /^d-fw-/,      // flex-wrap (wrap-reverse, nowrap, unset) and font-weight
   /^d-fl-/,      // flex-grow, flex-shrink, flex-basis (Note: d-fl-center handled separately in CLASSES_TO_REMOVE)
   /^d-as-/,      // align-self
   /^d-order/,    // order
@@ -507,9 +509,10 @@ function shouldSkipElement(element, fileContent = '') {
  * @param {object} element - Element to transform
  * @param {boolean} showOutline - Whether to add migration markers
  * @param {string} fileContent - Full file content for ref usage analysis
+ * @param {boolean} wrapSupported - Whether the installed DtStack has the wrap prop
  * @returns {object|null} - Transformation object or null if element should be skipped
  */
-function transformElement(element, showOutline = false, fileContent = '') {
+function transformElement(element, showOutline = false, fileContent = '', wrapSupported = false) {
   // Check if element should be skipped
   const skipInfo = shouldSkipElement(element, fileContent);
   if (skipInfo) {
@@ -561,6 +564,11 @@ function transformElement(element, showOutline = false, fileContent = '') {
       continue;
     }
 
+    if (cls === 'd-fw-wrap' && wrapSupported) {
+      if (!props.some(p => p.prop === 'wrap')) props.push({ prop: 'wrap', value: true });
+      continue;
+    }
+
     // Check if class should be retained
     if (RETAIN_PATTERNS.some(pattern => pattern.test(cls))) {
       retainedClasses.push(cls);
@@ -599,7 +607,7 @@ function transformElement(element, showOutline = false, fileContent = '') {
 
   // Add converted props
   for (const { prop, value } of props) {
-    newElement += ` ${prop}="${value}"`;
+    newElement += value === true ? ` ${prop}` : ` ${prop}="${value}"`;
   }
 
   // Add retained classes if any
@@ -882,7 +890,10 @@ async function processFile(filePath, options) {
   const transformations = [];
 
   for (const element of elements) {
-    const transformation = transformElement(element, options.showOutline, content);
+    const wrapSupport = /(?:^|\s)d-fw-wrap(?:\s|$)/.test(element.classValue)
+      ? stackWrapSupport(path.dirname(filePath))
+      : null;
+    const transformation = transformElement(element, options.showOutline, content, wrapSupport?.supported);
 
     // Handle skipped elements - track for grouped summary instead of inline output
     if (transformation.skip) {
@@ -919,6 +930,9 @@ async function processFile(filePath, options) {
       }
       if (hasGridHybrid) {
         log.gray(`       ℹ Grid/flex hybrid utilities (d-ji-*, d-js-*, d-plc-*, etc.) retained - no DtStack prop equivalent`);
+      }
+      if (wrapSupport && !wrapSupport.supported) {
+        console.log(log.yellow(`     ⚠ Kept d-fw-wrap: ${wrapSupport.reason}. Use the wrap prop once your DtStack has it.`));
       }
     }
     console.log();

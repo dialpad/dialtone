@@ -314,6 +314,18 @@ const MIGRATIONS = [
     fileExtensions: ['.vue'],
   },
   {
+    id: 'stack-wrap',
+    name: 'Stack Wrap Class to Prop',
+    description: 'Replace a static d-fw-wrap class on <dt-stack> with the wrap prop, where the installed DtStack has it.',
+    category: 'opt-in',
+    type: 'standalone',
+    scriptDir: 'dialtone_migrate_stack_wrap',
+    detectPatterns: [
+      /<(?:dt-stack|DtStack)\s[^>]*?\bclass=(["'])(?:[^"']*\s)?d-fw-wrap(?=[\s"'])/,
+    ],
+    fileExtensions: ['.vue', '.html', '.md'],
+  },
+  {
     id: 'link-rendering',
     name: 'Link and Button Navigation',
     description: 'DtButton/DtLink gain to/href props; legacy anchor/router-link workarounds replaced.',

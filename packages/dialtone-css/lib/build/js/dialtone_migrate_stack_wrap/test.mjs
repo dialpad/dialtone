@@ -1,0 +1,92 @@
+import { it } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { transformContent } from './index.mjs';
+
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.mjs');
+
+it('moves a static d-fw-wrap on either Stack casing to the wrap prop', () => {
+  for (const [before, after] of [
+    ['<dt-stack direction="row" class="d-fw-wrap" gap="75">', '<dt-stack direction="row" wrap gap="75">'],
+    ['<DtStack class=\'d-p-100 d-fw-wrap\' />', '<DtStack wrap class=\'d-p-100\' />'],
+    ['<dt-stack class="d-fw-wrap d-fw-nowrap">', '<dt-stack wrap class="d-fw-nowrap">'],
+    ['<dt-stack\n  direction="row"\n  class="d-fw-wrap d-p-100"\n>', '<dt-stack\n  direction="row"\n  wrap\n  class="d-p-100"\n>'],
+  ]) {
+    const result = transformContent(before);
+    assert.equal(result.transformed, after);
+    assert.equal(result.count, 1);
+    assert.equal(transformContent(after).transformed, after, 'second run changes nothing');
+  }
+});
+
+it('leaves other elements, other flex-wrap classes and examples outside live markup alone', () => {
+  const example = '<dt-stack class="d-fw-wrap">';
+  for (const input of [
+    '<div class="d-d-flex d-fw-wrap">',
+    '<dt-stack class="d-fw-wrap-reverse md:d-fw-wrap d-fw-wrapper">',
+    `<!-- ${example} --><div title='${example}'>{{ '${example}' }}</div><div v-pre>${example}</div>`,
+    `<script>const s = '${example}';</script>`,
+  ]) {
+    const result = transformContent(input);
+    assert.equal(result.transformed, input);
+    assert.deepEqual(result.diagnostics, []);
+  }
+  assert.equal(transformContent(`<docs>${example}</docs>`, { vue: true }).count, 0);
+});
+
+it('skips Markdown inline code but converts Markdown code blocks and demos', () => {
+  const prose = 'Move `<dt-stack class="d-fw-wrap">` to the prop.\n';
+  const block = '```vue demo\n<dt-stack class="d-fw-wrap">a</dt-stack>\n```\n';
+  const result = transformContent(prose + block, { markdown: true });
+  assert.equal(result.transformed, prose + block.replace('class="d-fw-wrap"', 'wrap'));
+  assert.equal(result.count, 1);
+});
+
+it('reports uncertain Stacks without changing them', () => {
+  for (const attrs of [
+    'class="d-fw-wrap" v-bind="props"',
+    'class="d-fw-wrap" :[name]="value"',
+    'class="d-fw-wrap" :wrap="compact"',
+    'class="d-fw-wrap" wrap',
+    ':class="{ \'d-fw-wrap\': compact }"',
+  ]) {
+    const input = `\n  <dt-stack ${attrs}>`;
+    const result = transformContent(input);
+    assert.equal(result.transformed, input, attrs);
+    assert.equal(result.diagnostics.length, 1, attrs);
+    assert.deepEqual([result.diagnostics[0].line, result.diagnostics[0].column], [2, 3]);
+    assert.match(result.diagnostics[0].action, /manually/);
+  }
+});
+
+it('rewrites only where the installed DtStack has wrap, and dry runs write nothing', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-stack-wrap-'));
+  try {
+    const input = '<template>\n  <dt-stack class="d-fw-wrap" />\n</template>\n';
+    for (const [dir, version] of [['new', '10.6.0'], ['old', '9.190.0'], ['none']]) {
+      fs.mkdirSync(path.join(root, dir, 'node_modules/@dialpad/dialtone'), { recursive: true });
+      if (version) {
+        fs.writeFileSync(path.join(root, dir, 'node_modules/@dialpad/dialtone/package.json'),
+          JSON.stringify({ name: '@dialpad/dialtone', version }));
+      }
+      fs.writeFileSync(path.join(root, dir, 'App.vue'), input);
+    }
+    const run = flag => execFileSync(process.execPath, [script, '--cwd', root, flag],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const dryRun = run('--dry-run');
+    assert.match(dryRun, /1 to convert, 2 kept/);
+    assert.equal(fs.readFileSync(path.join(root, 'new/App.vue'), 'utf8'), input);
+    const output = run('--yes');
+    assert.equal(fs.readFileSync(path.join(root, 'new/App.vue'), 'utf8'), input.replace('class="d-fw-wrap"', 'wrap'));
+    assert.equal(fs.readFileSync(path.join(root, 'old/App.vue'), 'utf8'), input);
+    assert.equal(fs.readFileSync(path.join(root, 'none/App.vue'), 'utf8'), input);
+    assert.match(output, /old\/App\.vue: kept 1 d-fw-wrap: @dialpad\/dialtone 9\.190\.0 has no DtStack wrap prop/);
+    assert.match(output, /none\/App\.vue: kept 1 d-fw-wrap: no installed @dialpad\/dialtone/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

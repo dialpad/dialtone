@@ -1,0 +1,57 @@
+import { it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { stackWrapSupport } from './stack_wrap_support.mjs';
+
+function project (manifests) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-stack-wrap-'));
+  for (const [file, manifest] of Object.entries(manifests)) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), JSON.stringify(manifest));
+  }
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  return root;
+}
+
+const installed = (name, version) => ({ [`node_modules/${name}/package.json`]: { name, version } });
+
+it('supports wrap from the first DtStack releases that have the prop', () => {
+  for (const [name, version, supported] of [
+    ['@dialpad/dialtone', '10.6.0', true],
+    ['@dialpad/dialtone', '10.19.0', true],
+    ['@dialpad/dialtone', '10.5.9', false],
+    ['@dialpad/dialtone', '10.6.0-next.1', false],
+    ['@dialpad/dialtone', '9.190.0', false],
+    ['@dialpad/dialtone-vue', '4.4.0', true],
+    ['@dialpad/dialtone-vue', '4.3.1', false],
+  ]) {
+    const result = stackWrapSupport(path.join(project(installed(name, version)), 'src'));
+    assert.equal(result.supported, supported, `${name}@${version}`);
+    if (!supported) assert.match(result.reason, new RegExp(`${name} ${version.replace(/\./g, '\\.')}`));
+  }
+});
+
+it('treats a declared range without an install as unknown', () => {
+  const root = project({ 'package.json': { name: 'app', dependencies: { '@dialpad/dialtone': '^10.16.0' } } });
+  const result = stackWrapSupport(path.join(root, 'src'));
+  assert.equal(result.supported, false);
+  assert.match(result.reason, /no installed @dialpad\/dialtone or @dialpad\/dialtone-vue/);
+});
+
+it('needs every installed DtStack package to have wrap, nearest install first', () => {
+  const mixed = project({ ...installed('@dialpad/dialtone', '10.19.0'), ...installed('@dialpad/dialtone-vue', '3.150.0') });
+  assert.equal(stackWrapSupport(path.join(mixed, 'src')).supported, false);
+  const nested = project({
+    ...installed('@dialpad/dialtone', '9.190.0'),
+    'src/node_modules/@dialpad/dialtone/package.json': { name: '@dialpad/dialtone', version: '10.16.0' },
+  });
+  assert.equal(stackWrapSupport(path.join(nested, 'src')).supported, true);
+  assert.equal(stackWrapSupport(nested).supported, false);
+});
+
+it('reads a DtStack package\'s own manifest when run inside its source', () => {
+  const root = project({ 'package.json': { name: '@dialpad/dialtone-vue', version: '4.13.0' } });
+  assert.equal(stackWrapSupport(path.join(root, 'src')).supported, true);
+});
