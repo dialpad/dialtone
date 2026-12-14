@@ -1,5 +1,4 @@
 import { mount } from '@vue/test-utils';
-import { DtBadge, DtStack, DtText } from '@dialpad/dialtone-vue';
 import ComponentVueApiTable from './ComponentVueApiTable.vue';
 
 // The browser parses the server-rendered page before hydration. Markup the parser rewrites,
@@ -11,7 +10,6 @@ it('renders descriptions as markup the HTML parser keeps unchanged', () => {
       tableData: [{ name: 'default', description: 'Slot for badge content' }],
     },
     global: {
-      components: { DtBadge, DtStack, DtText },
       stubs: { ClampedTableWrapper: { template: '<div><slot /></div>' } },
     },
   });
