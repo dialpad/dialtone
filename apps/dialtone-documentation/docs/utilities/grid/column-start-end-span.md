@@ -9,7 +9,7 @@ keywords: ["css grid","layout","columns","rows"]
 Use `d-gc{#}` to span an element across multiple columns. This can be combined with `d-gc{#}` classes to span a set of columns. Use `d-gce{#}` to set an element's ending point. A reminder that CSS grid columns start at 1 and end at the number of columns + 1. For example in a 3-column grid, the starting line would be 1 and the ending line would be 4.
 
 ```vue demo
-<div class="d-d-grid d-g-200 d-g-cols4 d-w100p d-hmn216 d-bar-400 d-bgc-moderate">
+<div class="d-d-grid d-g-200 d-g-cols4 d-w100p d-bar-400 d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-gc2 d-p-200 d-bgc-bold-opaque d-bar-300">3</dt-stack>
@@ -27,7 +27,7 @@ Use `d-gc{#}` to span an element across multiple columns. This can be combined w
 Use `d-gcs{#}` to set the starting point for an element. This can be combined with `d-gc{#}` classes to span a set of columns.
 
 ```vue demo
-<div class="d-d-grid d-g-200 d-g-cols6 d-w100p d-hmn216 d-bar-400 d-bgc-moderate">
+<div class="d-d-grid d-g-200 d-g-cols6 d-w100p d-bar-400 d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300"></dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-gcs2 d-gce6 d-p-200 d-bgc-bold-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300"></dt-stack>

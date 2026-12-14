@@ -266,7 +266,7 @@ This used to be accomplished with `d-fl-center`, which is deprecated in favor of
 By default flexed items align to `flex-start` both horizontally and vertically (effectively top, left). Combine Stack's `align` and `justify` utilities to center-center child items within an element.
 
 ```vue demo
-<dt-stack direction="row" align="center" justify="center" class="d-w100p d-hmn216 d-bgc-moderate">
+<dt-stack direction="row" align="center" justify="center" class="d-w100p d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-size-75 d-m-100 d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-size-100 d-m-100 d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-size-75 d-m-100 d-p-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
