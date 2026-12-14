@@ -257,8 +257,8 @@ function ResizableKeyboard (args: ResizableStoryArgs) {
       </DtResizable>
       <div
         style={{
-          marginTop: 'var(--dt-size-500)',
-          padding: 'var(--dt-size-450)',
+          marginTop: 'var(--dt-spacing-200)',
+          padding: 'var(--dt-spacing-150)',
           background: 'var(--dt-color-surface-secondary)',
           borderRadius: 'var(--dt-size-radius-400)',
           fontSize: 'var(--dt-font-size-100)',
@@ -266,7 +266,7 @@ function ResizableKeyboard (args: ResizableStoryArgs) {
         }}
       >
         <strong>Keyboard Controls</strong> (Tab to a handle, then use these keys)
-        <ul style={{ margin: 'var(--dt-size-300) 0 0', paddingLeft: 'var(--dt-size-550)' }}>
+        <ul style={{ margin: 'var(--dt-spacing-50) 0 0', paddingLeft: 'var(--dt-spacing-300)' }}>
           <li><kbd>Arrow keys</kbd> — Resize (8px)</li>
           <li><kbd>Shift + Arrow</kbd> — Large resize (24px)</li>
           <li><kbd>Ctrl/Cmd + Arrow</kbd> — Fine resize (1px)</li>
@@ -297,7 +297,7 @@ function ResizableOffset (args: ResizableStoryArgs) {
           background: 'var(--dt-color-surface-secondary)',
           display: 'flex',
           alignItems: 'center',
-          padding: '0 var(--dt-size-500)',
+          padding: '0 var(--dt-spacing-200)',
           borderBottom: '1px solid var(--dt-color-border-default)',
           fontSize: 'var(--dt-font-size-100)',
         }}

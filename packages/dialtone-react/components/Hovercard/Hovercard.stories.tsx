@@ -500,7 +500,7 @@ function HovercardExternalAnchor (args: HovercardStoryArgs) {
           <DtStack direction="column" gap="100">
             <ProfileHeader />
             <ProfileDetails />
-            <ProfileActions width="var(--dt-size-100-percent)" />
+            <ProfileActions width="var(--dt-layout-100-percent)" />
           </DtStack>
         )}
       />
