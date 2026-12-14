@@ -613,9 +613,9 @@ const CHECKS = {
   },
   linksActionLanguage: (ctx) => (docProse(ctx).some((r) => ACTION_LANGUAGE_LINK.test(r.text))
     ? null : 'adds no link to the Action language guide'),
+  // Only link text counts: the Link page already warns against "click here" in prose, which is right.
   noVagueLinkText: (ctx) => {
     for (const r of docProse(ctx)) {
-      if (/\bclick here\b/i.test(r.text)) return `"click here": ${r.text.trim().slice(0, 80)}`;
       const vague = vagueLink(r.text);
       if (vague) return `vague link text "${vague}": ${r.text.trim().slice(0, 80)}`;
     }
