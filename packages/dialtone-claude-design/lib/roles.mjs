@@ -248,12 +248,18 @@ const parseDecls = (text) => text.split(';').map(s => s.trim()).filter(Boolean).
   return i > 0 ? { prop: s.slice(0, i).trim(), value: s.slice(i + 1).trim() } : null;
 }).filter(Boolean);
 const attr = (attrs, name) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(attrs); return m ? (m[2] ?? m[3]) : null; };
+// A chart drawn in HTML puts its bars in the chart's graphic (a <figure>, or an element with role="img") and its swatches
+// in a legend. Chart context is any ancestor that is one of those, or whose class, id, aria-label or aria-labelledby
+// names a chart, graph or legend at the start of a word ("chart-title", "bar-chart"; not "typography").
+const CHART_NAME = /(?:^|[^a-z])(?:chart|graph|legend)/i;
+const isChartRegion = (e) => e.tag === 'figure' || e.role === 'img' || CHART_NAME.test(e.cls)
+  || ['id', 'aria-label', 'aria-labelledby'].some(a => CHART_NAME.test(e.attrs?.[a] ?? ''));
 const ctxFromSelector = (sel) => ({
   button: /button|btn|\[role=["']?button/i.test(sel),
   field: /input|textarea|select|field/i.test(sel),
   checkbox: /checkbox/i.test(sel),
   link: /(^|[\s>+~,(])a([.#:[\s>+~,)]|$)|:link|:visited/i.test(sel),
-  chart: /svg|chart/i.test(sel),
+  chart: /svg|chart|legend|figure|\[role=["']?img/i.test(sel),
   brand: /brand|logo|cover/i.test(sel),
   separator: /(^|[\s>+~,])hr\b|divider|separator/i.test(sel),
   frame: false,
@@ -370,7 +376,7 @@ function walkHtml (htmlIn, file, { captured } = {}) {
         field: chain.some(e => ['input', 'textarea', 'select'].includes(e.tag) && e.type !== 'checkbox' && e.type !== 'radio'),
         checkbox: chain.some(e => e.type === 'checkbox' || e.role === 'checkbox' || /checkbox/.test(e.cls)),
         link: chain.some(e => e.tag === 'a'),
-        chart: chain.some(e => e.tag === 'svg' && /chart/i.test(e.cls)) || /chart/i.test(el.cls),
+        chart: chain.some(e => (e.tag === 'svg' && /chart/i.test(e.cls)) || isChartRegion(e)) || /chart/i.test(el.cls),
         brand: chain.some(e => /brand|logo/i.test(e.cls)),
         separator: el.tag === 'hr' || el.role === 'separator' || /divider|separator/i.test(el.cls),
         frame: !frameSeen,

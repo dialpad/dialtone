@@ -366,17 +366,20 @@ Common picks: text \`--dt-color-foreground-primary\`, \`--dt-color-foreground-se
 
 Many tokens share a value: in Light, \`--dt-color-foreground-critical\`, \`--dt-color-border-critical\` and \`--dt-color-link-critical\` are one red. The role decides, not the value. The editor's color picker names a color by its value, so it can show a sibling's name: go by the \`var()\` in the code, not the picker's label.
 
-### Charts
+A chart's palette depends on what its data means: before you draw one, read \`charts.md\`. Custom CSS on a button, field or checkbox part takes that component's own tokens (\`component-tokens.md\`), not surface or foreground colors.`;
+
+// Section files: the reference parts, each a further section of the system's docs (a project/*.md file outside
+// components/), which the overview's index names with when to read it.
+const chartsDoc = `# Charts
 
 From Dialtone's [Chart colors](https://dialtone.dialpad.com/foundations/colors/chart-colors/) guide, pick the palette by what the data means:
 
 ${charts.types.map(([t, s]) => `- **${t}:** ${s}`).join('\n')}
 
-Its rules: ${charts.donts.join(' ')} So one series over time (calls per day this week) is single color, \`--dt-color-chart-accent\`, not seven categorical colors, which would read as seven categories. Size the chart's container with layout tokens; the bars and points come from the data. Give the key values in text too.
+Its rules: ${charts.donts.join(' ')} So one series over time (calls per day this week) is single color, \`--dt-color-chart-accent\`, not seven categorical colors, which would read as seven categories. Size the chart's container with layout tokens; the bars and points come from the data. Give the key values in text too.`;
+const componentTokensDoc = `# Component tokens, for custom parts
 
-### Component tokens, for custom parts
-
-Use a Dialtone component's own markup first (above). When a part needs custom CSS, these are the tokens Dialtone's own components use. Buttons take only \`--dt-action-color-*\` and fields only \`--dt-inputs-color-*\`. Checkboxes take \`--dt-checkbox-color-*\`, plus the two inputs tokens Dialtone's own checkbox uses: \`--dt-inputs-color-background-default\` unchecked and \`--dt-inputs-color-border-disabled\` disabled. None of them takes surface, foreground or brand colors; \`-hover\`, \`-active\` and \`-disabled\` siblings cover the other states, and focus rings take \`--dt-shadow-focus\`.
+Use a Dialtone component's own markup first. When a part needs custom CSS, these are the tokens Dialtone's own components use. Buttons take only \`--dt-action-color-*\` and fields only \`--dt-inputs-color-*\`. Checkboxes take \`--dt-checkbox-color-*\`, plus the two inputs tokens Dialtone's own checkbox uses: \`--dt-inputs-color-background-default\` unchecked and \`--dt-inputs-color-border-disabled\` disabled. None of them takes surface, foreground or brand colors; \`-hover\`, \`-active\` and \`-disabled\` siblings cover the other states, and focus rings take \`--dt-shadow-focus\`.
 
 ${recipeLines}`;
 
@@ -530,39 +533,58 @@ const comps = buildComponents({
 const componentBases = [...new Set([...docsComponents.filter(d => !['box', 'stack', 'text'].includes(d.name))
   .map(d => d.classes.find(c => c.applies === 'N/A')?.class), ...comps.pageBases])]
   .filter(c => c && /^d-[a-z-]+$/.test(c) && !['d-box', 'd-stack', 'd-text'].includes(c)).sort();
+// The overview names the components in one line; components.md has the index with their classes and samples.
+const componentNames = [...comps.index.matchAll(/^- \*\*([A-Za-z]+)\*\*/gm)].map(m => m[1]);
+const layeredNames = [...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p);
 const componentSection = `## Build with Dialtone's components first
 
 From Dialtone's use-dialtone skill, pick the first that fits: a component made for the job; the primitives (Box, Stack, Text); utility classes; and only then custom CSS with tokens, never raw values.
 
-On a canvas a component is its dialtone-css markup, in \`components/bundle.css\`. Each one below has a card with live examples, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
+On a canvas a component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
 
 Give every copy its own ids. When you use an example more than once (three filter chips, two switches), rename each copy's ids and every reference to them: \`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\` and \`url(#…)\` in SVGs. For instance, the second copy of the interactive chip changes \`id="chip-2-2"\` and \`aria-labelledby="chip-2-2"\` to \`id="filter-missed-label"\` and \`aria-labelledby="filter-missed-label"\`; with one id, all three chips would read the first one's label. An example that names ids it doesn't include (a tab strip without its panels) says so above its markup: it shows the styling only.
 
-### Filters, views and counts
-
-From the components' own docs: a segmented control switches between views or formats of the same content (all or filtered, grid or list); a filter pill filters a list by one attribute, with a dropdown for one choice or a checkbox popover for several, and isn't an on/off setting or a general action; a chip is a selected value or a dismissible item, and its close button removes it. So an inbox's All / Unread / Missed is a segmented control, a "Channel" filter with options is a filter pill, and a chip is for a filter value someone can remove. Counts are a count badge (\`d-badge--count\`); keep its critical type for something that needs action, not a plain unread count.
-
 ### Layered components: closed and open frames
 
-Behavior isn't included: nothing here opens, closes or responds to keys. Instead, the layered components (${[...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p).join(', ')}) come as state frames: the closed state and the open one, rendered by Dialtone and kept the same size, with the open layer where Dialtone's positioning puts it. Each card shows a pair, and the component's README holds every pair under "States (closed and open)".
+Behavior isn't included: nothing here opens, closes or responds to keys. Instead, the layered components (${layeredNames.join(', ')}) come as state frames: the closed state and the open one, rendered by Dialtone and kept the same size, with the open layer where Dialtone's positioning puts it. Each card shows a pair, and the component's README holds every pair under "States (closed and open)".
 
 - To show an open menu, popover, dialog or toast, use the open frame's markup with its container (\`position: relative; contain: paint\` at the frame's size).
 - To show what happens, put the closed and open frames side by side, or on separate artboards.
-- A frame is a specimen at a fixed size. To show a dialog over a screen, make the container the artboard's size and build the screen inside it, under the dialog: the backdrop covers the container, not the page. Leave out the specimen's own trigger ("Delete voicemail") when the screen has its own.
-- An open menu or popover keeps the place Dialtone measured next to its trigger (its \`transform\`, \`inset\` and \`min-inline-size\`). If you move the trigger or change its label, move the layer with it and keep those properties; they're the one exception to "no raw sizes".
 - Never script the toggle: no \`<script>\`, \`onclick\` or \`:hover\` rule that opens or closes a layer. A Select menu's open list is drawn by the operating system, so it has no open frame.
 
-### Hover and focus
+To put an open frame in a screen (a dialog over a page, a menu next to a trigger you moved), read \`frames.md\`.
 
-Hover and keyboard focus are pseudo-classes (\`:hover\`, \`:focus-visible\`): Dialtone has no hover or focus modifier class (an invented d-btn--hover draws a normal button), so a static frame can't show them by class. Name a frame that should show one ("Save, focused") and leave the look to a product designer; don't fake it with inline colors. A tooltip is shown with its open frame, never with \`d-tooltip--hover\`.
+### Hover, pressed and focus
+
+Hover, pressed and focus states show when the design is played: the markup is Dialtone's CSS, so its \`:hover\`, \`:active\` and \`:focus-visible\` rules draw them as someone points, clicks or tabs. A static frame shows each control at rest. Dialtone has no hover or focus modifier class (an invented d-btn--hover draws a normal button), so don't fake a state with a class or inline colors; to call one out in a static frame, name the frame ("Save, focused"). A tooltip is shown with its open frame, never with \`d-tooltip--hover\`.`;
+const componentsDoc = `# Components: classes and samples
+
+Each Dialtone component with a card: its base class, its main modifiers and, where one helps, a short sample. The markup of every docs example is in its \`components/<Name>/README.md\`; copy from there.
 
 ${comps.index}
 
-${comps.noCard.length ? `No card yet: ${comps.noCard.join(', ')}. None of their examples renders on its own (they need the docs page's own components, or load images). ` : ''}Dialtone's utility classes (\`d-*\`) are all in \`components/bundle.css\`; use the logical ones (\`d-mis-*\`, \`d-pie-*\`), not left and right.`;
+${comps.noCard.length ? `No card yet: ${comps.noCard.join(', ')}. None of their examples renders on its own (they need the docs page's own components, or load images).` : ''}`.trim();
+const framesDoc = `# Layered components in a screen
 
-// Hand-written sections (templates/), checked against the built CSS with the rest of the README (lib/readme-sections.mjs).
-const composeSection = readSection(path.join(HERE, 'templates'), 'readme-compose.md');
-const utilitiesSection = readSection(path.join(HERE, 'templates'), 'readme-utilities.md');
+The overview's rules for the layered components (${layeredNames.join(', ')}) hold here too. These two are for placing an open frame in a screen.
+
+- A frame is a specimen at a fixed size. To show a dialog over a screen, make the container the artboard's size and build the screen inside it, under the dialog: the backdrop covers the container, not the page. Leave out the specimen's own trigger ("Delete voicemail") when the screen has its own.
+- An open menu or popover keeps the place Dialtone measured next to its trigger (its \`transform\`, \`inset\` and \`min-inline-size\`). If you move the trigger or change its label, move the layer with it and keep those properties; they're the one exception to "no raw sizes".`;
+
+// Hand-written section files (templates/), checked against the built CSS (lib/readme-sections.mjs).
+const composeDoc = readSection(path.join(HERE, 'templates'), 'compose.md');
+const utilitiesDoc = readSection(path.join(HERE, 'templates'), 'utilities.md');
+// The section files in path order (the order the system's page shows them), each with when to read it. The README's
+// index lists them; a build fails if a file isn't listed, or is listed and missing.
+const sectionDocs = [
+  { file: 'charts.md', text: chartsDoc, when: 'when the design has a chart: which palette fits the data, and its rules.' },
+  { file: 'component-tokens.md', text: componentTokensDoc, when: 'when a part needs custom CSS beside Dialtone\'s components: the tokens buttons, fields, checkboxes and cards use.' },
+  { file: 'components.md', text: componentsDoc, when: 'before you use a component: its base class, main modifiers and a short sample.' },
+  { file: 'compose.md', text: composeDoc, when: 'when you lay out a whole screen (an in-app screen, admin or settings, signup or checkout), and for filters, views and counts.' },
+  { file: 'frames.md', text: framesDoc, when: 'when a screen shows an open menu, popover, dialog or toast.' },
+  { file: 'utilities.md', text: utilitiesDoc, when: 'when you use `d-*` utility classes: how the names read, and the ones that read differently than you\'d guess.' },
+];
+const sectionIndex = sectionDocs.map(s => `- \`${s.file}\`: ${s.when}`).join('\n');
 const readme = `# ${SYSTEM_TITLE}
 
 Dialtone's **product UI** design tokens: the colors, spacing, type, radius and shadows of the Dialpad app. Use it for in-app screens, settings, flows and dialogs. It is **not** the Dialpad brand system: for marketing pages, decks, social or campaign work, use the brand system instead.
@@ -578,13 +600,19 @@ Generated from [dialpad/dialtone](https://github.com/dialpad/dialtone) at \`${so
 - **States:** ${states.length} closed and open frame pairs for ${new Set(states.map(s => s.page)).size} layered components.
 - **Not yet:** component behavior (menus, popovers and modals come as closed and open frames, not working controls), the material themes and brand (shell) themes, and the expressive Season font.
 
+## Section files, and when to read them
+
+This overview holds the rules every design follows. The reference parts are in files beside it; read the ones your design needs before you build it:
+
+${sectionIndex}
+
 ## Themes
 
 Light and Dark. Set \`data-theme\` on the artboard root, or on any container, to \`light\` or \`dark\`: the tokens and the components inside follow the nearest \`data-theme\`, so a dark panel in a light screen (or the reverse) works, checkbox and switch glyphs included. That's checked in a browser for both nestings. Dialtone's own mode attribute (\`data-dt-mode\`, from its \`v-dt-mode\` directive or a \`content-mode\` prop) does nothing here; the examples already carry \`data-theme\` in its place, and an inverted look is a theme boundary, not an \`--inverted\` class.
 
 ## On a Design canvas
 
-After the system's \`tokens.css\`, link \`components/bundle.css\` on every artboard. It holds Dialtone's full token set for both themes, a class for every text style, and Dialtone's component and utility CSS; \`tokens.json\` alone covers only the editor's pickers. Dialtone's CSS sets the root font size to 10px, so give the artboard root a text style class (\`dt-text-body-md\`). When an artboard shows icons, load \`components/bundle.js\` too, after the stylesheet.
+Link \`components/bundle.css\` on every artboard. It holds Dialtone's full token set for both themes, a class for every text style, and Dialtone's component and utility CSS; \`tokens.json\` alone covers only the editor's pickers. Dialtone's CSS sets the root font size to 10px, so give the artboard root a text style class (\`dt-text-body-md\`). When an artboard shows icons, load \`components/bundle.js\` too, after the stylesheet.
 
 Only Icon is a JavaScript export (\`${NAMESPACE}.Icon\`). Every other component is markup: there's no \`${NAMESPACE}.Toggle\` or \`${NAMESPACE}.Modal\`. If the editor shows a card or an API for one of them, still take its markup from its \`components/<Name>/README.md\`.
 
@@ -598,17 +626,15 @@ The ${icons.count} names are in \`components/Icon/README.md\`; sizes \`100\` to 
 
 ${componentSection}
 
-${composeSection}
-
 ${colorSection}
 
 ## Space, type and the rest
 
-1. **Space with \`--dt-spacing-*\`** (\`--dt-spacing-200\` is 16px) and size layouts with \`--dt-layout-*\`. Radius: \`--dt-size-radius-*\`. Elevation: \`--dt-shadow-small\`, \`--dt-shadow-medium\`, \`--dt-shadow-card\`.
+1. **Space with \`--dt-spacing-*\`** (\`--dt-spacing-200\` is 16px) and size layouts with \`--dt-layout-*\`. Radius: \`--dt-size-radius-*\`. Elevation: \`--dt-shadow-small\`, \`--dt-shadow-medium\`, \`--dt-shadow-card\`. Border widths: \`--dt-size-border-*\` (\`--dt-size-border-100\` is 1px), with a border color, as Dialtone's card does: \`border: var(--dt-size-border-100) solid var(--dt-color-border-subtle)\`. A rule or gridline is a border on its element (\`border-block-end\`), not a box filled with a border color.
 2. **Set text with a text style class** on the element: \`dt-text-headline-lg\`, \`dt-text-body-md\`, \`dt-text-label-sm\` and the rest; \`dt-typography-button-md\` on buttons and \`dt-typography-inputs-md\` in fields. Use the class, not \`font: var(…)\`: the editor's Text style menu reads the class. Product UI uses the system font stack: \`--dt-font-family-body\`.
 3. **Sizes are px.** Dialtone writes some tokens in rem for a 10px root; here they are converted to px, so they render at Dialtone's sizes on any canvas.
 
-${utilitiesSection}
+Dialtone's utility classes (\`d-*\`) are all in \`components/bundle.css\`, and every one is \`!important\`. Use the logical ones (\`d-mis-*\`, \`d-pie-*\`), not left and right. Their names abbreviate the CSS property, and a few read differently than you'd guess (\`d-bar-*\` is radius, \`d-r-*\` an inset): read \`utilities.md\` before you write one from memory.
 
 ## Check before you finish
 
@@ -665,24 +691,42 @@ for (const t of colorTokens) {
     else check(COLOR_RE.test(v), `${t.name} ${th}: bad color ${v}`);
   }
 }
-// README may name only tokens, classes and themes that exist.
-for (const m of readme.matchAll(/--dt-[a-z0-9-]+/g)) {
-  const name = m[0];
-  const isFamilyPrefix = /-$/.test(name) || readme.includes(`${name}*`);
-  check(isFamilyPrefix || light.has(name), `README names missing token ${name}`);
-}
+// The README and its section files may name only tokens, classes and themes that exist.
+const docFiles = { 'README.md': readme, ...Object.fromEntries(sectionDocs.map(s => [s.file, s.text])) };
 const styleNames = new Set(typeGroups.flatMap(g => g.styles.map(s => s.name)));
-for (const m of readme.matchAll(/`(dt-(?:text|typography)-[a-z0-9-]+)`/g)) check(styleNames.has(m[1]), `README names missing text style ${m[1]}`);
+for (const [file, text] of Object.entries(docFiles)) {
+  for (const m of text.matchAll(/--dt-[a-z0-9-]+/g)) {
+    const name = m[0];
+    const isFamilyPrefix = /-$/.test(name) || text.includes(`${name}*`);
+    check(isFamilyPrefix || light.has(name), `${file} names missing token ${name}`);
+  }
+  for (const m of text.matchAll(/`(dt-(?:text|typography)-[a-z0-9-]+)`/g)) check(styleNames.has(m[1]), `${file} names missing text style ${m[1]}`);
+  for (const m of text.matchAll(/`((?:light|dark)(?:-high-contrast)?)`/g)) check(THEMES.some(t => t.id === m[1]), `${file} names missing theme ${m[1]}`);
+  check(storedSize(text) <= 200 * 1024, `${file} over 200 KB: ${storedSize(text)}`);
+}
+// Each section file is a further section: titled by its own # heading, named in the README's index, at most 24.
+check(sectionDocs.length <= 24, `${sectionDocs.length} section files: the system's page shows at most 24`);
+for (const s of sectionDocs) {
+  check(/^# \S/.test(s.text) && !/^# /m.test(s.text.slice(2)), `${s.file} must open with its one # heading`);
+  check(readme.includes(`\`${s.file}\`: `), `${s.file} isn't in the README's index`);
+}
+check(componentNames.length === comps.count, `the overview names ${componentNames.length} components, the system has ${comps.count} cards`);
+// The docs may name only files the system serves: a file named and not served sends Claude looking for it (the
+// overview once asked for a tokens.css this system doesn't have).
+const servedFiles = new Set(['tokens.json', 'design-system.json', 'README.md', 'components/bundle.css', 'components/bundle.js',
+  'components/index.d.ts', 'components/Cover/preview.html', 'components/Icon/preview.html', 'components/Icon/README.md',
+  ...Object.keys(comps.files), ...sectionDocs.map(s => s.file)]);
+for (const [file, text] of Object.entries(docFiles)) {
+  for (const m of text.matchAll(/`([\w./-]+\.(?:css|js|json|md|ts|html))`/g)) check(servedFiles.has(m[1]), `${file} names ${m[1]}, which the system doesn't serve`);
+}
 // The cover card must follow the same role rules the README asks of every design.
 for (const f of checkStyles(stylesFromHtml(cover, 'cover'), { defined: new Set(light.keys()) })) if (f.severity === 'error') report.errors.push(`cover breaks role rule ${f.rule}: ${f.prop}: ${f.value}`);
-for (const m of readme.matchAll(/`((?:light|dark)(?:-high-contrast)?)`/g)) check(THEMES.some(t => t.id === m[1]), `README names missing theme ${m[1]}`);
 for (const m of cover.matchAll(/var\((--dt-[a-z0-9-]+)\)/g)) check(light.has(m[1]), `cover uses missing token ${m[1]}`);
 check(storedSize(bundleCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(bundleCss)} stored`);
 // Components: caps hold, and every class the README names exists.
 check(storedSize(icons.js) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(icons.js)}`);
 check(!/<\/script|<!--/i.test(icons.js), 'bundle.js contains </script or <!--');
 check(storedSize(icons.readme) <= 64 * 1024 && storedSize(icons.preview) <= 256 * 1024, 'Icon README or card over its cap');
-check(storedSize(readme) <= 200 * 1024, `README over 200 KB: ${storedSize(readme)}`);
 // The role data role-check.mjs needs, from this build: deprecated tokens (from every source token's metadata, not only
 // the picker's), deprecated and legacy classes, component base classes, every known class, and the exact classes and
 // inline style of each element Dialtone styles at runtime in the rendered markup (an open layer's measured position),
@@ -755,14 +799,16 @@ for (const [rel, text] of Object.entries(comps.files)) {
   }
 }
 for (const u of comps.appliesToUnknown) report.errors.push(`class table: ${u}, which the system doesn't have`);
-for (const f of checkSections(bundleCss, [composeSection, utilitiesSection])) report.errors.push(f);
+for (const f of checkSections(bundleCss, [composeDoc, utilitiesDoc])) report.errors.push(f);
 for (const c of COPYABLE_CLASSES) {
   check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
   check(!deprecatedClasses[c], `copyable() adds ${c}, which is deprecated (${deprecatedClasses[c]}): examples carrying it would be dropped`);
 }
-for (const m of readme.matchAll(/`((?:d|dt)-[a-z0-9_-]+)`(?!\*)/g)) {
-  if (/^dt-(text|typography)-/.test(m[1])) continue; // text styles are checked above
-  check(cssClasses.has(m[1]) || markupClasses.has(m[1]), `README names missing class ${m[1]}`);
+for (const [file, text] of Object.entries(docFiles)) {
+  for (const m of text.matchAll(/`((?:d|dt)-[a-z0-9_-]+)`(?!\*)/g)) {
+    if (/^dt-(text|typography)-/.test(m[1])) continue; // text styles are checked above
+    check(cssClasses.has(m[1]) || markupClasses.has(m[1]), `${file} names missing class ${m[1]}`);
+  }
 }
 check(!/<\/style/i.test(bundleCss), 'bundle.css contains </style');
 check(JSON.stringify(tokensJson).length < 512 * 1024, 'tokens.json over 512 KB');
@@ -834,6 +880,7 @@ const write = (rel, text) => {
 write('tokens.json', `${JSON.stringify(tokensJson, null, 2)}\n`);
 write('components/bundle.css', bundleCss);
 write('README.md', readme);
+for (const s of sectionDocs) write(s.file, `${s.text}\n`);
 write('components/Cover/preview.html', cover);
 for (const [rel, text] of Object.entries(comps.files)) write(rel, text);
 write('components/bundle.js', icons.js);

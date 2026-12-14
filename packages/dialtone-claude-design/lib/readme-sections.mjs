@@ -1,12 +1,13 @@
-// Hand-written README sections (templates/readme-utilities.md, templates/readme-compose.md) and the checks that keep
-// them true against dialtone-css as built: every class they name must be a selector in bundle.css, and each claim the
-// utility primer makes about what a class sets must hold. A Dialtone release that renames a utility or changes what it
-// sets fails the build here instead of leaving the README wrong.
+// Hand-written section files (templates/compose.md, templates/utilities.md, written beside the README as
+// project/compose.md and project/utilities.md) and the checks that keep them true against dialtone-css as built: every
+// class they name must be a selector in bundle.css, and each claim the utility primer makes about what a class sets
+// must hold. A Dialtone release that renames a utility or changes what it sets fails the build here instead of leaving
+// the docs wrong.
 import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 
-export const SECTIONS = ['readme-compose.md', 'readme-utilities.md'];
+export const SECTIONS = ['compose.md', 'utilities.md'];
 export const readSection = (templatesDir, name) => fs.readFileSync(path.join(templatesDir, name), 'utf8').trim();
 
 // What the primer says each class sets. `state` is the pseudo-class a prefixed class applies on; `important` is the
