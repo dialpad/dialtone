@@ -170,6 +170,14 @@ describe('DtProgressCircle Tests', () => {
       it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
     });
 
+    describe('When aria-labelledby is removed after mount', () => {
+      beforeEach(() => { mockProps = { ariaLabel: undefined }; mockAttrs = { 'aria-labelledby': 'upload-label' }; updateWrapper(); });
+      it('warns', async () => {
+        await wrapper.setProps({ 'aria-labelledby': undefined });
+        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
+      });
+    });
+
     describe('When value is out of range', () => {
       it.each([
         [150, '100', 100],
@@ -189,13 +197,13 @@ describe('DtProgressCircle Tests', () => {
       });
     });
 
-    describe('When aria-labelledby is given', () => {
-      beforeEach(() => { mockProps = { ariaLabel: undefined }; mockAttrs = { 'aria-labelledby': 'upload-label' }; updateWrapper(); });
+    describe('When aria-label is given', () => {
+      beforeEach(() => { updateWrapper(); });
       it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
     });
 
-    describe('When aria-label is given', () => {
-      beforeEach(() => { updateWrapper(); });
+    describe('When aria-labelledby is given', () => {
+      beforeEach(() => { mockProps = { ariaLabel: undefined }; mockAttrs = { 'aria-labelledby': 'upload-label' }; updateWrapper(); });
       it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
     });
   });

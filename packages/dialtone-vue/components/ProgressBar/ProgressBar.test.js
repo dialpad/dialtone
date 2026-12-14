@@ -197,13 +197,16 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When aria-label names the bar', () => {
+    describe('When aria-labelledby is removed after mount', () => {
       beforeEach(() => {
+        mockProps = { ariaLabel: undefined };
+        mockAttrs = { 'aria-labelledby': 'upload-label' };
         updateWrapper();
       });
 
-      it('does not warn', () => {
-        expect(info).not.toHaveBeenCalled();
+      it('warns', async () => {
+        await wrapper.setProps({ 'aria-labelledby': undefined });
+        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
       });
     });
 
@@ -229,6 +232,16 @@ describe('DtProgressBar Tests', () => {
         updateWrapper();
 
         expect(warn.mock.calls.flat().join(' ')).toContain('Invalid prop: custom validator check failed for prop "size"');
+      });
+    });
+
+    describe('When aria-label is given', () => {
+      beforeEach(() => {
+        updateWrapper();
+      });
+
+      it('does not warn', () => {
+        expect(info).not.toHaveBeenCalled();
       });
     });
   });
