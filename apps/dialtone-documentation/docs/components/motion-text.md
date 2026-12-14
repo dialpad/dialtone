@@ -39,7 +39,7 @@ Every effect except `shimmer` works on whole words, never individual characters.
 Select a mode to play it. **Loop** is on, so each effect keeps repeating; turn it off to watch a single play.
 
 ```vue demo
-<dt-stack gap="400" align="center" class="d-hmn84">
+<dt-stack gap="400" align="center" class="d-hmn-125">
   <dt-stack direction="row" gap="100" class="d-fw-wrap d-jc-center">
     <dt-button
       v-for="mode in animationModes"
