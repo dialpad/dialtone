@@ -1,11 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { createElement, type ReactNode } from 'react';
+import { createElement, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { DtButton } from '../Button';
 import { DtBreadcrumbItem } from './BreadcrumbItem';
 import { DtBreadcrumbs, type DtBreadcrumbsProps } from './Breadcrumbs';
+import { MemoryRouterProvider } from './memoryRouter';
 
 // The default slot is an arg named `default`, as in Vue. Vue's template renders it through html-fragment, so it
 // is an HTML string.
 type BreadcrumbsStoryArgs = Omit<DtBreadcrumbsProps, 'children'> & { default?: string };
+
+// Vue's `.storybook/preview.js` installs a memory router for the stories that set `parameters.router`, so `to`
+// links navigate. React's preview has none, so these stories wrap themselves in a memory router with the same
+// routes instead: `/`, `/settings` and the named route `team` (`/settings/team`).
+export const routerParametersData = {
+  routes: { team: '/settings/team' },
+};
 
 // Default Prop Values
 export const argsData = {
@@ -49,8 +58,11 @@ export const argTypesData = {
   breadcrumbs: {
     control: 'object',
     table: {
+      type: {
+        summary: '{ label: string, href?: string, to?: string | object, replace?: boolean, selected?: boolean }[]',
+      },
       defaultValue: {
-        summary: '{ href: string, label: string }[]',
+        summary: '[]',
       },
     },
   },
@@ -103,31 +115,88 @@ function htmlToNodes (html: string): ReactNode[] {
 
 function BreadcrumbsDefault ({ default: defaultSlot, ...args }: BreadcrumbsStoryArgs) {
   return (
-    <div className={args.inverted ? 'd-bgc-contrast' : undefined}>
-      <DtBreadcrumbs {...args}>
-        {defaultSlot ? htmlToNodes(defaultSlot) : undefined}
-      </DtBreadcrumbs>
-    </div>
+    <MemoryRouterProvider path="/" routes={routerParametersData.routes}>
+      <div className={args.inverted ? 'd-bgc-contrast' : undefined}>
+        <DtBreadcrumbs {...args}>
+          {defaultSlot ? htmlToNodes(defaultSlot) : undefined}
+        </DtBreadcrumbs>
+      </div>
+    </MemoryRouterProvider>
   );
 }
 
 // BreadcrumbsVariants.story.vue
 function BreadcrumbsVariants ({ breadcrumbs }: BreadcrumbsStoryArgs) {
   return (
-    <div>
-      <DtBreadcrumbs className="d-py-200 d-px-150" breadcrumbs={breadcrumbs} />
-      <DtBreadcrumbs className="d-py-200 d-px-150">
-        {breadcrumbs?.map((breadcrumb, idx) => (
-          <DtBreadcrumbItem key={breadcrumb.label! + idx} {...breadcrumb} />
-        ))}
-      </DtBreadcrumbs>
-    </div>
+    <MemoryRouterProvider path="/" routes={routerParametersData.routes}>
+      <div>
+        <DtBreadcrumbs className="d-py-200 d-px-150" breadcrumbs={breadcrumbs} />
+        <DtBreadcrumbs className="d-py-200 d-px-150">
+          {breadcrumbs?.map((breadcrumb, idx) => (
+            <DtBreadcrumbItem key={breadcrumb.label! + idx} {...breadcrumb} />
+          ))}
+        </DtBreadcrumbs>
+      </div>
+    </MemoryRouterProvider>
   );
+}
+
+// BreadcrumbsRouterDestinations.story.vue
+function BreadcrumbsRouterDestinations () {
+  const [cancelledCount, setCancelledCount] = useState(0);
+
+  return (
+    <MemoryRouterProvider path="/settings" routes={routerParametersData.routes}>
+      {router => (
+        <div className="d-d-flex d-fd-column d-g-300">
+          <DtBreadcrumbs ariaLabel="Slotted router breadcrumbs">
+            <DtBreadcrumbItem to="/settings/team" label="Team (navigates)" />
+            <DtBreadcrumbItem
+              to="/settings/team"
+              label="Team (cancelled)"
+              onClickCapture={(event: MouseEvent) => {
+                event.preventDefault();
+                setCancelledCount(count => count + 1);
+              }}
+            />
+          </DtBreadcrumbs>
+          <DtBreadcrumbs
+            ariaLabel="Array router breadcrumbs"
+            breadcrumbs={[{ to: { name: 'team' }, label: 'Team (replaces)', replace: true }]}
+          />
+          <RoutePath router={router} />
+          <p data-qa="router-destinations-cancelled">
+            Cancelled clicks: {cancelledCount}
+          </p>
+          <div>
+            <DtButton importance="outlined" onClick={() => router.back()}>
+              Back
+            </DtButton>
+          </div>
+        </div>
+      )}
+    </MemoryRouterProvider>
+  );
+}
+
+// Vue renders `$route.fullPath`.
+function RoutePath ({ router }: { router: { path: string; subscribe: (listener: () => void) => () => void } }) {
+  const path = useSyncExternalStore(router.subscribe, () => router.path);
+  return <p data-qa="router-destinations-route">Current route: {path}</p>;
 }
 
 export const Default: Story = {
   render: args => <BreadcrumbsDefault {...args} />,
   args: {},
+};
+
+export const RouterDestinations: Story = {
+  render: () => <BreadcrumbsRouterDestinations />,
+  args: {},
+
+  parameters: {
+    controls: { disable: true },
+  },
 };
 
 export const Variants: Story = {

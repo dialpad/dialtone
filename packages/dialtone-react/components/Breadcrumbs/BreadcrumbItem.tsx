@@ -5,6 +5,11 @@ import { BREADCRUMB_ITEM_SELECTED_MODIFIER } from './BreadcrumbsConstants';
 import { slotRendersContent } from './slotRendersContent';
 
 /**
+ * A breadcrumb item renders a DtLink inside a list item. Navigation attributes are forwarded to DtLink: `href` for
+ * native URLs, or `to` (path string or route location object) with optional `replace` for a router. `to` needs a
+ * link component from DtLinkProvider; use `href` otherwise. When `to` is truthy it takes precedence over `href`.
+ * `onClick` doesn't cancel `to` navigation (the router handles the click first); use `onClickCapture` to cancel it.
+ *
  * Vue binds `class` and `style` to the `<li>` and every other attribute to the link, so the props are the link's
  * (`href`, `to`, `replace`, `target`, `onClick`…) plus `className` and `style` for the `<li>`.
  */

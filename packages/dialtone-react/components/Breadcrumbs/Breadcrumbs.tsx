@@ -1,16 +1,27 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { cx, type ClassValue } from '../../common/cx';
+import type { DtLinkTo } from '../../common/link';
 import { useI18n } from '../../common/localization';
 import { DtBreadcrumbItem, type DtBreadcrumbItemProps } from './BreadcrumbItem';
 import { BREADCRUMBS_INVERTED_MODIFIER } from './BreadcrumbsConstants';
 import { slotRendersContent } from './slotRendersContent';
 
+/**
+ * What Vue's `breadcrumbs` validator accepts, as a type: a `label` and either a defined `href` (empty and `null`
+ * included) or a `to`. (Vue also rejects a falsy `to`, such as `''`, which a type can't tell from a path.)
+ */
+export type DtBreadcrumbsItem = DtBreadcrumbItemProps & { label: string } & (
+  { href: string | null } | { to: DtLinkTo }
+);
+
 export interface DtBreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'aria-label'> {
   /**
-   * A provided list of breadcrumbs. Overridden by default slot. Vue's validator wants `href` and `label` on every
-   * item; each item takes whatever DtBreadcrumbItem does.
+   * A provided list of breadcrumbs. Each item needs a `label` and either `href` (native link) or `to` (router
+   * destination). Use `href` unless the app provides a link component with DtLinkProvider. Other item keys (for
+   * example `selected`, `replace`, attributes and listeners) are passed to DtBreadcrumbItem. Overridden by default
+   * slot.
    */
-  breadcrumbs?: DtBreadcrumbItemProps[];
+  breadcrumbs?: DtBreadcrumbsItem[];
 
   /**
    * @deprecated Use useModeRegion instead.
