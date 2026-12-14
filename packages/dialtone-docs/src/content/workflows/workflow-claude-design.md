@@ -2,7 +2,7 @@
 type: workflow
 category: workflows
 keywords: [claude-design, design-system, generator, tokens, dialtone-css, component-cards, role-check, scrub]
-ai_summary: How the Dialtone Product Design System for Claude Design is generated from this repo, what it contains, how to run and check it, and what keeps private details out.
+ai_summary: How the Claude Design system is generated from this repo, how to run and check it, and the scrub check that keeps private details out.
 last_updated: 2026-12-14
 related_packages: [dialtone-claude-design, dialtone-tokens, dialtone-css, dialtone-vue, dialtone-icons, combinator]
 ---

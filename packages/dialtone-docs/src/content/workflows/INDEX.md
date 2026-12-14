@@ -2,7 +2,7 @@
 type: workflow
 category: workflows
 keywords: [workflows, index, release, branch-strategy, conventional-commits, component-lifecycle, figma-sync, ci-pipeline, claude-design]
-ai_summary: Index of workflow documentation for Dialtone covering releases, branching, commit conventions, component lifecycle, Figma sync, CI pipeline, and the Claude Design system.
+ai_summary: Index of Dialtone workflow docs: releases, branching, commits, component lifecycle, Figma sync, CI pipeline and Claude Design.
 last_updated: 2026-12-14
 ---
 
