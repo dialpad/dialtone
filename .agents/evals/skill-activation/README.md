@@ -69,8 +69,8 @@ pinned to one model with `-m`; change it in `run.mjs` when the trial model chang
 
 A full run is 17 prompts x 2 clients x 2 runs = 68 runs; pass `--prompt` to run one set. A run takes about 10 seconds to 1 minute
 in Claude Code and 30 seconds to 3 minutes in Codex, plus a few seconds to build its scratch repo.
-A measured full run took 22 minutes of client time, about 18 minutes with `--lanes 2`. Each run is
-capped at 10 minutes.
+A measured run of the P set took 22 minutes of client time, about 18 minutes with `--lanes 2`; the
+C set took 27 minutes with one lane. Each run is capped at 10 minutes.
 
 ## Reading the report
 
