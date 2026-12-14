@@ -34,7 +34,7 @@ Apply GEO principles to:
 
 **Do NOT apply to:**
 
-- Internal `docs/` directory documentation (use internal standards)
+- Internal contributor and agent docs in `packages/dialtone-docs/src/content/` (use `standard-ai-documentation.md`)
 - Private repository documentation
 - Internal technical specs
 - Planning and process documents
@@ -55,8 +55,8 @@ Apply GEO principles to:
 According to [web.dev's Web Vitals guide](https://web.dev/articles/vitals),
 Core Web Vitals measure user experience through LCP, INP, and CLS metrics.
 
-Based on [WCAG 2.2 Guidelines](https://www.w3.org/WAI/WCAG22/), interactive
-elements must have a minimum touch target size of 24x24 CSS pixels.
+Based on [WCAG 2.2 Success Criterion 2.5.8, Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html),
+pointer targets must be at least 24 by 24 CSS pixels, with exceptions for spacing, inline targets and a few other cases.
 ```
 
 **How to apply:**
@@ -81,7 +81,7 @@ elements must have a minimum touch target size of 24x24 CSS pixels.
 **Author:** Dialtone Team, Dialpad Design Systems (5+ years maintaining design system)
 **Last Updated:** January 2026
 **Version:** 9.157.0
-**Sources:** Based on [WCAG 2.2 Guidelines](https://www.w3.org/WAI/WCAG22/)
+**Sources:** Based on [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 and [Material Design accessibility guidance](https://m3.material.io/foundations/designing/overview)
 ```
 
@@ -103,7 +103,7 @@ and [Material Design accessibility guidance](https://m3.material.io/foundations/
 
 **How to apply:**
 
-- Include component, utility class and design token counts, taken from the current release rather than copied from an older page
+- Include component, utility class and design token counts only when you count them from source at the version you're documenting, and say what you counted (components: the entries in `common/components_list.js`). Don't copy a count from another page.
 - Show adoption metrics when available
 - Include version numbers and release cadence
 - Reference test coverage percentages
@@ -161,7 +161,7 @@ and [Material Design accessibility guidance](https://m3.material.io/foundations/
 </script>
 ```
 
-Bump `dateModified` only on substantive content updates — not on formatting, typo fixes, or `last_verified` bumps that don't change reader-facing content. AI engines detect date manipulation ([Search Engine Land, byline dates guide](https://searchengineland.com/guide/byline-dates)).
+Bump `dateModified` only on substantive content updates — not on formatting, typo fixes, or `last_verified` bumps that don't change reader-facing content. Google's Search Quality Rater Guidelines rate pages with fake dates that make old content look new as Low or Lowest ([Search Engine Journal](https://www.searchenginejournal.com/googles-rater-guidelines-add-guidance-on-old-pages-fake-dates/601118/)).
 
 ---
 
@@ -189,14 +189,14 @@ When documenting a component, include:
 
 **What:** Publish a machine-readable site index at `/llms.txt` (curated table of contents) and `/llms-full.txt` (full content dump) at the site root.
 
-**Why:** Coding assistants and agent tooling are the clearest users of these files: tools like Cursor and GitHub Copilot can be pointed at a site's docs and pull in `llms-full.txt` for complete context, and agent tooling (including MCP servers) uses `llms.txt` for orientation and `llms-full.txt` for deeper retrieval. General-purpose chatbots (Claude, ChatGPT) use them when a user or tool provides them, but don't usually discover and fetch them on their own ([llms-txt.io](https://llms-txt.io/blog/llms-txt-and-llms-full-txt)). `dialtone.dialpad.com` publishes both via `@vuepress/plugin-llms`.
+**Why:** Coding assistants and agent tooling are the clearest users of these files. Tools like Cursor and GitHub Copilot can be pointed at a site's docs and pull in `llms-full.txt` for complete context. Agent tooling (including MCP servers) uses `llms.txt` for orientation and `llms-full.txt` for deeper retrieval. General-purpose chatbots (Claude, ChatGPT) use them when a user or tool provides them, but don't usually discover and fetch them on their own ([llms-txt.io](https://llms-txt.io/blog/llms-txt-and-llms-full-txt)). `dialtone.dialpad.com` publishes both via `@vuepress/plugin-llms`.
 
 **llms.txt vs llms-full.txt:**
 
 | File | Size | Who uses it | Content |
 | ---- | ---- | ----------- | ------- |
 | `/llms.txt` | Small | Agent tooling and MCP servers, for orientation | Curated table of contents — project title, description, and one-line per page with URL |
-| `/llms-full.txt` | Large | Coding assistants needing full context | Full prose content of curated pages, token-friendly |
+| `/llms-full.txt` | Large | Coding assistants and agent tooling needing full context | Full prose content of curated pages, token-friendly |
 
 **How to apply:**
 
@@ -211,16 +211,16 @@ When documenting a component, include:
 
 **What:** Keep documentation verifiably current — not just edited, but re-read and confirmed.
 
-**Why:** Content updated within the last three months (about 13 weeks) gets cited about twice as often as older content ([Quattr, content freshness research](https://www.quattr.com/blog/content-freshness)). Stale docs lose citation share regardless of their original quality.
+**Why:** Quattr reports that content updated within three months gets cited about twice as often as outdated content ([Quattr, content freshness](https://www.quattr.com/blog/content-freshness)). Stale docs lose citation share regardless of their original quality.
 
 **The `last_verified` field:** Each standards document carries a `last_verified` date in its frontmatter (distinct from `last_updated`):
 
 - `last_updated` = "the file was edited" (can be a typo fix)
 - `last_verified` = "a human re-read this and confirmed it is still accurate"
 
-Bump `last_verified` only after substantive review. Never bump it as housekeeping. Per [John Mueller / Search Engine Land](https://searchengineland.com/guide/byline-dates): "Changing dates without doing anything else is just noise and useless for rankings or citations."
+Bump `last_verified` only after substantive review. Never bump it as housekeeping. "Changing the date without doing anything else is just noise & useless." (John Mueller, February 2022, quoted by [OnlineMarketing.de](https://onlinemarketing.de/seo/google-tipp-wann-artikeldatum-aendern))
 
-**Cadence:** Re-verify standards every 90 days. Quarterly review keeps each standard inside that three-month window.
+**Cadence:** Re-verify standards every 90 days, the same three-month window as above, so no standard goes more than a quarter without a re-read.
 
 **Automation:** A GitHub Actions workflow (`standards-freshness.yml`) posts a PR comment listing any standard with `last_verified` missing or older than 90 days when a PR touches the `packages/dialtone-docs/src/content/standards/` directory. Non-blocking — it surfaces drift without gatekeeping merges.
 
@@ -230,14 +230,14 @@ Bump `last_verified` only after substantive review. Never bump it as housekeepin
 
 ### 2025 foundations
 
-- [Frase.io: What is Generative Engine Optimization (GEO)?](https://www.frase.io/blog/what-is-generative-engine-optimization-geo)
 - [Walker Sands: What is Generative Engine Optimization (GEO)?](https://www.walkersands.com/about/blog/generative-engine-optimization-geo-what-to-know-in-2025/)
 - [Profound: 10-Step Framework for Generative Engine Optimization](https://www.tryprofound.com/guides/generative-engine-optimization-geo-guide-2025)
 - [Strapi: Generative Engine Optimization Complete Guide 2025](https://strapi.io/blog/generative-engine-optimization-geo-guide)
 
 ### 2026 updates
 
-- [Do You Need Both llms.txt and llms-full.txt?](https://llms-txt.io/blog/llms-txt-and-llms-full-txt)
+- [Frase.io: What is Generative Engine Optimization (GEO)? 2026 Guide](https://www.frase.io/blog/what-is-generative-engine-optimization-geo)
+- [What Is llms.txt? (And Do You Need llms-full.txt Too?) — llms-txt.io](https://llms-txt.io/blog/llms-txt-and-llms-full-txt)
 - [GEO 2026 best practices — GenOptima](https://www.gen-optima.com/geo/generative-engine-optimization-best-practices-2026/)
 - [GEO: Definitive Guide 2026 — Geoptie](https://geoptie.com/blog/generative-engine-optimization)
 - [Content freshness and AI citations — Quattr](https://www.quattr.com/blog/content-freshness)

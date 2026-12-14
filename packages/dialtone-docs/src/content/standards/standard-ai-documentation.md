@@ -109,7 +109,7 @@ Built with our static site generator and deployed automatically.
 
 ### Write Substantively
 
-- **No placeholder content** ("TODO", "Coming soon", "TBD")
+- **No placeholder content** ("TODO", "FIXME", "Coming soon", "TBD")
 - **No empty sections** (remove section if not ready)
 - **Provide context and background** (not just API lists)
 - **Include real examples** (not pseudo-code or comments)
@@ -138,7 +138,7 @@ Each category directory has an `INDEX.md` that lists all documents with brief de
 
 `pnpm nx run dialtone-docs:test` checks every file in `packages/dialtone-docs/src/content/`. Run `pnpm nx run dialtone-docs:build` first: the test reads `dist/ai-docs.json` and doesn't build it. The `docs_tests.yml` workflow runs both, in that order, on pull requests that touch `packages/dialtone-docs/`.
 
-**YAML Frontmatter** (`tests/tests/schema.test.js`):
+**YAML Frontmatter** (`packages/dialtone-docs/tests/tests/schema.test.js`):
 
 - Frontmatter is present and parses as YAML
 - All required fields present (`type`, `category`, `keywords`, `ai_summary`)
@@ -147,12 +147,12 @@ Each category directory has an `INDEX.md` that lists all documents with brief de
 - `ai_summary` is ≤150 characters
 - Every document at the top level of `standards/` has `last_verified` in YYYY-MM-DD format
 
-**File Structure and Content** (`tests/tests/content-quality.test.js`):
+**File Structure and Content** (`packages/dialtone-docs/tests/tests/content-quality.test.js`):
 
 - INDEX.md files exist in each category directory
 - No placeholder content ("TODO", "FIXME", "TBD", "Coming soon") outside code and double-quoted strings (single-quoted text is still checked); `INDEX.md` files are skipped
 
-**Freshness:** `pnpm nx run dialtone-docs:check-freshness` lists every `standards/` document whose `last_verified` is missing or older than 90 days. The `standards-freshness.yml` workflow runs it on pull requests that touch `standards/` and posts the result as a non-blocking PR comment.
+**Freshness:** `pnpm nx run dialtone-docs:check-freshness` lists every `standards/` document whose `last_verified` is missing or older than 90 days. The `standards-freshness.yml` workflow runs it on pull requests that touch `standards/` and comments on the PR when a standard is stale. The comment never blocks a merge.
 
 ### Review Checks
 
@@ -160,6 +160,7 @@ No test covers these yet, so reviewers check them:
 
 - Files use kebab-case naming
 - Files in correct directory for their `category`
+- `category` matches `type` or is its plural
 - No empty sections (heading with no content)
 - Minimum content length (>200 words for substantive docs)
 - Code blocks have language specified

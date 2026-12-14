@@ -83,9 +83,9 @@ Documentation review does not use a session cache, `missing-docs.txt`, or push/P
 
 ### Standards freshness
 
-**`.github/workflows/standards-freshness.yml`** runs on every PR that touches `packages/dialtone-docs/src/content/standards/**`. It checks whether any standard has `last_verified` older than 90 days and posts a PR comment listing stale docs if found. Non-blocking — posts a comment, does not fail the check.
+**`.github/workflows/standards-freshness.yml`** runs on every PR that touches `packages/dialtone-docs/src/content/standards/**`. It checks whether any standard has `last_verified` missing or older than 90 days and posts a PR comment listing stale docs if found. Non-blocking — posts a comment, does not fail the check.
 
-The 90-day cadence aligns with the ~13-week AI citation decay window documented in `packages/dialtone-docs/src/content/standards/standard-geo-optimization.md`. To pass the check, re-read the standard and bump its `last_verified` date in frontmatter. See `standard-ai-documentation.md` for the field spec.
+The 90-day cadence matches the three-month content-freshness window in `packages/dialtone-docs/src/content/standards/standard-geo-optimization.md` (section 8, Content Freshness). To clear a stale entry, re-read the standard, fix what's out of date, and bump its `last_verified` date in frontmatter. See `standard-ai-documentation.md` for the field spec.
 
 Run locally: `pnpm nx run dialtone-docs:check-freshness`
 
