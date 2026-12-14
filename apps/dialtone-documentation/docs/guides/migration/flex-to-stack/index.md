@@ -219,13 +219,17 @@ The migration tool intelligently handles various edge cases:
 - Elements with `ref` attributes used for DOM manipulation (see [Ref attributes](#ref-attributes) below)
 - Dynamic `:class` bindings containing flex utilities (see [Dynamic class bindings](#dynamic-class-bindings))
 
+**Converted to the `wrap` prop:**
+
+The tool replaces `d-fw-wrap` with the `wrap` prop when the installed DtStack has it (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later). On an older DtStack, or when it can't find an installed package, it keeps `d-fw-wrap` and prints why.
+
 **Retained as Classes:**
 
-The tool retains the following utilities as classes. Replace `d-fw-wrap` with the `wrap` prop after migration.
+The tool retains the following utilities as classes.
 
 **Flex Properties:**
 
-- `d-fw-*` (flex-wrap: wrap, nowrap)
+- `d-fw-wrap-reverse`, `d-fw-nowrap` (flex-wrap values the `wrap` prop can't express)
 - `d-fl-grow*`, `d-fl-shrink*` (flex-grow, flex-shrink)
 - `d-as-*` (align-self)
 - `d-ac-*` (align-content)
@@ -412,13 +416,25 @@ Flex CSS Utilities are still supported on DtStack, e.g. some flex utilities have
 - `d-ac-*` (align-content)
 - `d-g*` values larger than `d-g64` (`700`)
 
-Use `wrap` instead of `d-fw-wrap` to enable wrapping:
+Use `wrap` instead of `d-fw-wrap` to enable wrapping, once you're on a DtStack that has the prop (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later). An older DtStack ignores `wrap`, so keep `d-fw-wrap` there.
 
 ```html
 <dt-stack direction="row" align="center" gap="100" wrap>
   ...
 </dt-stack>
 ```
+
+### Stacks that already use `d-fw-wrap`
+
+To move existing `<dt-stack class="d-fw-wrap">` to the `wrap` prop, run:
+
+```bash
+npx dialtone-migrate --only stack-wrap --cwd ./src
+```
+
+It changes a static `d-fw-wrap` class on `dt-stack` and `DtStack` in `.vue`, `.html` and `.md` files, and only where the installed DtStack has the `wrap` prop; elsewhere it keeps the class and prints why. It reports a `d-fw-wrap` in a `:class` binding, a Stack that already sets `wrap`, and a `v-bind` spread for you to change by hand. Add `--dry-run` to list the changes first.
+
+To catch new uses, enable the [`prefer-stack-wrap-prop`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/prefer-stack-wrap-prop.md) ESLint rule.
 
 ## Manual migration
 
