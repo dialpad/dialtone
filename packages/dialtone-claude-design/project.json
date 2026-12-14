@@ -3,7 +3,6 @@
   "targets": {
     "generate": {
       "executor": "nx:run-commands",
-      "dependsOn": [ "dialtone:build" ],
       "cache": false,
       "options": {
         "cwd": "{projectRoot}",

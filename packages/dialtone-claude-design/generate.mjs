@@ -3,14 +3,16 @@
 //
 //   node generate.mjs [--out ./out] [--work ./.work] [--index <design-system.json>]
 //
-// Reads the sources through git at HEAD of the workspace this package is in, and renders with that workspace's Dialtone
-// build (render/workspace.mjs), so it refuses to run while the sources that build reads have uncommitted changes. Run it
-// through `nx run dialtone-claude-design:generate`, which builds Dialtone first. --out is replaced on each run, so it
-// must be empty or an earlier output; --work, inside this package, holds the extracted sources and render jobs.
+// Reads the sources (docs pages and their examples, the Combinator's presets, token metadata, guidance) through git at
+// HEAD of the workspace this package is in. Takes the components, icons, token CSS and dialtone-css from the published
+// @dialpad/dialtone and @dialpad/dialtone-icons at HEAD's versions (render/published.mjs), fetched from npm into
+// --work. At a release tag those are the packages that release shipped. --out is replaced on each run, so it must be
+// empty or an earlier output; --work, inside this package, holds the published packages, the extracted sources and the
+// render jobs.
 // --index is the published system's design-system.json, whose createdOnFiles and convertedFrom carry over (optional).
 //
-// Builds the four token themes it needs (base and dp, light and dark) with Dialtone's own Style Dictionary config, and
-// dialtone-css; renders the docs' component examples; then writes out/project/: tokens.json, components/bundle.css
+// Takes the four token files it needs (base and dp, light and dark) and dialtone-css from the published package;
+// renders the docs' component examples; then writes out/project/: tokens.json, components/bundle.css
 // (tokens re-scoped to [data-theme], text style classes, dialtone-css), components/bundle.js (Icon), the component
 // cards and READMEs, README.md, design-system.json and the cover, plus out/report.json, out/role-data.json (for
 // role-check.mjs) and out/manifest.json (every project file's sha256). Same commit in, same files out: every date comes
@@ -34,37 +36,38 @@ import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENG
 import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
 import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, themeMapsFromCss, styleKey, tokenFamily } from './lib/roles.mjs';
 import { parseArgs } from 'node:util';
-import { WORKSPACE_ROOT as REPO, icons as workspaceIcons } from './render/workspace.mjs';
+import { converter, parse as parseColor } from 'culori';
+import { fetchPublished, dialtone as published, icons as publishedIcons } from './render/published.mjs';
+import { resolveSource } from './lib/build-tokens.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '../..');
 // An unknown flag stops the run, so a mistyped --out can't fall back to replacing the default folder.
 const { values: args } = parseArgs({ options: { out: { type: 'string' }, work: { type: 'string' }, index: { type: 'string' } } });
 const OUT = path.resolve(args.out ?? path.join(HERE, 'out'));
 const WORK = path.resolve(args.work ?? path.join(HERE, '.work'));
 const INDEX_IN = args.index;
-// What Dialtone's build and this generator read: with uncommitted changes there, the render (built from the working
-// tree) and the sources (read at HEAD) would come from different code.
-const BUILD_INPUTS = ['package.json', 'gulpfile.cjs', 'entry', 'common', 'packages/dialtone-tokens', 'packages/dialtone-css',
-  'packages/dialtone-vue', 'packages/dialtone-icons', 'packages/combinator/src', 'apps/dialtone-documentation/docs',
-  'packages/dialtone-mcp-server/skills/use-dialtone'];
 {
   const stop = (msg) => { console.error(`generate: ${msg}`); process.exit(2); };
-  // The extracted token and CSS builds load their packages (style-dictionary, less…) from this package's node_modules.
+  // The published packages resolve their dependencies from this workspace's install, which the commit's lockfile pins.
   if (path.relative(HERE, WORK).startsWith('..')) stop('--work must be inside this package');
   if (fs.existsSync(OUT) && fs.readdirSync(OUT).length && !fs.existsSync(path.join(OUT, 'manifest.json'))) {
     stop(`${OUT} has files that aren't an earlier output, and --out is replaced on each run`);
   }
-  const dirty = execFileSync('git', ['-C', REPO, 'status', '--porcelain', '--', ...BUILD_INPUTS], { encoding: 'utf8' }).trim();
-  if (dirty) stop(`commit or set aside these changes first, so the render and the sources come from one commit:\n${dirty}`);
 }
+const source = resolveSource(REPO, 'HEAD');
+process.env.DIALTONE_PUBLISHED_DIR = fetchPublished(path.join(WORK, 'published'), {
+  '@dialpad/dialtone': source.dialtoneVersion,
+  '@dialpad/dialtone-icons': source.iconsVersion,
+});
 
 const SYSTEM_TITLE = 'Dialtone Product Design System';
 const NAMESPACE = 'DialtoneProduct';
 // Who design-system.json names as the last change: the team, not a person.
 const PUBLISHER = 'Dialtone team';
 
-// Claude Design themes: id, name, Style Dictionary layers (later wins), color-scheme. Light and dark only (the
-// system's owners chose to ship no high contrast themes).
+// Claude Design themes: id, name, token files (later wins), color-scheme. Light and dark only (the system's owners
+// chose to ship no high contrast themes).
 const THEMES = [
   { id: 'light', name: 'Light', layers: ['base-light', 'dp-light'], scheme: 'light', selector: ':root, [data-theme="light"]' },
   { id: 'dark', name: 'Dark', layers: ['base-dark', 'dp-dark'], scheme: 'dark', selector: '[data-theme="dark"]' },
@@ -74,10 +77,8 @@ const report = { errors: [], skipped: [], counts: {} };
 const skip = (name, reason) => report.skipped.push({ name, reason });
 
 // ---------------------------------------------------------------- build
-const built = await buildTokens({ repo: REPO, ref: 'HEAD', workRoot: WORK });
-// Dialtone's component and utility CSS at the same commit (needs the token build's dist/*.json).
-const dialtoneCss = await buildCss({ repo: REPO, sha: built.source.sha, root: path.resolve(built.pkgDir, '../..') });
-const { source } = built;
+const built = await buildTokens({ repo: REPO, source, workRoot: WORK, tokensCss: published.tokensCss });
+const dialtoneCss = await buildCss({ repo: REPO, sha: source.sha, root: path.resolve(built.pkgDir, '../..'), noLayersCss: published.noLayersCss() });
 const sdMaps = Object.fromEntries(Object.entries(built.css).map(([k, v]) => [k, parseCustomProperties(v)]));
 // Dialtone sizes its rem tokens for a 10px root (dialtone-css globals: `html, body { font-size: 10px }`).
 // A Claude Design canvas keeps the browser's root size, so every rem becomes px at 10px, the same
@@ -88,6 +89,20 @@ const themeMaps = Object.fromEntries(THEMES.map(t => {
   for (const [k, v] of merged) merged.set(k, remToPx(v));
   return [t.id, merged];
 }));
+// Workaround until a release ships dialtone #1783 (DLT-3958): the published non-layered tokens emit
+// --dt-avatar-anchor-hue as the accent color, var(--dt-shell-base-color-accent), where avatar.less needs a number of
+// degrees in a calc(), so initials avatars would draw no background. Dialtone's dt/avatar/anchorHue transform makes the
+// number: the accent's OKLCH hue, rounded to one decimal. This makes the same number, and steps aside once the published
+// value is a number. The checks below fail if the hue isn't one.
+const ANCHOR_HUE = '--dt-avatar-anchor-hue';
+const anchorHuePatch = {};
+for (const t of THEMES) {
+  if (themeMaps[t.id].get(ANCHOR_HUE) !== 'var(--dt-shell-base-color-accent)') continue;
+  const accent = makeResolver(themeMaps[t.id])('--dt-shell-base-color-accent');
+  const { h = 0 } = converter('oklch')(parseColor(accent));
+  themeMaps[t.id].set(ANCHOR_HUE, String(Math.round(h * 10) / 10));
+  anchorHuePatch[t.id] = `computed from the accent ${accent}`;
+}
 const resolvers = Object.fromEntries(THEMES.map(t => [t.id, makeResolver(themeMaps[t.id])]));
 const light = themeMaps.light;
 const allNames = [...light.keys()];
@@ -289,11 +304,11 @@ const tokensJson = {
 const header = `/* Dialtone Product Design System: Dialtone's own CSS for Claude Design.
    Generated from dialpad/dialtone ${source.sha} (${source.commitDate}), @dialpad/dialtone ${source.dialtoneVersion},
    @dialpad/dialtone-tokens ${source.tokensVersion}. Three parts:
-   1. Tokens: static per-theme token files (base + dp, light and dark), unlayered, re-scoped from Dialtone's
+   1. Tokens: the published per-theme token files (base + dp, light and dark), unlayered, re-scoped from Dialtone's
       data-dt-mode to Claude Design's [data-theme]. Every --dt-* token is declared in full in each
       theme block, so data-theme works on any element.
    2. Text style classes, one per style in tokens.json.
-   3. dialtone-css (components and d-* utilities), built like its no-layers build and minified, with dark rules
+   3. dialtone-css (components and d-* utilities): the published no-layers dialtone.css, minified, with dark rules
       re-scoped to [data-theme], brand-theme rules and Season @font-face removed.
    rem values are converted to px at Dialtone's 10px root (as Dialtone's postcss/rem-to-px.js does). Do not edit: regenerate. */\n`;
 const blocks = THEMES.map(t => {
@@ -457,11 +472,11 @@ for (const g of grids) {
 const cssClasses = new Set([...bundleCss.matchAll(/\.((?:d|dt)-[a-z0-9_-]+)/g)].map(m => m[1]));
 const markupClasses = new Set([...rendered.results, ...gridRendered.values()].flatMap(r => [...`${r.html ?? ''}${r.layers ?? ''}`.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/))));
 
-// Icons: components/bundle.js with DialtoneProduct.Icon, from the workspace's @dialpad/dialtone-icons build.
-const iconsVersion = workspaceIcons.version;
+// Icons: components/bundle.js with DialtoneProduct.Icon, from the published @dialpad/dialtone-icons.
+const iconsVersion = publishedIcons.version;
 const icons = buildIcons({
-  iconsDir: workspaceIcons.svgDir(),
-  keywordsPath: workspaceIcons.keywords(),
+  iconsDir: publishedIcons.svgDir(),
+  keywordsPath: publishedIcons.keywords(),
   namespace: NAMESPACE,
   version: iconsVersion,
 });
@@ -764,7 +779,7 @@ report.counts = {
   bundleCssBytes: bundleCss.length,
   bundleCssStored: storedSize(bundleCss),
   roleData: { file: 'role-data.json', rulesVersion: roleData.rulesVersion, deprecatedTokens: roleData.deprecatedTokens.length, deprecatedClasses: Object.keys(roleData.deprecatedClasses).length, componentBases: roleData.componentBases.length, knownClasses: roleData.knownClasses.length, buttonClasses: roleData.buttonClasses.length, capturedStyles: roleData.capturedStyles.length },
-  workarounds: { avatarAnchorHue: { patch: built.anchorHue, values: anchorHue, until: 'dialtone #1783 (DLT-3958)' } },
+  workarounds: { avatarAnchorHue: { patch: Object.keys(anchorHuePatch).length ? anchorHuePatch : 'not needed: the published value is a number', values: anchorHue, until: 'a release with dialtone #1783 (DLT-3958)' } },
   fixPass: {
     copyable: copyStats,
     incompleteExamples: comps.fixStats.incompleteExamples,

@@ -542,24 +542,9 @@ importers:
 
   packages/dialtone-claude-design:
     dependencies:
-      '@tokens-studio/sd-transforms':
-        specifier: 1.2.3
-        version: 1.2.3(style-dictionary@4.1.0(tslib@2.8.1))
-      autoprefixer:
-        specifier: 10.4.27
-        version: 10.4.27(postcss@8.4.39)
-      browserslist:
-        specifier: 4.28.2
-        version: 4.28.2
-      caniuse-lite:
-        specifier: 1.0.30001784
-        version: 1.0.30001784
       change-case:
         specifier: 4.1.2
         version: 4.1.2
-      colorjs.io:
-        specifier: 0.4.5
-        version: 0.4.5
       cssnano:
         specifier: 6.1.2
         version: 6.1.2(postcss@8.4.39)
@@ -578,9 +563,6 @@ importers:
       just-clone:
         specifier: 6.2.0
         version: 6.2.0
-      less:
-        specifier: 4.6.4
-        version: 4.6.4
       playwright:
         specifier: 1.64.1
         version: 1.64.1
@@ -593,12 +575,6 @@ importers:
       react-dom-18:
         specifier: npm:react-dom@18.3.1
         version: react-dom@18.3.1(react@19.2.4)
-      style-dictionary:
-        specifier: 4.1.0
-        version: 4.1.0(tslib@2.8.1)
-      tippy.js:
-        specifier: 6.3.7
-        version: 6.3.7
       vue:
         specifier: 3.5.32
         version: 3.5.32(typescript@5.9.3)
@@ -20330,15 +20306,6 @@ snapshots:
   asynckit@0.4.0: {}
 
   atob@2.1.2: {}
-
-  autoprefixer@10.4.27(postcss@8.4.39):
-    dependencies:
-      browserslist: 4.28.2
-      caniuse-lite: 1.0.30001784
-      fraction.js: 5.3.4
-      picocolors: 1.1.1
-      postcss: 8.4.39
-      postcss-value-parser: 4.2.0
 
   autoprefixer@10.4.27(postcss@8.5.8):
     dependencies:

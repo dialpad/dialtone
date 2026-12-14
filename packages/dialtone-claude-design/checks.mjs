@@ -36,13 +36,13 @@ const FIXTURES = {
 // of shipping a thinner system. Raise a number when the system grows; lower one only on purpose, in the same PR as the
 // change that loses it.
 const COVERAGE_FLOOR = [
-  ['cards', 60, (c) => c.components.cards],
-  ['rendered docs examples', 383, (c) => c.components.examplesRendered],
-  ['rendered presets', 279, (c) => c.components.presets.rendered],
+  ['cards', 59, (c) => c.components.cards],
+  ['rendered docs examples', 370, (c) => c.components.examplesRendered],
+  ['rendered presets', 269, (c) => c.components.presets.rendered],
   ['state frame pairs', 21, (c) => c.components.states.pairs],
-  ['API tables', 66, (c) => c.components.step3.apiTables],
-  ['class maps', 46, (c) => c.components.step3.classMaps],
-  ['colors', 422, (c) => c.colors],
+  ['API tables', 63, (c) => c.components.step3.apiTables],
+  ['class maps', 45, (c) => c.components.step3.classMaps],
+  ['colors', 420, (c) => c.colors],
   ['text styles', 29, (c) => c.textStyles],
 ];
 

@@ -14,7 +14,6 @@ on:
       - 'packages/figma-styles-sync/**'
       - 'packages/dialtone-claude-design/**'
       - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
-      - '.husky/pre-push'
       - '.lintstagedrc.js'
       - 'eslint.config.js'
       - 'packages/combinator/**'
@@ -71,7 +70,6 @@ on:
       - 'packages/figma-styles-sync/**'
       - 'packages/dialtone-claude-design/**'
       - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
-      - '.husky/pre-push'
       - '.lintstagedrc.js'
       - 'eslint.config.js'
       - 'packages/combinator/**'
@@ -155,12 +153,11 @@ jobs:
             figma_styles_sync:
               - 'packages/figma-styles-sync/**'
               - 'packages/dialtone-tokens/**'
-            # Its tests include the scrub check over the package and its guide page; the hook, lint-staged and ESLint
-            # configs run the same scrub and lint.
+            # Its tests include the scrub check over the package and its guide page; the lint-staged and ESLint configs
+            # run the same scrub and lint.
             claude_design:
               - 'packages/dialtone-claude-design/**'
               - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
-              - '.husky/pre-push'
               - '.lintstagedrc.js'
               - 'eslint.config.js'
             combinator:

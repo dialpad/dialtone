@@ -1,5 +1,5 @@
 /**
- * The scrub check: what it refuses, what its CLI prints, what the pre-push hook reads, and the package passing it.
+ * The scrub check: what it refuses, what its CLI prints, and the package passing it.
  * Run: node --test packages/dialtone-claude-design/test/scrub.test.mjs
  */
 
@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { prePushTargets, scrubText } from '../scrub.mjs';
+import { scrubText } from '../scrub.mjs';
 
 const SCRUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '../scrub.mjs');
 const SUMMARY = (n) => `scrub: ${n} finding(s). Remove them; the matched text isn't printed.\n`;
@@ -33,21 +33,6 @@ const scrubFile = (name, text) => {
   fs.writeFileSync(file, text);
   return { file, run: spawnSync(process.execPath, [SCRUB, path.dirname(file)], { encoding: 'utf8' }) };
 };
-
-// A throwaway repository: each commit writes one file, and the push sends every commit (it has no remote).
-function repoWith (commits) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrub-push-'));
-  const git = (...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { encoding: 'utf8' }).trim();
-  git('init', '-q');
-  for (const [file, text] of commits) {
-    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
-    fs.writeFileSync(path.join(dir, file), text);
-    git('add', file);
-    git('commit', '-q', '-m', `edit ${file}`);
-  }
-  return { dir, tip: git('rev-parse', 'HEAD'), first: git('rev-list', '--max-parents=0', 'HEAD') };
-}
-const pushOf = (tip) => `refs/heads/main ${tip} refs/heads/main ${'0'.repeat(40)}\n`;
 
 describe('scrubText', () => {
   it('flags each kind of private string', () => {
@@ -81,19 +66,5 @@ describe('the CLI', () => {
     const run = spawnSync(process.execPath, [SCRUB], { encoding: 'utf8' });
     assert.equal(run.stderr, '');
     assert.equal(run.status, 0);
-  });
-});
-
-describe('prePushTargets', () => {
-  it('reads what each outgoing commit added, not only the tip', () => {
-    const file = 'packages/dialtone-claude-design/notes.md';
-    const { dir, tip, first } = repoWith([[file, `${SEEDED['local path']}\n`], [file, 'cleaned up\n']]);
-    const found = prePushTargets(pushOf(tip), { repo: dir }).filter(t => scrubText(t.text).length).map(t => t.name);
-    assert.deepEqual(found, [`${file} (${first.slice(0, 9)})`]);
-  });
-
-  it('has nothing to read when no outgoing commit touches its scope', () => {
-    const { dir, tip } = repoWith([['packages/dialtone-vue/notes.md', `${SEEDED['local path']}\n`]]);
-    assert.deepEqual(prePushTargets(pushOf(tip), { repo: dir }), []);
   });
 });

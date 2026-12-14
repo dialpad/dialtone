@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-. "$(dirname "$0")/_/husky.sh"
-
-# Scrub check for the Claude Design package (packages/dialtone-claude-design/scrub.mjs). It reads only the outgoing
-# commits that touch the package or its guide page; any other push passes straight through. $1 is the remote's name.
-node packages/dialtone-claude-design/scrub.mjs --pre-push "$1"

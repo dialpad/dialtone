@@ -27,7 +27,7 @@ const tokDir = path.join(pkgDir, 'tokens');
 
 // --- source resolution ------------------------------------------------------------------
 const metadata = JSON.parse(fs.readFileSync(path.join(tokDir, '$metadata.json'), 'utf8'));
-const themesFull = JSON.parse(fs.readFileSync(path.join(tokDir, '$themes.full.json'), 'utf8'));
+const themesFull = JSON.parse(fs.readFileSync(path.join(tokDir, '$themes.json'), 'utf8'));
 const sdTheme = (group, name) => themesFull.find(t => t.group === group && t.name === name);
 const LAYERS = {
   light: [['base', 'light'], ['dp', 'light']],

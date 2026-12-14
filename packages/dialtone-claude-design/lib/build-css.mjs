@@ -1,17 +1,11 @@
-// Builds Dialtone's component and utility CSS (dialtone-css) from a git ref, the way its gulpfile's no-layers build does:
-// less (dialtone.less) → postcss [dialtone-generators, autoprefixer, layer remover] → cssnano (calc: false).
-// Runs after buildTokens(), which leaves packages/dialtone-tokens/dist/*.json in the same .work/<sha>/ folder;
-// dialtone-generators.cjs reads them through @dialpad/dialtone-tokens.
-//
-// Tool versions match the repo's pnpm-lock (less 4.6.4, autoprefixer 10.4.27, cssnano 6.1.2, browserslist 4.28.2,
-// caniuse-lite 1.0.30001784). postcss is 8.4.39 here (the tokens build's pin); the repo's CSS build resolves 8.5.8.
+// Dialtone's component and utility CSS (dialtone-css): the published @dialpad/dialtone's no-layers dialtone.css,
+// re-scoped for Claude Design's themes (rescope, below) and minified as the no-layers build minifies (cssnano with
+// calc: false). The dialtone-css source is also read from git at the source commit into <root>/packages/dialtone-css,
+// for the deprecation and migration helpers the role check uses.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import postcss from 'postcss';
-import less from 'less';
-import autoprefixer from 'autoprefixer';
 import cssnano from 'cssnano';
 
 const CSS_PATHS = ['packages/dialtone-css/lib/build/less', 'packages/dialtone-css/postcss', 'packages/dialtone-css/package.json'];
@@ -23,30 +17,16 @@ function extractCss (repo, sha, root) {
   execFileSync('git', ['-C', repo, 'archive', '--format=tar', '-o', tar, sha, ...CSS_PATHS]);
   execFileSync('tar', ['-xf', tar, '-C', root]);
   fs.rmSync(tar);
-  // dialtone-generators.cjs requires @dialpad/dialtone-tokens/dist/*.json: point that name at the extracted package.
-  const link = path.join(root, 'node_modules/@dialpad/dialtone-tokens');
-  fs.mkdirSync(path.dirname(link), { recursive: true });
-  if (!fs.existsSync(link)) fs.symlinkSync(path.join(root, 'packages/dialtone-tokens'), link, 'dir');
   fs.writeFileSync(marker, sha);
 }
 
-export async function buildCss ({ repo, sha, root: rootIn }) {
+export async function buildCss ({ repo, sha, root: rootIn, noLayersCss }) {
   const root = path.resolve(rootIn); // git -C would read a relative path against the repo
-  if (!fs.existsSync(path.join(root, 'packages/dialtone-tokens/dist/tokens-dp-light.json'))) throw new Error('build the tokens first');
   extractCss(repo, sha, root);
-  const cssDir = path.join(root, 'packages/dialtone-css');
-  const entry = path.join(cssDir, 'lib/build/less/dialtone.less');
-  const req = createRequire(path.join(cssDir, 'postcss/x.cjs'));
-  const generators = req('./dialtone-generators.cjs');
-  const layerRemover = req('./postcss-layer-remover.cjs');
-  // tooltip.less inlines tippy.js/dist/svg-arrow.css (tippy.js 6.3.7, as locked), resolved from this folder's node_modules.
-  const ownModules = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../node_modules');
-  const compiled = await less.render(fs.readFileSync(entry, 'utf8'), { filename: entry, paths: [path.dirname(entry), path.join(root, 'node_modules'), ownModules] });
-  const processed = await postcss([generators, autoprefixer(), layerRemover]).process(compiled.css, { from: entry });
   const stats = { droppedSelectors: [], fontFacesRemoved: 0, remConverted: 0 };
-  const scoped = await postcss([rescope(stats)]).process(processed.css, { from: entry });
-  const minified = await postcss([cssnano({ preset: ['default', { calc: false }] })]).process(scoped.css, { from: entry });
-  return { css: scoped.css, min: minified.css, stats };
+  const scoped = await postcss([rescope(stats)]).process(fs.readFileSync(noLayersCss, 'utf8'), { from: noLayersCss });
+  const minified = await postcss([cssnano({ preset: ['default', { calc: false }] })]).process(scoped.css, { from: noLayersCss });
+  return { min: minified.css, stats };
 }
 
 // Claude Design switches themes with [data-theme] (light, dark), not Dialtone's data-dt-mode, so a mode selector

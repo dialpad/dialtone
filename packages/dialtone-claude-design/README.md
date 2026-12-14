@@ -11,20 +11,21 @@ whoever changes the generator.
 ## Run it
 
 ```bash
-pnpm nx run dialtone-claude-design:check   # builds Dialtone, generates out/, then runs every check
-pnpm nx run dialtone-claude-design:generate   # builds Dialtone, then generates out/ only
+pnpm nx run dialtone-claude-design:check   # generates out/, then runs every check
+pnpm nx run dialtone-claude-design:generate   # generates out/ only
 ```
 
-The checks open pages in Playwright's Chromium. Install it once with
+The render and the checks open pages in Playwright's Chromium. Install it once with
 `pnpm --filter @dialpad/dialtone-claude-design exec playwright install chromium-headless-shell`.
 
-`generate` reads the sources through git at `HEAD` and renders the docs examples with this workspace's build of
-`@dialpad/dialtone` and `@dialpad/dialtone-icons`, so the Nx target runs `dialtone:build` first. Both have to come
-from one commit, so the generator refuses to run while the sources Dialtone's build reads (tokens, CSS, Vue, icons,
-the Combinator, the docs) have uncommitted changes. To build another commit, check it out. Run it through Nx: calling
-`node generate.mjs` directly skips `dialtone:build` and can render with a build left over from another checkout.
-Same commit in, same files out: every date comes from the source commit, and the renderer seeds the components'
-random ids.
+`generate` doesn't build Dialtone. It reads the sources (the docs pages and their examples, the Combinator's presets,
+token metadata, the guidance it quotes) through git at `HEAD`, and fetches from npm the published `@dialpad/dialtone`
+at `HEAD`'s version and `@dialpad/dialtone-icons` at the icons package's version (`render/published.mjs`). Their
+components render the examples; their token CSS and no-layers dialtone.css make `bundle.css`. At a release tag that is
+exactly what the release shipped. Between releases, the sources can be newer than the published packages, so a docs
+example that needs an unreleased component doesn't render. The published packages' own dependencies resolve from this
+workspace's install, so run `pnpm install` first. Same commit in, same files out: every date comes from the source
+commit, and the renderer seeds the components' random ids.
 
 | Output | What it is |
 |---|---|
@@ -57,15 +58,15 @@ random ids.
 
 ## What the generator does
 
-1. `git archive`s `packages/dialtone-tokens` and `common/utils` at the commit into `.work/<sha>/`.
-2. Builds four themes with Dialtone's own `build-sd-transforms.js`: base light/dark and dp light/dark. It then runs the
-   same postcss passes as `build.js` (the token composer, then the layer remover).
-   - **Workaround until dialtone #1783 (DLT-3958) merges:** the non-layered build emits `--dt-avatar-anchor-hue` as
-     `var(--dt-shell-base-color-accent)`, a color, where avatar.less needs a number of degrees in a `calc()`, so initials
-     avatars drew no background. `patchAnchorHue()` in `lib/build-tokens.mjs` adds the layered build's rule
-     (`avatar.anchor.hue` → no reference, so the `dt/avatar/anchorHue` transform's number is emitted) to the extracted
-     copy's `outputReferences` policy, never to the repo. It steps aside by itself once the source has #1783's shared
-     `defaultOutputReferences`. The generator fails if the hue isn't a number in either theme; `report.json`
+1. Fetches the published `@dialpad/dialtone` and `@dialpad/dialtone-icons` into `.work/published/`, and `git archive`s
+   `packages/dialtone-tokens` (its metadata and source JSON) at the commit into `.work/<sha>/`.
+2. Takes the published token CSS for four themes (base light/dark and dp light/dark, `dist/tokens/css`) and removes
+   their cascade layers with dialtone-tokens' own `layer-remover.cjs` (`lib/build-tokens.mjs`).
+   - **Workaround until a release ships dialtone #1783 (DLT-3958):** the published non-layered tokens emit
+     `--dt-avatar-anchor-hue` as `var(--dt-shell-base-color-accent)`, a color, where avatar.less needs a number of
+     degrees in a `calc()`, so initials avatars would draw no background. The generator computes the number the way
+     Dialtone's `dt/avatar/anchorHue` transform does (the accent's OKLCH hue, rounded to one decimal) and steps aside
+     once the published value is a number. It fails if the hue isn't a number in either theme; `report.json`
      `counts.workarounds` shows what it did and the values.
 3. Composes the two Claude Design themes, Light (base + dp) and Dark (base dark + dp dark). The system ships no high
    contrast themes.
@@ -74,10 +75,11 @@ random ids.
 5. Writes:
    - `components/bundle.css` (cap 2 MB stored), in three parts: every token, in full, per theme, under
      `[data-theme="…"]`; one class per text style; dialtone-css (`lib/build-css.mjs`).
-   - **How dialtone-css is built:**
-     - It's `git archive`d at the commit and built like its gulp no-layers build: less → dialtone-generators,
-       autoprefixer, layer remover → cssnano with `calc: false`.
-     - Then it's rescoped: `[data-dt-mode="dark"]` covers both dark themes, and `[data-dt-mode]` becomes `[data-theme]`.
+   - **How dialtone-css gets in:**
+     - It's the published no-layers `dialtone.css`, minified as the no-layers build minifies (cssnano with
+       `calc: false`) after the steps below. The dialtone-css source is also `git archive`d at the commit, for the
+       deprecation and migration helpers the role check uses.
+     - It's rescoped: `[data-dt-mode="dark"]` covers both dark themes, and `[data-dt-mode]` becomes `[data-theme]`.
        A rule for one theme's descendants (`[data-theme=dark] .d-checkbox:checked`, the checkbox and switch glyphs) goes
        in `@scope ([data-theme="dark"]) to ([data-theme="light"])`, so it stops at a nested container of the other theme:
        the nearest `data-theme` wins, as it does for the tokens.
@@ -94,7 +96,7 @@ random ids.
      - **API tables, class maps and grids:** from the Combinator's own code (`render/combos.mjs` and `lib/combos.mjs`,
        below).
      - **The render:** `render/browser-render.mjs` mounts each template in Playwright's Chromium, on a page that loads
-       this system's `bundle.css`, with this workspace's Dialtone build (`render/workspace.mjs`), and reads the HTML
+       this system's `bundle.css`, with the published Dialtone (`render/published.mjs`), and reads the HTML
        after the components settle, so `mounted()` runs (a tab group shows its selected tab).
        - The Date is fixed to the source commit's date and Math.random is seeded per template.
        - Ids are kept and renamed per example (`tabs-3-1`), so labels and panels still point at each other.
@@ -115,7 +117,7 @@ random ids.
      - Left out: examples that fail to render (most need a component the docs page defines for itself), examples that
        load an image that isn't inline (the docs site, a CDN), and examples that use a deprecated or legacy class.
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
-     workspace's `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
+     published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
    - `tokens.json`: what the editor's pickers can hold (Claude Design's grammar).
      - Colors: the semantic `--dt-color-*` families plus `--dt-action-color-*`, `--dt-inputs-color-*` and
        `--dt-checkbox-color-*` (the cap is 600). Base colors (`--dt-color-purple-600` and the rest) are left out:
@@ -254,8 +256,8 @@ uses). Nothing drives the Combinator's UI.
 
 ## Changing what's in it
 
-- **Themes:** the `THEMES` array in `generate.mjs`. Claude Design allows 8. A theme's `$themes.json` group and name must
-  exist; add them to `SD_THEMES` in `lib/build-tokens.mjs`. `lib/build-css.mjs` maps `data-dt-mode` to the theme of the
+- **Themes:** the `THEMES` array in `generate.mjs`. Claude Design allows 8. A theme's token files must be published in
+  `dist/tokens/css`; add them to `TOKEN_FILES` in `lib/build-tokens.mjs`. `lib/build-css.mjs` maps `data-dt-mode` to the theme of the
   same name.
 - **README wording:** the `readme` template in `generate.mjs`. The checks fail on a token name that doesn't exist.
 - **Hand-written README sections:** `templates/readme-compose.md` ("Compose a Dialpad screen") and
@@ -273,8 +275,6 @@ finding prints the file, line and kind, never the matched text; a file whose nam
 number. The generator turns the email addresses in docs examples' sample data into `name@example.com` (`copyable()`).
 
 - **At commit:** lint-staged runs it on staged files under the package and the guide page.
-- **Before push:** `.husky/pre-push` runs `scrub.mjs --pre-push`. It reads only the outgoing commits that touch those
-  paths: each file as that commit wrote it, the file names and the message. Any other push passes straight through.
 - **In CI:** the package's tests run it on the tree.
 - **On the build:** `check` runs it on `out/project` and `out/manifest.json`.
 
@@ -284,9 +284,10 @@ those hits against the source.
 
 ## If it breaks
 
-- **"Expected 6 themes":** Dialtone renamed a `$themes.json` group. Update `SD_THEMES`.
-- **Import errors in the build:** `build-sd-transforms.js` started importing a new file or package. Add the path to the
-  `git archive` list in `lib/build-tokens.mjs`, or add the package to `package.json`.
+- **A token file that isn't found:** Dialtone renamed or moved its published token CSS. Update `TOKEN_FILES` in
+  `lib/build-tokens.mjs`, or the paths in `render/published.mjs`.
+- **`npm pack` fails for @dialpad/dialtone@X:** that version isn't on npm yet (between a version bump and its
+  publish), or the network is down. The release workflow waits for npm before it starts.
 - **Cap errors:** Dialtone added tokens. Trim a family, or drop deprecated tokens if the source marks them.
 - **"use-dialtone has no Color rule", "docs heading not found" or "no token declarations for …":** the skill, the docs
   page or a component stylesheet changed shape. Update `lib/guidance.mjs` (`PATHS`, the headings, or `RECIPES`).
@@ -301,9 +302,6 @@ those hits against the source.
   Update `templates/readme-*.md` and `UTILITY_CLAIMS` in `lib/readme-sections.mjs` to match dialtone-css.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add
   a `patch` in `CLASS_CORRECTIONS`.
-- **"commit or set aside these changes first …":** the sources Dialtone's build reads have uncommitted changes, so the
-  render and the sources would come from different code. Commit them, or set them aside, and run it again.
-- **"… is missing: run pnpm nx run dialtone:build first":** there's no workspace build to render with.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
   matching `--role-data`.
 - **a11y-check fails:** read `out/check/a11y.json`. A finding in the card's own chrome or the copyable markup is ours to

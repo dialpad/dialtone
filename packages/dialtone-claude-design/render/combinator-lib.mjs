@@ -1,12 +1,12 @@
 // Loads the Combinator's own code from its src/ at the source commit, for render/presets.mjs and render/combos.mjs:
 // its variant registry, variant state, exclusion rules, prop dependencies and template serializer, bundled with esbuild
 // into one CommonJS file. Its packages are this package's dependencies; the component API data and runtime are the
-// workspace's Dialtone build (./workspace.mjs). Import ./dom.mjs first: the bundle loads the Combinator's controls.
+// published Dialtone (./published.mjs). Import ./dom.mjs first: the bundle loads the Combinator's controls.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dialtone, workspaceRequire } from './workspace.mjs';
+import { dialtone, publishedRequire } from './published.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -16,8 +16,9 @@ export async function loadCombinator (rootIn) {
   const DOCS_JSON = dialtone.documentation();
   const { build } = await import('esbuild');
   // CommonJS, so Dialtone's runtime loads as its .cjs build (its ESM build imports JSON without an import attribute,
-  // which Node refuses). Dialtone, its icons and vue stay external, resolved to the workspace's files.
-  const runtimePath = (spec) => (spec === '@dialpad/dialtone-vue' ? dialtone.vueRequire() : workspaceRequire.resolve(spec));
+  // which Node refuses). Dialtone, its icons and vue stay external, resolved to the files the published umbrella uses.
+  const resolvePublished = publishedRequire().resolve;
+  const runtimePath = (spec) => (spec === '@dialpad/dialtone-vue' ? dialtone.vueRequire() : resolvePublished(spec));
   const bundlePath = path.join(HERE, '.build', 'combinator.cjs');
   fs.mkdirSync(path.dirname(bundlePath), { recursive: true });
   await build({
@@ -51,7 +52,7 @@ export { isSupportedComponent, getUnsupportedComponentReason } from '@/src/lib/c
         // The icons' name list is a plain ES module, so it's bundled in from the icons package's build.
         b.onResolve(
           { filter: /^@dialpad\/dialtone-icons\/icons\.js$/ },
-          a => ({ path: workspaceRequire.resolve(a.path) }),
+          a => ({ path: resolvePublished(a.path) }),
         );
         b.onResolve(
           { filter: /^(vue|@dialpad\/dialtone-vue|@dialpad\/dialtone-icons)(\/|$)/ },

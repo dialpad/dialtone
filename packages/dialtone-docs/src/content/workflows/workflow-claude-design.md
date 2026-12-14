@@ -15,14 +15,14 @@ The generator is `packages/dialtone-claude-design`, a private workspace package 
 
 ## What it builds
 
-From one commit, with nothing hand-copied:
+It doesn't build Dialtone. It takes what a release published, plus the repo at that release's commit, with nothing hand-copied:
 
 | Part | Source |
 |------|--------|
-| `tokens.json`, the editor's pickers | `packages/dialtone-tokens/tokens/`, built with Dialtone's own Style Dictionary config, Light and Dark |
-| `components/bundle.css` | Every token per theme, one class per text style, and dialtone-css built like its no-layers build |
-| A card and a README per component | The docs pages' `vue demo` examples and the Combinator's presets, rendered in a headless browser with this workspace's `@dialpad/dialtone` build; API tables, class maps and grids from the Combinator's own code |
-| `components/bundle.js` | The icons of `@dialpad/dialtone-icons`, through one React component |
+| `tokens.json`, the editor's pickers | The published `@dialpad/dialtone`'s token CSS, Light and Dark, with descriptions and deprecations from `packages/dialtone-tokens/tokens/` |
+| `components/bundle.css` | Every token per theme, one class per text style, and the published no-layers dialtone.css |
+| A card and a README per component | The docs pages' `vue demo` examples and the Combinator's presets, rendered in a headless browser with the published `@dialpad/dialtone`; API tables, class maps and grids from the Combinator's own code |
+| `components/bundle.js` | The icons of the published `@dialpad/dialtone-icons`, through one React component |
 | `README.md` | Usage rules quoted from the use-dialtone skill, the color docs and each component's stylesheet, at the same commit |
 
 ## Running it
@@ -31,16 +31,15 @@ From one commit, with nothing hand-copied:
 pnpm nx run dialtone-claude-design:check
 ```
 
-`check` runs `dialtone:build`, generates the system into `packages/dialtone-claude-design/out/`, then runs every check headless: sampled token values against the source JSON, every card loading in both themes, an accessibility pass on each card (names, ids, focus, contrast, nested themes), and the role check on the cards and its fixtures. Any failure exits non-zero. `generate` stops after the build.
+`check` generates the system into `packages/dialtone-claude-design/out/`, then runs every check headless: sampled token values against the source JSON, every card loading in both themes, an accessibility pass on each card (names, ids, focus, contrast, nested themes), the role check on the cards and its fixtures, the scrub, and a coverage floor. Any failure exits non-zero. `generate` stops after generating.
 
-The generator reads its sources through git at `HEAD` and renders with the build of the same commit, so the same commit always gives the same files. It refuses to run while the sources Dialtone's build reads have uncommitted changes. To build another commit, check it out.
+The generator reads its sources through git at `HEAD` and fetches the published `@dialpad/dialtone` and `@dialpad/dialtone-icons` at `HEAD`'s versions from npm, so the same commit always gives the same files. At a release tag those are the packages the release shipped.
 
 ## Keeping private details out
 
 The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses, private hosts and credentials in the package, this page and anything the build emits. Email addresses in docs examples' sample data become `name@example.com` in the generated system. It runs:
 
 - at commit, through lint-staged, on staged files in those paths;
-- before push, through `.husky/pre-push`, on outgoing commits that touch those paths (every other push passes straight through);
 - in CI, through the package's tests;
 - on every build, as part of `check`.
 

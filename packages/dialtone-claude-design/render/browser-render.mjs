@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Renders Vue templates that use Dialtone components to static HTML in a headless browser: the workspace's
-// @dialpad/dialtone and @dialpad/dialtone-icons builds (./workspace.mjs), mounted in Playwright's pinned Chromium on a
+// Renders Vue templates that use Dialtone components to static HTML in a headless browser: the published
+// @dialpad/dialtone and @dialpad/dialtone-icons (./published.mjs), mounted in Playwright's pinned Chromium on a
 // page that loads the system's own components/bundle.css. This is how Dialtone's docs make a code block's HTML tab, with
 // three differences: the HTML is read after the components' post-mount updates settle, icons stay whole, and ids
 // stay (renamed per example, so the output is the same on every run).
@@ -18,7 +18,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { clean, normalizeIds, idPrefix } from './clean.mjs';
-import { dialtone, icons } from './workspace.mjs';
+import { dialtone, icons } from './published.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -39,7 +39,7 @@ export async function buildPage (dir, cssPath) {
     alias: { vue: require.resolve('vue/dist/vue.esm-bundler.js') },
     // browser-entry.js's two Dialtone imports, exactly (an alias would also rewrite their subpaths).
     plugins: [{
-      name: 'workspace-dialtone',
+      name: 'published-dialtone',
       setup (b) {
         const entries = { '@dialpad/dialtone/vue': dialtone.vueImport(), '@dialpad/dialtone-icons/vue': icons.vueImport() };
         b.onResolve({ filter: /^@dialpad\/dialtone(-icons)?\/vue$/ }, a => ({ path: entries[a.path] }));
