@@ -289,13 +289,27 @@ Runs test coverage, extracts stats via `scripts/extract-coverage.sh`, and upload
 
 ---
 
+### `claude-design.yml`
+
+**Trigger:** `workflow_run` after a successful Publish Web run on `production`; `workflow_dispatch` with a `tag` and an `upload` switch (off by default: a dry run)
+
+**What it does:**
+- `release`: finds the stable `dialtone/vX.Y.Z` tag at the published commit (none: stops) and waits for that version on npm
+- `build` (read-only, no secrets): renders the Claude Design system twice from the published `@dialpad/dialtone` and the repo at the tag, fails on any byte difference, runs every check and the scrub (`packages/dialtone-claude-design/release.mjs`); doesn't rebuild Dialtone
+- `attach` (`contents: write`, `id-token: write`, `attestations: write`): creates a GitHub build attestation for the asset and uploads `claude-design.tar.gz` and `claude-design-manifest.json` to the release; never replaces a different build already attached
+- `notify-failure` (`id-token: write`): when a release's run fails, posts one line to the Dialtone channel through the `release-notification.yml` function
+
+See the [Claude Design workflow](./workflow-claude-design.md).
+
+---
+
 ## Secrets Reference
 
 | Secret | Used By | Purpose |
 |--------|---------|---------|
 | `DIALTONE_CI_TOKEN` | release, deploy | GitHub token for cross-repo operations |
-| `DIALTONE_GCP_WIP` | deploy, coverage upload | GCP Workload Identity Provider |
-| `DIALTONE_GCP_SA` | deploy, coverage upload | GCP Service Account |
+| `DIALTONE_GCP_WIP` | deploy, coverage upload, Claude Design failure notice | GCP Workload Identity Provider |
+| `DIALTONE_GCP_SA` | deploy, coverage upload, Claude Design failure notice | GCP Service Account |
 | `PERCY_TOKEN` | visual_tests | Percy visual regression service auth |
 | `GH_ACTION_VARIABLES_SYNC_FIGMA_TOKEN` | figma sync | Figma personal access token |
 | `SMARTLING_API_USER` | translations | Smartling API auth |

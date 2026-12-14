@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// Builds the release asset: the system built twice from cold, compared byte for byte, every check run on it and the
+// scrub run on what it emits. Only a build that passes all of that is written to release/:
+//
+//   release/claude-design.tar.gz         project/, the system's files
+//   release/claude-design-manifest.json  the release and generator it came from, each file's ownership class, size and
+//                                        sha256, and the payload digest over them
+//
+//   node release.mjs [--tag dialtone/vX.Y.Z]
+//
+// --tag must be a stable release tag pointing at HEAD; CI passes the tag it was started for. Without it, the same
+// steps run on HEAD as a local dry run (the manifest's release.tag is null). Each build fetches the published packages
+// for HEAD's versions (generate.mjs). Nothing here uploads anything: the workflow's attach job does, after this exits 0.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { ownershipOf } from './lib/ownership.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const RELEASE_DIR = path.join(HERE, 'release');
+const STABLE_TAG = /^dialtone\/v(\d+\.\d+\.\d+)$/;
+const argv = process.argv.slice(2);
+const tag = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1] : null;
+
+const git = (...args) => execFileSync('git', ['-C', HERE, ...args], { encoding: 'utf8' }).trim();
+const fail = (msg) => { console.error(`release: ${msg}`); process.exit(1); };
+const step = (label, args) => {
+  console.log(`release: ${label}`);
+  const r = spawnSync(process.execPath, args, { cwd: HERE, stdio: 'inherit' });
+  if (r.status !== 0) fail(`${label} failed (exit ${r.status})`);
+};
+const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+
+const head = git('rev-parse', 'HEAD');
+if (tag && !STABLE_TAG.test(tag)) fail(`${tag} isn't a stable release tag (dialtone/vX.Y.Z)`);
+if (tag && git('rev-parse', `${tag}^{commit}`) !== head) fail(`${tag} doesn't point at HEAD; check it out first`);
+
+// Two builds, each from an empty work folder, so a cached extraction or render can't hide a difference.
+for (const dir of ['.work', '.work-b', 'out', 'out-b', 'render/.build', 'release']) {
+  fs.rmSync(path.join(HERE, dir), { recursive: true, force: true });
+}
+step('build 1', ['generate.mjs', '--out', 'out', '--work', '.work']);
+step('build 2', ['generate.mjs', '--out', 'out-b', '--work', '.work-b']);
+const [first, second] = ['out', 'out-b'].map(d => fs.readFileSync(path.join(HERE, d, 'manifest.json'), 'utf8'));
+if (first !== second) {
+  const files = (m) => new Map(JSON.parse(m).files.map(f => [f.path, f.sha256]));
+  const [a, b] = [files(first), files(second)];
+  const differ = [...new Set([...a.keys(), ...b.keys()])].filter(p => a.get(p) !== b.get(p));
+  fail(`the two builds differ:\n${differ.map(p => `  ${p}`).join('\n') || '  (manifest source fields)'}`);
+}
+console.log('release: the two builds are byte-identical');
+
+step('checks', ['checks.mjs']);
+
+const built = JSON.parse(first);
+const files = built.files.map(f => ({ path: f.path, class: ownershipOf(f.path), size: f.size, sha256: f.sha256 }));
+const manifest = {
+  schema: 1,
+  system: 'Dialtone Product Design System',
+  release: {
+    tag,
+    version: tag ? STABLE_TAG.exec(tag)[1] : built.source.dialtone,
+    commit: head,
+    date: built.source.date,
+  },
+  generator: { path: 'packages/dialtone-claude-design', tree: git('rev-parse', `${head}:packages/dialtone-claude-design`) },
+  // The digest a publish checks a downloaded payload against: sha256 of "<sha256>  <path>\n" for every file, in order.
+  payload: { files: files.length, digest: sha256(files.map(f => `${f.sha256}  ${f.path}\n`).join('')) },
+  files,
+};
+fs.mkdirSync(RELEASE_DIR, { recursive: true });
+fs.writeFileSync(path.join(RELEASE_DIR, 'claude-design-manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
+execFileSync('tar', ['-czf', path.join(RELEASE_DIR, 'claude-design.tar.gz'), '-C', path.join(HERE, 'out'), 'project']);
+
+// checks.mjs scrubbed out/; the release manifest is the one new file.
+step('scrub', ['scrub.mjs', 'release/claude-design-manifest.json']);
+console.log(`release: ${files.length} files, payload ${manifest.payload.digest} (${tag ?? 'dry run on HEAD'})`);

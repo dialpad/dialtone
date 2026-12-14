@@ -36,6 +36,11 @@ commit, and the renderer seeds the components' random ids.
 | `out/report.json` | `counts`, `skipped` (deprecated tokens, gradients, negative spacing) and `errors`, which must be empty: the generator exits 1 otherwise |
 | `out/role-data.json` | The role check's data for this build only |
 
+`node release.mjs [--tag dialtone/vX.Y.Z]` is what CI runs after a release is published: two builds from empty work
+folders, compared byte for byte, then every check, then the asset in `release/` (`claude-design.tar.gz` and
+`claude-design-manifest.json`, with each file's ownership class from `lib/ownership.mjs`). Without `--tag` it's a dry
+run on `HEAD`. The release workflow and the asset format are on the workflow page.
+
 `--index <design-system.json>` carries a published system's `createdOnFiles` and `convertedFrom` into the new index.
 `--out` is replaced on each run, so the generator refuses a folder that has files and no `.dialtone-claude-design-output`
 marker (which every output gets).

@@ -23,7 +23,7 @@ module.exports = {
     return fixable.length ? [`node ${fixLogicalProperties} ${fixable.join(' ')}`] : [];
   },
   // The Claude Design package's scrub check: no local path, private link or account id in what it publishes.
-  '{packages/dialtone-claude-design/**,packages/dialtone-docs/src/content/workflows/workflow-claude-design.md}': [
+  '{packages/dialtone-claude-design/**,packages/dialtone-docs/src/content/workflows/workflow-claude-design.md,.github/workflows/claude-design.yml}': [
     `node ${claudeDesignScrub}`,
   ],
 };

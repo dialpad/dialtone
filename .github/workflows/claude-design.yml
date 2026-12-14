@@ -1,0 +1,206 @@
+name: Claude Design
+
+# Builds the Dialtone Product Design System for Claude Design (packages/dialtone-claude-design) from each stable
+# release once Publish Web has published it, and attaches the checked build to that release with a GitHub build
+# attestation. It renders from the published @dialpad/dialtone and @dialpad/dialtone-icons plus the repo at the tag:
+# Dialtone isn't rebuilt.
+#
+# workflow_run: a successful Publish Web run on production. The release job looks for the stable dialtone/vX.Y.Z tag at
+#   that run's commit; a run without one (one package, a prerelease) ends there and builds nothing.
+# workflow_dispatch: build and check any stable tag; inputs.upload attaches it too (off by default: a dry run).
+#
+# Nothing here publishes to Claude Design: whoever publishes reads the release asset.
+
+on:
+  workflow_run:
+    workflows: [Publish Web]
+    types: [completed]
+    branches: [production]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Stable release tag to build, for example dialtone/v10.20.0'
+        required: true
+        type: string
+      upload:
+        description: 'Attach the build to the release (off: build and check only)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ inputs.tag || github.event.workflow_run.head_sha }}"
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+
+jobs:
+  release:
+    name: Find the release
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Find the stable tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          else
+            # An annotated tag's peeled line (^{}) carries the commit; a lightweight tag's line does.
+            tag=$(git ls-remote --tags "$REPO_URL" 'refs/tags/dialtone/v*' \
+              | awk -v sha="$HEAD_SHA" '$1 == sha { t = $2; sub("refs/tags/", "", t); sub(/\^\{\}$/, "", t); print t }' \
+              | grep -E '^dialtone/v[0-9]+\.[0-9]+\.[0-9]+$' | sort -u | head -n 1 || true)
+          fi
+          if [[ "$tag" =~ ^dialtone/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          elif [ -n "$INPUT_TAG" ]; then
+            echo "::error::Not a stable release tag"
+            exit 1
+          else
+            echo "No stable dialtone release at $HEAD_SHA: nothing to build."
+          fi
+
+      # Publish Web can succeed without publishing the umbrella package (a run for one package), and npm can lag.
+      - name: Wait for the release on npm
+        if: ${{ steps.tag.outputs.tag != '' }}
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          version="${TAG#dialtone/v}"
+          for _ in $(seq 1 30); do
+            [ "$(npm view "@dialpad/dialtone@$version" version 2> /dev/null)" = "$version" ] && exit 0
+            sleep 20
+          done
+          echo "::error::@dialpad/dialtone@$version isn't on npm after 10 minutes"
+          exit 1
+
+  build:
+    needs: release
+    if: ${{ needs.release.outputs.tag != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag }}
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Install Chromium for the render and the checks
+        run: pnpm --filter @dialpad/dialtone-claude-design exec playwright install --with-deps chromium-headless-shell
+
+      # Two renders from empty work folders, compared byte for byte, then every check, the coverage floor and the scrub.
+      - name: Build and check the system
+        run: node packages/dialtone-claude-design/release.mjs --tag "$TAG"
+
+      - name: Keep the build for the attach job
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-design
+          path: packages/dialtone-claude-design/release/
+          retention-days: 7
+          if-no-files-found: error
+
+  attach:
+    needs: [release, build]
+    if: ${{ github.event_name == 'workflow_run' || inputs.upload }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write     # attach the asset to the release
+      id-token: write     # sign the build attestation
+      attestations: write # store it
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - name: Get the build
+        uses: actions/download-artifact@v4
+        with:
+          name: claude-design
+          path: release
+
+      - name: Wait for the GitHub release
+        run: |
+          for _ in $(seq 1 60); do
+            gh release view "$TAG" > /dev/null 2>&1 && exit 0
+            sleep 30
+          done
+          echo "::error::No GitHub release for $TAG after 30 minutes"
+          exit 1
+
+      # A rerun with the same build is a no-op. A different build for the same release is never replaced here.
+      - name: Check for a build already attached
+        id: existing
+        run: |
+          if gh release download "$TAG" --pattern claude-design-manifest.json --dir existing 2> /dev/null; then
+            if cmp -s existing/claude-design-manifest.json release/claude-design-manifest.json; then
+              echo "attached=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::$TAG already has a different Claude Design build attached; replacing it is a maintainer's call"
+            exit 1
+          fi
+          echo "attached=false" >> "$GITHUB_OUTPUT"
+
+      - name: Attest the build
+        if: ${{ steps.existing.outputs.attached == 'false' }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/claude-design.tar.gz
+            release/claude-design-manifest.json
+
+      - name: Attach the build to the release
+        if: ${{ steps.existing.outputs.attached == 'false' }}
+        run: gh release upload "$TAG" release/claude-design.tar.gz release/claude-design-manifest.json
+
+  # Posts to the Dialtone channel through the same function release-notification.yml uses, only when a release's run
+  # fails (not for manual runs).
+  notify-failure:
+    needs: [release, build, attach]
+    if: ${{ failure() && github.event_name == 'workflow_run' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      API_URL: https://us-central1-dp-dialtone-design-system.cloudfunctions.net/send-sms-to-dialtone-channel
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - id: auth
+        name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.DIALTONE_GCP_WIP }}
+          service_account: ${{ secrets.DIALTONE_GCP_SA }}
+          token_format: "id_token"
+          id_token_audience: ${{ env.API_URL }}
+
+      - name: Send the failure notice
+        env:
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
+        run: |
+          message="The Claude Design build for Dialtone ${TAG#dialtone/v} failed, so the release has no Claude Design asset: $RUN_URL"
+          jq -n --arg message "$message" '{message: $message}' |
+            curl -m 70 -X POST "$API_URL" \
+              -H "Authorization: bearer $ID_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data @-

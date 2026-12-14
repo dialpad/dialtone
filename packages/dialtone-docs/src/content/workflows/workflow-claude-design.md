@@ -1,8 +1,8 @@
 ---
 type: workflow
 category: workflows
-keywords: [claude-design, design-system, generator, tokens, dialtone-css, component-cards, role-check, scrub]
-ai_summary: How the Claude Design system is generated from this repo, how to run and check it, and the scrub check that keeps private details out.
+keywords: [claude-design, design-system, generator, tokens, dialtone-css, component-cards, role-check, scrub, release-asset, attestation]
+ai_summary: How the Claude Design system is built from each published release, the release asset it attaches, and the checks that keep it right and private.
 last_updated: 2026-12-14
 related_packages: [dialtone-claude-design, dialtone-tokens, dialtone-css, dialtone-vue, dialtone-icons, combinator]
 ---
@@ -36,9 +36,36 @@ pnpm nx run dialtone-claude-design:check
 
 The generator reads its sources through git at `HEAD` and fetches the published `@dialpad/dialtone` at `HEAD`'s version from npm, with the `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` versions it pins, each checked against the registry's integrity, so the same commit always gives the same files. At a release tag those are the packages the release shipped.
 
+## On each release
+
+`.github/workflows/claude-design.yml` runs after each successful Publish Web run on `production`, so it starts from what the release actually published. Its jobs:
+
+1. **`release`** finds the stable `dialtone/vX.Y.Z` tag at that run's commit. A run without one (a single package, a prerelease) stops here and builds nothing. It then waits, for up to 10 minutes, until npm shows that `@dialpad/dialtone` version, and fails if it never does.
+2. **`build`** (read-only, no secrets) checks out the tag and renders the system twice from empty work folders, each time from the published packages, and fails on any byte difference. Dialtone isn't rebuilt. It runs every check, the coverage floor and the scrub, then writes the release asset (`packages/dialtone-claude-design/release.mjs`).
+3. **`attach`**, a separate job, runs only after `build` passes. It's the only job with write access. As `github-actions[bot]` it waits for the GitHub release, creates a GitHub build attestation for the asset, and uploads it to the release. A rerun with the same build changes nothing. A different build for a release that already has one fails the job and is left for a maintainer.
+
+If a release's run fails, a last job posts one line to the Dialtone channel through the function `release-notification.yml` uses, linking the run.
+
+`workflow_dispatch` builds any stable tag on demand. Its `upload` input is off by default, which makes it a dry run. `node packages/dialtone-claude-design/release.mjs` runs the same steps locally, on `HEAD`.
+
+### The release asset
+
+| File | What it is |
+|------|------------|
+| `claude-design.tar.gz` | `project/`, the system's files |
+| `claude-design-manifest.json` | The release (tag, version, commit, date), the generator's git tree at that commit, and every file's path, ownership class, size and sha256, with a payload digest over that list |
+
+There are two ownership classes. `generated` means the generator writes the whole file. `merged` means the live copy keeps fields the generator doesn't write; only `design-system.json`, the system's index, is `merged`. The payload digest is the sha256 of one `<sha256>  <path>` line per file, in manifest order.
+
+Publishing to Claude Design isn't done from this repo. A publisher verifies the attestation (`gh attestation verify <file> --repo dialpad/dialtone`) and the hashes before writing anything, and works out what to remove by comparing the manifest with what's live.
+
+## Pull request checks
+
+A pull request that changes the package gets its lint and unit tests (the scrub included) in `unit_tests.yml`'s `test-claude-design` job. There's no render on pull requests: the fixtures, the render and every other check run in the release run, or locally with `check`.
+
 ## Keeping private details out
 
-The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses, private hosts and credentials in the package, this page and anything the build emits. Email addresses in docs examples' sample data become `name@example.com` in the generated system. It runs:
+The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses, private hosts and credentials in the package, its workflows, this page and anything the build emits. Email addresses in docs examples' sample data become `name@example.com` in the generated system. It runs:
 
 - at commit, through lint-staged, on staged files in those paths;
 - in CI, through the package's tests;
