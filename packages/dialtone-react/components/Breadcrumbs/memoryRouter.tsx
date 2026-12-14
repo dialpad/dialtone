@@ -23,6 +23,8 @@ export function createMemoryRouter (path = '/c', namedRoutes: Record<string, str
   // A path resolves as it is; a route location object by its `name` and `params`.
   const resolve = (to: DtRouterLinkProps['to']): string => {
     if (typeof to === 'string') return to;
+    // A location object with a string `path` resolves by that path, as Vue Router does.
+    if (typeof to.path === 'string') return to.path;
     const params = (to.params ?? {}) as Record<string, string>;
     const pattern = namedRoutes[to.name as string] ?? '/';
     return pattern.replace(/:(\w+)/g, (_, key: string) => params[key]);
