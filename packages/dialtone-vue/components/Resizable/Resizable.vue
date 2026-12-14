@@ -154,6 +154,7 @@ const group = useResizableGroup({
   direction: currentDirection,
   containerRef,
   storageAdapter: props.storage ?? undefined,
+  collapseRules: () => props.collapseRules,
 });
 
 const isResizing = ref(false);

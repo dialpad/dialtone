@@ -26,6 +26,8 @@ Multiple panels can be combined with handles between each pair.
 
 <Canvas of={ResizableStories.ThreePanel} />
 
+A panel that mounts later, for example with `v-if`, shares the space with the panels nobody resized. If the user has resized all the others, it opens at its initial size and they shrink to make room; when it unmounts, the sizes the user set come back. See Space allocation below.
+
 ## Constraints
 
 Set initial sizes with percentage tokens or Dialtone size tokens, plus min/max constraints.
@@ -45,8 +47,11 @@ Expand a collapsed panel at a specific size with `collapsePanel(id, false, { siz
 Panels get space in this order, whenever a panel opens, closes or the container resizes:
 
 - Fixed panels (`resizable="false"`) keep their size.
-- Panels the user has resized (drag, keyboard, `resizePanel()`) keep their share of the group.
+- Panels the user has resized (drag, keyboard, `resizePanel()`) keep their share of the group, except while a late panel is open (below).
 - Panels nobody has sized split the rest, in proportion to their current sizes (initial sizes on first layout). A panel held at its min or max is set aside, and the space it gives up or takes goes to the others in equal parts.
+- A panel that mounts after the first layout, when the user has resized every other resizable panel, opens at its initial size, or at its saved size if a resize saved one before it closed. The resized panels make room in proportion to their space above their minimums, and never go below a minimum or the size where a collapse rule would collapse them, so the new panel can open smaller. Panels that mount in the same tick make room together, and a panel that mounts while the container is hidden makes room once it is measured.
+- When that late panel unmounts or collapses, the sizes the user set come back. Opening and closing it saves nothing. A resize, collapse or expand while it is open saves the sizes on screen as the user's layout, so a later close fills the group as below. A saved layout that loads with a shown panel it has no room for opens that panel the same way.
+- When any other panel closes and every open panel holds a share, the freed space goes to the open panels from the last one backwards, each up to its max.
 - When a panel collapses, the hand-resized shares are cleared so the remaining panels fill the room.
 - When it expands again, the sizes from before the collapse come back.
 
