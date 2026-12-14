@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DtBreadcrumbItem, type DtBreadcrumbItemProps } from './BreadcrumbItem';
 import { routerParametersData } from './Breadcrumbs.stories';
-import { MemoryRouterProvider } from './memoryRouter';
+import { MemoryRouterProvider } from '../../tests/helpers/router';
 
 // Default Prop Values
 export const argsData = {

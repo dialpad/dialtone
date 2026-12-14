@@ -4,7 +4,7 @@ import type { MouseEvent as ReactMouseEvent } from 'react';
 import { DtBreadcrumbItem } from './BreadcrumbItem';
 import { DtBreadcrumbs, type DtBreadcrumbsItem, type DtBreadcrumbsProps } from './Breadcrumbs';
 import { BREADCRUMB_ITEM_SELECTED_MODIFIER, BREADCRUMBS_INVERTED_MODIFIER } from './BreadcrumbsConstants';
-import { createMemoryRouter } from './memoryRouter';
+import { createMemoryRouter } from '../../tests/helpers/router';
 
 const MOCK_ROOT_CLASS = 'custom-class';
 
