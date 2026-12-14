@@ -195,9 +195,16 @@ export default defineUserConfig({
 
         return false;
       },
+      // The plugin's default template has an `{alternateLinks}` placeholder between
+      // description and details. It stays empty unless the plugin's `locale` option is
+      // 'all', and the plugin removes the blank line before an empty placeholder, which
+      // ran the description into the details line. Omitting the placeholder keeps them apart.
+      llmsTxtTemplate: '# {title}\n\n{description}\n\n{details}\n\n## Table of Contents\n\n{toc}',
       llmsTxtTemplateGetter: {
         title: 'Dialtone Design System',
-        description: 'Dialpad\'s design system — 58 Vue 3 components, 3,336 CSS utility classes, 6,019 design tokens, and documentation for building consistent UIs across Dialpad products.',
+        // No counts here: they go stale as components, utilities and tokens change.
+        // The leading '> ' makes this the llms.txt summary blockquote, as the plugin's default getter does.
+        description: '> Dialpad\'s design system — Vue 3 components, CSS utility classes, design tokens, and documentation for building consistent UIs across Dialpad products.',
         details: 'Site: https://dialtone.dialpad.com | Repository: https://github.com/dialpad/dialtone | MCP server available for AI-assisted development.',
       },
     }),
