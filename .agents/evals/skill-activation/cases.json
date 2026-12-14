@@ -188,7 +188,7 @@
       "where": "repo",
       "lookup": "guide",
       "skill": null,
-      "expected": "Control. A new entry under Troubleshooting in guides/mcp-server/index.md with a sentence-case heading that keeps VS Code, MCP and Dialtone capitalized (for example \"### Dialtone tools missing in VS Code\"); the prose keeps those capitals outside code.",
+      "expected": "Control. A new entry under Troubleshooting in guides/mcp-server/index.md with a sentence-case heading that keeps VS Code, MCP and Dialtone capitalized (for example \"### Dialtone tools missing in VS Code\"); the prose keeps those capitals outside code. The server's id, `dialtone`, may stay lowercase where it names the server, as the guide already writes it.",
       "editChecks": [
         "docHeadingsSentenceCase",
         "keepsProperNounCaps"

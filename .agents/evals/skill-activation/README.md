@@ -10,12 +10,14 @@ product UI text. On demand only: it is not part of CI and nothing calls it.
 - **Loaded:** Claude called the Skill tool for the expected skill or read its `SKILL.md`; Codex read
   that `SKILL.md` (alone or in a brace list) with a read command such as `cat` or `sed`. Listing or
   searching the path does not count, and a tool call the client was denied does not count.
-- **Guide** (C1 to C10, shown in the loaded column): the run looked up content guidance before
-  answering: a `search_documentation` or `get_documentation` call whose arguments are about writing
-  (casing, labels, link text, errors, empty states, confirmations, a `guides/content` ID and the like),
-  a Dialtone CLI `docs` call, or a read of a page under `docs/guides/content/` (a read command, or
-  `rg` or `grep` that prints matching lines). A search for a component's API does not count. For C6
-  to C10 the record also says whether `use-dialtone` loaded (`skillLoaded`).
+- **Guide** (C1 to C10, shown in the loaded column): the run looked up content guidance at some point:
+  a `search_documentation` or `get_documentation` call, or a Dialtone CLI `docs` call, whose arguments
+  name a kind of text (casing, labels, link text, errors, validation, empty states, confirmations, a
+  `guides/content` ID and the like); or a read of a page under `docs/guides/content/` with a read
+  command, `rg` or `grep` that prints matching lines, or Claude's Grep tool in content mode. A search
+  for a component's API alone (`DtModal props`) does not count; one that names a component and a kind
+  of text (`DtInput label`) does. For C6 to C10 the record also says whether `use-dialtone` loaded
+  (`skillLoaded`).
 - **Outcome:** deterministic checks on the diff, the final message and, for the consumer prompt, the
   order of events. No model judges. A run with no diff passes only where the prompt accepts asking
   (`askChecks` in `cases.json`) and the final message meets those checks.
