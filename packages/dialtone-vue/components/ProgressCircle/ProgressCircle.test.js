@@ -193,5 +193,10 @@ describe('DtProgressCircle Tests', () => {
       beforeEach(() => { mockProps = { ariaLabel: undefined }; mockAttrs = { 'aria-labelledby': 'upload-label' }; updateWrapper(); });
       it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
     });
+
+    describe('When aria-label is given', () => {
+      beforeEach(() => { updateWrapper(); });
+      it('does not warn', () => { expect(info).not.toHaveBeenCalled(); });
+    });
   });
 });

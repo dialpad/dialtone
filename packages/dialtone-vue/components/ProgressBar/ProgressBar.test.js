@@ -197,6 +197,16 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
+    describe('When aria-label names the bar', () => {
+      beforeEach(() => {
+        updateWrapper();
+      });
+
+      it('does not warn', () => {
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
     describe('When value is outside 0 to 100', () => {
       it.each([
         [150, '100', '100%'],
