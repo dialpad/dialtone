@@ -33,15 +33,16 @@ pnpm nx run dialtone-claude-design:check
 
 `check` runs `dialtone:build`, generates the system into `packages/dialtone-claude-design/out/`, then runs every check headless: sampled token values against the source JSON, every card loading in both themes, an accessibility pass on each card (names, ids, focus, contrast, nested themes), and the role check on the cards and its fixtures. Any failure exits non-zero. `generate` stops after the build.
 
-The generator reads its sources through git at `HEAD` and renders with the build of the same commit, so the same commit always gives the same files. To build another commit, check it out.
+The generator reads its sources through git at `HEAD` and renders with the build of the same commit, so the same commit always gives the same files. It refuses to run while the sources Dialtone's build reads have uncommitted changes. To build another commit, check it out.
 
 ## Keeping private details out
 
-The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses, private hosts and credentials in the package, this page and anything the build emits. It runs:
+The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses, private hosts and credentials in the package, this page and anything the build emits. Email addresses in docs examples' sample data become `name@example.com` in the generated system. It runs:
 
 - at commit, through lint-staged, on staged files in those paths;
 - before push, through `.husky/pre-push`, on outgoing commits that touch those paths (every other push passes straight through);
-- in CI, through the package's tests.
+- in CI, through the package's tests;
+- on every build, as part of `check`.
 
 A finding names the file, line and kind of detail, never the matched text.
 

@@ -5,6 +5,7 @@
 //   a11y-check.mjs          names, ids, focus, contrast and the nested theme fixture on every card
 //   role-check.mjs          the cards pass (Dialtone's known issues listed as upstream), and each fixture still fails
 //                           with exactly the findings it was written to produce
+//   scrub.mjs               nothing private in what the build emits
 //   coverage floor          the build has at least as many cards, rendered examples, presets, state frames, API tables,
 //                           class maps, colors and text styles as COVERAGE_FLOOR
 import fs from 'node:fs';
@@ -13,12 +14,22 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-// Errors and warnings each fixture must produce: fewer means a rule stopped catching its case.
+// The findings each fixture must produce, by rule and severity: a rule that stops catching its case fails here even
+// when another rule's count happens to rise.
 const FIXTURES = {
-  'accessibility.dc.html': { errors: 12, warnings: 1 },
-  'bound-classes.dc.html': { errors: 3, warnings: 0 },
-  'markup-rules.dc.html': { errors: 13, warnings: 3 },
-  'settings-artboard.dc.html': { errors: 21, warnings: 17 },
+  'accessibility.dc.html': {
+    'base-color error': 1, 'component-first error': 1, 'contrast error': 1, 'deprecated error': 2, 'focus error': 1,
+    'font-shorthand warning': 1, 'ids error': 3, 'name error': 1, 'role error': 1, 'unknown-class error': 1,
+  },
+  'bound-classes.dc.html': { 'component-first error': 1, 'legacy-class error': 2 },
+  'markup-rules.dc.html': {
+    'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
+    'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
+  },
+  'settings-artboard.dc.html': {
+    'base-color error': 1, 'component-first error': 4, 'contrast error': 1, 'font-shorthand warning': 16,
+    'frame-text warning': 1, 'raw-size error': 2, 'role error': 13,
+  },
 };
 
 // What a build must still contain: a Dialtone change that loses a card, an example or a state frame fails here instead
@@ -37,16 +48,27 @@ const COVERAGE_FLOOR = [
 
 const run = (args) => spawnSync(process.execPath, args, { cwd: HERE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 const failures = [];
-for (const args of [['check.mjs', '--run'], ['check-cards.mjs', '--run'], ['a11y-check.mjs'], ['role-check.mjs', '--upstream', 'out/project/components']]) {
+const steps = [
+  ['check.mjs', '--run'],
+  ['check-cards.mjs', '--run'],
+  ['a11y-check.mjs'],
+  ['role-check.mjs', '--upstream', 'out/project/components'],
+  ['scrub.mjs', 'out/project', 'out/manifest.json'],
+];
+for (const args of steps) {
   const r = run(args);
   console.log(`${args.join(' ')}: exit ${r.status}`);
   if (r.status !== 0) failures.push(`${args.join(' ')} exited ${r.status}:\n${r.stdout.slice(-2000)}`);
 }
 for (const [file, want] of Object.entries(FIXTURES)) {
   const r = run(['role-check.mjs', '--json', path.join('fixtures', file)]);
-  const got = r.status === 1 ? JSON.parse(r.stdout) : null;
-  console.log(`role-check fixtures/${file}: ${got ? `${got.errors} errors, ${got.warnings} warnings` : `exit ${r.status}`}`);
-  if (!got || got.errors !== want.errors || got.warnings !== want.warnings) failures.push(`fixtures/${file}: want ${want.errors} errors and ${want.warnings} warnings`);
+  const got = {};
+  if (r.status === 1) for (const f of JSON.parse(r.stdout).findings) got[`${f.rule} ${f.severity}`] = (got[`${f.rule} ${f.severity}`] ?? 0) + 1;
+  const differ = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter(k => want[k] !== got[k]);
+  console.log(`role-check fixtures/${file}: ${differ.length ? 'differs' : 'as expected'}`);
+  if (r.status !== 1 || differ.length) {
+    failures.push(`fixtures/${file}: ${differ.map(k => `${k}: want ${want[k] ?? 0}, got ${got[k] ?? 0}`).join('; ') || `exit ${r.status}`}`);
+  }
 }
 const counts = JSON.parse(fs.readFileSync(path.join(HERE, 'out/report.json'), 'utf8')).counts;
 for (const [label, floor, count] of COVERAGE_FLOOR) {

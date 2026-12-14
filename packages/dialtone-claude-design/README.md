@@ -18,10 +18,13 @@ pnpm nx run dialtone-claude-design:generate   # builds Dialtone, then generates 
 The checks open pages in Playwright's Chromium. Install it once with
 `pnpm --filter @dialpad/dialtone-claude-design exec playwright install chromium-headless-shell`.
 
-`generate` reads the sources through git at `HEAD` (no checkout is involved) and renders the docs examples with this
-workspace's build of `@dialpad/dialtone` and `@dialpad/dialtone-icons`, so the Nx target runs `dialtone:build` first
-and the generator refuses a `--ref` other than `HEAD`. To build another commit, check it out. Same commit in, same
-files out: every date comes from the source commit, and the renderer seeds the components' random ids.
+`generate` reads the sources through git at `HEAD` and renders the docs examples with this workspace's build of
+`@dialpad/dialtone` and `@dialpad/dialtone-icons`, so the Nx target runs `dialtone:build` first. Both have to come
+from one commit, so the generator refuses to run while the sources Dialtone's build reads (tokens, CSS, Vue, icons,
+the Combinator, the docs) have uncommitted changes. To build another commit, check it out. Run it through Nx: calling
+`node generate.mjs` directly skips `dialtone:build` and can render with a build left over from another checkout.
+Same commit in, same files out: every date comes from the source commit, and the renderer seeds the components'
+random ids.
 
 | Output | What it is |
 |---|---|
@@ -31,6 +34,7 @@ files out: every date comes from the source commit, and the renderer seeds the c
 | `out/role-data.json` | The role check's data for this build only |
 
 `--index <design-system.json>` carries a published system's `createdOnFiles` and `convertedFrom` into the new index.
+`--out` is replaced on each run, so the generator refuses a folder that has files and isn't an earlier output.
 
 ## The checks
 
@@ -263,15 +267,16 @@ uses). Nothing drives the Combinator's UI.
 ## The scrub check
 
 The system is generated for a private Claude Design account, from this public repo. `scrub.mjs` keeps private details
-out of the package, its workflow, its guide page and what the build emits: local paths, `claude.ai` links, artifact
-and account identifiers, email addresses, private hosts and credentials. A finding prints the file, line and kind,
-never the matched text. An email address or id that already appears elsewhere in this repo (sample data in the docs
-examples) isn't private.
+out of the package, its guide page and what the build emits: local paths, `claude.ai` links, artifact and account
+identifiers, email addresses (other than the team's and reserved `example.com` ones), private hosts and credentials. A
+finding prints the file, line and kind, never the matched text; a file whose name is itself a finding is shown by
+number. The generator turns the email addresses in docs examples' sample data into `name@example.com` (`copyable()`).
 
-- **At commit:** lint-staged runs it on staged files under the package, the workflow and the guide page.
-- **Before push:** `.husky/pre-push` runs `scrub.mjs --pre-push`. It reads only outgoing commits that touch those
-  paths (their files, file names and messages); any other push passes straight through.
+- **At commit:** lint-staged runs it on staged files under the package and the guide page.
+- **Before push:** `.husky/pre-push` runs `scrub.mjs --pre-push`. It reads only the outgoing commits that touch those
+  paths: each file as that commit wrote it, the file names and the message. Any other push passes straight through.
 - **In CI:** the package's tests run it on the tree.
+- **On the build:** `check` runs it on `out/project` and `out/manifest.json`.
 
 Names can't be matched by a pattern. Keep a list of strings to refuse in a file outside the repo and pass it with
 `--terms <file>` or `DIALTONE_SCRUB_TERMS=<file>`. Docs sample data (a name in a table example) can match a term; check

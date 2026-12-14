@@ -104,8 +104,18 @@ export function copyable (html, stats = {}) {
     return `class="${kept.join(' ')}"`;
   });
   out = out.replace(/(<div class="d-card__header">)<p( class="d-text d-text-headline[^"]*)">([^<]*)<\/p>/g, (m, pre, cls, text) => { count('cardHeadings'); return `${pre}<h3${cls} d-m-0">${text}</h3>`; });
+  // An email address in an example's sample data becomes a reserved example.com one: the system travels further than
+  // the docs, and a docs example can carry a real person's work address.
+  out = out.replace(SAMPLE_EMAIL, (m) => {
+    if (/@example\.(?:com|org|net)$/i.test(m)) return m;
+    count('emailAddresses');
+    return 'name@example.com';
+  });
   return out;
 }
+// An address, not an image file with a density suffix (a 2x icon).
+// eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
+const SAMPLE_EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?!(?:png|jpe?g|gif|svg|webp)\b)[A-Za-z]{2,}\b/g;
 // The classes copyable() puts in: the generator fails if dialtone-css marks any of them deprecated, since an example
 // carrying one would be dropped as legacy.
 export const COPYABLE_CLASSES = ['d-bgc-primary', 'd-bgc-secondary', 'd-m-0'];

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Generates the "Dialtone Product Design System" (Claude Design) from dialpad/dialtone.
 //
-//   node generate.mjs [--repo <dialtone checkout>] [--ref HEAD] [--out ./out] [--work ./.work] [--index <design-system.json>]
+//   node generate.mjs [--out ./out] [--work ./.work] [--index <design-system.json>]
 //
-// Reads the sources through git at --ref (default HEAD) of --repo (default: the workspace this package is in), with no
-// checkout. The rendering uses this workspace's Dialtone build (render/workspace.mjs: run `nx run dialtone:build`
-// first), so when --repo is this workspace, --ref must be its HEAD. --work, inside this package, holds the extracted
-// sources and render jobs.
+// Reads the sources through git at HEAD of the workspace this package is in, and renders with that workspace's Dialtone
+// build (render/workspace.mjs), so it refuses to run while the sources that build reads have uncommitted changes. Run it
+// through `nx run dialtone-claude-design:generate`, which builds Dialtone first. --out is replaced on each run, so it
+// must be empty or an earlier output; --work, inside this package, holds the extracted sources and render jobs.
 // --index is the published system's design-system.json, whose createdOnFiles and convertedFrom carry over (optional).
 //
 // Builds the four token themes it needs (base and dp, light and dark) with Dialtone's own Style Dictionary config, and
@@ -37,20 +37,25 @@ import { WORKSPACE_ROOT, icons as workspaceIcons } from './render/workspace.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []));
-const REPO = path.resolve(args.repo ?? WORKSPACE_ROOT);
-const REF = args.ref ?? 'HEAD';
+const REPO = WORKSPACE_ROOT;
+const REF = 'HEAD';
 const OUT = path.resolve(args.out ?? path.join(HERE, 'out'));
 const WORK = path.resolve(args.work ?? path.join(HERE, '.work'));
 const INDEX_IN = args.index;
+// What Dialtone's build and this generator read: with uncommitted changes there, the render (built from the working
+// tree) and the sources (read at HEAD) would come from different code.
+const BUILD_INPUTS = ['package.json', 'gulpfile.cjs', 'entry', 'common', 'packages/dialtone-tokens', 'packages/dialtone-css',
+  'packages/dialtone-vue', 'packages/dialtone-icons', 'packages/combinator/src', 'apps/dialtone-documentation/docs',
+  'packages/dialtone-mcp-server/skills/use-dialtone'];
 {
+  const stop = (msg) => { console.error(`generate: ${msg}`); process.exit(2); };
   // The extracted token and CSS builds load their packages (style-dictionary, less…) from this package's node_modules.
-  if (path.relative(HERE, WORK).startsWith('..')) { console.error('generate: --work must be inside this package'); process.exit(2); }
-  const gitTop = (dir) => fs.realpathSync(execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim());
-  const commit = (rev) => execFileSync('git', ['-C', REPO, 'rev-parse', '--verify', `${rev}^{commit}`], { encoding: 'utf8' }).trim();
-  if (gitTop(REPO) === gitTop(WORKSPACE_ROOT) && commit(REF) !== commit('HEAD')) {
-    console.error(`generate: ${REF} isn't this workspace's HEAD, and the rendering uses this workspace's build; check out ${REF} or pass --repo`);
-    process.exit(2);
+  if (path.relative(HERE, WORK).startsWith('..')) stop('--work must be inside this package');
+  if (fs.existsSync(OUT) && fs.readdirSync(OUT).length && !fs.existsSync(path.join(OUT, 'manifest.json'))) {
+    stop(`${OUT} has files that aren't an earlier output, and --out is replaced on each run`);
   }
+  const dirty = execFileSync('git', ['-C', REPO, 'status', '--porcelain', '--', ...BUILD_INPUTS], { encoding: 'utf8' }).trim();
+  if (dirty) stop(`commit or set aside these changes first, so the render and the sources come from one commit:\n${dirty}`);
 }
 
 const SYSTEM_TITLE = 'Dialtone Product Design System';
@@ -299,7 +304,7 @@ const blocks = THEMES.map(t => {
 // (and the editor's Text style menu can see it) without the page-compiled tokens.css.
 const textClasses = `/* Text styles: one class per style in tokens.json. */\n${typeGroups.flatMap(g => g.styles)
   .map(s => `.${s.name} { font: var(--${s.name}); }`).join('\n')}\n`;
-const bundleCss = `${header}${blocks.join('\n')}\n${textClasses}\n/* dialtone-css ${source.dialtoneVersion} (staging ${source.shortSha}) */\n${dialtoneCss.min}\n`;
+const bundleCss = `${header}${blocks.join('\n')}\n${textClasses}\n/* dialtone-css ${source.dialtoneVersion} (${source.shortSha}) */\n${dialtoneCss.min}\n`;
 // Caps count the stored form: a JSON string with < written as <.
 const storedSize = (s) => JSON.stringify(s).replace(/</g, '\\u003c').length;
 
@@ -544,7 +549,7 @@ const readme = `# ${SYSTEM_TITLE}
 
 Dialtone's **product UI** design tokens: the colors, spacing, type, radius and shadows of the Dialpad app. Use it for in-app screens, settings, flows and dialogs. It is **not** the Dialpad brand system: for marketing pages, decks, social or campaign work, use the brand system instead.
 
-Generated from [dialpad/dialtone](https://github.com/dialpad/dialtone) \`staging\` at \`${source.shortSha}\` (${date}), Dialtone ${source.dialtoneVersion}, tokens ${source.tokensVersion}. Owned by the Dialtone team; it is regenerated from code, so edits made on this page are overwritten.
+Generated from [dialpad/dialtone](https://github.com/dialpad/dialtone) at \`${source.shortSha}\` (${date}), Dialtone ${source.dialtoneVersion}, tokens ${source.tokensVersion}. Owned by the Dialtone team; it is regenerated from code, so edits made on this page are overwritten.
 
 ## What's here, and what isn't yet
 
@@ -613,7 +618,7 @@ const index = {
     by: PUBLISHER,
     at: source.commitDate,
     via: `Dialtone generator · dialpad/dialtone@${source.shortSha}`,
-    note: `Generated from Dialtone ${source.dialtoneVersion} (staging ${source.shortSha}): tokens, dialtone-css, icons, and component cards rendered in a headless browser from the docs examples and the Combinator's presets, with API tables, class maps and pairwise grids from the Combinator's code.`,
+    note: `Generated from Dialtone ${source.dialtoneVersion} (${source.shortSha}): tokens, dialtone-css, icons, and component cards rendered in a headless browser from the docs examples and the Combinator's presets, with API tables, class maps and pairwise grids from the Combinator's code.`,
   },
 };
 
@@ -690,7 +695,7 @@ const roleData = {
     ...deprecated.keys(),
     ...report.skipped.filter(s => /^deprecated/.test(s.reason)).map(s => s.name),
   ])].sort(),
-  deprecatedClasses: Object.fromEntries(Object.entries(deprecatedClasses).sort(([a], [b]) => a.localeCompare(b))),
+  deprecatedClasses: Object.fromEntries(Object.entries(deprecatedClasses).sort(([a], [b]) => a.localeCompare(b, 'en'))),
   componentBases: [...new Set(componentBases)].sort(),
   knownClasses: [...knownClasses].sort(),
   buttonClasses: [...buttonClasses].sort(),

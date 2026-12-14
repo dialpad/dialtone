@@ -5,9 +5,8 @@
   "description": "Generates the Dialtone Product Design System for Claude Design from this repo's sources and build. Not published.",
   "type": "module",
   "scripts": {
-    "generate": "node generate.mjs",
     "lint": "eslint .",
-    "test": "node --test test/"
+    "test": "node --test 'test/*.test.mjs'"
   },
   "engineStrict": true,
   "engines": {

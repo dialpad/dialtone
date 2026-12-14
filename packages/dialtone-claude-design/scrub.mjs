@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Scrub check: the Claude Design system is generated for a private claude.ai account from this public repo, so nothing
-// private may reach the package, its workflow, its guide page or anything the build emits: no local path, private
+// private may reach the package, its guide page or anything the build emits: no local path, private
 // link, artifact or account identifier, email address or credential. A finding prints its file, line and pattern, never
 // the matched text, so a CI log doesn't repeat what it caught.
 //
 //   node scrub.mjs [file or folder…]   the files given, or everything in SCOPE
-//   node scrub.mjs --pre-push          git's pre-push input on stdin: the outgoing commits that touch SCOPE, their
-//                                      changed files, file names and messages (nothing to check: exits at once)
+//   node scrub.mjs --pre-push [remote] git's pre-push input on stdin: each outgoing commit that touches SCOPE, its
+//                                      files as it wrote them, their names and its message (nothing to check: exits
+//                                      at once)
 //   --terms <file>                     more strings to refuse, one per line (names, for example), from a file kept
 //                                      outside the repo; DIALTONE_SCRUB_TERMS names the same file
 //
@@ -19,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../..');
 
-// Repo-relative paths this check covers. Commits and pushes check only these; the release build also checks its output.
+// Repo-relative paths this check covers at commit, before push and in CI. `check` also runs it on the build's output.
 export const SCOPE = [
   'packages/dialtone-claude-design/',
   'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md',
@@ -32,24 +33,21 @@ export const PATTERNS = [
   { id: 'scratch folder', re: /(?:^|[\s/'"`(])\.temp\// },
   { id: 'claude.ai link', re: /claude\.ai\/[A-Za-z]/ },
   { id: 'artifact version id', re: /\b\d{10}-[0-9a-f]{4}\b/ },
-  { id: 'uuid', re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i, publicOk: true },
-  { id: 'email address', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/, allow: /^dialtone@dialpad\.com$|@example\.(?:com|org|net)$/, publicOk: true },
+  { id: 'uuid', re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i },
+  // The team address, and reserved example addresses (the generator turns docs examples' addresses into these).
+  { id: 'email address', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/, allow: /^dialtone@dialpad\.com$|@example\.(?:com|org|net)$/ },
   { id: 'private host', re: /\b(?:[a-z0-9-]+\.atlassian\.net|(?:docs|drive)\.google\.com|[a-z0-9-]+\.slack\.com|app\.glean\.com|[a-z0-9-]+\.notion\.so)\b/i },
   { id: 'credential', re: /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9-]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/ },
 ];
 
 // Findings in one text: [{ line, pattern }]. `terms` are extra strings to refuse, matched without regard to case.
-// `isPublic(match)` exempts an email address or uuid that is already public: the generated system copies Dialtone's
-// docs examples, whose sample data (an email address in a description list) isn't a leak. Paths, links and
-// credentials are never exempt.
-export function scrubText (text, { terms = [], isPublic = () => false } = {}) {
+export function scrubText (text, { terms = [] } = {}) {
   const findings = [];
   const lowered = terms.map(t => t.toLowerCase());
   text.split('\n').forEach((line, i) => {
     for (const p of PATTERNS) {
       const matches = line.match(new RegExp(p.re.source, `${p.re.flags}g`)) ?? [];
-      const exempt = (x) => p.allow?.test(x.trim()) || (p.publicOk && isPublic(x));
-      if (matches.some(x => !exempt(x))) findings.push({ line: i + 1, pattern: p.id });
+      if (matches.some(x => !p.allow?.test(x.trim()))) findings.push({ line: i + 1, pattern: p.id });
     }
     if (lowered.some(t => line.toLowerCase().includes(t))) findings.push({ line: i + 1, pattern: 'private term' });
   });
@@ -64,37 +62,26 @@ function filesUnder (p) {
   return fs.readdirSync(p).sort().filter(f => !SKIP_DIRS.has(f)).flatMap(f => filesUnder(path.join(p, f)));
 }
 
-const git = (args) => execFileSync('git', ['-C', REPO_ROOT, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
-// Already public: the exact text is in a file this repo tracks at HEAD, outside SCOPE.
-const publicCache = new Map();
-function isPublic (text) {
-  if (!publicCache.has(text)) {
-    try {
-      git(['grep', '-q', '-F', '-e', text, 'HEAD', '--', '.', ...SCOPE.map(s => `:(exclude)${s}`)]);
-      publicCache.set(text, true);
-    } catch {
-      publicCache.set(text, false);
-    }
-  }
-  return publicCache.get(text);
-}
-
-// The outgoing commits of a push that touch SCOPE: what each changed in SCOPE (as of the pushed commit) and its message.
-function prePushTargets (stdin) {
+// What a push sends that touches SCOPE, commit by commit: each file as that commit wrote it (a string added and removed
+// again later is still in the history being pushed), the paths and the message. Merges count against each parent.
+// Commits the remote already has are skipped: `remote` is the name git passes the hook, all remotes without it.
+export function prePushTargets (stdin, { repo = REPO_ROOT, remote } = {}) {
+  const run = (args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const lines = (args) => run(args).split('\n').filter(Boolean);
   const targets = [];
   for (const line of stdin.split('\n').filter(Boolean)) {
     const [, localSha] = line.split(' ');
     if (/^0+$/.test(localSha)) continue; // a deleted ref sends nothing
-    const commits = git(['rev-list', localSha, '--not', '--remotes']).split('\n').filter(Boolean);
-    for (const sha of commits) {
-      const changed = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', sha]).split('\n').filter(Boolean).filter(inScope);
+    for (const sha of lines(['rev-list', localSha, '--not', remote ? `--remotes=${remote}` : '--remotes'])) {
+      const tree = ['diff-tree', '-m', '-r', '--root', '--no-commit-id', '--name-only'];
+      const changed = [...new Set(lines([...tree, sha]).filter(inScope))];
       if (!changed.length) continue;
-      targets.push({ name: `commit ${sha.slice(0, 9)} message`, text: git(['show', '-s', '--format=%B', sha]) });
-      targets.push({ name: `commit ${sha.slice(0, 9)} file names`, text: changed.join('\n') });
-      for (const rel of changed) {
-        const exists = git(['ls-tree', '--name-only', localSha, '--', rel]).trim();
-        if (exists) targets.push({ name: `${rel} (${localSha.slice(0, 9)})`, text: git(['show', `${localSha}:${rel}`]) });
+      const short = sha.slice(0, 9);
+      targets.push({ name: `commit ${short} message`, text: run(['show', '-s', '--format=%B', sha]) });
+      targets.push({ name: `commit ${short} file names`, text: changed.join('\n') });
+      for (const rel of new Set(lines([...tree, '--diff-filter=d', sha]).filter(inScope))) {
+        targets.push({ name: `${rel} (${short})`, text: run(['show', `${sha}:${rel}`]) });
       }
     }
   }
@@ -112,15 +99,18 @@ if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href)
   const argv = process.argv.slice(2);
   const terms = readTerms(argv);
   let targets;
-  if (argv.includes('--pre-push')) {
-    targets = prePushTargets(fs.readFileSync(0, 'utf8'));
+  const prePush = argv.indexOf('--pre-push');
+  if (prePush >= 0) {
+    targets = prePushTargets(fs.readFileSync(0, 'utf8'), { remote: argv[prePush + 1] });
   } else {
     const roots = argv.length ? argv.map(a => path.resolve(a)) : SCOPE.map(s => path.join(REPO_ROOT, s));
     targets = roots.flatMap(filesUnder).map(f => ({ name: path.relative(process.cwd(), f), text: fs.readFileSync(f, 'utf8') }));
     // File names count too: a fixture or receipt named after a person is a leak.
     targets.push({ name: 'file names', text: roots.flatMap(filesUnder).map(f => path.relative(REPO_ROOT, f)).join('\n') });
   }
-  const findings = targets.flatMap(t => scrubText(t.text, { terms, isPublic }).map(f => `${t.name}:${f.line}: ${f.pattern}`));
+  // A name that is itself a finding is reported by number, so the log doesn't repeat it.
+  const label = (t, i) => (scrubText(t.name, { terms }).length ? `file #${i + 1} (its name has a finding)` : t.name);
+  const findings = targets.flatMap((t, i) => scrubText(t.text, { terms }).map(f => `${label(t, i)}:${f.line}: ${f.pattern}`));
   for (const f of findings) console.error(`scrub: ${f}`);
   if (findings.length) {
     console.error(`scrub: ${findings.length} finding(s). Remove them; the matched text isn't printed.`);

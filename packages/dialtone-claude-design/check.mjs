@@ -72,8 +72,14 @@ const SAMPLE = [
   ['spacing.200', 'width'], ['size.radius.400', 'width'], ['font.size.200', 'width'], ['layout.24px', 'width'],
 ];
 
+// Sampled tokens this resolver can't compute, each with its reason. Any other unresolved sample fails the run, so the
+// sample can't shrink unnoticed.
+const UNCHECKABLE = {
+  'color.border.default': 'its source value uses a Tokens Studio color modifier, which this resolver doesn\'t compute',
+};
 const expected = {};
 const notCheckable = [];
+const unexpectedUncheckable = [];
 for (const themeId of Object.keys(LAYERS)) {
   const map = sourceTree(themeId);
   expected[themeId] = {};
@@ -83,7 +89,8 @@ for (const themeId of Object.keys(LAYERS)) {
       if (kind === 'width' && v.endsWith('rem')) v = `${parseFloat(v) * 10}px`; // Dialtone's 10px root
       expected[themeId][p] = { name: `--dt-${p.replace(/\./g, '-')}`, kind, value: v };
     } catch (e) {
-      notCheckable.push(`${themeId} ${p}: ${e.message}`);
+      notCheckable.push(`${themeId} ${p}: ${UNCHECKABLE[p] ?? e.message}`);
+      if (!UNCHECKABLE[p]) unexpectedUncheckable.push(`${themeId} ${p}: ${e.message}`);
     }
   }
 }
@@ -149,7 +156,7 @@ console.log(JSON.stringify({ sampled, notCheckable }, null, 2));
 if (process.argv.includes('--run')) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true });
-  const failures = [];
+  const failures = unexpectedUncheckable.map(n => `sample token not checkable: ${n}`);
   const results = {};
   try {
     for (const file of ['harness-bundle.html', 'harness-tokensjson.html']) {

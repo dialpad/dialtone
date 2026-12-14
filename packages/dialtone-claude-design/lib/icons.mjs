@@ -125,7 +125,7 @@ On a canvas, after the system's \`components/bundle.js\` is loaded:
 
 ## Names, by Dialtone's icon categories
 
-${Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).map(([cat, ns]) => `### ${cat}\n\n${ns.map(n => `- \`${n}\`${kw(n) ? `: ${kw(n)}` : ''}`).join('\n')}`).join('\n\n')}
+${Object.entries(groups).sort(([a], [b]) => a.localeCompare(b, 'en')).map(([cat, ns]) => `### ${cat}\n\n${ns.map(n => `- \`${n}\`${kw(n) ? `: ${kw(n)}` : ''}`).join('\n')}`).join('\n\n')}
 `;
   return { js, dts, preview, readme, count: names.length };
 }
