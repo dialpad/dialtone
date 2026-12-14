@@ -29,9 +29,9 @@ Prefer component primitives before adding or recommending utility classes when a
 
 The unchanged preferred migration-helper configs supply generated search metadata and lint recommendations. `node scripts/generate-migration-guidance.mjs` extracts their flat literal maps into `packages/dialtone-css/postcss/migration-guidance.json` and the standalone lint projections; `--check` verifies all outputs agree with those sources. Do not edit the generated maps. The bounded extractor rejects unsupported syntax, so a future source-map shape change requires a deliberate extractor update.
 
-Legacy Dialtone 9 names and Dialtone 10 conventions use different stops. For spacing properties, `--dt-space-400` resolves to `0.8rem` with the token build's 10px base and maps to `--dt-spacing-100` (`8px`); the negative pair preserves `-8px`. Verify the installed target supports each replacement. Standalone package major versions do not identify the umbrella migration version.
+Legacy Dialtone 9 names and Dialtone 10 conventions use different stops. For spacing properties, the legacy `--dt-space-400` resolves to `0.8rem` with the token build's 10px base and maps to `--dt-spacing-100` (`8px`); the negative pair preserves `-8px`. Verify the installed target supports each replacement. Standalone package major versions do not identify the umbrella migration version.
 
-Run `npx --package @dialpad/dialtone-css dialtone-migration-helper` and select the relevant migration. `size-to-layout` retains its property-specific routes and default layout fallback, including exact mappings, approved nearest-stop value changes, and 0.5px → 1px spacing rounding. Mapped out-of-scale tokens become raw `rem` with follow-up review comments; unmapped tokens pass through unchanged. Legacy flex gutters and gap compatibility rules affect child margins and `--fl-gap`, so replacing them with native gap also requires layout review. In particular, `d-flg2` resolves to 1px despite its suffix and has no automatic replacement recommendation.
+Run `npx --package @dialpad/dialtone-css dialtone-migration-helper` and select the relevant migration. `size-to-layout` retains its property-specific routes and default layout fallback, including exact mappings, approved nearest-stop value changes, and 0.5px → 1px spacing rounding. Mapped out-of-scale tokens become raw `rem` with follow-up review comments; unmapped tokens pass through unchanged. Legacy flex gutters and gap compatibility rules affect child margins and `--fl-gap`, so replacing them with native gap also requires layout review. In particular, the legacy `d-flg2` resolves to 1px despite its suffix and has no automatic replacement recommendation.
 
 ## Package Structure
 
@@ -64,14 +64,15 @@ packages/dialtone-css/
 
 ## Naming Convention
 
-All utility classes follow the pattern: `d-{category-abbreviation}{value}`
+Current utility classes follow the pattern `d-{category-abbreviation}-{stop}`, where the stop list depends on the family (see below). The older `d-{category-abbreviation}{pixels}` form (`d-mt8`) is legacy and deprecated.
 
 ```text
-d-mt-100       margin-top with spacing-100 token (8px)
+d-mt-100       margin-block-start with spacing-100 token (8px)
+d-h-100        block-size with layout-100 token (64px)
 d-fc-primary   font-color foreground-primary
 d-bgc-surface  background-color surface
 d-p-0          padding 0
-d-h100         height 100%
+d-h100p        height 100%
 d-t50p         top 50% (position)
 ```
 
@@ -86,7 +87,14 @@ Category abbreviations used:
 - `t`, `r`, `b`, `l` — top, right, bottom, left (position)
 - `d` — display
 
-The numeric value suffix maps to the spacing scale token: `0`, `1`, `2`, `4`, `6`, `8`, `12`, `16`, `24`, `32`, `48`, `64`, `128`. These short form numbers map to token IDs 100–800 in `postcss/constants.cjs`.
+Each family takes its stops from its own list in `postcss/constants.cjs`:
+
+- Spacing (margin `m*`, padding `p*`, gap `g`, `rg`, `cg`, and inset position `t`, `r`, `b`, `l`, `x`, `y`): `SPACING_STOPS`, mapped to `--dt-spacing-{stop}`. Stops are `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`.
+- Height and width (`h`, `hmn`, `hmx`, `w`, `wmn`, `wmx`): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`. Layout stops scale from a 64px base, so `d-h-100` is `block-size: var(--dt-layout-100)` (64px), not 8px, and `d-h-25` is 16px. A few stops are pixel-indexed (`1px`, `2px`, `8px`, `20px`, `24px`).
+- Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
+- Percentage classes (`d-h100p`, `d-t50p`) and color classes (`d-fc-primary`) use their own suffixes, not stops.
+
+Pixel suffixes such as `d-mt8` are legacy (deprecated); prefer `d-mt-100`.
 
 ## Approach 1 — Static LESS Files
 
@@ -112,9 +120,9 @@ Use this for utility classes that don't follow a generated pattern, or are singl
   margin-right: auto !important;
 }
 
-// Using a token variable
-.d-mt8 {
-  margin-top: var(--dt-space-400) !important;
+// Using a token variable (a one-off the generator does not emit)
+.d-scroll-mbs-100 {
+  scroll-margin-block-start: var(--dt-spacing-100) !important;
 }
 ```
 
@@ -131,16 +139,9 @@ The generator lives in `postcss/dialtone-generators.cjs`. It is a PostCSS plugin
 **Step 1 — Add value mappings to `postcss/constants.cjs`:**
 
 ```javascript
-// Maps the short suffix (used in class names) to the spacing token ID
+// Spacing token stops the class names are keyed by (the same stops as `SPACING_STOPS`)
 module.exports = {
-  MY_SIZES: {
-    0: '0',
-    1: '100',
-    2: '200',
-    4: '300',
-    8: '400',
-    16: '500',
-  },
+  MY_STOPS: [0, 1, 25, 50, 100, 200],
 };
 ```
 
@@ -148,15 +149,15 @@ module.exports = {
 
 ```javascript
 function myPropertyUtilities(clonedSource, declaration) {
-  Object.keys(MY_SIZES).forEach((size) => {
+  MY_STOPS.forEach((stop) => {
     generatedRules.myProperty.push(
       new Rule({
         source: clonedSource,
-        selector: `.d-my-${size}`,
+        selector: `.d-myprop-${stop}`,
         nodes: [
           declaration.clone({
             prop: 'my-property',
-            value: `var(--dt-space-${MY_SIZES[size]}) !important`,
+            value: `var(--dt-spacing-${stop}) !important`,
           }),
         ],
       }),
@@ -186,7 +187,7 @@ const generatedRules = {
 
 ## Responsive Variants
 
-Responsive variants are generated automatically by the `@dialpad/postcss-responsive-variations` package. For any utility class configured to have responsive variants, the plugin creates breakpoint-prefixed versions:
+Responsive variants come from the `@dialpad/postcss-responsive-variations` package, which consuming apps run on their own class list. dialtone-css does not configure them, so a new utility needs no responsive work here. For a class the app lists, the plugin creates breakpoint-prefixed versions:
 
 | Prefix | Media Query           |
 | ------ | --------------------- |
@@ -198,27 +199,27 @@ Responsive variants are generated automatically by the `@dialpad/postcss-respons
 Example output:
 
 ```css
-.d-mt8 {
-  margin-top: var(--dt-space-400) !important;
+.d-mt-100 {
+  margin-block-start: var(--dt-spacing-100) !important;
 }
 @media (min-width: 480px) {
-  .sm\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .sm\:d-mt-100 {
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 640px) {
-  .md\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .md\:d-mt-100 {
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 960px) {
-  .lg\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .lg\:d-mt-100 {
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 @media (min-width: 1264px) {
-  .xl\:d-mt8 {
-    margin-top: var(--dt-space-400) !important;
+  .xl\:d-mt-100 {
+    margin-block-start: var(--dt-spacing-100) !important;
   }
 }
 ```

@@ -30,6 +30,17 @@ import { BREADCRUMB_ITEM_SELECTED_MODIFIER } from './BreadcrumbsConstants';
 import { removeClassStyleAttrs } from '@/common/utils';
 import { DtLink, MUTED } from '@/components/Link';
 
+/**
+ * A breadcrumb item renders a DtLink inside a list item. Navigation attributes are forwarded to
+ * DtLink: `href` for native URLs, or `to` (path string or route location object) with optional
+ * `replace` for Vue Router. `to` requires Vue Router in the host app; use `href` otherwise.
+ * When `to` is truthy it takes precedence over `href`. `@click.prevent` does not cancel `to`
+ * navigation; use `@click.capture.prevent` or a router navigation guard.
+ * @property {String} href attribute
+ * @property {String|Object} to attribute
+ * @property {Boolean} replace attribute
+ * @see https://dialtone.dialpad.com/components/breadcrumbs.html
+ */
 export default {
   name: 'DtBreadcrumbItem',
 

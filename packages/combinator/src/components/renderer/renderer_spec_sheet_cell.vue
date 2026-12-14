@@ -189,6 +189,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-block-size: var(--dt-size-700);
+  min-block-size: var(--dt-layout-100);
 }
 </style>

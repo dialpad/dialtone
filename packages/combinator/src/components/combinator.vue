@@ -695,7 +695,7 @@ export default {
     place-items: center;
 
     @media screen and (min-width: 640px) {
-      min-block-size: var(--dt-size-925);
+      min-block-size: var(--dt-layout-500);
     }
   }
 
@@ -726,13 +726,13 @@ export default {
 
   &__controls {
     inline-size: var(--dt-layout-450);
-    max-inline-size: var(--dt-size-1000);
+    max-inline-size: var(--dt-layout-800);
     flex-shrink: 0;
     font: var(--dt-text-body-sm);
 
     :where(.dialtone-playground--fullscreen) & {
       @media screen and (min-width: 640px) {
-        inline-size: var(--dt-size-950);
+        inline-size: var(--dt-layout-600);
         max-block-size: 100%;
       }
     }

@@ -96,8 +96,8 @@ export default {
   background-color: var(--dt-color-surface-secondary);
 
   @media screen and (min-width: 640px) {
-    min-block-size: var(--dt-size-925);
-    max-block-size: var(--dt-size-950);
+    min-block-size: var(--dt-layout-500);
+    max-block-size: var(--dt-layout-600);
   }
 
   // In fullscreen the playground fills the viewport, so lift the embedded-height

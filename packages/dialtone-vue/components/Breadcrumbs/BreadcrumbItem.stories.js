@@ -2,6 +2,7 @@ import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import DtBreadcrumbItem from './BreadcrumbItem.vue';
 
 import DtBreadcrumbItemDefaultTemplate from './BreadcrumbItemDefault.story.vue';
+import { routerParametersData } from './Breadcrumbs.stories';
 
 // Default Prop Values
 export const argsData = {
@@ -22,6 +23,27 @@ export const argTypesData = {
     },
     control: 'text',
   },
+  to: {
+    description: 'Vue Router destination (path string or route location object), forwarded to DtLink. ' +
+      'Requires Vue Router in the host app. Takes precedence over href when truthy.',
+    type: {
+      summary: 'string | object',
+    },
+    table: {
+      category: 'html attributes',
+    },
+    control: 'object',
+  },
+  replace: {
+    description: 'Replaces the current history entry instead of pushing one. Only applies with `to`.',
+    type: {
+      summary: 'boolean',
+    },
+    table: {
+      category: 'html attributes',
+    },
+    control: 'boolean',
+  },
   label: {
     control: { type: 'text' },
   },
@@ -41,6 +63,9 @@ export default {
   args: argsData,
   argTypes: argTypesData,
   excludeStories: /.*Data$/,
+  parameters: {
+    router: routerParametersData,
+  },
 };
 
 // Templates

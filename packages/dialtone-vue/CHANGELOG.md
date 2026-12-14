@@ -1,3 +1,10 @@
+## [4.11.1](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.0...dialtone-vue/v4.11.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Vue:** DP-207028 repair published type declarations ([#1737](https://github.com/dialpad/dialtone/issues/1737)) ([92900ca](https://github.com/dialpad/dialtone/commit/92900ca5e7526c659cc444af0d1b452422607fa4))
+
 # [4.11.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.10.0...dialtone-vue/v4.11.0) (2026-12-01)
 
 

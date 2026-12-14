@@ -1,3 +1,22 @@
+# [10.17.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.16.1...dialtone/v10.17.0) (2026-12-01)
+
+
+### Documentation
+
+* **Dialtone Docs:** DLT-3913 stop teaching deprecated space tokens ([#1738](https://github.com/dialpad/dialtone/issues/1738)) ([d8d41ef](https://github.com/dialpad/dialtone/commit/d8d41ef541a7f5a749623ab5c2040841c35f9bb2))
+
+
+### Features
+
+* **Tokens:** NO-JIRA add T-Mobile theme for mobile ([#1478](https://github.com/dialpad/dialtone/issues/1478)) ([788fc70](https://github.com/dialpad/dialtone/commit/788fc703de676ee30047cf093b2ac5a6bd050f05))
+
+## [10.16.1](https://github.com/dialpad/dialtone/compare/dialtone/v10.16.0...dialtone/v10.16.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **Vue:** DP-207028 repair published type declarations ([#1737](https://github.com/dialpad/dialtone/issues/1737)) ([92900ca](https://github.com/dialpad/dialtone/commit/92900ca5e7526c659cc444af0d1b452422607fa4))
+
 # [10.16.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.15.0...dialtone/v10.16.0) (2026-12-01)
 
 

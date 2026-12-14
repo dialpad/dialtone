@@ -22,8 +22,8 @@
     </dt-resizable>
     <div
       style="
-        margin-top: var(--dt-size-500);
-        padding: var(--dt-size-450);
+        margin-top: var(--dt-spacing-200);
+        padding: var(--dt-spacing-150);
         background: var(--dt-color-surface-secondary);
         border-radius: var(--dt-size-radius-400);
         font-size: var(--dt-font-size-100);
@@ -31,7 +31,7 @@
       "
     >
       <strong>Keyboard Controls</strong> (Tab to a handle, then use these keys)
-      <ul style="margin: var(--dt-size-300) 0 0; padding-left: var(--dt-size-550);">
+      <ul style="margin: var(--dt-spacing-50) 0 0; padding-left: var(--dt-spacing-300);">
         <li><kbd>Arrow keys</kbd> — Resize (8px)</li>
         <li><kbd>Shift + Arrow</kbd> — Large resize (24px)</li>
         <li><kbd>Ctrl/Cmd + Arrow</kbd> — Fine resize (1px)</li>
