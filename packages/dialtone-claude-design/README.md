@@ -61,7 +61,8 @@ marker (which every output gets).
 
 ## What the generator does
 
-1. Fetches the published `@dialpad/dialtone` and `@dialpad/dialtone-icons` into `.work/published/`, and `git archive`s
+1. Fetches the published `@dialpad/dialtone`, `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` into
+   `.work/published/`, and `git archive`s
    `packages/dialtone-tokens` (its metadata and source JSON) at the commit into `.work/<sha>/`.
 2. Takes the published token CSS for four themes (base light/dark and dp light/dark, `dist/tokens/css`) and removes
    their cascade layers with dialtone-tokens' own `layer-remover.cjs` (`lib/build-tokens.mjs`).
@@ -327,9 +328,11 @@ those hits against the source.
 - **"components/<Name>/preview.html breaks role rule …":** a card trips a rule. Read which: a rule that's wrong for
   Dialtone (fix `lib/roles.mjs`), a defect in the copyable markup (fix `copyable()` or the recipe), or a Dialtone issue
   this system can't change (add it to `lib/upstream.mjs` with its reason, and route it to Dialtone).
-- **"--dt-avatar-anchor-hue in … is not a hue number" or "expected one outputReferences (token) => { policy":** the
-  token build changed shape. If dialtone #1783 merged, the patch should have stepped aside (it looks for
-  `defaultOutputReferences`); otherwise update `patchAnchorHue()` in `lib/build-tokens.mjs`.
+- **"--dt-avatar-anchor-hue in … is "…", not a hue number" or "--dt-shell-base-color-accent in … is "…", not a
+  color":** the published avatar hue token changed shape. The generator computes the hue from the accent only while the
+  published value is `var(--dt-shell-base-color-accent)`, and steps aside once a release with dialtone #1783 publishes
+  a number (`counts.workarounds.avatarAnchorHue` in `out/report.json` says which ran). Update the hue step near the top of
+  `generate.mjs`.
 - **"README section names …" or "the primer says …":** a Dialtone release renamed a utility or changed what it sets.
   Update `templates/compose.md` or `templates/utilities.md` and `UTILITY_CLAIMS` in `lib/readme-sections.mjs` to match
   dialtone-css.

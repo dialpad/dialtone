@@ -34,7 +34,7 @@ pnpm nx run dialtone-claude-design:check
 
 `check` generates the system into `packages/dialtone-claude-design/out/`, then runs every check headless: sampled token values against the source JSON, every card loading in both themes, an accessibility pass on each card (names, ids, focus, contrast, nested themes), the role check on the cards and its fixtures, the scrub, and a coverage floor. Any failure exits non-zero. `generate` stops after generating.
 
-The generator reads its sources through git at `HEAD` and fetches the published `@dialpad/dialtone` and `@dialpad/dialtone-icons` at `HEAD`'s versions from npm, so the same commit always gives the same files. At a release tag those are the packages the release shipped.
+The generator reads its sources through git at `HEAD` and fetches the published `@dialpad/dialtone` at `HEAD`'s version from npm, with the `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` versions it pins, each checked against the registry's integrity, so the same commit always gives the same files. At a release tag those are the packages the release shipped.
 
 ## Keeping private details out
 
