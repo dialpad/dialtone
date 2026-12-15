@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { clean, normalizeIds, idPrefix } from './clean.mjs';
+import { clean, cssClassSet, normalizeIds, idPrefix } from './clean.mjs';
 import { dialtone, icons } from './published.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -91,8 +91,6 @@ export async function openPage ({ context, now }, indexPath) {
 }
 
 const TIMEOUT = 15000;
-// Every class the system's CSS styles, so cleanup keeps the ones without a d- prefix (sr-only and the rest).
-export const cssClassSet = (css) => new Set([...css.matchAll(/\.(-?[a-zA-Z_][a-zA-Z0-9_-]*)/g)].map(m => m[1]));
 
 export async function renderItems (page, items, pages = {}, keep = new Set()) {
   const results = [];

@@ -123,7 +123,8 @@ marker (which every output gets).
        - The Date is fixed to the source commit's date and Math.random is seeded per template.
        - Ids are kept and renamed per example (`tabs-3-1`), so labels and panels still point at each other.
        - Classes `bundle.css` doesn't style are dropped. It does style `sr-only` and `base-button__button`, which are
-         kept.
+         kept, and the hover and focus variants (`h:d-bgc-secondary`). It has no breakpoint variants (`md:d-w50p`),
+         and those are dropped.
        - Dialtone's `v-dt-mode` directive runs as shipped, and its mode attribute (`data-dt-mode`, also from a
          `content-mode` prop) becomes `data-theme`; `data-dt-contrast` and `data-dt-material` go (`render/clean.mjs`).
        - An indeterminate checkbox gets Dialtone's `d-checkbox--indeterminate` modifier, since HTML can't carry the DOM
