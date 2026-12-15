@@ -5,7 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { clean, cssClassSet, pretty } from '../render/clean.mjs';
+import { clean, cssClassSet, pretty, unresolvedTag } from '../render/clean.mjs';
 
 describe('clean', () => {
   it('keeps the whitespace in a code block, a textarea and an attribute value', () => {
@@ -29,6 +29,19 @@ describe('clean', () => {
     const keep = cssClassSet('.sr-only{clip:rect(0 0 0 0)}.h\\:d-bgc-moderate-opaque:hover{color:red}');
     const html = '<div class="d-w100p h:d-bgc-moderate-opaque md:d-w50p sr-only demo-box">x</div>';
     assert.equal(clean(html, keep), '<div class="d-w100p h:d-bgc-moderate-opaque sr-only">x</div>');
+  });
+});
+
+describe('unresolvedTag', () => {
+  // The docs pages' own example components (ExampleProfileCard) don't exist outside the docs site. Written in
+  // PascalCase, the browser lowercases the tag, and it has no hyphen.
+  it('names a page-local component left in the markup, in either case form', () => {
+    assert.equal(unresolvedTag('<div><example-tabs></example-tabs></div>'), 'example-tabs');
+    assert.equal(unresolvedTag('<exampleprofilecard\n></exampleprofilecard>'), 'exampleprofilecard');
+  });
+
+  it('passes rendered markup, SVG font elements included', () => {
+    assert.equal(unresolvedTag('<div class="d-stack"><svg><font-face></font-face><path d="M0 0"></path></svg></div>'), undefined);
   });
 });
 

@@ -39,6 +39,12 @@ export const cssClassSet = (css) => new Set(
   [...css.matchAll(/\.(-?(?:[a-zA-Z_]|\\.)(?:[a-zA-Z0-9_-]|\\.)*)/g)].map(m => m[1].replace(/\\(.)/g, '$1')),
 );
 
+// A component tag left in rendered markup is a page-local component that didn't resolve: <example-tabs>, or
+// <exampleprofilecard> when the page writes <ExampleProfileCard /> (the browser lowercases it). SVG's own hyphenated
+// elements aren't.
+export const unresolvedTag = (html) => /<([a-z]+-[a-z0-9-]+|example[a-z0-9]+)[\s>/]/
+  .exec(html.replace(/<\/?(?:font-face|color-profile|missing-glyph)[\s>]/g, ''))?.[1];
+
 // Break long one-line markup at tags so it reads in a fence. The break goes inside the tag, before its closing >,
 // where it isn't text: a line break between two tags would add a space between inline elements and a line to a <pre>.
 export const pretty = (html) => html.replace(/></g, '\n><');

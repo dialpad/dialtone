@@ -116,6 +116,34 @@ export const EXCLUDED_DOCS_PAGES = {
   'mode-island': 'a directive (v-dt-mode), not a component',
   'input-group': 'deprecated',
 };
+// A docs page's `vue demo` examples, each under the nearest heading.
+export function demoExamples (md) {
+  const examples = [];
+  let heading = '';
+  const lines = md.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const h = /^#{2,4}\s+(.+)$/.exec(lines[i]);
+    if (h) { heading = h[1].trim(); continue; }
+    if (/^```vue demo/.test(lines[i])) {
+      const body = [];
+      let codeTab = false;
+      // Drop the docs site's demo directives (<!-- @wrapper -->, <!-- @bg … -->, <!-- @class … -->). The docs site
+      // renders only the part above the first <!-- @code -->; the part below is the code tab, often the same markup
+      // again or a component with its own script (markdown-it-fenced-demo.js splitContent).
+      for (i++; i < lines.length && !/^```\s*$/.test(lines[i]); i++) {
+        if (lines[i].trim() === '<!-- @code -->') codeTab = true;
+        if (!codeTab && !/^\s*<!--\s*@[\w-]+.*-->\s*$/.test(lines[i])) body.push(lines[i]);
+      }
+      // A demo can carry its own <script setup> (and <style>): split them off; the script becomes its data.
+      let src = body.join('\n');
+      const own = /<script setup[^>]*>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
+      src = src.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+      examples.push({ heading, template: src.trim(), ownScript: own });
+    }
+  }
+  return examples;
+}
+
 export function componentDocs (repo, sha) {
   const list = execFileSync('git', ['-C', repo, 'ls-tree', '--name-only', sha, `${DOCS_COMPONENTS}/`], { encoding: 'utf8' })
     .trim().split('\n').filter(f => f.endsWith('.md') && !EXCLUDED_DOCS_PAGES[f.split('/').pop().replace(/\.md$/, '')]).sort();
@@ -129,25 +157,7 @@ export function componentDocs (repo, sha) {
       const data = execFileSync('git', ['-C', repo, 'show', `${sha}:${DOCS_DATA}/${name}.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       classes = JSON.parse(data).classes ?? [];
     } catch { /* some pages (box, select-menu) have no class data file */ }
-    const examples = [];
-    let heading = '';
-    const lines = md.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      const h = /^#{2,4}\s+(.+)$/.exec(lines[i]);
-      if (h) { heading = h[1].trim(); continue; }
-      if (/^```vue demo/.test(lines[i])) {
-        const body = [];
-        // Drop the docs site's demo directives (<!-- @wrapper -->, <!-- @bg … -->, <!-- @class … -->).
-        for (i++; i < lines.length && !/^```\s*$/.test(lines[i]); i++) {
-          if (!/^\s*<!--\s*@[\w-]+.*-->\s*$/.test(lines[i])) body.push(lines[i]);
-        }
-        // A demo can carry its own <script setup> (and <style>): split them off; the script becomes its data.
-        let src = body.join('\n');
-        const own = /<script setup[^>]*>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
-        src = src.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
-        examples.push({ heading, template: src.trim(), ownScript: own });
-      }
-    }
+    const examples = demoExamples(md);
     // The page's <script setup> defines the data its examples bind to (refs, option lists, @data/*.json imports). It's
     // outside the fenced demos: a demo's own <script setup> (split off above) isn't the page's.
     const outsideFences = md.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');
