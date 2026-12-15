@@ -3,12 +3,19 @@
  */
 'use strict';
 
+const { findStringLiterals } = require('../util/string-literals');
 const { isUnderVPre } = require('../util/vue-attribute-helpers');
 
 // The exact class token: d-fw-wrap-reverse and responsive md:d-fw-wrap have no prop equivalent.
 const WRAP_CLASS_RE = /(?<=^|\s)d-fw-wrap(?=$|\s)/;
-// The same token inside a quoted string anywhere in a `:class` binding.
-const WRAP_IN_BINDING_RE = /(?<=['"`\s])d-fw-wrap(?=['"`\s])/;
+
+// Whether a `:class` binding holds the token in one of its string values; comments and
+// regular expressions in the binding don't count.
+function bindingHasWrapClass (expression) {
+  const strings = [];
+  findStringLiterals(expression, strings);
+  return strings.some(({ value }) => WRAP_CLASS_RE.test(value));
+}
 
 /** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
@@ -41,7 +48,7 @@ module.exports = {
           if (!attr.directive && attr.key.name === 'class' && WRAP_CLASS_RE.test(attr.value?.value ?? '')) {
             context.report({ node: attr, messageId: 'useWrapProp' });
           } else if (attr.directive && attr.key.name.name === 'bind' && attr.key.argument?.name === 'class' &&
-            attr.value && WRAP_IN_BINDING_RE.test(sourceCode.getText(attr.value))) {
+            bindingHasWrapClass(attr.value?.expression)) {
             context.report({ node: attr, messageId: 'useWrapPropInBinding' });
           }
         }

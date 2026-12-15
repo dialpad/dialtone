@@ -30,6 +30,9 @@ ruleTester.run('prefer-stack-wrap-prop', rule, {
     '<template><div class="d-d-flex d-fw-wrap">...</div></template>',
     '<template><dt-stack :class="{ \'d-fw-nowrap\': compact }">...</dt-stack></template>',
     '<template><pre v-pre><dt-stack class="d-fw-wrap">...</dt-stack></pre></template>',
+    // Only string values count, not comments or regular expressions in the binding.
+    '<template><dt-stack :class="classes /* d-fw-wrap is handled elsewhere */">...</dt-stack></template>',
+    '<template><dt-stack :class="{ wide: / d-fw-wrap /.test(mode) }">...</dt-stack></template>',
   ],
   invalid: [
     {
