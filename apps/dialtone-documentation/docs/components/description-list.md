@@ -85,7 +85,7 @@ const items = [
   },
   {
     term: 'email',
-    description: 'jackeline.na@dialpad.com',
+    description: 'name@example.com',
   },
 ];
 

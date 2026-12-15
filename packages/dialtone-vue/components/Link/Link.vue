@@ -61,7 +61,7 @@ export default {
     },
 
     /**
-     * URL for anchor link navigation. Renders as a native <a> element.
+     * URL for anchor link navigation. Renders as a native `<a>` element.
      */
     href: {
       type: String,
@@ -69,7 +69,7 @@ export default {
     },
 
     /**
-     * Vue Router destination. Renders as a <router-link>.
+     * Vue Router destination. Renders as a `<router-link>`.
      * Takes precedence over href when both are provided.
      * @see https://router.vuejs.org/api/interfaces/RouterLinkProps.html#to
      */

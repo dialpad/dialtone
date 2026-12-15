@@ -126,7 +126,7 @@
         <dt-stack
           direction="row"
           gap="100"
-          class="d-fw-wrap"
+          wrap
         >
           <dt-button
             v-for="control in manualControls"

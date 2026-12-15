@@ -24,6 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
+import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
  * Simple recursive file finder (replaces glob)
@@ -503,6 +504,18 @@ function shouldSkipElement(element, fileContent = '') {
 }
 
 /**
+ * Whether to suggest the wrap prop for this element's d-fw-wrap, which the migration
+ * keeps: the installed DtStack must have the prop, and nothing else on the element
+ * may set flex-wrap or wrap.
+ */
+function suggestsWrapProp(element, filePath) {
+  if (!/(?:^|\s)d-fw-wrap(?:\s|$)/.test(element.classValue)) return false;
+  if (!stackWrapSupport(path.dirname(filePath)).supported) return false;
+  const attrs = parseAttributes(element.fullMatch, element.tagName.length + 1);
+  return Boolean(attrs) && !wrapConflict(attrs, element.classValue, { html: !filePath.endsWith('.vue') });
+}
+
+/**
  * Transform a flex element to dt-stack
  * @param {object} element - Element to transform
  * @param {boolean} showOutline - Whether to add migration markers
@@ -919,6 +932,9 @@ async function processFile(filePath, options) {
       }
       if (hasGridHybrid) {
         log.gray(`       ℹ Grid/flex hybrid utilities (d-ji-*, d-js-*, d-plc-*, etc.) retained - no DtStack prop equivalent`);
+      }
+      if (suggestsWrapProp(element, filePath)) {
+        log.gray(`       ℹ Suggestion: replace d-fw-wrap with the wrap prop. This DtStack has it, and the migration found nothing else on the element that sets flex-wrap.`);
       }
     }
     console.log();

@@ -128,29 +128,32 @@ npx dialtone-migration-helper --cwd ./src
 # 9. Flex to Stack
 npx dialtone-migrate-flex-to-stack --cwd ./src
 
-# 10. Link and Button navigation (anchor/router-link to DtButton/DtLink)
+# 10. Stack wrap class to prop (lists d-fw-wrap on DtStack that can use the wrap prop; changes no files)
+npx dialtone-migrate --only stack-wrap --cwd ./src
+
+# 11. Link and Button navigation (anchor/router-link to DtButton/DtLink)
 npx dialtone-migrate --only link-rendering --cwd ./src
 
-# 11. T-shirt sizes to numeric
+# 12. T-shirt sizes to numeric
 npx dialtone-migrate --only tshirt-to-numeric --cwd ./src
 
-# 12. Physical to logical naming
+# 13. Physical to logical naming
 npx dialtone-migration-helper --cwd ./src
 # Select "physical-to-logical"
 
-# 13. Component props, events, and slots
+# 14. Component props, events, and slots
 npx dialtone-migrate --only component-props --cwd ./src
 
-# 14. DtChip interactive default (adds :interactive="true" to clickable chips)
+# 15. DtChip interactive default (adds :interactive="true" to clickable chips)
 npx dialtone-migrate --only chip-interactive --cwd ./src
 
-# 15. Scrollbar :never → :always
+# 16. Scrollbar :never → :always
 npx dialtone-migrate --only scrollbar-always --cwd ./src
 
-# 16. Typography utilities to DtText
+# 17. Typography utilities to DtText
 npx dialtone-migrate --only typography --cwd ./src
 
-# 17. ESLint auto-fix pass
+# 18. ESLint auto-fix pass
 npx eslint --fix "src/**/*.vue"
 ```
 

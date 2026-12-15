@@ -4,7 +4,7 @@
       gap="100"
     >
       <dt-stack
-        class="d-fw-wrap"
+        wrap
         direction="row"
         gap="100"
         align="baseline"
@@ -19,7 +19,7 @@
         </dt-link>
       </dt-stack>
       <dt-stack
-        class="d-fw-wrap"
+        wrap
         direction="row"
         gap="400"
         align="baseline"
