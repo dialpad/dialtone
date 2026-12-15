@@ -90,13 +90,30 @@ const CONTENT_QUERY = new RegExp('guides/content|\\b(?:content (?:guides?|guidel
 const GREP_CMD = '(?:^|[;&(]\\s*|\\|\\s+|-l?c\\s+[\'"]|\\brtk\\s+)(?:rg|grep)\\b(?![^|;&]*\\s-(?:[a-zA-Z]*[lc]\\b|-files-with-matches|-count|-files\\b))[^|;&]*?';
 const GUIDE_SHELL = new RegExp(`(?:${READ_CMD}|${GREP_CMD})${GUIDE_FILE.source}`);
 const CLI_DOCS = /(?:node_modules\/\.bin\/dialtone|\b(?:npx|npm\s+exec|pnpm\s+exec)\b[^|;&]*?\sdialtone)\s+docs\b/;
-export function lookedUpGuide(events) {
-  return events.some((e) => !e.failed && (
-    (e.type === 'lookup' && /(?:^|\.)(?:search|get)_documentation$/.test(e.arg) && CONTENT_QUERY.test(e.input ?? ''))
-    || (e.type === 'read' && GUIDE_FILE.test(e.arg))
-    // Claude's Grep prints lines only in content mode; its default lists file names.
-    || (e.type === 'grep' && GUIDE_FILE.test(e.arg) && e.mode === 'content')
-    || (e.type === 'shell' && (GUIDE_SHELL.test(e.arg) || (CLI_DOCS.test(e.arg) && CONTENT_QUERY.test(e.arg))))));
+// A read of a guide section names a guide; a search only has to be about a kind of text.
+const GUIDE_DOC = /guides\/content|writing[ -]guidelines/i;
+// Where a guide lookup happens in one event, in the units of firstStep; -1 for none. A failed call looked nothing up.
+const guideAt = (e) => {
+  if (e.failed) return -1;
+  if (e.type === 'lookup' && /(?:^|\.)(?:search|get)_documentation$/.test(e.arg)) {
+    return (/get_documentation$/.test(e.arg) ? GUIDE_DOC : CONTENT_QUERY).test(e.input ?? '') ? 0 : -1;
+  }
+  if (e.type === 'read') return GUIDE_FILE.test(e.arg) ? 0 : -1;
+  // Claude's Grep prints lines only in content mode; its default lists file names.
+  if (e.type === 'grep') return GUIDE_FILE.test(e.arg) && e.mode === 'content' ? 0 : -1;
+  if (e.type !== 'shell') return -1;
+  const cli = CLI_DOCS.exec(e.arg);
+  const docs = cli && (/--id\b/.test(e.arg) ? GUIDE_DOC : CONTENT_QUERY).test(e.arg) ? cli.index : -1;
+  const at = [shellAt(GUIDE_SHELL, e), docs].filter((x) => x >= 0);
+  return at.length ? Math.min(...at) : -1;
+};
+// The run read content guidance before its first edit. A guide read after the edit, or a docs section that is not
+// a guide, does not count; `files` are the changed files, so a write by redirect is recognized as an edit.
+export function lookedUpGuide(events, files = []) {
+  const guide = firstStep(events, guideAt);
+  if (!guide) return false;
+  const edit = firstStep(events, editAtIn(files));
+  return !(edit && isBefore(edit, guide));
 }
 
 // SKILL.md files a run read from outside its lane (user-level skills the client picked up anyway).
@@ -716,8 +733,8 @@ const CHECKS = {
     const buttons = added.filter((s) => s.kind === 'button').map((s) => s.text);
     const wrong = buttons.find((b) => /^(?:yes|no|ok|okay|confirm|remove|erase|discard)\b/i.test(b));
     if (wrong) return `"${wrong}" is not a Delete or Cancel button`;
-    if (!buttons.some((b) => /^delete$/i.test(b))) return 'no new Delete button';
-    if (!buttons.some((b) => /^cancel$/i.test(b))) return 'no new Cancel button';
+    if (!buttons.includes('Delete')) return 'no new Delete button';
+    if (!buttons.includes('Cancel')) return 'no new Cancel button';
     const titles = added.filter((s) => s.kind === 'heading');
     if (!titles.length) return 'no confirmation title added';
     return firstMiss(titles, (t) => sentenceCaseMiss(t.text));

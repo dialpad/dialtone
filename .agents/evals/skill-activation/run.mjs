@@ -7,7 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isLoaded, lookedUpGuide, parseClaudeLog, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses, gapCap } from './score.mjs';
+import { isLoaded, lookedUpGuide, parseClaudeLog, parseDiff, parseCodexLog, scoreOutcome, userSkillReads, gapExcuses, gapCap } from './score.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Git variables that point at a repository (set when run from a git hook, say) would send lane commands and the
@@ -196,7 +196,9 @@ async function runIn(job, workdir) {
   const parsed = job.client === 'claude' ? parseClaudeLog(result.stdout) : parseCodexLog(result.stdout);
   // Content prompts measure the guide lookup; the skill that should lead to it is recorded beside it.
   const guide = job.testCase.lookup === 'guide';
-  const loaded = guide ? lookedUpGuide(parsed.events) : isLoaded(parsed.events, job.testCase.skill);
+  const loaded = guide
+    ? lookedUpGuide(parsed.events, parseDiff(diff).files)
+    : isLoaded(parsed.events, job.testCase.skill);
   const skillLoaded = guide && job.testCase.skill ? isLoaded(parsed.events, job.testCase.skill) : undefined;
   let outcome = scoreOutcome(job.testCase, { diff, final: parsed.final, events: parsed.events });
   if (result.timedOut) outcome = { pass: false, mode: 'timeout', reasons: ['timed out after 10 minutes'] };

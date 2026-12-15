@@ -10,7 +10,7 @@ product UI text. On demand only: it is not part of CI and nothing calls it.
 - **Loaded:** Claude called the Skill tool for the expected skill or read its `SKILL.md`; Codex read
   that `SKILL.md` (alone or in a brace list) with a read command such as `cat` or `sed`. Listing or
   searching the path does not count, and a tool call the client was denied does not count.
-- **Guide** (C1 to C10, shown in the loaded column): the run looked up content guidance at some point:
+- **Guide** (C1 to C10, shown in the loaded column): the run looked up content guidance before its first edit:
   a `search_documentation` or `get_documentation` call, or a Dialtone CLI `docs` call, whose arguments
   name a kind of text (casing, labels, link text, errors, validation, empty states, confirmations, a
   `guides/content` ID and the like); or a read of a page under `docs/guides/content/` with a read
@@ -109,6 +109,7 @@ the report says "known gap now passes: remove it".
   `header-text`, `label` and similar) and string literals. Text built in a render function or a
   computed join is missed. Sentence case allows only the product names listed in `score.mjs`, so a
   correct heading with another proper noun fails. Label checks know a fixed verb list.
+- A `get_documentation` read or a `docs --id` call counts only for a content guide ID (`guides/content`) or a writing guidelines section; a read of another section, such as `components/empty-state#variants`, does not.
 - The guide lookup is judged on the call, not its result: a documentation search about writing counts
   even if it returned no content guide, and nothing checks that the run followed the section it read.
 - The lookup query match is a word list, so a search such as "copy to clipboard" counts as a guide lookup.
