@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { h } from 'vue';
+import { h, ref } from 'vue';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
@@ -144,14 +144,13 @@ describe('DtTabGroup navigation mode Tests', () => {
     // Focused first, as a click focuses a link in the browser (jsdom's click doesn't).
     it('follows the link on a click without changing the selection or emitting', async () => {
       await updateWrapper();
-      const push = vi.spyOn(router, 'push');
       tabEl('shared').element.focus();
 
       await tabEl('shared').trigger('click');
+      await flushPromises();
 
-      expect(push).toHaveBeenCalledWith('/shared');
-      expect([currentIds(), wrapper.emitted('change'), wrapper.emitted('before-change')])
-        .toEqual([['dt-tab-company'], undefined, undefined]);
+      expect([router.currentRoute.value.path, currentIds(), wrapper.emitted('change'), wrapper.emitted('before-change')])
+        .toEqual(['/shared', ['dt-tab-company'], undefined, undefined]);
     });
 
     // A tab is disabled by its prop or, as the group reads it everywhere, its aria-disabled attribute.
@@ -161,13 +160,13 @@ describe('DtTabGroup navigation mode Tests', () => {
     ])('keeps a tab disabled with %s from navigating', async (_, disabled) => {
       mockTabProps = { shared: disabled };
       await updateWrapper();
-      const push = vi.spyOn(router, 'push');
 
       await tabEl('shared').trigger('click');
+      await flushPromises();
 
       // With no href, the anchor states its link role itself.
-      expect([tabEl('shared').attributes('href'), tabEl('shared').attributes('role'), push.mock.calls])
-        .toEqual([undefined, 'link', []]);
+      expect([tabEl('shared').attributes('href'), tabEl('shared').attributes('role'), router.currentRoute.value.path])
+        .toEqual([undefined, 'link', '/company/42']);
     });
   });
 
@@ -192,6 +191,25 @@ describe('DtTabGroup navigation mode Tests', () => {
       await updateWrapper();
 
       expect(tabStops()).toEqual(['dt-tab-company']);
+    });
+
+    // A wrapper in the tabs slot can rename or disable a tab without the group re-rendering: the Tab stop follows.
+    it.each([
+      ['renamed so none is current', { id: 'company-2' }, ['dt-tab-all']],
+      ['disabled while first', { disabled: true }, ['dt-tab-company']],
+    ])('keeps one tab stop when a tab is %s without the group re-rendering', async (_, change, stops) => {
+      const changed = ref(false);
+      const target = change.id ? 'company' : 'all';
+      mockProps = { selected: change.id ? 'company' : 'elsewhere' };
+      mockSlots = {
+        tabs: { render: () => h('div', VIEWS.map(id => h(DtTab, { key: id, id, to: `/${id}`, ...(changed.value && id === target ? change : {}) }, () => id))) },
+      };
+      await updateWrapper();
+
+      changed.value = true;
+      await flushPromises();
+
+      expect(tabStops()).toEqual(stops);
     });
 
     // Turned off at runtime, the group is tabs again, with the Tab stops tabs have: none when no panel is selected.
@@ -234,13 +252,13 @@ describe('DtTabGroup navigation mode Tests', () => {
     // The browser turns an Enter the group leaves alone into the link's click.
     it('leaves Enter to the link, and follows the link on Space', async () => {
       await updateWrapper();
-      const push = vi.spyOn(router, 'push');
       tabEl('shared').element.focus();
 
       const enter = await keydown(document.activeElement, 'Enter');
+      const routeAfterEnter = router.currentRoute.value.path;
       await keydown(document.activeElement, ' ');
 
-      expect([enter.defaultPrevented, push.mock.calls]).toEqual([false, [['/shared']]]);
+      expect([enter.defaultPrevented, routeAfterEnter, router.currentRoute.value.path]).toEqual([false, '/company/42', '/shared']);
     });
   });
 
