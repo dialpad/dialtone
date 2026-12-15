@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, type RenderResult } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor, type RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DtEmojiPicker, type DtEmojiPickerProps } from './EmojiPicker';
 
@@ -342,6 +343,30 @@ describe('DtEmojiPicker Tests', () => {
 
         expect(find('[data-qa="filtered-emojis"]')).not.toBeNull();
       });
+
+      // Vue's test checks the payload's `keywords` isn't a reactive proxy. React has none, so this checks the payload
+      // carries a plain array equal to the package's data.
+      it('Search results should not be reactive proxies', async () => {
+        const user = userEvent.setup();
+
+        await user.type(searchInput(), 'tube');
+
+        // wait for the debounced search to narrow the results down
+        await waitFor(() => {
+          expect(findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length).toBeLessThan(50);
+        });
+
+        const firstResult = find('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')!;
+
+        await user.click(firstResult);
+
+        const payload = onSelectedEmoji.mock.calls.at(-1)![0];
+        const source = Object.values(emojisGrouped).flat().find(emoji => emoji.shortname === payload.shortname);
+
+        expect(Array.isArray(payload.keywords)).toBe(true);
+        expect(source).toBeDefined();
+        expect(payload.keywords).toStrictEqual(source?.keywords);
+      });
     });
 
     it('Should describe the emoji when is hovered', async () => {
@@ -378,6 +403,33 @@ describe('DtEmojiPicker Tests', () => {
         expect(onSkinTone).toHaveBeenCalled();
         expect(onSkinTone.mock.calls[0]).toEqual(['MediumLight']);
       });
+    });
+  });
+
+  describe('Shared emoji lists', () => {
+    const firstGroupLabels = (container: HTMLElement) => Array
+      .from(container.querySelectorAll('[data-qa="dt-emoji-picker-group"]')[0]
+        .querySelectorAll('[data-qa="dt-emoji-picker-emoji"]'))
+      .map(button => button.getAttribute('aria-label'));
+
+    it('Two pickers keep their own Recently used emojis', () => {
+      const recentA = MOCK_RECENTLY_USED_EMOJIS.slice(0, 2);
+      const recentB = MOCK_RECENTLY_USED_EMOJIS.slice(2, 5);
+      const pickerA = render(<DtEmojiPicker {...baseProps} recentlyUsedEmojis={recentA} />);
+      const pickerB = render(<DtEmojiPicker {...baseProps} recentlyUsedEmojis={recentB} />);
+
+      // force the first picker to re-render after the second one mounted
+      pickerA.rerender(<DtEmojiPicker {...baseProps} recentlyUsedEmojis={recentA} skinTone="MediumLight" />);
+
+      expect(firstGroupLabels(pickerA.container)).toEqual(recentA.map(e => e.name));
+      expect(firstGroupLabels(pickerB.container)).toEqual(recentB.map(e => e.name));
+    });
+
+    it('The package export stays untouched', () => {
+      render(<DtEmojiPicker {...baseProps} />);
+
+      expect(Object.keys(emojisGrouped)).not.toContain('Recently used');
+      expect(Object.keys(emojisGrouped)).not.toContain('Custom');
     });
   });
 
