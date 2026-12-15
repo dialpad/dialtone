@@ -349,8 +349,12 @@ function docRows(ctx, filter = /apps\/dialtone-documentation\/docs\/.*\.md$/) {
         fence = fence ? null : m[1];
         continue;
       }
-      if (fence) { out.push({ file, ...r, dont, header: null, fenced: true }); continue; }
       if (/<template\s+#dont\b/.test(r.text)) dont = true;
+      if (fence) {
+        out.push({ file, ...r, dont, header: null, fenced: true });
+        if (/<\/template>/.test(r.text)) dont = false;
+        continue;
+      }
       // The first row of a Markdown table names its columns, so a "Don't" column holds counterexamples.
       header = r.text.trim().startsWith('|') ? header ?? r.text : null;
       out.push({ file, ...r, dont, header });
@@ -389,18 +393,23 @@ const INNER_LITERAL = /'([^'\\\n]*)'|`([^`\\\n]*)`/g;
 const clean = (t) => t.replace(/\$\{[^}]*\}/g, 'item').trim();
 const literalsIn = (text) => [...text.matchAll(LITERAL)].flatMap((m) => [clean(m[1] ?? m[2] ?? m[3]),
   ...(m[2] === undefined ? [] : [...m[2].matchAll(INNER_LITERAL)].map((n) => clean(n[1] ?? n[2])))]);
-function uiStrings(text) {
-  const src = text.replace(HTML_COMMENTS, '');
-  const out = [];
+// An element holds its own text; an element nested in it (a button in a span) is read as its own string.
+function elementStrings(src, out) {
   for (const m of src.matchAll(UI_ELEMENT)) {
-    const inner = m[3].replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, ' ').replace(/<[^>]+>/g, ' ')
-      .replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\s+/g, ' ').trim();
+    elementStrings(m[3], out);
+    const inner = m[3].replace(UI_ELEMENT, ' ').replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, ' ')
+      .replace(/<[^>]+>/g, ' ').replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\s+/g, ' ').trim();
     if (!inner) continue;
     const tag = m[1].toLowerCase();
     const kind = /button$/.test(tag) ? 'button' : /^(?:a|dt-?link)$/.test(tag) ? 'link'
       : /^h\d$/.test(tag) || (/text$/.test(tag) && /\bas="h\d"/.test(m[2])) ? 'heading' : 'text';
     out.push({ kind, text: inner });
   }
+}
+function uiStrings(text) {
+  const src = text.replace(HTML_COMMENTS, '');
+  const out = [];
+  elementStrings(src, out);
   for (const t of src.matchAll(UI_TAG)) {
     for (const a of t[2].matchAll(UI_ATTR)) {
       const value = a[1] ? JS_LITERAL.exec(a[3]) : null;
@@ -701,7 +710,10 @@ const CHECKS = {
       if (demoRow) blocks.at(-1).push(r.text);
       open = demoRow;
     }
-    const block = blocks.map((b) => b.join('\n')).find((b) => uiStrings(b).some((u) => /are you sure/i.test(u.text)));
+    // An edit to one attribute adds a single line, which has no tag around it for uiStrings.
+    const attrs = (b) => [...b.matchAll(UI_ATTR)].map((a) => ({ text: a[3] }));
+    const block = blocks.map((b) => b.join('\n'))
+      .find((b) => [...uiStrings(b), ...attrs(b)].some((u) => /are you sure/i.test(u.text)));
     const demo = block === undefined ? undefined : { text: block };
     const bad = docAdvice(ctx).find((r) => /are you sure/i.test(r.text) && recommends(r)) ?? demo;
     return bad ? `recommends "Are you sure": ${bad.text.trim().slice(0, 80)}` : null;
