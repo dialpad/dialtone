@@ -846,6 +846,8 @@ report.counts = {
     incompleteExamples: comps.fixStats.incompleteExamples,
     notedExamples: comps.fixStats.notedExamples,
     incompleteOffCards: comps.fixStats.incompleteOffCards,
+    // Card examples skipped because they render what one already on the card does (lib/components.mjs cardPicks).
+    cardDuplicatesSkipped: comps.fixStats.cardDuplicatesSkipped,
     cardsRoleChecked: cardFindings.checked,
     cardFindingsUpstream: cardFindings.upstream,
     readmeExampleFindings: Object.fromEntries(

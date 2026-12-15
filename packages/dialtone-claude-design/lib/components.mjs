@@ -27,6 +27,27 @@ export const presetPage = (component) => PRESET_PAGES[component] ?? component.re
 // Two renders that differ only in their ids are the same example.
 const signature = (html) => html.replace(/\s(?:id|for|aria-labelledby|aria-describedby|aria-controls|aria-owns|aria-activedescendant)="[^"]*"/g, '');
 
+// A card's examples: the first `max` with distinct headings, in order, skipping one that renders what an example already
+// on the card does (the same markup once ids, id references and empty <template>s are set aside), so the next example
+// fills its slot. skipped: each one that changed the card, as "<heading> (= <the heading it repeats>)"; an example
+// without a heading is named by title, as the card labels it.
+export function cardPicks (ordered, max, title = '') {
+  const headings = new Set();
+  const shown = new Map();
+  const picks = [];
+  const skipped = [];
+  for (const e of ordered) {
+    if (picks.length >= max) break;
+    if (headings.has(e.heading)) continue;
+    headings.add(e.heading);
+    const sig = signature(e.html).replace(/<template><\/template>/g, '');
+    if (shown.has(sig)) { skipped.push(`${e.heading || title} (= ${shown.get(sig)})`); continue; }
+    shown.set(sig, e.heading || title);
+    picks.push(e);
+  }
+  return { picks, skipped };
+}
+
 // Where a docs page's class table or examples don't match what Dialtone 10's Vue component renders.
 // Tabs: the table names dialtone-css's CSS-only legacy tab (d-tab, kept for the emoji picker); DtTab renders a muted
 // d-btn with d-tablist__item inside DtTabGroup's d-tab-neux wrapper. Avatar: DtAvatar sizes the presence dot with a
@@ -257,6 +278,7 @@ export function buildComponents ({
   const fixStats = {
     incompleteExamples: [],
     incompleteOffCards: 0,
+    cardDuplicatesSkipped: [],
     notedExamples: { ids: 0, names: 0, baseColors: 0 },
   };
   const countNotes = (html) => {
@@ -325,8 +347,7 @@ export function buildComponents ({
     if (base && /^d-[a-z0-9-]+$/.test(base) && !blocks.has(base)) nonComponentBases.push(`${d.name}: ${base}`);
     const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !UNLISTED_MODIFIER.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
 
-    // The card: the first examples with distinct headings, docs examples before presets.
-    const seen = new Set();
+    // The card: the first examples with distinct headings and markup (cardPicks), docs examples before presets.
     const first = CARD_FIRST[d.name] ?? [];
     // Examples that show the component itself (its base class) before demo harnesses that only show its trigger.
     const shows = (e) => !base || new RegExp(`class="([^"]*\\s)?${base}(\\s|")`).test(e.html);
@@ -344,9 +365,9 @@ export function buildComponents ({
     fixStats.incompleteOffCards += orderedAll.length - ordered.length;
     // A layered component's card leads with its first state pair, closed and open side by side, then fewer examples.
     const cardState = pageStates[0];
-    const cardExamples = ordered
-      .filter(e => (seen.has(e.heading) ? false : seen.add(e.heading)))
-      .slice(0, cardState ? MAX_CARD_EXAMPLES - 1 : MAX_CARD_EXAMPLES);
+    const cardMax = cardState ? MAX_CARD_EXAMPLES - 1 : MAX_CARD_EXAMPLES;
+    const { picks: cardExamples, skipped: cardSkipped } = cardPicks(ordered, cardMax, d.title);
+    for (const s of cardSkipped) fixStats.cardDuplicatesSkipped.push(`${pascal(d.title)}: ${s}`);
     const stateHeight = cardState ? 2 * layoutPx(cardState.frame[1]) + 110 : 0;
     // The card's pairwise grid of the component's visual axes, after the examples.
     const pageApis = step3.apis.filter(c => c.page === d.name);
