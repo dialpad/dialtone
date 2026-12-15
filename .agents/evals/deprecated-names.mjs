@@ -181,14 +181,18 @@ function grepGuidance(root, paths) {
 
 const PREFILTER_PATTERN = new RegExp(PREFILTER);
 
-// Inline spans stop at blank lines and fence openers. Track the fence body separately.
+// Inline spans stop at blank lines and fence openers. Track block code separately.
+const MARKDOWN_LINE_START = String.raw`(?:^|(?<=\n))`;
 const MARKDOWN_CONTAINER = String.raw`[ \t]*(?:>[ \t]*)*`;
 const FENCE_OPEN = String.raw`${MARKDOWN_CONTAINER}(?:(?:[-+*]|\d+[.)])[ \t]+)?`;
 const MARKDOWN_FENCE_CLOSE = /^(`{3,}|~{3,})[ \t]*$/;
 const MARKDOWN_LIST_MARKER = /^(?:[-+*]|\d+[.)])[ \t]+/;
+const MARKDOWN_BLOCK_BREAK = /^(?:#{1,6}(?:[ \t]|$)|(?:-[ \t]*){3,}$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)/;
+const MARKDOWN_SETEXT_UNDERLINE = /^(?:=+|-+)[ \t]*$/;
 const MARKDOWN_PARTS = new RegExp([
   // Match the same LF-delimited lines used by the scanner's offsets.
-  String.raw`(?:^|(?<=\n))${FENCE_OPEN}(?:(?<backticks>\x60{3,})[^\n\x60]*|(?<tildes>~{3,})[^\n]*)(?=\n|$)`,
+  String.raw`${MARKDOWN_LINE_START}${FENCE_OPEN}(?:(?<backticks>\x60{3,})[^\n\x60]*|(?<tildes>~{3,})[^\n]*)(?=\n|$)`,
+  String.raw`${MARKDOWN_LINE_START}(?<indent>[ \t>]|(?:[-+*]|\d+[.)])(?=[ \t]))`,
   String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)` +
     String.raw`(?:(?!\n${FENCE_OPEN}(?:\n|$|\x60{3,}|~{3,}))[\s\S])*?(?<!\x60)\k<ticks>(?!\x60))`,
   String.raw`<!--\s*@(?:class|bg)\s[\s\S]*?-->`,
@@ -202,7 +206,7 @@ function markdownColumn(prefix, column = 0) {
   return column;
 }
 
-function markdownLine(line, quoteLimit = Infinity) {
+function markdownLine(line = '', quoteLimit = Infinity) {
   let quotes = 0;
   while (quotes < quoteLimit) {
     const prefix = line.match(/^[ \t]*>[ \t]?/);
@@ -219,8 +223,8 @@ function listContentColumn(line) {
   return marker ? markdownColumn(marker[0], line.column) : 0;
 }
 
-function fenceIndent(lines, opener, opening) {
-  // An indented opener may be a continuation of an earlier list item.
+function markdownListIndent(lines, opener, opening) {
+  // An indented block may be part of an earlier list item.
   let column = opening.column;
   let indent = 0;
   for (let index = opener - 1; index >= 0 && column > 0 && !indent; index--) {
@@ -244,23 +248,74 @@ function fenceEnd(lines, opener, marker, { quotes, indent }) {
   return lines.length;
 }
 
+function indentedCodeEnd(lines, opener, { quotes, indent }) {
+  for (let index = opener + 1; index < lines.length; index++) {
+    const line = markdownLine(lines[index], quotes);
+    if (line.quotes < quotes || (line.text && line.column < indent)) return index;
+  }
+  return lines.length;
+}
+
+function markdownBlockOpening(lines, opener) {
+  const raw = lines[opener];
+  const opening = markdownLine(raw);
+  for (let quotes = 0; quotes < opening.quotes; quotes++) {
+    const parent = markdownLine(raw, quotes);
+    // A quote marker past the code indentation is part of the literal example.
+    if (parent.column >= 4 && parent.column >= markdownListIndent(lines, opener, parent) + 4) return parent;
+  }
+  return opening;
+}
+
+function canStartIndentedCode(lines, opener, quotes, previousBlockEnd) {
+  const previous = markdownLine(lines[opener - 1], quotes);
+  if (opener === previousBlockEnd || previous.quotes < quotes || !previous.text) return true;
+  if (MARKDOWN_BLOCK_BREAK.test(previous.text)) return true;
+  if (!MARKDOWN_SETEXT_UNDERLINE.test(previous.text)) return false;
+  const heading = markdownLine(lines[opener - 2], quotes);
+  return heading.quotes === quotes && Boolean(heading.text);
+}
+
+function listItemCodeIndent(opening) {
+  const prefix = opening.text.match(MARKDOWN_LIST_MARKER)?.[0];
+  if (!prefix || MARKDOWN_BLOCK_BREAK.test(opening.text)) return null;
+  // One column after the marker belongs to the list, and four more start code.
+  const codeIndent = opening.column + prefix.trimEnd().length + 5;
+  return markdownColumn(prefix, opening.column) >= codeIndent ? codeIndent : null;
+}
+
+function markdownBlockEnd(lines, opener, marker, previousBlockEnd) {
+  const opening = markdownBlockOpening(lines, opener);
+  const { quotes } = opening;
+  const containerIndent = markdownListIndent(lines, opener, opening);
+  if (opening.column >= containerIndent + 4) {
+    // Indented code cannot interrupt a paragraph. A fence marker here is literal code.
+    if (!opening.text || !canStartIndentedCode(lines, opener, quotes, previousBlockEnd)) return null;
+    return indentedCodeEnd(lines, opener, { quotes, indent: containerIndent + 4 });
+  }
+
+  const codeIndent = listItemCodeIndent(opening);
+  if (codeIndent !== null) return indentedCodeEnd(lines, opener, { quotes, indent: codeIndent });
+  if (!marker) return null;
+  return fenceEnd(lines, opener, marker, { quotes, indent: listContentColumn(opening) || containerIndent });
+}
+
 function markdownCodeRanges(lines, offsets) {
   const text = lines.join('\n');
   const parts = new RegExp(MARKDOWN_PARTS);
   const ranges = [];
+  let previousBlockEnd = -1;
   for (let match; (match = parts.exec(text));) {
-    const { backticks, tildes, inline, comment } = match.groups;
+    const { backticks, tildes, indent, inline, comment } = match.groups;
     if (inline || comment) continue;
     const marker = backticks ?? tildes;
     let end = parts.lastIndex;
-    if (marker) {
+    if (marker || indent) {
       const opener = offsets.indexOf(match.index);
-      const opening = markdownLine(lines[opener]);
-      const containerIndent = fenceIndent(lines, opener, opening);
-      // A marker indented four or more columns inside its container is literal code.
-      if (opening.column > containerIndent + 3) continue;
-      const indent = listContentColumn(opening) || containerIndent;
-      end = offsets[fenceEnd(lines, opener, marker, { quotes: opening.quotes, indent })];
+      const blockEnd = markdownBlockEnd(lines, opener, marker, previousBlockEnd);
+      if (blockEnd === null) continue;
+      previousBlockEnd = blockEnd;
+      end = offsets[blockEnd];
       parts.lastIndex = end;
     }
     ranges.push([match.index, end]);
@@ -417,6 +472,19 @@ function selfTestDocsCli() {
       '',
       'Avoid the deprecated `d-p8` utility.',
     ].join('\n'));
+    write(`${DOCS_ROOT}/examples/indented-prose.md`, [
+      '- Outer example',
+      '  - Nested example',
+      '',
+      '    Avoid the deprecated `d-p8` utility.',
+      '',
+      'The utility examples warn about legacy names',
+      '    and show why `d-p8` should be avoided.',
+      '',
+      '<!-- This is an ordinary comment.',
+      '    Avoid the deprecated `d-p8` utility.',
+      '-->',
+    ].join('\n'));
     write(`${DOCS_ROOT}/examples/line-separators.md`, [
       'Text\u2028```css',
       'Text\u2029~~~css',
@@ -433,6 +501,7 @@ function selfTestDocsCli() {
     const currentPage = `${DOCS_ROOT}/current.md`;
     const nestedExamples = `${DOCS_ROOT}/examples/nested.md`;
     const outerExample = `${DOCS_ROOT}/examples/outer.md`;
+    const indentedExamples = `${DOCS_ROOT}/examples/indented-examples.md`;
     const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
     const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
     write(currentPage, [
@@ -464,12 +533,40 @@ function selfTestDocsCli() {
       '```',
       'Avoid the deprecated `d-p8` utility.',
     ].join('\n'));
+    write(indentedExamples, [
+      'CSS example:',
+      '',
+      `    ${legacySelector}`,
+      `    ${legacySelector}`,
+      '',
+      '    ```',
+      '',
+      'Avoid the deprecated `d-p8` utility.',
+      '',
+      '> CSS example:',
+      '>',
+      `>     ${legacySelector}`,
+      '',
+      '- CSS example:',
+      '',
+      `      ${legacySelector}`,
+      '',
+      'Setext heading',
+      '===',
+      `    > ${legacySelector}`,
+      '',
+      `-     ${legacySelector}`,
+      '',
+      `>     > ${legacySelector}`,
+      '',
+      `\t${legacySelector}`,
+    ].join('\n'));
     write(currentDemo, `<template>${legacyLabelExample}</template>`);
     write(postcss, String.raw`export default [/\.d-pt16$/]; // legacy records`);
     const violations = scan();
     assert.ifError(violations.error);
     assert.equal(violations.status, 1, `Expected current docs examples to fail. ${violations.stderr}${violations.stdout}`);
-    assert.equal(violations.stdout.trimEnd().split('\n').at(-1), '7 deprecated pixel classes shown as current.');
+    assert.equal(violations.stdout.trimEnd().split('\n').at(-1), '15 deprecated pixel classes shown as current.');
     for (const file of [currentPage, currentDemo, postcss]) {
       assert.ok(violations.stdout.includes(`${file}:1 [pixel-class]`), `Expected a pixel-class finding for ${file}.`);
     }
@@ -478,6 +575,9 @@ function selfTestDocsCli() {
       assert.ok(violations.stdout.includes(`${nestedExamples}:${line} [pixel-class]`), 'Expected the nested selector to be flagged.');
     }
     assert.ok(violations.stdout.includes(`${outerExample}:3 [pixel-class]`), 'Expected the outer fence to stay open.');
+    for (const line of [3, 4, 12, 16, 20, 22, 24, 26]) {
+      assert.ok(violations.stdout.includes(`${indentedExamples}:${line} [pixel-class]`), 'Expected the indented selector to be flagged.');
+    }
     return [];
   } catch (error) {
     return [`deprecated-names --docs self-test: ${error.message}`];
