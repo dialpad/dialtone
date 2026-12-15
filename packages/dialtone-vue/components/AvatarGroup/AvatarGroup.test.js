@@ -1084,6 +1084,105 @@ describe('DtAvatarGroup Tests', () => {
       });
     });
 
+    describe('Focus when a focused avatar goes', () => {
+      let host;
+
+      // Focus only exists in the document, so these groups are attached to it.
+      const mountAttached = (props = {}) => {
+        wrapper.unmount();
+        host = document.createElement('div');
+        document.body.appendChild(host);
+        wrapper = mount(DtAvatarGroup, {
+          props: { ...baseProps, items: people(4), max: 5, interactive: true, ...props },
+          attachTo: host,
+          global: { stubs: { 'transition-group': false } },
+        });
+      };
+
+      // The avatar of the item at this index among the items not leaving.
+      const avatarAt = (index) => items()
+        .filter((item) => !item.classes().includes('d-avatar-group__item--leave-active'))[index]
+        .find('[data-qa="dt-avatar"]');
+
+      afterEach(() => {
+        wrapper.unmount();
+        host.remove();
+      });
+
+      it('moves focus to the avatar now at the same index when the focused person leaves items', async () => {
+        mountAttached();
+        avatarAt(1).element.focus();
+        await wrapper.setProps({ items: [person(1), person(3), person(4)] });
+        expect(document.activeElement).toBe(avatarAt(1).element);
+        expect(avatarAt(1).text()).toBe('P3');
+      });
+
+      it('moves focus to the avatar before it when the focused last avatar goes', async () => {
+        mountAttached();
+        avatarAt(3).element.focus();
+        await wrapper.setProps({ items: people(3) });
+        expect(document.activeElement).toBe(avatarAt(2).element);
+      });
+
+      it('moves focus to the avatar now at the same index when someone joining earlier pushes the focused person past max', async () => {
+        mountAttached({ items: people(5), max: 3 });
+        avatarAt(2).element.focus();
+        await wrapper.setProps({ items: [person(0), ...people(5)] });
+        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement).toBe(avatarAt(2).element);
+        expect(avatarAt(2).text()).toBe('P2');
+      });
+
+      it('moves focus to the avatar now at the same index in an animated group, while the focused one fades out', async () => {
+        mountAttached({ animate: true });
+        avatarAt(1).element.focus();
+        await wrapper.setProps({ items: [person(1), person(3), person(4)] });
+        expect(document.activeElement).toBe(avatarAt(1).element);
+      });
+
+      it('leaves focus on an avatar that stays when someone else leaves', async () => {
+        mountAttached();
+        avatarAt(2).element.focus();
+        await wrapper.setProps({ items: [person(2), person(3), person(4)] });
+        expect(document.activeElement).toBe(avatarAt(1).element);
+        expect(avatarAt(1).text()).toBe('P3');
+      });
+
+      it('moves focus to the root when interactive is turned off while an avatar has focus', async () => {
+        mountAttached();
+        avatarAt(0).element.focus();
+        await wrapper.setProps({ interactive: false });
+        expect(document.activeElement).toBe(root().element);
+        expect(root().attributes('tabindex')).toBe('-1');
+      });
+
+      it('moves focus to the "+N" button when interactive is turned off with overflowInteractive', async () => {
+        mountAttached({ items: people(6), max: 3, overflowInteractive: true });
+        avatarAt(0).element.focus();
+        await wrapper.setProps({ interactive: false });
+        expect(document.activeElement).toBe(tile().element);
+        expect(root().attributes('tabindex')).toBeUndefined();
+      });
+
+      it('keeps focus on the "+N" button when interactive is turned on while it has focus', async () => {
+        mountAttached({ items: people(6), max: 3, interactive: false, overflowInteractive: true });
+        tile().element.focus();
+        await wrapper.setProps({ interactive: true });
+        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement).toBe(tile().element);
+      });
+
+      it('leaves focus alone when it was outside the group while items change', async () => {
+        mountAttached();
+        const outside = document.createElement('button');
+        host.appendChild(outside);
+        outside.focus();
+        await wrapper.setProps({ items: people(2) });
+        expect(document.activeElement).toBe(outside);
+        expect(root().attributes('tabindex')).toBeUndefined();
+      });
+    });
+
     describe('Interactive (C)', () => {
       beforeEach(() => {
         mockProps = { total: 10, interactive: true, size: 400 };
