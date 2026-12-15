@@ -221,7 +221,9 @@ The migration tool intelligently handles various edge cases:
 
 **Converted to the `wrap` prop:**
 
-The tool replaces `d-fw-wrap` with the `wrap` prop when the installed DtStack has it (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later). On an older DtStack, when it can't find an installed package, or when a `d-ff-*` flex-flow class (static or in a `:class` binding), a responsive flex-wrap class, a style, any `:style` binding or a `v-bind` spread on the element could set `flex-wrap` or `wrap`, it keeps `d-fw-wrap` and prints why. `d-fw-wrap` is `!important` and the `wrap` prop is not, so also check your own CSS for `flex-wrap` rules on converted elements.
+The tool replaces `d-fw-wrap` with the `wrap` prop when the installed DtStack has it (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later). The nearest `package.json` that declares one of those packages decides which install counts. On an older DtStack, when it can't tell the installed version, or when something on the element could set `flex-wrap` or `wrap`, it keeps `d-fw-wrap` and prints why. That includes a `d-ff-*` flex-flow class, a responsive flex-wrap class, a style, any `:style` binding, a `:class` binding that isn't made of quoted strings, template syntax in an `.html` file, and a `v-bind` spread. An older `dialtone-migrate`, including the pinned `@dialpad/dialtone-css@9.10.0` the [migration guide](/guides/migration/#master-migration-script-recommended) runs, keeps `d-fw-wrap` as a retained class; `npx dialtone-migrate --help` lists `stack-wrap` once your version converts it.
+
+`d-fw-wrap` is `!important` and the `wrap` prop's style is not, so a rule in your own CSS that sets `flex-wrap` or `flex-flow` on a converted element now wins. `flex-flow: row` on its own turns wrapping off, so search your styles for both.
 
 **Retained as Classes:**
 
@@ -432,7 +434,7 @@ To move existing `<dt-stack class="d-fw-wrap">` to the `wrap` prop, run:
 npx dialtone-migrate --only stack-wrap --cwd ./src
 ```
 
-It changes a static `d-fw-wrap` class on `dt-stack` and `DtStack` in `.vue` and `.html` files, and only where the installed DtStack has the `wrap` prop; elsewhere it keeps the class and prints why. It skips Markdown files, which mix prose about markup with markup; change those by hand. It reports a `d-fw-wrap` in a `:class` binding, a Stack that already sets `wrap`, a `v-bind` spread, a flex-flow class or style that sets `flex-wrap`, and any `:style` binding for you to change by hand. Add `--dry-run` to see the counts first. If `npx dialtone-migrate --help` doesn't list `stack-wrap`, the `dialtone-migrate` it runs predates it: update `@dialpad/dialtone`, or `@dialpad/dialtone-css` if you install it on its own, first.
+It changes a static `d-fw-wrap` class on `dt-stack` and `DtStack` in `.vue` and `.html` files, and only where the installed DtStack has the `wrap` prop; elsewhere it keeps the class and prints why. It skips Markdown files, which mix prose about markup with markup; change those by hand. It reports a `d-fw-wrap` in a `:class` binding, a Stack that already sets `wrap`, a `v-bind` spread, a flex-flow class or style that sets `flex-wrap`, any `:style` binding, a `:class` binding it can't read and template syntax in an `.html` file for you to change by hand. Add `--dry-run` to see the counts first. If `npx dialtone-migrate --help` doesn't list `stack-wrap`, the `dialtone-migrate` it runs predates it: update `@dialpad/dialtone`, or `@dialpad/dialtone-css` if you install it on its own, first.
 
 To catch new uses, enable the [`prefer-stack-wrap-prop`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/prefer-stack-wrap-prop.md) ESLint rule.
 
