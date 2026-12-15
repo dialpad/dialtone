@@ -133,13 +133,16 @@
     console.error = (...a) => warnings.push(`error: ${a.map(String).join(' ').split('\n')[0]}`);
     // A checkbox's mixed state is a DOM property (indeterminate) that HTML can't carry: Dialtone styles the same state
     // with its d-checkbox--indeterminate modifier, so the capture adds it to every indeterminate checkbox.
-    const markIndeterminate = () => {
+    // A textarea's text is its value property too: DtInput sets it in mounted(), which the textarea's markup doesn't
+    // carry. The capture writes each value into the textarea's text, so a filled example keeps its text in the HTML.
+    const captureDomState = () => {
       for (const el of host.querySelectorAll('input[type="checkbox"]')) if (el.indeterminate) el.classList.add('d-checkbox--indeterminate');
+      for (const el of document.body.querySelectorAll('textarea')) if (el.value !== el.textContent) el.textContent = el.value;
     };
     try {
       app.mount(host);
       await settle();
-      markIndeterminate();
+      captureDomState();
       if (!frame) {
         const out = { html: host.innerHTML, warnings, box: extent(host) };
         if (layers) out.layers = [...document.body.children].filter(n => n !== host && n.tagName !== 'SCRIPT').map(n => n.outerHTML).join('');
@@ -147,7 +150,7 @@
       }
       if (frame.click) {
         const target = host.querySelector(frame.click);
-        if (target) { target.click(); await settle(); markIndeterminate(); } else warnings.push(`click target not found: ${frame.click}`);
+        if (target) { target.click(); await settle(); captureDomState(); } else warnings.push(`click target not found: ${frame.click}`);
       }
       for (const n of [...document.body.children]) if (n !== host && n.tagName !== 'SCRIPT') host.appendChild(n);
       const layerEl = [...host.querySelectorAll(frame.layer)].find(visible) ?? host.querySelector(frame.layer);
