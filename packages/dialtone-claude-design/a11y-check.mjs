@@ -20,7 +20,7 @@
 //   node a11y-check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { upstreamFor } from './lib/upstream.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -139,7 +139,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
   for (const p of pages) {
     const page = await context.newPage();
-    await page.goto(`file://${path.join(cardsDir, p.file)}`);
+    await page.goto(pathToFileURL(path.join(cardsDir, p.file)).href);
     await page.waitForTimeout(150);
     counts.pages++;
     // Names, from Chromium's accessibility tree.
@@ -183,7 +183,7 @@ try {
     const file = path.join(HERE, 'out/check', `theme-${root}-with-${island}.html`);
     fs.writeFileSync(file, fixture(root, island));
     const page = await context.newPage();
-    await page.goto(`file://${file}`);
+    await page.goto(pathToFileURL(file).href);
     const v = await page.evaluate(() => Object.fromEntries(['root', 'island'].map(k => {
       const s = document.getElementById(k);
       const cb = getComputedStyle(s.querySelector('.d-checkbox'));
@@ -205,7 +205,7 @@ try {
   }
   // The Modal card's dark dialog (Dialtone's content-mode="dark") carries the dark tokens in the light card.
   const page = await context.newPage();
-  await page.goto(`file://${path.join(cardsDir, 'Modal-light.html')}`);
+  await page.goto(pathToFileURL(path.join(cardsDir, 'Modal-light.html')).href);
   const modal = await page.evaluate(() => {
     const d = document.querySelector('dialog[data-theme="dark"]');
     if (!d) return null;

@@ -160,6 +160,9 @@ jobs:
               - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
               - '.lintstagedrc.js'
               - 'eslint.config.js'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/unit_tests.yml'
+              - '.github/actions/setup-environment/**'
             combinator:
               - 'packages/combinator/**'
             # The icon build and its checks, plus the toolchain that runs them.

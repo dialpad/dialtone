@@ -34,7 +34,7 @@
     const ownNames = declared(own);
     const params = Object.keys(bindings);
     const outer = [...new Set([...params, ...names])].join(', ');
-     
+
     const fn = new Function(...params, `${body}\nconst __own = (() => {\n${own}\nreturn { ${ownNames.join(', ')} };\n})();\nreturn { ${outer}${outer ? ', ' : ''}...__own };`);
     return () => { try { return fn(...params.map(p => bindings[p])); } catch { return {}; } };
   }

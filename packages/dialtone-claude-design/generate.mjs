@@ -118,18 +118,22 @@ const descriptions = new Map();
 {
   const tokensDir = path.join(built.pkgDir, 'tokens');
   const files = ['root.json', 'base/default.json', 'base/dark.json', 'theme/dp/default.json', 'theme/dp/dark.json', 'theme/dp/high-contrast.json', 'theme/dp/high-contrast-dark.json'];
-  const walk = (node, p) => {
+  const walk = (node, p, withDescriptions) => {
     if (!node || typeof node !== 'object') return;
     if ('value' in node || '$value' in node) {
       const name = `--dt-${p.join('-')}`;
       if (node.$deprecated) deprecated.set(name, String(node.$deprecated));
       const d = node.$description ?? node.description;
-      if (d && !descriptions.has(name)) descriptions.set(name, String(d).trim());
+      if (withDescriptions && d && !descriptions.has(name)) descriptions.set(name, String(d).trim());
       return;
     }
-    for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) walk(v, [...p, k]);
+    for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) walk(v, [...p, k], withDescriptions);
   };
-  for (const f of files) walk(JSON.parse(fs.readFileSync(path.join(tokensDir, f), 'utf8')), []);
+  for (const f of files) walk(JSON.parse(fs.readFileSync(path.join(tokensDir, f), 'utf8')), [], true);
+  // The component token files (tokens/components/<name>/*.json) carry deprecations too (the badge's success colors):
+  // the role check needs them. Their descriptions aren't read; the picker's come from the files above.
+  const componentFiles = fs.readdirSync(path.join(tokensDir, 'components'), { recursive: true }).filter(f => f.endsWith('.json')).sort();
+  for (const f of componentFiles) walk(JSON.parse(fs.readFileSync(path.join(tokensDir, 'components', f), 'utf8')), [], false);
 }
 const usageOf = (name) => {
   const d = descriptions.get(name);
@@ -362,7 +366,7 @@ From Dialtone's [Color in product](https://dialtone.dialpad.com/foundations/colo
 - **Charts:** \`--dt-color-chart-*\`, in charts only. ${docs.charts}
 - **Semantics over base values:** ${docs.semantics}
 
-Common picks: text \`--dt-color-foreground-primary\`, \`--dt-color-foreground-secondary\`, \`--dt-color-foreground-tertiary\`; the page \`--dt-color-surface-secondary\` and cards \`--dt-color-surface-primary\`; edges \`--dt-color-border-subtle\` and \`--dt-color-border-default\`; status text \`--dt-color-foreground-critical\`, \`--dt-color-foreground-positive\`, \`--dt-color-foreground-warning\`. Links take \`--dt-color-link-*\`, on links only.
+Common picks: text \`--dt-color-foreground-primary\`, \`--dt-color-foreground-secondary\`, \`--dt-color-foreground-tertiary\`; the page and most surfaces \`--dt-color-surface-primary\`, and adjacent or complementary regions (a side panel, an embedded block, an order summary) \`--dt-color-surface-secondary\`; edges \`--dt-color-border-subtle\` and \`--dt-color-border-default\`; status text \`--dt-color-foreground-critical\`, \`--dt-color-foreground-positive\`, \`--dt-color-foreground-warning\`. Links take \`--dt-color-link-*\`, on links only.
 
 Many tokens share a value: in Light, \`--dt-color-foreground-critical\`, \`--dt-color-border-critical\` and \`--dt-color-link-critical\` are one red. The role decides, not the value. The editor's color picker names a color by its value, so it can show a sibling's name: go by the \`var()\` in the code, not the picker's label.
 
@@ -378,7 +382,7 @@ ${charts.types.map(([t, s]) => `- **${t}:** ${s}`).join('\n')}
 
 Its rules: ${charts.donts.join(' ')} So one series over time (calls per day this week) is single color, \`--dt-color-chart-accent\`, not seven categorical colors, which would read as seven categories. Size the chart's container with layout tokens; the bars and points come from the data. Give the key values in text too.
 
-Name the chart's container as a chart, in its class, id or \`aria-label\` (\`class="calls-chart"\`, \`aria-label="Calls per day chart"\`), and its legend as a legend: the role check allows chart colors only inside an element named that way, and never as a text color.`;
+Name the chart's container as a chart, in its class, id or \`aria-label\` (\`class="calls-chart"\`, \`aria-label="Calls per day chart"\`), and its legend as a legend. The word chart, graph or legend has to stand on its own: \`barchart\`, \`sparkline\` or \`donut\` alone doesn't count. The role check allows chart colors only inside an element named that way, and never as a text color.`;
 const componentTokensDoc = `# Component tokens, for custom parts
 
 Use a Dialtone component's own markup first. When a part needs custom CSS, these are the tokens Dialtone's own components use. Buttons take only \`--dt-action-color-*\` and fields only \`--dt-inputs-color-*\`. Checkboxes take \`--dt-checkbox-color-*\`, plus the two inputs tokens Dialtone's own checkbox uses: \`--dt-inputs-color-background-default\` unchecked and \`--dt-inputs-color-border-disabled\` disabled. None of them takes surface, foreground or brand colors; \`-hover\`, \`-active\` and \`-disabled\` siblings cover the other states, and focus rings take \`--dt-shadow-focus\`.
@@ -640,7 +644,7 @@ Dialtone's utility classes (\`d-*\`) are all in \`components/bundle.css\`, and e
 
 ## Check before you finish
 
-Read your markup and styles against these rules before you finish. A design that breaks one isn't done. On a canvas this is a read-through, not a test: most rules can be checked by reading the classes, tokens and attributes you wrote. ${ruleNumbers(['legacy-class', 'deprecated', 'unknown-token', 'unknown-class', 'contrast'])} need the system's full class and token data or the resolved colors, so read those against \`components/bundle.css\` and the component READMEs as well as you can. The system's role check runs every rule on saved or exported HTML, outside the editor.
+Read your markup and styles against these rules before you finish. A design that breaks one isn't done. On a canvas this is a read-through, not a test: most rules can be checked by reading the classes, tokens and attributes you wrote. ${ruleNumbers(['legacy-class', 'deprecated', 'unknown-token', 'unknown-class', 'contrast'])} need the system's full class and token data or the resolved colors, so read those against \`components/bundle.css\` and the component READMEs as well as you can.
 
 ${readmeChecklist()}
 `;
@@ -801,6 +805,8 @@ for (const [rel, text] of Object.entries(comps.files)) {
   }
 }
 for (const u of comps.appliesToUnknown) report.errors.push(`class table: ${u}, which the system doesn't have`);
+// components.md names each component's base class: it must be a component class, never a utility (d-p-400).
+for (const b of comps.nonComponentBases) report.errors.push(`components.md base ${b} isn't a component class (it has no parts or variants)`);
 for (const f of checkSections(bundleCss, [composeDoc, utilitiesDoc])) report.errors.push(f);
 for (const c of COPYABLE_CLASSES) {
   check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
@@ -846,7 +852,7 @@ report.counts = {
     ),
     scopedThemeRules: dialtoneCss.stats.scopedRules ?? 0,
   },
-  components: { cards: comps.count, noCard: comps.noCard, excludedPages: EXCLUDED_DOCS_PAGES, examplesRendered: rendered.results.filter(r => !r.error && !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesTotal: rendered.results.filter(r => !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesFailed: rendered.results.filter(r => r.error && !/^(sample|preset|state|combo)\//.test(r.id)).map(r => `${r.id}: ${r.error}`), presets: { combinator: presetData.combinator, materialized: presetData.presets.length, skipped: presetData.skipped.map(s => `${s.component}${s.preset ? `#${s.preset}` : ''}: ${s.reason}`), withoutDocsPage: presetsWithoutPage, rendered: rendered.results.filter(r => r.id.startsWith('preset/') && !r.error).length, failed: rendered.results.filter(r => r.id.startsWith('preset/') && r.error).map(r => `${r.id}: ${r.error}`), ...comps.presetStats }, samples: rendered.results.filter(r => r.id.startsWith('sample/')).map(r => r.error ? `${r.id}: ${r.error}` : r.id), docsClassesNotInCss: comps.unknownDocClasses, legacyExamplesLeftOut: comps.legacyDropped, unfilledExamplesLeftOut: comps.unfilledDropped, states: { pairs: states.length, components: [...new Set(states.map(s => s.page))], failed: stateFailures }, step3: {
+  components: { cards: comps.count, noCard: comps.noCard, excludedPages: EXCLUDED_DOCS_PAGES, examplesRendered: rendered.results.filter(r => !r.error && !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesTotal: rendered.results.filter(r => !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesFailed: rendered.results.filter(r => r.error && !/^(sample|preset|state|combo)\//.test(r.id)).map(r => `${r.id}: ${r.error}`), presets: { combinator: presetData.combinator, materialized: presetData.presets.length, skipped: presetData.skipped.map(s => `${s.component}${s.preset ? `#${s.preset}` : ''}: ${s.reason}`), withoutDocsPage: presetsWithoutPage, rendered: rendered.results.filter(r => r.id.startsWith('preset/') && !r.error).length, failed: rendered.results.filter(r => r.id.startsWith('preset/') && r.error).map(r => `${r.id}: ${r.error}`), ...comps.presetStats }, samples: rendered.results.filter(r => r.id.startsWith('sample/')).map(r => r.error ? `${r.id}: ${r.error}` : r.id), docsClassesNotInCss: comps.unknownDocClasses, legacyExamplesLeftOut: comps.legacyDropped, unfilledExamplesLeftOut: comps.unfilledDropped, examplesEmitted: comps.emittedDocs.length, emittedExamples: comps.emittedDocs, states: { pairs: states.length, components: [...new Set(states.map(s => s.page))], ids: states.map(s => `${s.page}: ${s.name}`), failed: stateFailures }, step3: {
     apis: sweepData.components.filter(c => c.api).length,
     noApiData: sweepData.components.filter(c => !c.api).map(c => `${c.page}: ${c.name}`),
     swept: swept.length,

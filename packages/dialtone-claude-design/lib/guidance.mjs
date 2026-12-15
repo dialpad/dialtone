@@ -148,8 +148,10 @@ export function componentDocs (repo, sha) {
         examples.push({ heading, template: src.trim(), ownScript: own });
       }
     }
-    // The page's <script setup> defines the data its examples bind to (refs, option lists, @data/*.json imports).
-    const script = /<script setup>([\s\S]*?)<\/script>/.exec(md)?.[1] ?? '';
+    // The page's <script setup> defines the data its examples bind to (refs, option lists, @data/*.json imports). It's
+    // outside the fenced demos: a demo's own <script setup> (split off above) isn't the page's.
+    const outsideFences = md.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');
+    const script = /<script setup>([\s\S]*?)<\/script>/.exec(outsideFences)?.[1] ?? '';
     const data = {};
     for (const m of script.matchAll(/from\s+['"]@data\/([\w-]+)\.json['"]/g)) {
       try { data[m[1]] = JSON.parse(gitShow(repo, sha, `${DOCS_DATA}/${m[1]}.json`)); } catch { /* missing data file: its examples fail */ }

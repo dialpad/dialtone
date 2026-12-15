@@ -16,7 +16,8 @@ const REGISTRY = 'https://registry.npmjs.org/';
 const RUNTIME_DEPENDENCIES = ['@dialpad/dialtone-icons', '@dialpad/dialtone-emojis'];
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
-const npm = (...args) => execFileSync('npm', [...args, '--registry', REGISTRY], { encoding: 'utf8' }).trim();
+// npm prefers a scope's registry (@dialpad:registry) to --registry, so both are set.
+const npm = (...args) => execFileSync('npm', [...args, '--registry', REGISTRY, `--@dialpad:registry=${REGISTRY}`], { encoding: 'utf8' }).trim();
 
 // Unpacks name@version into <dir>/node_modules/<name> after checking the tarball against the registry's integrity, and
 // returns { name, version, integrity }.

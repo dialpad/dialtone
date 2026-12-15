@@ -26,8 +26,9 @@ versions it pins (`render/published.mjs`). Each tarball is checked against the r
 dialtone.css make `bundle.css`. At a release tag that is
 exactly what the release shipped. Between releases, the sources can be newer than the published packages, so a docs
 example that needs an unreleased component doesn't render. The published packages' own dependencies resolve from this
-workspace's install, so run `pnpm install` first. Same commit in, same files out: every date comes from the source
-commit, and the renderer seeds the components' random ids.
+workspace's install, so run `pnpm install` first. Same commit and same runner image in, same files out: every date
+comes from the source commit, and the renderer seeds the components' random ids. The cards' layout is measured in the
+browser, so it depends on the machine's fonts; CI's `ubuntu-24.04` is a label whose image GitHub updates.
 
 | Output | What it is |
 |---|---|
@@ -58,6 +59,11 @@ marker (which every output gets).
   else fails. Receipt: `out/check/a11y.json`.
 - **Role check** (`role-check.mjs`): the cards must pass, with Dialtone's known issues listed as upstream, and each
   fixture must still fail with exactly the findings it was written to produce (see Role check below).
+- **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
+  examples that reach a README, presets, state frames, API tables, class maps, colors, text styles), and a gate on
+  identities. `coverage.json` lists every docs example (`<page>: <heading>`) and state pair the system had; one that's
+  gone fails the build, unless `exclusions` lists it with its reason. New ones pass: add them to `coverage.json` (from
+  `out/report.json`'s `emittedExamples` and `states.ids`) in the change that brings them.
 
 ## What the generator does
 
@@ -171,8 +177,12 @@ It flags:
 - raw colors and sizes (0 isn't a size);
 - raw type, and `font: var()` where a class belongs;
 - physical left and right;
-- deprecated or unknown tokens. The deprecated set comes from every source token's metadata, so the old size scale
-  (negatives and percentages included) and the `--dt-typography-*` composites are caught.
+- deprecated or unknown tokens. The deprecated set comes from every source token's metadata (the root, base, dp theme
+  and component token files), so the old size scale (negatives and percentages included), the `--dt-typography-*`
+  composites other than button and inputs, and the badge's old success colors are caught.
+
+Colors count wherever a design sets them: `style=""`, `<style>` rules, and SVG `fill` and `stroke` attributes (outside
+Dialtone's own icon and illustration artwork, an `svg` with `d-icon` or `d-illustration`).
 
 In the markup it also flags:
 - hand-built controls: a `<button>` without `d-btn` or its component's own class (a utility like `d-p-200` isn't
@@ -305,8 +315,10 @@ uses). Nothing drives the Combinator's UI.
 ## The scrub check
 
 The system is generated for a private Claude Design account, from this public repo. `scrub.mjs` keeps private details
-out of the package, its guide page and what the build emits: local paths, `claude.ai` links, artifact and account
-identifiers, email addresses (other than the team's and reserved `example.com` ones), private hosts and credentials. A
+out of the package, its guide page and the system the build writes (`out/project`, `out/manifest.json`): local paths, `claude.ai` links, artifact and account
+identifiers, email addresses (other than the team's and reserved `example.com`, `.org` and `.net` ones; encoded ones
+too), private links and hosts (Atlassian, Google Docs and Drive, Slack, Glean, Notion, Figma, Loom, Granola, Meet,
+Dialpad hosts other than the public ones) and credential formats (GitHub, npm, Google, Anthropic, Slack, AWS, PEM keys). A
 finding prints the file, line and kind, never the matched text; a file whose name is itself a finding is shown by
 number. The generator turns the email addresses in docs examples' sample data into `name@example.com` (`copyable()`).
 
@@ -347,6 +359,11 @@ those hits against the source.
   without its `sectionDocs` entry, or its text has a second top-level heading. Fix `sectionDocs` or the heading levels.
 - **"… names <file>, which the system doesn't serve":** the README or a section file asks Claude to read or link a file
   the build doesn't write. Fix the wording, or write the file and add it to `servedFiles` in `generate.mjs`.
+- **"coverage: the docs example … is gone" or "… the state pair … is gone":** a docs example or state pair the system had
+  no longer reaches it (a docs edit, a filter, a preset that stops opening). Fix the cause, or add it to `coverage.json`'s
+  `exclusions` with the reason, in the same change.
+- **"components.md base … isn't a component class":** a page's base class came out as a utility (`d-p-400`). Name its
+  base in `ROOT_CLASS` in `lib/components.mjs`.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add
   a `patch` in `CLASS_CORRECTIONS`.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the

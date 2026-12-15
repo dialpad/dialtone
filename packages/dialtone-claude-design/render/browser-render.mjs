@@ -106,6 +106,7 @@ export async function renderItems (page, items, pages = {}, keep = new Set()) {
       await page.reload();
       await page.waitForFunction(() => window.__ready === true);
     }
+    let timer;
     try {
       const r = await Promise.race([
         page.evaluate(arg => window.__renderItem(arg), {
@@ -119,7 +120,7 @@ export async function renderItems (page, items, pages = {}, keep = new Set()) {
           layers: item.layers,
           routerLink: item.routerLink,
         }),
-        new Promise((resolve, reject) => setTimeout(() => reject(new Error(`timed out after ${TIMEOUT} ms`)), TIMEOUT)),
+        new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`timed out after ${TIMEOUT} ms`)), TIMEOUT); }),
       ]);
       // The host's HTML and its teleported layers get their ids renamed together, so references between them hold.
       const [html, layerHtml] = item.layers
@@ -141,6 +142,13 @@ export async function renderItems (page, items, pages = {}, keep = new Set()) {
       });
     } catch (e) {
       results.push({ id: item.id, html: '', warnings: [], error: String(e.message ?? e).split('\n')[0] });
+      // A render that timed out can still be running in the page: reload so it can't write into the next item.
+      if (/^timed out/.test(String(e.message)) && !item.frame) {
+        await page.reload();
+        await page.waitForFunction(() => window.__ready === true);
+      }
+    } finally {
+      clearTimeout(timer);
     }
     if (item.frame) {
       await page.setViewportSize({ width: 1280, height: 900 });
