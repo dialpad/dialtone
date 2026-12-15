@@ -55,7 +55,7 @@ export async function buildPage (dir, cssPath) {
   });
   fs.writeFileSync(path.join(dir, 'render-bundle.js'), bundle.outputFiles[0].contents);
   fs.copyFileSync(cssPath, path.join(dir, 'bundle.css'));
-  fs.copyFileSync(path.join(HERE, 'browser-page.js'), path.join(dir, 'browser-page.js'));
+  for (const f of ['browser-setup.js', 'browser-page.js']) fs.copyFileSync(path.join(HERE, f), path.join(dir, f));
   // Transitions and animations off, so Vue's <Transition> ends at once and nothing is captured mid-fade.
   fs.writeFileSync(path.join(dir, 'index.html'), `<!doctype html>
 <html lang="en" data-theme="light">
@@ -66,6 +66,7 @@ export async function buildPage (dir, cssPath) {
 </head>
 <body class="dt-text-body-md" style="margin: 0">
 <script src="render-bundle.js"></script>
+<script src="browser-setup.js"></script>
 <script src="browser-page.js"></script>
 </body>
 </html>

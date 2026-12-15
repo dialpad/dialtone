@@ -399,5 +399,10 @@
     "Text list",
     "Toggle"
   ],
-  "exclusions": {}
+  "exclusions": {
+    "tabs: Long menu": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
+    "tabs: Icon-only More": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
+    "tabs: Vertical": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
+    "tabs: Vertical (2)": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link."
+  }
 }
