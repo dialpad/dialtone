@@ -376,7 +376,9 @@ From Dialtone's [Chart colors](https://dialtone.dialpad.com/foundations/colors/c
 
 ${charts.types.map(([t, s]) => `- **${t}:** ${s}`).join('\n')}
 
-Its rules: ${charts.donts.join(' ')} So one series over time (calls per day this week) is single color, \`--dt-color-chart-accent\`, not seven categorical colors, which would read as seven categories. Size the chart's container with layout tokens; the bars and points come from the data. Give the key values in text too.`;
+Its rules: ${charts.donts.join(' ')} So one series over time (calls per day this week) is single color, \`--dt-color-chart-accent\`, not seven categorical colors, which would read as seven categories. Size the chart's container with layout tokens; the bars and points come from the data. Give the key values in text too.
+
+Name the chart's container as a chart, in its class, id or \`aria-label\` (\`class="calls-chart"\`, \`aria-label="Calls per day chart"\`), and its legend as a legend: the role check allows chart colors only inside an element named that way, and never as a text color.`;
 const componentTokensDoc = `# Component tokens, for custom parts
 
 Use a Dialtone component's own markup first. When a part needs custom CSS, these are the tokens Dialtone's own components use. Buttons take only \`--dt-action-color-*\` and fields only \`--dt-inputs-color-*\`. Checkboxes take \`--dt-checkbox-color-*\`, plus the two inputs tokens Dialtone's own checkbox uses: \`--dt-inputs-color-background-default\` unchecked and \`--dt-inputs-color-border-disabled\` disabled. None of them takes surface, foreground or brand colors; \`-hover\`, \`-active\` and \`-disabled\` siblings cover the other states, and focus rings take \`--dt-shadow-focus\`.

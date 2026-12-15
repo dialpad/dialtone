@@ -213,16 +213,14 @@ export function buildComponents ({
   };
   // A docs example or preset whose markup uses a deprecated or legacy class (d-hmn84) would teach it: left out.
   const legacyDropped = [];
-  const legacyIn = (html) => [...html.matchAll(/class="([^"]+)"/g)]
-    .flatMap(m => m[1].split(/\s+/))
-    .find(c => deprecatedClasses[c] || /^d-(stack|flow)\d+$/.test(c));
+  // The classes of the markup's elements: a class attribute inside a tag, not data-class or a code sample shown as text.
+  const classesIn = (html) => [...html.matchAll(/<[a-z][^>]*?\sclass="([^"]+)"/gi)].flatMap(m => m[1].split(/\s+/));
+  const legacyIn = (html) => classesIn(html).find(c => deprecatedClasses[c] || /^d-(stack|flow)\d+$/.test(c));
   // An example whose markup still holds a template placeholder in a class (MotionText's code sample passes
   // animation-mode="{mode}" and renders d-motion-text--{mode}; its demo needs the docs page's own script data) isn't
   // copyable: left out, and reported.
   const unfilledDropped = [];
-  const unfilledIn = (html) => [...html.matchAll(/class="([^"]+)"/g)]
-    .flatMap(m => m[1].split(/\s+/))
-    .find(c => /[{}]/.test(c));
+  const unfilledIn = (html) => classesIn(html).find(c => /[{}]/.test(c));
   // A docs class table can name a class dialtone-css doesn't define: leave those out, and report them.
   const unknownDocClasses = [];
   // Patterns (d-badge--decorate-{$color}) and data attributes stay: they document a family, not one class.

@@ -219,13 +219,15 @@ the file is missing, incomplete or from another commit than the bundle. It exits
     an invented button class, a color token as a width, one chip id pasted three times, tabs pointing at missing
     panels, a base background utility, and the old size and typography tokens. 12 errors and 1 warning.
   - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` (labelled by the
-    chart's title) and the `role="img"` element in it, and on the swatches of a list labelled "Legend". They fail on a
-    panel outside the chart, on a card in the section the chart's title labels, on a photo's figure, on a
-    `role="img"` status dot, on a BEM `__legend` part, on a `#configure-panel` rule, as a text color inside the chart,
-    and on a `dt-typography-*` element. 8 errors. Chart context (`isChartRegion` and `chartSelector` in
-    `lib/roles.mjs`): an ancestor whose class, id or `aria-label` names a chart, graph or legend as a word, a
-    `<figure>` or `role="img"` element whose `aria-labelledby` does, or an `<svg>` with a chart class; in a stylesheet,
-    an `svg` selector or a class or id that names one.
+    chart's title) and the `role="img"` element in it, on the swatches of a list labelled "Legend", inside elements
+    named `GRAPH: …` and `callsChart`, and in a `.trend-chart` rule. They fail on a panel outside the chart, on a card in
+    the section the chart's title labels, on a photo's figure, on a `role="img"` status dot, on a BEM `__legend` part,
+    inside `hero-graphic` and `isGraphical`, on `#configure-panel` and `.status svg` rules, as a text color inside the
+    chart, and on a `dt-typography-*` element. 11 errors, pinned by line in `checks.mjs`. Chart context
+    (`isChartRegion` and `chartSelector` in `lib/roles.mjs`): an element or ancestor whose class, id or `aria-label`
+    names a chart, graph or legend as a whole word or camelCase part, or a `<figure>` or `role="img"` element whose
+    `aria-labelledby` does; in a stylesheet, a chart-named class or id. The README's role rule and `charts.md` tell
+    Claude to name a chart that way.
 - **Where the docs don't match the Vue component:** `lib/components.mjs` holds the corrections, each with its reason.
   - `prepareTemplate()` adjusts an example before it is rendered. Avatars that load a docs-site image show initials, or
     are dropped, in examples that mix them with other avatars.

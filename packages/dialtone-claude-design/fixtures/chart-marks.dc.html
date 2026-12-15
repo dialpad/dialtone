@@ -5,8 +5,12 @@
 <title>Fixture: chart colors on an HTML chart and outside one</title>
 <link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
 <style>
+/* Passes: a rule for a chart-named class. */
+.trend-chart .bar { background: var(--dt-color-chart-accent); }
 /* Fails: "configure" holds "figure" mid-word; it isn't a chart. */
 #configure-panel { background: var(--dt-color-chart-accent); }
+/* Fails: an svg that isn't named a chart (a status icon). */
+.status svg { fill: var(--dt-color-chart-accent); }
 </style>
 </head>
 <body>
@@ -24,10 +28,15 @@
 <figure aria-labelledby="calls-chart-title">
 <div style="background: var(--dt-color-chart-neutral)"></div>
 <div role="img" aria-label="Thursday"><div style="background: var(--dt-color-chart-critical)"></div></div>
+<!-- Fails: a chart color as text color, even inside the chart's graphic. -->
+<p style="color: var(--dt-color-chart-critical)">22.8%</p>
 </figure>
 <!-- Fails: a card beside the chart, in the section the chart's title labels, isn't the chart. -->
 <div style="background: var(--dt-color-chart-accent)">Total 1,204</div>
 </section>
+<!-- Passes: a chart named in capitals, and one in camelCase. -->
+<div aria-label="GRAPH: Calls by day"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<div id="callsChart"><div style="background: var(--dt-color-chart-accent)"></div></div>
 <!-- Fails: a figure that isn't a chart (a photo and its caption). -->
 <figure><div style="background: var(--dt-color-chart-accent)"></div><figcaption>The support team</figcaption></figure>
 <!-- Fails: a status dot with role="img" isn't a chart. -->
@@ -35,10 +44,12 @@
 <!-- Fails: "__legend" in a BEM id is a form legend's part, not a chart legend. -->
 <span id="plan__legend-text" style="background: var(--dt-color-chart-neutral)">Plan</span>
 <div id="configure-panel">Settings</div>
+<!-- Fails: "graphic" and "isGraphical" aren't chart names. -->
+<div id="hero-graphic"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<div id="isGraphical"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<div class="status"><svg aria-hidden="true"></svg></div>
 <!-- Fails: a chart color on a panel's background, outside any chart. -->
 <div style="background: var(--dt-color-chart-accent)">Weekly total</div>
-<!-- Fails: a chart color as text color, even inside the chart's graphic. -->
-<figure aria-label="Thursday spike"><p style="color: var(--dt-color-chart-critical)">22.8%</p></figure>
 <!-- Fails: "typography" isn't a chart name. -->
 <div class="dt-typography-button-md" style="background: var(--dt-color-chart-neutral)">Export</div>
 </div>

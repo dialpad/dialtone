@@ -10,7 +10,7 @@
 // family). The accessibility rules (name, ids, focus, contrast) are WCAG 2.2 AA basics a static check can see.
 
 export const RULES = [
-  { id: 'role', severity: 'error', readme: 'Each color in its role. Text `color` takes `--dt-color-foreground-*` (links `--dt-color-link-*`). Backgrounds take `--dt-color-surface-*`; a 1px separator may use a `--dt-color-border-*` color. Borders, outlines and inset rings take `--dt-color-border-*`. Buttons take only `--dt-action-color-*` and fields only `--dt-inputs-color-*`. Checkboxes take `--dt-checkbox-color-*`, plus the two inputs tokens Dialtone\'s own checkbox uses: `--dt-inputs-color-background-default` unchecked and `--dt-inputs-color-border-disabled` disabled. Focus rings take `--dt-shadow-focus`. Icon `fill` and `stroke` take foreground tokens; chart marks take `--dt-color-chart-*`; brand colors (`--dt-color-brand-*`) appear only in brand marks. A color token never sets a size.' },
+  { id: 'role', severity: 'error', readme: 'Each color in its role. Text `color` takes `--dt-color-foreground-*` (links `--dt-color-link-*`). Backgrounds take `--dt-color-surface-*`; a 1px separator may use a `--dt-color-border-*` color. Borders, outlines and inset rings take `--dt-color-border-*`. Buttons take only `--dt-action-color-*` and fields only `--dt-inputs-color-*`. Checkboxes take `--dt-checkbox-color-*`, plus the two inputs tokens Dialtone\'s own checkbox uses: `--dt-inputs-color-background-default` unchecked and `--dt-inputs-color-border-disabled` disabled. Focus rings take `--dt-shadow-focus`. Icon `fill` and `stroke` take foreground tokens; chart marks take `--dt-color-chart-*`, inside an element named as a chart (`class="calls-chart"`, `aria-label="Calls per day chart"`); brand colors (`--dt-color-brand-*`) appear only in brand marks. A color token never sets a size.' },
   { id: 'component-first', severity: 'error', readme: 'Controls are Dialtone markup, not hand-built: a `<button>` carries `d-btn` or its component\'s own class (`d-chip__close`, `d-tablist__item`), not just a utility like `d-p-200`; a text field `d-input`, a checkbox `d-checkbox`, a radio `d-radio`, a link `d-link`. Copy the markup from the component\'s README.' },
   { id: 'component-override', severity: 'error', readme: 'No inline style for color, spacing or type on a Dialtone component (an element with its class): use its modifier classes, or say what it can\'t do.' },
   { id: 'legacy-class', severity: 'error', readme: 'No deprecated or legacy classes: pixel-named utilities (`d-ml8`, `d-h32`), `d-stack8` and `d-flow8`, `d-input--error`, the CSS-only tab (`d-tab`, `d-tab--selected`). Use the Dialtone 10 names; tabs are DtTab\'s `d-tablist__item` buttons. For an inverted look, use a theme boundary, not `d-btn--inverted` or `d-tablist--inverted` (Dialtone 10 deprecates them).' },
@@ -248,17 +248,20 @@ const parseDecls = (text) => text.split(';').map(s => s.trim()).filter(Boolean).
   return i > 0 ? { prop: s.slice(0, i).trim(), value: s.slice(i + 1).trim() } : null;
 }).filter(Boolean);
 const attr = (attrs, name) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(attrs); return m ? (m[2] ?? m[3]) : null; };
-// A chart drawn in HTML puts its bars in the chart's graphic and its swatches in a legend. Chart context is an ancestor
-// whose class, id or aria-label names a chart, graph or legend as a word ("chart-title", "bar-chart", "callsChart",
-// "Legend"; not "typography", "configure" or a BEM "__legend" part), or a <figure> or role="img" element labelled by
-// one (aria-labelledby="calls-chart-title"). A figure or role="img" alone isn't enough: a photo or a status dot isn't a
-// chart. aria-labelledby counts only on the graphic itself, so a section the chart's title labels isn't all chart.
-const CHART_NAME = /(?:^|[\s-])(?:[Cc]hart|[Gg]raph|[Ll]egend)|[a-z](?:Chart|Graph|Legend)/;
-const isChartRegion = (e) => CHART_NAME.test(e.cls) || ['id', 'aria-label'].some(a => CHART_NAME.test(e.attrs?.[a] ?? ''))
-  || ((e.tag === 'figure' || e.role === 'img') && CHART_NAME.test(e.attrs?.['aria-labelledby'] ?? ''));
-// In a stylesheet, an svg selector or a class or id that names a chart.
-const chartSelector = (sel) => /(?:^|[\s>+~,(])svg\b/i.test(sel)
-  || [...sel.matchAll(/[.#]([\w-]+)/g)].some(m => CHART_NAME.test(m[1]));
+// A chart drawn in HTML puts its bars in the chart's graphic and its swatches in a legend. Chart context is an element
+// (or an ancestor) whose class, id or aria-label names a chart, graph or legend as a whole word, in any case or as a
+// camelCase part ("chart-title", "bar-chart", "GRAPH: Calls", "callsChart", "Legend"; not "typography", "configure",
+// "hero-graphic", "isGraphical" or a BEM "__legend" part), or a <figure> or role="img" element labelled by one
+// (aria-labelledby="calls-chart-title"). A figure, role="img" or <svg> alone isn't enough: a photo, a status dot or an
+// icon isn't a chart. aria-labelledby counts only on the graphic itself, so a section the chart's title labels isn't
+// all chart. The README's role rule tells Claude to name a chart this way.
+const CHART_WORD = /(?:^|[^A-Za-z_])(?:charts?|graphs?|legends?)(?![a-z])/i;
+const CHART_CAMEL = /[a-z](?:Charts?|Graphs?|Legends?)(?![a-z])/;
+const isChartName = (s) => CHART_WORD.test(s) || CHART_CAMEL.test(s);
+const isChartRegion = (e) => isChartName(e.cls) || ['id', 'aria-label'].some(a => isChartName(e.attrs?.[a] ?? ''))
+  || ((e.tag === 'figure' || e.role === 'img') && isChartName(e.attrs?.['aria-labelledby'] ?? ''));
+// In a stylesheet, a rule whose selector has a chart-named class or id.
+const chartSelector = (sel) => [...sel.matchAll(/[.#]([\w-]+)/g)].some(m => isChartName(m[1]));
 const ctxFromSelector = (sel) => ({
   button: /button|btn|\[role=["']?button/i.test(sel),
   field: /input|textarea|select|field/i.test(sel),
@@ -381,7 +384,7 @@ function walkHtml (htmlIn, file, { captured } = {}) {
         field: chain.some(e => ['input', 'textarea', 'select'].includes(e.tag) && e.type !== 'checkbox' && e.type !== 'radio'),
         checkbox: chain.some(e => e.type === 'checkbox' || e.role === 'checkbox' || /checkbox/.test(e.cls)),
         link: chain.some(e => e.tag === 'a'),
-        chart: chain.some(e => (e.tag === 'svg' && /chart/i.test(e.cls)) || isChartRegion(e)) || /chart/i.test(el.cls),
+        chart: chain.some(isChartRegion),
         brand: chain.some(e => /brand|logo/i.test(e.cls)),
         separator: el.tag === 'hr' || el.role === 'separator' || /divider|separator/i.test(el.cls),
         frame: !frameSeen,

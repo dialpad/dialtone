@@ -15,14 +15,16 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // The findings each fixture must produce, by rule and severity: a rule that stops catching its case fails here even
-// when another rule's count happens to rise.
+// when another rule's count happens to rise. A list of line numbers pins each finding to its case, so a case that
+// starts passing can't hide behind one that starts failing.
 const FIXTURES = {
   'accessibility.dc.html': {
     'base-color error': 1, 'component-first error': 1, 'contrast error': 1, 'deprecated error': 2, 'focus error': 1,
     'font-shorthand warning': 1, 'ids error': 3, 'name error': 1, 'role error': 1, 'unknown-class error': 1,
   },
   'bound-classes.dc.html': { 'component-first error': 1, 'legacy-class error': 2 },
-  'chart-marks.dc.html': { 'role error': 8 },
+  // Stylesheet findings carry the <style> element's line (7).
+  'chart-marks.dc.html': { 'role error': [7, 7, 32, 35, 41, 43, 45, 48, 49, 52, 54] },
   'markup-rules.dc.html': {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
     'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
@@ -63,8 +65,12 @@ for (const args of steps) {
 }
 for (const [file, want] of Object.entries(FIXTURES)) {
   const r = run(['role-check.mjs', '--json', path.join('fixtures', file)]);
-  const got = {};
-  if (r.status === 1) for (const f of JSON.parse(r.stdout).findings) got[`${f.rule} ${f.severity}`] = (got[`${f.rule} ${f.severity}`] ?? 0) + 1;
+  const lines = {};
+  if (r.status === 1) {
+    for (const f of JSON.parse(r.stdout).findings) (lines[`${f.rule} ${f.severity}`] ??= []).push(Number(/:(\d+)/.exec(f.where)?.[1]));
+  }
+  const got = Object.fromEntries(Object.entries(lines).map(([k, l]) => [k, Array.isArray(want[k]) ? l.sort((a, b) => a - b).join(',') : l.length]));
+  for (const k of Object.keys(want)) if (Array.isArray(want[k])) want[k] = want[k].join(',');
   const differ = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter(k => want[k] !== got[k]);
   console.log(`role-check fixtures/${file}: ${differ.length ? 'differs' : 'as expected'}`);
   if (r.status !== 1 || differ.length) {
