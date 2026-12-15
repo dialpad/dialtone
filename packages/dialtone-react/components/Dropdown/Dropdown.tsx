@@ -277,8 +277,20 @@ export function DtDropdown ({
     nav.setHighlightIndex(-1);
   };
 
+  // A DtListItem link row is an `a`, not an `li`. It counts only as one of the menu's navigable rows, so a link row
+  // the menu doesn't navigate keeps the `li` lookup and can't take the highlight from the focused row. Checked first,
+  // so list content inside a link row can't hide it.
+  const getHoveredRow = (target: Element): HTMLElement | null => {
+    const linkRow = target.closest<HTMLElement>('a.d-list-item');
+    // The highlighted row already passed the check; skip the menu scan while the pointer stays on it.
+    if (linkRow?.id && (linkRow.id === nav.highlightId || getListItemNodes().includes(linkRow))) {
+      return linkRow;
+    }
+    return target.closest<HTMLElement>('li');
+  };
+
   const onMouseHighlight = (event: ReactMouseEvent<HTMLUListElement>) => {
-    const liElement = (event.target as Element).closest('li');
+    const liElement = getHoveredRow(event.target as Element);
 
     if (liElement?.getAttribute('role') && liElement.id && nav.highlightId !== liElement.id) {
       nav.setHighlightId(liElement.id);

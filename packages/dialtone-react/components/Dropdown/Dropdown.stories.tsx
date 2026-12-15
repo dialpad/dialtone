@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { action } from 'storybook/actions';
 import { CONTENT_MODE_TYPES } from '../../common/mode_constants';
@@ -9,6 +9,7 @@ import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
 import { POPOVER_DIRECTIONS } from '../Popover/PopoverConstants';
 import { DtStack } from '../Stack';
+import { MemoryRouterProvider } from '../../tests/helpers/router';
 import { DtDropdown, type DtDropdownAnchorScope, type DtDropdownProps } from './Dropdown';
 import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
 import { DtDropdownSeparator } from './DropdownSeparator';
@@ -446,6 +447,71 @@ function DropdownVariants ({
   );
 }
 
+interface StoryRouter { path: string; subscribe: (listener: () => void) => () => void }
+
+function LinkRowsStatus ({ router, signedOut }: { router: StoryRouter; signedOut: boolean }) {
+  const path = useSyncExternalStore(router.subscribe, () => router.path);
+  return <p role="status">{signedOut ? 'Signed out' : `Route: ${path}`}</p>;
+}
+
+// DropdownLinkRows.story.vue. Vue's preview installs a memory router for the stories that set `parameters.router`;
+// React's has none, so the story wraps itself in one.
+function DropdownLinkRows ({ visibilityChangeCallback }: DropdownStoryArgs) {
+  const [signedOut, setSignedOut] = useState(false);
+
+  return (
+    <MemoryRouterProvider path="/" routes={{}}>
+      {router => (
+        <DtStack direction="row" gap="500" align="start">
+          <DtDropdown
+            visibilityChangeCallback={visibilityChangeCallback}
+            anchor={attrs => <DtButton {...ariaOf(attrs)}>Account</DtButton>}
+            list={({ close }) => (
+              <>
+                <DtListItem role="menuitem" navigationType="arrow-keys" to="/profile" onClick={() => close()}>
+                  Profile
+                </DtListItem>
+                <DtListItem role="menuitem" navigationType="arrow-keys" to="/settings" onClick={() => close()}>
+                  Settings
+                </DtListItem>
+                <DtListItem
+                  role="menuitem"
+                  navigationType="arrow-keys"
+                  href="https://dialtone.dialpad.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => close()}
+                >
+                  Dialtone documentation
+                </DtListItem>
+                <DtListItem
+                  role="menuitem"
+                  navigationType="arrow-keys"
+                  to="/billing"
+                  disabled
+                  aria-describedby="link-rows-billing-reason"
+                  subtitle={<span id="link-rows-billing-reason" aria-hidden="true">Only owners can see billing</span>}
+                >
+                  Billing
+                </DtListItem>
+                <DtDropdownSeparator />
+                <DtListItem
+                  role="menuitem"
+                  navigationType="arrow-keys"
+                  onClick={() => { setSignedOut(true); close(); }}
+                >
+                  Sign out
+                </DtListItem>
+              </>
+            )}
+          />
+          <LinkRowsStatus router={router} signedOut={signedOut} />
+        </DtStack>
+      )}
+    </MemoryRouterProvider>
+  );
+}
+
 // DropdownMenuRoles.story.vue
 function DropdownMenuRoles ({ visibilityChangeCallback, onOpened }: DropdownStoryArgs) {
   const [newestFirst, setNewestFirst] = useState(true);
@@ -608,6 +674,7 @@ export const Variants: Story = {
     ...Default.parameters,
     options: { showPanel: false },
     controls: { disable: true },
+    // The context-menu example's anchor is a plain div, which takes the popover's aria-expanded.
     a11y: {
       config: {
         rules: [
@@ -636,6 +703,18 @@ export const MenuRoles: Story = {
     docs: {
       description: {
         story: 'ListItem defaults to ordinary list content. Menu actions explicitly use menuitem; persistent mutually exclusive menu choices explicitly use menuitemradio and consumer-owned selected state. Highlight moves focus without changing checked state. Listbox choices remain option.',
+      },
+    },
+  },
+};
+
+export const LinkRows: Story = {
+  render: args => <DropdownLinkRows {...args} />,
+  args: { visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Menu rows that navigate. `to` renders a router link and `href` an anchor; Enter and a click follow the link once, and modified clicks are left to the browser. A disabled link row has no destination, so no mouse button opens it.',
       },
     },
   },
