@@ -250,7 +250,7 @@ const props = defineProps({
    * The current value. A number enables single-thumb mode; an array of two
    * numbers enables range mode. When omitted (or explicitly undefined/null),
    * resolves to the midpoint of [min, max] — matching native
-   * <input type="range"> — see normalizeModelValue.
+   * `<input type="range">` — see normalizeModelValue.
    */
   modelValue: {
     type: [Number, Array],
