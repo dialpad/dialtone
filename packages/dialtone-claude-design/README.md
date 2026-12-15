@@ -386,8 +386,9 @@ those hits against the source.
   fix; one in Dialtone's markup goes to `lib/upstream.mjs` with its reason.
 - **A Less import that isn't found:** dialtone-css started inlining another package. Add it to `package.json` at the
   lockfile's version.
-- **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). A docs page
-  may now need a page-local component; the card comes back when its examples render.
+- **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). Each
+  failure names its cause: `Failed to resolve component: <tag>` when a docs page needs a page-local component,
+  `page script: <error>` when the page's script throws. The card comes back when its examples render.
 - **"state frame …":** a layered component's recipe no longer opens it, or its layer class changed. See State frames.
 - **A class map or grid is missing:** read `report.json` `counts.components.step3` (`notSwept`, `renderFailed`,
   `gridFailed`). The Combinator may have renamed its `default` preset or changed a rule; `render/combos.mjs` uses its
