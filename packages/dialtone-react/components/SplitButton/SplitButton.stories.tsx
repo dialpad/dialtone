@@ -16,6 +16,7 @@ import { ICON_NAMES, type IconName } from '../Icon/IconConstants';
 import { DtListItem } from '../ListItem';
 import { DtPopover, POPOVER_DIRECTIONS } from '../Popover';
 import { DtStack } from '../Stack';
+import { MemoryRouterProvider } from '../../tests/helpers/router';
 import { DtSplitButton, type DtSplitButtonIconSlotScope, type DtSplitButtonProps } from './SplitButton';
 
 // Slots are args named as in Vue: `default` is the label text, `end` is HTML, and the icon slots take an icon name, as
@@ -571,7 +572,14 @@ export const WithLink: Story = {
 };
 
 export const WithRouterLink: Story = {
-  render: args => <SplitButtonDefault {...args} />,
+  // Vue's Storybook installs a memory router for stories with `parameters.router`.
+  render: args => (
+    <MemoryRouterProvider path="/" routes={{}}>
+      <SplitButtonDefault {...args} />
+    </MemoryRouterProvider>
+  ),
+
+  parameters: { router: true },
 
   args: {
     ...argsData,

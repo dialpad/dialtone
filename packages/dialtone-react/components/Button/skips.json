@@ -1,0 +1,3 @@
+{
+  "DtButton Tests › Navigation Tests › Disabled state › When a link-rendered button is disabled › Should style an inverted link-style href button as disabled": "Tests the deprecated `linkInverted` prop, which isn't ported: no other dialtone-vue component uses it."
+}

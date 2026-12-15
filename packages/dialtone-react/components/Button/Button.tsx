@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { cx, type ClassValue } from '../../common/cx';
 import { devWarn } from '../../common/dev';
-import { DtRouterLink, type DtLinkTo } from '../../common/link';
+import { DtRouterLink, useLinkComponent, type DtLinkTo } from '../../common/link';
 import { useI18n } from '../../common/localization';
 import { hasContent, renderSlot, type SlotProp } from '../../common/slots';
 import type { IconSize } from '../../icons';
@@ -83,8 +83,10 @@ interface DtButtonOwnProps {
   linkUnderline?: boolean;
 
   /**
-   * HTML button disabled attribute. On a link (`href` or `to`), sets `aria-disabled` and `tabindex="-1"` and cancels
-   * clicks instead. An `href` link also drops `href`; a `to` link keeps `to`, as in Vue.
+   * HTML button disabled attribute.
+   *
+   * A disabled `href` or `to` button renders without its destination, so no click navigates,
+   * and its `click` and `auxclick` listeners don't run. It looks the same as a disabled `<button>`.
    * @values true, false
    */
   disabled?: boolean;
@@ -161,7 +163,8 @@ interface DtButtonOwnProps {
 
   /**
    * Router destination. When provided, renders the DtLinkProvider's link component for client-side navigation.
-   * Takes precedence over `href`.
+   * Takes precedence over `href`. Without a DtLinkProvider, renders an `<a>` without a destination and warns in
+   * development.
    */
   to?: DtLinkTo | null;
 
@@ -288,9 +291,15 @@ export function DtButton ({
   const i18n = useI18n();
   const [isInFocus, setIsInFocus] = useState(false);
 
+  const LinkComponent = useLinkComponent();
+
   useValidatePropCombination(circle, kind, importance, link);
+  useWarnWithoutLinkComponent(Boolean(to), !LinkComponent);
 
   const isNativeButton = !to && !href;
+  // An anchor can't match :disabled, so a disabled link-rendered button takes the class that stands in for it in the
+  // CSS and looks like a native disabled button.
+  const isDisabledLink = disabled && !isNativeButton;
   const styled = kind !== 'unstyled';
   const iconSize = modifierOf(BUTTON_ICON_SIZES, String(size)) as IconSize | undefined;
   const scope: DtButtonIconSlotScope = { iconSize };
@@ -318,7 +327,7 @@ export function DtButton ({
         'd-link',
         getLinkKindModifier(linkKind, false),
         modifierOf(BUTTON_SIZE_MODIFIERS, String(size)),
-        { 'd-link--no-underline': !linkUnderline },
+        { 'd-link--no-underline': !linkUnderline, 'd-link--disabled': isDisabledLink },
       ];
     }
     if (!styled) return ['d-btn--unstyled'];
@@ -333,6 +342,7 @@ export function DtButton ({
         'd-btn--icon-only': isIconOnly,
         'd-btn--vertical': isVerticalIconLayout,
         'd-btn--active': active,
+        'd-btn--disabled': isDisabledLink,
       },
     ];
   };
@@ -353,17 +363,16 @@ export function DtButton ({
     onBlur?.(event);
   };
 
-  const handleClick = (event: MouseEvent<ButtonElement>) => {
-    // A disabled link can't be disabled natively: cancel the click, and stop it reaching the consumer's handler and
-    // the ancestors' ones, as Vue's stopImmediatePropagation() does.
-    if (!isNativeButton && disabled) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.nativeEvent.stopImmediatePropagation();
-      return;
-    }
-    onClick?.(event);
+  // A disabled link can't be disabled natively: cancel its click and auxclick in the capture phase, which runs first,
+  // and stop them reaching the consumer's handlers and the ancestors' ones, as Vue's stopImmediatePropagation() does.
+  const ignoreDisabledLinkEvent = (event: MouseEvent<ButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.nativeEvent.stopImmediatePropagation();
   };
+  const disabledLinkGuards = isDisabledLink
+    ? { onClickCapture: ignoreDisabledLinkEvent, onAuxClickCapture: ignoreDisabledLinkEvent }
+    : {};
 
   const handleKeyDown = (event: KeyboardEvent<ButtonElement>) => {
     // <a> only responds to Enter natively, but buttons respond to both Enter and Space.
@@ -379,12 +388,16 @@ export function DtButton ({
   const rootProps = {
     className: cx('base-button__button', buttonClasses(), className),
     'data-qa': 'dt-button',
-    style: (width != null || style) ? { width: width ?? undefined, ...style } as CSSProperties : undefined,
+    // The disabled class sets pointer-events: none, which lets a click through to whatever is underneath and stops
+    // hover tooltips. The anchor stays hit-testable, so its own guard contains the click.
+    style: (width != null || style || isDisabledLink)
+      ? { width: width ?? undefined, ...(isDisabledLink && { pointerEvents: 'auto' }), ...style } as CSSProperties
+      : undefined,
     'aria-live': assertiveOnFocus && isInFocus ? 'assertive' as const : undefined,
     'aria-label': loading ? i18n.$t('DIALTONE_LOADING') : undefined,
     onFocus: handleFocus,
     onBlur: handleBlur,
-    onClick: handleClick,
+    onClick,
     onKeyDown: handleKeyDown,
   };
   const disabledLinkProps = disabled ? { 'aria-disabled': 'true' as const, tabIndex: -1 } : {};
@@ -459,18 +472,35 @@ export function DtButton ({
     </>
   );
 
-  if (to) {
+  if (to && LinkComponent && !disabled) {
     return (
       <DtRouterLink
         {...rootProps}
         to={to}
         replace={replace}
-        {...disabledLinkProps}
         {...rest}
         ref={ref as Ref<HTMLAnchorElement>}
       >
         {content}
       </DtRouterLink>
+    );
+  }
+
+  if (to) {
+    // No link component, or disabled: an `<a>` without a destination (Vue's RouterLink would render its href, which
+    // the link component can't be told to drop). Without href the anchor's implicit role is generic, so a disabled
+    // one states the link role itself.
+    return (
+      <a
+        {...rootProps}
+        {...(disabled && { role: 'link' })}
+        {...disabledLinkProps}
+        {...rest}
+        {...disabledLinkGuards}
+        ref={ref as Ref<HTMLAnchorElement>}
+      >
+        {content}
+      </a>
     );
   }
 
@@ -483,6 +513,7 @@ export function DtButton ({
         rel={rel ?? undefined}
         {...disabledLinkProps}
         {...rest}
+        {...disabledLinkGuards}
         ref={ref as Ref<HTMLAnchorElement>}
       >
         {content}
@@ -501,6 +532,19 @@ export function DtButton ({
       {content}
     </button>
   );
+}
+
+/**
+ * Vue's `created()` watcher on `to`: without a router, the first truthy `to` warns, once per instance, in development.
+ * The ref keeps StrictMode's second effect run, and later changes of `to`, from warning again.
+ */
+function useWarnWithoutLinkComponent (hasTo: boolean, missing: boolean) {
+  const warned = useRef(false);
+  useEffect(() => {
+    if (warned.current || !hasTo || !missing) return;
+    warned.current = true;
+    devWarn('DtButton: "to" needs a link component from DtLinkProvider. The button renders without a destination.');
+  }, [hasTo, missing]);
 }
 
 /**

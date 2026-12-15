@@ -11,6 +11,7 @@ import {
   BUTTON_SIZE_MODIFIERS,
   BUTTON_TYPES,
   ICON_POSITION_MODIFIERS,
+  ICON_POSITION_SLOTS,
   INVALID_COMBINATION,
   type ButtonImportance,
   type ButtonKind,
@@ -64,7 +65,14 @@ export const argTypesData = {
       type: 'text',
     },
   },
-  icon: iconSlotArgType,
+  icon: {
+    ...iconSlotArgType,
+    table: {
+      category: 'Deprecated',
+      ...iconSlotArgType.table,
+    },
+    description: 'Use `startIcon`/`endIcon`/`blockStartIcon`/`blockEndIcon` slots instead.',
+  },
   startIcon: iconSlotArgType,
   endIcon: iconSlotArgType,
   blockStartIcon: iconSlotArgType,
@@ -220,6 +228,12 @@ function ButtonDefault ({
   blockEndIcon,
   ...args
 }: ButtonStoryArgs) {
+  // The deprecated icon arg renders like the icon slot did: not on links or next to a logical icon slot, in the
+  // logical slot that matches iconPosition.
+  const showIconArg = Boolean(icon) && !args.link && !(startIcon || endIcon || blockStartIcon || blockEndIcon);
+  const iconArgSlots = showIconArg
+    ? { [ICON_POSITION_SLOTS[args.iconPosition ?? ''] ?? 'startIcon']: iconSlot(icon) }
+    : {};
   return (
     <DtButton
       importance={args.importance}
@@ -245,10 +259,10 @@ function ButtonDefault ({
       onFocus={args.onFocus}
       onBlur={args.onBlur}
       startIcon={iconSlot(startIcon)}
-      icon={iconSlot(icon)}
       endIcon={iconSlot(endIcon)}
       blockStartIcon={iconSlot(blockStartIcon)}
       blockEndIcon={iconSlot(blockEndIcon)}
+      {...iconArgSlots}
     >
       {defaultSlot && <span dangerouslySetInnerHTML={{ __html: defaultSlot }} />}
     </DtButton>
@@ -335,7 +349,7 @@ function ButtonVariants () {
       <h2>Icon positions</h2>
       <DtStack direction="row" gap="100">
         {iconPositions.map(position => (
-          <DtButton key={position} iconPosition={position} icon={downloadIcon}>
+          <DtButton key={position} {...{ [ICON_POSITION_SLOTS[position]]: downloadIcon }}>
             {position}
           </DtButton>
         ))}
