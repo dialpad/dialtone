@@ -80,7 +80,7 @@
     host.style.width = `${frame ? frame.width : width}px`;
     if (frame) { host.style.height = `${frame.height}px`; host.style.position = 'relative'; }
     document.body.appendChild(host);
-    const app = Vue.createApp({ template, setup });
+    const app = Vue.createApp({ template, setup: setup && (() => setup(warnings)) });
     app.config.warnHandler = (msg) => warnings.push(String(msg).split('\n')[0]);
     app.config.errorHandler = (err) => warnings.push(`error: ${String(err?.message ?? err).split('\n')[0]}`);
     for (const [k, v] of Object.entries(Dialtone)) if (/^Dt[A-Z]/.test(k) && v && typeof v === 'object') app.component(k, v);
