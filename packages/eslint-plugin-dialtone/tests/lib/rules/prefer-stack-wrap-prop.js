@@ -33,6 +33,8 @@ ruleTester.run('prefer-stack-wrap-prop', rule, {
     // Only string values count, not comments or regular expressions in the binding.
     '<template><dt-stack :class="classes /* d-fw-wrap is handled elsewhere */">...</dt-stack></template>',
     '<template><dt-stack :class="{ wide: / d-fw-wrap /.test(mode) }">...</dt-stack></template>',
+    // A template string with expressions can't be read, so its parts don't count.
+    '<template><dt-stack :class="`d-fw-wrap${\'-reverse\'}`">...</dt-stack></template>',
   ],
   invalid: [
     {
@@ -45,6 +47,10 @@ ruleTester.run('prefer-stack-wrap-prop', rule, {
     },
     {
       code: '<template><dt-stack :class="[\'d-p-100\', compact ? \'d-fw-wrap\' : \'\']">...</dt-stack></template>',
+      errors: [{ messageId: 'useWrapPropInBinding' }],
+    },
+    {
+      code: '<template><dt-stack :class="`d-p-100 d-fw-wrap`">...</dt-stack></template>',
       errors: [{ messageId: 'useWrapPropInBinding' }],
     },
   ],

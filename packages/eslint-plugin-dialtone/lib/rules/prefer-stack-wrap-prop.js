@@ -10,11 +10,13 @@ const { isUnderVPre } = require('../util/vue-attribute-helpers');
 const WRAP_CLASS_RE = /(?<=^|\s)d-fw-wrap(?=$|\s)/;
 
 // Whether a `:class` binding holds the token in one of its string values; comments and
-// regular expressions in the binding don't count.
+// regular expressions in the binding don't count. Nor does part of a template string with
+// expressions, since `d-fw-wrap${suffix}` can't be read.
 function bindingHasWrapClass (expression) {
   const strings = [];
   findStringLiterals(expression, strings);
-  return strings.some(({ value }) => WRAP_CLASS_RE.test(value));
+  return strings.some(({ node, value }) =>
+    !(node.type === 'TemplateElement' && node.parent?.expressions?.length) && WRAP_CLASS_RE.test(value));
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
