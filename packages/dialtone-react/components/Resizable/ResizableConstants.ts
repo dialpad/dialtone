@@ -145,11 +145,14 @@ export interface ResizableGroupState {
 
 /** DtResizable's callbacks, as Vue's events: `panel-resize` is `onPanelResize`, and so on. */
 export interface ResizableEvents {
-  onPanelResize: (panelId: string, size: number) => void;
+  onPanelResize: (panelId: string, size: number, source: ResizeSource) => void;
   onPanelCollapse: (panelId: string, collapsed: boolean) => void;
   onResizeStart: (handleId: string) => void;
-  onResizeEnd: (handleId: string) => void;
+  onResizeEnd: (handleId: string, sizes: Record<string, number>) => void;
 }
+
+/** What caused a committed size change, reported as the third argument of `onPanelResize`. */
+export type ResizeSource = 'drag' | 'keyboard' | 'api' | 'reset';
 
 /**
  * Defines collapse behavior for a panel during space constraints.
@@ -227,7 +230,7 @@ export interface ResizableContext {
 
   // Operations
   startResize: (handleId: string) => void;
-  resetPanels: (beforePanelId?: string, afterPanelId?: string, behavior?: ResizableResetBehavior) => void;
+  resetPanels: (beforePanelId?: string, afterPanelId?: string, behavior?: ResizableResetBehavior) => boolean;
   registerHandle: (instance: unknown) => void;
   unregisterHandle: (instance: unknown) => void;
   registerPanel: (config: ResizablePanelConfig) => void;
@@ -235,8 +238,10 @@ export interface ResizableContext {
   saveToStorage: () => void;
   announce: (message: string) => void;
   collapsePanel: (panelId: string, collapsed: boolean) => void;
-  emitPanelResize: (panelId: string, size: number) => void;
-  commitPanelSize: (panelId: string, pixels: number) => void;
+  emitPanelResize: (panelId: string, size: number, source?: ResizeSource) => void;
+  commitPanelSize: (panelId: string, pixels: number, source?: ResizeSource) => void;
+  /** Emit `onResizeEnd` for a user gesture on a handle, with every panel's size after the change. */
+  emitResizeEnd: (handleId: string) => void;
   updateSavedPanel: (panelId: string, updates: Partial<ResizableStoragePanelData>) => void;
 }
 

@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { ResizableDirection, ResizablePanelState } from '../ResizableConstants';
 import { RESIZABLE_HANDLE_CENTER_OFFSET_PX } from '../ResizableConstants';
 import type { ResizeHandler } from './UseResizableCalculations';
+import { isRowReversed } from '../ResizableDirection';
 
 // ============================================================================
 // TYPES
@@ -146,6 +147,7 @@ interface DragSession {
   originalAfterSize: number;
   beforePanelLeft: number;
   cachedContainerRect: DOMRect;
+  isReversed: boolean;
   pointerMove: (e: PointerEvent) => void;
   pointerUp: () => void;
   keydown: (e: KeyboardEvent) => void;
@@ -236,6 +238,7 @@ export function useResizableDrag (options: UseResizableDragOptions) {
       originalAfterSize: elements.afterPanel.pixelSize,
       beforePanelLeft: parseFloat(elements.beforeEl.style.insetInlineStart || '0'),
       cachedContainerRect: container.getBoundingClientRect(),
+      isReversed: isRowReversed(container, direction),
       pointerMove: (e: PointerEvent) => onDragMove(e),
       pointerUp: () => commitDrag(),
       keydown: (e: KeyboardEvent) => handleKeydown(e),
@@ -262,8 +265,14 @@ export function useResizableDrag (options: UseResizableDragOptions) {
     latest.current.onDragStart?.(handleId);
   }
 
-  function computeDragPosition (event: PointerEvent, dir: ResizableDirection, rect: DOMRect): number {
-    return dir === 'row' ? event.clientX - rect.left : event.clientY - rect.top;
+  function computeDragPosition (
+    event: PointerEvent,
+    dir: ResizableDirection,
+    rect: DOMRect,
+    isReversed: boolean,
+  ): number {
+    if (dir === 'row') return isReversed ? rect.right - event.clientX : event.clientX - rect.left;
+    return event.clientY - rect.top;
   }
 
   function onDragMove (event: PointerEvent): void {
@@ -272,7 +281,7 @@ export function useResizableDrag (options: UseResizableDragOptions) {
     const { containerRef, direction, resizeHandler, containerSize, panels } = latest.current;
     if (!current || !state.isActive || !containerRef.current) return;
 
-    const rawCursorPosition = computeDragPosition(event, direction, current.cachedContainerRect);
+    const rawCursorPosition = computeDragPosition(event, direction, current.cachedContainerRect, current.isReversed);
 
     const result = resizeHandler.processResizeMove(
       rawCursorPosition,

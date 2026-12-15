@@ -21,6 +21,7 @@ import {
   type ResizablePanelConfig,
   type ResizablePanelState,
   type ResizableResetBehavior,
+  type ResizeSource,
   type ResizableStorageAdapter,
   type ResizableStoragePanelData,
 } from './ResizableConstants';
@@ -54,7 +55,8 @@ export interface DtResizableSlotScope {
 export interface DtResizableInstance {
   resizePanel: (panelId: string, newPixelSize: number) => void;
   collapsePanel: (panelId: string, collapsed: boolean, options?: CollapseOptions) => void;
-  resetPanels: (beforePanelId?: string, afterPanelId?: string, behavior?: ResizableResetBehavior) => void;
+  /** Returns true when the reset changed any panel size. */
+  resetPanels: (beforePanelId?: string, afterPanelId?: string, behavior?: ResizableResetBehavior) => boolean;
   readonly state: ResizableGroupState;
   readonly panelConfigs: ResizablePanelConfig[];
   readonly allocationStrategy: ResizableSpaceAllocationStrategy;
@@ -112,8 +114,11 @@ interface DtResizableOwnProps {
   /** Container for panels and handles, or a function of the group's state (Vue's scoped slot). */
   children?: ReactNode | ((scope: DtResizableSlotScope) => ReactNode);
 
-  /** Called when a panel is resized, with (panelId, size). */
-  onPanelResize?: (panelId: string, size: number) => void;
+  /**
+   * Called for every committed size change, with (panelId, size, source), where source is 'drag', 'keyboard', 'api'
+   * or 'reset'.
+   */
+  onPanelResize?: (panelId: string, size: number, source: ResizeSource) => void;
 
   /** Called when a panel collapses or expands, with (panelId, collapsed). */
   onPanelCollapse?: (panelId: string, collapsed: boolean) => void;
@@ -121,8 +126,11 @@ interface DtResizableOwnProps {
   /** Called when a resize drag begins, with (handleId). */
   onResizeStart?: (handleId: string) => void;
 
-  /** Called when a resize drag ends, with (handleId). */
-  onResizeEnd?: (handleId: string) => void;
+  /**
+   * Called after every user gesture on a handle that changed sizes (drag end, each key step, or a handle reset), with
+   * (handleId, sizes), where sizes maps every panel id to its size in px after the change.
+   */
+  onResizeEnd?: (handleId: string, sizes: Record<string, number>) => void;
 
   /** Vue's exposed methods and state. */
   ref?: Ref<DtResizableInstance>;
@@ -180,6 +188,10 @@ export function DtResizable ({
 
   const resizeHandler = useResizeHandling(group.getContainerSize);
 
+  // A reset recomputes the layout after clearing saved state, so the sizes it first sets are not always the ones that
+  // stay. While this is set, resets report nothing; resetPanels reports from the final layout instead.
+  const holdResizeEvents = useRef(false);
+
   const {
     commitPanelSize,
     resizePanel,
@@ -190,21 +202,48 @@ export function DtResizable ({
     panels: group.getPanels,
     containerSize: group.getContainerSize,
     containerRef,
-    onPanelResize: (panelId, size) => callbacks.current.onPanelResize?.(panelId, size),
+    onPanelResize: (panelId, size, source) => {
+      if (!holdResizeEvents.current) callbacks.current.onPanelResize?.(panelId, size, source);
+    },
     onPanelCollapse: (panelId, collapsed) => callbacks.current.onPanelCollapse?.(panelId, collapsed),
     updateSavedPanel: group.updateSavedPanel,
   });
 
-  function resetPanels (beforePanelId?: string, afterPanelId?: string, behavior: ResizableResetBehavior = 'all') {
-    originalResetPanels(beforePanelId, afterPanelId, behavior);
+  // Returns true when the reset changed any panel size, so callers can skip resize-end for a reset that moved nothing.
+  // A panel resize is sent once per panel whose size moved, with the size the layout keeps after the reset.
+  function resetPanels (
+    beforePanelId?: string,
+    afterPanelId?: string,
+    behavior: ResizableResetBehavior = 'all',
+  ): boolean {
+    const snapshot = () => new Map(group.getPanels().map(
+      p => [p.id, { size: Math.round(p.pixelSize), collapsed: !!p.collapsed }],
+    ));
+    const before = snapshot();
 
-    if (behavior === 'all') {
-      group.getPanels().forEach(p => group.updateSavedPanel(p.id, { manualTargetRatio: undefined }));
-      group.clearSavedState();
-    } else {
-      if (beforePanelId) group.updateSavedPanel(beforePanelId, { manualTargetRatio: undefined });
-      if (afterPanelId) group.updateSavedPanel(afterPanelId, { manualTargetRatio: undefined });
+    holdResizeEvents.current = true;
+    try {
+      originalResetPanels(beforePanelId, afterPanelId, behavior);
+
+      if (behavior === 'all') {
+        group.getPanels().forEach(p => group.updateSavedPanel(p.id, { manualTargetRatio: undefined }));
+        group.clearSavedState();
+      } else {
+        if (beforePanelId) group.updateSavedPanel(beforePanelId, { manualTargetRatio: undefined });
+        if (afterPanelId) group.updateSavedPanel(afterPanelId, { manualTargetRatio: undefined });
+      }
+    } finally {
+      holdResizeEvents.current = false;
     }
+
+    let changed = false;
+    for (const panel of group.getPanels()) {
+      const previous = before.get(panel.id);
+      const size = Math.round(panel.pixelSize);
+      if (!previous || previous.size !== size || previous.collapsed !== !!panel.collapsed) changed = true;
+      if (previous && previous.size !== size) callbacks.current.onPanelResize?.(panel.id, size, 'reset');
+    }
+    return changed;
   }
 
   function processAutoCollapse () {
@@ -243,11 +282,10 @@ export function DtResizable ({
       setActiveHandleId(undefined);
 
       if (sizesChanged) {
-        commitPanelSize(beforePanelId, beforeSize);
-        commitPanelSize(afterPanelId, afterSize);
+        commitPanelSize(beforePanelId, beforeSize, 'drag');
+        commitPanelSize(afterPanelId, afterSize, 'drag');
 
-        callbacks.current.onResizeEnd?.(handleId);
-        processAutoCollapse();
+        emitResizeEnd(handleId);
       }
     },
   });
@@ -255,7 +293,28 @@ export function DtResizable ({
   function startResize (handleId: string) { drag.startDrag(handleId); }
   function stopResize () { drag.cancelDrag(); }
   function savePanelsToStorage () { group.saveCurrentLayout(group.getPanels()); }
-  function emitPanelResize (panelId: string, size: number) { callbacks.current.onPanelResize?.(panelId, size); }
+  function emitPanelResize (panelId: string, size: number, source: ResizeSource = 'api') {
+    callbacks.current.onPanelResize?.(panelId, size, source);
+  }
+
+  // processAutoCollapse collapses one panel per call, and the panels effect would collapse the next one later. Repeat
+  // it here, up to once per panel, so the sizes sent with resize-end show every collapse the gesture caused.
+  function settleAutoCollapse () {
+    const collapsedKey = () => group.getPanels().map(p => (p.collapsed ? '1' : '0')).join('');
+    for (let pass = 0; pass <= group.getPanels().length; pass++) {
+      const before = collapsedKey();
+      processAutoCollapse();
+      if (collapsedKey() === before) return;
+    }
+  }
+
+  // Runs after every gesture. Auto-collapse goes first so sizes show the final layout. It is safe to repeat (the panels
+  // effect also runs it): it only collapses panels that are still open and expands ones that are still collapsed.
+  function emitResizeEnd (handleId: string) {
+    settleAutoCollapse();
+    const sizes = Object.fromEntries(group.getPanels().map(p => [p.id, Math.round(p.pixelSize)]));
+    callbacks.current.onResizeEnd?.(handleId, sizes);
+  }
 
   // Vue's post-flush watcher on the synced panels: after every layout change, collapse or expand what the container's
   // size and the collapse rules call for.
@@ -290,6 +349,7 @@ export function DtResizable ({
     offsetContentStyles: offset.contentStyles,
     collapsePanel,
     emitPanelResize,
+    emitResizeEnd,
     commitPanelSize,
     updateSavedPanel: (panelId: string, updates: Partial<ResizableStoragePanelData>) =>
       group.updateSavedPanel(panelId, updates),

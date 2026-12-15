@@ -346,7 +346,7 @@ describe('DtResizable Tests', () => {
       await dragHandle(400);
 
       expect(callbacks.onResizeStart).toHaveBeenCalledWith('left:right');
-      expect(callbacks.onResizeEnd).toHaveBeenCalledWith('left:right');
+      expect(callbacks.onResizeEnd).toHaveBeenCalledWith('left:right', { left: 400, right: 600 });
     });
 
     it('should define all four event types', async () => {
@@ -358,10 +358,10 @@ describe('DtResizable Tests', () => {
       act(() => ref.current!.resizePanel('right', 500));
       act(() => ref.current!.collapsePanel('left', true));
 
-      expect(callbacks.onPanelResize).toHaveBeenCalledWith('right', 500);
+      expect(callbacks.onPanelResize).toHaveBeenCalledWith('right', 500, 'api');
       expect(callbacks.onPanelCollapse).toHaveBeenCalledWith('left', true);
       expect(callbacks.onResizeStart).toHaveBeenCalledWith('left:right');
-      expect(callbacks.onResizeEnd).toHaveBeenCalledWith('left:right');
+      expect(callbacks.onResizeEnd).toHaveBeenCalledWith('left:right', expect.any(Object));
     });
   });
 
