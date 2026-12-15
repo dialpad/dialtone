@@ -191,6 +191,7 @@ export function buildComponents ({
   const byId = new Map(rendered.results.map(r => [r.id, r]));
   const files = {};
   const index = [];
+  const names = [];
   const noCard = [];
   const presetStats = { rendered: 0, used: 0, duplicates: 0, capped: 0 };
   // Step 3 (lib/combos.mjs): API tables, class maps, the card grids and the README combinations, with their sizes.
@@ -470,7 +471,8 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
 
     const sample = byId.get(`sample/${d.name}`)?.html;
     const snippet = sample ?? (all[0].html.length <= README_SNIPPET ? all[0].html : null);
+    names.push(name);
     index.push(`- **${name}**${base ? ` (\`${base}\`${modifiers.length ? `; ${modifiers.slice(0, 5).map(m => `\`${m}\``).join(', ')}${modifiers.length > 5 ? '…' : ''}` : ''})` : ''}: ${short(d.description || '', 110)}${snippet ? `\n  \`${snippet.replace(/`/g, '\\`')}\`` : ''}`);
   }
-  return { files, index: index.join('\n'), noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort() };
+  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort() };
 }

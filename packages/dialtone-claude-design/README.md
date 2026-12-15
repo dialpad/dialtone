@@ -218,12 +218,14 @@ the file is missing, incomplete or from another commit than the bundle. It exits
     rule that hides the ring, warning text on the warning surface (3.64:1 in Light), a button with only a utility class,
     an invented button class, a color token as a width, one chip id pasted three times, tabs pointing at missing
     panels, a base background utility, and the old size and typography tokens. 12 errors and 1 warning.
-  - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` and its
-    `role="img"` element and on the swatches of a list labelled "Legend"; they fail on a panel's background outside the
-    chart, as a text color inside it, and on an element whose only "chart-like" name is `dt-typography-*`. 3 errors.
-    Chart context (`isChartRegion` in `lib/roles.mjs`): an ancestor that is a `<figure>`, has `role="img"`, or whose
-    class, id, `aria-label` or `aria-labelledby` starts a word with chart, graph or legend; or an `<svg>` with a chart
-    class.
+  - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` (labelled by the
+    chart's title) and the `role="img"` element in it, and on the swatches of a list labelled "Legend". They fail on a
+    panel outside the chart, on a card in the section the chart's title labels, on a photo's figure, on a
+    `role="img"` status dot, on a BEM `__legend` part, on a `#configure-panel` rule, as a text color inside the chart,
+    and on a `dt-typography-*` element. 8 errors. Chart context (`isChartRegion` and `chartSelector` in
+    `lib/roles.mjs`): an ancestor whose class, id or `aria-label` names a chart, graph or legend as a word, a
+    `<figure>` or `role="img"` element whose `aria-labelledby` does, or an `<svg>` with a chart class; in a stylesheet,
+    an `svg` selector or a class or id that names one.
 - **Where the docs don't match the Vue component:** `lib/components.mjs` holds the corrections, each with its reason.
   - `prepareTemplate()` adjusts an example before it is rendered. Avatars that load a docs-site image show initials, or
     are dropped, in examples that mix them with other avatars.
@@ -341,8 +343,6 @@ those hits against the source.
   dialtone-css.
 - **"… isn't in the README's index" or "… must open with its one # heading":** a section file was added or renamed
   without its `sectionDocs` entry, or its text has a second top-level heading. Fix `sectionDocs` or the heading levels.
-- **"the overview names N components, the system has M cards":** the component index changed shape. Update the
-  `componentNames` pattern in `generate.mjs`.
 - **"… names <file>, which the system doesn't serve":** the README or a section file asks Claude to read or link a file
   the build doesn't write. Fix the wording, or write the file and add it to `servedFiles` in `generate.mjs`.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add

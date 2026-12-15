@@ -248,18 +248,23 @@ const parseDecls = (text) => text.split(';').map(s => s.trim()).filter(Boolean).
   return i > 0 ? { prop: s.slice(0, i).trim(), value: s.slice(i + 1).trim() } : null;
 }).filter(Boolean);
 const attr = (attrs, name) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(attrs); return m ? (m[2] ?? m[3]) : null; };
-// A chart drawn in HTML puts its bars in the chart's graphic (a <figure>, or an element with role="img") and its swatches
-// in a legend. Chart context is any ancestor that is one of those, or whose class, id, aria-label or aria-labelledby
-// names a chart, graph or legend at the start of a word ("chart-title", "bar-chart"; not "typography").
-const CHART_NAME = /(?:^|[^a-z])(?:chart|graph|legend)/i;
-const isChartRegion = (e) => e.tag === 'figure' || e.role === 'img' || CHART_NAME.test(e.cls)
-  || ['id', 'aria-label', 'aria-labelledby'].some(a => CHART_NAME.test(e.attrs?.[a] ?? ''));
+// A chart drawn in HTML puts its bars in the chart's graphic and its swatches in a legend. Chart context is an ancestor
+// whose class, id or aria-label names a chart, graph or legend as a word ("chart-title", "bar-chart", "callsChart",
+// "Legend"; not "typography", "configure" or a BEM "__legend" part), or a <figure> or role="img" element labelled by
+// one (aria-labelledby="calls-chart-title"). A figure or role="img" alone isn't enough: a photo or a status dot isn't a
+// chart. aria-labelledby counts only on the graphic itself, so a section the chart's title labels isn't all chart.
+const CHART_NAME = /(?:^|[\s-])(?:[Cc]hart|[Gg]raph|[Ll]egend)|[a-z](?:Chart|Graph|Legend)/;
+const isChartRegion = (e) => CHART_NAME.test(e.cls) || ['id', 'aria-label'].some(a => CHART_NAME.test(e.attrs?.[a] ?? ''))
+  || ((e.tag === 'figure' || e.role === 'img') && CHART_NAME.test(e.attrs?.['aria-labelledby'] ?? ''));
+// In a stylesheet, an svg selector or a class or id that names a chart.
+const chartSelector = (sel) => /(?:^|[\s>+~,(])svg\b/i.test(sel)
+  || [...sel.matchAll(/[.#]([\w-]+)/g)].some(m => CHART_NAME.test(m[1]));
 const ctxFromSelector = (sel) => ({
   button: /button|btn|\[role=["']?button/i.test(sel),
   field: /input|textarea|select|field/i.test(sel),
   checkbox: /checkbox/i.test(sel),
   link: /(^|[\s>+~,(])a([.#:[\s>+~,)]|$)|:link|:visited/i.test(sel),
-  chart: /svg|chart|legend|figure|\[role=["']?img/i.test(sel),
+  chart: chartSelector(sel),
   brand: /brand|logo|cover/i.test(sel),
   separator: /(^|[\s>+~,])hr\b|divider|separator/i.test(sel),
   frame: false,

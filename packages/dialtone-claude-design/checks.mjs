@@ -22,7 +22,7 @@ const FIXTURES = {
     'font-shorthand warning': 1, 'ids error': 3, 'name error': 1, 'role error': 1, 'unknown-class error': 1,
   },
   'bound-classes.dc.html': { 'component-first error': 1, 'legacy-class error': 2 },
-  'chart-marks.dc.html': { 'role error': 3 },
+  'chart-marks.dc.html': { 'role error': 8 },
   'markup-rules.dc.html': {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
     'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,

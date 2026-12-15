@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <title>Fixture: chart colors on an HTML chart and outside one</title>
 <link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+<style>
+/* Fails: "configure" holds "figure" mid-word; it isn't a chart. */
+#configure-panel { background: var(--dt-color-chart-accent); }
+</style>
 </head>
 <body>
 <x-dc>
@@ -15,12 +19,22 @@
 <li><span aria-hidden="true" style="background: var(--dt-color-chart-neutral)"></span>Offered</li>
 <li><span aria-hidden="true" style="background: var(--dt-color-chart-critical)"></span>Abandoned</li>
 </ul>
-<!-- Passes: bars inside the chart's graphic, a figure and an element with role="img". -->
-<figure aria-label="Calls offered and abandoned, Monday">
+<!-- Passes: bars inside the chart's graphic, a figure labelled by the chart's title, and an element with role="img"
+     in it. -->
+<figure aria-labelledby="calls-chart-title">
 <div style="background: var(--dt-color-chart-neutral)"></div>
 <div role="img" aria-label="Thursday"><div style="background: var(--dt-color-chart-critical)"></div></div>
 </figure>
+<!-- Fails: a card beside the chart, in the section the chart's title labels, isn't the chart. -->
+<div style="background: var(--dt-color-chart-accent)">Total 1,204</div>
 </section>
+<!-- Fails: a figure that isn't a chart (a photo and its caption). -->
+<figure><div style="background: var(--dt-color-chart-accent)"></div><figcaption>The support team</figcaption></figure>
+<!-- Fails: a status dot with role="img" isn't a chart. -->
+<span role="img" aria-label="Online" style="background: var(--dt-color-chart-accent)"></span>
+<!-- Fails: "__legend" in a BEM id is a form legend's part, not a chart legend. -->
+<span id="plan__legend-text" style="background: var(--dt-color-chart-neutral)">Plan</span>
+<div id="configure-panel">Settings</div>
 <!-- Fails: a chart color on a panel's background, outside any chart. -->
 <div style="background: var(--dt-color-chart-accent)">Weekly total</div>
 <!-- Fails: a chart color as text color, even inside the chart's graphic. -->

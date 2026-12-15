@@ -534,7 +534,7 @@ const componentBases = [...new Set([...docsComponents.filter(d => !['box', 'stac
   .map(d => d.classes.find(c => c.applies === 'N/A')?.class), ...comps.pageBases])]
   .filter(c => c && /^d-[a-z-]+$/.test(c) && !['d-box', 'd-stack', 'd-text'].includes(c)).sort();
 // The overview names the components in one line; components.md has the index with their classes and samples.
-const componentNames = [...comps.index.matchAll(/^- \*\*([A-Za-z]+)\*\*/gm)].map(m => m[1]);
+const componentNames = comps.names;
 const layeredNames = [...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p);
 const componentSection = `## Build with Dialtone's components first
 
@@ -710,9 +710,9 @@ for (const s of sectionDocs) {
   check(/^# \S/.test(s.text) && !/^# /m.test(s.text.slice(2)), `${s.file} must open with its one # heading`);
   check(readme.includes(`\`${s.file}\`: `), `${s.file} isn't in the README's index`);
 }
-check(componentNames.length === comps.count, `the overview names ${componentNames.length} components, the system has ${comps.count} cards`);
 // The docs may name only files the system serves: a file named and not served sends Claude looking for it (the
-// overview once asked for a tokens.css this system doesn't have).
+// overview once asked for a tokens.css, which isn't a file in the project: Claude Design compiles one from tokens.json
+// for its own frames, lib/tokens-css.mjs).
 const servedFiles = new Set(['tokens.json', 'design-system.json', 'README.md', 'components/bundle.css', 'components/bundle.js',
   'components/index.d.ts', 'components/Cover/preview.html', 'components/Icon/preview.html', 'components/Icon/README.md',
   ...Object.keys(comps.files), ...sectionDocs.map(s => s.file)]);
