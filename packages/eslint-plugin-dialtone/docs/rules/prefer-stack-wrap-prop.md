@@ -12,9 +12,9 @@ The rule reports `d-fw-wrap` in a static `class` on `<dt-stack>` or `<DtStack>`,
 npx dialtone-migrate --only stack-wrap --cwd ./src
 ```
 
-For a `:class` binding, bind `:wrap` to the same condition by hand. If `npx dialtone-migrate --help` doesn't list `stack-wrap`, update `@dialpad/dialtone`, or `@dialpad/dialtone-css` if you install it on its own, first.
+For a `:class` binding, check the Stack for competing values yourself, then bind `:wrap` to the same condition. If `npx dialtone-migrate --help` doesn't list `stack-wrap`, update `@dialpad/dialtone`, or `@dialpad/dialtone-css` if you install it on its own, first.
 
-`d-fw-wrap` is `!important` and the `wrap` prop is not. When a `d-ff-*` flex-flow class, a responsive flex-wrap class, a style or a `:style` binding on the Stack could set `flex-wrap`, reconcile those values before you swap the class for the prop; the migration lists those uses with the reason. It can't see your stylesheets, so check your own CSS for `flex-wrap` and `flex-flow` rules on the Stack as well.
+`d-fw-wrap` is `!important` and the `wrap` prop is not. When a `d-ff-*` flex-flow class, a responsive flex-wrap class, a style or a `:style` binding on the Stack could set `flex-wrap`, reconcile those values before you swap the class for the prop; for a static class, the migration lists those uses with the reason. It can't see your stylesheets, so check your own CSS for `flex-wrap` and `flex-flow` rules on the Stack as well.
 
 The `wrap` prop is in `@dialpad/dialtone` 10.6.0 and `@dialpad/dialtone-vue` 4.4.0 and later. Enable this rule only once your project's DtStack has it: an older DtStack ignores `wrap`.
 

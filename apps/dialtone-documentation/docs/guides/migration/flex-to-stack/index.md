@@ -221,7 +221,7 @@ The migration tool intelligently handles various edge cases:
 
 **Retained as Classes:**
 
-The tool retains the following utilities as classes. Replace `d-fw-wrap` with the `wrap` prop after migration. Where the installed DtStack has the prop and the tool finds nothing else on the element that sets `flex-wrap`, it prints that suggestion; see [Stacks that already use `d-fw-wrap`](#stacks-that-already-use-d-fw-wrap).
+The tool retains the following utilities as classes. Once you're on a DtStack with the `wrap` prop (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later), replace `d-fw-wrap` with the prop after migration wherever nothing else on the element sets `flex-wrap`; the tool prints that suggestion where it applies. On an older DtStack, keep `d-fw-wrap`. See [Stacks that already use `d-fw-wrap`](#stacks-that-already-use-d-fw-wrap).
 
 **Flex Properties:**
 
