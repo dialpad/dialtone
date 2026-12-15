@@ -27,6 +27,8 @@ const tag = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1] : null;
 
 const git = (...args) => execFileSync('git', ['-C', HERE, ...args], { encoding: 'utf8' }).trim();
 const fail = (msg) => { console.error(`release: ${msg}`); process.exit(1); };
+// A bare or empty --tag would otherwise read as a dry run and clear the output folders.
+if (tag !== null && !tag) fail('--tag needs a tag (dialtone/vX.Y.Z)');
 const step = (label, args) => {
   console.log(`release: ${label}`);
   const r = spawnSync(process.execPath, args, { cwd: HERE, stdio: 'inherit' });

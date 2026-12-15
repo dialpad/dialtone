@@ -1,6 +1,7 @@
-// A gzipped tar of a folder whose bytes depend only on the files' paths and contents: entries in path order, every
+// A gzipped tar of a folder whose tar bytes depend only on the files' paths and contents: entries in path order, every
 // entry 0644 and owned by 0:0, a fixed modification time, and a gzip header with no time or name. Two builds with the
-// same files make the same archive, wherever and whenever they run.
+// same files on the same Node make the same archive on any machine. Another Node's zlib can compress the same tar
+// differently, so a rerun compares the uncompressed tar (the workflow's attach job).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
