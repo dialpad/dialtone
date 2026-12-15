@@ -187,14 +187,15 @@ const FENCE_OPEN = String.raw`${MARKDOWN_CONTAINER}(?:(?:[-+*]|\d+[.)])[ \t]+)?`
 const MARKDOWN_FENCE_CLOSE = /^(`{3,}|~{3,})[ \t]*$/;
 const MARKDOWN_LIST_MARKER = /^(?:[-+*]|\d+[.)])[ \t]+/;
 const MARKDOWN_PARTS = new RegExp([
-  String.raw`^${FENCE_OPEN}(?:(?<backticks>\x60{3,})[^\n\x60]*|(?<tildes>~{3,})[^\n]*)$`,
+  // Match the same LF-delimited lines used by the scanner's offsets.
+  String.raw`(?:^|(?<=\n))${FENCE_OPEN}(?:(?<backticks>\x60{3,})[^\n\x60]*|(?<tildes>~{3,})[^\n]*)(?=\n|$)`,
   String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)` +
-    String.raw`(?:(?!\n${FENCE_OPEN}(?:$|\x60{3,}|~{3,}))[\s\S])*?(?<!\x60)\k<ticks>(?!\x60))`,
+    String.raw`(?:(?!\n${FENCE_OPEN}(?:\n|$|\x60{3,}|~{3,}))[\s\S])*?(?<!\x60)\k<ticks>(?!\x60))`,
   String.raw`<!--\s*@(?:class|bg)\s[\s\S]*?-->`,
   String.raw`(?<comment><!--[\s\S]*?-->)`,
   String.raw`<(?<raw>style|script)(?=[\s>])[^>]*>[\s\S]*?<\/\k<raw>\s*>`,
   String.raw`<[a-z][\w.:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`,
-].join('|'), 'gim');
+].join('|'), 'gi');
 
 function markdownColumn(prefix, column = 0) {
   for (const char of prefix) column += char === '\t' ? 4 - column % 4 : 1;
@@ -221,7 +222,7 @@ function listContentColumn(line) {
 function fenceIndent(lines, opener, opening) {
   // An indented opener may be a continuation of an earlier list item.
   let column = opening.column;
-  let indent = listContentColumn(opening);
+  let indent = 0;
   for (let index = opener - 1; index >= 0 && column > 0 && !indent; index--) {
     const previous = markdownLine(lines[index], opening.quotes);
     if (previous.quotes !== opening.quotes) break;
@@ -233,12 +234,10 @@ function fenceIndent(lines, opener, opening) {
   return indent;
 }
 
-function fenceEnd(lines, opener, marker) {
-  const opening = markdownLine(lines[opener]);
-  const indent = fenceIndent(lines, opener, opening);
+function fenceEnd(lines, opener, marker, { quotes, indent }) {
   for (let index = opener + 1; index < lines.length; index++) {
-    const line = markdownLine(lines[index], opening.quotes);
-    if (line.quotes < opening.quotes || (line.text && line.column < indent)) return index;
+    const line = markdownLine(lines[index], quotes);
+    if (line.quotes < quotes || (line.text && line.column < indent)) return index;
     const closer = line.text.match(MARKDOWN_FENCE_CLOSE);
     if (line.column <= indent + 3 && closer?.[1].startsWith(marker)) return index + 1;
   }
@@ -255,7 +254,13 @@ function markdownCodeRanges(lines, offsets) {
     const marker = backticks ?? tildes;
     let end = parts.lastIndex;
     if (marker) {
-      end = offsets[fenceEnd(lines, offsets.indexOf(match.index), marker)];
+      const opener = offsets.indexOf(match.index);
+      const opening = markdownLine(lines[opener]);
+      const containerIndent = fenceIndent(lines, opener, opening);
+      // A marker indented four or more columns inside its container is literal code.
+      if (opening.column > containerIndent + 3) continue;
+      const indent = listContentColumn(opening) || containerIndent;
+      end = offsets[fenceEnd(lines, opener, marker, { quotes: opening.quotes, indent })];
       parts.lastIndex = end;
     }
     ranges.push([match.index, end]);
@@ -395,6 +400,26 @@ function selfTestDocsCli() {
       '> ```css',
       '> .d-p-100 { color: red }',
       '',
+      'Avoid the deprecated `d-p8` utility.',
+    ].join('\n'));
+    write(`${DOCS_ROOT}/examples/unclosed-list.md`, [
+      '1. Example',
+      '',
+      '   ```css',
+      '   .d-p-100 { color: red }',
+      '',
+      'Avoid the deprecated `d-p8` utility.',
+    ].join('\n'));
+    write(`${DOCS_ROOT}/examples/indented-code.md`, [
+      '    ```css',
+      '    .d-p-100 { color: red }',
+      '    ```',
+      '',
+      'Avoid the deprecated `d-p8` utility.',
+    ].join('\n'));
+    write(`${DOCS_ROOT}/examples/line-separators.md`, [
+      'Text\u2028```css',
+      'Text\u2029~~~css',
       'Avoid the deprecated `d-p8` utility.',
     ].join('\n'));
     write(`${DOCS_ROOT}/guides/migration/current.md`, oldExample);
