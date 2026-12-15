@@ -446,7 +446,8 @@ fs.writeFileSync(renderJob, JSON.stringify({
   items: [
     ...docsComponents.flatMap(d => d.examples.map((e, i) => ({ id: `${d.name}/${i}`, page: d.name, template: prepareTemplate(d.name, e.template), ...(e.ownScript ? { ownScript: e.ownScript } : {}) }))),
     ...Object.entries(README_SAMPLES).map(([page, template]) => ({ id: `sample/${page}`, template })),
-    ...presets.filter(p => docsPages.has(p.page)).map(p => ({ id: p.id, template: p.template })),
+    // RouterLink, as the docs site's router does: <a class="d-link" href>, never a bare <routerlink>.
+    ...presets.filter(p => docsPages.has(p.page)).map(p => ({ id: p.id, template: p.template, routerLink: true })),
     ...stateItems,
     ...sweepItems,
   ],
@@ -874,6 +875,13 @@ report.counts = {
     remConverted: dialtoneCss.stats.remConverted,
   },
 };
+
+// No served file holds a <routerlink>: a template that links with `to` renders through the stand-in RouterLink as the
+// docs site's <a href> (render/browser-page.js), and an element Dialtone resolves without a router would show raw.
+for (const [rel, text] of [['README.md', readme], ...sectionDocs.map(s => [s.file, s.text]), ['components/Cover/preview.html', cover], ...Object.entries(comps.files), ['components/Icon/README.md', icons.readme], ['components/Icon/preview.html', icons.preview], ['components/index.d.ts', icons.dts]]) {
+  const n = (String(text).match(/<routerlink\b/gi) ?? []).length;
+  if (n) report.errors.push(`${rel} has ${n} <routerlink> element${n > 1 ? 's' : ''}: render its template with the stand-in RouterLink`);
+}
 
 // ---------------------------------------------------------------- write
 const proj = path.join(OUT, 'project');

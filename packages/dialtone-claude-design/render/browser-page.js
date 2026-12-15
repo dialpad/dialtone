@@ -58,8 +58,12 @@
   // layers: also return, apart from the host's HTML, the layers a component teleported to the body (an open
   // dropdown's menu), so a sweep can see their classes without a state frame.
   // routerLink: a stand-in RouterLink for templates that link with `to` (a Combinator preset's <dt-link to="…">),
-  // rendered as vue-router does, an <a> with the href.
-  const RouterLink = { props: { to: { type: [String, Object], default: '' } }, template: '<a :href="typeof to === \'string\' ? to : \'#\'"><slot /></a>' };
+  // rendered as vue-router does, an <a> with the href. It declares RouterLink's other props, so none of them falls
+  // through to the <a> as an attribute (DtLink passes replace).
+  const RouterLink = {
+    props: { to: { type: [String, Object], default: '' }, replace: Boolean, custom: Boolean, activeClass: String, exactActiveClass: String, ariaCurrentValue: String, viewTransition: Boolean },
+    template: '<a :href="typeof to === \'string\' ? to : \'#\'"><slot /></a>',
+  };
   window.__renderItem = async function ({
     template,
     script,
