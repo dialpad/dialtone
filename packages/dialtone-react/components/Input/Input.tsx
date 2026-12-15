@@ -351,6 +351,13 @@ export function DtInput ({
     () => inputRef.current,
   );
 
+  // Vue's `type` watcher: changing the type ends any composition, and Chromium does so without a compositionend. It
+  // runs before the effects below so they render the value rather than the old element's text: on a textarea to
+  // input switch the flag still belongs to the outgoing textarea.
+  useLayoutEffect(() => {
+    isComposing.current = false;
+  }, [type]);
+
   // An <input>: Vue's `:value` binding, which writes the value back on every render where the element's differs.
   // It isn't React's controlled `value`, which would undo each keystroke of an IME composition the moment it
   // happens (the input reports nothing until the composition ends). Like the textarea's below, it leaves a
@@ -415,6 +422,9 @@ export function DtInput ({
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    // Chromium cancels a composition without a compositionend when script rewrites the value or the type changes
+    // mid-composition. An input event outside a composition means it has ended.
+    if ((event.nativeEvent as InputEvent).isComposing === false) isComposing.current = false;
     if (!isComposing.current && !justEndedComposition.current) {
       const target = event.currentTarget;
       const next = type === INPUT_TYPES.FILE && target instanceof HTMLInputElement

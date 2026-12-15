@@ -52,6 +52,15 @@ describe('DtInput tests', () => {
   const validationMessages = () => document.querySelectorAll('.d-validation-message');
   const criticalMessages = () => document.querySelectorAll('.d-validation-message--critical');
 
+  // Sets the value the way a browser does, past React's own value tracking, without firing an event.
+  const setNativeValue = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
+  };
+  // A browser's input event during a composition carries `isComposing: true`; jsdom's default is false.
+  const composingInput = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
+    fireEvent.input(el, { target: { value }, isComposing: true });
+
   beforeEach(() => {
     updateWrapper();
   });
@@ -660,6 +669,36 @@ describe('DtInput tests', () => {
           });
         });
       });
+
+      describe('When type is number', () => {
+        beforeEach(() => {
+          onValueChange = vi.fn();
+          updateWrapper({ type: 'number', value: '', onValueChange });
+        });
+
+        it('should emit the raw string value', () => {
+          fireEvent.input(nativeTextarea(), { target: { value: '1.50' } });
+
+          expect(onValueChange.mock.calls[0][0]).toBe('1.50');
+        });
+      });
+
+      // Vue's `value` attribute is React's `value` prop: the one source of the input's value.
+      describe('When a deprecated value attribute is provided', () => {
+        beforeEach(() => {
+          updateWrapper({ value: 'attribute value' });
+        });
+
+        it('should render the value attribute', () => {
+          expect(nativeInput()?.value).toBe('attribute value');
+        });
+
+        it('should render an updated value attribute', () => {
+          setProps({ value: 'updated attribute value' });
+
+          expect(nativeInput()?.value).toBe('updated attribute value');
+        });
+      });
     });
   });
 
@@ -676,14 +715,14 @@ describe('DtInput tests', () => {
 
       it('should not emit input or update:modelValue while composing', () => {
         fireEvent.compositionStart(nativeTextarea());
-        fireEvent.input(nativeTextarea(), { target: { value: 'k' } });
+        composingInput(nativeTextarea(), 'k');
 
         expect(onValueChange).not.toHaveBeenCalled();
       });
 
       it('should emit input and update:modelValue after composition ends', () => {
         fireEvent.compositionStart(nativeTextarea());
-        fireEvent.input(nativeTextarea(), { target: { value: 'か' } }); // Chrome: input fires before compositionend (blocked)
+        composingInput(nativeTextarea(), 'か'); // Chrome: input fires before compositionend (blocked)
         fireEvent.compositionEnd(nativeTextarea()); // compositionend emits the committed value
 
         expect(onValueChange.mock.calls[0][0]).toBe('か');
@@ -710,6 +749,60 @@ describe('DtInput tests', () => {
 
         expect(onValueChange).toHaveBeenLastCalledWith('hello');
       });
+
+      it('should not overwrite the composing text when the component re-renders', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        for (const val of ['t', 'te', 'テス', 'テスト']) {
+          composingInput(nativeTextarea(), val);
+          setProps({ description: `length ${val.length}` });
+
+          expect(nativeTextarea().value).toBe(val);
+        }
+      });
+
+      describe('When the composition is cancelled without a compositionend', () => {
+        beforeEach(() => {
+          fireEvent.compositionStart(nativeTextarea());
+        });
+
+        it('should emit and follow modelValue after an input event outside a composition', () => {
+          fireEvent.input(nativeTextarea(), { target: { value: 'テ' }, isComposing: false });
+          setProps({ value: 'reset' });
+
+          expect(onValueChange.mock.calls).toEqual([['テ']]);
+          expect(nativeTextarea().value).toBe('reset');
+        });
+
+        it('should render an empty file input when type switches to file', () => {
+          setNativeValue(nativeTextarea(), 'テ');
+          setProps({ type: 'file', value: '' });
+
+          expect(nativeTextarea().value).toBe('');
+        });
+      });
+
+      it('should render modelValue again after composition ends', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        fireEvent.compositionEnd(nativeTextarea(), { target: { value: 'テスト' } });
+
+        setProps({ value: 'external update' });
+
+        expect(nativeTextarea().value).toBe('external update');
+      });
+
+      describe('When modelValue is not bound', () => {
+        beforeEach(() => {
+          updateWrapper({ value: undefined });
+        });
+
+        it('should keep the committed text after composition ends', async () => {
+          fireEvent.compositionStart(nativeTextarea());
+          fireEvent.compositionEnd(nativeTextarea(), { target: { value: 'テスト' } });
+          await act(async () => {});
+
+          expect(nativeTextarea().value).toBe('テスト');
+        });
+      });
     });
 
     describe('When type is a textarea', () => {
@@ -720,14 +813,14 @@ describe('DtInput tests', () => {
 
       it('should not emit input or update:modelValue while composing', () => {
         fireEvent.compositionStart(nativeTextarea());
-        fireEvent.input(nativeTextarea(), { target: { value: 'k' } });
+        composingInput(nativeTextarea(), 'k');
 
         expect(onValueChange).not.toHaveBeenCalled();
       });
 
       it('should emit input and update:modelValue after composition ends', () => {
         fireEvent.compositionStart(nativeTextarea());
-        fireEvent.input(nativeTextarea(), { target: { value: 'か' } }); // Chrome: input fires before compositionend (blocked)
+        composingInput(nativeTextarea(), 'か'); // Chrome: input fires before compositionend (blocked)
         fireEvent.compositionEnd(nativeTextarea()); // compositionend emits the committed value
 
         expect(onValueChange.mock.calls[0][0]).toBe('か');
@@ -743,13 +836,94 @@ describe('DtInput tests', () => {
         expect(onValueChange.mock.calls[0][0]).toBe('か');
       });
 
-      it('should not override textarea value via modelValue watcher while composing', () => {
+      it('should not overwrite the composing text when the component re-renders', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        setNativeValue(nativeTextarea(), 'テ');
+
+        setProps({ disabled: true });
+
+        expect(nativeTextarea().value).toBe('テ');
+      });
+
+      it('should render modelValue in the input when type switches to text', () => {
+        setProps({ value: 'committed', type: 'text' });
+
+        expect(nativeTextarea().value).toBe('committed');
+      });
+
+      it('should render modelValue when type switches to text during a composition', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        setNativeValue(nativeTextarea(), 'テ');
+
+        setProps({ value: 'committed', type: 'text' });
+
+        expect(nativeTextarea().value).toBe('committed');
+      });
+
+      it('should not override the textarea value with a new modelValue while composing', () => {
         fireEvent.input(nativeTextarea(), { target: { value: 'composing...' } });
         fireEvent.compositionStart(nativeTextarea());
 
         setProps({ value: 'external update' });
 
         expect(nativeTextarea().value).toBe('composing...');
+      });
+    });
+
+    describe('When type is number', () => {
+      beforeEach(() => {
+        onValueChange = vi.fn();
+        updateWrapper({ type: 'number', value: '', onValueChange });
+      });
+
+      it('should not emit update:modelValue while composing', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        composingInput(nativeTextarea(), '1');
+
+        expect(onValueChange).not.toHaveBeenCalled();
+      });
+
+      it('should emit the committed value after composition ends', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        composingInput(nativeTextarea(), '12');
+        fireEvent.compositionEnd(nativeTextarea());
+
+        expect(onValueChange.mock.calls).toEqual([['12']]);
+      });
+
+      it('should not overwrite the composing text when the component re-renders', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        composingInput(nativeTextarea(), '12');
+
+        setProps({ disabled: true });
+
+        expect(nativeTextarea().value).toBe('12');
+      });
+
+      it('should render modelValue again after composition ends', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        setNativeValue(nativeTextarea(), '12');
+        fireEvent.compositionEnd(nativeTextarea());
+
+        setProps({ value: '34' });
+
+        expect(nativeTextarea().value).toBe('34');
+      });
+    });
+
+    // Vue's `value` attribute is React's `value` prop.
+    describe('When a deprecated value attribute is provided', () => {
+      beforeEach(() => {
+        updateWrapper({ value: 'attribute value' });
+      });
+
+      it('should not overwrite the composing text when the component re-renders', () => {
+        fireEvent.compositionStart(nativeTextarea());
+        composingInput(nativeTextarea(), 'attribute value テ');
+
+        setProps({ disabled: true });
+
+        expect(nativeTextarea().value).toBe('attribute value テ');
       });
     });
   });
@@ -859,7 +1033,7 @@ describe('DtInput tests', () => {
 
     it('leaves an input\'s unfinished IME composition alone when the parent re-renders', () => {
       fireEvent.compositionStart(nativeInput()!);
-      fireEvent.input(nativeInput()!, { target: { value: 'composing...' } });
+      composingInput(nativeInput()!, 'composing...');
 
       setProps({ value: 'external update' });
 
