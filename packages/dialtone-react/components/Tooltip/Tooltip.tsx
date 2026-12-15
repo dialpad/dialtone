@@ -20,7 +20,13 @@ import type { ContentMode } from '../../common/mode_constants';
 import { hasContent } from '../../common/slots';
 import type { PopoverAppendTo } from '../Popover/PopoverConstants';
 import { createTippy, getAnchor, getPopperOptions } from '../Popover/TippyUtils';
-import { TOOLTIP_DELAY_MS, TOOLTIP_KIND_MODIFIERS, type TooltipDirection, type TooltipSticky } from './TooltipConstants';
+import {
+  TOOLTIP_DELAY_MS,
+  TOOLTIP_FADE_MS,
+  TOOLTIP_KIND_MODIFIERS,
+  type TooltipDirection,
+  type TooltipSticky,
+} from './TooltipConstants';
 
 const TOOLTIP_ARROW_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="7"><path d="M 14.5,7 8,0 1.5,7 Z"/></svg>';
 
@@ -131,11 +137,25 @@ export interface DtTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id
   /** Called when the tooltip is shown (true) or hidden (false). With a transition, once the transition has finished. */
   onShown?: (shown: boolean) => void;
 
-  /** Called alongside onShown while `open` is set (controlled), with the same value: Vue's update:open. */
+  /**
+   * Called alongside onShown while `open` is set (controlled), with the same value: Vue's update:open. Escape on a
+   * visible tooltip also calls it with `false`, once per opening, as a request: the tooltip stays as `open` leaves it.
+   */
   onOpenChange?: (open: boolean) => void;
 }
 
 const isParentNode = (node: Node): node is Node & ParentNode => 'querySelector' in node;
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function readPrefersReducedMotion (): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+// During IME composition Escape belongs to the input method; WebKit reports it as keyCode 229.
+function isComposingKey (event: { isComposing?: boolean; keyCode?: number }): boolean {
+  return !!event.isComposing || event.keyCode === 229;
+}
 
 function setOrRemoveAttribute (element: Element, name: string, value: string | undefined) {
   if (value === undefined) element.removeAttribute(name);
@@ -212,10 +232,25 @@ export function DtTooltip ({
   const [trigger, setTrigger] = useState<TriggerState>(() => ({ show: enabled && defaultOpen, pendingDelay: null }));
   const show = enabled && (isControlled ? open : trigger.show);
 
+  // Follows the OS reduced motion setting, live. Read when first rendered, so tippy is created with the right duration.
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(readPrefersReducedMotion);
+  // Reduced motion turns the fade off by giving tippy a zero duration. A CSS override would not work: tippy waits for
+  // transitionend before it unmounts, and a zero-length transition never fires it.
+  const fadeDuration = prefersReducedMotion ? 0 : TOOLTIP_FADE_MS;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
+    const onChange = (event: { matches: boolean }) => setPrefersReducedMotion(event.matches);
+    setPrefersReducedMotion(query.matches);
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
+
   // Everything tippy is given through setProps, compared by value: an array prop mutated in place still reaches tippy on
   // the next render (Vue watches those deeply), and a new array with the same values doesn't call setProps again.
   const tippyPropsKey = JSON.stringify([
-    showArrow, offset, delay, placement, sticky, inverted, theme, transition, fallbackPlacements,
+    showArrow, offset, delay, placement, sticky, inverted, theme, transition, fallbackPlacements, fadeDuration,
   ]);
 
   // Props are read from the render's scope. tippy's callbacks, the external anchor's listeners and the delay's timer
@@ -275,8 +310,10 @@ export function DtTooltip ({
     });
   }
 
-  function onLeaveAnchor (type: string, code?: string) {
+  function onLeaveAnchor (type: string, code?: string, composing = false) {
     if (type === 'keydown' && code !== 'Escape') return;
+    // Same IME exception as the document handler: a composing Escape belongs to the input method.
+    if (type === 'keydown' && composing) return;
     // Clearing the pending delay clears its timer, in the effect's cleanup.
     setTrigger((current) => {
       const nextShow = isControlled && current.show;
@@ -313,6 +350,7 @@ export function DtTooltip ({
       sticky,
       theme: inverted ? 'inverted' : (theme ?? ''),
       animation: transition ? 'fade' : false,
+      duration: fadeDuration,
       // onShown only fires with a transition, once it has finished.
       onShown: () => { onShow('onShown'); },
       // onShow always fires, but before the transition completes.
@@ -357,8 +395,7 @@ export function DtTooltip ({
     const tip = createTippy(anchorEl, {
       content,
       arrow: showArrow ? TOOLTIP_ARROW_SVG : false,
-      // transition duration - same as our custom fade delay in dialtone-globals.less
-      duration: 180,
+      duration: fadeDuration,
       interactive: false,
       trigger: 'manual',
       hideOnClick: false,
@@ -409,6 +446,36 @@ export function DtTooltip ({
     }
   }, [show]);
 
+  // Escape closes a visible tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on the anchor's
+  // document in the capture phase, so it runs before element-level handlers. It only marks the key as handled
+  // (preventDefault); it doesn't stop it. Components that check defaultPrevented (DtModal) keep their state on this
+  // press, and others still see the key.
+  const onDocumentKeydown = useEffectEvent((event: KeyboardEvent, stopListening: () => void) => {
+    if (event.key !== 'Escape' || isComposingKey(event)) return;
+    // Empty content cancels the show but leaves `show` true: let the key through.
+    if (!tipRef.current?.state.isVisible) return;
+    if (!isControlled) {
+      setTrigger(current => (current.pendingDelay || current.show ? { show: false, pendingDelay: null } : current));
+    } else {
+      onOpenChange?.(false);
+      // One Escape per opening: a parent that keeps the tooltip open must not trap later ones.
+      stopListening();
+    }
+    event.preventDefault();
+  });
+
+  // Listening while shown, as Vue's toggleEscapeListener does from its internalShow watcher. resolveAnchor is left out
+  // of the dependencies on purpose, as in the instance effect above: it reads refs, and a new function every render
+  // would re-add the listener (and re-arm the once-per-opening Escape) on each render.
+  useEffect(() => {
+    if (!show) return undefined;
+    const doc = resolveAnchor()?.ownerDocument ?? document;
+    const keydown = (event: KeyboardEvent) => onDocumentKeydown(event, stop);
+    const stop = () => doc.removeEventListener('keydown', keydown, true);
+    doc.addEventListener('keydown', keydown, true);
+    return stop;
+  }, [show, externalAnchorElement]);
+
   // An external anchor isn't rendered here, so it gets native listeners: the same events the anchor wrapper handles, and
   // the same handlers, as Effect Events.
   const onExternalAnchorEnter = useEffectEvent(onEnterAnchor);
@@ -419,7 +486,11 @@ export function DtTooltip ({
     const onEnter = (event: Event) => onExternalAnchorEnter(event.type);
     // Not `instanceof KeyboardEvent`: an anchor in another realm (an iframe) has its own KeyboardEvent constructor.
     const onLeave = (event: Event) =>
-      onExternalAnchorLeave(event.type, 'code' in event ? (event as KeyboardEvent).code : undefined);
+      onExternalAnchorLeave(
+        event.type,
+        'code' in event ? (event as KeyboardEvent).code : undefined,
+        isComposingKey(event as KeyboardEvent),
+      );
     const enterEvents = ['focusin', 'mouseenter'];
     const leaveEvents = ['focusout', 'mouseleave', 'keydown'];
     enterEvents.forEach(type => anchorEl.addEventListener(type, onEnter));
@@ -463,7 +534,9 @@ export function DtTooltip ({
             onMouseEnter={() => onEnterAnchor('mouseenter')}
             onMouseLeave={() => onLeaveAnchor('mouseleave')}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' || event.key === 'Esc') onLeaveAnchor('keydown', event.code);
+              if (event.key === 'Escape' || event.key === 'Esc') {
+                onLeaveAnchor('keydown', event.code, isComposingKey(event.nativeEvent));
+              }
             }}
           >
             {anchorIsText ? <span>{anchor}</span> : anchor}
