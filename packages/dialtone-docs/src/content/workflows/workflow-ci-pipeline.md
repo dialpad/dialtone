@@ -291,10 +291,10 @@ Runs test coverage, extracts stats via `scripts/extract-coverage.sh`, and upload
 
 ### `claude-design.yml`
 
-**Trigger:** `workflow_run` after a successful Publish Web run on `production`; `workflow_dispatch` with a `tag` and an `upload` switch (off by default: a dry run)
+**Trigger:** `workflow_run` after every completed Publish Web run on `production`, whatever its conclusion; `workflow_dispatch` with a `tag` and an `upload` switch (off by default: a dry run)
 
 **What it does:**
-- `release` (`actions: read`): takes the release from the root `package.json` version at the published commit and finds its tag (prerelease, already attached or older than the generator: stops), waits for that version on npm, and, when Publish Web's `qualify` job ran, checks npm's integrity against its receipt (the build then requires the render to have used the qualified umbrella, and the same bytes for any package at the same version)
+- `release` (`actions: read`): takes the release from the root `package.json` version at the published commit and finds its tag (prerelease, already attached or older than the generator: stops), waits for that version on npm, and, when Publish Web's `qualify` job passed, checks npm's integrity against its receipt (a failed or cancelled `qualify` fails the run) (the build then requires the render to have used the qualified umbrella, and the same bytes for any package at the same version)
 - `build` (read-only, no secrets): renders the Claude Design system twice from the published packages and the repo at the tag, fails on any byte difference in the files or the archive, runs every check and the scrub (`packages/dialtone-claude-design/release.mjs`); doesn't rebuild Dialtone
 - `attach` (`contents: write`, `id-token: write`, `attestations: write`; runs from `staging` only): checks the tag still names the built commit, creates a GitHub build attestation for the asset and uploads whichever of `claude-design.tar.gz` and `claude-design-manifest.json` the release lacks, the manifest last; never replaces a different file already attached (the archive is compared uncompressed)
 - `notify-failure` (`id-token: write`): when a release's run fails, posts one line to the Dialtone channel through the `release-notification.yml` function

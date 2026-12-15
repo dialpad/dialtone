@@ -5,10 +5,12 @@ name: Claude Design
 # attestation. It renders from the published @dialpad/dialtone, @dialpad/dialtone-icons and @dialpad/dialtone-emojis
 # plus the repo at the tag: Dialtone isn't rebuilt.
 #
-# workflow_run: a successful Publish Web run on production. The release is the root package.json version at that run's
-#   commit; a prerelease version, a release that already has both assets, or a tag older than the generator ends there
-#   and builds nothing. When that run qualified runtime packages, its qualification receipt is checked against npm,
-#   and the render must use exactly the archives it names.
+# workflow_run: every completed Publish Web run on production, whatever its conclusion (a release run can publish every
+#   package and still fail a later step). The release is the root package.json version at that run's commit; a
+#   prerelease version, a release that already has both assets, or a tag older than the generator ends there and builds
+#   nothing. Otherwise Publish Web's qualify job decides: passed, its receipt is checked against npm and binds the
+#   render; skipped, there's nothing to check; failed or cancelled, the release can't be built and the run fails, which
+#   posts the failure notice.
 # workflow_dispatch: build and check any stable tag; inputs.upload attaches it too (off by default: a dry run).
 #
 # Only runs of this file on staging attach anything, so a release asset's attestation names
@@ -43,9 +45,10 @@ env:
   HUSKY: 0
 
 jobs:
+  # Runs for every completed Publish Web run, whatever its conclusion; the first step decides whether there's a release
+  # to build. A release that needs a build and can't get one fails here, so notify-failure fires instead of a silent skip.
   release:
     name: Find the release
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40 # up to 10 minutes for npm, then up to 5 per receipt package
     permissions:
@@ -130,12 +133,21 @@ jobs:
               --jq '.jobs[] | select(.name == "qualify") | .conclusion' | head -n 1)
             receipts=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" --paginate \
               --jq '.artifacts[] | select(.name == "release-qualification") | .name' | wc -l)
-            if [ "$qualify" = success ]; then
-              [ "$receipts" -gt 0 ] || { echo "::error::Publish Web's qualify job passed but its receipt isn't there"; exit 1; }
-              echo "receipt=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "Publish Web didn't qualify packages in that run (qualify: ${qualify:-none}), so there's no receipt to check."
-            fi
+            # The run's own conclusion doesn't decide anything: a release run can publish every package and still fail a
+            # later step (verify-release). What matters is whether qualify passed, then npm and the receipt.
+            case "${qualify:-none}" in
+              success)
+                [ "$receipts" -gt 0 ] || { echo "::error::Publish Web's qualify job passed but its receipt isn't there"; exit 1; }
+                echo "receipt=true" >> "$GITHUB_OUTPUT"
+                ;;
+              skipped | none)
+                echo "Publish Web didn't qualify packages in that run (qualify: ${qualify:-none}), so there's no receipt to check."
+                ;;
+              *)
+                echo "::error::Publish Web's qualify job ended '$qualify', so $tag can't be built from that run"
+                exit 1
+                ;;
+            esac
           fi
           echo "Building $tag ($commit)."
 
