@@ -141,6 +141,7 @@ interface DtButtonOwnProps {
    * The color of the button.
    * The inverted value is deprecated and will be removed in the next major version.
    * @values default, unstyled, muted, critical, positive, inverted
+   * @deprecatedValue inverted; Use the v-dt-mode directive instead.
    */
   kind?: ButtonKind;
 

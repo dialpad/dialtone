@@ -40,6 +40,7 @@ interface DtListItemOwnProps<T extends ElementType = 'li'> {
   /**
    * The type of child list item to use.
    * @values default, custom
+   * @default 'default'
    */
   type?: ListItemType;
 
@@ -49,6 +50,7 @@ interface DtListItemOwnProps<T extends ElementType = 'li'> {
    * - "tab" for items that are navigated using the TAB key.
    * - "none" for static items that are not interactive.
    * @values arrow-keys, tab, none
+   * @default 'none'
    */
   navigationType?: ListItemNavigationType;
 

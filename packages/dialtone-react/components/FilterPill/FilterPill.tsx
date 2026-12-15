@@ -221,8 +221,8 @@ export interface DtFilterPillProps extends NativeAttributes {
   endTooltipText?: string;
 
   /**
-   * Sets the element to which the popover component is going to append to
-   * @values body, parent, root, HTMLElement
+   * Sets the element to which the popover component is going to append to. An HTMLElement is also accepted.
+   * @values body, parent, root
    */
   popoverAppendTo?: PopoverAppendTo | HTMLElement;
 
@@ -301,6 +301,7 @@ export interface DtFilterPillProps extends NativeAttributes {
   /**
    * Applies a color mode to the positioned content element.
    * @values light, dark, invert
+   * @default null
    */
   contentMode?: ContentMode | null;
 

@@ -104,7 +104,8 @@ interface DtComboboxMultiSelectOwnProps {
   /**
    * Sets the element to which the popover is going to append to.
    * 'body' will append to the nearest body (supports shadow DOM).
-   * @values 'body', 'parent', 'root', HTMLElement,
+   * An HTMLElement is also accepted.
+   * @values 'body', 'parent', 'root'
    */
   appendTo?: PopoverAppendTo | HTMLElement;
 
