@@ -54,8 +54,12 @@ describe('scrubText', () => {
     assert.deepEqual(scrubText(CREDENTIALS.join('\n')).map(f => f.pattern), CREDENTIALS.map(() => 'credential'));
   });
 
+  it('flags a Dialpad host at any depth', () => {
+    assert.deepEqual(scrubText(join('https://a.b.', 'dialpad.com/x')).map(f => f.pattern), ['internal host']);
+  });
+
   it('passes the team address, reserved example addresses and the public hosts the system links to', () => {
-    assert.deepEqual(scrubText(join('dialtone', '@dialpad.com, john', '@example.com')), []);
+    assert.deepEqual(scrubText(join('dialtone', '@dialpad.com, john', '@example.com, jane', '&#64;', 'example.org')), []);
     assert.deepEqual(scrubText('https://dialtone.dialpad.com/components/ and https://www.dialpad.com and https://dialpad.com'), []);
   });
 

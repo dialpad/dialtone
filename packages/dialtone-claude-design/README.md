@@ -62,8 +62,11 @@ marker (which every output gets).
 - **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
   examples that reach a README, presets, state frames, API tables, class maps, colors, text styles), and a gate on
   identities. `coverage.json` lists every docs example (`<page>: <heading>`) and state pair the system had; one that's
-  gone fails the build, unless `exclusions` lists it with its reason. New ones pass: add them to `coverage.json` (from
-  `out/report.json`'s `emittedExamples` and `states.ids`) in the change that brings them.
+  gone fails the build, unless `exclusions` lists it with its reason (the floors for docs examples and state pairs are
+  `coverage.json`'s counts less the excused ones). New ones pass: add them to `coverage.json` (from `out/report.json`'s
+  `emittedExamples` and `states.ids`) in the change that brings them. Examples under a repeated heading are told apart
+  by order (`slider: Marks (2)`), so swapping one of them for another under the same heading doesn't show as a loss. A
+  state pair that's still configured but fails to render stops the generator itself, exclusions or not.
 
 ## What the generator does
 

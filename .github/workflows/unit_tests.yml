@@ -161,6 +161,7 @@ jobs:
               - '.lintstagedrc.js'
               - 'eslint.config.js'
               - 'pnpm-lock.yaml'
+              - '.nvmrc'
               - '.github/workflows/unit_tests.yml'
               - '.github/actions/setup-environment/**'
             combinator:

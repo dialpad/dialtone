@@ -19,11 +19,28 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 // npm prefers a scope's registry (@dialpad:registry) to --registry, so both are set.
 const npm = (...args) => execFileSync('npm', [...args, '--registry', REGISTRY, `--@dialpad:registry=${REGISTRY}`], { encoding: 'utf8' }).trim();
 
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// The registry's integrity for name@version. `tries` > 1 waits for a version npm doesn't show yet (a dependency
+// published in the same release can appear after the umbrella), 20 s apart; any other error stops at once.
+function integrityOf (name, version, tries) {
+  for (let i = 1; ; i++) {
+    let integrity = '';
+    try {
+      integrity = npm('view', `${name}@${version}`, 'dist.integrity');
+    } catch (e) {
+      if (!/E404|ETARGET|No match found/.test(`${e.stderr ?? ''}${e.message}`)) throw e;
+    }
+    if (integrity) return integrity;
+    if (i >= tries) throw new Error(`${name}@${version} isn't on ${REGISTRY}${tries > 1 ? ` after ${tries} tries` : ''}`);
+    sleep(20_000);
+  }
+}
+
 // Unpacks name@version into <dir>/node_modules/<name> after checking the tarball against the registry's integrity, and
-// returns { name, version, integrity }.
-function fetchOne (dir, name, version) {
+// returns { name, version, integrity }. An integrity mismatch is never retried.
+function fetchOne (dir, name, version, tries = 1) {
   const target = path.join(dir, 'node_modules', name);
-  const integrity = npm('view', `${name}@${version}`, 'dist.integrity');
+  const integrity = integrityOf(name, version, tries);
   fs.rmSync(target, { recursive: true, force: true });
   fs.mkdirSync(target, { recursive: true });
   const packed = npm('pack', `${name}@${version}`, '--pack-destination', dir, '--silent');
@@ -42,7 +59,8 @@ export function fetchPublished (dir, version) {
   fs.mkdirSync(dir, { recursive: true });
   const umbrella = fetchOne(dir, '@dialpad/dialtone', version);
   const pins = readJson(path.join(dir, 'node_modules/@dialpad/dialtone/package.json')).dependencies;
-  return [umbrella, ...RUNTIME_DEPENDENCIES.map(name => fetchOne(dir, name, pins[name]))];
+  // The umbrella is on npm (the release workflow waits for it); its pinned dependencies get up to 5 minutes to appear.
+  return [umbrella, ...RUNTIME_DEPENDENCIES.map(name => fetchOne(dir, name, pins[name], 15))];
 }
 
 function packageAt (root) {

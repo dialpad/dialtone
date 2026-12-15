@@ -36,8 +36,9 @@ const PATTERNS = [
   { id: 'credential', re: /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{36}|AIza[0-9A-Za-z_-]{35}|sk-(?:ant|proj)-[A-Za-z0-9-]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|xapp-\d-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[0-9A-Z]{16})\b|-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { id: 'private link', re: /\b(?:figma\.com\/(?:file|design|proto|board|make)\/|loom\.com\/share\/|notes\.granola\.ai\/|meet\.google\.com\/|[a-z0-9-]+\.glean\.com\b)/i },
   // Dialpad hosts other than the public ones the system links to (dialtone.dialpad.com, www.dialpad.com, dialpad.com).
-  { id: 'internal host', re: /\b[a-z0-9.-]+\.(?:corp|internal)\b|(?<![\w.-])(?!dialtone\.|www\.)[a-z0-9-]+\.dialpad(?:app)?\.com\b/i },
-  { id: 'encoded email', re: /[A-Za-z0-9._%+-]+(?:&#0*64;|&#x0*40;|%40|\\u0040|&commat;)[A-Za-z0-9-]+\.[A-Za-z]{2,}/i },
+  { id: 'internal host', re: /\b[a-z0-9.-]+\.(?:corp|internal)\b|(?<![\w.-])(?!(?:dialtone|www)\.dialpad\.com\b)[a-z0-9-]+(?:\.[a-z0-9-]+)*\.dialpad(?:app)?\.com\b/i },
+  // An address written with an encoded @, allowed on the same terms as a plain one.
+  { id: 'encoded email', re: /[A-Za-z0-9._%+-]+(?:&#0*64;|&#x0*40;|%40|\\u0040|&commat;)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/i, allow: /^dialtone(?:&#0*64;|&#x0*40;|%40|\\u0040|&commat;)dialpad\.com$|(?:&#0*64;|&#x0*40;|%40|\\u0040|&commat;)example\.(?:com|org|net)$/i },
 ];
 
 // Findings in one text: [{ line, pattern }]. `terms` are extra strings to refuse, matched without regard to case.

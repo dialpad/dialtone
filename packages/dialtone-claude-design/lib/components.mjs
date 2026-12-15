@@ -43,11 +43,11 @@ export const CLASS_CORRECTIONS = {
   },
   button: { patch: { 'd-btn--inverted': { description: INVERTED } } },
   // Emoji picker: the table spells the tab class with three underscores (d-emoji-picker___tab); dialtone-css's is
-  // d-emoji-picker__tab, which the hover row applies to.
+  // d-emoji-picker__tab. The hover class goes on the emoji buttons inside it (EmojiSelector.vue).
   'emoji-picker': {
     drop: ['d-emoji-picker___tab'],
     add: [{ class: 'd-emoji-picker__tab', applies: '.d-emoji-picker', description: 'Emoji\'s Tab in selector wrapper.' }],
-    patch: { 'hover-emoji': { applies: '.d-emoji-picker__tab' } },
+    patch: { 'hover-emoji': { applies: 'Each emoji button in .d-emoji-picker__tab' } },
   },
   tooltip: { patch: { 'd-tooltip--hover': { description: 'CSS-only: shows the tooltip while its trigger is hovered or focused. Not recommended, and not for a canvas: a frame never opens on hover. To show an open tooltip, copy its open frame (States, below).' } } },
   tabs: {
@@ -87,8 +87,8 @@ export const README_SAMPLES = {
 const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
 
 // The base class a page's README line names, where the first example's root isn't the component (Box's examples
-// wrap their boxes in a d-stack; Checkbox's and Radio's in their group).
-const ROOT_CLASS = { box: 'd-box', checkbox: 'd-checkbox', radio: 'd-radio' };
+// wrap their boxes in a d-stack; Checkbox's and Radio's in their group; Motion Text's first demo in a DtText).
+const ROOT_CLASS = { box: 'd-box', checkbox: 'd-checkbox', radio: 'd-radio', 'motion-text': 'd-motion-text' };
 // Modifiers components.md doesn't list: hover is a pseudo-class on a canvas, and inverted is a theme boundary
 // (data-theme), as the overview says.
 const UNLISTED_MODIFIER = /--(hover|inverted)$/;
@@ -490,8 +490,9 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     const leftParts = [
       docsLeft.length && `docs example${docsLeft.length === 1 ? '' : 's'} ${docsLeft.join(', ')} (${docsUrl})`,
       presetsLeft.length && `Combinator preset${presetsLeft.length === 1 ? '' : 's'} ${presetsLeft.join(', ')}`,
-      // Only grids on the card can be pointed to: a README-only grid's left-out cells aren't anywhere else.
-      cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : cardGrids.length ? ' (the card\'s grid has some of them)' : ''}`,
+      // Only when every grid is on the card can the left-out cells be pointed to there; a README-only grid's aren't
+      // anywhere else, and with both kinds the line can't say which grid a cell came from.
+      cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
     ].filter(Boolean);
     readme = `${readme.trimEnd()}\n${left ? `\nLeft out to keep this file under its size cap: ${leftParts.join('; ')}.\n` : ''}`;
     files[`components/${name}/README.md`] = readme;

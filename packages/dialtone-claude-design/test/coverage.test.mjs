@@ -6,7 +6,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { coverageFailures } from '../lib/coverage.mjs';
+import { coverageFailures, coverageFloors } from '../lib/coverage.mjs';
 
 const expected = {
   examples: ['button: Kinds', 'button: Sizes', 'chip: Default'],
@@ -30,5 +30,13 @@ describe('coverageFailures', () => {
   it('passes a loss listed in exclusions with its reason', () => {
     const excused = { ...expected, exclusions: { 'button: Sizes': 'Dialtone removed the example in 10.21.0' } };
     assert.deepEqual(coverageFailures(report(['button: Kinds', 'chip: Default'], expected.statePairs), excused), []);
+  });
+});
+
+describe('coverageFloors', () => {
+  it('counts the listed examples and state pairs, less the excused ones', () => {
+    const excused = { ...expected, exclusions: { 'button: Sizes': 'removed', 'modal: Open': 'removed' } };
+    assert.deepEqual(coverageFloors(expected), { examples: 3, statePairs: 2 });
+    assert.deepEqual(coverageFloors(excused), { examples: 2, statePairs: 1 });
   });
 });

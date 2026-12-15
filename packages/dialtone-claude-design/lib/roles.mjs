@@ -195,7 +195,9 @@ export function checkStyles (decls, { defined, deprecated = new Set(), themes } 
       const ok = allowed(role, d.ctx);
       if (!ok.has(fam)) add('role', d, `${t} is a ${fam.replace('-', ' ')} token on ${prop}; ${prop} ${where(d.ctx)} takes ${[...ok].filter(f => f !== 'shadow').map(f => f.replace('-', ' ')).join(', ') || 'no color token'}`);
     }
-    if (RAW_COLOR.test(bare) || (propRole(prop) && NAMED_COLOR.test(bare))) add('raw-color', d, 'raw color value');
+    // A url(#…) reference (a gradient or pattern paint) names an element, not a color: its #id isn't a hex value.
+    const paint = bare.replace(/url\([^)]*\)/gi, '');
+    if (RAW_COLOR.test(paint) || (propRole(prop) && NAMED_COLOR.test(paint))) add('raw-color', d, 'raw color value');
     if (SIZE_PROP.test(prop) || prop === 'transform') {
       const exempt = (d.ctx.frame && /^(width|height)$/.test(prop)) || d.runtime;
       if (!exempt && prop !== 'transform' && hasRawLength(bare)) add('raw-size', d, 'raw size; use a spacing, layout, radius or border token');
@@ -262,7 +264,8 @@ const isChartRegion = (e) => isChartName(e.cls) || ['id', 'aria-label'].some(a =
   || ((e.tag === 'figure' || e.role === 'img') && isChartName(e.attrs?.['aria-labelledby'] ?? ''));
 // In a stylesheet, a rule whose selector has a chart-named class or id.
 const chartSelector = (sel) => [...sel.matchAll(/[.#]([\w-]+)/g)].some(m => isChartName(m[1]));
-const ctxFromSelector = (sel) => ({
+// What a selector targets, read without its :not(…) groups (input:not([type=checkbox]) is a field, not a checkbox).
+const ctxFromSelector = (selIn) => { const sel = selIn.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''); return {
   button: /button|btn|\[role=["']?button/i.test(sel),
   // A checkbox input (input[type=checkbox], .d-checkbox) takes the checkbox's roles, not a field's.
   field: !/checkbox/i.test(sel) && /input|textarea|select|field/i.test(sel),
@@ -272,7 +275,7 @@ const ctxFromSelector = (sel) => ({
   brand: /brand|logo|cover/i.test(sel),
   separator: /(^|[\s>+~,])hr\b|divider|separator/i.test(sel),
   frame: false,
-});
+}; };
 
 // Inline styles a Dialtone component sets on its own parts at runtime, captured with the markup: they aren't the
 // author's sizes. Floating UI and tippy place an open layer with position, inset, margin and a translate; the
