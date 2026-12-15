@@ -236,7 +236,7 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 
 ```vue demo
 <!-- @wrapper -->
-<dt-stack direction="row" gap="100" class="d-fw-wrap">
+<dt-stack direction="row" gap="100" wrap>
   <dt-split-button importance="outlined" end-tooltip-text="More calling options">
     <template #startIcon="{ size }">
       <dt-icon-phone :size="size" />

@@ -78,7 +78,7 @@
                   v-if="item.values"
                   direction="row"
                   align="baseline"
-                  class="d-fw-wrap"
+                  wrap
                   gap="75"
                 >
                   <template

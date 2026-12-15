@@ -5,7 +5,8 @@
       gap="200"
       align="center"
       justify="space-between"
-      class="d-mbe-200 d-fw-wrap"
+      wrap
+      class="d-mbe-200"
     >
       <dt-segmented-control
         :model-value="mode"
