@@ -308,6 +308,10 @@ export default {
       return this.isNavigation && this.hasDestination && tabDisabled(this);
     },
 
+    renderedKey () {
+      return `${this.id}|${tabDisabled(this)}`;
+    },
+
     // DtButton's rule: a link with `to` or `href`.
     hasDestination () {
       return Boolean(this.$attrs.to || this.$attrs.href);
@@ -409,6 +413,15 @@ export default {
     },
 
     panelId: 'warnMissingPanelId',
+
+    // The group reads its tabs' ids and disabled states from what rendered (a navigation group's Tab stop). A wrapper in
+    // the tabs slot can change them without the group re-rendering, so the tab says so once it has rendered.
+    renderedKey: {
+      flush: 'post',
+      handler () {
+        this.tabRegistry?.changed?.();
+      },
+    },
   },
 
   created () {

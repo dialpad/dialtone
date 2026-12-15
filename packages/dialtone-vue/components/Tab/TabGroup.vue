@@ -205,7 +205,13 @@ export default {
     return {
       groupContext: this.provideObj,
       setFocus: this.setFocus,
-      tabRegistry: { register: this.registerTab, unregister: this.unregisterTab },
+
+      tabRegistry: {
+        register: this.registerTab,
+        unregister: this.unregisterTab,
+        changed: this.updateNavigationTabStop,
+      },
+
       tabOverflowContext: this.overflowContext,
       tabNavigationContext: this.navigationContext,
     };
