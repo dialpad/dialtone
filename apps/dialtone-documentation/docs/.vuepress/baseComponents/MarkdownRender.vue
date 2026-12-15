@@ -43,7 +43,7 @@ const markdownToHtml = computed(() => {
    * This transforms the above into: <a class="d-link" href="...">
    */
   const normalizedMarkdown = props.markdown.replace(
-    /<([\w-]+)([^>]*)>/gs,
+    /<(\w[\w-]*)([^>]*)>/gs,
     (match, tagName, attributes) => {
       // Replace all whitespace (spaces, tabs, newlines) with a single space
       const cleanAttributes = attributes.replace(/\s+/g, ' ').trim();
