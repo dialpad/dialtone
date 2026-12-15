@@ -20,7 +20,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-04
+last_updated: 2026-12-09
 related_packages: [dialtone-vue]
 ---
 
@@ -193,6 +193,59 @@ inject: {
   groupContext: { default: {} },
   setGroupValue: { default: () => () => {} },
 }
+```
+
+## App-wide defaults
+
+Only the dropdown scrollbar does this today: an app sets it once, and each component's own prop still wins. Don't add an app-wide default to another component unless its ticket asks for one; most props should stay per instance.
+
+How DtDropdown does it:
+
+- The app provides `true` under `DROPDOWN_SCROLLBAR_DEFAULT_KEY`, a `Symbol.for(...)` key so it matches across the package's ES and CJS builds.
+- The component injects it with an off default, so an app that never provides it sees no change.
+- Only `true` turns it on; any other provided value is ignored, so a typo can't enable it.
+- The prop's own default is `undefined`, not `false`: "not set" (follow the app) has to differ from an explicit `false` (opt out). Resolve it with `??`, not `||`, so an explicit `false` isn't replaced by the app default.
+
+```javascript
+// The app: app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
+inject: {
+  appScrollbarDefault: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: false },
+},
+props: {
+  scrollbar: { type: Boolean, default: undefined },
+},
+computed: {
+  popoverScrollbar () {
+    return this.scrollbar ?? this.appScrollbarDefault === true;
+  },
+},
+```
+
+### A component's own menu, on by default
+
+A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`) has the scrollbar on by default and its own `dropdownScrollbar` prop. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
+
+1. The component's own prop, when set.
+2. The app default, when provided as `true` or `false`; `false` turns these menus off app-wide.
+3. On.
+
+The component injects the key with an `undefined` default, which keeps "not provided" apart from `false`, and passes the result to DtDropdown's `scrollbar` as an explicit boolean. The helper is internal: import it by file path, since the `Dropdown` barrel doesn't export it.
+
+```javascript
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
+import { resolveMenuScrollbar } from '@/components/Dropdown/dropdown_scrollbar_default';
+
+inject: {
+  appDropdownScrollbar: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: undefined },
+},
+props: {
+  dropdownScrollbar: { type: Boolean, default: undefined },
+},
+computed: {
+  resolvedDropdownScrollbar () {
+    return resolveMenuScrollbar(this.dropdownScrollbar, this.appDropdownScrollbar);
+  },
+},
 ```
 
 ## Teleport and Floating Elements

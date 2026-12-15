@@ -1,7 +1,6 @@
-import { DEFAULT_PANEL_SIZE } from '../ResizableConstants';
 import type { ResizablePanelConfig, ResizablePanelState } from '../ResizableConstants';
 import type { ResizableStorageAdapter, ResizableStoragePanelData } from '../ResizableConstants';
-import { parseSizeToPixels } from '../ResizableUtils';
+import { parseInitialPanelSize } from '../ResizableSizeParse';
 
 // Re-export for backward compatibility
 export type SavedPanelData = ResizableStoragePanelData;
@@ -17,7 +16,9 @@ function validateRequiredProperties(data: Record<string, unknown>): boolean {
 function validateOptionalProperties(data: Record<string, unknown>): boolean {
   return (
     (data.collapsed === undefined || typeof data.collapsed === 'boolean') &&
-    (data.autoCollapsed === undefined || typeof data.autoCollapsed === 'boolean')
+    (data.autoCollapsed === undefined || typeof data.autoCollapsed === 'boolean') &&
+    (data.manualTargetRatio === undefined
+      || (typeof data.manualTargetRatio === 'number' && isFinite(data.manualTargetRatio) && data.manualTargetRatio >= 0))
   );
 }
 
@@ -42,14 +43,14 @@ export function validateStoredPanelSize(
   panelConfig: ResizablePanelConfig
 ): number {
   if (!isFinite(storedSize) || storedSize < 0) {
-    return parseSizeToPixels(panelConfig.initialSize || DEFAULT_PANEL_SIZE, containerSize);
+    return parseInitialPanelSize(panelConfig, containerSize);
   }
 
   if (containerSize > 0 && storedSize > containerSize * 2) {
     console.warn(
       `[resizable] Stored size ${storedSize}px for panel '${panelConfig.id}' exceeds 2x container (${containerSize}px). Resetting.`
     );
-    return parseSizeToPixels(panelConfig.initialSize || DEFAULT_PANEL_SIZE, containerSize);
+    return parseInitialPanelSize(panelConfig, containerSize);
   }
 
   return storedSize;
@@ -143,6 +144,9 @@ export function useResizableStorage(
       pixelSize: panel.pixelSize,
       collapsed: panel.collapsed,
       autoCollapsed: panel.autoCollapsed,
+      // Without the ratio a restored size is only a weight against the panels
+      // that were never saved, so it comes back a few pixels off.
+      manualTargetRatio: panel.manualTargetRatio,
     }));
 
     adapter.save(data);

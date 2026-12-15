@@ -1,5 +1,5 @@
 ---
-title: Schematic Line Art
+title: Schematic line art
 description: Abstract, circle-based compositions drawn in a single hairline, with small rounded-square nodes marking the moments that matter.
 status: ready
 figma_url: https://www.figma.com/design/pNwlnL86ybgXvyXepg8qfM/27Q2-Resolve-Brand---Web-Updates?node-id=8572-41905

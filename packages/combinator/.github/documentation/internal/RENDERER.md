@@ -46,10 +46,40 @@ See [USAGE](../USAGE.md#selecting-a-preset) for comparison semantics and
 `DtcRenderer` filters empty slot values before rendering and passes each
 non-empty slot to `DtcNode` with the current slot bindings as scope.
 
-`DtcNode` compiles each slot template as a Vue component with the current slot
-bindings as data. An optional slot `scopeName` also exposes the complete binding
-object under that name; existing top-level variables remain available. Both the
-single preview and spec sheet use this behavior. See [slot configuration](CODE_PANEL.md#slots).
+`DtcNode` compiles each slot template as a Vue component whose template names
+resolve to the current slot bindings. An optional slot `scopeName` also exposes
+the complete binding object under that name; existing top-level variables remain
+available. Both the single preview and spec sheet use this behavior. See
+[slot configuration](CODE_PANEL.md#slots).
+
+### When slot content is rebuilt
+
+An option-bar edit that changes a prop or attribute value rebuilds the slot
+content, and so does every preset selection and Reset. `DtcCombinator`
+counts these in a slot generation. `DtcRenderer` passes it to each `DtcNode`,
+which keys its inner slot instance by it. `DtcNode` itself stays, so its last
+valid render survives a rebuild while a slot draft doesn't compile.
+`onControlEdit` compares the prop and attribute values from before and after
+the edit, so an edit that changes none of them doesn't count. A slot-template
+edit (from the option bar or the code panel) is one: `DtcNode` renders the new
+template itself, and keeps the last valid render while a draft doesn't
+compile. Re-picking the current value is another. `update:*` write-backs from
+the demo don't count either. The spec sheet has no controls and passes no slot
+generation, so its cells' slots always patch.
+
+A re-render the demo causes itself patches the slot's existing elements instead,
+so focus and component state inside the slot survive. Examples: a tab click, a
+menu opening or closing, a changing count, a write-back. `DtcNode` keeps its
+component definition while the compiled template and `library` object stay the
+same, and re-renders the slot template with the current bindings each time. A
+library component nested in the slot updates by Vue's normal rules, so it re-reads
+a value only when its props or reactive data change. A write-back that changes
+the bank's `previewIdentity`, the set of rendered slots or a slider bound still
+replaces the whole target, slots included. See [SYSTEM](SYSTEM.md#info).
+
+A new template, a new `library` object or a different set of scope keys also
+renders a new instance. Each instance keeps its own copy of the bindings,
+starting from the current scope.
 
 ## Latent renderer menu
 

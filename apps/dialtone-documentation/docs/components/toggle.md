@@ -28,7 +28,7 @@ The Toggle component acts as a way to allow the User to switch between two mutua
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - A Toggle component should be used as a control within an application and provide a way to toggle between two states like a household light switch.
 - An `indeterminate` Toggle convey a "mixed" state that neither qualifies as toggled or not toggled. An example use case is when a Toggle acts as a "parent" of a collection of child Toggle components:
@@ -36,9 +36,9 @@ The Toggle component acts as a way to allow the User to switch between two mutua
   - Not toggled: all children are not toggled.
   - `indeterminate`: children are a mix of toggled and not toggled.
 
-## Variants and Examples
+## Variants and examples
 
-### Base Styles
+### Base styles
 
 <!-- @example {"id":"examples/toggle-base-styles"} -->
 
@@ -109,7 +109,7 @@ populates several ARIA attributes to the underlying `button` element depending o
 disabled states. However, if a label default slot is not used with `DtToggle`
 (without including an `aria-label`), a console warning error will be thrown indicating that this issue exists.
 
-### Focus & Keyboard
+### Focus & keyboard
 
 The button element should capture keyboard focus as long as it is not disabled (`disabled` prop is `true`).
 `ENTER` key will

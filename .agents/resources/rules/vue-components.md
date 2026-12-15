@@ -134,6 +134,7 @@ Follow the existing directory's layout and casing. Common files are:
 - `<Name>.test.js` — Vitest tests
 - `<Name>.stories.js` — Storybook stories
 - `<Name>*.story.vue` — story components when used
+- `<Name>*.story.js` — story-only helpers, such as play functions; like `*.story.vue`, they stay out of the library build, types and coverage
 - `<Name>.mdx` — optional Storybook documentation
 - `index.js` — barrel export
 - `Utils.js` / `Validators.js` — optional helpers; retain existing component-specific names or casing

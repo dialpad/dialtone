@@ -73,7 +73,7 @@ export default {
 
     buttonText: {
       type: String,
-      default: 'View Popover',
+      default: 'View popover',
     },
   },
 };

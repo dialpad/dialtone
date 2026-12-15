@@ -408,7 +408,7 @@ The defaults need no setup. To tune a menu, a sidebar or one element, set these 
 | `--dt-text-slide-easing` | `cubic-bezier(0.25, 0.46, 0.45, 0.94)` | Easing for `once`; `loop` always moves steadily. |
 | `--dt-text-slide-fade-size` | `var(--dt-layout-25)` | Width of the edge fade (16px). |
 
-## Max Lines
+## Max lines
 
 ```vue demo-only
 <dt-stack gap="100">
@@ -489,7 +489,7 @@ Since `DtText`'s default element is a `<span>`, which is inline by default, the 
 <dt-text wrap="nowrap">....</dt-text>
 ```
 
-## Text Box Trim
+## Text box trim
 
 Remove extra leading space above and/or below text. Useful for tight component layouts where text needs to align precisely with adjacent elements.
 
@@ -527,7 +527,7 @@ Text box trim will only affect elements with block or inline-block styled contex
 
 ## Examples
 
-### Profile Card
+### Profile card
 
 ```vue demo
 <ExampleProfileCard />
@@ -582,7 +582,7 @@ Text box trim will only affect elements with block or inline-block styled contex
 </dt-stack>
 ```
 
-### Call Log
+### Call log
 
 ```vue demo
 <dt-stack gap="100" class="d-w-700">

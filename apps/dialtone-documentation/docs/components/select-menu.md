@@ -30,7 +30,7 @@ DtSelectMenu is bound to a value using `v-model`, which emits the selected optio
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Selects should be considered the "UI of last resort," as users often find them confusing and difficult to use. Consider testing thoroughly with members of your target audience.
 - Avoid making options in one dropdown menu change based on the input to another. Users often don't understand how selecting an item in one impacts another.
@@ -74,7 +74,7 @@ A select is normally paired with a label, but there are times when it can be use
 />
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <example-select-menu label="Label" description="Optional description text" />
@@ -93,7 +93,7 @@ A select is normally paired with a label, but there are times when it can be use
 />
 ```
 
-### With Validation States
+### With validation states
 
 Provides feedback to the user based on their interaction, or lack thereof, with a select.
 
@@ -151,7 +151,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 />
 ```
 
-### With Validation States Hidden
+### With validation states hidden
 
 ```vue demo
 <div class="d-d-grid d-g-200 d-g-cols3">
@@ -213,7 +213,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 />
 ```
 
-### With Slotted Label
+### With slotted label
 
 ```vue demo
 <example-select-menu>
@@ -238,7 +238,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 </dt-select-menu>
 ```
 
-### With Slotted Description
+### With slotted description
 
 ```vue demo
 <example-select-menu>
@@ -263,7 +263,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 </dt-select-menu>
 ```
 
-### With Slotted Options
+### With slotted options
 
 ```vue demo
 <dt-select-menu

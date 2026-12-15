@@ -1,5 +1,5 @@
 ---
-title: Transformation Grid
+title: Transformation grid
 description: A field of rounded squares that morph into circles, the graphic for change stories.
 status: ready
 figma_url: https://www.figma.com/design/pNwlnL86ybgXvyXepg8qfM/27Q2-Resolve-Brand---Web-Updates?node-id=8572-41991

@@ -58,7 +58,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "{projectRoot}/docs/.vuepress/theme/utils",
-        "command": "node --test componentCombinator*.test.mjs pageToc*.test.mjs"
+        "command": "node --test componentCombinator*.test.mjs componentSourceUrl*.test.mjs pageToc*.test.mjs"
       }
     },
     "test-playground": {
@@ -92,6 +92,7 @@
       ],
       "inputs": [
         "{projectRoot}/docs/**/*",
+        "{workspaceRoot}/packages/dialtone-vue/components/**/*",
         "!{projectRoot}/docs/.vuepress/.cache",
         "!{projectRoot}/docs/.vuepress/.temp",
         "!{projectRoot}/docs/.vuepress/dist"

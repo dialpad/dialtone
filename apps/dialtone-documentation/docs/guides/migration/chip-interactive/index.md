@@ -11,7 +11,7 @@ keywords: ["clickable", "selection", "span", "non-interactive", "default false"]
 
 Previously, every `<dt-chip>` without an explicit `interactive` prop rendered as a `<button>` with hover, focus, and pointer styles — even when the chip had no click handler and was purely decorative. This caused chips to appear clickable when they did nothing, which is misleading to users and a screen reader accessibility problem.
 
-## What Changed
+## What changed
 
 | | Before | After |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ For chips flagged in warnings, decide:
 <dt-chip :interactive="true" @click="onChipClick">Label</dt-chip>
 ```
 
-## Close Button
+## Close button
 
 The close button (`showClose`) is not affected by this change. A chip with `showClose` and `interactive` both at their defaults renders the chip body as a `<span>` and the close button as a `<button>`.
 

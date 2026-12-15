@@ -13,7 +13,7 @@ const tokens = JSON.parse(read('packages/dialtone-css/lib/dist/tokens-docs.json'
 // intentionally contain legacy identifiers and are outside this check.
 test('MCP guide and client recommendations name current generated contracts', () => {
   const guide = read('apps/dialtone-documentation/docs/guides/mcp-server/index.md');
-  const guideRecommendations = guide.split('## What It Does')[1].split('### Smart Features')[0];
+  const guideRecommendations = guide.split('## What it does')[1].split('### Smart features')[0];
   const rules = JSON.parse(read('packages/dialtone-mcp-server/client-rules.json'));
   // Both clients read this one file (Claude through its CLAUDE.md import).
   const shared = read('.agents/resources/rules/css-utilities.md');

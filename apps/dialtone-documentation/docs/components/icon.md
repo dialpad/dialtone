@@ -15,7 +15,7 @@ Check out our complete icon collection in the [icon catalog](/foundations/icons/
 
 Here is an example that demonstrates how you can use the icon component in your project:
 
-### With Tree Shaking (Preferred)
+### With tree shaking (preferred)
 
 ```js
 import { DtIconUserPlus } from '@dialpad/dialtone-icons/vue';
@@ -25,7 +25,7 @@ import { DtIconUserPlus } from '@dialpad/dialtone-icons/vue';
 </template>
 ```
 
-### Without Tree Shaking (Deprecated)
+### Without tree shaking (deprecated)
 
 ```js
 import { DtIcon } from '@dialpad/dialtone/vue'
@@ -35,7 +35,7 @@ import { DtIcon } from '@dialpad/dialtone/vue'
 </template>
 ```
 
-## Changing Sizes
+## Changing sizes
 
 <div class="d-d-grid d-g-300 d-g-cols1 md:d-g-cols3 d-ai-center">
 
@@ -58,7 +58,7 @@ Adjust the size using the `size` prop. Note that sizes 600, 700, and 800 are exc
 </div>
 </div>
 
-## Changing Color
+## Changing color
 
 <div class="d-d-grid d-g-300 d-g-cols1 md:d-g-cols3 d-ai-center">
 
@@ -130,7 +130,7 @@ When setting the color of an icon take these into consideration:
 </div>
 </div>
 
-## Icon and Text Alignment
+## Icon and text alignment
 
 <div class="d-d-grid d-g-300 d-g-cols1 md:d-g-cols3 d-ai-center">
 

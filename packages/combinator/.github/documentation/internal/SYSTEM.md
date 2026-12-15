@@ -160,7 +160,10 @@ See [EXCLUSIONS](EXCLUSIONS.md).
 
 1. The root computes `info` from documentation and variants.
 2. The root initializes `options` from `info`.
-3. The option bar edits `options`.
+3. The option bar edits `options`. An option-bar edit that changes a prop or
+   attribute value, a preset selection and Reset also rebuild the demo's slot
+   content; slot-template edits and `update:*` write-backs from the demo don't.
+   See [RENDERER](RENDERER.md#when-slot-content-is-rebuilt).
 4. The renderer passes current bindings and slots to the target component.
 5. The code panel generates Vue template text from the same `info` and
    `options`.

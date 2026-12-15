@@ -5,7 +5,7 @@ import { DialtoneLocalization } from '@/localization';
 import enUS from '@/localization/en-US.ftl?raw';
 import DtFilterPill from './FilterPill.vue';
 import { DtPopover } from '@/components/Popover';
-import { DtDropdown } from '@/components/Dropdown';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
 import { DtListItem } from '@/components/ListItem';
 import { DtTooltipDirective } from '@/directives/tooltip_directive';
 
@@ -742,6 +742,31 @@ describe('DtFilterPill Tests', function () {
         const dropdown = wrapper.findComponent(DtDropdown);
 
         expect(dropdown.props('listClass')).toBe('custom-list-class');
+      });
+    });
+
+    describe('Dropdown scrollbar', () => {
+      it.each([
+        [undefined, undefined, true],
+        [false, undefined, false],
+        [undefined, false, false],
+        [true, false, true],
+      ])('Should resolve dropdownScrollbar %s with app default %s to %s', (dropdownScrollbar, appDefault, expected) => {
+        wrapper.unmount();
+        wrapper = mount(DtFilterPill, {
+          props: { ...baseProps, useDropdown: true, dropdownScrollbar },
+          global: { plugins: [DtTooltipDirective], provide: { [DROPDOWN_SCROLLBAR_DEFAULT_KEY]: appDefault } },
+        });
+
+        expect(wrapper.findComponent(DtDropdown).props('scrollbar')).toBe(expected);
+      });
+
+      it('Should leave the popover overlay on the native scrollbar', () => {
+        mockProps = { useDropdown: false };
+        updateWrapper();
+
+        expect(wrapper.findComponent(DtDropdown).exists()).toBe(false);
+        expect(wrapper.findComponent(DtPopover).props('scrollbar')).toBe(false);
       });
     });
   });

@@ -1,5 +1,5 @@
 ---
-title: Border Colors
+title: Border colors
 description: Utilities for controlling an element's border color.
 keywords: ["border colour"]
 ---
@@ -56,7 +56,7 @@ Use `f:d-bc-{color}` to change an element's border color when in `:focus` or `:f
 </dt-stack>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-bc-{color}` to change an element's border color when in `:focus-visible` state [only when focused by keyboard]
 .
@@ -73,7 +73,7 @@ Use `fv:d-bc-{color}` to change an element's border color when in `:focus-visibl
 </dt-stack>
 ```
 
-## Changing Opacities
+## Changing opacities
 
 Use `d-bco{n}` to change the border color opacity value.
 

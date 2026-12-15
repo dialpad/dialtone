@@ -25,7 +25,7 @@ combinator: DtBadge
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - While the color variant used should not be the sole indicator of information, choose color patterns that users can quickly scan and identify its intention.
 - Avoid long values, favoring a brief scannable word.
@@ -282,7 +282,7 @@ Decorative badges label and classify items for quick recognition.
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Favor lighter shades over darker ones.
 - Use each color hue before using the next available shade.

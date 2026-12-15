@@ -1,11 +1,11 @@
 ---
-title: Align Items
+title: Align items
 description: Utilities for setting how an element's is aligned along an element's cross axis.
 keywords: ["flexbox", "cross axis", "center", "stretch"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> [!WARNING] Use DtStack in favor of flex CSS utilities
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Stretch
 
@@ -19,7 +19,7 @@ Use `d-ai-stretch` to stretch items across the element's cross axis. This is the
 </dt-stack>
 ```
 
-## Flex Start
+## Flex start
 
 Use `d-ai-flex-start` to align items to the start of the element's cross axis.
 
@@ -43,7 +43,7 @@ Use `d-ai-center` to distribute items along the center of the element's cross ax
 </dt-stack>
 ```
 
-## Flex End
+## Flex end
 
 Use `d-ai-flex-end` to distribute items from the end of the element's cross axis.
 

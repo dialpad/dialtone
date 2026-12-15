@@ -1,5 +1,5 @@
 <script>
-import { compile, getCurrentInstance, h } from 'vue';
+import { compile, getCurrentInstance, h, isRef, reactive, toRaw, watch } from 'vue';
 
 // Compiled slot templates keyed by template string: { render } or { error, warned }.
 // Never evicted: Vue's compile() caches every result itself, including the partial render
@@ -38,6 +38,42 @@ function compileTemplate (template, appContext) {
   return entry;
 }
 
+// Internal prop that carries the slot bindings into the slot instance. DtcNode passes a new
+// object on every render, so the instance re-renders whenever DtcNode does, as a remount used to.
+const BINDINGS_PROP = 'dtcNodeBindings';
+
+/**
+ * Builds the component a slot template renders as. DtcNode keeps it while the template and
+ * library are unchanged, so Vue patches the slot's elements instead of replacing them.
+ *
+ * Each instance holds its own reactive copy of the bindings, starting from the current ones,
+ * and replaces values as the bindings change. Template names resolve against it before any
+ * data a host's global mixin adds.
+ *
+ * @param {Function} render - Compiled render function for the slot template.
+ * @param {object} library - Components the template can use.
+ * @returns {object} Component definition.
+ */
+function slotDefinition (render, library) {
+  return {
+    components: library,
+    props: { [BINDINGS_PROP]: { type: Object, required: true } },
+    setup (props) {
+      const state = reactive({});
+      watch(() => props[BINDINGS_PROP], bindings => {
+        const current = toRaw(state);
+        for (const key of Object.keys(bindings)) {
+          // Assigning a plain value over a ref writes into the ref, which belongs to whoever passed it.
+          if (isRef(current[key]) && !isRef(bindings[key])) delete state[key];
+        }
+        Object.assign(state, bindings);
+      }, { immediate: true });
+      return state;
+    },
+    render,
+  };
+}
+
 export default {
   name: 'DtcNode',
   props: {
@@ -57,11 +93,22 @@ export default {
       type: String,
       default: '',
     },
+    /**
+     * A change rebuilds the slot content, as a Combinator control edit does. DtcNode itself stays,
+     * so the last valid render still shows while a slot draft doesn't compile.
+     */
+    generation: {
+      type: Number,
+      default: 0,
+    },
   },
   setup (props) {
     const { appContext } = getCurrentInstance();
     // Last template that compiled: shown while the current one doesn't.
     let lastValidRender = null;
+    // Definition for lastValidRender and the current library. A new one replaces the slot's
+    // elements, losing focus and any state held inside the demo.
+    let definition = null;
 
     return () => {
       const entry = compileTemplate(props.template, appContext);
@@ -76,12 +123,18 @@ export default {
       }
       if (!lastValidRender) return null;
 
-      return h({
-        components: props.library,
-        data () {
-          return { ...props.scope, ...(props.scopeName ? { [props.scopeName]: props.scope } : {}) };
-        },
-        render: lastValidRender,
+      if (definition?.render !== lastValidRender || definition.components !== props.library) {
+        definition = slotDefinition(lastValidRender, props.library);
+      }
+      const bindings = {
+        ...props.scope,
+        ...(props.scopeName ? { [props.scopeName]: props.scope } : {}),
+      };
+      return h(definition, {
+        // Vue's instance proxy remembers a name it could not find, so a key the bindings gain
+        // later would stay undefined. A different set of keys, or a new generation, gets a new instance.
+        key: JSON.stringify([props.generation, ...Object.keys(bindings).sort()]),
+        [BINDINGS_PROP]: bindings,
       });
     };
   },

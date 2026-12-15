@@ -1,5 +1,5 @@
 ---
-title: Typography Utilities to DtText
+title: Typography utilities to DtText
 description: Guide and migration tool for replacing legacy typography utility classes (d-headline--*, d-body--*, d-label--*, d-code--md, d-fw-*, d-fc-*, d-lh-*, d-truncate, d-ta-*, d-ff-mono) with DtText variant and modifier props. Covers automatic migration, edge cases, and class-to-prop mapping.
 keywords: ["text utilities", "font", "type scale", "truncate", "d-headline", "d-body"]
 status: ready
@@ -24,7 +24,7 @@ For backward compatibility, `kind` remains supported and keeps the historical co
 
 A [migration tool](#migration-tool) is available to replace typography utility classes with `<dt-text>` automatically, or you may do so [manually](#manual-migration).
 
-## Why Use the Migration Tool?
+## Why use the migration tool?
 
 The migration tool automates the conversion process with several key benefits:
 
@@ -114,14 +114,14 @@ The tool is ideal for projects with many text elements using utility classes. Fo
 > [!INFO] Logical alignment
 > `d-ta-left` → `align="start"` and `d-ta-right` → `align="end"` follow Dialtone's [logical naming convention](/guides/migration/logical-naming/). Physical direction names are not used in props.
 
-## Migration Tool
+## Migration tool
 
 `dialtone-migrate --only typography` scans `.vue` and `.html` files for legacy typography utility classes and converts them to `<dt-text>`. The runner is included with both `@dialpad/dialtone` and `@dialpad/dialtone-css`.
 
 > [!INFO] Why the tool never emits size
 > Beside `variant`, `size` is a raw font-size override, not a composition step. The tool emits only `variant` for a composed class so the rendered font size stays the one the class produced.
 
-### What the Tool Migrates
+### What the tool migrates
 
 **Composed typography classes** on `<p>`, `<span>`, `<div>`, `<h1>`–`<h6>`, and `<label>` elements, and on `<dt-text>` elements with no `kind`, `size`, `variant`, or `family` of their own:
 
@@ -131,7 +131,7 @@ The tool is ideal for projects with many text elements using utility classes. Fo
 - `d-code--md` / `d-code-base` → `variant="code-sm"`
 - `d-helper--*` → approximated as `variant="body-md"` or `variant="body-xs"` plus `density` (flagged for review — see below)
 
-Each variant renders the same composition as the `kind + size` pair earlier versions emitted. See the [Class-to-Prop Reference](#class-to-prop-reference).
+Each variant renders the same composition as the `kind + size` pair earlier versions emitted. See the [Class-to-prop reference](#class-to-prop-reference).
 
 **Override utility classes** on any element being migrated, or on existing `<dt-text>` elements carrying residual utilities:
 
@@ -148,7 +148,7 @@ Override utilities are `!important`, so they win over the defaults a composed cl
 
 **Layout containers are skipped, not rewritten.** A rewriteable tag carrying a composed class is only converted when it's a genuine text leaf. If it has a layout display class or block/component children (i.e. it's a wrapper, not text), the tool leaves it in place and flags it with a `review composed class on wrapper` marker.
 
-### What the Tool Flags for Review
+### What the tool flags for review
 
 Patterns the tool can't safely auto-migrate are surfaced with an inline `<!-- dt-text-migrate: … -->` comment. In most cases the element is left unchanged so the legacy class still appears in the diff for you to handle; the `d-helper--*` case is the exception (it is rewritten to an approximation *and* flagged). Run `--remove-markers` once you've resolved every flagged case to strip all `dt-text-migrate` comments.
 
@@ -169,9 +169,9 @@ Patterns the tool can't safely auto-migrate are surfaced with an inline `<!-- dt
 | `<!-- dt-text-migrate: review d-fs-N (no matching DtText size token; keep class) -->` | A `d-fs-N` class that isn't a Dialtone font-size token | Keep the utility |
 | `<!-- dt-text-migrate: legacy heading — as=… \| variant=… (VERIFY) \| d-fs-N … \| strength=… \| tone=… -->` | The hand-rolled heading pattern: an element with both `d-fw-*` and `d-fs-N` (no composed class). The comment suggests `variant=headline-?` for `<h1>`–`<h6>` and asks you to choose headline, body, or label for other tags. | Choose the variant, then apply `size`, `strength`, and `tone` from the comment |
 
-### How the Tool Works
+### How the tool works
 
-#### Composed Class Rewriting
+#### Composed class rewriting
 
 The script matches the full composed class name (e.g., `d-headline--md`) to the mapping table and emits its `variant` and optional `density`/`strength` props. Unrecognized classes are kept on the element's `class` attribute unchanged.
 
@@ -187,7 +187,7 @@ The script matches the full composed class name (e.g., `d-headline--md`) to the 
 → <dt-text as="p" variant="body-md">Body copy</dt-text>
 ```
 
-#### Override Extraction
+#### Override extraction
 
 Override utilities are extracted from the class list and written as props on the rewritten element. Any class not recognized as a typography utility is kept on the `class` attribute.
 
@@ -199,7 +199,7 @@ Override utilities are extracted from the class list and written as props on the
 <dt-text as="p" variant="body-md" tone="tertiary" truncate class="d-mb-300">...</dt-text>
 ```
 
-#### Nested Span Collapse
+#### Nested span collapse
 
 When a direct child `<span>` of a migrated element carries only recognized override classes (no extra attributes, directives, events, or block/component children), the script collapses it into a nested `<dt-text>` with only those props. It gets no variant, so it keeps inheriting the parent's typography:
 
@@ -217,7 +217,7 @@ When a direct child `<span>` of a migrated element carries only recognized overr
 
 A child span with its own composed class is converted like any other element. If the tool leaves one unchanged with a marker, it isn't retried as a nested span.
 
-#### Already-DtText Residual Lift
+#### Already-DtText residual lift
 
 The script also scans `<dt-text>` elements that carry residual utility classes from a previous partial migration, and lifts those classes into props:
 
@@ -231,7 +231,7 @@ The script also scans `<dt-text>` elements that carry residual utility classes f
 
 A utility that conflicts with a prop the element already sets stays on the element next to that prop, with a `review conflicting class` marker.
 
-### Convert Existing Kind and Size Pairs
+### Convert existing kind and size pairs
 
 The `typography` stage emits `variant` itself, so it creates no new `kind + size` pairs. The opt-in `text-variant` stage converts supported pairs already in your code, whether hand-written or emitted by earlier versions of the typography tool. Check `npx dialtone-migrate --help` in your installed version before using it; this source change does not establish npm release availability.
 
@@ -262,25 +262,25 @@ The `typography` stage converts `d-body--sm` to `variant="body-xs"` in one step;
 
 ### Usage
 
-#### Preview Changes
+#### Preview changes
 
 ```bash
 npx dialtone-migrate --only typography --dry-run --cwd ./src
 ```
 
-#### Target a Directory
+#### Target a directory
 
 ```bash
 npx dialtone-migrate --only typography --cwd ./src/components
 ```
 
-#### Apply All Changes
+#### Apply all changes
 
 ```bash
 npx dialtone-migrate --only typography --yes
 ```
 
-#### Interactive Mode
+#### Interactive mode
 
 ```bash
 npx dialtone-migrate --only typography
@@ -302,7 +302,7 @@ Respond with:
 
 The prompt applies or skips the whole file — it does not step through individual changes within a file. To preview exactly what would change before committing, run `--dry-run` first (it reports which files would be modified).
 
-#### Target Specific Files
+#### Target specific files
 
 The following advanced modes are not forwarded by the umbrella runner and have no separately published binary. Run the module from your consumer project root using the path for your installed package:
 
@@ -321,7 +321,7 @@ node node_modules/@dialpad/dialtone/dist/js/dialtone_migrate_typography/index.mj
 
 When using `--file`, the `--cwd` option is ignored.
 
-#### Validate Existing DtText Elements
+#### Validate existing DtText elements
 
 ```bash
 node node_modules/@dialpad/dialtone/dist/js/dialtone_migrate_typography/index.mjs --validate --cwd ./src
@@ -329,7 +329,7 @@ node node_modules/@dialpad/dialtone/dist/js/dialtone_migrate_typography/index.mj
 
 `--validate` runs read-only and scans existing `<dt-text>` elements for prop bugs: object syntax (`:variant="{ … }"`), invalid prop values (including `variant` and `family`), and mixed CSS classes. It checks `size` in context, as DtText does: beside a `variant` it must be a raw font-size token such as `250`; with `kind` alone it must be a composition size for that kind; with neither, it is reported because DtText ignores it. Bound values and `v-bind` spreads are not evaluated. Useful as a post-migration audit.
 
-#### Remove Review Markers
+#### Remove review markers
 
 ```bash
 node node_modules/@dialpad/dialtone/dist/js/dialtone_migrate_typography/index.mjs --remove-markers --cwd ./src
@@ -352,9 +352,9 @@ Strips all `<!-- dt-text-migrate: review … -->` comments after you have review
 
 Files processed: `.vue` and `.html`.
 
-## Post-Migration
+## Post-migration
 
-### Add DtText Imports
+### Add DtText imports
 
 When a file gains its first `<dt-text>`, the script prints a per-file notice on stdout if `DtText` is not already imported or registered. It infers the import path from the file's existing imports: files that already import from `@dialpad/dialtone-vue` (or `@dialpad/dialtone-icons`) get an `@dialpad/dialtone-vue` suggestion; otherwise it suggests the local `@/components/text` path. Follow the printed instructions:
 
@@ -385,7 +385,7 @@ If you run Dialtone under a custom package alias (for example `@dialpad/dialtone
 npx dialtone-migrate --only typography --package @dialpad/dialtone-next --cwd ./src
 ```
 
-### Remove Review Markers
+### Remove review markers
 
 After resolving all flagged patterns, strip the marker comments:
 
@@ -393,7 +393,7 @@ After resolving all flagged patterns, strip the marker comments:
 node node_modules/@dialpad/dialtone/dist/js/dialtone_migrate_typography/index.mjs --remove-markers --cwd ./src
 ```
 
-### ESLint Auto-Fix
+### ESLint auto-fix
 
 Run ESLint after migration to fix Vue attribute ordering:
 
@@ -401,18 +401,18 @@ Run ESLint after migration to fix Vue attribute ordering:
 npx eslint --fix "./src/**/*.vue"
 ```
 
-## Manual Migration
+## Manual migration
 
-### Native HTML Elements
+### Native HTML elements
 
 1. Find elements with a `d-headline--*`, `d-body--*`, `d-label--*`, or `d-code--md` class
 2. Change the tag to `<dt-text>`
 3. Change the closing tag to `</dt-text>`
-4. Convert composed classes to `variant` (plus any `strength` or `density`) using the [Class-to-Prop Reference](#class-to-prop-reference) below
+4. Convert composed classes to `variant` (plus any `strength` or `density`) using the [Class-to-prop reference](#class-to-prop-reference) below
 5. Add `as="…"` if the original tag is not `<span>`
 6. Keep non-typography classes on the component's `class` attribute
 
-### Raw Font-Size Utilities
+### Raw font-size utilities
 
 Use the `size` prop for raw font-size token replacement only when it is paired with `variant` for a complete text composition. With legacy `kind` and no `variant`, `size` selects a composition step instead, so `kind="body" size="250"` is not valid. Do not migrate a raw font-size utility to `<dt-text size="…">` by itself; DtText ignores `size` without a `variant` or `kind`. Font size alone doesn't tell you which variant the text needs, so choose it from the design.
 
@@ -429,12 +429,12 @@ Use the `size` prop for raw font-size token replacement only when it is paired w
 
 Supported raw `size` values are `50`, `75`, `100`, `125`, `150`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `650`, `700`, `750`, and `800`.
 
-### Custom Components
+### Custom components
 
 > [!WARNING]
 > Custom Vue components require manual migration.
 
-#### Option 1: Wrap the component
+#### Option 1: wrap the component
 
 ```html
 <!-- Before -->
@@ -446,11 +446,11 @@ Supported raw `size` values are `50`, `75`, `100`, `125`, `150`, `200`, `250`, `
 </dt-text>
 ```
 
-#### Option 2: Update the component internally
+#### Option 2: update the component internally
 
 If you own the component, apply the prop directly to the root text element.
 
-### Dynamic Class Bindings
+### Dynamic class bindings
 
 > [!WARNING]
 > Dynamic bindings like `:class="{ 'd-body--md': active }"` cannot be auto-migrated. The migration tool emits a `<!-- dt-text-migrate: review dynamic class -->` comment.
@@ -467,9 +467,9 @@ If you own the component, apply the prop directly to the root text element.
 <dt-text as="p" :tone="isDimmed ? 'secondary' : undefined">Copy</dt-text>
 ```
 
-## Class-to-Prop Reference
+## Class-to-prop reference
 
-### Composed Typography Classes
+### Composed typography classes
 
 The tool emits the `variant`, `density`, and `strength` values below. The last column shows the `kind + size` pair earlier versions emitted for the same class; each variant renders the same composition, and `text-variant` converts that pair to the same variant.
 
@@ -507,7 +507,7 @@ The tool emits the `variant`, `density`, and `strength` values below. The last c
 | `d-helper--md` / `d-helper-base` | `body-md` | `300` | — | `body` `300` | **Flagged for review** — approximated |
 | `d-helper--sm` / `d-helper-small` | `body-xs` | `200` | — | `body` `100` | **Flagged for review** — approximated |
 
-### Override Utility Classes
+### Override utility classes
 
 | Old class | DtText prop | Value |
 | --- | --- | --- |

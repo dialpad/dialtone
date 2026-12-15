@@ -1,0 +1,86 @@
+// Only one tooltip the user opened (by hover or keyboard focus) is open at a time: opening one
+// closes the last one, so a tooltip opened by focus and one opened by the pointer never overlap.
+// Tooltips controlled by the `open` prop stay out. The state is kept on globalThis, like the
+// tooltip directive's app, so two copies of the library on one page share it.
+const registry = (globalThis.__DtTooltipRegistry ??= { close: null, openings: 0 });
+// While the open tooltip waits out its leave delay, `leaving` holds its close function, so the
+// pointer can cross a neighbor on the way to its bubble. A neighbor reached meanwhile waits in
+// `waiting` instead of closing it. `leaving` names its owner, so it counts only while that tooltip
+// holds the slot, even if another copy of the library changed the slot.
+registry.leaving ??= null;
+registry.waiting ??= null;
+
+// Closes the waiting neighbor, which also cancels its own fallback timer. A neighbor that opens
+// some other way (keyboard focus) only stops waiting.
+function dropWaiting (opening) {
+  const waiting = registry.waiting;
+  registry.waiting = null;
+  if (waiting && waiting.close !== opening) waiting.close();
+}
+
+// Takes a tooltip's close function and closes the tooltip that was open before it.
+export function claimTooltip (close) {
+  registry.openings += 1;
+  const previous = registry.close;
+  registry.close = close;
+  registry.leaving = null;
+  dropWaiting(close);
+  if (previous && previous !== close) previous();
+}
+
+// Takes the slot for a tooltip that already shows, only when no other tooltip holds it. It is not a
+// new opening, so it closes nothing and leaves pending shows alone. Returns whether it holds it now.
+export function claimTooltipIfFree (close) {
+  if (registry.close && registry.close !== close) return false;
+  registry.close = close;
+  return true;
+}
+
+export function releaseTooltip (close) {
+  if (registry.close !== close) return;
+  const next = registry.waiting;
+  registry.close = null;
+  registry.leaving = null;
+  // The waiter stays registered until it claims the slot, so a tooltip that opens first in the
+  // same update can still cancel it.
+  next?.show();
+}
+
+// The open tooltip started its leave delay: the pointer left its anchor or its bubble.
+export function markLeaving (close) {
+  if (registry.close === close) registry.leaving = close;
+}
+
+// The pointer or keyboard focus came back to the open tooltip, so it stays and the neighbor
+// waiting on it does not open.
+export function markStaying (close) {
+  if (registry.leaving !== close) return;
+  registry.leaving = null;
+  dropWaiting();
+}
+
+// A tooltip the pointer reaches while another is leaving waits for that one to close, then `show`
+// runs. Returns whether it waits; it does not when no other tooltip is leaving.
+export function waitForSlot (close, show) {
+  if (!registry.leaving || registry.leaving !== registry.close || registry.close === close) return false;
+  // a neighbor the pointer reached earlier and has not left (its anchor holds this one) stops waiting
+  if (registry.waiting && registry.waiting.close !== close) registry.waiting.close();
+  registry.waiting = { close, show };
+  return true;
+}
+
+export function stopWaiting (close) {
+  if (registry.waiting?.close === close) registry.waiting = null;
+}
+
+// Escape closes the open tooltip without opening the neighbor waiting on it.
+export function cancelHandOff (close) {
+  if (registry.close === close) dropWaiting();
+}
+
+// Returns a check that stays true until another tooltip opens. A tooltip waiting out its delay
+// uses it so it does not replace a newer one, and so does a tooltip the app hands back.
+export function noneOpenedSinceNow () {
+  const seen = registry.openings;
+  return () => registry.openings === seen;
+}

@@ -131,6 +131,10 @@ Resizable groups can be nested. For example, a horizontal sidebar + content layo
 
 All size props accept two formats: percentage tokens (e.g., `"25p"` for 25% of the container) and Dialtone layout tokens (e.g., `"500"` which resolves to 320px). Raw pixel values are not accepted — the component resolves token values from Dialtone's `--dt-layout-*` CSS custom properties at runtime, matching DtBox and the `d-w-*` / `d-h-*` utility classes.
 
+On Dialtone 10 the size props are typed to also accept any string, so existing TypeScript code keeps compiling and editors still suggest the valid values. To check a value at build time, type it as `ResizableSize`: `"500"` and `"25p"` compile, `"320px"` does not. The next major version makes the props strict.
+
+An invalid value never becomes a 0px size. In development the component logs an error naming the panel, the prop and the value, then ignores it: `initial-size` falls back to `"50p"`, a min, max or collapse size means no limit, and an invalid `system-min-size` or `system-max-size` falls back to the user limit. `"0"` is a valid size.
+
 `initial-size` defines where a panel starts. For panels whose size should flex with the available space (like a main content area), omit `initial-size` and the panel will fill whatever space remains.
 
 ### User constraints
@@ -171,6 +175,34 @@ Set `:resizable="false"` to fix a panel at its `initial-size`. Fixed panels cann
     </dt-resizable-panel>
   </dt-resizable>
 </dt-box>
+```
+
+## Resizing a panel from code
+
+Call `resizePanel(id, pixels)` from a template ref or the default slot to set a panel's size. It works like dragging one of the panel's handles: the space comes from, or goes to, one neighbor. That is the next open panel, or the previous one when the next can't move. Collapsed and fixed panels are skipped, so a fixed panel between two panels keeps its size.
+
+- The move stops where either panel reaches its min or max size, so the panel can end up smaller or larger than asked.
+- Other panels keep their size. When no neighbor can move, nothing changes.
+- A panel alone in the group keeps filling it.
+- Both panels keep their new share as the container resizes, and `storage-key` saves their new sizes. It also saves the current size of every other open panel, so they keep the sizes they have; `panel-resize` fires only for the two panels that changed.
+
+```vue code-only
+<script setup>
+import { ref } from 'vue';
+
+const layout = ref(null);
+// Content gives the side panel the extra space.
+const widenSidePanel = () => layout.value.resizePanel('side', 400);
+</script>
+
+<template>
+  <dt-button @click="widenSidePanel">Widen side panel</dt-button>
+  <dt-resizable ref="layout">
+    <dt-resizable-panel id="content">Content</dt-resizable-panel>
+    <dt-resizable-handle />
+    <dt-resizable-panel id="side" initial-size="25p" user-min-size="10p">Side panel</dt-resizable-panel>
+  </dt-resizable>
+</template>
 ```
 
 ## Collapsing panels
@@ -222,6 +254,20 @@ function onPanelCollapse (panelId, collapsed) {
 ```
 
 Listen to `@panel-collapse` to keep your local state in sync — the panel can also be collapsed by the system (auto-collapse rules, viewport resize). Always provide a visible control in a sibling panel to restore a collapsed panel.
+
+### Expanding at a size
+
+Pass `size` (in pixels) to `collapsePanel()` to open a panel at a specific width instead of the size it had before it collapsed:
+
+```js
+resizableRef.value.collapsePanel('sidebar', false, { size: 320 });
+```
+
+The size is clamped to the panel's min and max limits, the same way `resizePanel()` clamps, and the other panels share the rest of the room. Without `size`, the panel returns to the size it had before it collapsed (or to its `initial-size` if it started collapsed). `size` is ignored when you collapse a panel. Collapse and expand, including expand at a size, report through `panel-collapse`, not `panel-resize`.
+
+While the container is hidden (it measures 0 px), `collapsePanel()` and `resizePanel()` calls are queued and applied in call order once it is measured, so the layout matches a visible container: `panel-collapse` fires when you call, and `panel-resize` fires after the measurement with the final sizes.
+
+`resizePanel()` does nothing on a collapsed panel. In development it logs a warning (once per panel, and not for a size of 0) pointing you to `collapsePanel(id, false, { size })`.
 
 ### Dynamic constraints on collapse
 
@@ -298,12 +344,17 @@ const piniaAdapter = {
 
 When both `storage-key` and `:storage` are provided, the custom adapter takes precedence.
 
-## Space allocation strategies
+## Space allocation
 
-When a panel opens or closes, the remaining panels need to redistribute space. The `space-allocation-strategy` prop controls how:
+Whenever a panel opens, closes or the container resizes, the layout engine hands out space in this order:
 
-- **`proportional`** (default) — All non-collapsed panels give or take space proportionally based on their current size.
-- **`preserve-manual`** — Panels that the user has manually resized keep their exact size. Only panels the user hasn't touched give up space.
+- **Fixed panels** (`resizable="false"`) keep their size.
+- **Panels the user has resized** (by dragging, with the keyboard, or with `resizePanel()`) keep their share of the group, so they scale with the container.
+- **Untouched panels** split what is left, in proportion to their current sizes (initial sizes on first layout), within their min and max limits. A panel held at a limit is set aside, and the space it gives up or takes goes to the other untouched panels in equal parts, not in proportion. When every untouched panel is held at a limit (a min or a max) and space is left, the last one takes the rest and can exceed its max.
+- **On collapse**, the shares of hand-resized panels are cleared so the remaining open panels fill the room the collapsed panel gave up.
+- **On expand**, the sizes from before the collapse come back, unless the panel was collapsed automatically and the container has changed by more than 10% since. A panel that was collapsed opens at its last share if it had one, otherwise at its `initial-size`. The sizes from before a collapse are kept in memory only, so after a reload expanding a panel that was saved collapsed does not bring back the other panels' earlier sizes.
+
+> The `space-allocation-strategy` prop (`proportional`, `preserve-manual`) has been deprecated. It has never changed the layout; it is still accepted, logs a warning in development, and will be removed in the next major version. Remove it from your templates.
 
 ### Offset from fixed elements
 

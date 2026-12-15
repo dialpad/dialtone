@@ -157,6 +157,23 @@ describe('DtTooltipDirective Tests', () => {
       });
     });
 
+    describe('when the pointer leaves an anchor in test mode', () => {
+      it('should hide the tooltip without waiting for the leave delay', async () => {
+        await updateWrapper();
+        await flushPromises();
+        await anchorButtonPlacement.trigger('mouseenter');
+        await flushPromises();
+
+        // without this, a leave that cancels the open would also pass the hidden check below
+        expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).toBe('visible');
+
+        // test mode uses a 0 ms leave delay: one awaited trigger is all a consumer test needs
+        await anchorButtonPlacement.trigger('mouseleave');
+
+        expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).not.toBe('visible');
+      });
+    });
+
     describe('when tooltip with dynamic argument is open', () => {
       beforeEach(async () => {
         await updateWrapper();

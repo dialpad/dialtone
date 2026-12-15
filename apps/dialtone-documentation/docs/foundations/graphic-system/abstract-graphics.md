@@ -1,5 +1,5 @@
 ---
-title: Abstract Graphics
+title: Abstract graphics
 description: Abstract graphics are retired. Resolve graphics replace them.
 status: deprecated
 ---
@@ -8,7 +8,7 @@ status: deprecated
   <meta http-equiv="refresh" content="0; url=/foundations/graphic-system/" />
 </head>
 
-Abstract graphics are retired. See [Graphic System](/foundations/graphic-system/) for the Resolve graphics that replace them.
+Abstract graphics are retired. See [Graphic system](/foundations/graphic-system/) for the Resolve graphics that replace them.
 
 <script setup>
 if (typeof window !== 'undefined') {

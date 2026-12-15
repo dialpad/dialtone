@@ -7,6 +7,7 @@ import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtDropdown from './Dropdown.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
 import { DtPopover } from '@/components/Popover';
+import { DROPDOWN_SCROLLBAR_DEFAULT_KEY } from './DropdownConstants';
 
 const MOCK_HIGHLIGHT_STUB = vi.fn();
 const MOCK_UPDATE_OPEN_STUB = vi.fn();
@@ -110,6 +111,67 @@ describe('DtDropdown Tests', () => {
 
       it('should render the list', () => {
         expect(listWrapper.find('#list').exists()).toBe(true);
+      });
+    });
+
+    describe('scrollbar', () => {
+      const mountWithAppDefault = (appDefault, props = {}, component = DtDropdown) => mount(component, {
+        props: { ...baseProps, ...props },
+        slots: baseSlots,
+        global: { provide: { [DROPDOWN_SCROLLBAR_DEFAULT_KEY]: appDefault }, stubs: { transition: false } },
+        attachTo: document.body,
+      });
+
+      describe('When scrollbar is not set and the app sets no default', () => {
+        it('should leave the popover on the native scrollbar', () => {
+          expect(popover.props('scrollbar')).toBe(false);
+        });
+      });
+
+      describe('When scrollbar is set', () => {
+        it('should turn the popover scrollbar on', async () => {
+          await wrapper.setProps({ scrollbar: true });
+
+          expect(popover.props('scrollbar')).toBe(true);
+        });
+
+        it('should treat a bare attribute as on', async () => {
+          await wrapper.setProps({ scrollbar: '' });
+
+          expect(popover.props('scrollbar')).toBe(true);
+        });
+      });
+
+      describe('When the app turns it on for every dropdown', () => {
+        it('should turn the popover scrollbar on for a dropdown that does not set it', () => {
+          const appWrapper = mountWithAppDefault(true);
+
+          expect(appWrapper.findComponent({ ref: 'popover' }).props('scrollbar')).toBe(true);
+          appWrapper.unmount();
+        });
+
+        it('should let one dropdown opt out with scrollbar false', () => {
+          const appWrapper = mountWithAppDefault(true, { scrollbar: false });
+
+          expect(appWrapper.findComponent({ ref: 'popover' }).props('scrollbar')).toBe(false);
+          appWrapper.unmount();
+        });
+
+        it('should not reach a DtPopover used on its own', () => {
+          const popoverWrapper = mountWithAppDefault(true, {}, DtPopover);
+
+          expect(popoverWrapper.props('scrollbar')).toBe(false);
+          popoverWrapper.unmount();
+        });
+      });
+
+      describe('When the app default is anything other than true', () => {
+        it('should leave the popover on the native scrollbar', () => {
+          const appWrapper = mountWithAppDefault('always');
+
+          expect(appWrapper.findComponent({ ref: 'popover' }).props('scrollbar')).toBe(false);
+          appWrapper.unmount();
+        });
       });
     });
   });

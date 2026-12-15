@@ -1,5 +1,5 @@
 ---
-title: Vue Utilities
+title: Vue utilities
 description: Consumer-facing directives and utilities exported by Dialtone Vue.
 status: new
 thumb: true

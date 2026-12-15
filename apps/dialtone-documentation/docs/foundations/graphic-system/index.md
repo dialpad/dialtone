@@ -1,5 +1,5 @@
 ---
-title: Graphic System
+title: Graphic system
 description: Resolve graphics are Dialpad's only graphic style. The three families are schematic line art, Glyphs, and the transformation grid.
 status: ready
 thumb: true
@@ -48,4 +48,4 @@ next:
 
 ## Data visualizations
 
-For charts and graphs, see [Chart Colors](/foundations/colors/chart-colors/).
+For charts and graphs, see [Chart colors](/foundations/colors/chart-colors/).

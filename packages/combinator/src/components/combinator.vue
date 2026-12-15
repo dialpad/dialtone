@@ -169,6 +169,7 @@
           :library="library"
           :disabled-members="disabledMembers"
           :reset-generation="_forceReset"
+          :slot-generation="_slotGeneration"
           @event="onComponentEvent"
         />
         <dtc-renderer-spec-sheet
@@ -189,11 +190,12 @@
         />
         <dtc-option-bar
           v-if="!blueprint && viewMode === 'single'"
-          v-model:options="options"
           v-model:settings="settings"
+          :options="options"
           :component="component"
           :info="info"
           :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
+          @update:options="onControlEdit"
         />
       </div>
       <div
@@ -208,7 +210,7 @@
           :dev-mode="devMode"
           :has-changes="hasChanges"
           :full-screen="isFullScreen"
-          @update:options="(e) => options = e"
+          @update:options="onControlEdit"
         />
       </div>
     </div>
@@ -338,6 +340,12 @@ let _presetChanging = false;
 // Follow the prop while it still owns the selection; a different user selection or edit takes control.
 let followsPresetProp = false;
 const _forceReset = ref(0);
+// Counts option-bar edits that change a prop or attribute value, and preset selections (Reset
+// included). Each slot's DtcNode keys its slot content by it, so these rebuild the slots. Slot-template
+// edits don't count: DtcNode renders a new template itself and keeps the last valid render while a
+// draft doesn't compile. A re-render the demo causes itself, including an update:* write-back, only
+// patches the slots and keeps focus and state inside them.
+const _slotGeneration = ref(0);
 
 const isFullScreen = computed({
   get() {
@@ -491,9 +499,23 @@ const settings = computedModel(
 watch(() => settings.value.root.theme, clearTokenCache);
 
 /**
+ * Applies an edit from a Combinator control (option bar or code panel). Rebuilds the demo's slots
+ * only when a prop or attribute value changed: a slot draft that doesn't compile keeps its last
+ * valid render, and re-picking the current value changes nothing, as before.
+ *
+ * @param {Function} e - Writes the edit into the options model.
+ */
+function onControlEdit(e) {
+  const previous = componentValues;
+  options.value = e;
+  if (!areOptionValuesEqual(previous, componentValues)) _slotGeneration.value++;
+}
+
+/**
  * Handles events emitted by the rendered target component.
  * For v-model events (`update:<prop>`), writes the new value back into the
  * reactive options model so the preview and the generated code stay in sync.
+ * A write-back patches the demo's slots; it doesn't rebuild them.
  *
  * @param {string} name - The emitted event name (e.g. 'update:modelValue').
  * @param {*} value - The emitted value.
@@ -516,6 +538,7 @@ function updateVariant(e, notify = true) {
   if (e !== '') {
     activeVariant.value = e;
     _forceReset.value++;
+    _slotGeneration.value++;
   }
   if (notify) emit('update:preset', e);
   nextTick(() => {

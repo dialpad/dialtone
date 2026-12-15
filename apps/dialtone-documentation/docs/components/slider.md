@@ -29,7 +29,7 @@ A slider is appropriate when the exact value is less important than the relative
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Give the slider a clear label; for range sliders, pass `getValueText` so each thumb's start/end value is distinguishable (e.g. `"Minimum: 20"` / `"Maximum: 70"`).
 - Keep `min` and `max` values meaningful to the context. Label the scale so users understand what the numbers represent.
@@ -37,7 +37,7 @@ A slider is appropriate when the exact value is less important than the relative
 - Space ticks and marks far enough apart to remain readable at the available width — avoid more than ~20 ticks on a single track.
 - Use a layout gap, such as `dt-stack`, when stacking sliders with other content.
 
-## Variants and Examples
+## Variants and examples
 
 ### Single thumb
 

@@ -29,7 +29,7 @@ keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item", "link ro
 </ul>
 ```
 
-## Base Style
+## Base style
 
 A list item provides accessibility controls and common functionality. The component uses child components that provide styling and slots for different types of list items. If you want to create a custom list item you can pass a type "custom", which will let you define the structure of the content.
 
@@ -197,7 +197,7 @@ How a link row behaves:
 
 ## Variants
 
-### Custom List Item
+### Custom list item
 
 When `type` is set to "custom" the list item will not render any styles or slots. This type can be used when the list item has to support content that does not work with the default structure.
 

@@ -1,5 +1,5 @@
 ---
-title: Visual Changes for Designers
+title: Visual changes for designers
 description: What changed visually in Dialtone Next, what should look identical, and how to tell an intended change from a migration bug during design QA.
 status: ready
 ---

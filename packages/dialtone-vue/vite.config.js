@@ -8,6 +8,7 @@ function _getEntries (pathPrefix, globRegex) {
   return globSync(globRegex, {
     ignore: [
       '**/*.story.vue',
+      '**/*.story.js',
       '**/*.stories.js',
       '**/*.test.js',
       'common/storybook_utils.js',
@@ -143,6 +144,7 @@ export default defineConfig({
       exclude: [
         '**/*.test.js',
         '**/*.story.vue',
+        '**/*.story.js',
         '**/*.stories.js',
         '**/*.config.js',
         '**/*.config.cjs',

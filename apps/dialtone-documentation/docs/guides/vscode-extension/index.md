@@ -1,5 +1,5 @@
 ---
-title: Dialtone VS Code Extension
+title: Dialtone VS Code extension
 description: Get Dialtone completions and documentation while working in Vue, CSS, and Less files.
 keywords:
   [

@@ -31,16 +31,16 @@ Radio buttons are a common way to allow users to make a single selection from a 
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Users should be able to tap on or click either the text `label` or the radio element itself to select an option.
 - Options that are listed vertically are easier to read than those listed horizontally. Horizontal listings can make it difficult to tell which label pertains to which radio button.
 - Make sure selections are adequately spaced for touch screens.
 - Use caution if you decide to set a default value as they cannot be unchecked. Setting a default value can discourage users from making conscious decisions, seem pushy, or alienate users who don't fit into your assumptions. If you are unsure, leave nothing selected by default.
 
-## Variants and Examples
+## Variants and examples
 
-### Base Styles
+### Base styles
 
 ```vue demo
 <!-- @wrapper -->
@@ -51,7 +51,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-stack>
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <dt-radio-group legend="Advanced missed call routing" model-value="">
@@ -60,7 +60,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-radio-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <dt-radio-group legend="Advanced missed call routing" model-value="">
@@ -88,7 +88,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-radio-group>
 ```
 
-### With Slotted Label
+### With slotted label
 
 ```vue demo
 <dt-radio
@@ -99,7 +99,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-radio>
 ```
 
-### With Slotted Description
+### With slotted description
 
 ```vue demo
 <dt-radio

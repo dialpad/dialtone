@@ -354,6 +354,11 @@
       "ai-notes": [
         "brand"
       ],
+      "ai-transcript": [
+        "brand",
+        "transcription",
+        "captions"
+      ],
       "coaching-hub": [
         "brand"
       ],

@@ -31,7 +31,7 @@ System banners are used for **system** messaging. They are full-width notices pl
 
 Banners are a type of notice and so you can use the following [Notice](notice.md) styles in conjunction with `.d-banner`.
 
-## Variants and Examples
+## Variants and examples
 
 ### Kind
 
@@ -39,7 +39,7 @@ Banners are a type of notice and so you can use the following [Notice](notice.md
 <dt-stack direction="row" gap="200">
   <dt-select-menu :show-label="false" label="Style" :options="bannerOptions" v-model="selectedKind" />
   <dt-checkbox value="important" @update:model-value="toggleImportant">Important</dt-checkbox>
-  <dt-button @click="toggleBanner('example-kind')">Toggle Example</dt-button>
+  <dt-button @click="toggleBanner('example-kind')">Toggle example</dt-button>
 </dt-stack>
 ```
 
@@ -71,7 +71,7 @@ Pins the banner to the top of the window.
 
 ```vue demo-only
 <dt-stack direction="row">
-  <dt-button @click="toggleBanner('example-pinned')">Toggle Example</dt-button>
+  <dt-button @click="toggleBanner('example-pinned')">Toggle example</dt-button>
 </dt-stack>
 ```
 

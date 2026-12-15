@@ -48,8 +48,21 @@ import {
   TOOLTIP_DIRECTIONS,
   TOOLTIP_STICKY_VALUES,
   TOOLTIP_DELAY_MS,
+  TOOLTIP_LEAVE_DELAY_MS,
+  TOOLTIP_MAX_LEAVE_DELAY_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
+import {
+  claimTooltip,
+  claimTooltipIfFree,
+  releaseTooltip,
+  noneOpenedSinceNow,
+  markLeaving,
+  markStaying,
+  waitForSlot,
+  stopWaiting,
+  cancelHandOff,
+} from './TooltipRegistry.js';
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
@@ -255,12 +268,31 @@ export default {
     },
 
     /**
-     * Whether the tooltip will have a delay when being focused or moused over.
+     * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not
+     * affected by this prop: any focus that matches `:focus-visible` on the anchor shows the tooltip at
+     * once. That is keyboard focus, and also a click into a text input. Focus from a mouse click on a
+     * button or link does not show it. With `false`, a tooltip the pointer reaches while another one
+     * waits out its leave delay still waits, for that one to close or at most 300 ms.
      * @values true, false
      */
     delay: {
       type: Boolean,
       default: true,
+    },
+
+    /**
+     * The leave delay in milliseconds before the tooltip is hidden after the pointer leaves the
+     * anchor or the tooltip. It gives the pointer time to cross the gap and rest on the tooltip.
+     * Setting `delay` to false does not skip it. Keyboard focus loss and Escape hide the tooltip at once, and
+     * a controlled tooltip (`open` set) ignores it. Use a number from 0 to 2147483647. Null, NaN, a
+     * negative number or a larger one is ignored and the 100 ms default is used instead.
+     * @type number
+     * @default 100
+     */
+    leaveDelay: {
+      type: Number,
+      default: TOOLTIP_LEAVE_DELAY_MS,
+      validator: (value) => Number.isFinite(value) && value >= 0 && value <= TOOLTIP_MAX_LEAVE_DELAY_MS,
     },
 
     /**
@@ -315,6 +347,7 @@ export default {
       tip: null,
 
       inTimer: null,
+      outTimer: null,
 
       // Follows the OS reduced motion setting, live.
       prefersReducedMotion: false,
@@ -331,6 +364,13 @@ export default {
   },
 
   computed: {
+    // Vue skips the prop validator for null, and setTimeout runs at once for NaN, negative or
+    // oversized values, so guard here where the timer is set.
+    leaveDelayMs () {
+      const ms = this.leaveDelay === null ? NaN : Number(this.leaveDelay);
+      return Number.isFinite(ms) && ms >= 0 && ms <= TOOLTIP_MAX_LEAVE_DELAY_MS ? ms : TOOLTIP_LEAVE_DELAY_MS;
+    },
+
 
     tippyArrow () {
       return this.showArrow ? TOOLTIP_ARROW_SVG : false;
@@ -345,6 +385,7 @@ export default {
         sticky: this.sticky,
         theme: this.inverted ? 'inverted' : this.theme,
         animation: this.transition ? 'fade' : false,
+        interactive: this.isHoverable,
         duration: this.fadeDuration,
         // onShown only triggers when transition is truthy
         onShown: (tooltipInstance) => this.onShow(tooltipInstance, 'onShown'),
@@ -358,6 +399,14 @@ export default {
           onChangePlacement: this.onChangePlacement,
         }),
       };
+    },
+
+    // interactive lets the pointer rest on the bubble (tippy turns pointer-events on only while
+    // shown). A controlled tooltip ignores pointer leave, so it gains nothing and keeps letting
+    // clicks through. The aria option keeps what a non-interactive tippy sets: aria-describedby
+    // on the anchor and no aria-expanded.
+    isHoverable () {
+      return this.open === null;
     },
 
     // Reduced motion turns the fade off by giving tippy a zero duration. A CSS override would not
@@ -400,6 +449,7 @@ export default {
         if (open !== null && this.enabled) {
           this.internalShow = open;
         }
+        this.onControlChange(open);
       },
 
       immediate: true,
@@ -407,6 +457,7 @@ export default {
 
     internalShow (value) {
       this.toggleEscapeListener(value);
+      if (!value) releaseTooltip(this.closeNow);
       if (!this.tip || !this.anchor) return;
 
       if (value) {
@@ -432,6 +483,7 @@ export default {
 
     this.initWatchReducedMotion();
     this.tip = createTippy(this.anchor, this.initOptions());
+    this.listenOnBubble(true);
     // The open watcher can set internalShow before the internalShow watcher exists.
     this.toggleEscapeListener(this.internalShow);
     if (this.externalAnchor || this.externalAnchorElement) {
@@ -442,6 +494,11 @@ export default {
   },
 
   beforeUnmount () {
+    stopWaiting(this.closeNow);
+    releaseTooltip(this.closeNow);
+    clearTimeout(this.inTimer);
+    this.clearHideTimer();
+    this.listenOnBubble(false);
     this.toggleEscapeListener(false);
     this.stopWatchingReducedMotion?.();
     (this.externalAnchor || this.externalAnchorElement) && this.removeExternalAnchorEventListeners();
@@ -475,9 +532,18 @@ export default {
 
     onEnterAnchor (e) {
       if (!this.enabled) return;
-      if (this.delay && this.inTimer === null) {
+      // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
+      if (e.type !== 'focusin' || this.hasVisibleFocus()) {
+        this.clearHideTimer();
+        markStaying(this.closeNow);
+      }
+      if (this.internalShow) return;
+      // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+      if (this.delay && this.inTimer === null && e.type !== 'focusin') {
+        const noneOpenedSince = noneOpenedSinceNow();
         this.inTimer = setTimeout(() => {
-          this.triggerShow(e);
+          // the tooltip may have been disabled, or another opened, during the wait
+          if (this.enabled && noneOpenedSince()) this.triggerShow(e);
         }, TOOLTIP_DELAY_MS);
       } else {
         this.triggerShow(e);
@@ -497,8 +563,36 @@ export default {
           this.internalShow = true;
         }
       } else {
-        if (this.open === null) this.internalShow = true;
+        if (this.open === null) this.showOrWait();
       }
+    },
+
+    // While the open tooltip waits out its leave delay, a neighbor with no delay that the pointer
+    // reaches waits for it to close instead of closing it, so the pointer can still cross the
+    // neighbor to that bubble. It waits no longer than the hover delay. A tooltip with a delay has
+    // already waited that long, so it opens now.
+    showOrWait () {
+      const show = () => {
+        if (!this.enabled || this.open !== null) return false;
+        this.internalShow = true;
+        return true;
+      };
+      const showWhenFree = () => {
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
+        if (!show()) stopWaiting(this.closeNow);
+      };
+      // A tooltip with no content never shows, so it must not take the place of a waiting one.
+      if (this.delay || (this.tip && !this.tooltipHasContent(this.tip)) || !waitForSlot(this.closeNow, showWhenFree)) {
+        show();
+        return;
+      }
+      clearTimeout(this.inTimer);
+      this.inTimer = setTimeout(() => {
+        this.inTimer = null;
+        stopWaiting(this.closeNow);
+        show();
+      }, TOOLTIP_DELAY_MS);
     },
 
     onLeaveAnchor (e) {
@@ -508,7 +602,62 @@ export default {
 
       clearTimeout(this.inTimer);
       this.inTimer = null;
+      stopWaiting(this.closeNow);
+      // Focus loss and Escape hide at once; only the pointer gets the grace time.
+      if (e.type === 'mouseleave') {
+        this.scheduleHide();
+        return;
+      }
       this.triggerHide();
+    },
+
+    // On tippy's popper, not the content, so the arrow counts as part of the bubble.
+    listenOnBubble (on) {
+      const popper = this.tip?.popper;
+      if (!popper) return;
+      const method = on ? 'addEventListener' : 'removeEventListener';
+      popper[method]('mouseenter', this.onEnterContent);
+      popper[method]('mouseleave', this.onLeaveContent);
+      popper[method]('mousedown', this.onPressContent);
+    },
+
+    onEnterContent () {
+      this.clearHideTimer();
+      markStaying(this.closeNow);
+    },
+
+    onLeaveContent (e) {
+      // Appended to the anchor's parent, the bubble sits inside the anchor wrapper, so moving back
+      // onto the anchor never fires the wrapper's mouseenter. The pointer is still on the anchor
+      // and its own mouseleave will start the grace time.
+      const to = e?.relatedTarget;
+      if (to instanceof Node && (this.anchor?.contains(to) || this.$refs.anchor?.contains(to))) return;
+      if (this.internalShow) this.scheduleHide();
+    },
+
+    // tippy's box has tabindex="-1": without this a click on the bubble would take focus from the
+    // anchor (or an input), hide the tooltip on focusout and drop focus to the body.
+    onPressContent (e) {
+      e.preventDefault();
+    },
+
+    scheduleHide () {
+      this.clearHideTimer();
+      // No timer for 0, so a test that awaits one mouseleave sees the tooltip hidden.
+      if (this.leaveDelayMs === 0) {
+        this.triggerHide();
+        return;
+      }
+      markLeaving(this.closeNow);
+      this.outTimer = setTimeout(() => {
+        this.outTimer = null;
+        this.triggerHide();
+      }, this.leaveDelayMs);
+    },
+
+    clearHideTimer () {
+      clearTimeout(this.outTimer);
+      this.outTimer = null;
     },
 
     // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
@@ -531,9 +680,7 @@ export default {
       // empty content cancels the show but leaves internalShow true; let the key through
       if (!this.tip?.state.isVisible) return;
       if (this.open === null) {
-        clearTimeout(this.inTimer);
-        this.inTimer = null;
-        this.internalShow = false;
+        this.closeNow();
       } else {
         this.$emit('update:open', false);
         // one Escape per opening: a parent that keeps the tooltip open must not trap later ones
@@ -543,7 +690,47 @@ export default {
     },
 
     triggerHide () {
+      this.clearHideTimer();
       if (this.open === null) this.internalShow = false;
+    },
+
+    // The bubble is on screen, not only asked to show: empty content can stop a show.
+    isShowing () {
+      return Boolean(this.internalShow && this.tip?.state.isVisible);
+    },
+
+    // A tooltip handed back stays only if it has content and no other tooltip opened meanwhile. A
+    // tooltip mounted open is shown before the content check is installed, so it can be empty here.
+    keepOnHandBack () {
+      return this.tooltipHasContent(this.tip) &&
+        (this.noneOpenedSinceControl?.() ?? true) &&
+        claimTooltipIfFree(this.closeNow);
+    },
+
+    // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened.
+    onControlChange (open) {
+      if (open !== null) {
+        // Drop a pending hover show too, so it can't open the tooltip after the app hands it back.
+        stopWaiting(this.closeNow);
+        clearTimeout(this.inTimer);
+        this.inTimer = null;
+        releaseTooltip(this.closeNow);
+        this.noneOpenedSinceControl = noneOpenedSinceNow();
+        return;
+      }
+      if (!this.isShowing()) return;
+      if (!this.keepOnHandBack()) this.closeNow();
+    },
+
+    // Closes an uncontrolled tooltip and cancels its pending show and hide. Escape uses it, and so
+    // does the registry when another tooltip opens; it does not reopen when that one closes.
+    closeNow () {
+      clearTimeout(this.inTimer);
+      this.inTimer = null;
+      stopWaiting(this.closeNow);
+      cancelHandOff(this.closeNow);
+      this.clearHideTimer();
+      this.internalShow = false;
     },
 
     // Same shape as DtMotionText's watcher.
@@ -574,6 +761,9 @@ export default {
       if (!this.tooltipHasContent(tooltipInstance)) {
         return false;
       }
+      // One open at a time: a tooltip the user opens closes the others once it is sure to show.
+      // Controlled ones stay out.
+      if (callingMethod === 'onShow' && this.open === null) claimTooltip(this.closeNow);
       if (this.transition && callingMethod === 'onShow') {
         return;
       }
@@ -629,7 +819,8 @@ export default {
         content: template,
         arrow: this.tippyArrow,
         duration: this.fadeDuration,
-        interactive: false,
+        interactive: this.isHoverable,
+        aria: { content: 'describedby', expanded: false },
         trigger: 'manual',
         hideOnClick: false,
         // disable tooltip from displaying on touch devices
@@ -643,21 +834,22 @@ export default {
       };
     },
 
+    // Add and remove the same bound methods, so unmounting removes the listeners.
     addExternalAnchorEventListeners () {
       ['focusin', 'mouseenter'].forEach(listener => {
-        this.anchor?.addEventListener(listener, (event) => this.onEnterAnchor(event));
+        this.anchor?.addEventListener(listener, this.onEnterAnchor);
       });
       ['focusout', 'mouseleave', 'keydown'].forEach(listener => {
-        this.anchor?.addEventListener(listener, (event) => this.onLeaveAnchor(event));
+        this.anchor?.addEventListener(listener, this.onLeaveAnchor);
       });
     },
 
     removeExternalAnchorEventListeners () {
       ['focusin', 'mouseenter'].forEach(listener => {
-        this.anchor?.removeEventListener(listener, (event) => this.onEnterAnchor(event));
+        this.anchor?.removeEventListener(listener, this.onEnterAnchor);
       });
       ['focusout', 'mouseleave', 'keydown'].forEach(listener => {
-        this.anchor?.removeEventListener(listener, (event) => this.onLeaveAnchor(event));
+        this.anchor?.removeEventListener(listener, this.onLeaveAnchor);
       });
     },
   },
