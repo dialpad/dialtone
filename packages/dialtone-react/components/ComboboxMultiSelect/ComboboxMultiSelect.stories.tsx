@@ -262,8 +262,9 @@ function ComboboxMultiSelectDefault ({
       }
       setSelectedItems([...selectedItems, item]);
 
-      // Unfilter the list. Vue's story also clears the input through `$refs.comboboxMultiSelect.$data.value`, which
-      // React can't reach: the input clears itself on a keyboard select, but not on a click.
+      // Unfilter the list. Vue's story clicks through the component's `onComboboxSelect` (`$refs.comboboxMultiSelect`),
+      // which clears the input before it emits `select`. React has no such handle: the input clears itself on a
+      // keyboard select, but not on a click.
       setQuery('');
       setItems(ITEMS_LIST_DATA);
     } else if (query) {
