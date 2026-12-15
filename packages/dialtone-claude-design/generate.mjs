@@ -30,7 +30,7 @@ import { readSection, checkSections } from './lib/readme-sections.mjs';
 import { statePairs, layoutPx } from './lib/states.mjs';
 import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
 import { buildIcons } from './lib/icons.mjs';
-import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations } from './lib/primitives.mjs';
+import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations, foldStops } from './lib/primitives.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
@@ -541,6 +541,11 @@ const primMap = primitiveMap(primPlan.plan, new Map(primResults.map(r => [r.id, 
 for (const e of primMap.errors) report.errors.push(e);
 const stackData = stackDeclarations(bundleCss, primMap);
 if (!stackData || !Object.keys(stackData.classes).length) report.errors.push('primitives: no Stack classes read from bundle.css for the stack-fit check');
+// The fold-back check's stops: Stack's gap and Box's padding classes with the px of the spacing token each sets.
+const spacingPx = Object.fromEntries(spacing.map(t => [`--${t.name}`, parseFloat(t.value)]));
+const fold = foldStops(bundleCss, primMap, spacingPx);
+for (const e of fold.errors) report.errors.push(e);
+const foldData = fold.data;
 // Text style names: the class DtText renders for each variant, from the render above, tied to its style by the font
 // token dialtone-css gives that class (.d-text-body--md{font:var(--dt-text-body-md)}). A text style DtText renders no
 // class for fails the build, and so does a name that isn't one DtText emits (checked below). bundle.css keeps the
@@ -638,11 +643,25 @@ const componentNames = comps.names;
 const layeredNames = [...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p);
 // The overview's layout line: Stack, Box and Text as DtStack, DtBox and DtText render them here (lib/primitives.mjs).
 const primExample = (c) => primMap.comps.find(x => x.component === c)?.example.root ?? '';
+// The fold-back paragraph's examples, from the fold stops: a panel gap over the layout line's Stack, and a Box padding.
+const gapStops = foldData['d-stack']?.gap ?? [];
+const padStops = foldData['d-box']?.padding ?? [];
+const stopAt = (stops, px) => stops.find(s => s.px === px) ?? stops[Math.floor(stops.length / 2)];
+const foldGap = stopAt(gapStops, 12);
+const foldPad = stopAt(padStops, 8);
+const foldOver = primMap.comps.find(c => c.component === 'DtStack')?.example.classes
+  .find(c => gapStops.some(s => s.class === c && s !== foldGap));
+if (!foldGap || !foldPad || !foldOver) report.errors.push('fold-back: no Stack gap or Box padding stop for the README\'s example');
+// The state Tweak's components: each must be a card here.
+const stateParts = { empty: 'EmptyState', loading: 'Skeleton', error: 'Notice' };
+for (const n of Object.values(stateParts)) if (!componentNames.includes(n)) report.errors.push(`the state Tweak names ${n}, which has no card`);
 const componentSection = `## Build with Dialtone's components first
 
 From Dialtone's use-dialtone skill, pick the first that fits: a component made for the job; the primitives (Box, Stack, Text); utility classes; and only then custom CSS with tokens, never raw values.
 
 Lay out rows and columns with Stack's markup and padded or surfaced regions with Box's, and set text with Text's classes, before any inline flex or raw style: \`${primExample('DtStack')}\`, \`${primExample('DtBox')}\`, \`${primExample('DtText')}\`. Each class is a DtStack, DtBox or DtText prop, so the design maps to Dialtone code prop for prop: \`compose.md\` maps them.
+
+On a markup Stack or Box, the editor's properties panel can't set classes: a gap or padding changed there is written as an inline style over the class (\`style="gap: ${foldGap?.px}px"\` on \`${foldOver}\`). When you revise an artboard, fold each one back: the class at the nearest spacing stop, in place of the one it overrode, and the style dropped (\`gap: ${foldGap?.px}px\` → \`${foldGap?.class}\`, \`padding: ${foldPad?.px}px\` → \`${foldPad?.class}\`). Do the same for a Stack's inline direction, alignment or wrap, and name what you folded in your reply.
 
 On a canvas a component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
 
@@ -654,9 +673,18 @@ Behavior isn't included: nothing here opens, closes or responds to keys. Instead
 
 - To show an open menu, popover, dialog or toast, use the open frame's markup with its container (\`position: relative; contain: paint\` at the frame's size).
 - To show what happens, put the closed and open frames side by side, or on separate artboards.
-- Never script the toggle: no \`<script>\`, \`onclick\` or \`:hover\` rule that opens or closes a layer. A Select menu's open list is drawn by the operating system, so it has no open frame.
+- Never script the toggle: no \`onclick\` handler, script or \`:hover\` rule that opens or closes a layer. To let a viewer open one, give it an open-layer Tweak (below). A Select menu's open list is drawn by the operating system, so it has no open frame.
 
 To put an open frame in a screen (a dialog over a page, a menu next to a trigger you moved), read \`frames.md\`.
+
+### Tweaks: states and open layers
+
+A viewer switches a design's states in its Tweaks tab, so declare them as Tweaks (\`data-props\`) where they apply:
+
+- **State:** a screen that loads, can come up empty or can fail gets one \`state\` enum Tweak with the states it has, from \`populated\`, \`empty\` (${stateParts.empty}'s markup), \`loading\` (${stateParts.loading}'s) and \`error\` (${stateParts.error}'s), \`populated\` by default. \`renderVals()\` returns a flag per state (\`loading: state === 'loading'\`), and each state's markup sits in its own \`<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">\`.
+- **Open layer:** a screen with a dialog, menu or popover gets a boolean Tweak for it (\`dialogOpen\`), off by default, that shows the layer's open frame in an \`<sc-if>\`.
+
+Add only these, and only where they apply: no size Tweak, and none for copy. Frames the request asks for are still drawn. In your reply, name each Tweak you added and what it switches.
 
 ### Hover, pressed and focus
 
@@ -901,13 +929,20 @@ const roleData = {
   capturedStyles: [...capturedStyles].sort(),
   // What each Stack class sets (lib/primitives.mjs stackDeclarations), for rule stack-fit.
   stack: stackData,
+  // Stack's gap and Box's padding stops (lib/primitives.mjs foldStops), for rule fold-back.
+  fold: foldData,
 };
 const roleOptions = {
   defined: new Set(light.keys()),
   deprecated: new Set(roleData.deprecatedTokens),
   themes: themeMapsFromCss(bundleCss),
   classData: {
-    componentBases: roleData.componentBases, deprecatedClasses, knownClasses, buttonClasses, stack: stackData,
+    componentBases: roleData.componentBases,
+    deprecatedClasses,
+    knownClasses,
+    buttonClasses,
+    stack: stackData,
+    fold: foldData,
   },
   captured: capturedStyles,
 };

@@ -29,6 +29,7 @@ export const RULES = [
   { id: 'focus', severity: 'error', readme: 'Never hide the focus ring: no `outline: none` or `box-shadow: none` on `:focus` or `:focus-visible` unless the same rule draws another visible indicator.' },
   { id: 'contrast', severity: 'error', readme: 'Text and its background reach 4.5:1 in both themes (3:1 for 24px text, or 18.66px bold). Pick the pair by role, then check the ratio: some of Dialtone\'s own pairs miss it, such as warning text on the warning surface.' },
   { id: 'stack-fit', severity: 'warning', readme: 'Rows and columns are Stacks, not inline flex: a `display: flex` element whose direction, gap, alignment and wrap Stack can set is a Stack with them, written as `d-stack` with those classes (`d-stack d-stack--row d-stack--gap-200`; the map is in `compose.md`). Keep inline flex only for what they can\'t set.' },
+  { id: 'fold-back', severity: 'warning', readme: 'No inline spacing over a Stack or Box class: an inline `gap` on a `d-stack`, or `padding`, `padding-inline` or `padding-block` on a `d-box` (what the properties panel writes), is the class at the nearest spacing stop instead, in place of the class it overrode; the same goes for a Stack\'s inline direction, alignment or wrap.' },
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 
@@ -491,11 +492,60 @@ export function stackFit (style, stack) {
   return out;
 }
 
+// The class an inline style on a Stack or Box should be (the properties panel writes inline gap and padding over the
+// classes). fold: { 'd-stack': { gap: [{ class, token, px }] }, 'd-box': { padding, 'padding-inline', 'padding-block' } }
+// from the build (lib/primitives.mjs foldStops); stack: what each Stack class sets. Returns one finding per declaration
+// it can fold: the class at the nearest stop (a tie takes the smaller), and the class of the same prop it replaces.
+const toPx = (v, stops) => {
+  const t = /^var\((--dt-spacing-[a-z0-9-]+)\)$/.exec(v)?.[1];
+  if (t) return stops.find(s => s.token === t)?.px ?? null;
+  const n = /^(-?\d*\.?\d+)(px)?$/.exec(v);
+  return n && (n[2] || parseFloat(n[1]) === 0) ? parseFloat(n[1]) : null;
+};
+const nearest = (px, stops) => stops
+  .reduce((best, s) => (Math.abs(s.px - px) < Math.abs(best.px - px) ? s : best), stops[0]);
+export function foldBack (el, { fold, stack }) {
+  const base = ['d-stack', 'd-box'].find(b => el.classes.includes(b));
+  if (!base || !fold?.[base]) return [];
+  const out = [];
+  for (const d of el.style) {
+    const prop = d.prop.toLowerCase();
+    const value = d.value.trim().toLowerCase();
+    // Box's padding shorthand with two values is its block and inline padding.
+    const parts = base === 'd-box' && prop === 'padding' && value.split(/\s+/).length === 2
+      ? value.split(/\s+/).map((v, i) => [i ? 'padding-inline' : 'padding-block', v])
+      : [[prop, value]];
+    const picks = [];
+    for (const [p, v] of parts) {
+      const stops = fold[base][p];
+      if (!stops?.length) continue;
+      const px = toPx(v, stops);
+      if (px == null) continue;
+      const s = nearest(px, stops);
+      const old = el.classes.find(c => c !== s.class && stops.some(x => x.class === c));
+      picks.push(`${s.class} (${s.px}px${s.px === px ? '' : `, the nearest stop to ${px}px`})${old ? ` in place of ${old}` : ''}`);
+    }
+    // A Stack's direction, alignment or wrap: the class that sets just that (single-purpose first).
+    if (!picks.length && base === 'd-stack' && stack && /^(flex-direction|align-items|justify-content|flex-wrap)$/.test(prop)) {
+      const hit = Object.entries(stack.classes)
+        .sort(([, a], [, b]) => Object.keys(a).length - Object.keys(b).length)
+        .find(([, ds]) => norm(prop, ds[prop]) === norm(prop, value));
+      if (hit) picks.push(hit[0]);
+    }
+    if (picks.length) {
+      const kind = base === 'd-stack' ? 'Stack' : 'Box';
+      out.push({ prop: d.prop, value: d.value, message: `inline ${d.prop}: ${d.value} on a ${kind}: use ${picks.join(' and ')}, and drop ${d.prop} from the style` });
+    }
+  }
+  return out;
+}
+
 // data: { componentBases: [d-btn, …], deprecatedClasses: { cls: 'use …' }, knownClasses: Set, buttonClasses: Set,
-// stack: what each Stack class sets (stackFit) }; ids: from the same walk.
+// stack: what each Stack class sets (stackFit), fold: the Stack and Box spacing stops (foldBack) }; ids: from the same
+// walk.
 export function checkMarkup (
   elements,
-  { componentBases = [], deprecatedClasses = {}, knownClasses, buttonClasses, stack } = {},
+  { componentBases = [], deprecatedClasses = {}, knownClasses, buttonClasses, stack, fold } = {},
   ids,
 ) {
   const findings = [];
@@ -563,6 +613,7 @@ export function checkMarkup (
         findings.push({ rule: 'stack-fit', severity: RULE['stack-fit'].severity, where: el.where, prop: 'style', value: flex.map(d => `${d.prop}: ${d.value}`).join('; '), message: `a Stack fits this inline flex: class="${fit.join(' ')}", then drop ${flex.map(d => d.prop).join(', ')} from the style` });
       }
     }
+    for (const f of foldBack(el, { fold, stack })) findings.push({ rule: 'fold-back', severity: RULE['fold-back'].severity, where: el.where, prop: f.prop, value: f.value, message: f.message });
   }
   // Ids: unique, and every reference resolves.
   if (ids) {

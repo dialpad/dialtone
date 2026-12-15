@@ -35,6 +35,8 @@ const FIXTURES = {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
     'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
   },
+  // Inline gap and padding over Stack and Box classes (raw px ones are raw sizes too), and Stack's inline direction.
+  'fold-back.dc.html': { 'fold-back warning': [12, 13, 14, 15, 16, 17, 18, 19], 'raw-size error': [12, 14, 15, 20, 21, 24] },
   // Eight inline flex containers Stack's classes can set, and seven it can't (one with a raw gap).
   'stack-fit.dc.html': { 'raw-size error': [21], 'stack-fit warning': [12, 13, 14, 15, 16, 17, 18, 19] },
   'settings-artboard.dc.html': {

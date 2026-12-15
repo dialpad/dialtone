@@ -36,7 +36,7 @@ if (!fs.existsSync(roleDataPath)) stop(`no role data at ${roleDataPath}: run the
 
 const bundle = fs.readFileSync(bundlePath, 'utf8');
 const roleData = JSON.parse(fs.readFileSync(roleDataPath, 'utf8'));
-for (const k of ['source', 'deprecatedTokens', 'deprecatedClasses', 'componentBases', 'knownClasses', 'buttonClasses', 'capturedStyles', 'stack']) if (!roleData[k]) stop(`the role data has no ${k}: regenerate it`);
+for (const k of ['source', 'deprecatedTokens', 'deprecatedClasses', 'componentBases', 'knownClasses', 'buttonClasses', 'capturedStyles', 'stack', 'fold']) if (!roleData[k]) stop(`the role data has no ${k}: regenerate it`);
 // The bundle's header names its source commit; the role data must come from the same one.
 const bundleSha = /Generated from dialpad\/dialtone ([0-9a-f]{40})/.exec(bundle)?.[1];
 if (!bundleSha) stop('the bundle has no source commit in its header');
@@ -53,6 +53,7 @@ const options = {
     knownClasses: new Set(roleData.knownClasses),
     buttonClasses: new Set(roleData.buttonClasses),
     stack: roleData.stack,
+    fold: roleData.fold,
   },
   captured: new Set(roleData.capturedStyles),
 };
