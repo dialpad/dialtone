@@ -180,28 +180,58 @@ function grepGuidance(root, paths) {
 
 const PREFILTER_PATTERN = new RegExp(PREFILTER);
 
+// Match code blocks before inline spans. Fences close on the same marker or at EOF.
+const MARKDOWN_PARTS = new RegExp([
+  String.raw`^ {0,3}(?<backticks>\x60{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\k<backticks>\x60*[ \t]*$|(?![\s\S]))`,
+  String.raw`^ {0,3}(?<tildes>~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\k<tildes>~*[ \t]*$|(?![\s\S]))`,
+  String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)[\s\S]*?(?<!\x60)\k<ticks>(?!\x60))`,
+  String.raw`<!--\s*@(?:class|bg)\s[\s\S]*?-->`,
+  String.raw`(?<comment><!--[\s\S]*?-->)`,
+  String.raw`<(?<raw>style|script)(?=[\s>])[^>]*>[\s\S]*?<\/\k<raw>\s*>`,
+  String.raw`<[a-z][\w.:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`,
+].join('|'), 'gim');
+
+function docsWarningCheck(file, lines) {
+  // Vue and PostCSS sources do not use the prose exception.
+  if (!file.endsWith('.md')) return () => false;
+
+  const offsets = [0];
+  for (const line of lines) offsets.push(offsets.at(-1) + line.length + 1);
+  const code = [...lines.join('\n').matchAll(MARKDOWN_PARTS)]
+    .filter(({ groups }) => !groups.inline && !groups.comment);
+  return (source, lineIndex, column) => {
+    const index = offsets[lineIndex] + column;
+    return !code.some(match => index >= match.index && index < match.index + match[0].length) &&
+      warnsAboutName(source, lineIndex, column);
+  };
+}
+
 // Deprecated names on one line, except where the sentence around a name warns against it.
-function namesOnLine(lines, lineIndex) {
+function namesOnLine(lines, lineIndex, warns = warnsAboutName) {
   const text = lines[lineIndex];
   if (!PREFILTER_PATTERN.test(text)) return [];
   const hits = [];
   for (const rule of DEPRECATED_NAME_RULES) {
     for (const match of text.matchAll(new RegExp(rule.pattern, `${rule.pattern.flags}g`))) {
-      if (warnsAboutName(lines, lineIndex, match.index)) continue;
+      if (warns(lines, lineIndex, match.index)) continue;
       hits.push({ rule: rule.id, why: rule.why });
     }
   }
   return hits;
 }
 
-export function findDeprecatedNames(root, paths = GUIDANCE_PATHS) {
+export function findDeprecatedNames(root, paths = GUIDANCE_PATHS, warningCheckForFile = () => warnsAboutName) {
   const hits = [];
-  const files = new Map(); // file -> its lines, read once per file with a hit
+  const files = new Map(); // File context is prepared once per file with a hit.
   for (const record of grepGuidance(root, paths).split('\n').filter(Boolean)) {
     const [file, lineNumber, text] = record.split('\0');
     if (SKIPPED_FILES.some((pattern) => pattern.test(file))) continue;
-    if (!files.has(file)) files.set(file, readFileSync(join(root, file), 'utf8').split(/\r?\n/));
-    for (const hit of namesOnLine(files.get(file), Number(lineNumber) - 1)) {
+    if (!files.has(file)) {
+      const lines = readFileSync(join(root, file), 'utf8').split(/\r?\n/);
+      files.set(file, { lines, warns: warningCheckForFile(file, lines) });
+    }
+    const { lines, warns } = files.get(file);
+    for (const hit of namesOnLine(lines, Number(lineNumber) - 1, warns)) {
       hits.push({ file, line: Number(lineNumber), ...hit, text: text.trim() });
     }
   }
@@ -284,9 +314,11 @@ function selfTestDocsCli() {
   };
   const scan = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--docs', fixture], { env, encoding: 'utf8' });
   const oldExample = '<div class="d-p8"></div>';
+  const legacyLabelExample = '<div class="d-p8" aria-label="Show legacy records"></div>';
   try {
     execFileSync('git', ['-C', fixture, 'init', '--quiet'], { env });
     write(`${DOCS_ROOT}/current.md`, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
+    write(`${DOCS_ROOT}/warning.md`, 'Do not use `d-p8` or `<div class="d-p8">` in new examples.');
     write(`${DOCS_ROOT}/guides/migration/current.md`, oldExample);
     write(`${DOCS_ROOT}/dialtone/whats-new/posts/original.md`, oldExample);
     write(`${DOCS_ROOT}/examples/card.test.vue`, oldExample);
@@ -298,16 +330,23 @@ function selfTestDocsCli() {
     const currentPage = `${DOCS_ROOT}/current.md`;
     const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
     const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
-    write(currentPage, oldExample);
-    write(currentDemo, `<template>${oldExample}</template>`);
-    write(postcss, String.raw`export default [/\.d-pt16$/];`);
+    write(currentPage, [
+      legacyLabelExample,
+      '```css',
+      '.d-p8 { color: red; } /* legacy records */',
+      '```',
+      'The `d-p8` utility is deprecated.',
+    ].join('\n'));
+    write(currentDemo, `<template>${legacyLabelExample}</template>`);
+    write(postcss, String.raw`export default [/\.d-pt16$/]; // legacy records`);
     const violations = scan();
     assert.ifError(violations.error);
     assert.equal(violations.status, 1, `Expected current docs examples to fail. ${violations.stderr}${violations.stdout}`);
-    assert.ok(violations.stdout.includes('3 deprecated pixel classes shown as current.'), violations.stdout);
+    assert.ok(violations.stdout.includes('4 deprecated pixel classes shown as current.'), violations.stdout);
     for (const file of [currentPage, currentDemo, postcss]) {
       assert.ok(violations.stdout.includes(`${file}:1 [pixel-class]`), `Expected a pixel-class finding for ${file}.`);
     }
+    assert.ok(violations.stdout.includes(`${currentPage}:3 [pixel-class]`), 'Expected the fenced selector to be flagged.');
     return [];
   } catch (error) {
     return [`deprecated-names --docs self-test: ${error.message}`];
@@ -331,7 +370,7 @@ if (isEntryPoint()) {
   const root = execFileSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   // Keep the docs gate scoped to the pixel utility migration. Other naming families stay in the guidance check.
   const hits = docs
-    ? findDeprecatedNames(root, DOCS_PATHS).filter(({ rule }) => rule === 'pixel-class')
+    ? findDeprecatedNames(root, DOCS_PATHS, docsWarningCheck).filter(({ rule }) => rule === 'pixel-class')
     : findDeprecatedNames(root);
   const subject = docs ? 'deprecated pixel classes' : 'deprecated names';
   for (const hit of hits) console.log(`${hit.file}:${hit.line} [${hit.rule}] ${hit.why}\n    ${hit.text.slice(0, 160)}`);
