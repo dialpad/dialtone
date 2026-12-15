@@ -20,11 +20,16 @@ const cleanAttribute = (keep) => (m, name, value) => {
   }
   return m;
 };
+// Inside a start tag, a whitespace run can only sit in an attribute value. A field shows its value and placeholder as
+// written: those keep theirs. Elsewhere it changes nothing (an SVG path's d), and collapsing it keeps the card
+// grids inside their size budget.
+const collapseTag = (tag) => tag.replace(/( (?:value|placeholder)="[^"]*")|\s{2,}/g, (m, shown) => shown ?? ' ');
 export function clean (html, keep = new Set()) {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<[a-zA-Z][^>]*>/g, tag => tag.replace(/\s+([^\s"'>/=]+)(?:="([^"]*)")?/g, cleanAttribute(keep)))
-    .replace(/(<(pre|textarea)\b[^>]*>[\s\S]*?<\/\2>)|\s{2,}/g, (m, kept) => kept ?? ' ')
+    .replace(/(<(pre|textarea)\b[^>]*>[\s\S]*?<\/\2>)|(<[a-zA-Z][^>]*>)|\s{2,}/g,
+      (m, kept, element, tag) => kept ?? (tag ? collapseTag(tag) : ' '))
     .trim();
 }
 
