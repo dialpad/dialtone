@@ -1,4 +1,4 @@
-import { useState, type HTMLAttributes, type Ref } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type HTMLAttributes, type Ref } from 'react';
 import { cx } from '../../common/cx';
 import { useI18n } from '../../common/localization';
 import { DtIconChevronLeft, DtIconChevronRight, DtIconMoreHorizontal } from '../../icons';
@@ -14,6 +14,7 @@ export interface DtPaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'ch
   /**
    * The active current page in the list of pages, defaults to the first page. As in Vue, it isn't a controlled value:
    * the component keeps its own current page, which this prop resets whenever it changes.
+   * Pair it with `onActivePageChange` (Vue's `v-model:active-page`).
    */
   activePage?: number;
 
@@ -34,10 +35,30 @@ export interface DtPaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'ch
   /** Page change event (Vue's `change`, renamed because its payload isn't a native change event's). */
   onPageChange?: (page: number) => void;
 
+  /**
+   * Vue's `update:activePage`, which enables `v-model:active-page`. Called before `onPageChange`. Also called (without
+   * `onPageChange`) when `totalPages` changes to a positive number: with the new last page if the active page is past
+   * it, or with page 1 if the active page is 0 or less. Not called when `totalPages` becomes 0, or if the page the
+   * parent holds is valid for the new total. With `activePage` passed and this handler set, the component shows the
+   * page its parent holds after a page change, when that page is from 1 to `totalPages`.
+   */
+  onActivePageChange?: (page: number) => void;
+
   ref?: Ref<HTMLElement>;
 }
 
 type PageItem = number | '...';
+
+interface PaginationState {
+  currentPage: number;
+  /** The props the last render saw. */
+  activePage: number;
+  totalPages: number;
+  /** The last clamp, which the effect reports once. */
+  emit: { page: number } | null;
+  /** Set by a page change: the next render shows the parent's page. */
+  follow: boolean;
+}
 
 const range = (from: number, to: number): number[] => {
   const pages: number[] = [];
@@ -109,37 +130,70 @@ const getPages = (currentPage: number, totalPages: number, maxVisible: number, s
 export function DtPagination ({
   ariaLabel,
   totalPages,
-  activePage = 1,
+  activePage: activePageProp,
   maxVisible = 5,
   showEdges = true,
   onPageChange,
+  onActivePageChange,
   className,
   style,
   ref,
   ...rest
 }: DtPaginationProps) {
+  const activePage = activePageProp ?? 1;
   const i18n = useI18n();
 
-  // Vue's `currentPage` data, with its two watchers: `activePage` resets it, then `totalPages` clamps it. Both are
-  // derived during render from the props the last render saw, so no effect chain is needed.
-  const [state, setState] = useState({ currentPage: activePage, activePage, totalPages });
+  // Vue's `parentHoldsActivePage()`: the parent both passes a page and listens for its updates.
+  const holdsActivePage = onActivePageChange !== undefined && activePageProp !== undefined;
+
+  // Vue's `currentPage` data, with its one watcher over `activePage` and `totalPages`. It is derived during render
+  // from the props the last render saw, so no effect chain is needed. `emit` records a clamp, which an effect reports
+  // after commit (a render can't call the consumer). `follow` is Vue's `$nextTick` after a page change.
+  const [state, setState] = useState<PaginationState>({
+    currentPage: activePage,
+    activePage,
+    totalPages,
+    emit: null,
+    follow: false,
+  });
   let currentPage = state.currentPage;
-  if (state.activePage !== activePage || state.totalPages !== totalPages) {
-    if (state.activePage !== activePage) {
+  const propsChanged = state.activePage !== activePage || state.totalPages !== totalPages;
+  if (propsChanged || state.follow) {
+    let emit = state.emit;
+    if (propsChanged) {
+      if (state.activePage !== activePage || holdsActivePage) {
+        currentPage = activePage;
+      }
+      if (state.totalPages !== totalPages && totalPages > 0 && (currentPage > totalPages || currentPage <= 0)) {
+        currentPage = currentPage > totalPages ? totalPages : 1;
+        emit = { page: currentPage };
+      }
+    }
+    // After a page change the parent may have rejected or replaced the page: show its page, unless it is out of range.
+    if (state.follow && holdsActivePage && activePage >= 1 && activePage <= totalPages) {
       currentPage = activePage;
     }
-    if (state.totalPages !== totalPages && (currentPage > totalPages || currentPage <= 0)) {
-      currentPage = totalPages;
-    }
-    setState({ currentPage, activePage, totalPages });
+    setState({ currentPage, activePage, totalPages, emit, follow: false });
   }
+
+  const reportActivePage = useEffectEvent((page: number) => onActivePageChange?.(page));
+  const lastEmit = useRef<{ page: number } | null>(null);
+  useEffect(() => {
+    // Once per clamp, even when StrictMode runs the effect again.
+    if (state.emit && state.emit !== lastEmit.current) {
+      lastEmit.current = state.emit;
+      reportActivePage(state.emit.page);
+    }
+  }, [state.emit]);
 
   const isFirstPage = currentPage === 1;
   const isLastPage = currentPage === totalPages;
   const pages = getPages(currentPage, totalPages, maxVisible, showEdges);
 
   const changePage = (page: number) => {
-    setState(previous => ({ ...previous, currentPage: page }));
+    setState(previous => ({ ...previous, currentPage: page, follow: holdsActivePage }));
+    // Vue emits `update:activePage` before `change`.
+    onActivePageChange?.(page);
     onPageChange?.(page);
   };
 
@@ -187,6 +241,7 @@ export function DtPagination ({
             : (
               <DtButton
                 className="d-pagination__item"
+                data-qa="dt-pagination-page"
                 aria-label={pageNumberAriaLabel(page)}
                 kind={currentPage === page ? 'default' : 'muted'}
                 importance={currentPage === page ? 'primary' : 'clear'}

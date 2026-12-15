@@ -1,5 +1,6 @@
-import { render, screen, type RenderResult } from '@testing-library/react';
+import { act, render, screen, type RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { vi } from 'vitest';
 import { DtPagination, type DtPaginationProps } from './Pagination';
 
@@ -14,6 +15,61 @@ const baseProps: DtPaginationProps = {
 
 let mockProps: Partial<DtPaginationProps> = {};
 
+// The parent of Vue's `v-model:active-page` tests: it owns the page and the total, and hands its setters to the test.
+interface HostControls {
+  page: number;
+  total: number;
+  setPage: (page: number) => void;
+  setTotal: (total: number) => void;
+}
+
+interface HostProps {
+  initialPage?: number;
+  initialTotal?: number;
+  /** Pass `activePage`. */
+  bindPage?: boolean;
+  /** `model` writes the page back, as `v-model` does; `ignore` listens and leaves the page alone. */
+  listener?: 'model' | 'ignore';
+  /** Called with each page the component reports, before the listener acts on it. */
+  onUpdate?: (page: number) => void;
+  /** Vue's `@change` handler. */
+  onChange?: (controls: HostControls) => void;
+  /** Declare `totalPages` before `activePage`. */
+  totalFirst?: boolean;
+}
+
+function Host ({
+  initialPage = 1,
+  initialTotal = 5,
+  bindPage = true,
+  listener = 'model',
+  onUpdate,
+  onChange,
+  totalFirst = false,
+  controls,
+}: HostProps & { controls: { current: HostControls | null } }) {
+  const [page, setPage] = useState(initialPage);
+  const [total, setTotal] = useState(initialTotal);
+  const current = { page, total, setPage, setTotal };
+  controls.current = current;
+
+  const handlers = {
+    ariaLabel: 'pagination',
+    onActivePageChange: (newPage: number) => {
+      onUpdate?.(newPage);
+      if (listener === 'model') {
+        setPage(newPage);
+      }
+    },
+    onPageChange: onChange ? () => onChange(current) : undefined,
+  };
+  const activePage = bindPage ? page : undefined;
+
+  return totalFirst
+    ? <DtPagination totalPages={total} activePage={activePage} {...handlers} />
+    : <DtPagination activePage={activePage} totalPages={total} {...handlers} />;
+}
+
 describe('DtPagination Tests', () => {
   let wrapper: RenderResult | undefined;
 
@@ -22,6 +78,19 @@ describe('DtPagination Tests', () => {
     wrapper?.unmount();
     wrapper = render(<DtPagination {...baseProps} {...mockProps} />);
   };
+
+  // Vue's `mount(Parent)`: replaces the default render with a parent that binds the page.
+  const mountHost = (props: HostProps) => {
+    wrapper?.unmount();
+    const controls: { current: HostControls | null } = { current: null };
+    wrapper = render(<Host {...props} controls={controls} />);
+    return controls;
+  };
+
+  // The buttons Vue's tests find by their `importance` prop: the one primary page button.
+  const activePages = () => screen.getAllByTestId('dt-pagination-page')
+    .filter(button => button.classList.contains('d-btn--primary'))
+    .map(button => button.textContent);
 
   const getPrev = () => screen.getByTestId('dt-pagination-prev') as HTMLButtonElement;
   const getNext = () => screen.getByTestId('dt-pagination-next') as HTMLButtonElement;
@@ -205,6 +274,213 @@ describe('DtPagination Tests', () => {
         expect(onPageChange).toHaveBeenLastCalledWith(1);
         expect(getPrev().disabled).toBe(true);
         expect(screen.getByRole('button', { name: MOCK_LOCALIZED_FIRST_PAGE_NUMBER })).toHaveClass('d-btn--primary');
+      });
+    });
+
+    // Vue's `update:activePage` is `onActivePageChange` here.
+    describe('update:activePage event', () => {
+      it('should emit with the same value as change on next, page number and prev', async () => {
+        const onActivePageChange = vi.fn();
+        const onPageChange = vi.fn();
+        mockProps = { onActivePageChange, onPageChange };
+        updateWrapper();
+
+        await userEvent.click(getNext());
+        await userEvent.click(screen.getByRole('button', { name: 'Page number ⁨4⁩' }));
+        await userEvent.click(getPrev());
+
+        expect(onActivePageChange.mock.calls).toEqual([[2], [4], [3]]);
+        expect(onPageChange.mock.calls).toEqual(onActivePageChange.mock.calls);
+      });
+
+      it('should keep a clicked page when only totalPages changes', async () => {
+        await userEvent.click(screen.getAllByTestId('dt-pagination-page').find(b => b.textContent === '3')!);
+        wrapper!.rerender(<DtPagination {...baseProps} totalPages={6} />);
+
+        expect(activePages()).toEqual(['3']);
+      });
+
+      it('should keep a clicked page with a static active page and no update listener', async () => {
+        const changes: number[] = [];
+        mockProps = { activePage: 1, onPageChange: page => changes.push(page) };
+        updateWrapper();
+
+        await userEvent.click(getNext());
+
+        expect(changes).toEqual([2]);
+        expect(activePages()).toEqual(['2']);
+      });
+
+      it('should emit on totalPages shrink with new last page and no change', () => {
+        const onActivePageChange = vi.fn();
+        const onPageChange = vi.fn();
+        mockProps = { onActivePageChange, onPageChange };
+        updateWrapper();
+
+        wrapper!.rerender(<DtPagination {...baseProps} {...mockProps} activePage={5} />);
+        wrapper!.rerender(<DtPagination {...baseProps} {...mockProps} activePage={5} totalPages={3} />);
+
+        expect(onActivePageChange.mock.calls).toEqual([[3]]);
+        expect(onPageChange).not.toHaveBeenCalled();
+      });
+    });
+
+    // Vue's `v-model:active-page`: a parent that passes `activePage` and writes it back from `onActivePageChange`.
+    describe('v-model:active-page', () => {
+      it('should sync both ways with a parent', async () => {
+        const host = mountHost({});
+
+        await userEvent.click(getNext());
+        expect(host.current!.page).toBe(2);
+
+        act(() => host.current!.setPage(4));
+
+        expect(activePages()).toEqual(['4']);
+        // The active page is the primary, not the muted, button.
+        expect(screen.getByRole('button', { name: 'Page number ⁨4⁩' })).not.toHaveClass('d-btn--muted');
+      });
+
+      it('should keep the page and not emit when the total goes to 0 and back', () => {
+        const onUpdate = vi.fn();
+        const host = mountHost({ initialPage: 3, onUpdate });
+
+        act(() => host.current!.setTotal(0));
+        act(() => host.current!.setTotal(5));
+
+        expect(host.current!.page).toBe(3);
+        expect(onUpdate).not.toHaveBeenCalled();
+      });
+
+      // React batches the parent's updates, so its state changes after the handlers have run; what's checked is the
+      // order of the calls, and that the update reaches the parent's page.
+      it('should update the bound page before the change event handler runs', async () => {
+        const calls: string[] = [];
+        const host = mountHost({
+          onUpdate: page => calls.push(`update ${page}`),
+          onChange: () => calls.push('change'),
+        });
+
+        await userEvent.click(getNext());
+
+        expect(calls).toEqual(['update 2', 'change']);
+        expect(host.current!.page).toBe(2);
+      });
+
+      describe('When the change handler sets the bound page', () => {
+        it('should stay on the parent page when the parent rejects the change', async () => {
+          const host = mountHost({ onChange: controls => controls.setPage(1) });
+
+          await userEvent.click(getNext());
+
+          expect(host.current!.page).toBe(1);
+          expect(activePages()).toEqual(['1']);
+        });
+
+        it('should show the page the parent moves to', async () => {
+          const host = mountHost({ onChange: controls => controls.setPage(4) });
+
+          await userEvent.click(getNext());
+
+          expect(host.current!.page).toBe(4);
+          expect(activePages()).toEqual(['4']);
+        });
+
+        it('should stay on the parent page with @update:active-page instead of v-model', async () => {
+          const host = mountHost({ onChange: controls => controls.setPage(1) });
+
+          await userEvent.click(getNext());
+
+          expect(host.current!.page).toBe(1);
+          expect(activePages()).toEqual(['1']);
+        });
+
+        it('should keep the clicked page when the parent listens but passes no active-page', async () => {
+          mountHost({ bindPage: false, listener: 'ignore' });
+
+          await userEvent.click(getNext());
+          expect(activePages()).toEqual(['2']);
+
+          await act(async () => {});
+          expect(activePages()).toEqual(['2']);
+        });
+      });
+
+      it('should keep the parent page when its change handler restores it and shrinks the total', async () => {
+        const onUpdate = vi.fn();
+        const host = mountHost({
+          initialPage: 2,
+          initialTotal: 10,
+          onUpdate,
+          onChange: controls => {
+            controls.setPage(2);
+            controls.setTotal(3);
+          },
+        });
+
+        // click the last page, which is past the new total
+        await userEvent.click(screen.getAllByTestId('dt-pagination-page').find(b => b.textContent === '10')!);
+
+        expect(host.current!.page).toBe(2);
+        expect(onUpdate).not.toHaveBeenCalledWith(3);
+        expect(activePages()).toEqual(['2']);
+      });
+
+      it('should clamp from the held page when the total shrinks and the parent holds the page', () => {
+        const onUpdate = vi.fn();
+        const onChange = vi.fn();
+        const host = mountHost({ initialPage: 8, initialTotal: 10, onUpdate, onChange });
+
+        act(() => host.current!.setTotal(3));
+
+        expect(host.current!.page).toBe(3);
+        expect(activePages()).toEqual(['3']);
+        expect(onUpdate.mock.calls).toEqual([[3]]);
+        expect(onChange).not.toHaveBeenCalled();
+      });
+
+      it('should keep the clicked page after a change when the parent holds a page past the end', async () => {
+        const onUpdate = vi.fn();
+        const host = mountHost({ initialPage: 8, initialTotal: 10, listener: 'ignore', onUpdate });
+
+        act(() => host.current!.setTotal(3));
+        expect(activePages()).toEqual(['3']);
+        expect(host.current!.page).toBe(8);
+
+        await userEvent.click(screen.getAllByTestId('dt-pagination-page').find(b => b.textContent === '2')!);
+        expect(activePages()).toEqual(['2']);
+
+        await userEvent.click(getNext());
+        expect(onUpdate.mock.lastCall).toEqual([3]);
+        expect(activePages()).toEqual(['3']);
+      });
+
+      it('should send a page of 0 or less to page 1 when the total changes', () => {
+        const host = mountHost({ initialPage: 0, initialTotal: 5 });
+
+        act(() => host.current!.setTotal(6));
+
+        expect(host.current!.page).toBe(1);
+      });
+
+      // Resetting the page and shrinking the page count in one update must keep the parent's page, whichever order
+      // the attributes are declared in.
+      describe.each([
+        ['total-pages before v-model:active-page', true],
+        ['v-model:active-page before total-pages', false],
+      ])('with %s', (_name, totalFirst) => {
+        it('should keep a valid parent page when the total shrinks in the same update', () => {
+          const host = mountHost({ initialPage: 8, initialTotal: 10, totalFirst });
+
+          act(() => {
+            host.current!.setPage(1);
+            host.current!.setTotal(3);
+          });
+
+          expect(host.current!.page).toBe(1);
+          expect(activePages()).toEqual(['1']);
+          expect(screen.getByRole('button', { name: MOCK_LOCALIZED_FIRST_PAGE_NUMBER }))
+            .not.toHaveClass('d-btn--muted');
+        });
       });
     });
   });
