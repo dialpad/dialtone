@@ -181,14 +181,13 @@ function grepGuidance(root, paths) {
 
 const PREFILTER_PATTERN = new RegExp(PREFILTER);
 
-// Allow fences inside quotes and lists. Inline spans stop at blank lines and fence openers.
+// Inline spans stop at blank lines and fence openers. Track the fence body separately.
 const MARKDOWN_CONTAINER = String.raw`[ \t]*(?:>[ \t]*)*`;
 const FENCE_OPEN = String.raw`${MARKDOWN_CONTAINER}(?:(?:[-+*]|\d+[.)])[ \t]+)?`;
+const MARKDOWN_FENCE_CLOSE = /^(`{3,}|~{3,})[ \t]*$/;
+const MARKDOWN_LIST_MARKER = /^(?:[-+*]|\d+[.)])[ \t]+/;
 const MARKDOWN_PARTS = new RegExp([
-  String.raw`^${FENCE_OPEN}(?<backticks>\x60{3,})[^\n\x60]*\n` +
-    String.raw`[\s\S]*?(?:^${MARKDOWN_CONTAINER}\k<backticks>\x60*[ \t]*$|(?![\s\S]))`,
-  String.raw`^${FENCE_OPEN}(?<tildes>~{3,})[^\n]*\n` +
-    String.raw`[\s\S]*?(?:^${MARKDOWN_CONTAINER}\k<tildes>~*[ \t]*$|(?![\s\S]))`,
+  String.raw`^${FENCE_OPEN}(?:(?<backticks>\x60{3,})[^\n\x60]*|(?<tildes>~{3,})[^\n]*)$`,
   String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)` +
     String.raw`(?:(?!\n${FENCE_OPEN}(?:$|\x60{3,}|~{3,}))[\s\S])*?(?<!\x60)\k<ticks>(?!\x60))`,
   String.raw`<!--\s*@(?:class|bg)\s[\s\S]*?-->`,
@@ -197,17 +196,83 @@ const MARKDOWN_PARTS = new RegExp([
   String.raw`<[a-z][\w.:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`,
 ].join('|'), 'gim');
 
+function markdownColumn(prefix, column = 0) {
+  for (const char of prefix) column += char === '\t' ? 4 - column % 4 : 1;
+  return column;
+}
+
+function markdownLine(line, quoteLimit = Infinity) {
+  let quotes = 0;
+  while (quotes < quoteLimit) {
+    const prefix = line.match(/^[ \t]*>[ \t]?/);
+    if (!prefix) break;
+    quotes++;
+    line = line.slice(prefix[0].length);
+  }
+  const indent = line.match(/^[ \t]*/)[0];
+  return { quotes, column: markdownColumn(indent), text: line.slice(indent.length) };
+}
+
+function listContentColumn(line) {
+  const marker = line.text.match(MARKDOWN_LIST_MARKER);
+  return marker ? markdownColumn(marker[0], line.column) : 0;
+}
+
+function fenceIndent(lines, opener, opening) {
+  // An indented opener may be a continuation of an earlier list item.
+  let column = opening.column;
+  let indent = listContentColumn(opening);
+  for (let index = opener - 1; index >= 0 && column > 0 && !indent; index--) {
+    const previous = markdownLine(lines[index], opening.quotes);
+    if (previous.quotes !== opening.quotes) break;
+    if (!previous.text || previous.column >= column) continue;
+    const candidate = listContentColumn(previous);
+    if (candidate <= column) indent = candidate;
+    column = previous.column;
+  }
+  return indent;
+}
+
+function fenceEnd(lines, opener, marker) {
+  const opening = markdownLine(lines[opener]);
+  const indent = fenceIndent(lines, opener, opening);
+  for (let index = opener + 1; index < lines.length; index++) {
+    const line = markdownLine(lines[index], opening.quotes);
+    if (line.quotes < opening.quotes || (line.text && line.column < indent)) return index;
+    const closer = line.text.match(MARKDOWN_FENCE_CLOSE);
+    if (line.column <= indent + 3 && closer?.[1].startsWith(marker)) return index + 1;
+  }
+  return lines.length;
+}
+
+function markdownCodeRanges(lines, offsets) {
+  const text = lines.join('\n');
+  const parts = new RegExp(MARKDOWN_PARTS);
+  const ranges = [];
+  for (let match; (match = parts.exec(text));) {
+    const { backticks, tildes, inline, comment } = match.groups;
+    if (inline || comment) continue;
+    const marker = backticks ?? tildes;
+    let end = parts.lastIndex;
+    if (marker) {
+      end = offsets[fenceEnd(lines, offsets.indexOf(match.index), marker)];
+      parts.lastIndex = end;
+    }
+    ranges.push([match.index, end]);
+  }
+  return ranges;
+}
+
 function docsWarningCheck(file, lines) {
   // Vue and PostCSS sources do not use the prose exception.
   if (!file.endsWith('.md')) return () => false;
 
   const offsets = [0];
   for (const line of lines) offsets.push(offsets.at(-1) + line.length + 1);
-  const code = [...lines.join('\n').matchAll(MARKDOWN_PARTS)]
-    .filter(({ groups }) => !groups.inline && !groups.comment);
+  const code = markdownCodeRanges(lines, offsets);
   return (source, lineIndex, column) => {
     const index = offsets[lineIndex] + column;
-    return !code.some(match => index >= match.index && index < match.index + match[0].length) &&
+    return !code.some(([start, end]) => index >= start && index < end) &&
       warnsAboutName(source, lineIndex, column);
   };
 }
@@ -326,6 +391,12 @@ function selfTestDocsCli() {
     execFileSync('git', ['-C', fixture, 'init', '--quiet'], { env });
     write(`${DOCS_ROOT}/current.md`, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
     write(`${DOCS_ROOT}/warning.md`, 'Do not use `d-p8` or `<div class="d-p8">` in new examples.');
+    write(`${DOCS_ROOT}/examples/unclosed-quote.md`, [
+      '> ```css',
+      '> .d-p-100 { color: red }',
+      '',
+      'Avoid the deprecated `d-p8` utility.',
+    ].join('\n'));
     write(`${DOCS_ROOT}/guides/migration/current.md`, oldExample);
     write(`${DOCS_ROOT}/dialtone/whats-new/posts/original.md`, oldExample);
     write(`${DOCS_ROOT}/examples/card.test.vue`, oldExample);
@@ -336,6 +407,7 @@ function selfTestDocsCli() {
 
     const currentPage = `${DOCS_ROOT}/current.md`;
     const nestedExamples = `${DOCS_ROOT}/examples/nested.md`;
+    const outerExample = `${DOCS_ROOT}/examples/outer.md`;
     const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
     const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
     write(currentPage, [
@@ -360,12 +432,19 @@ function selfTestDocsCli() {
       '',
       'The `d-p8` utility is deprecated.',
     ].join('\n'));
+    write(outerExample, [
+      '```md',
+      '> ```',
+      legacySelector,
+      '```',
+      'Avoid the deprecated `d-p8` utility.',
+    ].join('\n'));
     write(currentDemo, `<template>${legacyLabelExample}</template>`);
     write(postcss, String.raw`export default [/\.d-pt16$/]; // legacy records`);
     const violations = scan();
     assert.ifError(violations.error);
     assert.equal(violations.status, 1, `Expected current docs examples to fail. ${violations.stderr}${violations.stdout}`);
-    assert.ok(violations.stdout.includes('6 deprecated pixel classes shown as current.'), violations.stdout);
+    assert.equal(violations.stdout.trimEnd().split('\n').at(-1), '7 deprecated pixel classes shown as current.');
     for (const file of [currentPage, currentDemo, postcss]) {
       assert.ok(violations.stdout.includes(`${file}:1 [pixel-class]`), `Expected a pixel-class finding for ${file}.`);
     }
@@ -373,6 +452,7 @@ function selfTestDocsCli() {
     for (const line of [3, 10]) {
       assert.ok(violations.stdout.includes(`${nestedExamples}:${line} [pixel-class]`), 'Expected the nested selector to be flagged.');
     }
+    assert.ok(violations.stdout.includes(`${outerExample}:3 [pixel-class]`), 'Expected the outer fence to stay open.');
     return [];
   } catch (error) {
     return [`deprecated-names --docs self-test: ${error.message}`];
