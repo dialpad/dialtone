@@ -2,12 +2,11 @@
 // Finds deprecated Dialtone names shown as current in agent guidance.
 // Agents copy examples, so a skill or rule that shows `--dt-size-400` teaches it.
 // A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
-// In --docs mode, this exception applies only to Markdown prose, inline references, and ordinary comments.
 // Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
-// Pass --docs to check pixel class names in the public documentation site.
+// Pass --docs to check pixel utility names and selectors throughout the public documentation site.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +25,22 @@ const PIXEL_CLASS_PREFIXES = [
   'tn', 'rn', 'bn', 'ln', 'xn', 'yn', 'alln',
   'bar', 'btr', 'bbr', 'blr', 'brr',
 ];
+
+const PIXEL_CLASS_RULE = {
+  id: 'pixel-class',
+  pattern: new RegExp(`(?<![\\w-])d-(${PIXEL_CLASS_PREFIXES.join('|')})\\d+\\b`),
+  why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
+};
+
+// Old responsive selectors may use a digit matcher or enumerate pixel values.
+// Leave percentage-only selectors and the hyphenated token stops alone.
+const PIXEL_SELECTOR_RULE = {
+  ...PIXEL_CLASS_RULE,
+  pattern: new RegExp(
+    String.raw`\\\.d-(?:${PIXEL_CLASS_PREFIXES.join('|')})(?:\[[a-z]+\]\??)?` +
+      String.raw`(?:(?:\[0-9\]|\\d)(?![+*?]?p)|\((?:\?:)?(?:\d+p\|)*\d+(?=[|)]))`,
+  ),
+};
 
 // The deprecated families, in one place so other checks can import the same list. The patterns are not
 // global, so an importer's `.test()` leaves no `lastIndex` behind; the scanner makes its own global copy.
@@ -55,11 +70,7 @@ export const DEPRECATED_NAME_RULES = [
     pattern: /\bdtSize(\d|\*|\b)/,
     why: 'numeric `dtSize*` is deprecated; use `dtSpacing*` or `dtLayout*` by value; `dtSizeBorder*` and `dtSizeRadius*` are current',
   },
-  {
-    id: 'pixel-class',
-    pattern: new RegExp(`(?<![\\w-])d-(${PIXEL_CLASS_PREFIXES.join('|')})\\d+\\b`),
-    why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
-  },
+  PIXEL_CLASS_RULE,
   {
     id: 'success-token',
     // A looser, any-order copy of the suffixes in success-to-positive's SUFFIX_ALTERNATION, so `d-bgc-success-foo` passes.
@@ -119,6 +130,9 @@ const SKIPPED_FILES = [/^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
 const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]|[-.]success|Success';
+const GUIDANCE_SCAN = { rules: DEPRECATED_NAME_RULES, prefilter: PREFILTER, warns: warnsAboutName };
+// Both literal utility names and selector patterns contain "d-".
+const DOCS_SCAN = { rules: [PIXEL_CLASS_RULE, PIXEL_SELECTOR_RULE], prefilter: 'd-', warns: () => false };
 
 // The sentence (split at `. `, `; `, `? ` or `! `) that contains the character at `index`.
 function sentenceAt(text, index) {
@@ -168,9 +182,9 @@ export function warnsAboutName(lines, lineIndex, column) {
   return WARNING_WORDS.test(sentenceAt(context.text, context.offset + column));
 }
 
-function grepGuidance(root, paths) {
+function grepCandidates(root, paths, prefilter) {
   // -z separates file, line number and text with NUL, so colons in a line or path stay intact.
-  const args = ['-C', root, 'grep', '--untracked', '--no-color', '--no-column', '-n', '-z', '-I', '-E', '-e', PREFILTER, '--', ...paths];
+  const args = ['-C', root, 'grep', '--untracked', '--no-color', '--no-column', '-n', '-z', '-I', '-E', '-e', prefilter, '--', ...paths];
   try {
     return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   } catch (error) {
@@ -179,170 +193,17 @@ function grepGuidance(root, paths) {
   }
 }
 
-const PREFILTER_PATTERN = new RegExp(PREFILTER);
-
-// Inline spans stop at blank lines and fence openers. Track block code separately.
-const MARKDOWN_LINE_START = String.raw`(?:^|(?<=\n))`;
-const MARKDOWN_CONTAINER = String.raw`[ \t]*(?:>[ \t]*)*`;
-const FENCE_OPEN = String.raw`${MARKDOWN_CONTAINER}(?:(?:[-+*]|\d+[.)])[ \t]+)?`;
-const MARKDOWN_FENCE_CLOSE = /^(`{3,}|~{3,})[ \t]*$/;
-const MARKDOWN_LIST_MARKER = /^(?:[-+*]|\d+[.)])[ \t]+/;
-const MARKDOWN_BLOCK_BREAK = /^(?:#{1,6}(?:[ \t]|$)|(?:-[ \t]*){3,}$|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$)/;
-const MARKDOWN_SETEXT_UNDERLINE = /^(?:=+|-+)[ \t]*$/;
-const MARKDOWN_PARTS = new RegExp([
-  // Match the same LF-delimited lines used by the scanner's offsets.
-  String.raw`${MARKDOWN_LINE_START}${FENCE_OPEN}(?:(?<backticks>\x60{3,})[^\n\x60]*|(?<tildes>~{3,})[^\n]*)(?=\n|$)`,
-  String.raw`${MARKDOWN_LINE_START}(?<indent>[ \t>]|(?:[-+*]|\d+[.)])(?=[ \t]))`,
-  String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)` +
-    String.raw`(?:(?!\n${FENCE_OPEN}(?:\n|$|\x60{3,}|~{3,}))[\s\S])*?(?<!\x60)\k<ticks>(?!\x60))`,
-  String.raw`<!--\s*@(?:class|bg)\s[\s\S]*?-->`,
-  String.raw`(?<comment><!--[\s\S]*?-->)`,
-  String.raw`<(?<raw>style|script)(?=[\s>])[^>]*>[\s\S]*?<\/\k<raw>\s*>`,
-  String.raw`<[a-z][\w.:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`,
-].join('|'), 'gi');
-
-function markdownColumn(prefix, column = 0) {
-  for (const char of prefix) column += char === '\t' ? 4 - column % 4 : 1;
-  return column;
-}
-
-function markdownLine(line = '', quoteLimit = Infinity) {
-  let quotes = 0;
-  while (quotes < quoteLimit) {
-    const prefix = line.match(/^[ \t]*>[ \t]?/);
-    if (!prefix) break;
-    quotes++;
-    line = line.slice(prefix[0].length);
-  }
-  const indent = line.match(/^[ \t]*/)[0];
-  return { quotes, column: markdownColumn(indent), text: line.slice(indent.length) };
-}
-
-function listContentColumn(line) {
-  const marker = line.text.match(MARKDOWN_LIST_MARKER);
-  return marker ? markdownColumn(marker[0], line.column) : 0;
-}
-
-function markdownListIndent(lines, opener, opening) {
-  // An indented block may be part of an earlier list item.
-  let column = opening.column;
-  let indent = 0;
-  for (let index = opener - 1; index >= 0 && column > 0 && !indent; index--) {
-    const previous = markdownLine(lines[index], opening.quotes);
-    if (previous.quotes !== opening.quotes) break;
-    if (!previous.text || previous.column >= column) continue;
-    const candidate = listContentColumn(previous);
-    if (candidate <= column) indent = candidate;
-    column = previous.column;
-  }
-  return indent;
-}
-
-function fenceEnd(lines, opener, marker, { quotes, indent }) {
-  for (let index = opener + 1; index < lines.length; index++) {
-    const line = markdownLine(lines[index], quotes);
-    if (line.quotes < quotes || (line.text && line.column < indent)) return index;
-    const closer = line.text.match(MARKDOWN_FENCE_CLOSE);
-    if (line.column <= indent + 3 && closer?.[1].startsWith(marker)) return index + 1;
-  }
-  return lines.length;
-}
-
-function indentedCodeEnd(lines, opener, { quotes, indent }) {
-  for (let index = opener + 1; index < lines.length; index++) {
-    const line = markdownLine(lines[index], quotes);
-    if (line.quotes < quotes || (line.text && line.column < indent)) return index;
-  }
-  return lines.length;
-}
-
-function markdownBlockOpening(lines, opener) {
-  const raw = lines[opener];
-  const opening = markdownLine(raw);
-  for (let quotes = 0; quotes < opening.quotes; quotes++) {
-    const parent = markdownLine(raw, quotes);
-    // A quote marker past the code indentation is part of the literal example.
-    if (parent.column >= 4 && parent.column >= markdownListIndent(lines, opener, parent) + 4) return parent;
-  }
-  return opening;
-}
-
-function canStartIndentedCode(lines, opener, quotes, previousBlockEnd) {
-  const previous = markdownLine(lines[opener - 1], quotes);
-  if (opener === previousBlockEnd || previous.quotes < quotes || !previous.text) return true;
-  if (MARKDOWN_BLOCK_BREAK.test(previous.text)) return true;
-  if (!MARKDOWN_SETEXT_UNDERLINE.test(previous.text)) return false;
-  const heading = markdownLine(lines[opener - 2], quotes);
-  return heading.quotes === quotes && Boolean(heading.text);
-}
-
-function listItemCodeIndent(opening) {
-  const prefix = opening.text.match(MARKDOWN_LIST_MARKER)?.[0];
-  if (!prefix || MARKDOWN_BLOCK_BREAK.test(opening.text)) return null;
-  // One column after the marker belongs to the list, and four more start code.
-  const codeIndent = opening.column + prefix.trimEnd().length + 5;
-  return markdownColumn(prefix, opening.column) >= codeIndent ? codeIndent : null;
-}
-
-function markdownBlockEnd(lines, opener, marker, previousBlockEnd) {
-  const opening = markdownBlockOpening(lines, opener);
-  const { quotes } = opening;
-  const containerIndent = markdownListIndent(lines, opener, opening);
-  if (opening.column >= containerIndent + 4) {
-    // Indented code cannot interrupt a paragraph. A fence marker here is literal code.
-    if (!opening.text || !canStartIndentedCode(lines, opener, quotes, previousBlockEnd)) return null;
-    return indentedCodeEnd(lines, opener, { quotes, indent: containerIndent + 4 });
-  }
-
-  const codeIndent = listItemCodeIndent(opening);
-  if (codeIndent !== null) return indentedCodeEnd(lines, opener, { quotes, indent: codeIndent });
-  if (!marker) return null;
-  return fenceEnd(lines, opener, marker, { quotes, indent: listContentColumn(opening) || containerIndent });
-}
-
-function markdownCodeRanges(lines, offsets) {
-  const text = lines.join('\n');
-  const parts = new RegExp(MARKDOWN_PARTS);
-  const ranges = [];
-  let previousBlockEnd = -1;
-  for (let match; (match = parts.exec(text));) {
-    const { backticks, tildes, indent, inline, comment } = match.groups;
-    if (inline || comment) continue;
-    const marker = backticks ?? tildes;
-    let end = parts.lastIndex;
-    if (marker || indent) {
-      const opener = offsets.indexOf(match.index);
-      const blockEnd = markdownBlockEnd(lines, opener, marker, previousBlockEnd);
-      if (blockEnd === null) continue;
-      previousBlockEnd = blockEnd;
-      end = offsets[blockEnd];
-      parts.lastIndex = end;
-    }
-    ranges.push([match.index, end]);
-  }
-  return ranges;
-}
-
-function docsWarningCheck(file, lines) {
-  // Vue and PostCSS sources do not use the prose exception.
-  if (!file.endsWith('.md')) return () => false;
-
-  const offsets = [0];
-  for (const line of lines) offsets.push(offsets.at(-1) + line.length + 1);
-  const code = markdownCodeRanges(lines, offsets);
-  return (source, lineIndex, column) => {
-    const index = offsets[lineIndex] + column;
-    return !code.some(([start, end]) => index >= start && index < end) &&
-      warnsAboutName(source, lineIndex, column);
-  };
+function hasDocsFiles(root) {
+  const args = ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...DOCS_PATHS];
+  const files = execFileSync('git', args, { encoding: 'utf8' }).split('\0');
+  return files.some((file) => file.startsWith(`${DOCS_ROOT}/`) && existsSync(join(root, file)));
 }
 
 // Deprecated names on one line, except where the sentence around a name warns against it.
-function namesOnLine(lines, lineIndex, warns = warnsAboutName) {
+function namesOnLine(lines, lineIndex, rules = DEPRECATED_NAME_RULES, warns = warnsAboutName) {
   const text = lines[lineIndex];
-  if (!PREFILTER_PATTERN.test(text)) return [];
   const hits = [];
-  for (const rule of DEPRECATED_NAME_RULES) {
+  for (const rule of rules) {
     for (const match of text.matchAll(new RegExp(rule.pattern, `${rule.pattern.flags}g`))) {
       if (warns(lines, lineIndex, match.index)) continue;
       hits.push({ rule: rule.id, why: rule.why });
@@ -351,18 +212,14 @@ function namesOnLine(lines, lineIndex, warns = warnsAboutName) {
   return hits;
 }
 
-export function findDeprecatedNames(root, paths = GUIDANCE_PATHS, warningCheckForFile = () => warnsAboutName) {
+export function findDeprecatedNames(root, paths = GUIDANCE_PATHS, { rules, prefilter, warns } = GUIDANCE_SCAN) {
   const hits = [];
   const files = new Map(); // File context is prepared once per file with a hit.
-  for (const record of grepGuidance(root, paths).split('\n').filter(Boolean)) {
+  for (const record of grepCandidates(root, paths, prefilter).split('\n').filter(Boolean)) {
     const [file, lineNumber, text] = record.split('\0');
     if (SKIPPED_FILES.some((pattern) => pattern.test(file))) continue;
-    if (!files.has(file)) {
-      const lines = readFileSync(join(root, file), 'utf8').split(/\r?\n/);
-      files.set(file, { lines, warns: warningCheckForFile(file, lines) });
-    }
-    const { lines, warns } = files.get(file);
-    for (const hit of namesOnLine(lines, Number(lineNumber) - 1, warns)) {
+    if (!files.has(file)) files.set(file, readFileSync(join(root, file), 'utf8').split(/\r?\n/));
+    for (const hit of namesOnLine(files.get(file), Number(lineNumber) - 1, rules, warns)) {
       hits.push({ file, line: Number(lineNumber), ...hit, text: text.trim() });
     }
   }
@@ -416,9 +273,10 @@ export function selfTestDeprecatedNames() {
   const failures = [];
   // git grep's extended regex reads `\d`, `\b` or `\w` differently from JS, so the prefilter must not use them.
   if (/\\[a-z]/i.test(PREFILTER)) failures.push('deprecated-names PREFILTER uses a letter escape git grep -E does not support');
+  const prefilter = new RegExp(PREFILTER);
   const namesIn = (snippet) => {
     const lines = snippet.split('\n');
-    return namesOnLine(lines, lines.length - 1);
+    return prefilter.test(lines.at(-1)) ? namesOnLine(lines, lines.length - 1) : [];
   };
   for (const [rule, snippet] of SELF_TEST.hit) {
     if (!namesIn(snippet).some((hit) => hit.rule === rule)) {
@@ -445,139 +303,73 @@ function selfTestDocsCli() {
   };
   const scan = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--docs', fixture], { env, encoding: 'utf8' });
   const oldExample = '<div class="d-p8"></div>';
-  const legacyLabelExample = '<div class="d-p8" aria-label="Show legacy records"></div>';
-  const legacySelector = '/* legacy records */ .d-p8 { color: red }';
+  const currentPage = `${DOCS_ROOT}/current.md`;
+  const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
+  const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
   try {
     execFileSync('git', ['-C', fixture, 'init', '--quiet'], { env });
-    write(`${DOCS_ROOT}/current.md`, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
-    write(`${DOCS_ROOT}/warning.md`, 'Do not use `d-p8` or `<div class="d-p8">` in new examples.');
-    write(`${DOCS_ROOT}/examples/unclosed-quote.md`, [
-      '> ```css',
-      '> .d-p-100 { color: red }',
-      '',
-      'Avoid the deprecated `d-p8` utility.',
-    ].join('\n'));
-    write(`${DOCS_ROOT}/examples/unclosed-list.md`, [
-      '1. Example',
-      '',
-      '   ```css',
-      '   .d-p-100 { color: red }',
-      '',
-      'Avoid the deprecated `d-p8` utility.',
-    ].join('\n'));
-    write(`${DOCS_ROOT}/examples/indented-code.md`, [
-      '    ```css',
-      '    .d-p-100 { color: red }',
-      '    ```',
-      '',
-      'Avoid the deprecated `d-p8` utility.',
-    ].join('\n'));
-    write(`${DOCS_ROOT}/examples/indented-prose.md`, [
-      '- Outer example',
-      '  - Nested example',
-      '',
-      '    Avoid the deprecated `d-p8` utility.',
-      '',
-      'The utility examples warn about legacy names',
-      '    and show why `d-p8` should be avoided.',
-      '',
-      '<!-- This is an ordinary comment.',
-      '    Avoid the deprecated `d-p8` utility.',
-      '-->',
-    ].join('\n'));
-    write(`${DOCS_ROOT}/examples/line-separators.md`, [
-      'Text\u2028```css',
-      'Text\u2029~~~css',
-      'Avoid the deprecated `d-p8` utility.',
-    ].join('\n'));
+    const assertMissingDocs = () => {
+      const missing = scan();
+      assert.ifError(missing.error);
+      assert.equal(missing.status, 1, `Expected missing docs to fail. ${missing.stderr}${missing.stdout}`);
+      assert.ok(missing.stderr.includes(`No documentation files matched under ${DOCS_ROOT}.`));
+    };
+    assertMissingDocs();
+    write(postcss, [
+      String.raw`/\.d-w50p$/`,
+      String.raw`/\.d-w[0-9]+p$/`,
+      String.raw`/\.d-w(50p|100p)$/`,
+      String.raw`/\.d-p-[0-9]+$/`,
+    ].join(',\n'));
+    assertMissingDocs();
+
+    write(currentPage, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
     write(`${DOCS_ROOT}/guides/migration/current.md`, oldExample);
     write(`${DOCS_ROOT}/dialtone/whats-new/posts/original.md`, oldExample);
     write(`${DOCS_ROOT}/examples/card.test.vue`, oldExample);
     const clean = scan();
     assert.ifError(clean.error);
     assert.equal(clean.status, 0, `Expected clean fixtures to pass. ${clean.stderr}${clean.stdout}`);
-    assert.equal(clean.stdout.trim(), 'No deprecated pixel classes shown as current.');
+    assert.equal(clean.stdout.trim(), 'No deprecated pixel utilities found in docs.');
 
-    const currentPage = `${DOCS_ROOT}/current.md`;
-    const nestedExamples = `${DOCS_ROOT}/examples/nested.md`;
-    const outerExample = `${DOCS_ROOT}/examples/outer.md`;
-    const indentedExamples = `${DOCS_ROOT}/examples/indented-examples.md`;
-    const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
-    const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
+    const legacySelector = '/* legacy records */ .d-p8 { color: red }';
     write(currentPage, [
-      legacyLabelExample,
-      '```css',
-      legacySelector,
-      '```',
-      'The `d-p8` utility is deprecated.',
-    ].join('\n'));
-    write(nestedExamples, [
-      'A stray ` in the paragraph before the quote.',
-      '> ```css',
-      `> ${legacySelector}`,
-      '> ````',
+      '- > ```css',
+      `  > ${legacySelector}`,
+      '  > ```',
       '',
-      '- Outer example',
-      '  - Nested example',
-      '',
-      '    ~~~css',
-      `    ${legacySelector}`,
-      '    ~~~',
-      '',
-      'The `d-p8` utility is deprecated.',
-    ].join('\n'));
-    write(outerExample, [
-      '```md',
-      '> ```',
-      legacySelector,
-      '```',
-      'Avoid the deprecated `d-p8` utility.',
-    ].join('\n'));
-    write(indentedExamples, [
-      'CSS example:',
-      '',
-      `    ${legacySelector}`,
-      `    ${legacySelector}`,
-      '',
-      '    ```',
-      '',
-      'Avoid the deprecated `d-p8` utility.',
-      '',
-      '> CSS example:',
-      '>',
-      `>     ${legacySelector}`,
-      '',
-      '- CSS example:',
-      '',
+      '- # CSS example',
       `      ${legacySelector}`,
       '',
-      'Setext heading',
-      '===',
-      `    > ${legacySelector}`,
+      '    // legacy example',
+      '`d-p8` sets padding.',
       '',
-      `-     ${legacySelector}`,
+      'The `d-p8` utility is deprecated.',
       '',
-      `>     > ${legacySelector}`,
+      '```js',
+      String.raw`/\.d-p[0-9]+$/`,
+      '```',
       '',
-      `\t${legacySelector}`,
+      `    ${legacySelector}`,
     ].join('\n'));
-    write(currentDemo, `<template>${legacyLabelExample}</template>`);
-    write(postcss, String.raw`export default [/\.d-pt16$/]; // legacy records`);
+    write(currentDemo, '<template><div class="d-p8" aria-label="Show legacy records"></div></template>');
+    write(postcss, [
+      'export default [',
+      String.raw`  /\.d-w(96|128|216|50p)$/,`,
+      String.raw`  /\.d-m[trblxy]?\d+$/,`,
+      String.raw`  /\.d-pt16$/,`,
+      '];',
+    ].join('\n'));
+
     const violations = scan();
     assert.ifError(violations.error);
-    assert.equal(violations.status, 1, `Expected current docs examples to fail. ${violations.stderr}${violations.stdout}`);
-    assert.equal(violations.stdout.trimEnd().split('\n').at(-1), '15 deprecated pixel classes shown as current.');
-    for (const file of [currentPage, currentDemo, postcss]) {
-      assert.ok(violations.stdout.includes(`${file}:1 [pixel-class]`), `Expected a pixel-class finding for ${file}.`);
-    }
-    assert.ok(violations.stdout.includes(`${currentPage}:3 [pixel-class]`), 'Expected the fenced selector to be flagged.');
-    for (const line of [3, 10]) {
-      assert.ok(violations.stdout.includes(`${nestedExamples}:${line} [pixel-class]`), 'Expected the nested selector to be flagged.');
-    }
-    assert.ok(violations.stdout.includes(`${outerExample}:3 [pixel-class]`), 'Expected the outer fence to stay open.');
-    for (const line of [3, 4, 12, 16, 20, 22, 24, 26]) {
-      assert.ok(violations.stdout.includes(`${indentedExamples}:${line} [pixel-class]`), 'Expected the indented selector to be flagged.');
-    }
+    assert.equal(violations.status, 1, `Expected deprecated docs utilities to fail. ${violations.stderr}${violations.stdout}`);
+    const hits = violations.stdout.split('\n').filter((line) => line.includes('[pixel-class]'));
+    assert.deepEqual(hits.map((line) => line.split(' [pixel-class]')[0]), [
+      ...[2, 6, 9, 11, 14, 17].map((line) => `${currentPage}:${line}`),
+      `${currentDemo}:1`,
+      ...[2, 3, 4].map((line) => `${postcss}:${line}`),
+    ]);
     return [];
   } catch (error) {
     return [`deprecated-names --docs self-test: ${error.message}`];
@@ -599,12 +391,14 @@ if (isEntryPoint()) {
   const docs = process.argv[2] === '--docs';
   const start = resolve(process.argv[docs ? 3 : 2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
   const root = execFileSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  // Keep the docs gate scoped to the pixel utility migration. Other naming families stay in the guidance check.
-  const hits = docs
-    ? findDeprecatedNames(root, DOCS_PATHS, docsWarningCheck).filter(({ rule }) => rule === 'pixel-class')
-    : findDeprecatedNames(root);
-  const subject = docs ? 'deprecated pixel classes' : 'deprecated names';
-  for (const hit of hits) console.log(`${hit.file}:${hit.line} [${hit.rule}] ${hit.why}\n    ${hit.text.slice(0, 160)}`);
-  console.log(`${hits.length || 'No'} ${subject} shown as current.`);
-  process.exitCode = hits.length ? 1 : 0;
+  if (docs && !hasDocsFiles(root)) {
+    console.error(`No documentation files matched under ${DOCS_ROOT}. Check the docs scan paths.`);
+    process.exitCode = 1;
+  } else {
+    const hits = docs ? findDeprecatedNames(root, DOCS_PATHS, DOCS_SCAN) : findDeprecatedNames(root);
+    const subject = docs ? 'deprecated pixel utilities found in docs' : 'deprecated names shown as current';
+    for (const hit of hits) console.log(`${hit.file}:${hit.line} [${hit.rule}] ${hit.why}\n    ${hit.text.slice(0, 160)}`);
+    console.log(`${hits.length || 'No'} ${subject}.`);
+    process.exitCode = hits.length ? 1 : 0;
+  }
 }
