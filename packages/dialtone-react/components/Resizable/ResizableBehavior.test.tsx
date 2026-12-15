@@ -118,7 +118,7 @@ describe('DtResizable behaviour (React-only)', () => {
 
       await drag(500, 400);
 
-      expect(onResizeEnd).toHaveBeenCalledWith('left:right');
+      expect(onResizeEnd).toHaveBeenCalledWith('left:right', { left: 400, right: 600 });
       expect(panel('left').style.insetInlineEnd).toBe('600px');
       expect(panel('right').style.insetInlineStart).toBe('400px');
       expect(wrapper.container.querySelector('.d-resizable--resizing')).not.toBeInTheDocument();

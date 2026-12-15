@@ -59,6 +59,7 @@ const EMPTY_LAYOUT: LayoutResult = { panels: new Map(), handles: [] };
 const NO_MESSAGES: Record<string, string> = {};
 const NO_STYLES: Record<string, string> = {};
 const noop = () => {};
+const noopReset = () => false;
 
 /**
  * A draggable separator between two DtResizablePanels.
@@ -90,12 +91,13 @@ export function DtResizableHandle ({
   const containerSize = ctx?.containerSize ?? 1000;
   const activeHandleId = ctx?.activeHandleId;
   const startResize = ctx?.startResize ?? noop;
-  const resetPanels = ctx?.resetPanels ?? noop;
+  const resetPanels = ctx?.resetPanels ?? noopReset;
   const registerHandle = ctx?.registerHandle ?? noop;
   const unregisterHandle = ctx?.unregisterHandle ?? noop;
   const saveToStorage = ctx?.saveToStorage ?? null;
   const collapsePanel = ctx?.collapsePanel ?? null;
   const commitPanelSize = ctx?.commitPanelSize ?? null;
+  const emitResizeEnd = ctx?.emitResizeEnd ?? null;
   const announce = ctx?.announce ?? null;
   const panelMap = ctx?.panelMap ?? new Map();
   const injectedMessages = ctx?.messages ?? NO_MESSAGES;
@@ -103,16 +105,20 @@ export function DtResizableHandle ({
 
   // ── Layout-driven position ───────────────────────────────────────────────
 
-  // DOM index resolved once at mount time to avoid repeated querySelectorAll calls
-  const [resolvedDomIndex, setResolvedDomIndex] = useState(0);
+  // Without explicit ids the handle pairs with the panels on either side of it in document order within its own
+  // group. Document order (not sibling walking) keeps working when a panel or handle sits inside a wrapper element,
+  // and it skips the panels of a nested group. They are re-read when the group's panel ids change, because panels
+  // can mount, unmount and reorder after this handle mounted.
+  const [domBeforePanelId, setDomBeforePanelId] = useState<string | null>(null);
+  const [domAfterPanelId, setDomAfterPanelId] = useState<string | null>(null);
 
   let handlePosition = null;
   if (layout.handles.length > 0) {
-    if (beforePanelId && afterPanelId) {
-      const id = buildHandleId(beforePanelId, afterPanelId);
+    const beforeId = beforePanelId ?? domBeforePanelId;
+    const afterId = afterPanelId ?? domAfterPanelId;
+    if (beforeId && afterId) {
+      const id = buildHandleId(beforeId, afterId);
       handlePosition = layout.handles.find(h => h.id === id) ?? null;
-    } else {
-      handlePosition = layout.handles[resolvedDomIndex] ?? null;
     }
   }
 
@@ -200,14 +206,17 @@ export function DtResizableHandle ({
     handleElement,
     onResize (beforeId, beforeSize, afterId, afterSize) {
       if (commitPanelSize) {
-        commitPanelSize(beforeId, beforeSize);
-        commitPanelSize(afterId, afterSize);
+        commitPanelSize(beforeId, beforeSize, 'keyboard');
+        commitPanelSize(afterId, afterSize, 'keyboard');
       } else {
         saveToStorage?.();
       }
+      emitResizeEnd?.(handleId);
     },
     onCollapse (panelId, collapsed) { collapsePanel?.(panelId, collapsed); },
-    onReset (beforeId, afterId) { resetPanels?.(beforeId, afterId, 'both'); },
+    onReset (beforeId, afterId) {
+      if (resetPanels?.(beforeId, afterId, 'both')) emitResizeEnd?.(handleId);
+    },
     onSizeAnnouncement (msg) { announce?.(msg); },
     messages: injectedMessages,
   });
@@ -215,23 +224,42 @@ export function DtResizableHandle ({
   // ── Lifecycle ────────────────────────────────────────────────────────────
 
   // Vue registers its component instance; the handle's element stands in for it.
-  const onMount = useEffectEvent((el: HTMLDivElement | null) => {
-    registerHandle(el);
-
-    if (el?.parentElement) {
-      const allHandles = Array.from(el.parentElement.querySelectorAll('.d-resizable-handle'));
-      const idx = allHandles.indexOf(el);
-      if (idx >= 0) setResolvedDomIndex(idx);
-    }
-  });
+  const onMount = useEffectEvent((el: HTMLDivElement | null) => registerHandle(el));
   const onUnmount = useEffectEvent((el: HTMLDivElement | null) => unregisterHandle(el));
 
-  // Mount and unmount only, as Vue's onMounted/onUnmounted: the index is resolved once.
+  // Mount and unmount only, as Vue's onMounted/onUnmounted.
   useLayoutEffect(() => {
     const el = handleElement.current;
     onMount(el);
     return () => onUnmount(el);
   }, []);
+
+  const resolveDomNeighbors = useEffectEvent(() => {
+    const el = handleElement.current;
+    const group = el?.closest('.d-resizable');
+    if (!el || !group) return;
+
+    let before: string | null = null;
+    let after: string | null = null;
+    for (const panelEl of group.querySelectorAll<HTMLElement>('.d-resizable-panel[data-panel-id]')) {
+      if (panelEl.closest('.d-resizable') !== group) continue;
+
+      const position = panelEl.compareDocumentPosition(el);
+      if (position & Node.DOCUMENT_POSITION_FOLLOWING) {
+        before = panelEl.dataset.panelId ?? null;
+      } else if (position & Node.DOCUMENT_POSITION_PRECEDING && after === null) {
+        after = panelEl.dataset.panelId ?? null;
+      }
+    }
+    setDomBeforePanelId(before);
+    setDomAfterPanelId(after);
+  });
+
+  // On mount, and whenever the group's panels change (Vue's mount hook and its post-flush watcher on the panel ids).
+  const panelIdsKey = panels.map(p => p.id).join('\n');
+  useLayoutEffect(() => {
+    resolveDomNeighbors();
+  }, [panelIdsKey]);
 
   // ── Event handlers ───────────────────────────────────────────────────────
 
@@ -245,7 +273,7 @@ export function DtResizableHandle ({
 
   function handleDoubleClick (event: MouseEvent<HTMLDivElement>) {
     if (!disableResetOnDoubleClick && !isDisabled && resolvedBeforePanelId && resolvedAfterPanelId) {
-      resetPanels(resolvedBeforePanelId, resolvedAfterPanelId, resetBehavior);
+      if (resetPanels(resolvedBeforePanelId, resolvedAfterPanelId, resetBehavior)) emitResizeEnd?.(handleId);
     }
     onDoubleClick?.(event);
   }

@@ -4,6 +4,8 @@ import { action } from 'storybook/actions';
 import { DtResizable, type DtResizableInstance, type DtResizableProps } from './Resizable';
 import { DtResizablePanel } from './ResizablePanel';
 import { DtResizableHandle } from './ResizableHandle';
+import { DtStack } from '../Stack/Stack';
+import { DtText } from '../Text/Text';
 
 type ResizableStoryArgs = DtResizableProps;
 
@@ -61,7 +63,8 @@ startResize, stopResize }`,
 
   // Action Event Handlers
   onPanelResize: {
-    description: 'Called when a panel is resized, with (panelId, size).',
+    description: 'Called for every committed size change, with (panelId, size, source), where source is \'drag\', '
+      + '\'keyboard\', \'api\' or \'reset\'.',
     table: { disable: true },
   },
   onPanelCollapse: {
@@ -73,7 +76,8 @@ startResize, stopResize }`,
     table: { disable: true },
   },
   onResizeEnd: {
-    description: 'Called when a resize drag ends, with (handleId).',
+    description: 'Called after every user gesture on a handle that changed sizes: drag end, each key step, or a handle '
+      + 'reset, with (handleId, sizes), where sizes maps every panel id to its size in px after the change.',
     table: { disable: true },
   },
 } satisfies Meta<ResizableStoryArgs>['argTypes'];
@@ -317,6 +321,49 @@ function ResizableOffset (args: ResizableStoryArgs) {
   );
 }
 
+// ResizableRtl.story.vue
+function ResizableRtl () {
+  return (
+    <DtStack gap="500" className="d-wmx-800">
+      <DtText>
+        In a right-to-left row the first panel sits on the right and the handle follows the pointer.
+        ArrowLeft and ArrowRight move the handle in the direction of the arrow. A column stays
+        top to bottom.
+      </DtText>
+
+      <DtStack gap="200">
+        <h4>Row, dir=&quot;rtl&quot;</h4>
+        <div dir="rtl" style={{ height: '200px', border: '1px solid var(--dt-color-border-default)' }}>
+          <DtResizable direction="row">
+            <DtResizablePanel id="rtl-first">
+              <PanelContent color="purple" label="First panel" />
+            </DtResizablePanel>
+            <DtResizableHandle />
+            <DtResizablePanel id="rtl-second">
+              <PanelContent color="gold" label="Second panel" />
+            </DtResizablePanel>
+          </DtResizable>
+        </div>
+      </DtStack>
+
+      <DtStack gap="200">
+        <h4>Column, dir=&quot;rtl&quot;</h4>
+        <div dir="rtl" style={{ height: '240px', border: '1px solid var(--dt-color-border-default)' }}>
+          <DtResizable direction="column">
+            <DtResizablePanel id="rtl-top">
+              <PanelContent color="purple" label="Top panel" />
+            </DtResizablePanel>
+            <DtResizableHandle />
+            <DtResizablePanel id="rtl-bottom">
+              <PanelContent color="gold" label="Bottom panel" />
+            </DtResizablePanel>
+          </DtResizable>
+        </div>
+      </DtStack>
+    </DtStack>
+  );
+}
+
 const DefaultTemplate: Story['render'] = args => <ResizableDefault {...args} />;
 const ThreePanelTemplate: Story['render'] = args => <ResizableThreePanel {...args} />;
 const ConstraintsTemplate: Story['render'] = args => <ResizableConstraints {...args} />;
@@ -324,6 +371,7 @@ const CollapsibleTemplate: Story['render'] = args => <ResizableCollapsible {...a
 const PersistenceTemplate: Story['render'] = args => <ResizablePersistence {...args} />;
 const KeyboardTemplate: Story['render'] = args => <ResizableKeyboard {...args} />;
 const OffsetTemplate: Story['render'] = args => <ResizableOffset {...args} />;
+const RtlTemplate: Story['render'] = () => <ResizableRtl />;
 
 export const Default: Story = {
   render: DefaultTemplate,
@@ -494,6 +542,18 @@ export const Keyboard: Story = {
   End — Set to maximum size
   R — Reset adjacent panels
   Escape — Remove focus from handle */}`,
+      },
+    },
+  },
+};
+
+export const RightToLeft: Story = {
+  render: RtlTemplate,
+  args: {},
+  parameters: {
+    docs: {
+      description: {
+        story: 'Under dir="rtl" a row lays out from the right and a column stays top to bottom.',
       },
     },
   },
