@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { DtBreadcrumbItem, type DtBreadcrumbItemProps } from './BreadcrumbItem';
 import { BREADCRUMB_ITEM_SELECTED_MODIFIER } from './BreadcrumbsConstants';
-import { createMemoryRouter } from './memoryRouter';
+import { createMemoryRouter } from '../../tests/helpers/router';
 
 const baseProps: DtBreadcrumbItemProps = {
   label: 'Section',
@@ -21,7 +21,7 @@ describe('DtBreadcrumbItem Tests', () => {
   const getItem = () => screen.getByTestId('dt-breadcrumb-item');
   const getLink = () => screen.getByTestId('breadcrumb-item');
 
-  // `back()` of the memory router shows whether a click pushed or replaced (see memoryRouter.tsx).
+  // `back()` of the memory router shows whether a click pushed or replaced (see tests/helpers/router.tsx).
   const mountWithRouter = (path?: string) => {
     const { router, Provider } = createMemoryRouter(path);
     render(

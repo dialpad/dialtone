@@ -3,7 +3,7 @@ import { createElement, useState, useSyncExternalStore, type MouseEvent, type Re
 import { DtButton } from '../Button';
 import { DtBreadcrumbItem } from './BreadcrumbItem';
 import { DtBreadcrumbs, type DtBreadcrumbsProps } from './Breadcrumbs';
-import { MemoryRouterProvider } from './memoryRouter';
+import { MemoryRouterProvider } from '../../tests/helpers/router';
 
 // The default slot is an arg named `default`, as in Vue. Vue's template renders it through html-fragment, so it
 // is an HTML string.

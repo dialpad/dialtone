@@ -5,7 +5,7 @@ import { DtLinkProvider, type DtRouterLinkProps } from '../../common/link';
 const TEST_NAMED_ROUTES = { b: '/b/:id' };
 
 /**
- * A small in-memory router for the Breadcrumbs tests and stories, standing in for the real Vue Router memory
+ * A small in-memory router for tests and stories of components that navigate with `to`, standing in for the real Vue Router memory
  * router that dialtone-vue's tests and Storybook install. It resolves `to` and handles a click the way vue-router's RouterLink does: it
  * leaves the click alone when it was already cancelled, carries a modifier, isn't the primary button, or targets
  * another window; otherwise it cancels it and pushes (or replaces). History starts as `/` then `path`, so `back()`
