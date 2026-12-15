@@ -37,11 +37,10 @@ describe('page setup', () => {
 import { MOTION_TEXT_ANIMATION_MODES } from '@dialpad/dialtone-vue';
 import { DtButton } from 'dialtone-vue';
 const animationModes = MOTION_TEXT_ANIMATION_MODES.filter(mode => mode !== 'none');
-const button = DtButton;
 `, { Dialtone: { MOTION_TEXT_ANIMATION_MODES: ['fade-in', 'none'], DtButton: 'DtButton' } });
-    const { animationModes, button } = setup();
+    const { animationModes, DtButton } = setup();
     assert.deepEqual([...animationModes], ['fade-in']);
-    assert.equal(button, 'DtButton');
+    assert.equal(DtButton, 'DtButton');
   });
 
   // A script that throws would leave its names undefined, and an example that reads one would render its lists and
@@ -55,8 +54,9 @@ const sizes = ['sm', 'md'];
     const state = setup();
     // Vue lists the names without reading them, so an example that reads none of them renders.
     assert.deepEqual(Object.keys(state), ['viewport', 'sizes']);
-    assert.throws(() => state.sizes, /^Error: page script: useViewportBreakpoints is not defined/);
-    assert.throws(() => state.viewport, /^Error: page script: useViewportBreakpoints is not defined/);
+    const cause = /^Error: page script: useViewportBreakpoints is not defined$/;
+    assert.throws(() => state.sizes, cause);
+    assert.throws(() => state.viewport, cause);
   });
 
   // Datepicker's page injects a provider the docs site has, warns that it's missing, then throws. The warning is the

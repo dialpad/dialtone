@@ -36,7 +36,7 @@ describe('demoExamples', () => {
     }]);
   });
 
-  it('keeps a demo\'s own script above the separator, and drops the other directives', () => {
+  it('keeps a demo\'s own script and drops the directives', () => {
     const md = fence(
       '<!-- @wrapper -->',
       '<dt-stack><span>{{ label }}</span></dt-stack>',
