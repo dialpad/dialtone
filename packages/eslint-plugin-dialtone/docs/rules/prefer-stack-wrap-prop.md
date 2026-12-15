@@ -12,7 +12,7 @@ The rule reports `d-fw-wrap` in a static `class` on `<dt-stack>` or `<DtStack>`,
 npx dialtone-migrate --only stack-wrap --cwd ./src
 ```
 
-For a `:class` binding, bind `:wrap` to the same condition by hand.
+For a `:class` binding, bind `:wrap` to the same condition by hand. If `npx dialtone-migrate --help` doesn't list `stack-wrap`, update `@dialpad/dialtone-css` first.
 
 The `wrap` prop is in `@dialpad/dialtone` 10.6.0 and `@dialpad/dialtone-vue` 4.4.0 and later. Enable this rule only once your project's DtStack has it: an older DtStack ignores `wrap`.
 
@@ -46,16 +46,23 @@ The `wrap` prop is in `@dialpad/dialtone` 10.6.0 and `@dialpad/dialtone-vue` 4.4
 
 ## Options
 
-This rule has no options. It is not in a recommended set; enable it in your ESLint config:
+This rule has no options. It is not in a recommended set; enable it in your ESLint config for Vue files:
 
 ```js
 import dialtone from '@dialpad/eslint-plugin-dialtone';
+import vueParser from 'vue-eslint-parser';
 
 export default [
   {
-    plugins: { dialtone },
+    files: ['**/*.vue'],
+    languageOptions: {
+      parser: vueParser,
+    },
+    plugins: {
+      '@dialpad/dialtone': dialtone,
+    },
     rules: {
-      'dialtone/prefer-stack-wrap-prop': 'warn',
+      '@dialpad/dialtone/prefer-stack-wrap-prop': 'warn',
     },
   },
 ];

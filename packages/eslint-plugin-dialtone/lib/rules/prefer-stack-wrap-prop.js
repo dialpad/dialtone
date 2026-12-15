@@ -3,6 +3,8 @@
  */
 'use strict';
 
+const { isUnderVPre } = require('../util/vue-attribute-helpers');
+
 // The exact class token: d-fw-wrap-reverse and responsive md:d-fw-wrap have no prop equivalent.
 const WRAP_CLASS_RE = /(?<=^|\s)d-fw-wrap(?=$|\s)/;
 // The same token inside a quoted string anywhere in a `:class` binding.
@@ -33,7 +35,7 @@ module.exports = {
     return defineTemplateBodyVisitor({
       VElement (node) {
         const elementName = node.rawName || node.name;
-        if (elementName !== 'dt-stack' && elementName !== 'DtStack') return;
+        if ((elementName !== 'dt-stack' && elementName !== 'DtStack') || isUnderVPre(node)) return;
 
         for (const attr of node.startTag.attributes) {
           if (!attr.directive && attr.key.name === 'class' && WRAP_CLASS_RE.test(attr.value?.value ?? '')) {

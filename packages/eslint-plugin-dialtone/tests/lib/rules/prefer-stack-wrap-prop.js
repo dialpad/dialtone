@@ -29,6 +29,7 @@ ruleTester.run('prefer-stack-wrap-prop', rule, {
     '<template><dt-stack class="d-fw-wrap-reverse d-fw-nowrap md:d-fw-wrap">...</dt-stack></template>',
     '<template><div class="d-d-flex d-fw-wrap">...</div></template>',
     '<template><dt-stack :class="{ \'d-fw-nowrap\': compact }">...</dt-stack></template>',
+    '<template><pre v-pre><dt-stack class="d-fw-wrap">...</dt-stack></pre></template>',
   ],
   invalid: [
     {
