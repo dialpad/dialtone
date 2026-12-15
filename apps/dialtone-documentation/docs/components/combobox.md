@@ -24,6 +24,7 @@ This will usually be the [List Item component](/components/list-item.md).
 <dt-combobox
   :show-list="!!value"
   label="Label Text"
+  list-id="combobox-base-style-list"
   @escape="onComboboxEscape"
   @select="onComboboxSelect"
 >
@@ -70,6 +71,7 @@ This will usually be the [List Item component](/components/list-item.md).
 <dt-combobox
   :show-list="!!value"
   label="Label Text"
+  list-id="combobox-empty-list"
   @escape="onComboboxEscape"
   @select="onComboboxSelect"
   :empty-list="true"

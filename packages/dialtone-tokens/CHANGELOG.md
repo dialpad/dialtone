@@ -1,3 +1,10 @@
+# [2.3.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.2.0...dialtone-tokens/v2.3.0) (2026-12-02)
+
+
+### Features
+
+* **Tokens,dialtone Css:** DLT-3936 DLT-3937 DLT-3938 mark deprecated tokens once, at the source ([#1745](https://github.com/dialpad/dialtone/issues/1745)) ([4ee1604](https://github.com/dialpad/dialtone/commit/4ee1604a424f47116fc65060705e1d0f621d771c))
+
 # [2.2.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.1.2...dialtone-tokens/v2.2.0) (2026-12-01)
 
 

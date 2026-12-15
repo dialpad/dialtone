@@ -21,6 +21,10 @@
   overflow: clip;
 
   &--column {
+    // In a vertical writing mode `direction: rtl` puts inline-start at the
+    // bottom, which would flip the panel order. Pin it so a column behaves the
+    // same under dir="rtl".
+    direction: ltr;
     writing-mode: vertical-lr;
   }
 }
@@ -47,6 +51,12 @@
   block-size: 100%;
   pointer-events: auto;
   writing-mode: horizontal-tb;
+
+  // Give panel content back the text direction the column group pinned.
+  // :where() keeps this at the specificity of the group rule it undoes.
+  :where(.d-resizable--column) &:where(:dir(rtl)) {
+    direction: rtl;
+  }
 }
 
 //  ============================================================================

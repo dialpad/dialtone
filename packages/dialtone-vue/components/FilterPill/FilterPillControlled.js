@@ -68,8 +68,9 @@ export default {
       return JSON.stringify(Array.isArray(state.value) ? [...state.value].sort() : state.value);
     },
 
+    /** Values with a menu row or checkbox; hidden options have no element to focus or identify. */
     controlledOptionValues () {
-      return this.controlledState.options.map(option => option.value);
+      return this.controlledState.listedOptions.map(option => option.value);
     },
 
     controlledDisplayLabel () {
@@ -85,9 +86,10 @@ export default {
       return first ? (first.shortLabel ?? first.label) : this.unavailableLabel;
     },
 
+    /** Every listed option and nothing else: a selected hidden or unknown value blocks "All". */
     controlledAllSelected () {
-      const state = this.controlledState;
-      return !state.unknownValues.length && state.options.length > 1 && state.values.length === state.options.length;
+      return this.controlledOptionValues.length > 1 &&
+        sameSelection(this.controlledState.values, this.controlledOptionValues);
     },
 
     controlledDraftOpen () {
@@ -418,24 +420,30 @@ export default {
       const root = popover?.$refs.popover__content?.getRootNode();
       const active = root?.activeElement;
       if (!active) return;
-      const index = previous.findIndex(value => this.optionIds.get(value) === active?.id);
+      const popupId = this.$refs.primaryButton?.$el?.getAttribute('aria-controls');
+      // A hovered disabled row keeps the highlight while the menu itself holds focus, so the
+      // highlight, not focus, is the keyboard position to carry across the change.
+      const menuFocused = this.controlledDropdown && Boolean(popupId) && active.id === popupId;
+      const anchorId = menuFocused ? overlay.highlightId : active.id;
+      if (!anchorId) return;
+      const index = previous.findIndex(value => this.optionIds.get(value) === anchorId);
       if (index < 0) return;
-      const retained = this.controlledState.options.find(option => this.optionIds.get(option.value) === active.id);
+      const retained = this.controlledState.listedOptions
+        .find(option => this.optionIds.get(option.value) === anchorId);
       const session = this.draftSession;
       await this.$nextTick();
       const current = root.activeElement ?? active.ownerDocument.activeElement;
       if (this.controlledDisposed || !this.isOpen || session !== this.draftSession ||
         ![active, active.ownerDocument.body, root.host].includes(current)) return;
-      const options = this.controlledState.options;
+      const options = this.controlledState.listedOptions;
       const nearest = retained ?? options[Math.min(index, options.length - 1)];
-      const popupId = this.$refs.primaryButton?.$el?.getAttribute('aria-controls');
       const target = nearest ? root.getElementById(this.controlledOptionId(nearest.value))
         : root.getElementById(popupId);
       if (this.controlledDropdown) {
         if (nearest && target) this.$refs.overlay?.setHighlightId(target.id);
         else this.$refs.overlay?.clearHighlightIndex();
       }
-      target?.focus();
+      if (!menuFocused) target?.focus();
     },
   },
 };

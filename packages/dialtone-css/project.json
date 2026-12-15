@@ -16,7 +16,10 @@
         "{projectRoot}/postcss/migration-guidance.json",
         "{workspaceRoot}/scripts/generate-migration-guidance.mjs",
         "{projectRoot}/gulpfile.cjs",
-        "{projectRoot}/dialtone.less"
+        "{projectRoot}/dialtone.less",
+        { "dependentTasksOutputFiles": "**/dist/css/*.css", "transitive": false },
+        { "dependentTasksOutputFiles": "**/dist/tokens-{base,dp}-light.json", "transitive": false },
+        { "dependentTasksOutputFiles": "**/dist/doc.json", "transitive": false }
       ],
       "outputs": [
         "{projectRoot}/lib/dist"

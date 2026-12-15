@@ -32,6 +32,15 @@
         Type
       </template>
     </dt-filter-pill>
+    <dt-filter-pill
+      v-model:selected="category"
+      popover-append-to="parent"
+      label="Category"
+      use-dropdown
+      neutral-value="all"
+      end-tooltip-text="Clear"
+      :options="categoryOptions"
+    />
   </dt-stack>
 </template>
 
@@ -49,6 +58,15 @@ export default {
       statusOptions: [
         { value: 'all', label: 'All' },
         { value: 'unread', label: 'Unread' },
+      ],
+
+      // A link can select Blocked, which the menu doesn't offer; the pill still names it.
+      category: 'blocked',
+      categoryOptions: [
+        { value: 'all', label: 'All categories' },
+        { value: 'people', label: 'People' },
+        { value: 'teams', label: 'Teams' },
+        { value: 'blocked', label: 'Blocked', hidden: true },
       ],
     };
   },

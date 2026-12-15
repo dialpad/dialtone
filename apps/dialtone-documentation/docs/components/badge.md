@@ -307,7 +307,7 @@ Decorative badges label and classify items for quick recognition.
       </template>
     </dt-badge>
   </dt-stack>
-  <dt-stack direction="row" gap="0">
+  <dt-stack direction="row" gap="100">
     <dt-badge text="In progress" type="info" />
     <dt-badge text="Beta" type="info" />
     <dt-badge text="Draft" type="info" />

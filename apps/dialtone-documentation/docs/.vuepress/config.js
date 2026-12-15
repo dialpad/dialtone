@@ -79,7 +79,7 @@ export default defineUserConfig({
       },
       resolve: {
         alias: [
-          // The combinator's DtcNode uses runtime template compilation (h({ template: '...' })),
+          // The combinator's DtcNode compiles slot templates at runtime with Vue's compile(),
           // which requires the full Vue build including the compiler.
           // Exact match only — must not rewrite vue/server-renderer etc. during SSR build.
           { find: /^vue$/, replacement: 'vue/dist/vue.esm-bundler.js' },

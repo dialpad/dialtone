@@ -53,11 +53,16 @@ const DOCS_BACKGROUND = 'https://dialtone.dialpad.com/utilities/backgrounds/colo
 const DOCS_FOREGROUND = 'https://dialtone.dialpad.com/utilities/typography/font-color.html';
 const DOCS_BORDER = 'https://dialtone.dialpad.com/utilities/borders/color.html';
 
+// The pinned success-to-positive command, read from the generated projection so the
+// version is set in one place; null while no version is set.
+const { COMMANDS } = require('../generated/deprecated-tokens.json');
+const COMMAND = COMMANDS['success-to-positive'];
+
 // Build per-role messages following the precedent of deprecated-base-color-classes
-// (separate messageId per role family).
-const MESSAGE_PREFIX = '`d-{role}-success-...` is deprecated. Use `d-{role}-positive-...` instead. A fixed success-to-positive migration helper is pending; review manually.';
+// (separate messageId per role family). The command comes last, so nothing follows `--dry-run`.
 const buildMessage = (role, docs) =>
-  MESSAGE_PREFIX.replace(/\{role\}/g, role) + ` See the utility docs: ${docs}`;
+  `\`d-${role}-success-...\` is deprecated. Use \`d-${role}-positive-...\` instead (utility docs: ${docs}).` +
+  (COMMAND ? ` Run: ${COMMAND}` : '');
 
 function checkClassString (context, node, classes) {
   if (BG_SUCCESS_RE.test(classes)) {

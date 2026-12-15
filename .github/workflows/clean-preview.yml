@@ -1,11 +1,27 @@
 name: Clean Preview
 
+# Deletes the deploy previews that deploy.yml uploads for pull requests.
+#
+# - `pull_request: closed` is the fast path. GitHub does not run `pull_request` workflows while a PR has
+#   a merge conflict, so a PR closed in that state is never cleaned up by it.
+# - `schedule` / `workflow_dispatch` run a sweep that catches those, and anything missed during an outage.
+#   Manual runs default to a dry run (list only); scheduled runs always delete.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
+  schedule:
+    - cron: '0 6 * * 1' # Mondays, 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list the previews that would be deleted'
+        type: boolean
+        default: true
 
 jobs:
   clean:
+    # Fork PRs get no secrets or OIDC token (and never get a deployed preview), so skip them.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
@@ -14,8 +30,6 @@ jobs:
       DIALTONE_BUCKET_DIRECTORY: dialtone.dialpad.com/deploy-previews/pr-${{ github.event.pull_request.number }}/
       DIALTONE_VUE_3_BUCKET_DIRECTORY: dialtone.dialpad.com/vue/deploy-previews/pr-${{ github.event.pull_request.number }}/
     steps:
-      - uses: actions/checkout@v4
-
       - id: auth
         name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -35,3 +49,95 @@ jobs:
         continue-on-error: true
         run: |
           gcloud storage rm --recursive ${{ format('gs://{0}', env.DIALTONE_VUE_3_BUCKET_DIRECTORY) }}
+
+  sweep:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+      pull-requests: 'read'
+    concurrency:
+      group: clean-preview-sweep
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+    steps:
+      - id: auth
+        name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.DIALTONE_GCP_WIP }}
+          service_account: ${{ secrets.DIALTONE_GCP_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      # Only a PR that GitHub positively reports as closed (or merged) is deleted. Open PRs, lookup
+      # failures and anything not named pr-<number>/ are left alone.
+      - name: Delete previews of closed pull requests
+        run: |
+          set -euo pipefail
+
+          # `gcloud storage ls` also exits non-zero when a prefix has no objects. Tell that apart from a real
+          # failure without relying on its error text: if the listing fails, list the parent. A prefix the
+          # parent does not contain is empty; one it does contain means the failure is real.
+          list_prefix() {
+            local prefix="$1" err parent parent_listing
+            err="$(mktemp)"
+            if gcloud storage ls "$prefix" 2>"$err"; then
+              rm -f "$err"
+              return 0
+            fi
+            parent="${prefix%/*/}/"
+            parent_listing="$(gcloud storage ls "$parent")" || return 1
+            if grep -qxF "$prefix" <<< "$parent_listing"; then
+              cat "$err" >&2
+              return 1
+            fi
+            echo "::notice::$prefix does not exist, nothing to sweep" >&2
+          }
+
+          deleted=0
+          would_delete=0
+          kept_open=0
+          unknown=0
+          failed=0
+
+          for prefix in \
+            "gs://dialtone.dialpad.com/deploy-previews/" \
+            "gs://dialtone.dialpad.com/vue/deploy-previews/"; do
+            echo "::group::$prefix"
+            # List first, as its own command, so a failed listing fails the job instead of looking like an empty prefix.
+            listing="$(list_prefix "$prefix")"
+            while IFS= read -r url; do
+              [[ "$url" =~ /pr-([0-9]+)/$ ]] || continue
+              pr="${BASH_REMATCH[1]}"
+
+              state="$(gh api "repos/$REPO/pulls/$pr" --jq .state 2>/dev/null || echo unknown)"
+
+              if [[ "$state" == "open" ]]; then
+                echo "keep   pr-$pr (open)"
+                kept_open=$((kept_open + 1))
+              elif [[ "$state" != "closed" ]]; then
+                echo "::warning::Could not get the state of PR #$pr, keeping $url"
+                unknown=$((unknown + 1))
+              elif [[ "$DRY_RUN" == "true" ]]; then
+                echo "would delete $url"
+                would_delete=$((would_delete + 1))
+              elif gcloud storage rm --recursive "$url"; then
+                echo "deleted $url"
+                deleted=$((deleted + 1))
+              else
+                echo "::error::Failed to delete $url"
+                failed=$((failed + 1))
+              fi
+            done <<< "$listing"
+            echo "::endgroup::"
+          done
+
+          echo "dry_run=$DRY_RUN deleted=$deleted would_delete=$would_delete kept_open=$kept_open unknown=$unknown failed=$failed"
+          # A failed delete leaves a preview behind: fail the run so it is noticed instead of passing green.
+          [[ "$failed" -eq 0 ]]

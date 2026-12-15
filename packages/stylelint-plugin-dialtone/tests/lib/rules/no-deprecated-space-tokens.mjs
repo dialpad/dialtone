@@ -7,8 +7,9 @@ const {
 } = plugin;
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
+const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only ${migration} --dry-run`;
 const advice = (name, text) =>
-  messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: space-to-spacing, ${GUIDE}`);
+  messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: space-to-spacing, ${GUIDE}${run('space-to-spacing')}`);
 
 testRule({
   plugins: [plugin],
@@ -71,9 +72,6 @@ test('unsupported spacing values, percentages and property contexts say to revie
   assert.match(warnings[1], /use "--dt-layout-50-percent" \(manual\)/);
   const noLayout = /No layout replacement is recorded for max-width \(layout\); for spacing, "--dt-spacing-100"/;
   assert.match(warnings[2], noLayout);
-});
-
-test('names no migration command while a fixed helper is pending', async () => {
-  const result = await stylelint.lint({ code: '.card { padding: var(--dt-space-400); }', config: { plugins: [plugin], rules: { [ruleName]: true } } });
-  assert.doesNotMatch(result.results[0].warnings[0].text, /npx|dialtone-migrat/);
+  // The migration rewrites none of these, so none names its command.
+  for (const warning of warnings) assert.doesNotMatch(warning, /Run: /);
 });

@@ -8,9 +8,17 @@ thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-multi-select--default
 ---
 
+<!--
+Render these demos in the browser so the generated popover anchor and validation message IDs match their elements.
+Remove ClientOnly once DtComboboxWithPopover and DtComboboxMultiSelect generate SSR-stable IDs.
+Until then, the code samples appear after JavaScript loads.
+-->
+<ClientOnly>
+
 ```vue demo
 <!-- @class d-d-block -->
 <dt-combobox-multi-select
+  ref="comboboxMultiSelect"
   label="Label Text"
   :selected-items="selectedItems"
   @update:model-value="onComboboxInput"
@@ -24,7 +32,7 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-mul
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onComboboxSelect(i)"
+        @click="comboboxMultiSelect.onComboboxSelect(i)"
       >
         {{ item.value }}
         <template #right>
@@ -45,12 +53,13 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-mul
 >
   <template #list>
     <dt-stack as="ul" class="d-ps-relative d-m-50 d-px-0">
+      <!-- Demo wiring: use the internal selection handler to clear the search on click. -->
       <dt-list-item
         v-for="(item, i) in items"
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onSelect(i)"
+        @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
       >
         {{ item.value }}
         <template #right>
@@ -62,11 +71,15 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-mul
 </dt-combobox-multi-select>
 ```
 
+</ClientOnly>
+
 ## Usage
 
 The Combobox Multi-Select component combines an input element with a dropdown list, allowing users to select multiple items. Selected items appear as chips within the input field. It is commonly used for multi-select user pickers where selected items display avatars alongside names — for example, selecting team members, recipients, or participants with avatar chips.
 
 ### Closing the list after selection
+
+In these demos, option clicks use the component's internal `onComboboxSelect` method. It clears the search before emitting `select`, just as keyboard selection does.
 
 When not passing `showList` and `hasSuggestionList` is `true`, to close the list with the `select` event, use the `closeComboboxList` method:
 
@@ -85,9 +98,12 @@ Adds validation for max selection. Make sure to provide the following props:
 - `maxSelected` the maximum number of selections you can make. 0 is unlimited
 - `maxSelectedMessage` should be the message that shown if max selection has been reached
 
+<ClientOnly>
+
 ```vue demo
 <!-- @class d-d-block -->
 <dt-combobox-multi-select
+  ref="maxSelectedCombobox"
   label="Label Text"
   description="Select up to 2 options."
   :selected-items="maxSelectedItems"
@@ -105,7 +121,7 @@ Adds validation for max selection. Make sure to provide the following props:
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onMaxSelectSelect(i)"
+        @click="maxSelectedCombobox.onComboboxSelect(i)"
       >
         {{ item.value }}
         <template #right>
@@ -130,12 +146,13 @@ Adds validation for max selection. Make sure to provide the following props:
 >
   <template #list>
     <dt-stack as="ul" class="d-ps-relative d-m-50 d-px-0">
+      <!-- Demo wiring: use the internal selection handler to clear the search on click. -->
       <dt-list-item
         v-for="(item, i) in items"
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onSelect(i)"
+        @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
       >
         {{ item.value }}
         <template #right>
@@ -146,6 +163,8 @@ Adds validation for max selection. Make sure to provide the following props:
   </template>
 </dt-combobox-multi-select>
 ```
+
+</ClientOnly>
 
 ## Accessibility
 
@@ -178,12 +197,20 @@ const ITEMS_LIST_DATA = [
 
 const items = ref([...ITEMS_LIST_DATA]);
 const selectedItems = ref([]);
+const comboboxMultiSelect = ref(null);
 
 const maxSelectItems = ref([...ITEMS_LIST_DATA]);
 const maxSelectedItems = ref(['item1', 'item2', 'item3']);
+const maxSelectedCombobox = ref(null);
 
-function onComboboxInput (value) {
-  items.value = ITEMS_LIST_DATA.filter(item => item.value.includes(value));
+function filterItems (input) {
+  // Multi-Select currently forwards the native input event when typing.
+  const query = typeof input === 'string' ? input : input.target.value;
+  return ITEMS_LIST_DATA.filter(item => item.value.includes(query));
+}
+
+function onComboboxInput (input) {
+  items.value = filterItems(input);
 }
 
 function onComboboxSelect (i) {
@@ -203,8 +230,8 @@ function onComboboxRemove (item) {
   }
 }
 
-function onMaxSelectInput (value) {
-  maxSelectItems.value = ITEMS_LIST_DATA.filter(item => item.value.includes(value));
+function onMaxSelectInput (input) {
+  maxSelectItems.value = filterItems(input);
 }
 
 function onMaxSelectSelect (i) {

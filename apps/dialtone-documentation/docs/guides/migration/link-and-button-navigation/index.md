@@ -10,7 +10,7 @@ keywords: ["href", "to", "router link", "anchor", "cta", "underline"]
 - Workarounds like `<a class="d-link">` and `<router-link class="d-link">` are replaced by `<dt-link href="…">` and `<dt-link :to="…">`.
 - DtLink: `d-td-*` text-decoration utility classes are replaced by the `:underline="false"` prop.
 - Modifier classes (`d-btn--lg`, `d-link--muted`, etc.) get extracted into the matching props automatically.
-- One command does the migration: `npx dialtone-migrate-link-rendering`.
+- One command does the migration: `npx dialtone-migrate --only link-rendering`.
 
 ## Why
 
@@ -202,10 +202,10 @@ DtLink now supports `to`, `href`, and `replace`.
 ## Migration Script
 
 ```bash
-npx dialtone-migrate-link-rendering --cwd ./src
+npx dialtone-migrate --only link-rendering --cwd ./src
 ```
 
-The script walks `.vue` files by default. Add `--include-markdown` to also walk `.md` files (useful for projects with VuePress documentation containing live Vue examples). Use `--dry-run` to preview, `--yes` to skip the confirmation prompt, and `--only=button-nav,link-nav,underline` to run a subset.
+The script walks `.vue` files by default. Add `--include-markdown` to also walk `.md` files (useful for projects with VuePress documentation containing live Vue examples). Use `--dry-run` to preview, `--yes` to skip the confirmation prompt, and `--link-transforms button-nav,link-nav` to run a subset. `--link-transforms` and `--include-markdown` need a `dialtone-migrate` whose `--help` lists them. An older one ignores both without a warning and runs every transform on `.vue` files only, so preview first and check that the confirmation screen shows `Link transforms:` or `Markdown files:`.
 
 What the script preserves:
 

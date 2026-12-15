@@ -12,8 +12,12 @@ const {
 } = plugin;
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
+const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only ${migration} --dry-run`;
 const advice = (name, text, migration = 'size-to-layout') =>
-  messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: ${migration}, ${GUIDE}`);
+  messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: ${migration}, ${GUIDE}${run(migration)}`);
+// The migration won't rewrite this occurrence, so the message names no command.
+const manualAdvice = (name, text) =>
+  messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: size-to-layout, ${GUIDE}`);
 
 testRule({
   plugins: [plugin],
@@ -49,7 +53,7 @@ testRule({
     {
       code: '.card { width: var(--dt-size-300); }',
       description: 'size token with no token for the property names the gap',
-      message: advice('--dt-size-300', 'No token for width (layout): no layout token at 4px. Review manually.'),
+      message: manualAdvice('--dt-size-300', 'No token for width (layout): no layout token at 4px. Review manually.'),
     },
     {
       code: '.card { padding: var(--dt-space-400); }',

@@ -152,7 +152,7 @@ describe('underline: idempotency and other classes preserved', () => {
   });
 });
 
-describe('underline: --only=underline runs only this transform', () => {
+describe('underline: only: [underline] runs only this transform', () => {
   it('skips button-nav and link-nav', () => {
     const input = '<a class="d-btn" href="/x">Go</a>\n<a class="d-link" href="/y">Y</a>';
     const { transformed } = runTransformVerbose(input, { only: ['underline'] });

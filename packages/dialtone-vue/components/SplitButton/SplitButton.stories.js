@@ -305,6 +305,8 @@ export const WithLink = {
 export const WithRouterLink = {
   render: DefaultTemplate,
 
+  parameters: { router: true },
+
   args: {
     ...argsData,
     startTo: '/components/button',

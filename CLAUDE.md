@@ -38,7 +38,7 @@ All builds use Nx. Run from the repo root:
 | Package | Build | Test | Lint |
 | --------- | ------- | ------ | ------ |
 | dialtone-tokens | `pnpm nx run dialtone-tokens:build` | — | — |
-| dialtone-css | `pnpm nx run dialtone-css:build` | — | `pnpm nx run dialtone-css:lint` |
+| dialtone-css | `pnpm nx run dialtone-css:build` | `pnpm nx run dialtone-css:test` (node --test, migration scripts) | `pnpm nx run dialtone-css:lint` |
 | dialtone-vue | `pnpm nx run dialtone-vue:build` | `pnpm nx run dialtone-vue:test` | `pnpm nx run dialtone-vue:lint` |
 | dialtone-documentation | `pnpm nx run dialtone-documentation:build` | — | `pnpm nx run dialtone-documentation:lint` |
 | dialtone-mcp-server | `pnpm nx run dialtone-mcp-server:build` | — | — |

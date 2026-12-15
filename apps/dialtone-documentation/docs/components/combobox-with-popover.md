@@ -7,7 +7,15 @@ thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-with-popover--default
 ---
 
+<!--
+Render these demos in the browser so the generated popover anchor ID matches its element.
+Remove ClientOnly once DtComboboxWithPopover generates SSR-stable IDs.
+Until then, the code samples appear after JavaScript loads.
+-->
+<ClientOnly>
+
 ```vue demo
+<!-- @class d-d-block -->
 <dt-combobox-with-popover
   label="Label Text"
   :show-list="showList"
@@ -43,6 +51,8 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-combobox-wit
 </dt-combobox-with-popover>
 ```
 
+</ClientOnly>
+
 ## Usage
 
 The combobox contains the `input` and `list` slots specified in the [combobox documentation](/components/combobox.html).
@@ -67,7 +77,10 @@ methods: {
 
 You can add header and footer content to the popover using the `header` and `footer` slots.
 
+<ClientOnly>
+
 ```vue demo
+<!-- @class d-d-block -->
 <dt-combobox-with-popover
   label="Label Text"
   :show-list="showListHeaderFooter"
@@ -109,11 +122,16 @@ You can add header and footer content to the popover using the `header` and `foo
 </dt-combobox-with-popover>
 ```
 
+</ClientOnly>
+
 ## Content Mode
 
 Combobox popover content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
 
+<ClientOnly>
+
 ```vue demo
+<!-- @class d-d-block -->
 <dt-combobox-with-popover
   content-mode="invert"
   label="Inverted Combobox"
@@ -136,6 +154,8 @@ Combobox popover content renders outside the DOM tree. Use the `contentMode` pro
 <dt-combobox-with-popover content-mode="dark">...</dt-combobox-with-popover>
 <dt-combobox-with-popover content-mode="light">...</dt-combobox-with-popover>
 ```
+
+</ClientOnly>
 
 ## Accessibility
 

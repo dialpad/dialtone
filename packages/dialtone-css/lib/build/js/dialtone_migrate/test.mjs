@@ -88,9 +88,33 @@ describe('--package validation', () => {
     assert.match(stderr, /--package requires a package name/);
   });
 
+  it('rejects --package=-bad before a migration runs, as it does --package -bad', () => {
+    const { status, stderr } = run(['--only', 'border-radius', '--package=-bad']);
+    assert.equal(status, 1);
+    assert.match(stderr, /--package requires a package name/);
+  });
+
   it('accepts a valid package name', () => {
     const { status } = run(['--all', '--package', '@dialpad/dialtone-next']);
     assert.equal(status, 0);
+  });
+});
+
+describe('option values', () => {
+  it('reads --cwd=, --only= and --package= like the spaced forms', () => {
+    const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-master-')));
+    try {
+      // After `=` the value is unambiguous, so a directory may start with a dash.
+      fs.mkdirSync(path.join(tmp, '-fixtures'));
+      const output = execFileSync(process.execPath,
+        [cli, '--cwd=-fixtures', '--only=border-radius', '--package=@dialpad/dialtone-next', '--dry-run'],
+        { cwd: tmp, encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.ok(output.includes(`Target directory: ${path.join(tmp, '-fixtures')}\n`), output);
+      assert.match(output, /Migrations to run \(1\):\n\n {4}\[REQUIRED\] Border-Radius/);
+      assert.match(output, /Import package: {4}@dialpad\/dialtone-next\n/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
 
@@ -256,6 +280,73 @@ describe('--health-check', () => {
   });
 });
 
+describe('link-rendering options', () => {
+  it('forwards --include-markdown and --link-transforms to the link-rendering script', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    try {
+      // Only the underline transform would change Quiet.vue; only a markdown walk finds Page.md.
+      fs.writeFileSync(path.join(tmp, 'Quiet.vue'), '<template><dt-link href="/x" class="d-td-none">Go</dt-link></template>');
+      fs.writeFileSync(path.join(tmp, 'Page.md'), '<a class="d-btn" href="/x">Go</a>');
+      const output = execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'link-rendering', '--link-transforms=button-nav', '--include-markdown', '--dry-run'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(output, /Page\.md/);
+      assert.doesNotMatch(output, /Quiet\.vue/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects an unknown --link-transforms name before an earlier migration writes', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    const radius = path.join(tmp, 'Radius.vue');
+    const source = '<template><div class="d-btr8"></div></template>';
+    try {
+      fs.writeFileSync(radius, source);
+      assert.throws(() => execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'border-radius,link-rendering', '--link-transforms', 'bogus', '--yes'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }),
+      /Unknown --link-transforms value\(s\): bogus\. Valid: button-nav, link-nav, underline/);
+      assert.equal(fs.readFileSync(radius, 'utf8'), source);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a --link-transforms list with no transform names instead of running every transform', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-link-rendering-'));
+    const quiet = path.join(tmp, 'Quiet.vue');
+    const source = '<template><dt-link href="/x" class="d-td-none">Go</dt-link></template>';
+    try {
+      fs.writeFileSync(quiet, source);
+      assert.throws(() => execFileSync(process.execPath,
+        [cli, '--cwd', tmp, '--only', 'link-rendering', '--link-transforms=,', '--yes'],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }),
+      /--link-transforms requires a transform list/);
+      assert.equal(fs.readFileSync(quiet, 'utf8'), source);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('shows the transform list and markdown mode on the confirmation screen', () => {
+    const output = runDryRun(['--only', 'link-rendering', '--link-transforms', 'button-nav', '--include-markdown']);
+    assert.match(output, /Link transforms: {3}button-nav\n/);
+    assert.match(output, /Markdown files: {4}included \(link-rendering\)\n/);
+  });
+
+  it('warns when the link-rendering options are given without link-rendering', () => {
+    const output = runDryRun(['--only', 'border-radius', '--link-transforms', 'button-nav']);
+    assert.match(output,
+      /⚠ --link-transforms and --include-markdown apply only to link-rendering, which is not selected\./);
+  });
+
+  it('points a transform name passed to --only at --link-transforms', () => {
+    assert.throws(() => execFileSync(process.execPath, [cli, '--only', 'button-nav', '--dry-run'],
+      { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }),
+    /"button-nav" is a link-rendering transform: use --only link-rendering --link-transforms button-nav/);
+  });
+});
 
 describe('text-variant stage', () => {
   it('typography emits variants alone, text-variant converts authored pairs, dry-run writes nothing', () => {

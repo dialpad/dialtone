@@ -1,3 +1,17 @@
+## [1.3.1](https://github.com/dialpad/dialtone/compare/language-server/v1.3.0...language-server/v1.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* DLT-3946 DLT-3944 pin the fixed migration command and update deprecation guidance ([#1751](https://github.com/dialpad/dialtone/issues/1751)) ([a213590](https://github.com/dialpad/dialtone/commit/a213590f0ebb2ce06b062c2e9d99f2e2cd29e718))
+
+# [1.3.0](https://github.com/dialpad/dialtone/compare/language-server/v1.2.0...language-server/v1.3.0) (2026-12-02)
+
+
+### Features
+
+* DLT-3939 DLT-3940 DLT-3941 DLT-3942 surface token deprecations in lookup, lint, editor and docs ([#1747](https://github.com/dialpad/dialtone/issues/1747)) ([b28afeb](https://github.com/dialpad/dialtone/commit/b28afeb996c2ef9a1fa4e8444b14e30f9ce555bc))
+
 # [1.2.0](https://github.com/dialpad/dialtone/compare/language-server/v1.1.5...language-server/v1.2.0) (2026-09-16)
 
 

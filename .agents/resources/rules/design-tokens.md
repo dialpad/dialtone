@@ -15,6 +15,7 @@ Apply to `packages/dialtone-tokens/**`.
 - Base colors use `oklch(L C H)`. The `-h`, `-s`, `-l`, `-hsl` and `-hsla` variables no longer exist; do not reference them.
 - Chromatic `color.*` palettes use 12 stops: 50, 100, 200 to 900 in hundreds, 950 and 1000. `color.black` and the `material.*` palettes in `tokens/base/refs/` keep 50-step stops (50 to 1000); `color.black` references them, for example `{material.sandstone.250}`, and theme files reference `color.black`, for example `{color.black.750}`.
 - Current families include `dtColor*`, `dtSpacing*`, `dtLayout*`, `dtFont*`, `dtShadow*`, `dtSizeBorder*`, `dtSizeRadius*` and `dtOpacity*`. `dtSpace*` and numeric `dtSize*` are deprecated.
+- Deprecation records (`$extensions.dt.deprecation`, and the `$deprecated` text of size and space tokens) are written by `node scripts/generate-migration-guidance.mjs` and checked by `scripts/tests/token-deprecations.test.mjs`. Don't edit them by hand; see "Deprecating a Token" in `packages/dialtone-docs/src/content/development/development-design-tokens.md`.
 - New color/theme tokens need light and dark coverage for supported themes. A value in `dark.json` overrides the one in `default.json`, so check dark mode and add a `dark.json` override, with the matching dark palette reference, wherever the dark value differs.
 
 ## References

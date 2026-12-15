@@ -87,9 +87,8 @@
       <dt-button
         v-for="position in iconPositions"
         :key="position"
-        :icon-position="position"
       >
-        <template #icon="{ iconSize }">
+        <template #[iconPositionSlots[position]]="{ iconSize }">
           <dt-icon
             name="download"
             :size="iconSize"
@@ -270,6 +269,7 @@ import {
   BUTTON_KIND_MODIFIERS,
   BUTTON_SIZE_MODIFIERS,
   ICON_POSITION_MODIFIERS,
+  ICON_POSITION_SLOTS,
   INVALID_COMBINATION,
 } from './ButtonConstants';
 
@@ -282,6 +282,7 @@ export default {
       sizes: Object.keys(BUTTON_SIZE_MODIFIERS).map(Number).filter(Number.isInteger),
       importanceList: Object.keys(BUTTON_IMPORTANCE_MODIFIERS),
       iconPositions: Object.keys(ICON_POSITION_MODIFIERS),
+      iconPositionSlots: ICON_POSITION_SLOTS,
       variantKinds: Object.keys(BUTTON_KIND_MODIFIERS).filter(k => k !== 'unstyled' && k !== 'inverted'),
       disabledKinds: Object.keys(BUTTON_KIND_MODIFIERS).filter(k => k !== 'unstyled' && k !== 'inverted'),
     };

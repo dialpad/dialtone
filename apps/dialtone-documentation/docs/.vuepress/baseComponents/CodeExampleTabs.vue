@@ -81,12 +81,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, nextTick } from 'vue';
+import { computed, onMounted, ref, nextTick, useId } from 'vue';
 import Prism from 'prismjs';
 import prettier from 'prettier/standalone';
 import htmlParser from 'prettier/plugins/html.mjs';
 import CopyButton from './CopyButton.vue';
-import { getUniqueString } from '@workspaceRoot/common/utils/client.mjs';
 import { useDocExpandable } from '../composables/useDocExpandable.js';
 
 const props = defineProps({
@@ -137,10 +136,10 @@ const highlightedHtml = computed(() => {
 const trimmedVueCode = props.vueCode.replace(/^\n/gm, '');
 const highlightedVue = Prism.highlight(props.vueCode.trim(), Prism.languages.html, 'html');
 
-const vueTabId = getUniqueString();
-const vuePanelId = getUniqueString();
-const htmlTabId = getUniqueString();
-const htmlPanelId = getUniqueString();
+const vueTabId = useId();
+const vuePanelId = useId();
+const htmlTabId = useId();
+const htmlPanelId = useId();
 
 const selectedPanelId = ref(vuePanelId);
 

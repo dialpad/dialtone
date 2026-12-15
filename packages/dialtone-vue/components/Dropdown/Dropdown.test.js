@@ -502,6 +502,116 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     expect(document.activeElement.id).toBe('export');
   });
 
+  describe('When the list has link rows', () => {
+    // Mounts Rename and one more row, then rests the pointer on Rename so the next move starts from it.
+    const mountWithRow = async (rowProps, content) => {
+      const popover = mountMenu({}, undefined, () => [
+        h(DtListItem, {
+          id: 'rename', 'data-qa': 'rename-row', role: 'menuitem', navigationType: 'arrow-keys',
+        }, () => 'Rename'),
+        h(DtListItem, { role: 'menuitem', navigationType: 'arrow-keys', ...rowProps }, content),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="rename-row"]').trigger('mousemove');
+      return menu;
+    };
+
+    it('moves the pointer highlight and focus onto a link row from content inside it', async () => {
+      const menu = await mountWithRow(
+        { id: 'settings', 'data-qa': 'settings-row', href: '#settings' },
+        () => h('span', { 'data-qa': 'settings-label' }, 'Settings'),
+      );
+      await menu.get('[data-qa="settings-label"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('settings');
+      expect(menu.get('[data-qa="settings-row"]').classes()).toContain('d-list-item--highlighted');
+    });
+
+    it('keeps focus on the menu for a hovered disabled link row', async () => {
+      const menu = await mountWithRow(
+        { id: 'settings', 'data-qa': 'settings-row', href: '#settings', disabled: true },
+        () => 'Settings',
+      );
+      await menu.get('[data-qa="settings-row"]').trigger('mousemove');
+
+      expect(document.activeElement).toBe(menu.element);
+    });
+
+    it('leaves the highlight on the focused row for a hovered link row the menu does not navigate', async () => {
+      const menu = await mountWithRow(
+        { id: 'calendar', 'data-qa': 'calendar-row', role: 'listitem', navigationType: 'tab', href: '#calendar' },
+        () => 'Calendar',
+      );
+      await menu.get('[data-qa="calendar-row"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('rename');
+      expect(menu.get('[data-qa="rename-row"]').classes()).toContain('d-list-item--highlighted');
+    });
+
+    it('moves focus onto a disabled link row by arrow key', async () => {
+      // The row's default navigation type, as a consumer that omits it gets.
+      const menu = await mountWithRow(
+        { id: 'settings', href: '#settings', disabled: true, navigationType: undefined },
+        () => 'Settings',
+      );
+      await menu.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
+
+      // Focus left on Rename would let Enter activate a row the highlight isn't on.
+      expect(document.activeElement.id).toBe('settings');
+    });
+
+    it('highlights a link row from list content inside it', async () => {
+      const menu = await mountWithRow(
+        { id: 'settings', href: '#settings', type: 'custom' },
+        () => h('ul', [h('li', { 'data-qa': 'settings-detail' }, 'Settings')]),
+      );
+      await menu.get('[data-qa="settings-detail"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('settings');
+    });
+
+    it('highlights a list item row through a plain link inside it', async () => {
+      const menu = await mountWithRow(
+        { id: 'help', type: 'custom' },
+        () => h('a', { href: '#help', 'data-qa': 'help-link' }, 'Help'),
+      );
+      await menu.get('[data-qa="help-link"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('help');
+    });
+
+    it('highlights a list item row through an anchor without an id styled as a list item', async () => {
+      // A fresh pointer-opened menu: nothing is highlighted yet, so the highlight id is empty too.
+      const popover = mountMenu({}, undefined, () => [
+        h(DtListItem, { id: 'help', role: 'menuitem', navigationType: 'arrow-keys', type: 'custom' },
+          () => h('a', { class: 'd-list-item', 'data-qa': 'help-anchor' }, 'Help')),
+      ]);
+      await flushPromises();
+      const menu = popover.findComponent({ ref: 'content' });
+      await menu.get('[data-qa="help-anchor"]').trigger('mousemove');
+
+      expect(document.activeElement.id).toBe('help');
+    });
+
+    it('leaves Enter on a link row uncanceled for the browser to activate', async () => {
+      const popover = mountMenu({}, undefined, () => [
+        h(DtListItem, {
+          id: 'settings', 'data-qa': 'settings-row', role: 'menuitem', navigationType: 'arrow-keys',
+          href: '#settings', onClick: () => actions.push('Settings'),
+        }, () => 'Settings'),
+      ]);
+      await flushPromises();
+      const row = popover.findComponent({ ref: 'content' }).get('[data-qa="settings-row"]').element;
+      row.focus();
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true });
+      row.dispatchEvent(enter);
+
+      expect(enter.defaultPrevented).toBe(false);
+      expect(actions).toEqual([]);
+    });
+  });
+
   it('keeps the menu context through a neutral wrapper and an explicitly labelled group', async () => {
     const popover = mountMenu({}, undefined, () => [
       h(DtListItemGroup, { id: 'sort-group', heading: 'Sort order' }, () => [

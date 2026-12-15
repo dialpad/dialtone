@@ -165,6 +165,23 @@ dialtone component button --examples
 
 `--prop` returns the prop type, description, and accepted values. If the prop does not exist, the CLI lists the available prop names.
 
+When a prop has deprecated values, the full component view, `--props` and `--prop` print one line for each, in minimal and Markdown formats. A line names the replacement value, or reads `no replacement value (gap)` with a note when there is no direct swap:
+
+```text
+kind: deprecated value inverted: no replacement value (gap). Use the v-dt-mode directive instead.
+justify: deprecated value around → space-around
+```
+
+With `--format json`, the same entries are in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, so no lines print, though the prop description may still mention the deprecated value.
+
+When a slot is deprecated, the full component view and `--slots` print one line for it with its replacement, in minimal and Markdown formats, and `dialtone prompt` puts the same notice after the slot name:
+
+```text
+icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon
+```
+
+Data installed from a Dialtone that does not mark the slot deprecated prints nothing for it.
+
 `--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 
 ### Find a design token
@@ -195,10 +212,11 @@ Replacement by context (migration: size-to-layout):
   layout → no token: no layout token at 4px
   border → --dt-size-border-300
   radius → --dt-size-radius-300
+Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
 Guide: https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/
 ```
 
-`≈` marks a replacement that changes the value, with the change in parentheses. "manual" marks one the migration doesn't make for you, and "no token" a context with no replacement. Data installed from an older Dialtone has no per-context entries, so the note lists its flat alternatives instead.
+`≈` marks a replacement that changes the value, with the change in parentheses. "manual" marks one the migration doesn't make for you, and "no token" a context with no replacement. "Migrate with" names the migration command, pinned to an exact version; its dry run lists the files it would change; run it without `--dry-run` to apply it, then review the diff. Data installed from an older Dialtone has no per-context entries, so the note lists its flat alternatives instead.
 
 Add `--values` to print the same advice on stdout with the theme values. Add `--values --format json` to include the metadata, with the per-context entries under `metadata.replacementsByContext`:
 
@@ -228,7 +246,7 @@ dialtone utility "display flex"
 dialtone utility "margin auto"
 ```
 
-Search results include the class name and its CSS declaration. General searches filter deprecated utilities; exact legacy names retain their contract and migration metadata in JSON output.
+Search results include the class name and its CSS declaration. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; JSON output has the same metadata.
 
 ### Search documentation
 
@@ -299,6 +317,8 @@ Use JSON when the receiving tool needs structured data:
 ```bash
 dialtone prompt tooltip --format json
 ```
+
+In JSON, `slots` is a list of slot names, and `deprecatedSlots` maps each deprecated slot to its notice, for example `{ "icon": "Use startIcon, endIcon, blockStartIcon or blockEndIcon" }` for DtButton. It is `{}` when no slot is deprecated, and a slot deprecated with no notice maps to `""`.
 
 ## Output formats
 

@@ -12,7 +12,7 @@ keywords: ["rounded corners", "logical radius", "start end", "css utilities", "e
 - Legacy all-corners numeric classes (`d-bar6`, `d-bar8`, etc.) are deprecated in favor of token-stop-indexed names (`d-bar-350`, `d-bar-400`, etc.).
 - Legacy physical side-pair classes (`d-btr*`, `d-bbr*`, `d-blr*`, `d-brr*`) are deprecated in favor of logical side-pair classes (`d-bbsr*`, `d-bber*`, `d-bisr*`, `d-bier*`).
 - Pair keywords migrate too: `d-btr-pill` to `d-bbsr-pill`, `d-brr-circle` to `d-bier-circle`.
-- Run [dialtone-migrate-border-radius](#migration-script) for a radius-only batch migration, then use the [ESLint rule](#eslint-rule) to catch reintroductions in Vue templates.
+- Run [`dialtone-migrate --only border-radius`](#migration-script) for a radius-only batch migration, then use the [ESLint rule](#eslint-rule) to catch reintroductions in Vue templates.
 - If you're already running `dialtone-migration-helper`, its `utility-class-to-token-stops` config covers these rewrites.
 
 ## Why Logical?
@@ -239,19 +239,19 @@ All-corners classes and side-pair classes use the same radius stop scale:
 For radius-only migrations:
 
 ```bash
-npx dialtone-migrate-border-radius --dry-run --cwd ./src
+npx dialtone-migrate --only border-radius --dry-run --cwd ./src
 ```
 
 Apply the changes after reviewing the file list:
 
 ```bash
-npx dialtone-migrate-border-radius --cwd ./src
+npx dialtone-migrate --only border-radius --cwd ./src
 ```
 
 Skip the confirmation prompt:
 
 ```bash
-npx dialtone-migrate-border-radius --yes --cwd ./src
+npx dialtone-migrate --only border-radius --yes --cwd ./src
 ```
 
 The script scans `.vue`, `.md`, `.html`, `.js`, `.ts`, `.jsx`, and `.tsx` files and rewrites literal class names in static attributes, string literals, object/array class bindings, and simple template literals:

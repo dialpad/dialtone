@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, onUnmounted, ref, getCurrentInstance } from 'vue';
+import { computed, inject, onMounted, onUnmounted, ref, watch, getCurrentInstance } from 'vue';
 import { RESIZABLE_CONTEXT_KEY, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from './ResizableConstants';
 import { pixelsToPercentage } from './ResizableUtils';
 import { useResizableKeyboard } from './Composables/UseResizableKeyboard';
@@ -75,6 +75,7 @@ const unregisterHandle = ctx?.unregisterHandle ?? (() => {});
 const saveToStorage = ctx?.saveToStorage ?? null;
 const collapsePanel = ctx?.collapsePanel ?? null;
 const commitPanelSize = ctx?.commitPanelSize ?? null;
+const emitResizeEnd = ctx?.emitResizeEnd ?? null;
 const announce = ctx?.announce ?? null;
 const panelMap = ctx?.panelMap ?? computed(() => new Map());
 const injectedMessages = ctx?.messages ?? {};
@@ -85,19 +86,46 @@ const currentInstance = getCurrentInstance();
 
 // ── Layout-driven position ───────────────────────────────────────────────────
 
-// DOM index resolved once at mount time to avoid repeated querySelectorAll calls
-const resolvedDomIndex = ref(0);
+// Without explicit ids the handle pairs with the panels on either side of it
+// in document order within its own group. Document order (not sibling walking)
+// keeps working when a panel or handle sits inside a wrapper element, and it
+// skips the panels of a nested group. They are re-read when the group's panel
+// ids change, because panels can mount, unmount and reorder (v-if) after this
+// handle mounted.
+const domBeforePanelId = ref(null);
+const domAfterPanelId = ref(null);
+
+function resolveDomNeighbors () {
+  const el = handleElement.value;
+  const group = el?.closest('.d-resizable');
+  if (!el || !group) return;
+
+  let before = null;
+  let after = null;
+  for (const panelEl of group.querySelectorAll('.d-resizable-panel[data-panel-id]')) {
+    if (panelEl.closest('.d-resizable') !== group) continue;
+
+    const position = panelEl.compareDocumentPosition(el);
+    if (position & Node.DOCUMENT_POSITION_FOLLOWING) {
+      before = panelEl.dataset.panelId;
+    } else if (position & Node.DOCUMENT_POSITION_PRECEDING && after === null) {
+      after = panelEl.dataset.panelId;
+    }
+  }
+  domBeforePanelId.value = before;
+  domAfterPanelId.value = after;
+}
 
 const handlePosition = computed(() => {
   const layout = layoutRef.value;
   if (layout.handles.length === 0) return null;
 
-  if (props.beforePanelId && props.afterPanelId) {
-    const id = buildHandleId(props.beforePanelId, props.afterPanelId);
-    return layout.handles.find(h => h.id === id) ?? null;
-  }
+  const beforeId = props.beforePanelId ?? domBeforePanelId.value;
+  const afterId = props.afterPanelId ?? domAfterPanelId.value;
+  if (!beforeId || !afterId) return null;
 
-  return layout.handles[resolvedDomIndex.value] ?? null;
+  const id = buildHandleId(beforeId, afterId);
+  return layout.handles.find(h => h.id === id) ?? null;
 });
 
 /** The composite handle identifier used by the drag system */
@@ -194,14 +222,17 @@ const keyboard = useResizableKeyboard({
   handleElement,
   onResize (beforeId, beforeSize, afterId, afterSize) {
     if (commitPanelSize) {
-      commitPanelSize(beforeId, beforeSize);
-      commitPanelSize(afterId, afterSize);
+      commitPanelSize(beforeId, beforeSize, 'keyboard');
+      commitPanelSize(afterId, afterSize, 'keyboard');
     } else {
       saveToStorage?.();
     }
+    emitResizeEnd?.(handleId.value);
   },
   onCollapse (panelId, collapsed) { collapsePanel?.(panelId, collapsed); },
-  onReset (beforeId, afterId) { resetPanels?.(beforeId, afterId, 'both'); },
+  onReset (beforeId, afterId) {
+    if (resetPanels?.(beforeId, afterId, 'both')) emitResizeEnd?.(handleId.value);
+  },
   onSizeAnnouncement (msg) { announce?.(msg); },
   messages: injectedMessages,
 });
@@ -213,14 +244,10 @@ const offsetHandleStyles = ctx?.offsetHandleStyles ?? computed(() => ({}));
 
 onMounted(() => {
   registerHandle(currentInstance);
-
-  const el = handleElement.value;
-  if (el?.parentElement) {
-    const allHandles = Array.from(el.parentElement.querySelectorAll('.d-resizable-handle'));
-    const idx = allHandles.indexOf(el);
-    if (idx >= 0) resolvedDomIndex.value = idx;
-  }
+  resolveDomNeighbors();
 });
+
+watch(() => panels.value.map(p => p.id).join('\n'), resolveDomNeighbors, { flush: 'post' });
 
 onUnmounted(() => {
   unregisterHandle(currentInstance);
@@ -243,7 +270,7 @@ function handleDoubleClick () {
 
   if (!beforeId || !afterId) return;
 
-  resetPanels(beforeId, afterId, props.resetBehavior);
+  if (resetPanels(beforeId, afterId, props.resetBehavior)) emitResizeEnd?.(handleId.value);
 }
 
 function handleKeyDown (event) {
