@@ -61,10 +61,12 @@ marker (which every output gets).
   fixture must still fail with exactly the findings it was written to produce (see Role check below).
 - **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
   examples that reach a README, presets, state frames, API tables, class maps, colors, text styles), and a gate on
-  identities. `coverage.json` lists every docs example (`<page>: <heading>`) and state pair the system had; one that's
-  gone fails the build, unless `exclusions` lists it with its reason (the floors for docs examples and state pairs are
-  `coverage.json`'s counts less the excused ones). New ones pass: add them to `coverage.json` (from `out/report.json`'s
-  `emittedExamples` and `states.ids`) in the change that brings them. Examples under a repeated heading are told apart
+  identities. `coverage.json` lists every docs example (`<page>: <heading>`) and state pair the system had, and every card
+  with a combinations grid (by title); one that's gone fails the build, unless `exclusions` lists it with its reason (the
+  floors for docs examples and state pairs are `coverage.json`'s counts less the excused ones). A grid goes from its card
+  when its cells outgrow the card's size budget (`CARD_GRID_BYTES` in `lib/combos.mjs`) and feed only the README. New
+  ones pass: add them to `coverage.json` (from `out/report.json`'s `emittedExamples`, `states.ids` and
+  `step3.cardGrids`) in the change that brings them. Examples under a repeated heading are told apart
   by order (`slider: Marks (2)`), so swapping one of them for another under the same heading doesn't show as a loss. A
   state pair that's still configured but fails to render stops the generator itself, exclusions or not.
 
@@ -365,6 +367,9 @@ those hits against the source.
 - **"coverage: the docs example … is gone" or "… the state pair … is gone":** a docs example or state pair the system had
   no longer reaches it (a docs edit, a filter, a preset that stops opening). Fix the cause, or add it to `coverage.json`'s
   `exclusions` with the reason, in the same change.
+- **"coverage: the combinations grid on the … card is gone":** the card's grid outgrew `CARD_GRID_BYTES` and moved to
+  the README only, or the component lost its visual axes. Look for markup that grew (whitespace or attributes the
+  cleanup should drop), or add the card's title to `exclusions` with the reason.
 - **"components.md base … isn't a component class":** a page's base class came out as a utility (`d-p-400`). Name its
   base in `ROOT_CLASS` in `lib/components.mjs`.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add

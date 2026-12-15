@@ -8,7 +8,8 @@
 //   scrub.mjs               nothing private in the system (out/project) or its manifest (out/manifest.json)
 //   coverage floor          the build has at least as many cards, docs examples, presets, state frames, API tables,
 //                           class maps, colors and text styles as COVERAGE_FLOOR
-//   coverage gate           every docs example and state pair coverage.json lists is still there (lib/coverage.mjs)
+//   coverage gate           every docs example, state pair and card grid coverage.json lists is still there
+//                           (lib/coverage.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -89,6 +90,6 @@ for (const [label, floor, count] of COVERAGE_FLOOR) {
 console.log(`coverage floor: ${COVERAGE_FLOOR.map(([label, , count]) => `${count(counts)} ${label}`).join(', ')}`);
 const lost = coverageFailures(counts, COVERAGE);
 failures.push(...lost);
-console.log(`coverage gate: ${COVERAGE.examples.length} docs examples and ${COVERAGE.statePairs.length} state pairs listed, ${lost.length} gone`);
+console.log(`coverage gate: ${COVERAGE.examples.length} docs examples, ${COVERAGE.statePairs.length} state pairs and ${COVERAGE.cardGrids.length} card grids listed, ${lost.length} gone`);
 for (const f of failures) console.error(`FAIL ${f}`);
 process.exit(failures.length ? 1 : 0);
