@@ -38,7 +38,7 @@ browser, so it depends on the machine's fonts; CI's `ubuntu-24.04` is a label wh
 | `out/role-data.json` | The role check's data for this build only |
 
 `node release.mjs [--tag dialtone/vX.Y.Z]` is what CI runs after a release is published: two builds from empty work
-folders, compared byte for byte, then every check, then the asset in `release/` (`claude-design.tar.gz` and
+folders (into `out` and `out-b`, which generate.mjs replaces only if they're earlier outputs), compared byte for byte, then every check, then the asset in `release/` (`claude-design.tar.gz` and
 `claude-design-manifest.json`, with each file's ownership class from `lib/ownership.mjs`). The archive is written by
 `lib/tar.mjs` with fixed metadata, so both builds' archives are compared too. With `--tag`, the tag must point at
 `HEAD`, name the root package's version, and the package folder must have no uncommitted changes. Without `--tag` it's
@@ -332,7 +332,7 @@ Dialpad hosts other than the public ones) and credential formats (GitHub, npm, G
 finding prints the file, line and kind, never the matched text; a file whose name is itself a finding is shown by
 number. The generator turns the email addresses in docs examples' sample data into `name@example.com` (`copyable()`).
 
-- **At commit:** lint-staged runs it on staged files under the package and the guide page.
+- **At commit:** lint-staged runs it on staged files under the package, the guide page and the release workflow.
 - **In CI:** the package's tests run it on the tree.
 - **On the build:** `check` runs it on `out/project` and `out/manifest.json`.
 

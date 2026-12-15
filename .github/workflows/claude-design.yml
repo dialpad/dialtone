@@ -6,14 +6,13 @@ name: Claude Design
 # plus the repo at the tag: Dialtone isn't rebuilt.
 #
 # workflow_run: every completed Publish Web run on production, whatever its conclusion (a release run can publish every
-#   package and still fail a later step). The release is the root package.json version at that run's commit; a
-#   prerelease version, a release that already has both assets, or a tag older than the generator ends there and builds
-#   nothing. Otherwise Publish Web's qualify job decides: passed, its receipt is checked against npm and binds the
-#   render; skipped, there's nothing to check; failed or cancelled, the release can't be built and the run fails, which
-#   posts the failure notice.
-# workflow_dispatch: build and check any stable tag; inputs.upload attaches it too (off by default: a dry run).
+#   package and still fail a later step). It builds only when that run's `publish (dialtone, npm)` job passed: a
+#   version publishes once, so the run that published it is the only one that builds it. That run's qualification
+#   receipt is required, and the render must use the umbrella it names. Any other run ends with one line. A failed
+#   build is recovered by rerunning this run's failed jobs: the event is the same, so the receipt is the same.
+# workflow_dispatch: builds and checks a stable tag that contains the generator. It never attaches anything.
 #
-# Only runs of this file on staging attach anything, so a release asset's attestation names
+# Only workflow_run runs of this file on staging attach anything, so a release asset's attestation names
 # .github/workflows/claude-design.yml at refs/heads/staging. Nothing here publishes to Claude Design: whoever publishes
 # reads the release asset.
 
@@ -25,14 +24,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Stable release tag to build, for example dialtone/v10.20.0'
+        description: 'Stable release tag to build and check (never attached), for example dialtone/v10.20.0'
         required: true
         type: string
-      upload:
-        description: 'Attach the build to the release (off: build and check only)'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -45,15 +39,14 @@ env:
   HUSKY: 0
 
 jobs:
-  # Runs for every completed Publish Web run, whatever its conclusion; the first step decides whether there's a release
-  # to build. A release that needs a build and can't get one fails here, so notify-failure fires instead of a silent skip.
-  release:
+  # Runs for every completed Publish Web run; the first step decides whether that run published a release to build.
+  find-release:
     name: Find the release
     runs-on: ubuntu-24.04
-    timeout-minutes: 40 # up to 10 minutes for npm, then up to 5 per receipt package
+    timeout-minutes: 20 # up to 10 minutes for npm
     permissions:
       contents: read
-      actions: read # Publish Web's qualification receipt
+      actions: read # Publish Web's jobs and its qualification receipt
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       commit: ${{ steps.tag.outputs.commit }}
@@ -69,27 +62,34 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Find the stable tag
         id: tag
         env:
           EVENT: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
-          UPLOAD: ${{ inputs.upload }}
-          REF: ${{ github.ref }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           if [ "$EVENT" = workflow_dispatch ]; then
-            if [ "$UPLOAD" = true ] && [ "$REF" != refs/heads/staging ]; then
-              echo "::error::Only runs from staging attach a build; dispatch from staging, or turn upload off for a dry run"
-              exit 1
-            fi
             tag="$INPUT_TAG"
             [[ "$tag" =~ $STABLE ]] || { echo "::error::$tag isn't a stable release tag (dialtone/vX.Y.Z)"; exit 1; }
           else
-            # The release a Publish Web run carries is the root package's version at its commit.
+            if [ "$HEAD_REPO" != "$GH_REPO" ] || [ "$HEAD_BRANCH" != production ]; then
+              echo "Publish Web ran for $HEAD_REPO $HEAD_BRANCH, not this repo's production: nothing to build."
+              exit 0
+            fi
+            # Only the run that published the umbrella to npm builds it.
+            published=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
+              --jq '.jobs[] | select(.name == "publish (dialtone, npm)") | .conclusion' | head -n 1)
+            if [ "$published" != success ]; then
+              echo "This Publish Web run didn't publish @dialpad/dialtone to npm (${published:-not run}): nothing to build."
+              exit 0
+            fi
             version=$(git show "$HEAD_SHA:package.json" | jq -r .version)
             tag="dialtone/v$version"
             if ! [[ "$tag" =~ $STABLE ]]; then
@@ -98,23 +98,10 @@ jobs:
             fi
           fi
           commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}") || { echo "::error::There's no tag $tag"; exit 1; }
-
           if [ "$EVENT" = workflow_run ]; then
             git merge-base --is-ancestor "$commit" "$HEAD_SHA" \
               || { echo "::error::$tag isn't in the history Publish Web published ($HEAD_SHA)"; exit 1; }
-            # A run that published only another package still names the last release: build it only if it's missing.
-            if gh release view "$tag" --json assets > release.json 2> release.err; then
-              attached=$(jq '[.assets[].name | select(. == "claude-design.tar.gz" or . == "claude-design-manifest.json")] | length' release.json)
-              if [ "$attached" = 2 ]; then
-                echo "$tag already has its Claude Design build: nothing to build."
-                exit 0
-              fi
-            elif ! grep -q 'release not found' release.err; then
-              cat release.err
-              exit 1
-            fi
           fi
-
           if ! git cat-file -e "$commit:packages/dialtone-claude-design/release.mjs" 2> /dev/null; then
             if [ "$EVENT" = workflow_run ]; then
               echo "$tag predates the Claude Design generator: nothing to build."
@@ -123,35 +110,17 @@ jobs:
             echo "::error::$tag predates the Claude Design generator (no packages/dialtone-claude-design/release.mjs)"
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          # Publish Web's qualify job runs, and uploads a receipt, whenever the run selected a runtime or lookup package:
-          # every umbrella release, and some runs for other packages too, whether or not production has moved past the
-          # tag. A successful qualify job without its receipt fails here rather than skipping the check.
           if [ "$EVENT" = workflow_run ]; then
-            qualify=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
-              --jq '.jobs[] | select(.name == "qualify") | .conclusion' | head -n 1)
             receipts=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" --paginate \
               --jq '.artifacts[] | select(.name == "release-qualification") | .name' | wc -l)
-            # The run's own conclusion doesn't decide anything: a release run can publish every package and still fail a
-            # later step (verify-release). What matters is whether qualify passed, then npm and the receipt.
-            case "${qualify:-none}" in
-              success)
-                [ "$receipts" -gt 0 ] || { echo "::error::Publish Web's qualify job passed but its receipt isn't there"; exit 1; }
-                echo "receipt=true" >> "$GITHUB_OUTPUT"
-                ;;
-              skipped | none)
-                echo "Publish Web didn't qualify packages in that run (qualify: ${qualify:-none}), so there's no receipt to check."
-                ;;
-              *)
-                echo "::error::Publish Web's qualify job ended '$qualify', so $tag can't be built from that run"
-                exit 1
-                ;;
-            esac
+            [ "$receipts" -gt 0 ] || { echo "::error::Publish Web published @dialpad/dialtone but its qualification receipt isn't there"; exit 1; }
+            echo "receipt=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "Building $tag ($commit)."
 
-      # Publish Web can succeed without publishing the umbrella package (a run for one package), and npm can lag.
+      # npm can lag behind Publish Web's publish job.
       - name: Wait for the release on npm
         if: ${{ steps.tag.outputs.tag != '' }}
         env:
@@ -174,10 +143,9 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
-      # The render checks each tarball against npm's integrity; this ties npm's to the bytes Publish Web qualified. The
-      # three archives go to the build job, which requires the render to have used the qualified umbrella, and the
-      # same bytes for any package at the same version.
-      - name: Check npm against the receipt
+      # The receipt names the archives Publish Web qualified and published. They go to the build job, which requires
+      # the render (whose tarballs are checked against npm's integrity) to have used the same umbrella.
+      - name: Read the receipt
         id: receipt
         if: ${{ steps.tag.outputs.receipt == 'true' }}
         env:
@@ -191,37 +159,29 @@ jobs:
           [ "$(jq -r .archives.dialtone.version "$receipt")" = "${TAG#dialtone/v}" ] \
             || { echo "::error::Publish Web's receipt is for another @dialpad/dialtone version"; exit 1; }
           for key in dialtone dialtone-icons dialtone-emojis; do
-            read -r name version qualified < <(jq -r --arg k "$key" '.archives[$k] // {} | "\(.name) \(.version) \(.integrity)"' "$receipt")
-            [ "$name" != null ] && [ "$qualified" != null ] || { echo "::error::Publish Web's receipt has no $key archive"; exit 1; }
-            published=""
-            for _ in $(seq 1 15); do
-              published=$(npm view "$name@$version" dist.integrity --registry https://registry.npmjs.org/ 2> /dev/null || true)
-              [ -n "$published" ] && break
-              sleep 20
-            done
-            [ -n "$published" ] || { echo "::error::npm didn't give an integrity for $name@$version in 5 minutes"; exit 1; }
-            [ "$published" = "$qualified" ] \
-              || { echo "::error::$name@$version on npm isn't the archive Publish Web qualified"; exit 1; }
-            echo "$name@$version matches the receipt."
+            [ "$(jq -r --arg k "$key" '.archives[$k].name // ""' "$receipt")" = "@dialpad/$key" ] \
+              && [ "$(jq -r --arg k "$key" '.archives[$k].integrity // ""' "$receipt")" != "" ] \
+              || { echo "::error::Publish Web's receipt has no @dialpad/$key archive"; exit 1; }
           done
           qualified=$(jq -c '[.archives | (.dialtone, ."dialtone-icons", ."dialtone-emojis") | {name, version, integrity}] | sort_by(.name)' "$receipt")
           echo "qualified=$qualified" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: release
-    if: ${{ needs.release.outputs.tag != '' }}
+    needs: find-release
+    if: ${{ needs.find-release.outputs.tag != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      TAG: ${{ needs.release.outputs.tag }}
-      COMMIT: ${{ needs.release.outputs.commit }}
+      TAG: ${{ needs.find-release.outputs.tag }}
+      COMMIT: ${{ needs.find-release.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ needs.release.outputs.tag }}
+          ref: refs/tags/${{ needs.find-release.outputs.tag }}
+          persist-credentials: false
 
-      # The tag could have moved since the release job resolved it.
+      # The tag could have moved since find-release resolved it.
       - name: Check the checkout is the release commit
         run: |
           [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "::error::$TAG no longer points at $COMMIT"; exit 1; }
@@ -237,12 +197,12 @@ jobs:
         run: node packages/dialtone-claude-design/release.mjs --tag "$TAG"
 
       # The receipt names the archives Publish Web qualified. The render must use its umbrella, and any package at the
-      # same version must be the same bytes. Icons or emojis can differ in version: a later run for one of them
-      # qualifies its newer workspace version, while the render fetches the version the umbrella pins.
+      # same version must be the same bytes. Icons or emojis can differ in version: the receipt has the workspace's
+      # versions, while the render fetches the versions the umbrella pins.
       - name: Check the render used the qualified archives
-        if: ${{ needs.release.outputs.qualified != '' }}
+        if: ${{ needs.find-release.outputs.qualified != '' }}
         env:
-          QUALIFIED: ${{ needs.release.outputs.qualified }}
+          QUALIFIED: ${{ needs.find-release.outputs.qualified }}
         run: |
           set -euo pipefail
           used=$(jq -c '.inputs | map({name, version, integrity})' packages/dialtone-claude-design/release/claude-design-manifest.json)
@@ -263,9 +223,11 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # The only job that can write to the repository. It runs no repository code: the downloaded build, git ls-remote and
+  # gh. Its actions are pinned by commit.
   attach:
-    needs: [release, build]
-    if: ${{ github.ref == 'refs/heads/staging' && (github.event_name == 'workflow_run' || inputs.upload) }}
+    needs: [find-release, build]
+    if: ${{ github.ref == 'refs/heads/staging' && github.event_name == 'workflow_run' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -273,16 +235,16 @@ jobs:
       id-token: write     # sign the build attestation
       attestations: write # store it
     concurrency:
-      group: claude-design-attach-${{ needs.release.outputs.tag }}
+      group: claude-design-attach-${{ needs.find-release.outputs.tag }}
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ needs.release.outputs.tag }}
-      COMMIT: ${{ needs.release.outputs.commit }}
+      TAG: ${{ needs.find-release.outputs.tag }}
+      COMMIT: ${{ needs.find-release.outputs.commit }}
     steps:
       - name: Get the build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: claude-design
           path: release
@@ -297,7 +259,7 @@ jobs:
           exit 1
 
       # The release is addressed by its tag: just before comparing and uploading, the tag must still name the commit
-      # the build came from.
+      # the build came from, and the manifest must say the same tag and commit.
       - name: Check the tag still names the built commit
         env:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -308,32 +270,26 @@ jobs:
           now=$(awk '/\^\{\}$/ { peeled = $1 } !/\^\{\}$/ { plain = $1 } END { print (peeled != "" ? peeled : plain) }' <<< "$refs")
           [ "$now" = "$COMMIT" ] || { echo "::error::$TAG now names ${now:-nothing}, not the built $COMMIT"; exit 1; }
           [ "$(jq -r .release.commit release/claude-design-manifest.json)" = "$COMMIT" ] \
-            || { echo "::error::The build's manifest isn't for $COMMIT"; exit 1; }
+            && [ "$(jq -r .release.tag release/claude-design-manifest.json)" = "$TAG" ] \
+            || { echo "::error::The build's manifest isn't for $TAG at $COMMIT"; exit 1; }
 
-      # Each asset already attached must be this build's; a missing one is uploaded. A different build for the same
-      # release is never replaced here. The archive is compared uncompressed: a rerun on another Node can compress the
-      # same tar differently.
+      # Each asset already attached must be this build's, byte for byte; a missing one is uploaded. A different build
+      # for the same release is never replaced here. An upload that never finished (its state isn't "uploaded") holds no
+      # build: it's deleted and uploaded again.
       - name: Compare with what's attached
         id: existing
         run: |
           set -euo pipefail
-          gh release view "$TAG" --json assets --jq '.assets[].name' > attached.txt
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[] | "\(.name)\t\(.state)"' > attached.tsv
           missing=""
           for asset in claude-design.tar.gz claude-design-manifest.json; do
-            if grep -qxF "$asset" attached.txt; then
+            state=$(awk -F'\t' -v a="$asset" '$1 == a { print $2 }' attached.tsv)
+            if [ "$state" = uploaded ]; then
               gh release download "$TAG" --pattern "$asset" --dir existing
-              if [ "$asset" = claude-design.tar.gz ]; then
-                # Each archive must decompress cleanly on its own; a corrupt trailer could still stream a matching tar.
-                gzip -t "existing/$asset" || { echo "::error::$TAG's attached $asset is corrupt; replacing it is a maintainer's call"; exit 1; }
-                gzip -dc "existing/$asset" > existing.tar
-                gzip -dc "release/$asset" > release.tar
-                same=$(cmp -s existing.tar release.tar && echo yes || echo no)
-              else
-                same=$(cmp -s "existing/$asset" "release/$asset" && echo yes || echo no)
-              fi
-              [ "$same" = yes ] \
+              cmp -s "existing/$asset" "release/$asset" \
                 || { echo "::error::$TAG already has a different $asset; replacing it is a maintainer's call"; exit 1; }
             else
+              if [ -n "$state" ]; then gh release delete-asset "$TAG" "$asset" --yes; fi
               missing="$missing $asset"
             fi
           done
@@ -341,7 +297,7 @@ jobs:
 
       - name: Attest the build
         if: ${{ steps.existing.outputs.missing != '' }}
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: |
             release/claude-design.tar.gz
@@ -357,38 +313,3 @@ jobs:
           for asset in claude-design.tar.gz claude-design-manifest.json; do
             case " $MISSING " in *" $asset "*) gh release upload "$TAG" "release/$asset" ;; esac
           done
-
-  # Posts to the Dialtone channel through the same function release-notification.yml uses, only when a release's run
-  # fails (not for manual runs).
-  notify-failure:
-    needs: [release, build, attach]
-    if: ${{ failure() && github.event_name == 'workflow_run' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      API_URL: https://us-central1-dp-dialtone-design-system.cloudfunctions.net/send-sms-to-dialtone-channel
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TAG: ${{ needs.release.outputs.tag }}
-    steps:
-      - id: auth
-        name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.DIALTONE_GCP_WIP }}
-          service_account: ${{ secrets.DIALTONE_GCP_SA }}
-          token_format: "id_token"
-          id_token_audience: ${{ env.API_URL }}
-
-      - name: Send the failure notice
-        env:
-          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
-        run: |
-          release="${TAG#dialtone/v}"
-          message="The Claude Design build for Dialtone ${release:-a release} failed, so the release has no Claude Design asset: $RUN_URL"
-          jq -n --arg message "$message" '{message: $message}' |
-            curl -m 70 -X POST "$API_URL" \
-              -H "Authorization: bearer $ID_TOKEN" \
-              -H "Content-Type: application/json" \
-              --data @-

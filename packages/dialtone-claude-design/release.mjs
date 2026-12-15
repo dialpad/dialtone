@@ -39,7 +39,9 @@ const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex'
 const head = git('rev-parse', 'HEAD');
 if (tag) {
   if (!STABLE_TAG.test(tag)) fail(`${tag} isn't a stable release tag (dialtone/vX.Y.Z)`);
-  if (git('rev-parse', `${tag}^{commit}`) !== head) fail(`${tag} doesn't point at HEAD; check it out first`);
+  let tagged = '';
+  try { tagged = git('rev-parse', '-q', '--verify', `refs/tags/${tag}^{commit}`); } catch { fail(`there's no tag ${tag}`); }
+  if (tagged !== head) fail(`${tag} doesn't point at HEAD; check it out first`);
   // The generator renders the root package's version: the tag has to name the same one.
   const version = JSON.parse(git('show', 'HEAD:package.json')).version;
   if (STABLE_TAG.exec(tag)[1] !== version) fail(`${tag} is on a commit whose @dialpad/dialtone is ${version}`);
@@ -47,8 +49,9 @@ if (tag) {
   if (git('status', '--porcelain', '--', '.')) fail('packages/dialtone-claude-design has uncommitted changes');
 }
 
-// Two builds, each from an empty work folder, so a cached extraction or render can't hide a difference.
-for (const dir of ['.work', '.work-b', 'out', 'out-b', 'render/.build', 'release']) {
+// Two builds, each from an empty work folder, so a cached extraction or render can't hide a difference. The output
+// folders aren't cleared here: generate.mjs replaces an earlier output and refuses a folder that isn't one.
+for (const dir of ['.work', '.work-b', 'render/.build', 'release']) {
   fs.rmSync(path.join(HERE, dir), { recursive: true, force: true });
 }
 step('build 1', ['generate.mjs', '--out', 'out', '--work', '.work']);
