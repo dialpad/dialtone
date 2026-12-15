@@ -76,10 +76,10 @@ export function transformContent (content, { vue = false } = {}) {
       continue;
     }
     const classAttr = tag.attrs.find(attr => attr.name === 'class');
-    const bindings = tag.attrs.filter(attr => /^(?::|v-bind:)class$/.test(attr.name) && WRAP_IN_BINDING.test(attr.value ?? ''));
+    const bindings = tag.attrs.filter(attr => /^(?::|v-bind:)class(?:\.|$)/.test(attr.name) && WRAP_IN_BINDING.test(attr.value ?? ''));
     const hasStaticWrap = WRAP_TOKEN.test(classAttr?.value ?? '');
     if (!hasStaticWrap && !bindings.length) continue;
-    const problem = (hasStaticWrap && wrapConflict(tag.attrs, classAttr.value)) ||
+    const problem = (hasStaticWrap && wrapConflict(tag.attrs, classAttr.value, { html: !vue })) ||
       (bindings.length && { reason: 'd-fw-wrap is in a dynamic class binding', action: SET_WRAP_BY_HAND });
     if (problem) {
       report(tag.start, problem.reason, problem.action);
@@ -179,7 +179,7 @@ async function main () {
     if (result.count) changes.push({ file, ...result });
   }
   const converted = changes.reduce((sum, change) => sum + change.count, 0);
-  console.log(`Stack wrap: ${converted} to convert, ${kept} kept (no wrap prop in the installed DtStack), ${manual} manual review.`);
+  console.log(`Stack wrap: ${converted} to convert, ${kept} kept (DtStack has no wrap prop, or its version is unknown), ${manual} manual review.`);
   if (args.includes('--dry-run')) {
     console.log('--dry-run: No files were modified.');
     return;

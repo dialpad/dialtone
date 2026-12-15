@@ -18,6 +18,8 @@ it('moves a static d-fw-wrap on either Stack casing to the wrap prop', () => {
     // Font-family d-ff-* and responsive font-weight classes don't set flex-wrap.
     ['<dt-stack class="d-ff-mono md:d-fw-bold d-fw-wrap">', '<dt-stack wrap class="d-ff-mono md:d-fw-bold">'],
     ['<dt-stack class="d-fw-wrap" :class="{ \'d-p-100\': compact }">', '<dt-stack wrap :class="{ \'d-p-100\': compact }">'],
+    // A :class of quoted strings, objects with quoted keys and arrays of them is readable.
+    ['<dt-stack class="d-fw-wrap" :class="[\'d-p-100\', { \'d-m-0\': flat(a, b) }]">', '<dt-stack wrap :class="[\'d-p-100\', { \'d-m-0\': flat(a, b) }]">'],
     ['<dt-stack\n  direction="row"\n  class="d-fw-wrap d-p-100"\n>', '<dt-stack\n  direction="row"\n  wrap\n  class="d-p-100"\n>'],
   ]) {
     const result = transformContent(before);
@@ -54,7 +56,7 @@ it('reports uncertain Stacks without changing them', () => {
     ['class="d-fw-wrap" v-model:wrap="compact"', setByHand],
     [':class="{ \'d-fw-wrap\': compact }"', setByHand],
     ['class="d-fw-wrap"gap="200"', setByHand],
-    ['class="d-fw-wrap" style="flex-wrap: nowrap"', reconcileFirst],
+    ['class="d-fw-wrap" style="FLEX-WRAP:nowrap"', reconcileFirst],
     ['class="d-fw-wrap" :style="{ flexFlow: flow }"', reconcileFirst],
     ['class="d-ff-row-nowrap d-fw-wrap"', reconcileFirst],
     ['class="d-fw-wrap d-f-flow-unset"', reconcileFirst],
@@ -63,8 +65,12 @@ it('reports uncertain Stacks without changing them', () => {
     ['class="d-fw-wrap" :style="stackStyles"', reconcileFirst],
     ['class="d-fw-wrap" :class="{ \'d-ff-row-nowrap\': compact }"', reconcileFirst],
     ['class="d-fw-wrap" :class="`d-p-100\n      d-ff-row-nowrap`"', reconcileFirst],
-    // Reconciling comes first even when wrap is already set.
+    ['class="d-fw-wrap" :class="layoutClass"', reconcileFirst],
+    ['class="d-fw-wrap" :class="[size, layout]"', reconcileFirst],
+    ['class="d-fw-wrap" :class="`d-ff-${flow}`"', reconcileFirst],
+    // Reconciling comes first even when wrap is already set or a spread is present.
     ['wrap class="d-fw-wrap d-ff-row-nowrap"', reconcileFirst],
+    ['class="d-fw-wrap d-ff-row-nowrap" v-bind="attrs"', reconcileFirst],
   ]) {
     const input = `\n  <dt-stack ${attrs}>`;
     const result = transformContent(input);
@@ -72,6 +78,13 @@ it('reports uncertain Stacks without changing them', () => {
     assert.equal(result.diagnostics.length, 1, attrs);
     assert.deepEqual([result.diagnostics[0].line, result.diagnostics[0].column], [2, 3]);
     assert.match(result.diagnostics[0].action, action, attrs);
+  }
+  // Outside .vue files, template-engine syntax can make the class conditional.
+  for (const attrs of ['class="{% if narrow %} d-fw-wrap {% endif %}"', 'class="d-fw-wrap {{ extra }}"', 'class="d-fw-wrap <%= cls %>"']) {
+    const input = `<dt-stack ${attrs}>`;
+    const result = transformContent(input);
+    assert.equal(result.transformed, input, attrs);
+    assert.match(result.diagnostics[0]?.reason ?? '', /template syntax/, attrs);
   }
 });
 
@@ -82,6 +95,8 @@ it('rewrites only where the installed DtStack has wrap, and dry runs write nothi
     for (const [dir, version] of [['new', '10.6.0'], ['old', '9.190.0'], ['none']]) {
       fs.mkdirSync(path.join(root, dir, 'node_modules/@dialpad/dialtone'), { recursive: true });
       if (version) {
+        fs.writeFileSync(path.join(root, dir, 'package.json'),
+          JSON.stringify({ name: dir, dependencies: { '@dialpad/dialtone': `^${version}` } }));
         fs.writeFileSync(path.join(root, dir, 'node_modules/@dialpad/dialtone/package.json'),
           JSON.stringify({ name: '@dialpad/dialtone', version }));
       }
@@ -103,10 +118,14 @@ it('rewrites only where the installed DtStack has wrap, and dry runs write nothi
     assert.equal(fs.readFileSync(path.join(root, 'none/App.vue'), 'utf8'), input);
     assert.equal(fs.readFileSync(path.join(root, 'new/page.md'), 'utf8'), page);
     assert.match(output, /old\/App\.vue: kept 1 d-fw-wrap: @dialpad\/dialtone 9\.190\.0 has no DtStack wrap prop/);
-    assert.match(output, /none\/App\.vue: kept 1 d-fw-wrap: no installed @dialpad\/dialtone/);
+    assert.match(output, /none\/App\.vue: kept 1 d-fw-wrap: no package\.json .* declares @dialpad\/dialtone/);
     const health = dir => execFileSync(process.execPath, [cli, '--health-check', '--cwd', path.join(root, dir)], { encoding: 'utf8' });
     fs.writeFileSync(path.join(root, 'new/App.vue'), input);
     assert.match(health('new'), /\[PENDING\].*\(stack-wrap\)/);
+    // Uses kept for an older DtStack are neither done nor pending.
+    assert.match(health('old'), /\[KEPT\].*\(stack-wrap\)[\s\S]*2 kept: needs DtStack with wrap/);
+    fs.writeFileSync(path.join(root, 'old/App.vue'), input.replace(' class="d-fw-wrap"', ''));
+    fs.rmSync(path.join(root, 'old/Dynamic.vue'));
     assert.match(health('old'), /\[DONE\].*\(stack-wrap\)/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

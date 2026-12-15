@@ -653,6 +653,7 @@ async function healthCheck (cwd) {
 
   for (const migration of MIGRATIONS) {
     let matchCount = 0;
+    let keptCount = 0;
     const matchedFiles = new Set();
 
     for (const [file, content] of fileContents) {
@@ -663,8 +664,11 @@ async function healthCheck (cwd) {
           ? transformTextVariant(content, { vue: file.endsWith('.vue') })
           : transformStackWrap(content, { vue: file.endsWith('.vue') });
         let pending = result.count + result.diagnostics.length;
-        // Without the wrap prop there is nothing to do, so nothing is pending.
-        if (pending && migration.id === 'stack-wrap' && !stackWrapSupport(path.dirname(file)).supported) pending = 0;
+        // Without the wrap prop there is nothing to do yet: the uses are kept, not pending.
+        if (pending && migration.id === 'stack-wrap' && !stackWrapSupport(path.dirname(file)).supported) {
+          keptCount += pending;
+          pending = 0;
+        }
         if (pending) {
           matchedFiles.add(path.relative(cwd, file));
           matchCount += pending;
@@ -694,6 +698,7 @@ async function healthCheck (cwd) {
     const result = {
       migration,
       matchCount,
+      keptCount,
       fileCount: matchedFiles.size,
       files: [...matchedFiles].slice(0, 5), // Show up to 5 sample files
       totalFiles: matchedFiles.size,
@@ -743,13 +748,16 @@ async function healthCheck (cwd) {
 
 function printHealthResults (results) {
   for (const r of results) {
-    const status = r.matchCount === 0 ? '✓' : '✗';
-    const statusLabel = r.matchCount === 0 ? 'DONE' : 'PENDING';
-    const color = r.matchCount === 0 ? '\x1b[32m' : '\x1b[33m';
+    // Uses kept until the installed DtStack can take the change are neither done nor pending.
+    const kept = r.matchCount === 0 && r.keptCount > 0;
+    const status = kept ? '○' : r.matchCount === 0 ? '✓' : '✗';
+    const statusLabel = kept ? 'KEPT' : r.matchCount === 0 ? 'DONE' : 'PENDING';
+    const color = kept ? '\x1b[36m' : r.matchCount === 0 ? '\x1b[32m' : '\x1b[33m';
     const reset = '\x1b[0m';
 
     console.log(`  ${color}${status} [${statusLabel}]${reset} ${r.migration.name} (${r.migration.id})`);
     console.log(`    ${r.migration.description}`);
+    if (kept) console.log(`    → ${r.keptCount} kept: needs DtStack with wrap`);
 
     if (r.matchCount > 0) {
       console.log(`    → ${r.matchCount} pattern match(es) in ${r.fileCount} file(s)`);

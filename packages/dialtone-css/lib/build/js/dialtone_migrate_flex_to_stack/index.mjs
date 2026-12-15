@@ -516,7 +516,7 @@ function wrapPropCheck(element, filePath) {
   if (!support.supported) return support;
   const attrs = parseAttributes(element.fullMatch, element.tagName.length + 1);
   if (!attrs) return { supported: false, reason: 'its attributes cannot be parsed safely', action: SET_WRAP_BY_HAND };
-  const conflict = wrapConflict(attrs, element.classValue);
+  const conflict = wrapConflict(attrs, element.classValue, { html: !filePath.endsWith('.vue') });
   return conflict ? { supported: false, ...conflict } : support;
 }
 
