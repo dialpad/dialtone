@@ -314,7 +314,7 @@ export default {
     isFocusTarget () {
       const focusedId = this.groupContext.focusedTabId;
       if (focusedId) return focusedId === this.id;
-      return this.isSelected || this.navigationContext?.fallbackTabId === this.id;
+      return this.isSelected || (this.isNavigation && this.navigationContext.fallbackTabId === this.id);
     },
 
     // overflow="menu" only: the group decides which tabs are in the row; everything below is unset otherwise.

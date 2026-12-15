@@ -54,6 +54,12 @@ const props = defineProps({
     required: true,
   },
 
+  // What a tab is, for finding the focused one: a navigation group's tabs are links, with no tab role.
+  tabSelector: {
+    type: String,
+    default: '[role="tab"]',
+  },
+
   // Modifier classes for the host, from the group (inverted, borderless).
   hostClass: {
     type: [String, Array, Object],
@@ -187,11 +193,11 @@ function recordFocus () {
   focusedWasInView = Boolean(focused) && inView(focused);
 }
 
-// The tab that has focus, when focus is in the tablist. A navigation group's tabs are links, with no tab role.
+// The tab that has focus, when focus is in the tablist.
 function focusedTab () {
   const tablist = viewportEl.value?.firstElementChild;
   const active = tablist?.getRootNode?.().activeElement;
-  return active && tablist.contains(active) ? active.closest('[role="tab"], .d-tablist__item') : null;
+  return active && tablist.contains(active) ? active.closest(props.tabSelector) : null;
 }
 
 function onReaderInput () {

@@ -181,6 +181,18 @@ describe('DtTabGroup navigation mode Tests', () => {
       expect(tabStops()).toEqual(['dt-tab-all']);
     });
 
+    // Turned off at runtime, the group is tabs again: one stop, on the selected tab, not the old fallback.
+    it('has one tab stop, on the selected tab, after navigation is turned off', async () => {
+      mockProps = { selected: 'elsewhere' };
+      mockTabProps = Object.fromEntries(VIEWS.map(id => [id, { panelId: `${id}-panel` }]));
+      await updateWrapper();
+
+      await wrapper.setProps({ navigation: false, selected: 'company-panel' });
+      await flushPromises();
+
+      expect(tabStops()).toEqual(['dt-tab-company']);
+    });
+
     it.each(['manual', 'auto'])('moves focus with the arrow keys, selecting nothing, in %s activation mode', async activationMode => {
       mockProps = { activationMode };
       await updateWrapper();

@@ -35,6 +35,7 @@
       :orientation="orientation"
       :selected-tab="getSelectedTabElement"
       :host-class="scrollHostClass"
+      :tab-selector="navigation ? '.d-tablist__item' : undefined"
     >
       <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
       <div
@@ -782,7 +783,10 @@ export default {
     // A navigation group whose route no tab stands for still has one Tab stop: the first enabled tab. (In menu mode
     // the menu names the tab stop itself.)
     updateNavigationTabStop (items) {
-      if (!this.navigation) return;
+      if (!this.navigation) {
+        this.navigationContext.fallbackTabId = null;
+        return;
+      }
       items ??= this.getTabChildren();
       const fallback = items.some(item => item.isSelected) ? null : (items.find(item => !item.isDisabled) ?? items[0]);
       this.navigationContext.fallbackTabId = fallback?.tabId ?? null;

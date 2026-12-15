@@ -89,8 +89,11 @@ export default {
       'data-qa': 'dt-tab-overflow-item',
       'data-tab-id': tab.id,
       ...destination,
-      // Set, it replaces DtListItem's own aria-current, a router link's exact match: the group decides the current page.
-      ...(this.current !== undefined && { 'aria-current': this.current ? 'page' : undefined }),
+      // Set, it replaces DtListItem's own aria-current, a router link's exact match: the group decides the current page,
+      // unless the tab is given its own aria-current, as in the row.
+      ...(this.current !== undefined && {
+        'aria-current': attr(tab, 'aria-current', 'ariaCurrent') ?? (this.current ? 'page' : undefined),
+      }),
       onClick: event => this.$emit('select', event),
     }, slots);
   },

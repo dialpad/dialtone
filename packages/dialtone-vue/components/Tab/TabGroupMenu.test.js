@@ -2090,6 +2090,16 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([new Set(['menuitem']), null, 'page', 1]);
     });
 
+    // As in the row, a tab's own aria-current wins.
+    it('keeps a tab\'s own aria-current on its row', async () => {
+      mockTabProps[9] = { ...mockTabProps[9], 'aria-current': 'location' };
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect(row('9').getAttribute('aria-current')).toBe('location');
+    });
+
     it('follows a row\'s link without changing the selection or emitting, and focuses More', async () => {
       await updateWrapper();
       await resize(390);
