@@ -63,7 +63,7 @@ These four packages form the foundation. They have a strict dependency order:
 
 **`@dialpad/language-server`** — Volar-based language tools for IDE autocompletion and validation when writing Dialtone code.
 
-**`@dialpad/dialtone-claude-design`** (private, never published) — Generates the Dialtone Product Design System for Claude Design from this repo's sources and the published `@dialpad/dialtone` and `@dialpad/dialtone-icons`. See the Claude Design workflow page.
+**`@dialpad/dialtone-claude-design`** (private, never published) — Generates the Dialtone Product Design System for Claude Design from this repo's sources and the published `@dialpad/dialtone`, `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis`. See the Claude Design workflow page.
 
 ## Apps
 

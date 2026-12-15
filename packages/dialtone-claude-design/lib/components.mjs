@@ -8,6 +8,7 @@
 
 import { apiSection, gridCard, comboList, CARD_GRID_BYTES } from './combos.mjs';
 import { checkHtml } from './roles.mjs';
+import { layoutPx } from './states.mjs';
 
 const PRIMITIVES = new Set(['box', 'stack', 'text']);
 const MAX_CARD_EXAMPLES = 3;
@@ -41,6 +42,13 @@ export const CLASS_CORRECTIONS = {
     },
   },
   button: { patch: { 'd-btn--inverted': { description: INVERTED } } },
+  // Emoji picker: the table spells the tab class with three underscores (d-emoji-picker___tab); dialtone-css's is
+  // d-emoji-picker__tab. The hover class goes on the emoji buttons inside it (EmojiSelector.vue).
+  'emoji-picker': {
+    drop: ['d-emoji-picker___tab'],
+    add: [{ class: 'd-emoji-picker__tab', applies: '.d-emoji-picker', description: 'Emoji\'s Tab in selector wrapper.' }],
+    patch: { 'hover-emoji': { applies: 'Each emoji button in .d-emoji-picker__tab' } },
+  },
   tooltip: { patch: { 'd-tooltip--hover': { description: 'CSS-only: shows the tooltip while its trigger is hovered or focused. Not recommended, and not for a canvas: a frame never opens on hover. To show an open tooltip, copy its open frame (States, below).' } } },
   tabs: {
     patch: { 'd-tablist--inverted': { description: INVERTED } },
@@ -79,8 +87,11 @@ export const README_SAMPLES = {
 const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
 
 // The base class a page's README line names, where the first example's root isn't the component (Box's examples
-// wrap their boxes in a d-stack).
-const ROOT_CLASS = { box: 'd-box' };
+// wrap their boxes in a d-stack; Checkbox's and Radio's in their group; Motion Text's first demo in a DtText).
+const ROOT_CLASS = { box: 'd-box', checkbox: 'd-checkbox', radio: 'd-radio', 'motion-text': 'd-motion-text' };
+// Modifiers components.md doesn't list: hover is a pseudo-class on a canvas, and inverted is a theme boundary
+// (data-theme), as the overview says.
+const UNLISTED_MODIFIER = /--(hover|inverted)$/;
 
 // Notes a component's README carries after its classes.
 const COMPONENT_NOTES = {
@@ -259,6 +270,14 @@ export function buildComponents ({
   const carded = new Set();
   // Each card's base class (d-avatar, d-btn-group), for the role check's component classes.
   const pageBases = new Set();
+  // A component's class has parts or variants (d-chip__close, d-btn--primary); a utility (d-p-400, d-w-500, d-d-block)
+  // has neither, so it's never a component's base.
+  const blocks = new Set([...knownClasses].flatMap(c => /^(d-[a-z0-9-]+?)(?:__|--)/.exec(c)?.[1] ?? []));
+  const nonComponentBases = [];
+  // Every docs example that reaches a README, as "<page>: <heading>" (a repeated heading numbered): what the coverage
+  // gate checks (checks.mjs).
+  const emittedDocs = [];
+  const headingCount = new Map();
   // An example that loads an image from the docs site (/assets/…) or the web can't show on a canvas: no network.
   const usable = (e) => {
     // Any image that isn't inline (a docs-site path, the web, a CDN, or a placeholder like src="invalid") can't load.
@@ -299,9 +318,13 @@ export function buildComponents ({
     const markupClassList = [...new Set(
       all.flatMap(e => [...e.html.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/))),
     )].filter(c => /^d-[a-z0-9_-]+$/.test(c) && knownClasses.has(c));
-    const rootClass = ROOT_CLASS[d.name] ?? /^<[a-z]+[^>]*\sclass="(d-[a-z0-9_-]+)/.exec(all[0].html)?.[1];
-    const base = d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class ?? rootClass;
-    const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
+    // The first example's root element: its first component class, else d-<page> when that's a component class.
+    const rootClasses = /^<[a-z]+[^>]*\sclass="([^"]+)"/.exec(all[0].html)?.[1].split(/\s+/) ?? [];
+    const isComponent = (c) => blocks.has(c) && knownClasses.has(c);
+    const rootClass = rootClasses.find(isComponent) ?? (isComponent(`d-${d.name}`) ? `d-${d.name}` : undefined);
+    const base = ROOT_CLASS[d.name] ?? d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class ?? rootClass;
+    if (base && /^d-[a-z0-9-]+$/.test(base) && !blocks.has(base)) nonComponentBases.push(`${d.name}: ${base}`);
+    const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !UNLISTED_MODIFIER.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
 
     // The card: the first examples with distinct headings, docs examples before presets.
     const seen = new Set();
@@ -325,7 +348,7 @@ export function buildComponents ({
     const cardExamples = ordered
       .filter(e => (seen.has(e.heading) ? false : seen.add(e.heading)))
       .slice(0, cardState ? MAX_CARD_EXAMPLES - 1 : MAX_CARD_EXAMPLES);
-    const stateHeight = cardState ? 2 * Math.round((cardState.frame[1] / 100) * 64) + 110 : 0;
+    const stateHeight = cardState ? 2 * layoutPx(cardState.frame[1]) + 110 : 0;
     // The card's pairwise grid of the component's visual axes, after the examples.
     const pageApis = step3.apis.filter(c => c.page === d.name);
     const pageMaps = pageApis
@@ -409,6 +432,13 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
         if (fits(text + b)) {
           text += b;
           kept++;
+          if (source === 'docs') {
+            // A heading that repeats on a page gets its occurrence: "slider: Marks", "slider: Marks (2)".
+            const key = `${d.name}: ${e.heading || d.title}`;
+            const n = (headingCount.get(key) ?? 0) + 1;
+            headingCount.set(key, n);
+            emittedDocs.push(n > 1 ? `${key} (${n})` : key);
+          }
           if (danglingRefs(e.html).length) fixStats.incompleteExamples.push(`${name}: ${e.heading || d.title}`);
           countNotes(e.html);
         } else { left++; if (source) omitted.push(`${source}: ${e.heading || d.title}`); }
@@ -460,17 +490,19 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     const leftParts = [
       docsLeft.length && `docs example${docsLeft.length === 1 ? '' : 's'} ${docsLeft.join(', ')} (${docsUrl})`,
       presetsLeft.length && `Combinator preset${presetsLeft.length === 1 ? '' : 's'} ${presetsLeft.join(', ')}`,
-      cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'} (the card's grid has them)`,
+      // Only when every grid is on the card can the left-out cells be pointed to there; a README-only grid's aren't
+      // anywhere else, and with both kinds the line can't say which grid a cell came from.
+      cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
     ].filter(Boolean);
     readme = `${readme.trimEnd()}\n${left ? `\nLeft out to keep this file under its size cap: ${leftParts.join('; ')}.\n` : ''}`;
     files[`components/${name}/README.md`] = readme;
     carded.add(d.name);
-    if (base && /^d-[a-z-]+$/.test(base)) pageBases.add(base);
+    if (base && /^d-[a-z-]+$/.test(base) && blocks.has(base)) pageBases.add(base);
 
     const sample = byId.get(`sample/${d.name}`)?.html;
     const snippet = sample ?? (all[0].html.length <= README_SNIPPET ? all[0].html : null);
     names.push(name);
     index.push(`- **${name}**${base ? ` (\`${base}\`${modifiers.length ? `; ${modifiers.slice(0, 5).map(m => `\`${m}\``).join(', ')}${modifiers.length > 5 ? '…' : ''}` : ''})` : ''}: ${short(d.description || '', 110)}${snippet ? `\n  \`${snippet.replace(/`/g, '\\`')}\`` : ''}`);
   }
-  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort() };
+  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort(), nonComponentBases, emittedDocs };
 }

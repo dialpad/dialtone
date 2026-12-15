@@ -5,15 +5,20 @@
 //   a11y-check.mjs          names, ids, focus, contrast and the nested theme fixture on every card
 //   role-check.mjs          the cards pass (Dialtone's known issues listed as upstream), and each fixture still fails
 //                           with exactly the findings it was written to produce
-//   scrub.mjs               nothing private in what the build emits
-//   coverage floor          the build has at least as many cards, rendered examples, presets, state frames, API tables,
+//   scrub.mjs               nothing private in the system (out/project) or its manifest (out/manifest.json)
+//   coverage floor          the build has at least as many cards, docs examples, presets, state frames, API tables,
 //                           class maps, colors and text styles as COVERAGE_FLOOR
+//   coverage gate           every docs example and state pair coverage.json lists is still there (lib/coverage.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { coverageFailures, coverageFloors } from './lib/coverage.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const COVERAGE = JSON.parse(fs.readFileSync(path.join(HERE, 'coverage.json'), 'utf8'));
+// The docs examples and state pairs the build must have: coverage.json's, less those excused.
+const LISTED = coverageFloors(COVERAGE);
 // The findings each fixture must produce, by rule and severity: a rule that stops catching its case fails here even
 // when another rule's count happens to rise. A list of line numbers pins each finding to its case, so a case that
 // starts passing can't hide behind one that starts failing.
@@ -24,7 +29,7 @@ const FIXTURES = {
   },
   'bound-classes.dc.html': { 'component-first error': 1, 'legacy-class error': 2 },
   // Stylesheet findings carry the <style> element's line (7).
-  'chart-marks.dc.html': { 'role error': [7, 7, 32, 35, 41, 43, 45, 48, 49, 52, 54] },
+  'chart-marks.dc.html': { 'role error': [7, 7, 34, 37, 43, 45, 47, 50, 51, 54, 56, 60], 'raw-color error': [59] },
   'markup-rules.dc.html': {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
     'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
@@ -39,12 +44,12 @@ const FIXTURES = {
 // of shipping a thinner system. Raise a number when the system grows; lower one only on purpose, in the same PR as the
 // change that loses it.
 const COVERAGE_FLOOR = [
-  ['cards', 59, (c) => c.components.cards],
-  ['rendered docs examples', 370, (c) => c.components.examplesRendered],
+  ['cards', 60, (c) => c.components.cards],
+  ['docs examples in the system', LISTED.examples, (c) => c.components.examplesEmitted],
   ['rendered presets', 269, (c) => c.components.presets.rendered],
-  ['state frame pairs', 21, (c) => c.components.states.pairs],
-  ['API tables', 63, (c) => c.components.step3.apiTables],
-  ['class maps', 45, (c) => c.components.step3.classMaps],
+  ['state frame pairs', LISTED.statePairs, (c) => c.components.states.pairs],
+  ['API tables', 64, (c) => c.components.step3.apiTables],
+  ['class maps', 46, (c) => c.components.step3.classMaps],
   ['colors', 420, (c) => c.colors],
   ['text styles', 29, (c) => c.textStyles],
 ];
@@ -82,5 +87,8 @@ for (const [label, floor, count] of COVERAGE_FLOOR) {
   if (count(counts) < floor) failures.push(`coverage: ${count(counts)} ${label}, the floor is ${floor}`);
 }
 console.log(`coverage floor: ${COVERAGE_FLOOR.map(([label, , count]) => `${count(counts)} ${label}`).join(', ')}`);
+const lost = coverageFailures(counts, COVERAGE);
+failures.push(...lost);
+console.log(`coverage gate: ${COVERAGE.examples.length} docs examples and ${COVERAGE.statePairs.length} state pairs listed, ${lost.length} gone`);
 for (const f of failures) console.error(`FAIL ${f}`);
 process.exit(failures.length ? 1 : 0);

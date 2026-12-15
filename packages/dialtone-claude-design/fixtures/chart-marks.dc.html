@@ -11,6 +11,8 @@
 #configure-panel { background: var(--dt-color-chart-accent); }
 /* Fails: an svg that isn't named a chart (a status icon). */
 .status svg { fill: var(--dt-color-chart-accent); }
+/* Passes: a field rule that excludes checkboxes is still a field rule, and takes the inputs tokens. */
+input.d-input:not([type="checkbox"]) { color: var(--dt-inputs-color-foreground-default); }
 </style>
 </head>
 <body>
@@ -52,6 +54,12 @@
 <div style="background: var(--dt-color-chart-accent)">Weekly total</div>
 <!-- Fails: "typography" isn't a chart name. -->
 <div class="dt-typography-button-md" style="background: var(--dt-color-chart-neutral)">Export</div>
+<!-- SVG presentation attributes: a chart token on a bar in a chart passes; a raw color there fails, and so does a chart
+     token on an icon that isn't in a chart. -->
+<svg class="calls-chart" aria-label="Calls per day chart" viewBox="0 0 10 10"><rect width="2" height="8" fill="var(--dt-color-chart-accent)"/><rect x="4" width="2" height="6" fill="#ff0000"/></svg>
+<svg aria-hidden="true" viewBox="0 0 10 10"><path d="M0 0h10" stroke="var(--dt-color-chart-accent)"/></svg>
+<!-- Passes: a paint reference to a gradient (url(#…)) isn't a raw color. -->
+<svg class="calls-chart" aria-label="Trend chart" viewBox="0 0 10 10"><rect width="10" height="4" fill="url(#bad)"/></svg>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>

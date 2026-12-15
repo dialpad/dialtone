@@ -163,6 +163,10 @@ jobs:
               - '.github/workflows/claude-design.yml'
               - '.lintstagedrc.js'
               - 'eslint.config.js'
+              - 'pnpm-lock.yaml'
+              - '.nvmrc'
+              - '.github/workflows/unit_tests.yml'
+              - '.github/actions/setup-environment/**'
             combinator:
               - 'packages/combinator/**'
             # The icon build and its checks, plus the toolchain that runs them.

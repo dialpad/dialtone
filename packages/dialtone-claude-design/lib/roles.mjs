@@ -10,7 +10,7 @@
 // family). The accessibility rules (name, ids, focus, contrast) are WCAG 2.2 AA basics a static check can see.
 
 export const RULES = [
-  { id: 'role', severity: 'error', readme: 'Each color in its role. Text `color` takes `--dt-color-foreground-*` (links `--dt-color-link-*`). Backgrounds take `--dt-color-surface-*`; a 1px separator may use a `--dt-color-border-*` color. Borders, outlines and inset rings take `--dt-color-border-*`. Buttons take only `--dt-action-color-*` and fields only `--dt-inputs-color-*`. Checkboxes take `--dt-checkbox-color-*`, plus the two inputs tokens Dialtone\'s own checkbox uses: `--dt-inputs-color-background-default` unchecked and `--dt-inputs-color-border-disabled` disabled. Focus rings take `--dt-shadow-focus`. Icon `fill` and `stroke` take foreground tokens; chart marks take `--dt-color-chart-*`, inside an element named as a chart (`class="calls-chart"`, `aria-label="Calls per day chart"`); brand colors (`--dt-color-brand-*`) appear only in brand marks. A color token never sets a size.' },
+  { id: 'role', severity: 'error', readme: 'Each color in its role. Text `color` takes `--dt-color-foreground-*` (links `--dt-color-link-*`). Backgrounds take `--dt-color-surface-*`; a 1px separator may use a `--dt-color-border-*` color. Borders, outlines and inset rings take `--dt-color-border-*`. Buttons take only `--dt-action-color-*` and fields only `--dt-inputs-color-*`. Checkboxes take `--dt-checkbox-color-*`, plus the two inputs tokens Dialtone\'s own checkbox uses: `--dt-inputs-color-background-default` unchecked and `--dt-inputs-color-border-disabled` disabled. Focus rings take `--dt-shadow-focus`. Icon `fill` and `stroke` take foreground tokens; chart marks take `--dt-color-chart-*`, inside an element named as a chart (`class="calls-chart"`, `aria-label="Calls per day chart"`; the word chart, graph or legend stands on its own, so `barchart` or `sparkline` alone doesn\'t count); brand colors (`--dt-color-brand-*`) appear only in brand marks. A color token never sets a size.' },
   { id: 'component-first', severity: 'error', readme: 'Controls are Dialtone markup, not hand-built: a `<button>` carries `d-btn` or its component\'s own class (`d-chip__close`, `d-tablist__item`), not just a utility like `d-p-200`; a text field `d-input`, a checkbox `d-checkbox`, a radio `d-radio`, a link `d-link`. Copy the markup from the component\'s README.' },
   { id: 'component-override', severity: 'error', readme: 'No inline style for color, spacing or type on a Dialtone component (an element with its class): use its modifier classes, or say what it can\'t do.' },
   { id: 'legacy-class', severity: 'error', readme: 'No deprecated or legacy classes: pixel-named utilities (`d-ml8`, `d-h32`), `d-stack8` and `d-flow8`, `d-input--error`, the CSS-only tab (`d-tab`, `d-tab--selected`). Use the Dialtone 10 names; tabs are DtTab\'s `d-tablist__item` buttons. For an inverted look, use a theme boundary, not `d-btn--inverted` or `d-tablist--inverted` (Dialtone 10 deprecates them).' },
@@ -20,7 +20,7 @@ export const RULES = [
   { id: 'type', severity: 'error', readme: 'Text by class: `dt-text-*`, `dt-typography-button-*` on buttons, `dt-typography-inputs-*` in fields. No raw font sizes, weights or line heights.' },
   { id: 'font-shorthand', severity: 'warning', readme: 'Not `font: var(--dt-text-…)`: it renders, but the editor\'s Text style menu only sees the class.' },
   { id: 'logical', severity: 'warning', readme: 'Logical properties and classes: `padding-inline-start`, `margin-inline-end`, `inset-inline-start`, `text-align: start`, and `d-mis-*`, `d-pie-*`; not left and right (`d-ml-*`, `d-pr-*`).' },
-  { id: 'deprecated', severity: 'error', readme: 'No deprecated tokens: `--dt-space-*`, the numbered `--dt-size-*` steps (negatives and percentages too), the `--dt-typography-*` composites, or any token Dialtone marks deprecated.' },
+  { id: 'deprecated', severity: 'error', readme: 'No deprecated tokens: `--dt-space-*`, the numbered `--dt-size-*` steps (negatives and percentages too), the `--dt-typography-*` composites other than button and inputs, or any token Dialtone marks deprecated.' },
   { id: 'unknown-token', severity: 'error', readme: 'Only tokens that exist: every `var(--dt-…)` must be one the system defines.' },
   { id: 'unknown-class', severity: 'warning', readme: 'Only classes the system defines: every `d-*` and `dt-*` class must be in `components/bundle.css` or a component\'s markup. On a control (a button, field or link) an unknown class is an error.' },
   { id: 'frame-text', severity: 'warning', readme: 'The artboard root has a text style class (`dt-text-body-md`): Dialtone\'s CSS sets the root font size to 10px.' },
@@ -195,7 +195,9 @@ export function checkStyles (decls, { defined, deprecated = new Set(), themes } 
       const ok = allowed(role, d.ctx);
       if (!ok.has(fam)) add('role', d, `${t} is a ${fam.replace('-', ' ')} token on ${prop}; ${prop} ${where(d.ctx)} takes ${[...ok].filter(f => f !== 'shadow').map(f => f.replace('-', ' ')).join(', ') || 'no color token'}`);
     }
-    if (RAW_COLOR.test(bare) || (propRole(prop) && NAMED_COLOR.test(bare))) add('raw-color', d, 'raw color value');
+    // A url(#…) reference (a gradient or pattern paint) names an element, not a color: its #id isn't a hex value.
+    const paint = bare.replace(/url\([^)]*\)/gi, '');
+    if (RAW_COLOR.test(paint) || (propRole(prop) && NAMED_COLOR.test(paint))) add('raw-color', d, 'raw color value');
     if (SIZE_PROP.test(prop) || prop === 'transform') {
       const exempt = (d.ctx.frame && /^(width|height)$/.test(prop)) || d.runtime;
       if (!exempt && prop !== 'transform' && hasRawLength(bare)) add('raw-size', d, 'raw size; use a spacing, layout, radius or border token');
@@ -216,7 +218,7 @@ export function checkStyles (decls, { defined, deprecated = new Set(), themes } 
       const shadowOff = get(/^box-shadow$/).some(none);
       const shadowOn = get(/^box-shadow$/).some(d => !none(d));
       const outlineOn = get(/^outline(-style|-width|-color)?$/).some(d => !none(d));
-      const borderOn = get(/^border(-[a-z-]+)?$/).length > 0;
+      const borderOn = get(/^border(-[a-z-]+)?$/).some(d => !none(d));
       if ((outlineOff && !shadowOn && !borderOn) || (shadowOff && !outlineOn && !borderOn)) add('focus', list[0], `${list[0].sel} hides the focus indicator and draws none in its place`);
     }
     if (themes) {
@@ -262,16 +264,18 @@ const isChartRegion = (e) => isChartName(e.cls) || ['id', 'aria-label'].some(a =
   || ((e.tag === 'figure' || e.role === 'img') && isChartName(e.attrs?.['aria-labelledby'] ?? ''));
 // In a stylesheet, a rule whose selector has a chart-named class or id.
 const chartSelector = (sel) => [...sel.matchAll(/[.#]([\w-]+)/g)].some(m => isChartName(m[1]));
-const ctxFromSelector = (sel) => ({
+// What a selector targets, read without its :not(…) groups (input:not([type=checkbox]) is a field, not a checkbox).
+const ctxFromSelector = (selIn) => { const sel = selIn.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''); return {
   button: /button|btn|\[role=["']?button/i.test(sel),
-  field: /input|textarea|select|field/i.test(sel),
+  // A checkbox input (input[type=checkbox], .d-checkbox) takes the checkbox's roles, not a field's.
+  field: !/checkbox/i.test(sel) && /input|textarea|select|field/i.test(sel),
   checkbox: /checkbox/i.test(sel),
   link: /(^|[\s>+~,(])a([.#:[\s>+~,)]|$)|:link|:visited/i.test(sel),
   chart: chartSelector(sel),
   brand: /brand|logo|cover/i.test(sel),
   separator: /(^|[\s>+~,])hr\b|divider|separator/i.test(sel),
   frame: false,
-});
+}; };
 
 // Inline styles a Dialtone component sets on its own parts at runtime, captured with the markup: they aren't the
 // author's sizes. Floating UI and tippy place an open layer with position, inset, margin and a translate; the
@@ -356,7 +360,12 @@ function walkHtml (htmlIn, file, { captured } = {}) {
       continue;
     }
     const style = attr(attrs, 'style');
-    const styleDecls = style ? parseDecls(style) : [];
+    // SVG presentation attributes (fill="…", stroke="…") are colors too: read them as declarations. Not inside
+    // Dialtone's own icon and illustration artwork (an svg with d-icon or d-illustration), which designs copy as is.
+    const artwork = stack.some(e => e.tag === 'svg' && /(^|\s)d-(icon|illustration)(\s|$)/.test(e.cls))
+      || (tag === 'svg' && /(^|\s)d-(icon|illustration)(\s|$)/.test(attr(attrs, 'class') ?? ''));
+    const presentation = artwork ? [] : ['fill', 'stroke'].map(p => ({ prop: p, value: attr(attrs, p) })).filter(d => d.value != null);
+    const styleDecls = [...(style ? parseDecls(style) : []), ...presentation];
     const el = {
       tag, role: attr(attrs, 'role'), type: (attr(attrs, 'type') ?? '').toLowerCase(), cls: attr(attrs, 'class') ?? '', text: '',
       attrs: Object.fromEntries(NAME_ATTRS.map(n => [n, attr(attrs, n)]).filter(([, v]) => v != null)),
@@ -378,7 +387,7 @@ function walkHtml (htmlIn, file, { captured } = {}) {
       });
       firstInScope = false;
     }
-    if (style && inScope) {
+    if (styleDecls.length && inScope) {
       const ctx = {
         button: chain.some(e => e.tag === 'button' || e.role === 'button' || /\bd-btn\b/.test(e.cls)),
         field: chain.some(e => ['input', 'textarea', 'select'].includes(e.tag) && e.type !== 'checkbox' && e.type !== 'radio'),
@@ -387,12 +396,13 @@ function walkHtml (htmlIn, file, { captured } = {}) {
         chart: chain.some(isChartRegion),
         brand: chain.some(e => /brand|logo/i.test(e.cls)),
         separator: el.tag === 'hr' || el.role === 'separator' || /divider|separator/i.test(el.cls),
-        frame: !frameSeen,
+        // The artboard frame is the first element with a style attribute; presentation attributes alone don't make one.
+        frame: !!style && !frameSeen,
       };
-      frameSeen = true;
+      if (style) frameSeen = true;
       const ancestors = stack.map(e => e.cls).join(' ');
       const positioned = POSITIONED(styleDecls);
-      const isCaptured = captured?.has(styleKey(el.cls.split(/\s+/).filter(Boolean), style));
+      const isCaptured = !!style && captured?.has(styleKey(el.cls.split(/\s+/).filter(Boolean), style));
       const g = group++;
       for (const d of styleDecls) {
         const p = d.prop.toLowerCase();
@@ -467,20 +477,22 @@ export function checkMarkup (
   };
   for (const el of elements) {
     const dt = el.classes.filter(c => /^(d|dt)-/.test(c));
-    // A class the script computes that couldn't be read: don't call the control hand-built.
-    if (el.classes.some(c => c.startsWith('{{'))) { for (const c of dt) if (deprecatedClasses[c]) add('legacy-class', el, `${c} is deprecated: ${deprecatedClasses[c]}`); continue; }
+    // Every control needs a name, whatever its classes.
     const control = isControl(el);
     if (control && !el.node?.hidden && !nameOf(el)) {
       const what = el.role ?? (el.type ? `${el.tag} (${el.type})` : el.tag);
       add('name', el, `${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} with no accessible name: give it text, an aria-label, or a label`);
     }
+    // A class the script computes that couldn't be read: don't call the control hand-built.
+    if (el.classes.some(c => c.startsWith('{{'))) { for (const c of dt) if (deprecatedClasses[c]) add('legacy-class', el, `${c} is deprecated: ${deprecatedClasses[c]}`); continue; }
     if (el.prose && ['a', 'button', 'input', 'textarea', 'select'].includes(el.tag) && !dt.length) continue;
     if (el.tag === 'button' && !el.classes.some(isButtonClass)) add('component-first', el, 'a hand-built <button>: use Dialtone\'s button markup (d-btn) or the component\'s own button class');
     if (el.tag === 'input' && el.type === 'checkbox' && !el.classes.includes('d-checkbox')) add('component-first', el, 'a hand-built checkbox: use Dialtone\'s checkbox markup (d-checkbox)');
     if (el.tag === 'input' && el.type === 'radio' && !el.classes.includes('d-radio')) add('component-first', el, 'a hand-built radio: use Dialtone\'s radio markup (d-radio)');
     if (el.tag === 'input' && TEXT_INPUT.has(el.type) && !el.classes.some(c => c.startsWith('d-input'))) add('component-first', el, 'a hand-built field: use Dialtone\'s input markup (d-input)');
     if ((el.tag === 'textarea' || el.tag === 'select') && !el.classes.some(c => /^d-/.test(c))) add('component-first', el, `a hand-built <${el.tag}>: use Dialtone's markup`);
-    if (el.tag === 'a' && !el.classes.some(c => /^d-/.test(c))) add('component-first', el, 'a plain link: use Dialtone\'s link markup (d-link)');
+    // A link takes d-link or a component's own class; a utility alone (d-p-200) is still a plain link.
+    if (el.tag === 'a' && !el.classes.some(c => c.startsWith('d-link') || isComponent(c))) add('component-first', el, 'a plain link: use Dialtone\'s link markup (d-link)');
     if (el.classes.some(isComponent)) {
       const over = el.style.filter(d => OVERRIDE_PROP.test(d.prop.toLowerCase()) && !OVERRIDE_RUNTIME.some(r => r.within.test(el.ancestors ?? '') && r.props.includes(d.prop.toLowerCase())));
       if (over.length) add('component-override', el, `inline ${over.map(d => d.prop).join(', ')} on a Dialtone component: use its modifier classes`);

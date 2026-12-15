@@ -9,7 +9,7 @@ related_packages: [dialtone-claude-design, dialtone-tokens, dialtone-css, dialto
 
 # Claude Design Workflow
 
-The **Dialtone Product Design System** is a Claude Design system built from Dialtone: what an agent needs to draw product UI with Dialtone's own tokens, CSS and components. **Code is the source of truth**: the system is regenerated from this repo, so an edit made on its Claude Design page is overwritten by the next build.
+The **Dialtone Product Design System** is a Claude Design system built from Dialtone: what an agent needs to draw product UI with Dialtone's own tokens, CSS and components. **Code is the source of truth**: each build regenerates the system from this repo, so make changes here, not on its Claude Design page.
 
 The generator is `packages/dialtone-claude-design`, a private workspace package that's never published to npm. Its README (`packages/dialtone-claude-design/README.md`) has the details for changing it.
 
@@ -29,12 +29,13 @@ It doesn't build Dialtone. It takes what a release published, plus the repo at t
 ## Running it
 
 ```bash
+pnpm --filter @dialpad/dialtone-claude-design exec playwright install chromium-headless-shell
 pnpm nx run dialtone-claude-design:check
 ```
 
-`check` generates the system into `packages/dialtone-claude-design/out/`, then runs every check headless: sampled token values against the source JSON, every card loading in both themes, an accessibility pass on each card (names, ids, focus, contrast, nested themes), the role check on the cards and its fixtures, the scrub, and a coverage floor. Any failure exits non-zero. `generate` stops after generating.
+It needs the network (it fetches the published packages from npm) and Playwright's headless Chromium, which the first command installs. `check` generates the system into `packages/dialtone-claude-design/out/`, then runs every check headless: sampled token values against the source JSON, every card loading in both themes, an accessibility pass on each card (names, ids, focus, contrast, nested themes), the role check on the cards and its fixtures, the scrub, a coverage floor, and a coverage gate that fails when a docs example or state pair the system had is gone. Any failure exits non-zero. `generate` stops after generating.
 
-The generator reads its sources through git at `HEAD` and fetches the published `@dialpad/dialtone` at `HEAD`'s version from npm, with the `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` versions it pins, each checked against the registry's integrity, so the same commit always gives the same files. At a release tag those are the packages the release shipped.
+The generator reads its sources through git at `HEAD` and fetches the published `@dialpad/dialtone` at `HEAD`'s version from npm, with the `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` versions it pins, each checked against the registry's integrity. On the same runner image, the same commit gives the same files: the cards' layout is measured in the browser, so it depends on the image's fonts, and `ubuntu-24.04` is a label whose image GitHub updates. At a release tag those are the packages the release shipped.
 
 ## On each release
 
@@ -74,7 +75,7 @@ A pull request that changes the package gets its lint and unit tests (the scrub 
 
 ## Keeping private details out
 
-The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses, private hosts and credentials in the package, its workflows, this page and anything the build emits. Email addresses in docs examples' sample data become `name@example.com` in the generated system. It runs:
+The system belongs to a private Claude Design account, but everything here is public. The package's scrub check (`scrub.mjs`) refuses local paths, `claude.ai` links, artifact and account identifiers, email addresses (other than the team's and reserved `example.com`, `.org` and `.net` ones, written plainly or encoded), private links and hosts, and credentials in the package, its release workflow, this page, the system the build writes (`out/project` and its `out/manifest.json`) and the release manifest. Email addresses in docs examples' sample data become `name@example.com` in the generated system. It runs:
 
 - at commit, through lint-staged, on staged files in those paths;
 - in CI, through the package's tests;

@@ -15,7 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compileTokensCss } from './lib/tokens-css.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -90,7 +90,9 @@ for (const themeId of Object.keys(LAYERS)) {
       expected[themeId][p] = { name: `--dt-${p.replace(/\./g, '-')}`, kind, value: v };
     } catch (e) {
       notCheckable.push(`${themeId} ${p}: ${UNCHECKABLE[p] ?? e.message}`);
-      if (!UNCHECKABLE[p]) unexpectedUncheckable.push(`${themeId} ${p}: ${e.message}`);
+      // A listed token is excused only for the failure it's listed for (a modifier the resolver can't apply), not a
+      // missing token or any other error.
+      if (!UNCHECKABLE[p] || !String(e.message).startsWith('modifier on ')) unexpectedUncheckable.push(`${themeId} ${p}: ${e.message}`);
     }
   }
 }
@@ -161,7 +163,7 @@ if (process.argv.includes('--run')) {
   try {
     for (const file of ['harness-bundle.html', 'harness-tokensjson.html']) {
       const page = await browser.newPage();
-      await page.goto(`file://${path.join(checkDir, file)}`);
+      await page.goto(pathToFileURL(path.join(checkDir, file)).href);
       const r = await page.evaluate(() => window.__check);
       await page.close();
       results[file] = { total: r.total, passed: r.passed, absent: r.absent, failed: r.failed.length };

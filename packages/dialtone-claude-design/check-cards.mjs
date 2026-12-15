@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compileTokensCss } from './lib/tokens-css.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -55,7 +55,7 @@ if (process.argv.includes('--run')) {
       const errors = [];
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text().split('\n')[0]); });
       page.on('pageerror', e => errors.push(String(e.message).split('\n')[0]));
-      await page.goto(`file://${path.join(outDir, p.file)}`);
+      await page.goto(pathToFileURL(path.join(outDir, p.file)).href);
       await page.waitForTimeout(150);
       const shown = await page.evaluate(() => {
         const root = document.querySelector('.card') ?? document.body.firstElementChild;

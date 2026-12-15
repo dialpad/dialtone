@@ -63,6 +63,8 @@ const walk = (p) => {
   if (/\.html$/.test(p)) files.push(p);
 };
 argv.forEach(walk);
+// A path with no .html file under it checks nothing: that's a mistake, not a pass.
+if (!files.length) stop('no .html files to check');
 
 const all = files.flatMap(f => checkHtml(fs.readFileSync(f, 'utf8'), path.relative(process.cwd(), f), options).map(x => ({ ...x, file: f })));
 const upstream = allowUpstream ? all.filter(f => f.severity === 'error' && upstreamFor({ card: cardOf(f.file), rule: f.rule, message: f.message })) : [];

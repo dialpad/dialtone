@@ -8,11 +8,11 @@ Pick the components first, then lay the screen out the way the Dialpad app does.
 - Content sits on the page surface (`--dt-color-surface-primary`). Lists and threads aren't wrapped in cards.
 - Tabs switch views and underline the selected one: DtTabGroup's default (`d-tablist--horizontal-underline`), not a row of buttons.
 - A list row is ListItem (or ItemLayout): an avatar, the name, one secondary line of preview, and the time and a count badge (`d-badge--count`) at the end.
-- Something embedded in a thread, such as a call or an attachment, sits on the secondary surface with a modest radius: `d-bgc-secondary d-bar-400 d-p-200`.
+- Something embedded in a thread, such as a call or an attachment, sits on the secondary surface with a modest radius, in a Box: `d-box d-box--surface-secondary d-box--br-400 d-box--p-200`.
 
 ## Admin and settings
 
-- No cards. Each setting is a section on one surface, separated from the next by a thin rule (`d-bb`): a heading, one secondary line that explains it (`d-fc-secondary`), then its controls.
+- No cards. Each setting is a section on one surface, separated from the next by a thin rule (`d-bb`): a heading, one secondary line that explains it (Text with the secondary tone: `d-text d-text--tone-secondary`), then its controls.
 - Breadcrumbs go above the page title.
 - Tables are flat (`d-table`), with no card around them.
 - Buttons are compact (`d-btn--sm`), not full width.
@@ -20,7 +20,7 @@ Pick the components first, then lay the screen out the way the Dialpad app does.
 
 ## Signup, upgrade and checkout
 
-- The one place for cards: each step in a Box with a thin border and no shadow (`d-ba d-bar-400 d-p-300`).
+- The one place for cards: each step in a Box with a thin border and no shadow (`d-box d-box--bw-100 d-box--bc-default d-box--br-400 d-box--p-300`).
 - The order summary on the secondary surface (`--dt-color-surface-secondary`), with amounts aligned to the end.
 - One full-width primary action (`d-btn--primary d-w100p`).
 

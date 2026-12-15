@@ -85,12 +85,13 @@ function align (a, b) {
   onlyA.push(...a.slice(i));
   onlyB.push(...b.slice(j));
   // An element whose block class changed (d-btn to d-link) is still the same element: pair leftovers by tag, in order.
+  // Counted before pairing: splicing onlyB as pairs form would make a second same-tag leftover look unmatched.
   const restA = [];
+  const tagCount = (list) => list.reduce((n, z) => n.set(z.tag, (n.get(z.tag) ?? 0) + 1), new Map());
+  const [countA, countB] = [tagCount(onlyA), tagCount(onlyB)];
   for (const x of onlyA) {
     const k = onlyB.findIndex(y => y.tag === x.tag);
-    if (k >= 0 && onlyA.filter(z => z.tag === x.tag).length === onlyB.filter(z => z.tag === x.tag).length) {
-      pairs.push([x, onlyB.splice(k, 1)[0]]);
-    }
+    if (k >= 0 && countA.get(x.tag) === countB.get(x.tag)) pairs.push([x, onlyB.splice(k, 1)[0]]);
     else restA.push(x);
   }
   return { pairs, removed: restA, added: onlyB };
