@@ -395,6 +395,7 @@ function selfTestDocsCli() {
       String.raw`  /\.d-(p8|p16)$/,`,
       String.raw`  /\.d-w(auto|96)$/,`,
       String.raw`  new RegExp('\\.d-p\\d+'),`,
+      String.raw`  /\.d-p\d{1,3}$/,`,
       String.raw`  /\.d-pt16$/,`,
       '];',
     ].join('\n'));
@@ -408,8 +409,8 @@ function selfTestDocsCli() {
       `${currentPage}:14 [pixel-selector]`,
       `${currentPage}:17 [pixel-class]`,
       `${currentDemo}:1 [pixel-class]`,
-      ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((line) => `${postcss}:${line} [pixel-selector]`),
-      `${postcss}:11 [pixel-class]`,
+      ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((line) => `${postcss}:${line} [pixel-selector]`),
+      `${postcss}:12 [pixel-class]`,
     ]);
     assert.ok(violations.stdout.includes(PIXEL_SELECTOR_RULE.why));
     return [];
