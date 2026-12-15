@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, type RenderResult } from '@testing-library/react';
 import { useState } from 'react';
 import { finishTransitions } from '../../tests/helpers/transition';
-import { DtFilterPill, type DtFilterPillProps } from './FilterPill';
+import { DtFilterPill, type DtFilterPillContentScope, type DtFilterPillProps } from './FilterPill';
 import type { DtFilterPillOption } from './FilterPillSelection';
 
 const typeOptions: readonly DtFilterPillOption[] = Object.freeze([
@@ -75,8 +75,8 @@ describe('DtFilterPill built-in dropdown option rows', () => {
     fireEvent.mouseMove(row);
     row.focus();
   };
-  const focusedLabelAfter = async (key: string) => {
-    await act(async () => { document.activeElement?.dispatchEvent(keydown(key)); });
+  const focusedLabelAfter = async (key: string, code = key) => {
+    await act(async () => { document.activeElement?.dispatchEvent(keydown(key, code)); });
     await reconcile();
     return document.activeElement?.querySelector('[data-qa="dt-item-layout-title-wrapper"]')?.textContent?.trim();
   };
@@ -224,6 +224,79 @@ describe('DtFilterPill built-in dropdown option rows', () => {
       // Vue clears the dropdown's index when no row is left, so the next ArrowDown lands on the first row.
       const first = rows()[0].querySelector('[data-qa="dt-item-layout-title-wrapper"]')?.textContent?.trim();
       expect(await focusedLabelAfter('ArrowDown')).toBe(first);
+    });
+  });
+
+  describe('Hidden options', () => {
+    const blocked = Object.freeze({ value: 'blocked', label: 'Blocked contacts', shortLabel: 'Blocked', hidden: true });
+    const hiddenOptions: readonly DtFilterPillOption[] = Object.freeze([typeOptions[0], typeOptions[1], blocked]);
+
+    it('labels, names and clears a selected hidden option like a listed one', async () => {
+      updateWrapper({ options: hiddenOptions, selected: 'blocked', neutralValue: 'all' });
+      expect(screen.getByTestId('dt-filter-pill__label-start')).toHaveTextContent(/^Blocked$/);
+      expect(screen.getByTestId('dt-filter-pill__accessible-label'))
+        .toHaveTextContent(/^⁨Type⁩: ⁨Blocked⁩$/);
+      await act(async () => { fireEvent.click(screen.getByTestId('dt-filter-pill__clear-button')); });
+      await reconcile();
+      expect(actions().onSelectedChange).toEqual([['all']]);
+    });
+
+    it('lists no row for a hidden option, so End, wrapping arrows and typeahead never reach it', async () => {
+      updateWrapper({ options: hiddenOptions, selected: 'blocked' });
+      await open();
+      expect(rows().map(accessibleNameOf)).toEqual(['All types', 'Calls']);
+      focusRow(rows()[0]);
+      expect(await focusedLabelAfter('End')).toBe('Calls');
+      expect(await focusedLabelAfter('ArrowDown')).toBe('All types');
+      expect(await focusedLabelAfter('b', 'KeyB')).toBe('All types');
+    });
+
+    it('moves focus to the next row when the focused option becomes hidden while open', async () => {
+      mountWithLiveOptions(typeOptions);
+      await open();
+      focusRow(rows()[1]);
+      await act(async () => {
+        setLiveOptions?.([typeOptions[0], { ...typeOptions[1], hidden: true }, typeOptions[2]]);
+      });
+      await reconcile();
+      expect(document.activeElement).toBe(rows()[1]);
+      expect(await focusedLabelAfter('ArrowUp')).toBe('All types');
+    });
+
+    it.each([
+      ['removed', (list: readonly DtFilterPillOption[]) => list.filter(option => option.value !== 'calls')],
+      ['hidden', (list: readonly DtFilterPillOption[]) =>
+        list.map(option => (option.value === 'calls' ? { ...option, hidden: true } : option))],
+    ])('keeps the keyboard position on a hovered disabled row when an earlier option is %s', async (_, change) => {
+      const list = [...typeOptions, { value: 'spam', label: 'Spam' }];
+      mountWithLiveOptions(list);
+      await open();
+      // Hovering a disabled row highlights it but leaves focus on the menu.
+      fireEvent.mouseMove(rows()[2]);
+      await act(async () => { setLiveOptions?.(change(list)); });
+      await reconcile();
+      expect(document.activeElement?.getAttribute('role')).toBe('menu');
+      expect(await focusedLabelAfter('ArrowDown')).toBe('Spam');
+    });
+
+    it('selects a hidden option through setSelected from a custom content slot and closes', async () => {
+      let controls: DtFilterPillContentScope | undefined;
+      updateWrapper({
+        options: hiddenOptions,
+        content: (bindings: DtFilterPillContentScope) => { controls = bindings; return 'Custom'; },
+      });
+      await open();
+      await act(async () => { controls?.setSelected?.('blocked'); });
+      await reconcile();
+      expect(actions().onSelectedChange).toEqual([['blocked']]);
+      expect(anchor()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('still reads Unavailable for a selected value that matches no option', () => {
+      updateWrapper({ selected: 'deleted-type' });
+      expect(screen.getByTestId('dt-filter-pill__label-start')).toHaveTextContent(/^Unavailable$/);
+      expect(screen.getByTestId('dt-filter-pill__accessible-label'))
+        .toHaveTextContent(/^⁨Type⁩: ⁨Unavailable⁩$/);
     });
   });
 

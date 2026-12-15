@@ -926,6 +926,14 @@ function FilterPillUnavailableChoices () {
     },
     { value: 'spam', label: 'Spam', group: 'Other views' },
   ];
+  // A link can select Blocked, which the menu doesn't offer; the pill still names it.
+  const [category, setCategory] = useState<DtFilterPillSelected>('blocked');
+  const categoryOptions: DtFilterPillOption[] = [
+    { value: 'all', label: 'All categories' },
+    { value: 'people', label: 'People' },
+    { value: 'teams', label: 'Teams' },
+    { value: 'blocked', label: 'Blocked', hidden: true },
+  ];
 
   return (
     <DtStack
@@ -956,6 +964,16 @@ function FilterPillUnavailableChoices () {
         endTooltipText="Clear"
         options={typeOptions}
         headerContent="Type"
+      />
+      <DtFilterPill
+        selected={category}
+        onSelectedChange={setCategory}
+        popoverAppendTo="parent"
+        label="Category"
+        useDropdown
+        neutralValue="all"
+        endTooltipText="Clear"
+        options={categoryOptions}
       />
     </DtStack>
   );

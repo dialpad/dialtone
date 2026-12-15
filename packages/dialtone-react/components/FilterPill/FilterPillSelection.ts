@@ -6,6 +6,12 @@ export interface DtFilterPillOption {
   label: string;
   /** Optional anchor summary; null uses label. */
   shortLabel?: string | null;
+  /**
+   * True keeps the choice selectable by value and summarized in the pill like a listed option, but gives it no menu
+   * row or checkbox. Use it for a known value the application doesn't offer; a value with no record reads
+   * "Unavailable".
+   */
+  hidden?: boolean | null;
   /** Dropdown only. True keeps the row visible and focusable but refuses activation. */
   disabled?: boolean | null;
   /** Dropdown only. Visible secondary text and the row's accessible description. */
@@ -32,6 +38,8 @@ export interface DtFilterPillOptionSection {
 export interface DtFilterPillSelectionState {
   valid: boolean;
   options: Readonly<DtFilterPillOption>[];
+  /** The options that get a menu row or checkbox: every option that isn't hidden. */
+  listedOptions: Readonly<DtFilterPillOption>[];
   rows: DtFilterPillOptionRow[];
   sections: DtFilterPillOptionSection[];
   /** The normalized selection: `string | null` for single selection, `string[]` for multiple. */
@@ -39,7 +47,6 @@ export interface DtFilterPillSelectionState {
   /** The selection as a list. */
   values: string[];
   selectedOptions: Readonly<DtFilterPillOption>[];
-  unknownValues: string[];
   isActive: boolean;
   issues: string[];
 }
@@ -55,22 +62,27 @@ export function selectionSnapshot<T> (value: T): T {
 }
 
 type RowField = 'disabled' | 'description' | 'group';
+type OptionField = 'hidden' | RowField;
 
 const ROW_FIELD_TYPES: Record<RowField, 'boolean' | 'string'> = { disabled: 'boolean', description: 'string', group: 'string' };
 const ROW_FIELDS = Object.keys(ROW_FIELD_TYPES) as RowField[];
+const FIELD_TYPES: Record<OptionField, 'boolean' | 'string'> = { hidden: 'boolean', ...ROW_FIELD_TYPES };
 
-/**
- * Derive dropdown row presentation apart from the records, which slots receive unchanged.
- * Malformed fields are reported and read as absent; they never invalidate the options.
- */
-function getOptionRows (records: Readonly<DtFilterPillOption>[], issues: string[]): DtFilterPillOptionRow[] {
-  const read = (option: Readonly<DtFilterPillOption>, field: RowField): unknown =>
-    (typeof option[field] === ROW_FIELD_TYPES[field] ? option[field] : null);
-  for (const field of ROW_FIELDS) {
+const read = (option: Readonly<DtFilterPillOption>, field: OptionField): unknown =>
+  (typeof option[field] === FIELD_TYPES[field] ? option[field] : null);
+
+/** Malformed fields are reported once and read as absent; they never invalidate the options. */
+function reportMalformed (records: Readonly<DtFilterPillOption>[], fields: OptionField[], issues: string[]) {
+  for (const field of fields) {
     if (records.some(option => option[field] != null && read(option, field) === null)) {
-      issues.push(`option ${field} must be a ${ROW_FIELD_TYPES[field]} or null; malformed values are ignored.`);
+      issues.push(`option ${field} must be a ${FIELD_TYPES[field]} or null; malformed values are ignored.`);
     }
   }
+}
+
+/** Derive dropdown row presentation apart from the records, which slots receive unchanged. */
+function getOptionRows (records: Readonly<DtFilterPillOption>[], issues: string[]): DtFilterPillOptionRow[] {
+  reportMalformed(records, ROW_FIELDS, issues);
   return records.map(option => ({
     option,
     disabled: read(option, 'disabled') === true,
@@ -129,25 +141,28 @@ export function getSelectionState (
   }
   if (!useDropdown && neutralValue != null) issues.push('neutralValue is ignored in multiple selection.');
   const records = validOptions ? optionList.map(option => Object.freeze({ ...option })) : [];
-  if (!useDropdown && records.some(option => ROW_FIELDS.some(field => option[field] != null))) {
+  reportMalformed(records, ['hidden'], issues);
+  // A hidden record still resolves the selection and its label; only the menu leaves it out,
+  // so its row fields are moot and stay silent.
+  const listedOptions = records.filter(option => read(option, 'hidden') !== true);
+  if (!useDropdown && listedOptions.some(option => ROW_FIELDS.some(field => option[field] != null))) {
     issues.push('option disabled, description and group are ignored in multiple selection.');
   }
-  // Multiple selection renders checkboxes from the records, so only dropdowns have rows.
-  const rows = useDropdown ? getOptionRows(records, issues) : [];
+  // Multiple selection renders checkboxes from the listed records, so only dropdowns have rows.
+  const rows = useDropdown ? getOptionRows(listedOptions, issues) : [];
   const sections = getOptionSections(rows, issues);
   const values = useDropdown ? (value === null ? [] : [value as string]) : value as string[];
   const selectedOptions = records.filter(option => values.includes(option.value));
-  const unknownValues = values.filter(item => !records.some(option => option.value === item));
   const isActive = useDropdown ? value !== null && value !== neutralValue : (value as string[]).length > 0;
   return {
     valid: validOptions && validSelected && validNeutral,
     options: records,
+    listedOptions,
     rows,
     sections,
     value,
     values,
     selectedOptions,
-    unknownValues,
     isActive,
     issues,
   };
