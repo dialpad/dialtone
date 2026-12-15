@@ -9,6 +9,7 @@
 import { apiSection, gridCard, comboList, CARD_GRID_BYTES } from './combos.mjs';
 import { checkHtml } from './roles.mjs';
 import { layoutPx } from './states.mjs';
+import { pretty } from '../render/clean.mjs';
 
 const PRIMITIVES = new Set(['box', 'stack', 'text']);
 const MAX_CARD_EXAMPLES = 3;
@@ -179,8 +180,6 @@ const pascal = (title) => title.split(/[\s-]+/).map(w => w[0].toUpperCase() + w.
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const attr = (s) => s.replace(/"/g, '&quot;');
 const short = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
-// Break long one-line markup at tags so it reads in a fence.
-const pretty = (html) => html.replace(/></g, '>\n<');
 
 export const STATES_LEAD = 'Rendered with Dialtone\'s Vue components, closed and then opened, in a frame of a fixed size. The open layer sits where Dialtone\'s positioning puts it: its inline position is relative to the frame. Show a state as a frame: closed and open side by side, or one per artboard. Copy the frame with its container. Never add a script, an onclick or a :hover rule to open or close it. The open markup is a picture of the open state, not a working control.';
 
