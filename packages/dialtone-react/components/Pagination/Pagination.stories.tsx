@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { action } from 'storybook/actions';
 import { DtPagination, type DtPaginationProps } from './Pagination';
 
@@ -11,6 +12,7 @@ export const argsData = {
   maxVisible: 5,
   showEdges: true,
   onPageChange: action('change'),
+  onActivePageChange: action('update:activePage'),
 } satisfies Partial<DtPaginationProps>;
 
 export const argTypesData = {
@@ -42,6 +44,13 @@ export const argTypesData = {
       disable: true,
     },
   },
+
+  // Vue's `onUpdate:activePage`.
+  onActivePageChange: {
+    table: {
+      disable: true,
+    },
+  },
 } satisfies Meta<DtPaginationProps>['argTypes'];
 
 // Story Collection
@@ -59,14 +68,29 @@ type Story = StoryObj<DtPaginationProps>;
 // Templates
 // PaginationDefault.story.vue
 function PaginationDefault (args: DtPaginationProps) {
+  // The story keeps its own page, set from the Controls arg, so it doesn't snap back after each click.
+  const [page, setPage] = useState(args.activePage);
+  const [seenArg, setSeenArg] = useState(args.activePage);
+  if (seenArg !== args.activePage) {
+    setSeenArg(args.activePage);
+    setPage(args.activePage);
+  }
+
+  // Feed the new page back, as v-model:active-page does in the snippet.
+  const updatePage = (newPage: number) => {
+    setPage(newPage);
+    args.onActivePageChange?.(newPage);
+  };
+
   return (
     <DtPagination
       ariaLabel={args.ariaLabel}
       totalPages={args.totalPages}
-      activePage={args.activePage}
+      activePage={page}
       maxVisible={args.maxVisible}
       showEdges={args.showEdges}
       onPageChange={args.onPageChange}
+      onActivePageChange={updatePage}
     />
   );
 }
