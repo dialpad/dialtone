@@ -40,7 +40,7 @@ Select a mode to play it. **Loop** is on, so each effect keeps repeating; turn i
 
 ```vue demo
 <dt-stack gap="400" align="center" class="d-hmn-125">
-  <dt-stack direction="row" gap="100" class="d-fw-wrap d-jc-center">
+  <dt-stack direction="row" gap="100" wrap class="d-jc-center">
     <dt-button
       v-for="mode in animationModes"
       :key="mode"
@@ -114,7 +114,7 @@ Until `start()` is called, the reveal modes (`gradient-in`, `fade-in`, `slide-in
 
 ```vue demo
 <dt-stack gap="200" align="center">
-  <dt-stack direction="row" gap="100" class="d-fw-wrap d-jc-center">
+  <dt-stack direction="row" gap="100" wrap class="d-jc-center">
     <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.start()">Start</dt-button>
     <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.pause()">Pause</dt-button>
     <dt-button :size="100" kind="muted" importance="outlined" @click="manualDemoRef.resume()">Resume</dt-button>

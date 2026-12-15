@@ -419,7 +419,7 @@ Selecting a card doesn't move focus: Tab goes into its details next, after any a
       <template #details>
         <dt-stack gap="300">
           <dt-box max-inline-size="550">
-            <dt-stack class="d-fw-wrap" direction="row" gap="200" align="center" justify="space-between">
+            <dt-stack wrap direction="row" gap="200" align="center" justify="space-between">
               <dt-stack direction="row" gap="100" align="center">
                 <dt-icon-building size="300" />
                 <dt-text>Singapore main line</dt-text>
