@@ -238,6 +238,18 @@ describe('DtTabGroup navigation mode Tests', () => {
         .toEqual(['dt-tab-shared', ['dt-tab-company'], undefined]);
     });
 
+    // The route changes while another link has focus: the next arrow starts from the focused link.
+    it('moves on from the focused link after an outside route change', async () => {
+      await updateWrapper();
+      tabEl('company').element.focus();
+      await keydown(document.activeElement, 'ArrowLeft');
+
+      await wrapper.setProps({ selected: 'shared' });
+      await keydown(document.activeElement, 'ArrowRight');
+
+      expect(document.activeElement.id).toBe('dt-tab-company');
+    });
+
     it('moves focus to the first and last tabs with Home and End', async () => {
       await updateWrapper();
       tabEl('company').element.focus();

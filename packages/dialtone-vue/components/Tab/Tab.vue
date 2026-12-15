@@ -440,6 +440,8 @@ export default {
     if (this.groupContext.focusedTabId === this.id) {
       this.setFocus(null);
     }
+    // Leaving, through a transition or not: the group's Tab stop moves off it now (a navigation group's fallback).
+    this.leaving = true;
   },
 
   // After unmount, not before: a tab leaving through a transition is still in the tablist until it ends.

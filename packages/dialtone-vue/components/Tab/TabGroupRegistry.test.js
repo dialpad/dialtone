@@ -190,6 +190,27 @@ describe('DtTabGroup tab registry Tests', () => {
       expect(indicator[0][0].translate).toBe('-100px 0');
     });
 
+    // A navigation group with no current tab: the first tab is the Tab stop, and when it leaves, the next takes over at
+    // once, not when the leave ends.
+    it('moves a navigation group\'s Tab stop off a tab that is leaving', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { state, component } = createOwnTabs(true, show => [
+        h(Transition, { name: 'leave' }, () => (show ? tab('1') : null)),
+        tab('2'),
+        tab('3'),
+      ]);
+      mockProps = { navigation: true, selected: 'elsewhere' };
+      mockSlots = { tabs: component };
+      mockGlobal = { stubs: { transition: false } };
+      updateWrapper();
+
+      state.value = false;
+      await nextTick();
+
+      const stops = wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id'));
+      expect(stops).toEqual(['dt-tab-2']);
+    });
+
     it('roves in DOM order after a reorder that doesn\'t re-render the group', async () => {
       const { state, component } = createOwnTabs(['1', '2', '3']);
       mockSlots = { tabs: component };

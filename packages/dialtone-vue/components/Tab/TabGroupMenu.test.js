@@ -2150,6 +2150,30 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([visibleIds(), document.activeElement]).toEqual([['1', '2', '3', '6'], tabEl('6')]);
     });
 
+    // The menu reopened while the route was on its way: focus in it stays put. In the group (appendTo: 'parent') the
+    // menu is inside the group, beside the row.
+    it('leaves focus in a reopened menu when the route selects the picked tab', async () => {
+      // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      vi.stubGlobal('CSS', { escape: value => value });
+      mockProps = { ...mockProps, overflowMenuProps: { appendTo: 'parent' } };
+      const onFocus = vi.fn();
+      mockTabProps[6] = { ...mockTabProps[6], onFocus };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      row('6').click();
+      await flushPromises();
+      await openMenu();
+      row('7').focus();
+
+      await wrapper.setProps({ selected: '6' });
+      await resize(390);
+      await flushPromises();
+
+      // The tab's focus event: focus never went there, even for a moment.
+      expect([onFocus.mock.calls.length, document.activeElement]).toEqual([0, row('7')]);
+    });
+
     // The route changed to a tab in the menu: it joins the row, and the indicator slides there from the old one.
     it('slides the indicator to a current tab that was in the menu', async () => {
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {

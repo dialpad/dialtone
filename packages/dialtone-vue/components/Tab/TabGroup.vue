@@ -631,7 +631,7 @@ export default {
         } else {
           this.provideObj.selected = this.selected;
         }
-        if (newVal !== oldVal) {
+        if (newVal !== oldVal && !this.focusedTabHasFocus()) {
           this.provideObj.focusedTabId = null;
         }
       },
@@ -766,7 +766,7 @@ export default {
       if (this.provideObj.focusedTabId && !this.tabItems.some(t => t.tabId === this.provideObj.focusedTabId)) {
         this.provideObj.focusedTabId = null;
       }
-      this.updateNavigationTabStop(this.tabItems);
+      this.updateNavigationTabStop();
     },
 
     setFocus (focusId) {
@@ -783,21 +783,22 @@ export default {
 
     // A tab leaving through a transition stays in the registry until its element is gone.
     unregisterTab (tab) {
-      if (!this.registry.unregister(tab)) return;
-      if (this.isMenu) this.onMenuRegistryChange();
+      if (this.registry.unregister(tab) && this.isMenu) this.onMenuRegistryChange();
+      // A tab leaving through a transition stays registered (the indicator measures it), but it's no Tab stop.
       this.updateNavigationTabStop();
     },
 
-    // A navigation group whose route no tab stands for still has one Tab stop: the first enabled tab. (In menu mode
-    // the menu names the tab stop itself.)
-    updateNavigationTabStop (items) {
+    // A navigation group whose route no tab stands for still has one Tab stop: the first enabled tab, of those not
+    // leaving. (In menu mode the menu names the tab stop itself.)
+    updateNavigationTabStop () {
       if (!this.navigation) {
         this.navigationContext.fallbackTabId = null;
         return;
       }
-      items ??= this.getTabChildren();
-      const fallback = items.some(item => item.isSelected) ? null : (items.find(item => !item.isDisabled) ?? items[0]);
-      this.navigationContext.fallbackTabId = fallback?.tabId ?? null;
+      const tabs = this.registry.items(this.$refs.tabs).filter(tab => !tab.leaving);
+      const current = tabs.some(tab => tab.id === this.provideObj.selected);
+      const fallback = current ? null : (tabs.find(tab => !tabDisabled(tab)) ?? tabs[0]);
+      this.navigationContext.fallbackTabId = fallback?.id ?? null;
     },
 
     // The registry isn't reactive, and nothing the group renders reads it: a parent that re-creates the tabs on each
@@ -876,13 +877,11 @@ export default {
     // focus that has moved on leaves focus where it is.
     focusPickedTab () {
       const id = this.pickedTabId;
-      if (!id || id !== this.provideObj.selected) return;
+      // Until the route selects it and a layout puts it in the row: an open menu, or More alone, keeps it hidden.
+      if (!id || id !== this.provideObj.selected || Object.hasOwn(this.overflowContext.hidden, id)) return;
       this.pickedTabId = null;
-      if (Object.hasOwn(this.overflowContext.hidden, id)) return;
       this.$nextTick(() => {
-        const active = this.$el.getRootNode?.().activeElement;
-        const onMore = active && this.$el.contains(active) && !this.$refs.tabs?.contains(active);
-        if (onMore) this.focusTabInstance(this.registry.all().find(tab => tab.id === id));
+        if (this.$refs.menu?.triggerHasFocus()) this.focusTabInstance(this.registry.all().find(tab => tab.id === id));
       });
     },
 
@@ -1033,6 +1032,14 @@ export default {
         .map(tab => tab.$el)
         .find(el => el?.nodeType === Node.ELEMENT_NODE && el.getAttribute('aria-selected') === 'true' &&
           tabList?.contains(el));
+    },
+
+    // In a navigation group the route can change while a link has focus: the arrow keys go on from that link.
+    focusedTabHasFocus () {
+      const id = this.provideObj.focusedTabId;
+      if (!this.navigation || !id) return false;
+      const el = this.getTabElementByKey(id);
+      return Boolean(el) && el.getRootNode().activeElement === el;
     },
 
     getTabElementByKey (key) {

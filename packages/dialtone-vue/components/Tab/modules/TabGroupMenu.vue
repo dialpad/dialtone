@@ -403,5 +403,11 @@ onBeforeUnmount(() => {
   menu.stop();
 });
 
-defineExpose({ refresh, focusTrigger, canFocusTrigger, layout, registryChanged });
+// Whether More itself has focus (not a row of a menu kept beside it).
+function triggerHasFocus () {
+  const button = triggerButton();
+  return Boolean(button) && button.getRootNode().activeElement === button;
+}
+
+defineExpose({ refresh, focusTrigger, canFocusTrigger, triggerHasFocus, layout, registryChanged });
 </script>
