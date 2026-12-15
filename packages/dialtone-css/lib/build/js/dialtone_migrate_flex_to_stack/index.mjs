@@ -24,7 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
-import { stackWrapSupport } from '../dialtone_migrate/stack_wrap_support.mjs';
+import { stackWrapSupport, wrapCompetitor } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
  * Simple recursive file finder (replaces glob)
@@ -505,6 +505,20 @@ function shouldSkipElement(element, fileContent = '') {
 }
 
 /**
+ * Whether d-fw-wrap on this element can become the wrap prop: the installed DtStack
+ * must have it, nothing else on the element may set flex-wrap more strongly, and no
+ * spread or authored wrap attribute may compete with the inserted prop.
+ */
+function wrapPropCheck(element, filePath) {
+  if (/\sv-bind\s*=|\s(?::|v-bind:|v-model:)?wrap(?=[\s=/>])/.test(element.fullMatch)) {
+    return { supported: false, reason: 'a spread or wrap attribute could set wrap', action: 'Set the wrap prop by hand.' };
+  }
+  const styles = [...element.fullMatch.matchAll(/\s(?::|v-bind:)?style\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
+    .map(match => match[1] ?? match[2]);
+  return wrapCompetitor(element.classValue.split(/\s+/), styles) ?? stackWrapSupport(path.dirname(filePath));
+}
+
+/**
  * Transform a flex element to dt-stack
  * @param {object} element - Element to transform
  * @param {boolean} showOutline - Whether to add migration markers
@@ -891,7 +905,7 @@ async function processFile(filePath, options) {
 
   for (const element of elements) {
     const wrapSupport = /(?:^|\s)d-fw-wrap(?:\s|$)/.test(element.classValue)
-      ? stackWrapSupport(path.dirname(filePath))
+      ? wrapPropCheck(element, filePath)
       : null;
     const transformation = transformElement(element, options.showOutline, content, wrapSupport?.supported);
 
@@ -932,7 +946,7 @@ async function processFile(filePath, options) {
         log.gray(`       ℹ Grid/flex hybrid utilities (d-ji-*, d-js-*, d-plc-*, etc.) retained - no DtStack prop equivalent`);
       }
       if (wrapSupport && !wrapSupport.supported) {
-        console.log(log.yellow(`     ⚠ Kept d-fw-wrap: ${wrapSupport.reason}. Use the wrap prop once your DtStack has it.`));
+        console.log(log.yellow(`     ⚠ Kept d-fw-wrap: ${wrapSupport.reason}. ${wrapSupport.action}`));
       }
     }
     console.log();

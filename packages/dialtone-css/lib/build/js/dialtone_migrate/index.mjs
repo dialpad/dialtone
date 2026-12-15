@@ -42,6 +42,8 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
+import { transformContent as transformStackWrap } from '../dialtone_migrate_stack_wrap/index.mjs';
+import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
@@ -320,9 +322,8 @@ const MIGRATIONS = [
     category: 'opt-in',
     type: 'standalone',
     scriptDir: 'dialtone_migrate_stack_wrap',
-    detectPatterns: [
-      /<(?:dt-stack|DtStack)\s[^>]*?\bclass=(["'])(?:[^"']*\s)?d-fw-wrap(?=[\s"'])/,
-    ],
+    // The health check runs the transform itself and checks the installed DtStack.
+    detectPatterns: [],
     fileExtensions: ['.vue', '.html', '.md'],
   },
   {
@@ -657,9 +658,13 @@ async function healthCheck (cwd) {
     for (const [file, content] of fileContents) {
       if (!migration.fileExtensions.some(ext => file.endsWith(ext))) continue;
 
-      if (migration.id === 'text-variant') {
-        const result = transformTextVariant(content, { vue: file.endsWith('.vue') });
-        const pending = result.count + result.diagnostics.length;
+      if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
+        const result = migration.id === 'text-variant'
+          ? transformTextVariant(content, { vue: file.endsWith('.vue') })
+          : transformStackWrap(content, { vue: file.endsWith('.vue'), markdown: file.endsWith('.md') });
+        let pending = result.count + result.diagnostics.length;
+        // Without the wrap prop there is nothing to do, so nothing is pending.
+        if (pending && migration.id === 'stack-wrap' && !stackWrapSupport(path.dirname(file)).supported) pending = 0;
         if (pending) {
           matchedFiles.add(path.relative(cwd, file));
           matchCount += pending;

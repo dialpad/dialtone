@@ -27,21 +27,53 @@ function hasWrap (version, since) {
   return !match[4];
 }
 
+function installedUnder (dir) {
+  const scope = path.join(dir, 'node_modules', '@dialpad');
+  let entries = [];
+  try {
+    entries = fs.readdirSync(scope);
+  } catch { /* no @dialpad installs here */ }
+  return entries.map(entry => [`@dialpad/${entry}`, readManifest(path.join(scope, entry, 'package.json'))]);
+}
+
 // Finds the installed version of each package that ships DtStack, nearest first, the
-// way Node resolves a bare import from `dir`. A declared range in a project's own
-// package.json is not an install, so it never counts. A DtStack package's own
-// manifest counts, for runs inside its source.
+// way Node resolves a bare import from `dir`, including aliases such as
+// `@dialpad/dialtone-next` (keyed by install name, read by manifest name). A declared
+// range in a project's own package.json is not an install, so it never counts. A
+// DtStack package's own manifest counts, for runs inside its source. The walk stops
+// at the repository root, so an install outside the project never stands in for one.
 function installedVersions (dir) {
-  const found = {};
+  const found = new Map();
   for (let current = dir; ; current = path.dirname(current)) {
     const own = readManifest(path.join(current, 'package.json'));
-    for (const name of PACKAGES) {
-      if (found[name]) continue;
-      const manifest = own?.name === name ? own : readManifest(path.join(current, 'node_modules', name, 'package.json'));
-      if (manifest?.version) found[name] = manifest.version;
+    for (const [installName, manifest] of [[own?.name, own], ...installedUnder(current)]) {
+      if (!WRAP_SINCE[manifest?.name] || !manifest.version || found.has(installName)) continue;
+      found.set(installName, { name: manifest.name, version: manifest.version });
     }
-    if (path.dirname(current) === current) return found;
+    if (fs.existsSync(path.join(current, '.git')) || path.dirname(current) === current) return found;
   }
+}
+
+const VERSION_ACTION = 'Use the wrap prop once your DtStack has it.';
+// d-fw-wrap is !important and the prop's d-stack--wrap is not, so a flex-flow class,
+// a responsive flex-wrap class or a style that sets flex-wrap would win over the prop.
+const COMPETING_CLASS = /^(?:[\w-]+:d-fw-|(?:[\w-]+:)?d-(?:ff|f-flow)-)/;
+const COMPETING_STYLE = /flex-?(?:wrap|flow)/i;
+
+/**
+ * Why replacing d-fw-wrap with the wrap prop could change what renders, or null.
+ * @param {string[]} classes - the element's static classes
+ * @param {string[]} styles - the text of its style and :style values
+ */
+export function wrapCompetitor (classes, styles) {
+  const competing = classes.find(cls => COMPETING_CLASS.test(cls)) ??
+    (styles.some(style => COMPETING_STYLE.test(style)) && 'a style');
+  if (!competing) return null;
+  return {
+    supported: false,
+    reason: `${competing} also sets flex-wrap and would win over the wrap prop`,
+    action: 'Reconcile the flex-wrap values, then use the wrap prop.',
+  };
 }
 
 const cache = new Map();
@@ -49,19 +81,20 @@ const cache = new Map();
 /**
  * Whether DtStack, as installed for files in `dir`, has the `wrap` prop. Every
  * installed DtStack package must have it, since a file may import from either.
- * @returns {{ supported: boolean, reason?: string }}
+ * @returns {{ supported: boolean, reason?: string, action?: string }}
  */
 export function stackWrapSupport (dir) {
   const resolved = path.resolve(dir);
   if (cache.has(resolved)) return cache.get(resolved);
-  const versions = Object.entries(installedVersions(resolved));
-  const old = versions.find(([name, version]) => !hasWrap(version, WRAP_SINCE[name]));
+  const installs = [...installedVersions(resolved)];
+  const old = installs.find(([, { name, version }]) => !hasWrap(version, WRAP_SINCE[name]));
   let result = { supported: true };
-  if (!versions.length) {
-    result = { supported: false, reason: `no installed ${PACKAGES.join(' or ')} found from ${resolved}` };
+  if (!installs.length) {
+    result = { supported: false, reason: `no installed ${PACKAGES.join(' or ')} found from ${resolved}`, action: VERSION_ACTION };
   } else if (old) {
-    const [name, version] = old;
-    result = { supported: false, reason: `${name} ${version} has no DtStack wrap prop (added in ${WRAP_SINCE[name].join('.')})` };
+    const [installName, { name, version }] = old;
+    const label = installName === name ? name : `${installName} (${name})`;
+    result = { supported: false, reason: `${label} ${version} has no DtStack wrap prop (added in ${WRAP_SINCE[name].join('.')})`, action: VERSION_ACTION };
   }
   cache.set(resolved, result);
   return result;

@@ -49,6 +49,17 @@ it('needs every installed DtStack package to have wrap, nearest install first', 
   });
   assert.equal(stackWrapSupport(path.join(nested, 'src')).supported, true);
   assert.equal(stackWrapSupport(nested).supported, false);
+  const aliased = project({
+    ...installed('@dialpad/dialtone', '10.19.0'),
+    'node_modules/@dialpad/dialtone-next/package.json': { name: '@dialpad/dialtone', version: '9.190.0' },
+  });
+  assert.match(stackWrapSupport(path.join(aliased, 'src')).reason, /@dialpad\/dialtone-next.*9\.190\.0/);
+});
+
+it('stops at the repository root, so an install outside the project never counts', () => {
+  const outer = project(installed('@dialpad/dialtone', '10.19.0'));
+  fs.mkdirSync(path.join(outer, 'src', '.git'));
+  assert.equal(stackWrapSupport(path.join(outer, 'src')).supported, false);
 });
 
 it('reads a DtStack package\'s own manifest when run inside its source', () => {

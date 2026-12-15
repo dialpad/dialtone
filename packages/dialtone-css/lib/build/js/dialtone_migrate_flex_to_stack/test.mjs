@@ -38,6 +38,18 @@ it('keeps flex-wrap classes the boolean prop cannot express, and font-weight cla
   }
 });
 
+it('keeps d-fw-wrap where another flex-wrap value or a spread could win over the prop', () => {
+  for (const attrs of [
+    'class="d-d-flex d-fw-wrap" style="flex-wrap: nowrap"',
+    'class="d-d-flex d-ff-row-nowrap d-fw-wrap"',
+    'class="d-d-flex d-fw-wrap" v-bind="attrs"',
+  ]) {
+    const { output, result } = migrate(`<div ${attrs}>a</div>`, '10.19.0');
+    assert.match(result, /<dt-stack direction="row" class="[^"]*d-fw-wrap[^"]*"/, attrs);
+    assert.match(output, /Kept d-fw-wrap: /, attrs);
+  }
+});
+
 it('keeps d-fw-wrap and says why when the installed DtStack has no wrap prop', () => {
   for (const version of ['9.190.0', undefined]) {
     const { output, result } = migrate('<div class="d-d-flex d-fw-wrap">a</div>', version);

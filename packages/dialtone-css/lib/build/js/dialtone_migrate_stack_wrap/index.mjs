@@ -7,28 +7,58 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { gitEnvironment } from '../dialtone_migrate/git_environment.mjs';
-import { stackWrapSupport } from '../dialtone_migrate/stack_wrap_support.mjs';
+import { stackWrapSupport, wrapCompetitor } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 // The exact class token: d-fw-wrap-reverse and responsive md:d-fw-wrap have no prop equivalent.
 const WRAP_TOKEN = /(?<=^|\s)d-fw-wrap(?=\s|$)/;
 const WRAP_IN_BINDING = /(?<=['"`\s])d-fw-wrap(?=['"`\s])/;
+// Any mention in the tag's text, used before parsing so a tag that fails to parse is reported.
+const WRAP_MENTION = /(?<![\w:-])d-fw-wrap(?![\w-])/;
+
+// Markdown inline code spans are prose about markup, not markup.
+const MARKDOWN_CODE_SPAN = /(?<!`)(?<ticks>`{1,2})(?!`)[^\n]*?[^`\n]\k<ticks>(?!`)/;
+
+// Fenced code blocks in a language other than vue or html hold no live markup.
+function inertFences (content) {
+  const ranges = [];
+  const fenceLine = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/gm;
+  let open = null;
+  let match;
+  while ((match = fenceLine.exec(content))) {
+    const [line, fence, info] = match;
+    if (!open) {
+      if (fence[0] === '`' && info.includes('`')) continue;
+      open = { fence, start: match.index, live: /^\s*(?:vue|html)\b/.test(info) };
+    } else if (fence[0] === open.fence[0] && fence.length >= open.fence.length && !info.trim()) {
+      if (!open.live) ranges.push([open.start, match.index + line.length]);
+      open = null;
+    }
+  }
+  if (open && !open.live) ranges.push([open.start, content.length]);
+  return ranges;
+}
 
 // Tokenize markup without reserializing it. Attribute values, comments, interpolation
-// strings and raw-text elements must never expose their quoted examples as live tags,
-// nor may Markdown inline code, which is prose about markup.
+// strings and raw-text elements must never expose their quoted examples as live tags.
 function * openingTags (content, vue, markdown) {
   const tokens = new RegExp([
-    ...(markdown ? [/(?<!`)`[^`\n]+`(?!`)/.source] : []),
+    ...(markdown ? [MARKDOWN_CODE_SPAN.source] : []),
     /<!--[\s\S]*?(?:-->|$)/.source,
     /\{\{(?:[^'"`]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)*?\}\}/.source,
-    /<\/?([A-Za-z][\w:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/.source,
+    /<\/?(?<tag>[A-Za-z][\w:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/.source,
   ].join('|'), 'g');
+  const inert = markdown ? inertFences(content) : [];
   const stack = [];
   let match;
   while ((match = tokens.exec(content))) {
-    if (!match[1]) continue;
-    const tag = match[1];
+    const fence = inert.find(([start, end]) => match.index >= start && match.index < end);
+    if (fence) {
+      tokens.lastIndex = fence[1];
+      continue;
+    }
+    const tag = match.groups.tag;
+    if (!tag) continue;
     const closing = match[0].startsWith('</');
     if (closing) {
       const index = stack.map(entry => entry.tag).lastIndexOf(tag);
@@ -70,7 +100,7 @@ function parseAttributes (text, start) {
 }
 
 function propName (name) {
-  return name.replace(/^(?::|\.|v-bind:)/, '').split('.')[0];
+  return name.replace(/^(?::|\.|v-bind:|v-model:)/, '').split('.')[0];
 }
 
 // Drops each d-fw-wrap token with one neighboring whitespace run; other spacing is kept.
@@ -78,13 +108,13 @@ function withoutWrapClass (value) {
   return value.replace(/\s+d-fw-wrap(?=\s|$)/g, '').replace(/^d-fw-wrap(?:\s+|$)/, '');
 }
 
-function uncertainty (attrs) {
-  if (!attrs) return 'Cannot parse attributes safely';
+function uncertainty (attrs, classValue) {
   if (attrs.some(attr => attr.name === 'v-bind' || attr.name.includes('['))) {
     return 'Spread or dynamic argument may set wrap or class';
   }
   if (attrs.some(attr => propName(attr.name) === 'wrap')) return 'wrap is already set alongside d-fw-wrap';
-  return null;
+  const styles = attrs.filter(attr => propName(attr.name) === 'style').map(attr => attr.value ?? '');
+  return wrapCompetitor(classValue.split(/\s+/), styles)?.reason ?? null;
 }
 
 export function transformContent (content, { vue = false, markdown = false } = {}) {
@@ -96,12 +126,16 @@ export function transformContent (content, { vue = false, markdown = false } = {
     diagnostics.push({ line: before.split('\n').length, column: start - before.lastIndexOf('\n'), reason, action });
   };
   for (const tag of openingTags(content, vue, markdown)) {
-    if (!tag.text.includes('d-fw-wrap')) continue;
-    const classAttr = tag.attrs?.find(attr => attr.name === 'class');
-    const bindings = tag.attrs?.filter(attr => /^(?::|v-bind:)class$/.test(attr.name) && WRAP_IN_BINDING.test(attr.value ?? '')) ?? [];
+    if (!WRAP_MENTION.test(tag.text)) continue;
+    if (!tag.attrs) {
+      report(tag.start, 'Cannot parse attributes safely', 'Set the wrap prop and remove d-fw-wrap manually.');
+      continue;
+    }
+    const classAttr = tag.attrs.find(attr => attr.name === 'class');
+    const bindings = tag.attrs.filter(attr => /^(?::|v-bind:)class$/.test(attr.name) && WRAP_IN_BINDING.test(attr.value ?? ''));
     const hasStaticWrap = WRAP_TOKEN.test(classAttr?.value ?? '');
     if (!hasStaticWrap && !bindings.length) continue;
-    const reason = (hasStaticWrap && uncertainty(tag.attrs)) ||
+    const reason = (hasStaticWrap && uncertainty(tag.attrs, classAttr.value)) ||
       (bindings.length && 'd-fw-wrap is in a dynamic class binding');
     if (reason) {
       report(tag.start, reason, 'Set the wrap prop and remove d-fw-wrap manually.');
@@ -184,18 +218,20 @@ async function main () {
     const content = await fs.readFile(file, 'utf8');
     const result = transformContent(content, { vue: file.endsWith('.vue'), markdown: file.endsWith('.md') });
     const relative = path.relative(cwd, file);
+    const found = result.count + result.diagnostics.length;
+    if (!found) continue;
+    const support = stackWrapSupport(path.dirname(file));
+    if (!support.supported) {
+      // Without the prop there is nothing to change by hand either.
+      kept += found;
+      console.log(`${relative}: kept ${found} d-fw-wrap: ${support.reason}. ${support.action}`);
+      continue;
+    }
     manual += result.diagnostics.length;
     for (const diagnostic of result.diagnostics) {
       console.log(`${relative}:${diagnostic.line}:${diagnostic.column}: ${diagnostic.reason}. ${diagnostic.action}`);
     }
-    if (!result.count) continue;
-    const support = stackWrapSupport(path.dirname(file));
-    if (support.supported) {
-      changes.push({ file, ...result });
-    } else {
-      kept += result.count;
-      console.log(`${relative}: kept ${result.count} d-fw-wrap: ${support.reason}. Use the wrap prop once your DtStack has it.`);
-    }
+    if (result.count) changes.push({ file, ...result });
   }
   const converted = changes.reduce((sum, change) => sum + change.count, 0);
   console.log(`Stack wrap: ${converted} to convert, ${kept} kept (no wrap prop in the installed DtStack), ${manual} manual review.`);

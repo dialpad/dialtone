@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { transformContent } from './index.mjs';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.mjs');
+const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dialtone_migrate/index.mjs');
 
 it('moves a static d-fw-wrap on either Stack casing to the wrap prop', () => {
   for (const [before, after] of [
@@ -38,12 +39,15 @@ it('leaves other elements, other flex-wrap classes and examples outside live mar
   assert.equal(transformContent(`<docs>${example}</docs>`, { vue: true }).count, 0);
 });
 
-it('skips Markdown inline code but converts Markdown code blocks and demos', () => {
-  const prose = 'Move `<dt-stack class="d-fw-wrap">` to the prop.\n';
-  const block = '```vue demo\n<dt-stack class="d-fw-wrap">a</dt-stack>\n```\n';
-  const result = transformContent(prose + block, { markdown: true });
-  assert.equal(result.transformed, prose + block.replace('class="d-fw-wrap"', 'wrap'));
-  assert.equal(result.count, 1);
+it('converts Markdown markup and markup fences, not inline code or other fences', () => {
+  const kept = [
+    'Move `<dt-stack class="d-fw-wrap">` or ``<dt-stack class="d-fw-wrap">`` to the prop.\n',
+    '```js\nconst example = \'<dt-stack class="d-fw-wrap"></dt-stack>\';\n```\n',
+  ].join('');
+  const converted = '```vue demo\n<dt-stack class="d-fw-wrap">a</dt-stack>\n```\n```html\n<dt-stack class="d-fw-wrap" />\n```\n<dt-stack class="d-fw-wrap" />\n';
+  const result = transformContent(kept + converted, { markdown: true });
+  assert.equal(result.transformed, kept + converted.replaceAll('class="d-fw-wrap"', 'wrap'));
+  assert.equal(result.count, 3);
 });
 
 it('reports uncertain Stacks without changing them', () => {
@@ -52,7 +56,14 @@ it('reports uncertain Stacks without changing them', () => {
     'class="d-fw-wrap" :[name]="value"',
     'class="d-fw-wrap" :wrap="compact"',
     'class="d-fw-wrap" wrap',
+    'class="d-fw-wrap" v-model:wrap="compact"',
     ':class="{ \'d-fw-wrap\': compact }"',
+    // d-fw-wrap is !important and the prop is not, so these would stop wrapping.
+    'class="d-fw-wrap" style="flex-wrap: nowrap"',
+    'class="d-fw-wrap" :style="{ flexFlow: flow }"',
+    'class="d-ff-row-nowrap d-fw-wrap"',
+    'class="d-fw-wrap d-f-flow-unset"',
+    'class="d-fw-wrap"gap="200"',
   ]) {
     const input = `\n  <dt-stack ${attrs}>`;
     const result = transformContent(input);
@@ -75,10 +86,12 @@ it('rewrites only where the installed DtStack has wrap, and dry runs write nothi
       }
       fs.writeFileSync(path.join(root, dir, 'App.vue'), input);
     }
+    fs.writeFileSync(path.join(root, 'old/Dynamic.vue'), '<template>\n  <dt-stack :class="{ \'d-fw-wrap\': wide }" />\n</template>\n');
     const run = flag => execFileSync(process.execPath, [script, '--cwd', root, flag],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const dryRun = run('--dry-run');
-    assert.match(dryRun, /1 to convert, 2 kept/);
+    assert.match(dryRun, /1 to convert, 3 kept/);
+    assert.doesNotMatch(dryRun, /Set the wrap prop/, 'no prop advice where DtStack has no wrap prop');
     assert.equal(fs.readFileSync(path.join(root, 'new/App.vue'), 'utf8'), input);
     const output = run('--yes');
     assert.equal(fs.readFileSync(path.join(root, 'new/App.vue'), 'utf8'), input.replace('class="d-fw-wrap"', 'wrap'));
@@ -86,6 +99,10 @@ it('rewrites only where the installed DtStack has wrap, and dry runs write nothi
     assert.equal(fs.readFileSync(path.join(root, 'none/App.vue'), 'utf8'), input);
     assert.match(output, /old\/App\.vue: kept 1 d-fw-wrap: @dialpad\/dialtone 9\.190\.0 has no DtStack wrap prop/);
     assert.match(output, /none\/App\.vue: kept 1 d-fw-wrap: no installed @dialpad\/dialtone/);
+    const health = dir => execFileSync(process.execPath, [cli, '--health-check', '--cwd', path.join(root, dir)], { encoding: 'utf8' });
+    fs.writeFileSync(path.join(root, 'new/App.vue'), input);
+    assert.match(health('new'), /\[PENDING\].*\(stack-wrap\)/);
+    assert.match(health('old'), /\[DONE\].*\(stack-wrap\)/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
