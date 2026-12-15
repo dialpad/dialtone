@@ -765,7 +765,7 @@ function printHealthResults (results) {
 
     console.log(`  ${color}${status} [${statusLabel}]${reset} ${r.migration.name} (${r.migration.id})`);
     console.log(`    ${r.migration.description}`);
-    if (kept) console.log(`    → ${r.keptCount} kept: needs DtStack with wrap`);
+    if (r.keptCount > 0) console.log(`    → ${r.keptCount} kept: needs DtStack with wrap`);
 
     if (r.matchCount > 0) {
       console.log(`    → ${r.matchCount} pattern match(es) in ${r.fileCount} file(s)`);
@@ -1072,7 +1072,8 @@ async function main () {
     console.log('\n  Mode: DRY RUN (no files will be modified)\n');
   }
 
-  if (!opts.autoYes && !opts.dryRun) {
+  // A selection of report-only stages changes no files, so there is nothing to confirm.
+  if (!opts.autoYes && !opts.dryRun && !selected.every(migration => migration.reportOnly)) {
     console.log(`\n  ⚠ Please ensure you are running this in a repository where changes`);
     console.log(`    can be rolled back. Modifications will occur to files.\n`);
 

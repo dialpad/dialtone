@@ -111,14 +111,23 @@ it('lists each use with what to do for the installed DtStack, and never changes 
     assert.doesNotMatch(output, /page\.md/);
     assert.doesNotMatch(output, /Set the wrap prop/, 'no prop advice where DtStack has no wrap prop');
     assert.match(output, /1 can use the wrap prop, 0 to review by hand, 3 to keep .*No files were changed\./);
-    // Through the runner too, the stage changes nothing and reports manual work, not done.
-    const runner = execFileSync(process.execPath, [cli, '--only', 'stack-wrap', '--yes', '--cwd', path.join(root, 'new')],
+    // Through the runner too, as documented: no prompt to modify files, no change, and
+    // manual work rather than done.
+    const runner = execFileSync(process.execPath, [cli, '--only', 'stack-wrap', '--cwd', path.join(root, 'new')],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.doesNotMatch(runner, /Modifications will occur/);
+    assert.match(runner, /App\.vue:2:3: Static d-fw-wrap/);
     assert.match(runner, /MANUAL\s+Stack Wrap Class to Prop/);
+    // A selection with a stage that writes still asks first.
+    const mixed = execFileSync(process.execPath, [cli, '--only', 'stack-wrap,text-variant', '--cwd', path.join(root, 'new')],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.match(mixed, /Modifications will occur/);
     for (const dir of ['new', 'old', 'none']) assert.equal(fs.readFileSync(path.join(root, dir, 'App.vue'), 'utf8'), input, dir);
     assert.equal(fs.readFileSync(path.join(root, 'old/Dynamic.vue'), 'utf8'), dynamic);
     const health = dir => execFileSync(process.execPath, [cli, '--health-check', '--cwd', path.join(root, dir)], { encoding: 'utf8' });
     assert.match(health('new'), /\[PENDING\].*\(stack-wrap\)/);
+    // Across projects on both versions, the kept uses still show beside the pending one.
+    assert.match(health(''), /\[PENDING\][^\n]*\(stack-wrap\)\n[^\n]*\n\s*→ 3 kept: needs DtStack with wrap/);
     // Uses kept for an older DtStack are neither done nor pending.
     assert.match(health('old'), /\[KEPT\].*\(stack-wrap\)[\s\S]*2 kept: needs DtStack with wrap/);
     fs.writeFileSync(path.join(root, 'old/App.vue'), input.replace(' class="d-fw-wrap"', ''));
