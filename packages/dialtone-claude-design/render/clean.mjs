@@ -33,6 +33,12 @@ export function clean (html, keep = new Set()) {
     .trim();
 }
 
+// Every class the system's CSS styles, so cleanup keeps the ones without a d- prefix: sr-only and the rest, and the
+// state variants, which the CSS writes with an escaped colon (.h\:d-bgc-moderate-opaque is the class h:d-bgc-moderate-opaque).
+export const cssClassSet = (css) => new Set(
+  [...css.matchAll(/\.(-?(?:[a-zA-Z_]|\\.)(?:[a-zA-Z0-9_-]|\\.)*)/g)].map(m => m[1].replace(/\\(.)/g, '$1')),
+);
+
 // Break long one-line markup at tags so it reads in a fence. The break goes inside the tag, before its closing >,
 // where it isn't text: a line break between two tags would add a space between inline elements and a line to a <pre>.
 export const pretty = (html) => html.replace(/></g, '\n><');

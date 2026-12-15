@@ -5,7 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { clean, pretty } from '../render/clean.mjs';
+import { clean, cssClassSet, pretty } from '../render/clean.mjs';
 
 describe('clean', () => {
   it('keeps the whitespace in a code block, a textarea and an attribute value', () => {
@@ -21,6 +21,14 @@ describe('clean', () => {
   it('cleans attributes, not text or attribute values that look like them', () => {
     const html = '<p class="d-text x" data-qa="t" title="">Chip name here, see &lt;div class="container"&gt;</p><input placeholder="Your name here" name="">';
     assert.equal(clean(html), '<p class="d-text">Chip name here, see &lt;div class="container"&gt;</p><input placeholder="Your name here">');
+  });
+
+  // The system's CSS writes a prefixed utility with an escaped colon. It defines the hover and focus variants but no
+  // breakpoint ones, so a responsive class has nothing to style it.
+  it('keeps every class the system CSS styles, a hover variant included, and drops a responsive one', () => {
+    const keep = cssClassSet('.sr-only{clip:rect(0 0 0 0)}.h\\:d-bgc-moderate-opaque:hover{color:red}');
+    const html = '<div class="d-w100p h:d-bgc-moderate-opaque md:d-w50p sr-only demo-box">x</div>';
+    assert.equal(clean(html, keep), '<div class="d-w100p h:d-bgc-moderate-opaque sr-only">x</div>');
   });
 });
 
