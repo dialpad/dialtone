@@ -151,6 +151,8 @@ The group takes DtAvatar's sizes from 100 to 600, and applies its size to every 
 
 Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by 37.5%, or `overlap="none"` to put them side by side, with a 4px gap between them at every size, like separate avatars in a row. The "+N" tile follows the last avatar with the same gap.
 
+When avatars overlap, each one covers the inline end (aka right) of the one before it, and the "+N" tile covers the last avatar's, more with `compact`. So initials and icons on a covered avatar are cut off. Photos, or `overlap="none"`, avoid that.
+
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="400">
@@ -175,6 +177,8 @@ The space between avatars is transparent, so the group works on any background. 
 ### "+N" button
 
 Set `overflow-interactive` to make the tile a button that emits `overflow-click`, for example to open a list of everyone. Like other Dialtone buttons, it has a hover fill and a pressed fill, which shift the tile's gray a step darker. A tile that isn't a button has none. The event's first argument is the items that aren't shown, and its second is the click event, so the data comes first as with `avatar-click`. When `total` is larger than `items`, they're only some of the hidden people, so load the rest yourself.
+
+The "+N" button looks like the tile: only its hover fill shows that it can be pressed, and touch has no hover. Pair it with a tooltip (see [Tooltips](#tooltips)) or a visible "Show all" next to the group.
 
 To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. Before it closes, focus that is inside the popover moves back to the "+N" button, and stays there while someone is still hidden. If the change leaves nobody hidden, the button goes and the group takes focus, whether focus was on the button or inside the popover, so keyboard users stay in place (see [Accessibility](#accessibility)).
 
