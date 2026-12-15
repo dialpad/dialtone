@@ -22,13 +22,13 @@ import { deterministicTarGz } from './lib/tar.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RELEASE_DIR = path.join(HERE, 'release');
 const STABLE_TAG = /^dialtone\/v(\d+\.\d+\.\d+)$/;
-const argv = process.argv.slice(2);
-const tag = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1] : null;
-
 const git = (...args) => execFileSync('git', ['-C', HERE, ...args], { encoding: 'utf8' }).trim();
 const fail = (msg) => { console.error(`release: ${msg}`); process.exit(1); };
-// A bare or empty --tag would otherwise read as a dry run and clear the output folders.
-if (tag !== null && !tag) fail('--tag needs a tag (dialtone/vX.Y.Z)');
+// Nothing or exactly --tag <tag>: anything else (a bare or empty --tag, --tag=…) would otherwise read as a dry run and
+// clear the output folders.
+const argv = process.argv.slice(2);
+if (argv.length && !(argv.length === 2 && argv[0] === '--tag' && argv[1])) fail('usage: node release.mjs [--tag dialtone/vX.Y.Z]');
+const tag = argv.length ? argv[1] : null;
 const step = (label, args) => {
   console.log(`release: ${label}`);
   const r = spawnSync(process.execPath, args, { cwd: HERE, stdio: 'inherit' });
