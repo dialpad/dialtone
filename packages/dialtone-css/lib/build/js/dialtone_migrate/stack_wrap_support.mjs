@@ -166,7 +166,7 @@ const QUOTES = '\'"`';
  * quoted keys and arrays of those, or null when it holds anything else, such as an
  * identifier, a conditional or an interpolated template string.
  */
-export function readableClasses (expression) {
+function readableClasses (expression) {
   const classes = [];
   let index = 0;
   const space = () => { while (/\s/.test(expression[index] ?? '')) index++; };

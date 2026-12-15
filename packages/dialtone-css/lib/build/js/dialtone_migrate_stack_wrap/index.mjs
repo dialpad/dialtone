@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
+// Report-only: lists d-fw-wrap on DtStack with what to do, and never changes files.
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { gitEnvironment } from '../dialtone_migrate/git_environment.mjs';
 import {
@@ -57,22 +57,24 @@ function * openingTags (content, vue) {
 }
 
 // Drops each d-fw-wrap token with one neighboring whitespace run; other spacing is kept.
-function withoutWrapClass (value) {
-  return value.replace(/\s+d-fw-wrap(?=\s|$)/g, '').replace(/^d-fw-wrap(?:\s+|$)/, '');
-}
+export const USE_WRAP_PROP = 'Replace d-fw-wrap with the wrap prop.';
 
-export function transformContent (content, { vue = false } = {}) {
-  const edits = [];
-  const diagnostics = [];
-  let count = 0;
-  const report = (start, reason, action) => {
+/**
+ * Lists the Stacks in `content` that use d-fw-wrap, without changing anything. A static
+ * d-fw-wrap with nothing competing is `ready` for the wrap prop; every other use carries
+ * the reason it needs a closer look and what to do by hand.
+ * @returns {{ line: number, column: number, ready: boolean, reason: string, action: string }[]}
+ */
+export function listCandidates (content, { vue = false } = {}) {
+  const candidates = [];
+  const add = (start, ready, reason, action) => {
     const before = content.slice(0, start);
-    diagnostics.push({ line: before.split('\n').length, column: start - before.lastIndexOf('\n'), reason, action });
+    candidates.push({ line: before.split('\n').length, column: start - before.lastIndexOf('\n'), ready, reason, action });
   };
   for (const tag of openingTags(content, vue)) {
     if (!WRAP_MENTION.test(tag.text)) continue;
     if (!tag.attrs) {
-      report(tag.start, 'Cannot parse attributes safely', SET_WRAP_BY_HAND);
+      add(tag.start, false, 'Cannot parse attributes safely', SET_WRAP_BY_HAND);
       continue;
     }
     const classAttr = tag.attrs.find(attr => attr.name === 'class');
@@ -81,31 +83,10 @@ export function transformContent (content, { vue = false } = {}) {
     if (!hasStaticWrap && !bindings.length) continue;
     const problem = (hasStaticWrap && wrapConflict(tag.attrs, classAttr.value, { html: !vue })) ||
       (bindings.length && { reason: 'd-fw-wrap is in a dynamic class binding', action: SET_WRAP_BY_HAND });
-    if (problem) {
-      report(tag.start, problem.reason, problem.action);
-      continue;
-    }
-    const attrStart = tag.start + classAttr.start;
-    const nameStart = attrStart + classAttr.prefix.length;
-    const attrEnd = tag.start + classAttr.end;
-    const rest = withoutWrapClass(classAttr.value);
-    if (!rest.trim()) {
-      edits.push({ start: nameStart, end: attrEnd, text: 'wrap' });
-    } else {
-      const attrText = content.slice(nameStart, attrEnd);
-      const quote = /["']$/.test(attrText) ? attrText.at(-1) : '';
-      const valueStart = attrEnd - quote.length - classAttr.value.length;
-      edits.push({ start: valueStart, end: attrEnd - quote.length, text: rest });
-      // `wrap` goes just before class, on its own line when class is on its own line.
-      edits.push({ start: attrStart, end: attrStart, text: `${classAttr.prefix}wrap` });
-    }
-    count++;
+    if (problem) add(tag.start, false, problem.reason, problem.action);
+    else add(tag.start, true, 'Static d-fw-wrap', USE_WRAP_PROP);
   }
-  let transformed = content;
-  for (const edit of edits.sort((a, b) => b.start - a.start)) {
-    transformed = transformed.slice(0, edit.start) + edit.text + transformed.slice(edit.end);
-  }
-  return { transformed, count, diagnostics };
+  return candidates;
 }
 
 // Match the master runner's health-check exclusions without changing other stages.
@@ -150,48 +131,29 @@ async function filesIn (dir) {
 async function main () {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('Usage: dialtone-migrate --only stack-wrap [--cwd <path>] [--dry-run] [--yes]\nReplace a static d-fw-wrap class on DtStack with the wrap prop, where the installed DtStack has it\n(@dialpad/dialtone 10.6.0 or @dialpad/dialtone-vue 4.4.0). Otherwise the class is kept.\nScans .vue and .html files; Markdown is skipped.\nNested Git repositories are skipped; target each explicitly with --cwd.');
+    console.log('Usage: dialtone-migrate --only stack-wrap [--cwd <path>]\nLists each d-fw-wrap class on DtStack with what to do. It never changes files.\nThe wrap prop needs @dialpad/dialtone 10.6.0 or @dialpad/dialtone-vue 4.4.0; on an older or unknown\nDtStack, each use is listed as one to keep.\nScans .vue and .html files; Markdown is skipped.\nNested Git repositories are skipped; target each explicitly with --cwd.');
     return;
   }
   const cwdIndex = args.indexOf('--cwd');
   if (cwdIndex !== -1 && (!args[cwdIndex + 1] || args[cwdIndex + 1].startsWith('--'))) throw new Error('--cwd requires a path');
   const cwd = path.resolve(cwdIndex === -1 ? process.cwd() : args[cwdIndex + 1]);
-  const changes = [];
-  let kept = 0;
-  let manual = 0;
+  const counts = { ready: 0, review: 0, kept: 0 };
   for (const file of await filesIn(cwd)) {
-    const content = await fs.readFile(file, 'utf8');
-    const result = transformContent(content, { vue: file.endsWith('.vue') });
+    const candidates = listCandidates(await fs.readFile(file, 'utf8'), { vue: file.endsWith('.vue') });
+    if (!candidates.length) continue;
     const relative = path.relative(cwd, file);
-    const found = result.count + result.diagnostics.length;
-    if (!found) continue;
     const support = stackWrapSupport(path.dirname(file));
-    if (!support.supported) {
+    for (const { line, column, ready, reason, action } of candidates) {
       // Without the prop there is nothing to change by hand either.
-      kept += found;
-      console.log(`${relative}: kept ${found} d-fw-wrap: ${support.reason}. ${support.action}`);
-      continue;
+      const [kind, why, what] = !support.supported
+        ? ['kept', `Keep d-fw-wrap: ${support.reason}`, support.action]
+        : [ready ? 'ready' : 'review', reason, action];
+      counts[kind]++;
+      console.log(`${relative}:${line}:${column}: ${why}. ${what}`);
     }
-    manual += result.diagnostics.length;
-    for (const diagnostic of result.diagnostics) {
-      console.log(`${relative}:${diagnostic.line}:${diagnostic.column}: ${diagnostic.reason}. ${diagnostic.action}`);
-    }
-    if (result.count) changes.push({ file, ...result });
   }
-  const converted = changes.reduce((sum, change) => sum + change.count, 0);
-  console.log(`Stack wrap: ${converted} to convert, ${kept} kept (DtStack has no wrap prop, or its version is unknown), ${manual} manual review.`);
-  if (args.includes('--dry-run')) {
-    console.log('--dry-run: No files were modified.');
-    return;
-  }
-  if (!changes.length) return;
-  if (!args.includes('--yes')) {
-    const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await prompt.question('Apply Stack wrap changes? (y/N) ');
-    prompt.close();
-    if (!/^y(?:es)?$/i.test(answer.trim())) return;
-  }
-  for (const { file, transformed } of changes) await fs.writeFile(file, transformed, 'utf8');
+  console.log(`Stack wrap: ${counts.ready} can use the wrap prop, ${counts.review} to review by hand, ` +
+    `${counts.kept} to keep (DtStack has no wrap prop, or its version is unknown). No files were changed.`);
 }
 
 try {

@@ -42,7 +42,7 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
-import { transformContent as transformStackWrap } from '../dialtone_migrate_stack_wrap/index.mjs';
+import { listCandidates as listStackWrap } from '../dialtone_migrate_stack_wrap/index.mjs';
 import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
@@ -67,6 +67,8 @@ const __dirname = path.dirname(__filename);
  * @property {boolean} [supportsPackageArg] - Forward --package to this standalone script
  * @property {boolean} [supportsLinkRenderingArgs] - Forward --include-markdown and
  *   --link-transforms to this standalone script
+ * @property {boolean} [reportOnly] - The standalone script only lists changes, so its run is
+ *   reported as manual work
  * @property {string[]} [extraArgs] - Extra CLI args to forward
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
  *   still needed. Always evaluated, regardless of skipIfPatterns.
@@ -318,10 +320,12 @@ const MIGRATIONS = [
   {
     id: 'stack-wrap',
     name: 'Stack Wrap Class to Prop',
-    description: 'Replace a static d-fw-wrap class on <dt-stack> with the wrap prop, where the installed DtStack has it.',
+    description: 'List each d-fw-wrap class on <dt-stack> that could become the wrap prop, with what to do. Changes no files.',
     category: 'opt-in',
     type: 'standalone',
     scriptDir: 'dialtone_migrate_stack_wrap',
+    // It only lists what to change, so the runner reports it as manual work, not done.
+    reportOnly: true,
     // The health check runs the transform itself and checks the installed DtStack.
     detectPatterns: [],
     fileExtensions: ['.vue', '.html'],
@@ -660,10 +664,14 @@ async function healthCheck (cwd) {
       if (!migration.fileExtensions.some(ext => file.endsWith(ext))) continue;
 
       if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
-        const result = migration.id === 'text-variant'
-          ? transformTextVariant(content, { vue: file.endsWith('.vue') })
-          : transformStackWrap(content, { vue: file.endsWith('.vue') });
-        let pending = result.count + result.diagnostics.length;
+        const vue = file.endsWith('.vue');
+        let pending;
+        if (migration.id === 'text-variant') {
+          const result = transformTextVariant(content, { vue });
+          pending = result.count + result.diagnostics.length;
+        } else {
+          pending = listStackWrap(content, { vue }).length;
+        }
         // Without the wrap prop there is nothing to do yet: the uses are kept, not pending.
         if (pending && migration.id === 'stack-wrap' && !stackWrapSupport(path.dirname(file)).supported) {
           keptCount += pending;
@@ -980,7 +988,8 @@ async function runMigration (migration, opts) {
   }
 
   if (migration.type === 'standalone') {
-    return runStandaloneMigration(migration, opts);
+    const result = await runStandaloneMigration(migration, opts);
+    return migration.reportOnly ? { ...result, manual: true } : result;
   }
 
   console.log(`  ⚠ Manual migration required. See migration guide for details.\n`);
