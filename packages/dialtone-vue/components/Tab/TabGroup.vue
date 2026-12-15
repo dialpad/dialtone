@@ -1002,7 +1002,6 @@ export default {
           tabList?.contains(el));
     },
 
-    // In a navigation group, a tab's element by its id.
     getTabElementByKey (key) {
       return this.registry.items(this.$refs.tabs).find(tab => tab.id === key)?.$el;
     },
