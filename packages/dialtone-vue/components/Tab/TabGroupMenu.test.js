@@ -2135,6 +2135,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         document.activeElement]).toEqual([[['/view-6']], ['1', '2', '3', '9'], undefined, undefined, trigger().element]);
     });
 
+    // As a pick in default tabs: focus goes to the picked tab, here once the route has selected it and it's in the row.
+    it('focuses the picked tab when the route selects it', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+      await wrapper.setProps({ selected: '6' });
+      await resize(390);
+      await flushPromises();
+
+      expect([visibleIds(), document.activeElement]).toEqual([['1', '2', '3', '6'], tabEl('6')]);
+    });
+
     // The route changed to a tab in the menu: it joins the row, and the indicator slides there from the old one.
     it('slides the indicator to a current tab that was in the menu', async () => {
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {

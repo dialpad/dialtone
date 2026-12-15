@@ -684,7 +684,9 @@ export default {
     // mode re-decides the row from cached sizes.
     'provideObj.selected': {
       flush: 'post',
-      handler () {
+      handler (selected) {
+        // The route went elsewhere than a pending pick from More: its focus move is dropped.
+        if (this.pickedTabId && this.pickedTabId !== selected) this.pickedTabId = null;
         if (this.isScroll) this.$refs.scroller?.reveal(this.getSelectedTabElement());
         if (this.isMenu) this.$refs.menu?.refresh();
         this.updateNavigationTabStop();
@@ -860,6 +862,22 @@ export default {
       if (changed(context.truncate, truncated)) context.truncate = truncated;
       if (changed(this.menuVisible, visible)) this.menuVisible = visible;
       this.refreshTabItems();
+      this.focusPickedTab();
+    },
+
+    // A navigation group's pick from More: once the route has selected the picked tab and the layout has it in the
+    // row, focus moves from More to it, as a pick in default tabs does. A pick the route doesn't follow, More alone, or
+    // focus that has moved on leaves focus where it is.
+    focusPickedTab () {
+      const id = this.pickedTabId;
+      if (!id || id !== this.provideObj.selected) return;
+      this.pickedTabId = null;
+      if (Object.hasOwn(this.overflowContext.hidden, id)) return;
+      this.$nextTick(() => {
+        const active = this.$el.getRootNode?.().activeElement;
+        const onMore = active && this.$el.contains(active) && !this.$refs.tabs?.contains(active);
+        if (onMore) this.focusTabInstance(this.registry.all().find(tab => tab.id === id));
+      });
     },
 
     // A pick from the More menu runs as a click on the tab in the row does: the tab's own click listener, then
@@ -869,7 +887,12 @@ export default {
     pickFromMenu (tab, event) {
       if (tabDisabled(tab)) return false;
       tab.$emit('click', event);
-      if (this.navigation) return !event.defaultPrevented;
+      if (this.navigation) {
+        if (event.defaultPrevented) return false;
+        // Focus goes to the picked tab once the route selects it (focusPickedTab).
+        this.pickedTabId = tab.id;
+        return true;
+      }
       const panelId = tabPanelId(tab);
       // Like a click on the selected tab in the row: no change, so nothing to ask before.
       if (this.provideObj.selected === panelId) return !event.defaultPrevented;
