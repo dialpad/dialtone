@@ -12,6 +12,7 @@ import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
 import DtTabsMenuClippedTemplate from './TabsMenuClipped.story.vue';
 import DtTabsMenuLongTemplate from './TabsMenuLong.story.vue';
 import DtTabsMaxVisibleTemplate from './TabsMaxVisible.story.vue';
+import DtTabsNavigationTemplate from './TabsNavigation.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
 import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
 
@@ -65,6 +66,9 @@ export const argTypesData = {
   },
   maxVisible: {
     control: { type: 'number', min: 1, step: 1 },
+  },
+  navigation: {
+    control: 'boolean',
   },
 
   // Action Event Handlers
@@ -386,6 +390,22 @@ export const OverflowMaxVisibleRightToLeft = {
   render: MaxVisibleTemplate,
   args: { maxVisible: 4, rtl: true },
   parameters: { controls: { include: ['maxVisible', 'size'] } },
+};
+
+const NavigationTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsNavigationTemplate,
+);
+
+// Tabs that switch routes: the route sets selected, and a click follows the tab's link.
+export const Navigation = {
+  render: NavigationTemplate,
+  args: { overflow: 'menu', maxVisible: 5 },
+  parameters: {
+    router: { start: '/views/tab-2' },
+    controls: { include: ['overflow', 'maxVisible', 'size'] },
+  },
 };
 
 // A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.

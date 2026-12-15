@@ -2063,4 +2063,63 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await updateWrapper(); // for afterEach's unmount
     });
   });
+
+  // In navigation mode, selected names a tab by its id, and every tab links to its own route.
+  describe('Navigation mode', () => {
+    beforeEach(() => {
+      mockProps = { navigation: true, selected: '9' };
+      mockTabProps = Object.fromEntries(LABELS.map((_, i) => [i + 1, { to: `/view-${i + 1}` }]));
+    });
+
+    it('pins the current tab in the row, with no set positions on the links', async () => {
+      await updateWrapper();
+
+      await resize(390);
+
+      expect([visibleIds(), tabEl('9').getAttribute('aria-posinset'), tabEl('9').getAttribute('aria-setsize')])
+        .toEqual([['1', '2', '3', '9'], null, null]);
+    });
+
+    it('lists the rows as links when only More shows, the current one marked as the page', async () => {
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect([new Set(rows().map(r => r.getAttribute('role'))), row('9').getAttribute('aria-checked'),
+        row('9').getAttribute('aria-current'), rows().filter(r => r.hasAttribute('aria-current')).length])
+        .toEqual([new Set(['menuitem']), null, 'page', 1]);
+    });
+
+    it('follows a row\'s link without changing the selection or emitting, and focuses More', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const push = vi.spyOn(router, 'push');
+
+      row('6').click();
+      await flushPromises();
+
+      expect([push.mock.calls, visibleIds(), wrapper.emitted('change'), wrapper.emitted('before-change'),
+        document.activeElement]).toEqual([[['/view-6']], ['1', '2', '3', '9'], undefined, undefined, trigger().element]);
+    });
+
+    // The route changed to a tab in the menu: it joins the row, and the indicator slides there from the old one.
+    it('slides the indicator to a current tab that was in the menu', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        const n = Number(this.id.replace('dt-tab-', '')) || 0;
+        return { left: n * 100, right: n * 100 + 90, top: 0, bottom: 30, width: 90, height: 30 };
+      });
+      const animate = vi.fn(() => ({ cancel: vi.fn() }));
+      HTMLElement.prototype.animate = animate;
+      await updateWrapper();
+      await resize(390);
+
+      await wrapper.setProps({ selected: '6' });
+      await resize(390);
+      await flushPromises();
+
+      expect([visibleIds(), animate.mock.calls.some(([frames]) => frames[0].translate)]).toEqual([['1', '2', '3', '6'], true]);
+      delete HTMLElement.prototype.animate;
+    });
+  });
 });

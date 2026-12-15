@@ -387,6 +387,14 @@ describe('DtTab Tests', () => {
           expect([oldNameOnly, tab.attributes('aria-label')]).toEqual(['Old label', MOCK_LABEL]);
           expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTab] label is deprecated'));
         });
+
+        // panelId is required except in a navigation group; outside one, leaving it out still warns.
+        it('warns in development when panelId is missing', () => {
+          mockProps = { panelId: undefined };
+          updateWrapper();
+
+          expect(warnSpy.mock.calls.some(([text]) => text.includes('panelId'))).toBe(true);
+        });
       });
 
       it('role should be tab', () => {

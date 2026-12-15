@@ -156,6 +156,19 @@ describe('DtTabGroup tab registry Tests', () => {
       expect([tablistQueries, animate.mock.calls.length > 0]).toEqual([[], true]);
     });
 
+    // Only a navigation group slides on a selected change from outside (TabGroupNavigation.test.js).
+    it('doesn\'t slide the indicator when selected changes from outside', async () => {
+      stubTabRects();
+      const animate = vi.fn(() => ({ cancel: vi.fn() }));
+      HTMLElement.prototype.animate = animate;
+      updateWrapper();
+
+      await wrapper.setProps({ selected: 'p3' });
+      await nextTick();
+
+      expect(animate).not.toHaveBeenCalled();
+    });
+
     it('starts the indicator from a selected tab that is still leaving', async () => {
       stubTabRects();
       const animate = vi.fn(() => ({ cancel: vi.fn() }));

@@ -14,9 +14,10 @@
     :kind="buttonKind"
     :active="buttonActive"
     :size="buttonSize"
-    role="tab"
-    :aria-selected="`${isSelected}`"
-    :aria-controls="`dt-panel-${panelId}`"
+    :disabled="isDisabledLink"
+    :role="tabRole"
+    :aria-selected="isNavigation ? undefined : `${isSelected}`"
+    :aria-controls="isNavigation ? undefined : `dt-panel-${panelId}`"
     :aria-label="resolvedAriaLabel"
     :aria-disabled="isDisabled ? 'true' : undefined"
     :aria-posinset="overflowPosition?.posinset"
@@ -105,6 +106,7 @@
 </template>
 
 <script>
+import { warn } from 'vue';
 import { DtButton } from '../Button';
 import { warnDeprecatedProp } from '@/common/deprecated_prop';
 
@@ -123,6 +125,7 @@ export default {
     setFocus: { from: 'setFocus' },
     tabRegistry: { from: 'tabRegistry', default: null },
     overflowContext: { from: 'tabOverflowContext', default: null },
+    navigationContext: { from: 'tabNavigationContext', default: null },
   },
 
   inheritAttrs: false,
@@ -137,11 +140,11 @@ export default {
     },
 
     /**
-     * Id of the associated content panel
+     * Id of the associated content panel. Required, except in a group with `navigation`, which has no panels.
      */
     panelId: {
       type: String,
-      required: true,
+      default: undefined,
     },
 
     /**
@@ -275,8 +278,30 @@ export default {
       return size === 'default' ? undefined : size;
     },
 
+    isNavigation () {
+      return Boolean(this.navigationContext?.navigation);
+    },
+
+    // What the group's selected names this tab by: its panel, or in a navigation group, which has no panels, its id.
+    selectionKey () {
+      return this.isNavigation ? this.id : this.panelId;
+    },
+
     isSelected () {
-      return this.groupContext.selected === this.panelId;
+      return this.groupContext.selected === this.selectionKey;
+    },
+
+    // In a navigation group a tab is a link, with no role of its own. A role passed down replaces the one DtButton gives
+    // a disabled link (an anchor with no href), so that one is passed again.
+    tabRole () {
+      if (!this.isNavigation) return 'tab';
+      return this.isDisabledLink ? 'link' : undefined;
+    },
+
+    // A disabled link in a navigation group takes DtButton's disabled link: no destination, so it can't be followed.
+    // It keeps its place in the arrow keys, as a disabled tab does.
+    isDisabledLink () {
+      return this.isNavigation && this.isDisabled && Boolean(this.$attrs.to || this.$attrs.href);
     },
 
     isFocusTarget () {
@@ -310,8 +335,9 @@ export default {
       return this.truncatedSize ? { maxInlineSize: `${this.truncatedSize}px` } : undefined;
     },
 
+    // A link takes no set position (aria-posinset isn't allowed on links).
     overflowPosition () {
-      return this.inMenuMode && Object.hasOwn(this.overflowContext.positions, this.id)
+      return this.inMenuMode && !this.isNavigation && Object.hasOwn(this.overflowContext.positions, this.id)
         ? this.overflowContext.positions[this.id]
         : undefined;
     },
@@ -325,10 +351,14 @@ export default {
       return this.isFocusTarget ? '0' : '-1';
     },
 
-    // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling.
+    // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling. In a navigation group
+    // the current tab is marked as the page, unless the tab is given its own aria-current. The key is set on every tab,
+    // so it replaces a router link's own aria-current (its exact match): the group decides the current page.
     forwardedAttrs () {
-      if (!this.inMenuMode) return this.$attrs;
-      return Object.fromEntries(Object.entries(this.$attrs).filter(([key]) => key.toLowerCase() !== 'tabindex'));
+      const attrs = this.inMenuMode
+        ? Object.fromEntries(Object.entries(this.$attrs).filter(([key]) => key.toLowerCase() !== 'tabindex'))
+        : this.$attrs;
+      return this.isNavigation ? { 'aria-current': this.isSelected ? 'page' : undefined, ...attrs } : attrs;
     },
 
     buttonKind () {
@@ -370,11 +400,14 @@ export default {
 
   created () {
     warnDeprecatedProp('DtTab', this.$.vnode.props, 'label', 'ariaLabel');
+    if (process.env.NODE_ENV !== 'production' && this.panelId === undefined && !this.isNavigation) {
+      warn('DtTab: panelId is required, except in a DtTabGroup with navigation.');
+    }
   },
 
   mounted () {
     if (this.selected) {
-      this.groupContext.selected = this.panelId;
+      this.groupContext.selected = this.selectionKey;
     }
     this.tabRegistry?.register(this);
   },
