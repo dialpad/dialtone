@@ -119,7 +119,10 @@ marker (which every output gets).
        strip without its panels) gets a note above its markup in the README and stays off the card when the page has a
        complete one. `counts.fixPass.incompleteExamples` lists them.
      - Left out: examples that fail to render (most need a component the docs page defines for itself), examples that
-       load an image that isn't inline (the docs site, a CDN), and examples that use a deprecated or legacy class.
+       load an image that isn't inline (the docs site, a CDN), examples that use a deprecated or legacy class, and
+       examples whose markup still holds a template placeholder in a class (`d-motion-text--{mode}`: a docs code sample
+       that leaves the value to the reader, or a demo that needs the docs page's own script data).
+       `counts.components.unfilledExamplesLeftOut` lists those.
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
    - `tokens.json`: what the editor's pickers can hold (Claude Design's grammar).

@@ -215,6 +215,13 @@ export function buildComponents ({
   const legacyIn = (html) => [...html.matchAll(/class="([^"]+)"/g)]
     .flatMap(m => m[1].split(/\s+/))
     .find(c => deprecatedClasses[c] || /^d-(stack|flow)\d+$/.test(c));
+  // An example whose markup still holds a template placeholder in a class (MotionText's code sample passes
+  // animation-mode="{mode}" and renders d-motion-text--{mode}; its demo needs the docs page's own script data) isn't
+  // copyable: left out, and reported.
+  const unfilledDropped = [];
+  const unfilledIn = (html) => [...html.matchAll(/class="([^"]+)"/g)]
+    .flatMap(m => m[1].split(/\s+/))
+    .find(c => /[{}]/.test(c));
   // A docs class table can name a class dialtone-css doesn't define: leave those out, and report them.
   const unknownDocClasses = [];
   // Patterns (d-badge--decorate-{$color}) and data attributes stay: they document a family, not one class.
@@ -260,6 +267,8 @@ export function buildComponents ({
       || /\s(src|srcset)="(?!data:)/.test(e.html)) return false;
     const legacy = legacyIn(e.html);
     if (legacy) { legacyDropped.push(`${e.id}: ${legacy}`); return false; }
+    const unfilled = unfilledIn(e.html);
+    if (unfilled) { unfilledDropped.push(`${e.id}: ${unfilled}`); return false; }
     return true;
   };
   for (const d of docs) {
@@ -463,5 +472,5 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     const snippet = sample ?? (all[0].html.length <= README_SNIPPET ? all[0].html : null);
     index.push(`- **${name}**${base ? ` (\`${base}\`${modifiers.length ? `; ${modifiers.slice(0, 5).map(m => `\`${m}\``).join(', ')}${modifiers.length > 5 ? '…' : ''}` : ''})` : ''}: ${short(d.description || '', 110)}${snippet ? `\n  \`${snippet.replace(/`/g, '\\`')}\`` : ''}`);
   }
-  return { files, index: index.join('\n'), noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort() };
+  return { files, index: index.join('\n'), noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort() };
 }
