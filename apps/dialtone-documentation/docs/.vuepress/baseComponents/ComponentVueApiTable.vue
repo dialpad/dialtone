@@ -96,7 +96,10 @@
                 <dt-text v-else-if="item.type" as="code" kind="code" :size="100" class="d-docsite-code">
                   {{ item.type }}
                 </dt-text>
-                <!-- Block wrappers: markdown output is a <p>, and a <p> inside a <p> breaks hydration. -->
+                <!--
+                  Markdown output is block content (usually a <p>), so both wrappers are block elements.
+                  Inside a <p>, the browser's parser closes the <p> early and hydration drops the description.
+                -->
                 <dt-text
                   v-if="item.description"
                   as="div"

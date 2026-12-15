@@ -22,7 +22,7 @@ const props = defineProps({
   },
 
   // Renders a <div> instead of a <span>. The output is block content (paragraphs, lists),
-  // which server-rendered pages must not nest in inline or paragraph markup.
+  // which isn't valid inside a <span>.
   block: {
     type: Boolean,
     default: false,
