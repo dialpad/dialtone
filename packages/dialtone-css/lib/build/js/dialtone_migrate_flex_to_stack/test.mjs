@@ -33,8 +33,8 @@ it('turns d-fw-wrap into the wrap prop when the installed DtStack has it', () =>
 
 it('keeps flex-wrap classes the boolean prop cannot express, and font-weight classes', () => {
   for (const cls of ['d-fw-wrap-reverse', 'd-fw-nowrap', 'd-fw-bold']) {
-    const { result } = migrate(`<div class="d-d-flex ${cls}">a</div>`, '10.19.0');
-    assert.match(result, new RegExp(`<dt-stack direction="row" class="${cls}">a</dt-stack>`), cls);
+    const { result } = migrate(`<div class="d-d-flex d-fw-wrap ${cls}">a</div>`, '10.19.0');
+    assert.match(result, new RegExp(`<dt-stack direction="row" wrap class="${cls}">a</dt-stack>`), cls);
   }
 });
 
