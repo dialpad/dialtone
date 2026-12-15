@@ -535,7 +535,7 @@ If you own the component, refactor its root element to use DtStack.
 | `d-fd-column` | — | `direction` | `"column"` |
 | `d-fd-row-reverse` | — | `direction` | `"row-reverse"` |
 | `d-fd-column-reverse` | — | `direction` | `"column-reverse"` |
-| `d-fw-wrap` | — | `wrap` | `true` |
+| `d-fw-wrap` | — | `wrap` | `true` (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later; keep the class on an older DtStack) |
 | `d-g0` | `d-g-0` | `gap` | `"0"` |
 | `d-g8` | `d-g-100` | `gap` | `"100"` |
 | `d-g16` | `d-g-200` | `gap` | `"200"` |
