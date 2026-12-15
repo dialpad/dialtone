@@ -8,13 +8,14 @@ import assert from 'node:assert/strict';
 import { clean, pretty } from '../render/clean.mjs';
 
 describe('clean', () => {
-  it('keeps the whitespace in a code block and a textarea', () => {
-    const html = '<pre class="d-prose"><code>function greet() {\n  return 1;\n}</code></pre><textarea>a  b\n\nc</textarea>';
+  it('keeps the whitespace in a code block, a textarea and an attribute value', () => {
+    const html = '<pre class="d-prose"><code>function greet() {\n  return 1;\n}</code></pre><textarea>a  b\n\nc</textarea><input value="one  two">';
     assert.equal(clean(html), html);
   });
 
-  it('collapses whitespace runs elsewhere', () => {
+  it('collapses whitespace runs elsewhere, an SVG path included', () => {
     assert.equal(clean('<p>one\n    two</p>\n  <p>three</p>'), '<p>one two</p> <p>three</p>');
+    assert.equal(clean('<svg><path d="\n    M0 0\n    L1 1\n  "></path></svg>'), '<svg><path d=" M0 0 L1 1 "></path></svg>');
   });
 
   it('cleans attributes, not text or attribute values that look like them', () => {
