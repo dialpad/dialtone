@@ -60,8 +60,8 @@
             :key="tab.id"
             :tab="tab"
             :role="layout.collapsed && !navigation ? 'menuitemradio' : 'menuitem'"
-            :checked="!navigation && tabKey(tab, false) === selectedKey"
-            :current="navigation ? tabKey(tab, true) === selectedKey : undefined"
+            :checked="isSelectedTab(tab)"
+            :current="navigation ? isSelectedTab(tab) : undefined"
             :item-slot="$slots.item"
             :item-class="itemClass"
             @select="event => onRowClick(tab.id, event)"
@@ -94,7 +94,7 @@ const props = defineProps({
   orientation: { type: String, default: 'horizontal' },
   // The registered DtTab instances inside the tablist, in written order.
   getTabs: { type: Function, required: true },
-  // The group's selection: the selected tab's panel id, or in a navigation group, the current tab's id.
+  // The group's selection, as tabKey names a tab.
   selectedKey: { type: String, default: '' },
   // DtTabGroup's navigation: the rows are links to pages, not choices.
   navigation: { type: Boolean, default: false },
@@ -241,7 +241,11 @@ const fallbackPlacements = computed(() => props.menuProps.fallbackPlacements || 
 // ------------------------------------------------------------------ the layout
 
 function selectedTabId (tabs = props.getTabs()) {
-  return tabs.find(tab => tabKey(tab, props.navigation) === props.selectedKey)?.id ?? null;
+  return tabs.find(isSelectedTab)?.id ?? null;
+}
+
+function isSelectedTab (tab) {
+  return tabKey(tab, props.navigation) === props.selectedKey;
 }
 
 function syncTrigger (tabs, selected) {

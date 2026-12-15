@@ -283,7 +283,6 @@ export default {
       return Boolean(this.navigationContext?.navigation);
     },
 
-    // What the group's selected names this tab by: its panel, or in a navigation group, which has no panels, its id.
     selectionKey () {
       return this.isNavigation ? this.id : this.panelId;
     },
@@ -303,7 +302,12 @@ export default {
     // It keeps its place in the arrow keys, as a disabled tab does. Disabled by its prop or its aria-disabled, as the
     // group reads it in the row and the More menu.
     isDisabledLink () {
-      return this.isNavigation && tabDisabled(this) && Boolean(this.$attrs.to || this.$attrs.href);
+      return this.isNavigation && this.hasDestination && tabDisabled(this);
+    },
+
+    // DtButton's rule: a link with `to` or `href`.
+    hasDestination () {
+      return Boolean(this.$attrs.to || this.$attrs.href);
     },
 
     // In a navigation group with no current tab (a route no tab stands for), the group names the tab Tab reaches.

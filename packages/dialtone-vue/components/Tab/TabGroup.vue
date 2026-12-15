@@ -175,7 +175,7 @@ import { reactive, ref, warn } from 'vue';
 import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
 import DtTabGroupScroll from './modules/TabGroupScroll.vue';
 import DtTabGroupMenu from './modules/TabGroupMenu.vue';
-import { tabDisabled, tabKey } from './modules/TabOverflowMenuRow';
+import { tabDisabled, tabKey, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
@@ -620,10 +620,7 @@ export default {
         // A navigation group's selection only ever comes from here (a client-side route change), so the indicator
         // slides as a click's does. The first run, at creation (a page load), renders in place.
         if (this.navigation && oldVal !== undefined) {
-          const el = this.getTabElementByKey(this.selected);
-          // As a click: scroll first, so the slide starts from where the old tab is after the scroll.
-          if (this.isScroll) this.$refs.scroller?.reveal(el);
-          this.transitionIndicator(this.selected, el);
+          this.showSelection(this.selected, this.getTabElementByKey(this.selected));
         } else {
           this.provideObj.selected = this.selected;
         }
@@ -760,7 +757,7 @@ export default {
       if (this.provideObj.focusedTabId && !this.tabItems.some(t => t.tabId === this.provideObj.focusedTabId)) {
         this.provideObj.focusedTabId = null;
       }
-      this.updateNavigationTabStop();
+      this.updateNavigationTabStop(this.tabItems);
     },
 
     setFocus (focusId) {
@@ -784,9 +781,9 @@ export default {
 
     // A navigation group whose route no tab stands for still has one Tab stop: the first enabled tab. (In menu mode
     // the menu names the tab stop itself.)
-    updateNavigationTabStop () {
+    updateNavigationTabStop (items) {
       if (!this.navigation) return;
-      const items = this.getTabChildren();
+      items ??= this.getTabChildren();
       const fallback = items.some(item => item.isSelected) ? null : (items.find(item => !item.isDisabled) ?? items[0]);
       this.navigationContext.fallbackTabId = fallback?.tabId ?? null;
     },
@@ -810,14 +807,13 @@ export default {
       if (this.$slots.default) {
         warn('DtTabGroup: a group with navigation renders no panels; render the page\'s content outside the group.');
       }
-      if (this.registry.all().some(tab => !tab.$attrs.to && !tab.$attrs.href)) {
+      if (this.registry.all().some(tab => !tab.hasDestination)) {
         warn('DtTabGroup: navigation tabs should be links; give each DtTab `to` or `href`.');
       }
     },
 
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
-    // records match what's on screen, including attributes passed through to the tab. key is what selected names the
-    // tab by: its panel, or in a navigation group (links, with no tab role or panel), its id.
+    // records match what's on screen, including attributes passed through to the tab. key: as tabKey names the tab.
     getTabChildren () {
       const isTab = this.navigation ? undefined : el => el.getAttribute('role') === 'tab';
       return this.registry.items(this.$refs.tabs, isTab)
@@ -868,9 +864,9 @@ export default {
     // route, through selected, decides the current tab.
     pickFromMenu (tab, event) {
       if (tabDisabled(tab)) return false;
-      const panelId = tabKey(tab, this.navigation);
       tab.$emit('click', event);
       if (this.navigation) return !event.defaultPrevented;
+      const panelId = tabPanelId(tab);
       // Like a click on the selected tab in the row: no change, so nothing to ask before.
       if (this.provideObj.selected === panelId) return !event.defaultPrevented;
       // As in the row (selectTab), before-change runs even when the tab's own click was prevented.
@@ -1006,10 +1002,9 @@ export default {
           tabList?.contains(el));
     },
 
-    // In a navigation group, a tab's element by its id, the key selected names it by.
+    // In a navigation group, a tab's element by its id.
     getTabElementByKey (key) {
-      const el = this.registry.all().find(tab => tab.id === key)?.$el;
-      return el?.nodeType === Node.ELEMENT_NODE && this.$refs.tabs?.contains(el) ? el : undefined;
+      return this.registry.items(this.$refs.tabs).find(tab => tab.id === key)?.$el;
     },
 
     // Arrow keys move focus; with automatic activation they select too, except in a navigation group, where only the
@@ -1054,10 +1049,15 @@ export default {
 
     selectTabByIndex (index) {
       const { context, key } = this.tabItems[index];
-      // Scroll first, so the indicator's slide starts from where the old tab is after the scroll.
-      if (this.isScroll) this.$refs.scroller?.reveal(context);
-      this.transitionIndicator(key, context);
+      this.showSelection(key, context);
       this.focusTab(context);
+    },
+
+    // A new selection, from a click or a navigation group's route. Scroll first, so the indicator's slide starts from
+    // where the old tab is after the scroll.
+    showSelection (key, el) {
+      if (this.isScroll) this.$refs.scroller?.reveal(el);
+      this.transitionIndicator(key, el);
     },
 
     getFocusedTabIndex () {
