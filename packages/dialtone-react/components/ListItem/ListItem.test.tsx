@@ -775,6 +775,41 @@ describe('ListItem links', () => {
       expect(onAuxClick).not.toHaveBeenCalled();
     });
 
+    it('still calls a consumer onAuxClickCapture on a disabled link row, after the guard', () => {
+      const onAuxClickCapture = vi.fn();
+      const onAuxClick = vi.fn();
+      renderItem({ href: '#settings', role: 'menuitem', disabled: true, onAuxClickCapture, onAuxClick });
+
+      const notCanceled = fireEvent(getRow(), new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }));
+
+      expect(notCanceled).toBe(false);
+      expect(onAuxClickCapture).toHaveBeenCalledTimes(1);
+      expect(onAuxClick).not.toHaveBeenCalled();
+    });
+
+    it('forwards a callback ref\'s cleanup and keeps the ref stable across re-renders', () => {
+      const cleanup = vi.fn();
+      const ref = vi.fn((_el: HTMLElement | null) => cleanup);
+      const { rerender, unmount } = render(<DtListItem ref={ref}>Settings</DtListItem>);
+      expect(ref).toHaveBeenCalledTimes(1);
+      expect(ref.mock.calls[0][0]).toBeInstanceOf(HTMLElement);
+
+      rerender(<DtListItem ref={ref} selected>Settings</DtListItem>);
+      expect(ref).toHaveBeenCalledTimes(1);
+      expect(cleanup).not.toHaveBeenCalled();
+
+      unmount();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(ref).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls a callback ref without a cleanup with null on unmount', () => {
+      const ref = vi.fn();
+      const { unmount } = render(<DtListItem ref={ref}>Settings</DtListItem>);
+      unmount();
+      expect(ref).toHaveBeenLastCalledWith(null);
+    });
+
     // Vue skips a listener attached in the millisecond of an event another of the row's listeners saw first, so
     // only a disabled link row carries the guard. React has no such timing rule: an enabled row always passes it.
     it.each([

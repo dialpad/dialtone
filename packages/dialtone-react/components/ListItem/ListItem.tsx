@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -248,15 +249,28 @@ export function DtListItem<T extends ElementType = 'li'> ({
     if (focused && rowRef.current && focused !== rowRef.current && Boolean(to)) rowRef.current.focus();
   });
   const consumerRef = rest.ref as Ref<HTMLElement> | undefined;
-  const setRowRef = (element: HTMLElement | null) => {
+  // Stable per consumer ref. React 19 calls the cleanup a callback ref returns on detach instead of calling it with
+  // null, so return one: the consumer's own if it returned one, else the ref with null.
+  const setRowRef = useCallback((element: HTMLElement | null) => {
     rowRef.current = element;
-    if (typeof consumerRef === 'function') consumerRef(element);
+    let consumerCleanup: void | (() => void);
+    if (typeof consumerRef === 'function') consumerCleanup = consumerRef(element) as void | (() => void);
     else if (consumerRef) consumerRef.current = element;
-  };
+    return () => {
+      rowRef.current = null;
+      if (typeof consumerCleanup === 'function') consumerCleanup();
+      else if (typeof consumerRef === 'function') consumerRef(null);
+      else if (consumerRef) consumerRef.current = null;
+    };
+  }, [consumerRef]);
 
+  // The guard always runs; the consumer's own capture handler is still called after it, as Vue's merged listeners.
+  const consumerAuxClickCapture = (rest as { onAuxClickCapture?: (event: MouseEvent<HTMLElement>) => void })
+    .onAuxClickCapture;
   const handleAuxClickCapture = (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    consumerAuxClickCapture?.(event);
   };
 
   const handleClick = (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
@@ -345,9 +359,9 @@ export function DtListItem<T extends ElementType = 'li'> ({
     'aria-checked': isMenuItemRadio ? selected : undefined,
     'aria-disabled': disabled ? 'true' as const : undefined,
     ...linkAttrs,
+    ...rest,
     // A disabled link row has no destination. Capture runs before a consumer's onAuxClick on the row.
     ...(disabled && isLink && { onAuxClickCapture: handleAuxClickCapture }),
-    ...rest,
     ref: setRowRef,
     onClick: handleClick,
     onKeyDown: handleKeyDown,
