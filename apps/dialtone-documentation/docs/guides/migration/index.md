@@ -128,7 +128,7 @@ npx dialtone-migration-helper --cwd ./src
 # 9. Flex to Stack
 npx dialtone-migrate-flex-to-stack --cwd ./src
 
-# 10. Stack wrap class to prop (d-fw-wrap on DtStack to the wrap prop)
+# 10. Stack wrap class to prop (lists d-fw-wrap on DtStack that can use the wrap prop; changes no files)
 npx dialtone-migrate --only stack-wrap --cwd ./src
 
 # 11. Link and Button navigation (anchor/router-link to DtButton/DtLink)
