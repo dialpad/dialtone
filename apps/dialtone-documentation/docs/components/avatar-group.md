@@ -151,7 +151,7 @@ The group takes DtAvatar's sizes from 100 to 600, and applies its size to every 
 
 Avatars overlap by 25% of their size. Set `overlap="compact"` to overlap them by 37.5%, or `overlap="none"` to put them side by side, with a 4px gap between them at every size, like separate avatars in a row. The "+N" tile follows the last avatar with the same gap.
 
-When avatars overlap, each one covers the inline end (aka right) of the one before it, and the "+N" tile covers the last avatar's, more with `compact`. So initials and icons on a covered avatar are cut off. Photos, or `overlap="none"`, avoid that.
+When avatars overlap, each one covers the inline end (aka right) of the one before it, and the "+N" tile covers the last avatar's. `compact` covers more. So initials and icons on a covered avatar are cut off. Photos, or `overlap="none"`, avoid that.
 
 ```vue demo
 <!-- @wrapper -->
