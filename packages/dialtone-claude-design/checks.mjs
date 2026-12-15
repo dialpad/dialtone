@@ -26,7 +26,8 @@ const LISTED = coverageFloors(COVERAGE);
 const FIXTURES = {
   'accessibility.dc.html': {
     'base-color error': 1, 'component-first error': 1, 'contrast error': 1, 'deprecated error': 2, 'focus error': 1,
-    'font-shorthand warning': 1, 'ids error': 3, 'name error': 1, 'role error': 1, 'unknown-class error': 1,
+    'font-shorthand warning': 1, 'ids error': 3, 'mount-fit warning': 1, 'name error': 1, 'role error': 1,
+    'unknown-class error': 1,
   },
   'bound-classes.dc.html': { 'component-first error': 1, 'legacy-class error': 2 },
   // Stylesheet findings carry the <style> element's line (7).
@@ -35,6 +36,10 @@ const FIXTURES = {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
     'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
   },
+  // x-imports of the mounted components: props, values, booleans, icon names and an inline style.
+  'mounted.dc.html': { 'mounted-props error': [20, 21, 22, 23, 24, 25], 'mounted-style warning': [26] },
+  // Markup a mounted Stack, Box, Text or Button renders the same, and markup it doesn't.
+  'mount-fit.dc.html': { 'mount-fit warning': [13, 14, 15, 16, 17, 27, 28] },
   // Inline gap and padding over Stack and Box classes (raw px ones are raw sizes too), and Stack's inline direction.
   'fold-back.dc.html': { 'fold-back warning': [12, 13, 14, 15, 16, 17, 18, 19], 'raw-size error': [12, 14, 15, 20, 21, 24] },
   // Eight inline flex containers Stack's classes can set, and seven it can't (one with a raw gap).
@@ -76,14 +81,16 @@ for (const args of steps) {
 for (const [file, want] of Object.entries(FIXTURES)) {
   const r = run(['role-check.mjs', '--json', path.join('fixtures', file)]);
   const lines = {};
-  if (r.status === 1) {
+  // role-check exits 1 when it finds an error and 0 with warnings alone (the mount-fit fixture).
+  const exit = Object.keys(want).some(k => k.endsWith(' error')) ? 1 : 0;
+  if (r.status === 0 || r.status === 1) {
     for (const f of JSON.parse(r.stdout).findings) (lines[`${f.rule} ${f.severity}`] ??= []).push(Number(/:(\d+)/.exec(f.where)?.[1]));
   }
   const got = Object.fromEntries(Object.entries(lines).map(([k, l]) => [k, Array.isArray(want[k]) ? l.sort((a, b) => a - b).join(',') : l.length]));
   for (const k of Object.keys(want)) if (Array.isArray(want[k])) want[k] = want[k].join(',');
   const differ = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter(k => want[k] !== got[k]);
   console.log(`role-check fixtures/${file}: ${differ.length ? 'differs' : 'as expected'}`);
-  if (r.status !== 1 || differ.length) {
+  if (r.status !== exit || differ.length) {
     failures.push(`fixtures/${file}: ${differ.map(k => `${k}: want ${want[k] ?? 0}, got ${got[k] ?? 0}`).join('; ') || `exit ${r.status}`}`);
   }
 }

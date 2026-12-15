@@ -258,6 +258,8 @@ export function buildComponents ({
   classSheets = new Map(),
   pageNames = [],
   step3 = { apis: [], classMaps: new Map(), grids: [] },
+  // Per docs page, the line a mounted component's README opens with (generate.mjs, lib/mounted.mjs).
+  mountLine = {},
 }) {
   const byId = new Map(rendered.results.map(r => [r.id, r]));
   const files = {};
@@ -483,7 +485,7 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     const classRows = d.classes.map(c => `| \`${c.class}\` | ${c.applies === 'N/A' ? '' : `\`${c.applies}\``} | ${String(c.description ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`).join('\n');
     const note = (html) => exampleNotes(html).map(n => `${n}\n\n`).join('');
     const block = (e) => `### ${e.heading || d.title}\n\n${note(e.html)}\`\`\`html\n${pretty(e.html)}\n\`\`\``;
-    let readme = `# ${name}\n\n${d.description ? `${d.description}\n\n` : ''}Dialtone docs: ${docsUrl}\n\n`;
+    let readme = `# ${name}\n\n${d.description ? `${d.description}\n\n` : ''}Dialtone docs: ${docsUrl}\n\n${mountLine[d.name] ? `${mountLine[d.name]}\n\n` : ''}`;
     if (classRows) readme += `## Classes (dialtone-css)\n\n| Class | Applies to | Description |\n|---|---|---|\n${classRows}\n\n`;
     else if (markupClassList.length) readme += `## Classes in the markup\n\nThe docs page has no class table; these are the dialtone-css classes its rendered examples use: ${markupClassList.map(c => `\`${c}\``).join(', ')}.\n\n`;
     if (COMPONENT_NOTES[d.name]) readme += `${COMPONENT_NOTES[d.name]}\n\n`;

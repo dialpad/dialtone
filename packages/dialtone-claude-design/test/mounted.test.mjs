@@ -1,0 +1,310 @@
+/**
+ * Mounted components (lib/mounted.mjs): the data read from Dialtone's renders, the runtime that turns it and a canvas's
+ * props into the same markup, the index.d.ts check, and the role check's x-import rule (lib/roles.mjs).
+ * Run: node --test packages/dialtone-claude-design/test/mounted.test.mjs
+ */
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, parseRoot, mountFitData } from '../lib/mounted.mjs';
+import { checkMountedImports, checkHtml } from '../lib/roles.mjs';
+import { react18 } from '../lib/react18.mjs';
+
+// React 18.3.1, as Claude Design frames cards with (lib/react18.mjs).
+const req = createRequire(import.meta.url);
+const { React, server } = react18();
+const esbuild = req('esbuild');
+
+// A Stack as the renders give it: bare, then one render per value.
+const C = '<span>A</span><span>B</span>';
+const plan = [{
+  component: 'DtStack', name: 'Stack', tag: 'dt-stack', baseId: 'b', leftOut: [], docs: [], docsSkipped: [],
+  props: [
+    { name: 'direction', label: 'direction', kind: 'enum', default: 'column', values: [{ value: 'column', id: 'd0' }, { value: 'row', id: 'd1' }] },
+    { name: 'justify', label: 'justify', kind: 'enum', default: 'start', values: [{ value: 'start', id: 'j0' }, { value: 'end', id: 'j1' }] },
+    { name: 'as', label: 'as', kind: 'enum', default: 'div', values: [{ value: 'div', id: 'a0' }, { value: 'ul', id: 'a1' }] },
+    { name: 'wrap', label: 'wrap', kind: 'boolean', default: 'false', values: [{ value: 'true', id: 'w0' }, { value: 'false', id: 'w1' }] },
+    { name: 'slide', label: 'slide', kind: 'enum', values: [{ value: 'once', id: 's0' }] },
+  ],
+}, {
+  component: 'DtText', name: 'Text', tag: 'dt-text', baseId: 'tb', leftOut: [], docs: [], docsSkipped: [],
+  props: [{ name: 'maxLines', label: 'max-lines', kind: 'number', sampled: true, values: [{ value: '1', id: 'm1' }, { value: '2', id: 'm2' }, { value: '3', id: 'm3' }] }],
+}];
+const clamp = (n) => `<span class="d-text d-text--line-clamp" style="--dt-text-line-clamp: ${n};">${C}</span>`;
+const html = {
+  b: `<div class="d-stack d-stack--justify-start">${C}</div>`,
+  d0: `<div class="d-stack d-stack--justify-start">${C}</div>`,
+  d1: `<div class="d-stack d-stack--row d-stack--justify-start">${C}</div>`,
+  j0: `<div class="d-stack d-stack--justify-start">${C}</div>`,
+  j1: `<div class="d-stack d-stack--justify-end">${C}</div>`,
+  a0: `<div class="d-stack d-stack--justify-start">${C}</div>`,
+  a1: `<ul class="d-stack d-stack--justify-start">${C}</ul>`,
+  w0: `<div class="d-stack d-stack--justify-start d-stack--wrap">${C}</div>`,
+  w1: `<div class="d-stack d-stack--justify-start">${C}</div>`,
+  s0: `<div class="d-stack d-stack--justify-start"><div>${C}</div></div>`,
+  tb: `<span class="d-text">${C}</span>`,
+  m1: clamp(1),
+  m2: clamp(2),
+  m3: clamp(3),
+};
+const byId = new Map(Object.entries(html).map(([id, h]) => [id, { id, html: h }]));
+const model = mountedModel(plan, byId);
+const stack = model.comps[0];
+
+describe('mountedModel', () => {
+  it('reads what each value changes on the root, and leaves out a value that changes what is inside', () => {
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(stack.root, { tag: 'div', classes: ['d-stack', 'd-stack--justify-start'], attrs: {} });
+    assert.deepEqual(stack.props.find(p => p.name === 'direction').deltas, { row: { a: ['d-stack--row'] } });
+    assert.deepEqual(stack.props.find(p => p.name === 'justify').deltas, { end: { a: ['d-stack--justify-end'], r: ['d-stack--justify-start'] } });
+    assert.deepEqual(stack.props.find(p => p.name === 'as').deltas, { ul: { t: 'ul' } });
+    assert.equal(stack.props.some(p => p.name === 'slide'), false);
+    assert.deepEqual(stack.leftOut, [{ prop: 'slide', value: 'once', reason: 'changes what is inside the root' }, { prop: 'slide', reason: 'no value renders' }]);
+    assert.deepEqual(parseRoot('<p class="x">a</p>'), { tag: 'p', attrs: { class: 'x' }, inner: 'a' });
+  });
+  it('turns a number prop\'s samples into one change with the value in its place', () => {
+    assert.deepEqual(model.comps[1].props[0].template, { a: ['d-text--line-clamp'], s: { style: '--dt-text-line-clamp: {v};' } });
+  });
+});
+
+describe('the runtime', () => {
+  const bundle = mountedBundle(model, 'DialtoneProduct');
+  it('renders the same markup as Dialtone at every value', () => {
+    const { errors, checked } = checkMounted({ js: bundle.js, namespace: 'DialtoneProduct', model, byId, React, server });
+    assert.deepEqual(errors, []);
+    assert.equal(checked, 13);
+  });
+  it('reports a render that differs from Dialtone\'s, on the classes the system styles', () => {
+    const changed = new Map(byId);
+    changed.set('j1', { id: 'j1', html: `<div class="d-stack d-stack--justify-end d-stack--extra">${C}</div>` });
+    const { errors } = checkMounted({ js: bundle.js, namespace: 'DialtoneProduct', model, byId: changed, React, server });
+    assert.deepEqual(errors, ['mounted: Stack justify="end": classes "d-stack d-stack--justify-end", Dialtone "d-stack d-stack--extra d-stack--justify-end"']);
+    const keep = new Set(['d-stack', 'd-stack--justify-end', 'd-stack--justify-start', 'd-stack--row', 'd-stack--wrap', 'd-text', 'd-text--line-clamp']);
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'DialtoneProduct', model, byId: changed, React, server, keep }).errors, []);
+  });
+  it('renders a number past its samples, and ignores one that is not a whole number from 1', () => {
+    const warned = [];
+    const window = { React, console: { warn: (m) => warned.push(m) } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const { Text } = window.DialtoneProduct;
+    assert.equal(server.renderToStaticMarkup(React.createElement(Text, { maxLines: 5 }, 'x')), '<span class="d-text d-text--line-clamp" style="--dt-text-line-clamp:5">x</span>');
+    assert.equal(server.renderToStaticMarkup(React.createElement(Text, { maxLines: 0 }, 'x')), '<span class="d-text">x</span>');
+    assert.deepEqual(warned, ['[DialtoneProduct] Text: maxLines="0" is not a whole number, 1 or more']);
+    assert.match(bundle.dts, /maxLines\?: number;/);
+  });
+  it('combines props, keeps extra classes, and ignores a value it does not list', () => {
+    const warned = [];
+    const window = { React, console: { warn: (m) => warned.push(m) } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const { Stack } = window.DialtoneProduct;
+    const out = server.renderToStaticMarkup(React.createElement(Stack, { direction: 'row', justify: 'end', wrap: true, as: 'ul', className: 'd-w100p' }, 'x'));
+    assert.equal(out, '<ul class="d-stack d-stack--row d-stack--justify-end d-stack--wrap d-w100p">x</ul>');
+    assert.equal(server.renderToStaticMarkup(React.createElement(Stack, { direction: 'sideways' }, 'x')), '<div class="d-stack d-stack--justify-start">x</div>');
+    assert.deepEqual(warned, ['[DialtoneProduct] Stack: direction="sideways" is not one of its values']);
+  });
+  it('types each prop as its values, and the check catches a union that differs from the data', () => {
+    assert.deepEqual(checkTypes({ dts: bundle.dts, model, esbuild }), []);
+    assert.match(bundle.dts, /direction\?: 'column' \| 'row';/);
+    assert.match(bundle.dts, /wrap\?: boolean;/);
+    const off = bundle.dts.replace('\'column\' | \'row\'', '\'column\' | \'row\' | \'grid\'');
+    assert.deepEqual(checkTypes({ dts: off, model, esbuild }), ['index.d.ts: StackProps.direction is ["column","row","grid"], the data has ["column","row"]']);
+    assert.match(checkTypes({ dts: `${bundle.dts}\nexport interface {`, model, esbuild })[0], /^index\.d\.ts doesn't parse/);
+  });
+});
+
+// A small DtButton, rendered as Dialtone renders one: a top and a start icon slot (each icon in its own span, sized
+// by the button's size), a label span, an icon-only class with icons and no label, a vertical one with a top icon and
+// a label, and link, which swaps the button's classes for a link's.
+const button = (tpl) => {
+  const m = /^<dt-button((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-button>$/.exec(tpl);
+  const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(x => [x[1].replace(/^:/, ''), x[2] ?? 'true']));
+  const slots = {};
+  const label = m[2].replace(/<template #(\w+)="\{ iconSize \}"><dt-icon-([a-z-]+) :size="iconSize" \/><\/template>/g, (x, s, n) => { slots[s] = n; return ''; });
+  const size = a.size === '200' ? '200' : '300';
+  const icon = (n) => `<svg class="d-icon d-icon--${n} d-icon--size-${size}" aria-hidden="true"></svg>`;
+  const icons = slots.topIcon || slots.startIcon;
+  const cls = a.link === 'true' ? ['d-link', ...(a.size === '200' ? ['d-link--sm'] : [])]
+    : ['d-btn', a.importance === 'outlined' ? 'd-btn--outlined' : 'd-btn--primary', ...(a.size === '200' ? ['d-btn--sm'] : []), ...(icons && !label ? ['d-btn--icon-only'] : []), ...(slots.topIcon && label ? ['d-btn--vertical'] : [])];
+  return `<button class="base-button__button ${cls.join(' ')}" type="button">${slots.topIcon ? `<span class="d-btn__icon d-btn__icon--top">${icon(slots.topIcon)}</span>` : ''}${slots.startIcon ? `<span class="d-btn__icon d-btn__icon--left">${icon(slots.startIcon)}</span>` : ''}${label ? `<span class="d-btn__label">${label}</span>` : ''}</button>`;
+};
+const buttonApi = { name: 'DtButton', api: {
+  props: [
+    { name: 'importance', label: 'importance', types: ['string'], values: ['primary', 'outlined'], default: 'primary' },
+    { name: 'size', label: 'size', types: ['string'], values: ['200', '300'], default: '300' },
+    { name: 'link', label: 'link', types: ['boolean'], values: ['true', 'false'], default: 'false' },
+    { name: 'href', label: 'href', types: ['string'], default: 'null' },
+  ],
+  slots: ['topIcon', 'startIcon', 'default', 'trailing'],
+} };
+const buttonDocs = [{ name: 'button', examples: [
+  { heading: 'Start icon', template: '<dt-button importance="outlined"><template #startIcon="{ iconSize }"><dt-icon-phone :size="iconSize" /></template>Call</dt-button>' },
+  { heading: 'Top icon', template: '<dt-button :size="200"><template #topIcon="{ iconSize }"><dt-icon-video :size="iconSize" /></template>Up</dt-button>' },
+  { heading: 'Trailing', template: '<dt-button><template #trailing><dt-badge>2</dt-badge></template>Inbox</dt-button>' },
+] }];
+// The bundle's Icon, as the icons part of bundle.js draws one.
+const ICONS = `window.DialtoneProduct = { iconNames: ['phone', 'video'], Icon: function (p) { return window.React.createElement('svg', { className: 'd-icon d-icon--' + p.name + ' d-icon--size-' + p.size, 'aria-hidden': 'true' }); } };`;
+const buildButton = (render = button) => {
+  const items = mountedItems([{ component: 'DtButton', name: 'Button', tag: 'dt-button', page: 'button' }], [buttonApi], buttonDocs);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, html: render(i.template, i.id) }]));
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, html: render(i.template, i.id) });
+  return { items, ctx, ids, model: mountedModel(items.plan, ids) };
+};
+
+describe('slot props', () => {
+  const { items, ctx, ids, model: bm } = buildButton();
+  const b = bm.comps[0];
+  const bundle = mountedBundle(bm, 'DialtoneProduct', ['phone', 'video']);
+  const run = () => {
+    const warned = [];
+    const window = { React, console: { warn: (m) => warned.push(m) } };
+    req('node:vm').runInNewContext(ICONS + bundle.js, { window });
+    return { Button: window.DialtoneProduct.Button, warned };
+  };
+  it('reads each icon slot\'s markup, the slots\' order, what filling them changes, and the link mode', () => {
+    assert.deepEqual([items.errors, ctx.errors, bm.errors], [[], [], []]);
+    assert.deepEqual(b.slots.map(o => [o.key, o.k, o.z ?? null, o.w.map(w => w.c.join(' '))]), [
+      ['topIcon', 'i', '300', ['d-btn__icon d-btn__icon--top']], ['startIcon', 'i', '300', ['d-btn__icon d-btn__icon--left']], ['default', 'c', null, ['d-btn__label']]]);
+    assert.deepEqual(b.slotsLeftOut, [{ slot: 'trailing', reason: 'holds markup (<dt-badge…)' }]);
+    assert.deepEqual(b.leftOut, [{ prop: 'href', reason: 'lists no values (string)' }]);
+    // None, icon only (icons and no label), vertical (a top icon and a label); each read again with link on.
+    assert.deepEqual(Object.entries(b.masks).map(([k, m]) => `${k}:${m.state}`).sort(), ['000:0', '001:0', '010:1', '011:0', '100:1', '101:2', '110:1', '111:2']);
+    assert.deepEqual([b.modes, b.contexts.map(x => x.key)], [['link'], ['0|0', '0|1', '1|0', '1|1', '2|0', '2|1']]);
+    // Each state is read at its fullest combination: both icons and the label where the state allows them.
+    assert.deepEqual(b.contexts.map(x => x.mask), ['011', '011', '110', '110', '111', '111']);
+    const p = Object.fromEntries(b.props.map(x => [x.name, x]));
+    assert.deepEqual(p.size.i, { 200: { 0: '200', 1: '200' } });
+    assert.deepEqual(p.link.x['1|0'], { true: { a: ['d-link'], r: ['d-btn', 'd-btn--primary', 'd-btn--icon-only'] } });
+    assert.deepEqual(p.importance.x['0|1'], { outlined: {} });
+    assert.deepEqual(b.docs.map(d => d.set), [{ importance: 'outlined', 'start-icon': 'phone', children: '1' }, { size: '200', 'top-icon': 'video', children: '1' }]);
+    assert.deepEqual(b.docsSkipped, ['Trailing: fills the trailing slot, which isn\'t a prop']);
+  });
+  it('renders every slot combination, value, context and docs instance as Dialtone does', () => {
+    const { errors, checked } = checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model: bm, byId: ids, React, server });
+    assert.deepEqual(errors, []);
+    // The bare one, 7 slot combinations, 6 values, 6 contexts with 6 values each (4 with link on: not link itself),
+    // and 2 docs instances.
+    assert.equal(checked, 1 + 7 + 6 + 6 + 3 * 6 + 3 * 4 + 2);
+  });
+  it('draws an icon prop in its slot at the button\'s size, and drops an icon name it doesn\'t know', () => {
+    const { Button, warned } = run();
+    const h = (props, ...kids) => server.renderToStaticMarkup(React.createElement(Button, props, ...kids));
+    assert.equal(h({ importance: 'outlined', startIcon: 'phone', size: '200' }, 'Call'), '<button class="base-button__button d-btn d-btn--outlined d-btn--sm" type="button"><span class="d-btn__icon d-btn__icon--left"><svg class="d-icon d-icon--phone d-icon--size-200" aria-hidden="true"></svg></span><span class="d-btn__label">Call</span></button>');
+    assert.equal(h({ startIcon: 'phone', link: true }), '<button class="base-button__button d-link" type="button"><span class="d-btn__icon d-btn__icon--left"><svg class="d-icon d-icon--phone d-icon--size-300" aria-hidden="true"></svg></span></button>');
+    assert.equal(h({ startIcon: 'phones' }, 'Call'), '<button class="base-button__button d-btn d-btn--primary" type="button"><span class="d-btn__label">Call</span></button>');    assert.deepEqual(warned, ['[DialtoneProduct] Button: startIcon="phones" is not one of the icon names']);
+  });
+  it('catches a slot that draws differently beside another, and types icon slots as IconName', () => {
+    const moved = buildButton((t, id) => (id.endsWith('/fill/110') ? button(t).replace('d-btn__icon--left', 'd-btn__icon--left d-x') : button(t)));
+    assert.deepEqual(moved.model.errors, ['mounted: DtButton with topIcon, startIcon filled draws its slots differently than alone']);
+    assert.deepEqual(checkTypes({ dts: bundle.dts, model: bm, esbuild, iconNames: ['phone', 'video'] }), []);
+    assert.match(bundle.dts, /^export type IconName = 'phone' \| 'video';$/m);
+    assert.match(bundle.dts, /startIcon\?: IconName;/);
+    assert.deepEqual(checkTypes({ dts: bundle.dts.replace('startIcon?: IconName;', 'startIcon?: string;'), model: bm, esbuild, iconNames: ['phone', 'video'] }), ['index.d.ts: ButtonProps.startIcon is string, its slot takes IconName']);
+    assert.deepEqual(checkTypes({ dts: bundle.dts, model: bm, esbuild, iconNames: ['phone'] }), ['index.d.ts: IconName has 2 names, the bundle\'s Icon 1']);
+  });
+  it('renders a value a Dialtone rule disables beside the defaults next to the first value no rule disables', () => {
+    const api = { name: 'DtButton', api: { ...buttonApi.api, rules: [{ when: { importance: 'primary' }, disable: { size: ['200'] } }] } };
+    const its = mountedItems([{ component: 'DtButton', name: 'Button', tag: 'dt-button', page: 'button' }], [api], buttonDocs);
+    const v = its.plan[0].props.find(p => p.name === 'size').values.find(x => x.value === '200');
+    assert.deepEqual(v.with, { importance: 'outlined' });
+    assert.match(its.items.find(i => i.id === v.id).template, /^<dt-button importance="outlined" size="200">/);
+  });
+  it('draws a wrapper Dialtone always draws, empty, when its slot is', () => {
+    // A badge's label span, there with no label too.
+    const badge = (tpl) => {
+      const m = /^<dt-badge>([\s\S]*)<\/dt-badge>$/.exec(tpl);
+      let icon = '';
+      const label = m[1].replace(/<template #startIcon="\{ iconSize \}"><dt-icon-([a-z-]+) :size="iconSize" \/><\/template>/, (x, n) => { icon = n; return ''; });
+      return `<span class="d-badge">${icon ? `<span class="d-badge__icon-left"><svg class="d-icon d-icon--${icon} d-icon--size-200" aria-hidden="true"></svg></span>` : ''}<span class="d-badge__label">${label}</span></span>`;
+    };
+    const its = mountedItems([{ component: 'DtBadge', name: 'Badge', tag: 'dt-badge', page: 'badge' }], [{ name: 'DtBadge', api: { props: [], slots: ['startIcon', 'default'] } }],
+      [{ name: 'badge', examples: [{ heading: 'Icon', template: '<dt-badge><template #startIcon="{ iconSize }"><dt-icon-phone :size="iconSize" /></template>New</dt-badge>' }] }]);
+    const byIdB = new Map(its.items.map(i => [i.id, { id: i.id, html: badge(i.template) }]));
+    for (const i of mountedContexts(its.plan, byIdB).items) byIdB.set(i.id, { id: i.id, html: badge(i.template) });
+    const m = mountedModel(its.plan, byIdB);
+    assert.deepEqual([m.errors, m.comps[0].slots.map(o => [o.key, o.al ?? 0])], [[], [['startIcon', 0], ['default', 1]]]);
+    const js = ICONS + mountedBundle(m, 'DialtoneProduct', ['phone']).js;
+    assert.deepEqual(checkMounted({ js, namespace: 'DialtoneProduct', model: m, byId: byIdB, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(js, { window });
+    assert.equal(server.renderToStaticMarkup(React.createElement(window.DialtoneProduct.Badge, { startIcon: 'phone' })), '<span class="d-badge"><span class="d-badge__icon-left"><svg class="d-icon d-icon--phone d-icon--size-200" aria-hidden="true"></svg></span><span class="d-badge__label"></span></span>');
+  });
+  it('flags markup a mounted Button renders the same, with its icon as start-icon', () => {
+    const classData = { mounted: { namespace: 'DialtoneProduct', fit: mountFitData(bm) }, componentBases: ['d-btn'] };
+    const found = (body) => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, 'a.dc.html', { classData }).filter(f => f.rule === 'mount-fit').map(f => f.message);
+    const icon = (n, s = 300) => `<svg class="d-icon d-icon--${n} d-icon--size-${s}" aria-hidden="true"><path d="M0 0"/></svg>`;
+    assert.deepEqual(found([
+      `<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone')}</span><span class="d-btn__label">Call</span></button>`,
+      `<button class="d-btn d-btn--icon-only" type="button" aria-label="Video"><span class="d-btn__icon d-btn__icon--top">${icon('video')}</span></button>`,
+    ].join('')), [
+      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">, with its children inside',
+      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" top-icon="video">, keeping its aria-label, with its children inside',
+    ]);
+    assert.deepEqual(found([
+      `<button class="d-btn" type="button"><span class="d-btn__icon d-btn__icon--top">${icon('video')}</span><span class="d-btn__label">Up</span></button>`,
+      `<button class="d-btn d-btn--icon-only" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone')}</span><span class="d-btn__label">Call</span></button>`,
+      `<button class="d-btn" type="button"><span class="d-btn__label">Call</span><span class="d-btn__icon d-btn__icon--left">${icon('phone')}</span></button>`,
+      '<button class="d-btn" type="button">Call</button>',
+      '<button class="d-btn" type="submit"><span class="d-btn__label">Send</span></button>',
+    ].join('')), []);
+  });
+});
+
+describe('the x-import rule', () => {
+  const mounted = { namespace: 'DialtoneProduct', components: { Stack: { gap: ['0', '200'], wrap: 'boolean' } } };
+  const rules = (h) => checkMountedImports(h, 'a.dc.html', mounted).map(f => `${f.rule} ${f.prop ?? ''}`.trim());
+  it('passes listed values, holes and Icon, and flags a value, prop, boolean or component it does not know, and inline style', () => {
+    assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" gap="200" wrap="{{ true }}" aria-label="Row"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" gap="{{ g }}"></x-import><x-import component-from-global-scope="DialtoneProduct.Icon" name="phone"></x-import>'), []);
+    // The documented className prop, however it's written.
+    assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" class-name="d-fl1 d-wmn0"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" class="d-h100p"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" className="d-w100p"></x-import>'), []);
+    assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px" align="center" wrap="yes" style="width: 2px"></x-import><x-import component-from-global-scope="DialtoneProduct.Toggle"></x-import>'),
+      ['mounted-props gap', 'mounted-props align', 'mounted-props wrap', 'mounted-style style', 'mounted-props']);
+  });
+  it('takes an icon slot prop at an icon name only, and a text slot prop at any text', () => {
+    const withSlots = { ...mounted, components: { Button: { 'start-icon': 'icon', subtitle: 'string' } }, icons: ['phone'] };
+    const found = (h) => checkMountedImports(h, 'a.dc.html', withSlots).map(f => f.message);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Button" start-icon="phone" subtitle="Any words">Call</x-import>'), []);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Button" start-icon="Phone">Call</x-import>'), ['start-icon="Phone" isn\'t one of Dialtone\'s icon names (components/Icon/README.md lists them)']);
+  });
+});
+
+describe('the mount-fit rule', () => {
+  const fit = mountFitData(model);
+  const classData = { mounted: { namespace: 'DialtoneProduct', fit }, componentBases: ['d-card'] };
+  const found = (body, file = 'a.dc.html') => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, file, { classData }).filter(f => f.rule === 'mount-fit').map(f => f.message);
+  it('reads back the class or tag each value adds, and a number prop with its style variable', () => {
+    assert.deepEqual(fit, {
+      Stack: { base: 'd-stack', tag: 'div', defaults: ['d-stack--justify-start'], classes: { 'd-stack--row': ['direction', 'row'], 'd-stack--justify-end': ['justify', 'end'], 'd-stack--wrap': ['wrap', '{{ true }}'] }, tags: { ul: ['as', 'ul'] }, numbers: {} },
+      Text: { base: 'd-text', tag: 'span', defaults: [], classes: {}, tags: {}, numbers: { 'd-text--line-clamp': ['max-lines', '--dt-text-line-clamp'] } },
+    });
+    // A value read beside another (Text's size with a variant) can drop that other's class: not read back. Two values
+    // with one class: the first.
+    const pair = mountFitData({ comps: [{ name: 'T', root: { tag: 'span', classes: ['t'], attrs: {} }, props: [
+      { label: 'size', kind: 'enum', values: ['1'], deltas: { 1: { a: ['t--fs-1'], r: ['t--body'] } } },
+      { label: 'justify', kind: 'enum', values: ['space-around', 'around'], deltas: { 'space-around': { a: ['t--around'] }, around: { a: ['t--around'] } } },
+    ] }] });
+    assert.deepEqual(pair.T.classes, { 't--around': ['justify', 'space-around'] });
+  });
+  it('flags markup whose classes, tag, attributes and style are all props, in a canvas file only', () => {
+    assert.deepEqual(found('<ul class="d-stack d-stack--justify-start d-stack--row d-stack--wrap" id="a"><li>x</li></ul><span class="d-text d-text--line-clamp" style="--dt-text-line-clamp: 4;">x</span>'), [
+      'the mounted Stack renders this: <x-import component-from-global-scope="DialtoneProduct.Stack" as="ul" direction="row" wrap="{{ true }}">, keeping its id, with its children inside',
+      'the mounted Text renders this: <x-import component-from-global-scope="DialtoneProduct.Text" max-lines="4">, with its children inside',
+    ]);
+    assert.deepEqual(found('<div class="d-stack d-stack--row">x</div>', 'a.html'), []);
+    assert.deepEqual(checkHtml('<x-dc><div class="d-stack d-stack--row">the artboard root</div></x-dc>', 'a.dc.html', { classData }).filter(f => f.rule === 'mount-fit'), []);
+  });
+  it('leaves markup a mounted one can\'t render the same', () => {
+    assert.deepEqual(found([
+      '<div class="d-stack d-stack--row d-w100p">a utility</div>',
+      '<div class="d-stack" style="padding: 0">a style</div>',
+      '<section class="d-stack">a tag as doesn\'t list</section>',
+      '<div class="d-card"><div class="d-stack d-stack--row">in a component</div></div>',
+      '<div class="d-stack d-stack--justify-end d-stack--row d-text">two bases</div>',
+      '<div class="d-stack d-stack--justify-end d-stack--justify-start d-stack--row d-stack--justify-end">one prop twice</div>',
+      '<span class="d-text d-text--line-clamp">a clamp with no count</span>',
+      '<span class="d-text d-text--line-clamp" style="--dt-text-line-clamp: 0">a count under 1</span>',
+      '<div class="d-stack d-stack--row" tabindex="0">an attribute it doesn\'t pass</div>',
+    ].join('')), []);
+  });
+});

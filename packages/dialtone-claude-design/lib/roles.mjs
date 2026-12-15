@@ -28,7 +28,10 @@ export const RULES = [
   { id: 'ids', severity: 'error', readme: 'Every id is unique, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` points at an id that\'s on the artboard. When you copy an example more than once, give each copy its own ids and update the references, `url(#…)` in SVGs included.' },
   { id: 'focus', severity: 'error', readme: 'Never hide the focus ring: no `outline: none` or `box-shadow: none` on `:focus` or `:focus-visible` unless the same rule draws another visible indicator.' },
   { id: 'contrast', severity: 'error', readme: 'Text and its background reach 4.5:1 in both themes (3:1 for 24px text, or 18.66px bold). Pick the pair by role, then check the ratio: some of Dialtone\'s own pairs miss it, such as warning text on the warning surface.' },
-  { id: 'stack-fit', severity: 'warning', readme: 'Rows and columns are Stacks, not inline flex: a `display: flex` element whose direction, gap, alignment and wrap Stack can set is a Stack with them, written as `d-stack` with those classes (`d-stack d-stack--row d-stack--gap-200`; the map is in `compose.md`). Keep inline flex only for what they can\'t set.' },
+  { id: 'stack-fit', severity: 'warning', readme: 'Rows and columns are Stacks, not inline flex: a `display: flex` element whose direction, gap, alignment and wrap Stack can set is a Stack with them, mounted where the system has it or written as `d-stack` with those classes (`d-stack d-stack--row d-stack--gap-200`; the map is in `compose.md`). Keep inline flex only for what they can\'t set.' },
+  { id: 'mounted-props', severity: 'error', readme: 'A mounted component (`<x-import component-from-global-scope="DialtoneProduct.Stack">`) takes only its own props, at a value its README lists: `gap="200"`, not `gap="12px"`; booleans as `{{ true }}` or `{{ false }}`.' },
+  { id: 'mounted-style', severity: 'warning', readme: 'No inline style on a mounted component: its spacing, surface and type are props, and what they can\'t set goes on a wrapping element.' },
+  { id: 'mount-fit', severity: 'warning', readme: 'Mount Stack, Box and Text where the system has them: in a canvas file, a `d-stack`, `d-box` or `d-text` element whose classes are all its props\' (`d-stack d-stack--row d-stack--gap-200`), on a tag its `as` lists and with no inline style, is the mounted one instead (`<x-import component-from-global-scope="DialtoneProduct.Stack" direction="row" gap="200">`), so the properties panel can edit it. The same goes for a mounted component with slots, such as Button: a `d-btn` whose children are its slots\' markup, an icon in its `d-btn__icon` span and a label, is `<x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">Call</x-import>`. Markup stays for what the props can\'t set, and inside a component\'s own markup.' },
   { id: 'fold-back', severity: 'warning', readme: 'No inline spacing over a Stack or Box class: an inline `gap` on a `d-stack`, or `padding`, `padding-inline` or `padding-block` on a `d-box` (what the properties panel writes), is the class at the nearest spacing stop instead, in place of the class it overrode; the same goes for a Stack\'s inline direction, alignment or wrap.' },
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
@@ -327,6 +330,8 @@ export function resolveBoundClasses (html) {
 const NAME_ATTRS = ['id', 'for', 'href', 'title', 'alt', 'value', 'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant'];
 export const styleKey = (classes, style) => `${[...classes].sort().join(' ')}|${parseDecls(style).map(d => `${d.prop}:${d.value}`).join(';')}`;
 
+// An attribute in a start tag: its name, then an optional quoted or bare value.
+const ATTR = /([^\s"'=<>/`]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 function walkHtml (htmlIn, file, { captured } = {}) {
   const html = resolveBoundClasses(htmlIn);
   const elements = [];
@@ -357,6 +362,8 @@ function walkHtml (htmlIn, file, { captured } = {}) {
     last = m.index + m[0].length;
     const top = stack[stack.length - 1];
     if (text.trim() && !top?.hidden) for (const e of stack) e.text += text;
+    // Text straight inside the open element (rule mount-fit reads a slot's text).
+    if (text.trim() && top) top.own += text;
     const [, close, tagRaw, attrs, selfClose] = m;
     const tag = tagRaw.toLowerCase();
     if (close) {
@@ -376,7 +383,10 @@ function walkHtml (htmlIn, file, { captured } = {}) {
       attrs: Object.fromEntries(NAME_ATTRS.map(n => [n, attr(attrs, n)]).filter(([, v]) => v != null)),
       hidden: !!top?.hidden || attr(attrs, 'aria-hidden') === 'true' || /(?:^|\s)hidden(?=[\s=/]|$)/.test(attrs) || styleDecls.some(d => d.prop === 'display' && /^none/.test(d.value)) || tag === 'template',
       label: stack.findLast(e => e.tag === 'label'),
+      // Its attributes as written, its child elements and its own text, for rule mount-fit's slots.
+      raw: attrs, kids: [], own: '',
     };
+    if (top) top.kids.push(el);
     const chain = [...stack, el];
     const inScope = hasXdc ? (chain.some(e => e.tag === 'x-dc') && !chain.some(e => e.tag === 'helmet') && tag !== 'x-dc')
       : chain.some(e => e.tag === 'body') && tag !== 'body';
@@ -385,6 +395,7 @@ function walkHtml (htmlIn, file, { captured } = {}) {
       elements.push({
         tag, type: el.type, role: el.role, classes: el.cls.split(/\s+/).filter(Boolean),
         style: styleDecls, frame: firstInScope, node: el,
+        attrNames: [...attrs.matchAll(ATTR)].map(a => a[1].toLowerCase()),
         // Inside DtProse (d-prose), plain HTML is the point: it styles rendered Markdown and CMS content.
         prose: stack.some(e => /(^|\s)d-prose(\s|$)/.test(e.cls)),
         ancestors: stack.map(e => e.cls).join(' '),
@@ -633,12 +644,164 @@ export function checkMarkup (
   return findings;
 }
 
-// Everything the role check finds in one HTML document.
+// Rules mounted-props and mounted-style: each <x-import> of the system's namespace names a component the bundle mounts,
+// and each attribute is one of its props (kebab-case) at a listed value. A {{ }} hole is a value from renderVals and
+// isn't read; a boolean takes {{ true }}, {{ false }}, "true" or "false"; a number a whole number, 1 or more. Inline
+// style on one is flagged. Icon isn't checked here. `class`, `class-name` and `className` are the documented className
+// prop (index.d.ts: more classes on its root), which the canvas passes as className.
+// mounted: { namespace, components: { Stack: { gap: ['0', …], wrap: 'boolean' }, Text: { 'max-lines': 'number' },
+// Button: { 'start-icon': 'icon' } }, icons: [names] }: a slot prop takes an icon name ('icon') or any text ('string').
+// eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
+const X_IMPORT_ATTRS = /^(component-from-global-scope|class|class-name|classname|aria-[a-z-]+|data-[a-z0-9-]+|id|role|title|key)$/;
+export function checkMountedImports (html, file, mounted) {
+  if (!mounted) return [];
+  const findings = [];
+  const lineAt = (i) => html.slice(0, i).split('\n').length;
+  const listed = (vals) => (vals.length <= 8 ? vals.join(', ') : `${vals.slice(0, 6).join(', ')} … ${vals.length} in all`);
+  const error = (where, prop, value, message) => findings.push({ rule: 'mounted-props', severity: 'error', where, prop, value, message });
+  for (const m of html.matchAll(/<x-import\b((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)\s*\/?>/g)) {
+    const attrs = [...m[1].matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g)]
+      .map(a => [a[1].toLowerCase(), a[2] ?? a[3]]);
+    const from = attrs.find(([k]) => k === 'component-from-global-scope')?.[1] ?? '';
+    const [ns, name] = from.split('.');
+    if (ns !== mounted.namespace || name === 'Icon') continue;
+    const where = `${file}:${lineAt(m.index)} <x-import ${from}>`;
+    const comp = mounted.components[name];
+    if (!comp) {
+      error(where, undefined, undefined, `${from} isn't in the bundle: it has ${Object.keys(mounted.components).join(', ')} and Icon`);
+      continue;
+    }
+    for (const [k, v] of attrs) {
+      if (k === 'style') {
+        findings.push({ rule: 'mounted-style', severity: 'warning', where, prop: 'style', value: v, message: `inline style on ${from}: set its spacing, surface and type with its props, and anything else on a wrapping element` });
+        continue;
+      }
+      if (X_IMPORT_ATTRS.test(k)) continue;
+      const p = comp[k];
+      if (!p) { error(where, k, v, `${from} has no prop ${k}`); continue; }
+      if (v === undefined || /^\{\{[\s\S]*\}\}$/.test(v.trim())) continue;
+      if (p === 'string') continue;
+      if (p === 'icon') {
+        if (!(mounted.icons ?? []).includes(v)) error(where, k, v, `${k}="${v}" isn't one of Dialtone's icon names (components/Icon/README.md lists them)`);
+        continue;
+      }
+      if (p === 'boolean') {
+        if (!/^(true|false)$/.test(v)) error(where, k, v, `${k} is a boolean: write ${k}="{{ true }}" or ${k}="{{ false }}"`);
+        continue;
+      }
+      if (p === 'number') {
+        if (!/^[1-9][0-9]*$/.test(v)) error(where, k, v, `${k} is a whole number, 1 or more`);
+        continue;
+      }
+      if (!p.includes(v)) error(where, k, v, `${k}="${v}" isn't one of ${from}'s values (${listed(p)})`);
+    }
+  }
+  return findings;
+}
+
+// Rule mount-fit: markup a mounted component renders the same. fit: per mounted component (lib/mounted.mjs
+// mountFitData) its base class, tag, default classes and the prop value each class or tag stands for. An element fits
+// when it carries a base, every other class on it is a default or a prop value (one per prop; so a second base never
+// fits), its tag is the root's or an `as` value, its attributes are ones an x-import passes, and its only inline style
+// is a number prop's variable beside that prop's class. A component with slots (DtButton) also needs its children to
+// be its slots' markup (fitSlots), each icon or text read back as its slot prop. Returns { name, props: [[label,
+// value]] } or null.
+const MOUNT_ATTRS = /^(class|style|id|role|title|aria-[a-z-]+|data-[a-z0-9-]+)$/;
+const rawAttrs = (raw) => Object.fromEntries([...(raw ?? '').matchAll(/([^\s"'=<>/`]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)]
+  .map(a => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
+// A component with slots (fit.slots): its child elements, in order, must each be a slot's wrapper (its Dialtone
+// classes exactly), an icon slot's holding one icon (an svg with d-icon--<name>, or a mounted Icon) and a text slot's
+// only text, with no text straight inside the root. Returns the filled slots as bits, or null.
+function fitSlots (el, f, take) {
+  if ((el.node?.own ?? '').trim()) return null;
+  const bits = f.slots.map(() => '0');
+  let i = 0;
+  for (const kid of el.node?.kids ?? []) {
+    const kc = (kid.cls ?? '').split(/\s+/).filter(x => /^d-/.test(x)).sort().join(' ');
+    while (i < f.slots.length && f.slots[i].classes.join(' ') !== kc) i++;
+    if (i >= f.slots.length) return null;
+    const s = f.slots[i];
+    if (s.k === 'i') {
+      if (kid.kids.length !== 1 || kid.own.trim()) return null;
+      const icon = kid.kids[0];
+      const a = rawAttrs(icon.raw);
+      const name = icon.tag === 'svg' ? /(?:^|\s)d-icon--(?!size-)([a-z0-9-]+)/.exec(icon.cls)?.[1]
+        : icon.tag === 'x-import' && /\.Icon$/.test(a['component-from-global-scope'] ?? '') ? a.name : null;
+      if (!name || !take([s.label, name])) return null;
+    } else if (s.k === 't') {
+      if (kid.kids.length || !kid.own.trim() || !take([s.label, kid.own.trim()])) return null;
+    }
+    bits[i++] = '1';
+  }
+  return bits.join('');
+}
+export function mountFit (el, fit) {
+  const hit = Object.entries(fit ?? {}).find(([, f]) => el.classes.includes(f.base));
+  if (!hit) return null;
+  const [name, f] = hit;
+  const props = new Map();
+  const take = ([label, value]) => (props.has(label) ? false : (props.set(label, value), true));
+  // Attributes an x-import passes, and on a component with slots its root's own (type="button") or one a prop value
+  // sets (disabled, type="submit").
+  const attrs = f.slots ? rawAttrs(el.node?.raw) : {};
+  for (const a of el.attrNames ?? []) {
+    if (MOUNT_ATTRS.test(a)) continue;
+    if (!f.slots) return null;
+    if (f.attrs[a] === attrs[a]) continue;
+    const p = f.attrValues[`${a}=${attrs[a]}`];
+    if (!p || !take(p)) return null;
+  }
+  if (el.tag !== f.tag && !(f.tags[el.tag] && take(f.tags[el.tag]))) return null;
+  const vars = new Map();
+  const presence = new Set(Object.values(f.presence ?? {}).flat());
+  const shown = [];
+  for (const c of el.classes) {
+    if (c === f.base || f.defaults.includes(c)) continue;
+    if (f.classes[c]) { if (!take(f.classes[c])) return null; continue; }
+    if (presence.has(c)) { shown.push(c); continue; }
+    if (!f.numbers[c]) return null;
+    vars.set(f.numbers[c][1], f.numbers[c][0]);
+  }
+  if (f.slots) {
+    const bits = fitSlots(el, f, take);
+    if (bits === null) return null;
+    // The classes its filled slots add (d-btn--icon-only) are on it, and no others of theirs.
+    if (shown.sort().join(' ') !== [...(f.presence[bits] ?? [])].sort().join(' ')) return null;
+  }
+  for (const d of el.style) {
+    const label = vars.get(d.prop.trim());
+    if (!label || !/^[1-9][0-9]*$/.test(d.value.trim()) || !take([label, d.value.trim()])) return null;
+  }
+  if ([...vars.values()].some(label => !props.has(label))) return null;
+  return { name, props: [...props] };
+}
+// In a canvas file only (an export renders a mounted component as the same markup): not the artboard root, not in
+// prose, and not inside a component's markup (an ancestor with a component's class or a part class).
+export function checkMountFit (elements, { mounted, componentBases = [] } = {}) {
+  if (!mounted?.fit) return [];
+  const isComponent = (c) => /__/.test(c) || componentBases.some(b => c === b || c.startsWith(`${b}--`));
+  const findings = [];
+  for (const el of elements) {
+    if (el.frame || el.prose || el.classes.some(c => c.startsWith('{{'))) continue;
+    if ((el.ancestors ?? '').split(/\s+/).some(isComponent)) continue;
+    const m = mountFit(el, mounted.fit);
+    if (!m) continue;
+    const kept = (el.attrNames ?? []).filter(a => a !== 'class' && a !== 'style' && MOUNT_ATTRS.test(a));
+    const keptList = kept.length > 1 ? `${kept.slice(0, -1).join(', ')} and ${kept.at(-1)}` : kept[0];
+    const xImport = `<x-import component-from-global-scope="${mounted.namespace}.${m.name}"${m.props.map(([k, v]) => ` ${k}="${v}"`).join('')}>`;
+    findings.push({ rule: 'mount-fit', severity: RULE['mount-fit'].severity, where: el.where, prop: 'class', value: el.classes.join(' '), message: `the mounted ${m.name} renders this: ${xImport}${kept.length ? `, keeping its ${keptList}` : ''}, with its children inside` });
+  }
+  return findings;
+}
+
+// Everything the role check finds in one HTML document; mount-fit only in a canvas file.
 export function checkHtml (html, file, { defined, deprecated, themes, classData = {}, captured } = {}) {
   const walked = walkHtml(html, file, { captured });
   return [
     ...checkStyles(walked.decls, { defined, deprecated, themes }),
     ...checkMarkup(walked.elements, classData, walked.ids),
+    ...checkMountedImports(html, file, classData.mounted),
+    ...(/\.dc\.html$/.test(file) ? checkMountFit(walked.elements, classData) : []),
   ];
 }
 

@@ -96,6 +96,14 @@ function api (name) {
     })),
     slots: (info.slots ?? []).filter(s => !hidden(s)).map(s => s.name),
     events: (info.events ?? []).filter(e => !hidden(e)).map(e => e.name),
+    // The Combinator's rules that disable prop values beside others (a muted button can't be primary), those whose
+    // conditions are values: { when: { prop: value }, disable: { prop: [values] } }, as the API shows values.
+    rules: (info.exclusions ?? [])
+      .filter(r => r.disableValues?.props && !r.whenSlots && Object.values(r.when ?? {}).every(v => typeof v !== 'function'))
+      .map(r => ({
+        when: Object.fromEntries(Object.entries(r.when).map(([k, v]) => [k, show(v)])),
+        disable: Object.fromEntries(Object.entries(r.disableValues.props).map(([k, vs]) => [k, vs.map(show)])),
+      })),
     deprecated: [...(info.props ?? []), ...(info.slots ?? []), ...(info.events ?? [])]
       .filter(m => mod.isDocDeprecated(m)).length,
   };

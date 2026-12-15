@@ -31,6 +31,9 @@ import { statePairs, layoutPx } from './lib/states.mjs';
 import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
 import { buildIcons } from './lib/icons.mjs';
 import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations, foldStops } from './lib/primitives.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData } from './lib/mounted.mjs';
+import { react18 } from './lib/react18.mjs';
+import { cssClassSet } from './render/clean.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
@@ -564,14 +567,101 @@ for (const s of typeGroups.flatMap(g => g.styles)) {
 // A text style's name as the docs write it: DtText's class. Class names only: a token (--dt-text-body-md) keeps its name.
 const textName = (s) => s.replace(/(?<![\w-])dt-text-[a-z]+-[a-z0-9]+(?![\w-])/g, (m) => textTwins.get(m) ?? m);
 
-// Icons: components/bundle.js with DialtoneProduct.Icon, from the published @dialpad/dialtone-icons.
+// Mounted components (lib/mounted.mjs): DtBox, DtStack, DtText and DtButton rendered bare, at every value of each prop
+// that lists values (and both values of each boolean), and at each static instance in their own docs page's examples,
+// in a pass of their own. The data for DialtoneProduct.Box, .Stack, .Text and .Button in components/bundle.js; checked
+// below. leave: a prop left out, with its reason. with: a prop Dialtone renders only beside another, and that other's
+// value. samples: values for a prop that lists none (lib/mounted.mjs mountedItems): Stack's as is held to these tags,
+// and Text's max-lines is checked at these numbers. Button's icon slots are icon name props, read from its docs.
+const MOUNTED = [
+  {
+    component: 'DtBox', name: 'Box', tag: 'dt-box', page: 'box',
+    leave: { scrollbar: 'wraps its content in a scroll container (with a size set), which the runtime does not draw; set overflow instead' },
+  },
+  {
+    component: 'DtStack', name: 'Stack', tag: 'dt-stack', page: 'stack',
+    samples: { as: ['div', 'section', 'ul', 'li', 'span', 'nav', 'header', 'footer', 'main', 'article'] },
+  },
+  { component: 'DtText', name: 'Text', tag: 'dt-text', page: 'text', with: { size: { variant: 'body-md' } }, samples: { 'max-lines': ['1', '2', '3'] } },
+  { component: 'DtButton', name: 'Button', tag: 'dt-button', page: 'button' },
+];
+// The runtime and its data in bundle.js: a budget the build holds it to (stored size).
+const MOUNTED_BYTES = 96 * 1024;
+const apisWithData = sweepData.components.filter(c => c.api);
+const mountPlan = mountedItems(MOUNTED, apisWithData, docsComponents);
+for (const e of mountPlan.errors) report.errors.push(e);
+const mountJob = path.join(workDir, 'mounted-render-job.json');
+const mountOut = path.join(workDir, 'mounted-render-out.json');
+const renderJobFor = (items) => JSON.stringify({ css: renderCss, now: source.commitDate, items, pages: {} });
+fs.writeFileSync(mountJob, renderJobFor(mountPlan.items));
+execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), mountJob, mountOut], { stdio: ['ignore', 'ignore', 'inherit'] });
+const mountById = new Map(JSON.parse(fs.readFileSync(mountOut, 'utf8')).results.map(r => [r.id, r]));
+// The second pass (lib/mounted.mjs mountedContexts): each prop value again with the slots filled per state, and with
+// each mode on (DtButton's link), for the values that act differently there.
+const mountCtx = mountedContexts(mountPlan.plan, mountById);
+for (const e of mountCtx.errors) report.errors.push(e);
+if (mountCtx.items.length) {
+  const ctxJob = path.join(workDir, 'mounted-ctx-render-job.json');
+  const ctxOut = path.join(workDir, 'mounted-ctx-render-out.json');
+  fs.writeFileSync(ctxJob, renderJobFor(mountCtx.items));
+  execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), ctxJob, ctxOut], { stdio: ['ignore', 'ignore', 'inherit'] });
+  for (const r of JSON.parse(fs.readFileSync(ctxOut, 'utf8')).results) mountById.set(r.id, r);
+}
+const mountModel = mountedModel(mountPlan.plan, mountById);
+for (const e of mountModel.errors) report.errors.push(e);
+
+// Icons: components/bundle.js with DialtoneProduct.Icon, from the published @dialpad/dialtone-icons, and the mounted
+// components after it.
 const iconsVersion = publishedIcons.version;
 const icons = buildIcons({
   iconsDir: publishedIcons.svgDir(),
   keywordsPath: publishedIcons.keywords(),
   namespace: NAMESPACE,
   version: iconsVersion,
+  components: ['Icon', ...mountModel.comps.map(c => c.name)],
 });
+// The mounted components' runtime and types: an icon slot prop is one of the Icon's names (IconName).
+const mounted = mountedBundle(mountModel, NAMESPACE, icons.names);
+// components/bundle.js and index.d.ts: Icon, then the mounted components. The runtime runs with React 18.3.1 (the
+// artboard's, lib/react18.mjs) against Dialtone's renders, and index.d.ts is parsed with esbuild.
+const bundleJs = `${icons.js}${mounted.js}`;
+const indexDts = `${icons.dts}\n${mounted.dts}`;
+const { React, server: ReactServer } = react18();
+const mountCheck = checkMounted({
+  js: bundleJs,
+  namespace: NAMESPACE,
+  model: mountModel,
+  byId: mountById,
+  React,
+  server: ReactServer,
+  keep: cssClassSet(bundleCss),
+});
+for (const e of mountCheck.errors) report.errors.push(e);
+for (const e of checkTypes({ dts: indexDts, model: mountModel, esbuild: createRequire(import.meta.url)('esbuild'), iconNames: icons.names })) report.errors.push(e);
+for (const e of checkUnions({ model: mountModel, apis: apisWithData })) report.errors.push(e);
+// The line each mounted component's README opens with, and the overview's, from the bundle's list.
+const mountedNames = mounted.names;
+const andList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+const mountLine = Object.fromEntries(mountModel.comps.map(c => {
+  const gone = [...new Set(c.leftOut.filter(l => !l.value).map(l => `\`${l.prop}\``))];
+  const goneValues = c.leftOut.filter(l => l.value && c.props.some(p => p.label === l.prop)).map(l => `\`${l.prop}="${l.value}"\``);
+  // Slot props: each icon slot takes an icon name, each text slot its text; the slots that hold markup stay out.
+  const iconSlots = c.slots.filter(o => o.k === 'i');
+  const textSlots = c.slots.filter(o => o.k === 't');
+  const are = (a, one, many) => (a.length > 1 ? many : one);
+  const names = (a) => andList(a.map(x => `\`${x}\``));
+  // The example's icon slot, else the first.
+  const ex = iconSlots.find(o => exampleOf(c, NAMESPACE).includes(` ${o.label}="`)) ?? iconSlots[0];
+  const markupSlots = c.slotsLeftOut.filter(l => /^holds markup/.test(l.reason)).map(l => l.slot);
+  const unfilled = c.slotsLeftOut.filter(l => !/^holds markup/.test(l.reason)).map(l => l.slot);
+  const slotLine = [
+    iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${names(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
+    textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${names(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
+    markupSlots.length ? ` The ${names(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
+    unfilled.length ? ` The ${names(unfilled)} ${are(unfilled, 'slot has no docs example, so it isn\'t a prop', 'slots have no docs example, so they aren\'t props')}.` : '',
+  ].join('');
+  return [MOUNTED.find(m => m.name === c.name).page, `**Mounted:** on a canvas this is also \`${NAMESPACE}.${c.name}\`, Dialtone's markup from props: \`${exampleOf(c, NAMESPACE)}\`. Its props are the Vue API's below${gone.length ? ` except ${andList(gone)}` : ''}, written kebab-case (booleans as \`{{ true }}\`), and the properties panel shows each one's values${goneValues.length ? `; ${andList(goneValues)} ${are(goneValues, 'isn\'t a value it takes', 'aren\'t values it takes')}` : ''}.${slotLine} Mount it when the system has it; the markup below renders the same.`];
+}));
 
 // Class data for the role check, from dialtone-css's own helpers: classes the Less source marks @deprecated, and
 // legacy Dialtone 9 utilities with their replacements (migration-metadata.cjs).
@@ -628,6 +718,7 @@ const comps = buildComponents({
   classSheets,
   pageNames: [...allDocsPages],
   step3: { apis: sweepData.components.filter(c => c.api), classMaps, grids },
+  mountLine,
 });
 // Component base classes: each docs class table's base, plus each card's own base (d-avatar, d-btn-group), so a
 // clickable avatar's <button class="d-avatar"> is Dialtone markup. The primitives (Box, Stack, Text) aren't components.
@@ -643,6 +734,10 @@ const componentNames = comps.names;
 const layeredNames = [...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p);
 // The overview's layout line: Stack, Box and Text as DtStack, DtBox and DtText render them here (lib/primitives.mjs).
 const primExample = (c) => primMap.comps.find(x => x.component === c)?.example.root ?? '';
+// The primitives the bundle mounts, and a short x-import for one; the layout lines say to mount them.
+const mountedPrims = ['Stack', 'Box', 'Text'].filter(n => mountedNames.includes(n));
+const mountedOthers = mountedNames.filter(n => !mountedPrims.includes(n));
+const mountExample = (n) => { const c = mountModel.comps.find(x => x.name === n); return c ? exampleOf(c, NAMESPACE) : ''; };
 // The fold-back paragraph's examples, from the fold stops: a panel gap over the layout line's Stack, and a Box padding.
 const gapStops = foldData['d-stack']?.gap ?? [];
 const padStops = foldData['d-box']?.padding ?? [];
@@ -659,11 +754,13 @@ const componentSection = `## Build with Dialtone's components first
 
 From Dialtone's use-dialtone skill, pick the first that fits: a component made for the job; the primitives (Box, Stack, Text); utility classes; and only then custom CSS with tokens, never raw values.
 
-Lay out rows and columns with Stack's markup and padded or surfaced regions with Box's, and set text with Text's classes, before any inline flex or raw style: \`${primExample('DtStack')}\`, \`${primExample('DtBox')}\`, \`${primExample('DtText')}\`. Each class is a DtStack, DtBox or DtText prop, so the design maps to Dialtone code prop for prop: \`compose.md\` maps them.
+${mountedPrims.length
+  ? `Lay out rows and columns with Stack, padded or surfaced regions with Box, and text with Text, before any inline flex or raw style. Mount ${andList(mountedPrims)} when the system has them (${andList(mountedPrims.map(n => `\`${NAMESPACE}.${n}\``))} in \`components/bundle.js\`): \`${mountExample('Stack')}\` is a Stack with DtStack's props, and the properties panel edits each one. Write their markup only where a mounted one can't go, such as a tag its \`as\` doesn't list: \`${primExample('DtStack')}\`, \`${primExample('DtBox')}\`, \`${primExample('DtText')}\`. Each prop and class is a DtStack, DtBox or DtText prop, so the design maps to Dialtone code prop for prop: \`compose.md\` maps them.`
+  : `Lay out rows and columns with Stack's markup and padded or surfaced regions with Box's, and set text with Text's classes, before any inline flex or raw style: \`${primExample('DtStack')}\`, \`${primExample('DtBox')}\`, \`${primExample('DtText')}\`. Each class is a DtStack, DtBox or DtText prop, so the design maps to Dialtone code prop for prop: \`compose.md\` maps them.`}
 
 On a markup Stack or Box, the editor's properties panel can't set classes: a gap or padding changed there is written as an inline style over the class (\`style="gap: ${foldGap?.px}px"\` on \`${foldOver}\`). When you revise an artboard, fold each one back: the class at the nearest spacing stop, in place of the one it overrode, and the style dropped (\`gap: ${foldGap?.px}px\` → \`${foldGap?.class}\`, \`padding: ${foldPad?.px}px\` → \`${foldPad?.class}\`). Do the same for a Stack's inline direction, alignment or wrap, and name what you folded in your reply.
 
-On a canvas a component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
+${mountedOthers.length ? `Mount ${andList(mountedOthers)} when the system has ${mountedOthers.length > 1 ? 'them' : 'it'} (\`${mountExample(mountedOthers[0])}\`; ${mountedOthers.length > 1 ? 'each one\'s' : 'its'} README lists its props): a slot that holds an icon or plain text is a prop too, an icon name or the text, drawn where Dialtone draws it, so the properties panel edits it. ` : ''}On a canvas ${mountedOthers.length ? 'every other' : 'a'} component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
 
 Give every copy its own ids. When you use an example more than once (three filter chips, two switches), rename each copy's ids and every reference to them: \`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\` and \`url(#…)\` in SVGs. For instance, the second copy of the interactive chip changes \`id="chip-2-2"\` and \`aria-labelledby="chip-2-2"\` to \`id="filter-missed-label"\` and \`aria-labelledby="filter-missed-label"\`; with one id, all three chips would read the first one's label. An example that names ids it doesn't include (a tab strip without its panels) says so above its markup: it shows the styling only.
 
@@ -709,7 +806,9 @@ const rowAlign = stackData?.classes['d-stack--row']?.['align-items'];
 const primitivesDoc = primitivesSection(primMap, {
   intro: `## Stack, Box and Text
 
-Dialtone lays screens out with three primitives: Stack for rows and columns, Box for a padded, surfaced or bordered region, Text for text. On a canvas each is its rendered markup, a base class plus one class per prop, so build rows, columns and regions from these classes rather than inline flex or raw styles, and the design maps to Dialtone code prop for prop. Each line is a prop and the class DtStack, DtBox or DtText renders for it at this commit; keep inline style for what no class sets.`,
+Dialtone lays screens out with three primitives: Stack for rows and columns, Box for a padded, surfaced or bordered region, Text for text. ${mountedPrims.length
+  ? `Mount ${andList(mountedPrims)} when the system has them (\`${mountExample('Box')}\`; each one's README lists its props): the properties panel edits their props, and each renders its markup, a base class plus one class per prop. Write that markup only where a mounted one can't go, such as a tag its \`as\` doesn't list. Either way, build rows, columns and regions from them rather than inline flex or raw styles, and the design maps to Dialtone code prop for prop. Each line is a prop and the class DtStack, DtBox or DtText renders for it at this commit; keep inline style for what no prop or class sets, on a wrapping element around a mounted one.`
+  : 'On a canvas each is its rendered markup, a base class plus one class per prop, so build rows, columns and regions from these classes rather than inline flex or raw styles, and the design maps to Dialtone code prop for prop. Each line is a prop and the class DtStack, DtBox or DtText renders for it at this commit; keep inline style for what no class sets.'}`,
   perComponent: {
     DtStack: `a column by default.${rowAlign ? ` A row (\`d-stack--row\`) also sets \`align-items: ${rowAlign}\`; add an align class to change that.` : ''}`,
     DtText: 'its variant classes are this system\'s text styles, so the editor\'s Text style menu reads them; add `d-text` and a tone class to color the text.',
@@ -718,6 +817,12 @@ Dialtone lays screens out with three primitives: Stack for rows and columns, Box
 const composeTemplate = readSection(path.join(HERE, 'templates'), 'compose.md');
 if (!composeTemplate.includes('{{primitives}}')) report.errors.push('templates/compose.md has no {{primitives}} line for the primitives\' class map');
 const composeDoc = composeTemplate.replace('{{primitives}}', primitivesDoc);
+// The template's mounted props (`surface="secondary" padding="200"`): one mounted component takes them all, at those values.
+for (const m of composeTemplate.matchAll(/`((?:[a-z-]+="[^"`]*"\s*)+)`/g)) {
+  const pairs = [...m[1].matchAll(/([a-z-]+)="([^"]*)"/g)].map(p => [p[1], p[2]]);
+  const takes = (c) => pairs.every(([k, v]) => c.props.some(p => p.label === k && (p.kind === 'number' ? /^[1-9][0-9]*$/.test(v) : p.values.includes(v))));
+  if (!mountModel.comps.some(takes)) report.errors.push(`templates/compose.md: no mounted component takes \`${m[1].trim()}\``);
+}
 const utilitiesDoc = readSection(path.join(HERE, 'templates'), 'utilities.md');
 // The section files in path order (the order the system's page shows them), each with when to read it. The README's
 // index lists them; a build fails if a file isn't listed, or is listed and missing.
@@ -743,7 +848,7 @@ Generated from [dialpad/dialtone](https://github.com/dialpad/dialtone) at \`${so
 - **Tokens:** ${count(colorTokens)} colors in light and dark, ${count(spacing)} spacing steps, ${count(layout)} layout sizes, ${count(radius)} radii, ${count(shadow)} shadows, ${count(borderWidth)} border widths, ${count(opacity)} opacity steps and ${typeStyleCount} text styles.
 - **Components:** ${comps.count} Dialtone components as cards, with dialtone-css's component and \`d-*\` utility classes, all in \`components/bundle.css\`.
 - **Every Dialtone token at runtime** (${light.size} per theme, component tokens included) in \`components/bundle.css\`.
-- **Icons:** all ${icons.count} Dialtone icons by name, through the one React component in \`components/bundle.js\`.
+- **Icons and mounted components:** all ${icons.count} Dialtone icons by name, and ${andList(mountedNames)} from props, as React components in \`components/bundle.js\`.
 - **States:** ${states.length} closed and open frame pairs for ${new Set(states.map(s => s.page)).size} layered components.
 - **Not yet:** component behavior (menus, popovers and modals come as closed and open frames, not working controls), the material themes and brand (shell) themes, and the expressive Season font.
 
@@ -759,13 +864,13 @@ Light and Dark. Set \`data-theme\` on the artboard root, or on any container, to
 
 ## On a Design canvas
 
-Link \`components/bundle.css\` on every artboard. It holds Dialtone's full token set for both themes, a class for every text style, and Dialtone's component and utility CSS; \`tokens.json\` alone covers only the editor's pickers. Dialtone's CSS sets the root font size to 10px, so give the artboard root a text style class (\`dt-text-body-md\`). When an artboard shows icons, load \`components/bundle.js\` too, after the stylesheet.
+Link \`components/bundle.css\` on every artboard. It holds Dialtone's full token set for both themes, a class for every text style, and Dialtone's component and utility CSS; \`tokens.json\` alone covers only the editor's pickers. Dialtone's CSS sets the root font size to 10px, so give the artboard root a text style class (\`dt-text-body-md\`). When an artboard shows icons or mounts a component, load \`components/bundle.js\` too, after the stylesheet. When you install the system on a canvas, copy \`components/index.d.ts\` with \`components/bundle.css\` and \`components/bundle.js\`: the properties panel reads each component's props from it.
 
-Only Icon is a JavaScript export (\`${NAMESPACE}.Icon\`). Every other component is markup: there's no \`${NAMESPACE}.Toggle\` or \`${NAMESPACE}.Modal\`. If the editor shows a card or an API for one of them, still take its markup from its \`components/<Name>/README.md\`.
+Mount ${andList(mountedNames)} when the system has them (\`${mountedNames.map(n => `${NAMESPACE}.${n}`).join('`, `')}\`, props as in each one's README), and write markup otherwise. Icon is the other JavaScript export (\`${NAMESPACE}.Icon\`). Every other component is markup: there's no \`${NAMESPACE}.Toggle\` or \`${NAMESPACE}.Modal\`. If the editor shows a card or an API for one of them, still take its markup from its \`components/<Name>/README.md\`.
 
 ## Consuming
 
-The bundle's global is \`${NAMESPACE}\`, and its one component is **Icon**: Dialtone's icons by name, as inline SVG in \`currentColor\`.
+The bundle's global is \`${NAMESPACE}\`. Its components are **Icon**, Dialtone's icons by name as inline SVG in \`currentColor\`, and ${andList(mountedNames.map(n => `**${n}**`))}, mounted from props (each one's README).
 
 \`<x-import component-from-global-scope="${NAMESPACE}.Icon" name="phone" size="300"></x-import>\`
 
@@ -891,8 +996,10 @@ for (const f of checkStyles(stylesFromHtml(cover, 'cover'), { defined: new Set(l
 for (const m of cover.matchAll(/var\((--dt-[a-z0-9-]+)\)/g)) check(light.has(m[1]), `cover uses missing token ${m[1]}`);
 check(storedSize(bundleCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(bundleCss)} stored`);
 // Components: caps hold, and every class the README names exists.
-check(storedSize(icons.js) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(icons.js)}`);
-check(!/<\/script|<!--/i.test(icons.js), 'bundle.js contains </script or <!--');
+check(storedSize(bundleJs) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(bundleJs)}`);
+check(!/<\/script|<!--/i.test(bundleJs), 'bundle.js contains </script or <!--');
+check(storedSize(mounted.js) <= MOUNTED_BYTES, `the mounted components' part of bundle.js is ${storedSize(mounted.js)} stored, over its ${MOUNTED_BYTES} budget`);
+check(storedSize(indexDts) <= 1.5 * 1024 * 1024, `index.d.ts over 1.5 MB: ${storedSize(indexDts)}`);
 check(storedSize(icons.readme) <= 64 * 1024 && storedSize(icons.preview) <= 256 * 1024, 'Icon README or card over its cap');
 // The role data role-check.mjs needs, from this build: deprecated tokens (from every source token's metadata, not only
 // the picker's), deprecated and legacy classes, component base classes, every known class, and the exact classes and
@@ -931,6 +1038,18 @@ const roleData = {
   stack: stackData,
   // Stack's gap and Box's padding stops (lib/primitives.mjs foldStops), for rule fold-back.
   fold: foldData,
+  // The mounted components' props, kebab-case, each with its values (or 'boolean'), and their slot props ('icon', one
+  // of icons, or 'string'), for rule mounted-props; and the prop value each class and tag stands for, for rule
+  // mount-fit.
+  mounted: {
+    namespace: NAMESPACE,
+    components: Object.fromEntries(mountModel.comps.map(c => [c.name, Object.fromEntries([
+      ...c.props.map(p => [p.label, p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values]),
+      ...c.slots.filter(o => o.k !== 'c').map(o => [o.label, o.k === 'i' ? 'icon' : 'string']),
+    ])])),
+    icons: icons.names,
+    fit: mountFitData(mountModel),
+  },
 };
 const roleOptions = {
   defined: new Set(light.keys()),
@@ -943,6 +1062,7 @@ const roleOptions = {
     buttonClasses,
     stack: stackData,
     fold: foldData,
+    mounted: roleData.mounted,
   },
   captured: capturedStyles,
 };
@@ -1025,6 +1145,28 @@ report.counts = {
   bundleCssStored: storedSize(bundleCss),
   roleData: { file: 'role-data.json', rulesVersion: roleData.rulesVersion, deprecatedTokens: roleData.deprecatedTokens.length, deprecatedClasses: Object.keys(roleData.deprecatedClasses).length, componentBases: roleData.componentBases.length, knownClasses: roleData.knownClasses.length, buttonClasses: roleData.buttonClasses.length, capturedStyles: roleData.capturedStyles.length },
   workarounds: { avatarAnchorHue: { patch: Object.keys(anchorHuePatch).length ? anchorHuePatch : 'not needed: the published value is a number', values: anchorHue, until: 'a release with dialtone #1783 (DLT-3958)' } },
+  mounted: {
+    components: mountedNames,
+    bytes: storedSize(mounted.js),
+    budget: MOUNTED_BYTES,
+    rendersChecked: mountCheck.checked,
+    props: Object.fromEntries(mountModel.comps.map(c => [c.name, {
+      props: c.props.length,
+      values: c.props.reduce((s, p) => s + p.values.length, 0),
+      docsInstances: c.docs.length,
+      docsSkipped: c.docsSkipped,
+      leftOut: c.leftOut.map(l => `${l.prop}${l.value ? `="${l.value}"` : ''}: ${l.reason}`),
+      ...(c.slots.some(o => o.k !== 'c') || c.slotsLeftOut.length ? {
+        slots: c.slots.filter(o => o.k !== 'c').map(o => `${o.label} (${o.k === 'i' ? 'icon' : 'text'}${o.other?.length ? `; the docs also fill it with ${o.other.join(', ')}, which the prop doesn't draw` : ''})`),
+        slotsLeftOut: c.slotsLeftOut.map(l => `${l.slot}: ${l.reason}`),
+        slotStates: new Set(Object.values(c.masks).map(m => m.state)).size,
+        modes: c.modes,
+        contexts: c.contexts.length,
+        renderedWith: c.props.flatMap(p => Object.entries(p.withs ?? {}).map(([v, w]) => `${p.label}="${v}" beside ${Object.entries(w).map(([k, x]) => `${k}="${x}"`).join(' ')} (a Dialtone rule)`)),
+        notReadInContext: c.notRead,
+      } : {}),
+    }])),
+  },
   fixPass: {
     copyable: copyStats,
     incompleteExamples: comps.fixStats.incompleteExamples,
@@ -1064,7 +1206,7 @@ report.counts = {
 
 // No served file holds a <routerlink>: a template that links with `to` renders through the stand-in RouterLink as the
 // docs site's <a href> (render/browser-page.js), and an element Dialtone resolves without a router would show raw.
-for (const [rel, text] of [['README.md', readme], ...sectionDocs.map(s => [s.file, s.text]), ['components/Cover/preview.html', cover], ...Object.entries(comps.files), ['components/Icon/README.md', icons.readme], ['components/Icon/preview.html', icons.preview], ['components/index.d.ts', icons.dts]]) {
+for (const [rel, text] of [['README.md', readme], ...sectionDocs.map(s => [s.file, s.text]), ['components/Cover/preview.html', cover], ...Object.entries(comps.files), ['components/Icon/README.md', icons.readme], ['components/Icon/preview.html', icons.preview], ['components/index.d.ts', indexDts]]) {
   const n = (String(text).match(/<routerlink\b/gi) ?? []).length;
   if (n) report.errors.push(`${rel} has ${n} <routerlink> element${n > 1 ? 's' : ''}: render its template with the stand-in RouterLink`);
 }
@@ -1085,8 +1227,8 @@ write('README.md', readme);
 for (const s of sectionDocs) write(s.file, `${s.text}\n`);
 write('components/Cover/preview.html', cover);
 for (const [rel, text] of Object.entries(comps.files)) write(rel, text);
-write('components/bundle.js', icons.js);
-write('components/index.d.ts', icons.dts);
+write('components/bundle.js', bundleJs);
+write('components/index.d.ts', indexDts);
 write('components/Icon/preview.html', icons.preview);
 write('components/Icon/README.md', icons.readme);
 write('design-system.json', `${JSON.stringify(index, null, 2)}\n`);

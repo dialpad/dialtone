@@ -148,6 +148,33 @@ marker (which every output gets).
        `counts.components.unfilledExamplesLeftOut` lists those.
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
+   - Mounted Box, Stack, Text and Button (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`): `DialtoneProduct.Box`,
+     `.Stack`, `.Text` and `.Button` in `bundle.js`, after Icon, with `BoxProps` and the rest in `index.d.ts`, so a
+     canvas's properties panel edits their props. Nothing is hand-written:
+     - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
+       values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
+       and, per value, what it changes on the root (tag, classes, attributes). One small runtime turns the data and a
+       canvas's props into a React element with that markup.
+     - `MOUNTED` holds only exceptions, each with its reason: `leave` (Box's `scrollbar`), `with` (DtText reads `size`
+       only beside a `variant`) and `samples` for a prop that lists no values (Stack's `as`, ten tags; Text's
+       `max-lines`, checked at 1, 2 and 3). A value whose render fails or that changes what's inside the root is left
+       out of its union, and `report.json` (`counts.mounted.props.*.leftOut`) lists each one.
+     - Slot props (Button): a named slot a docs example fills with one icon is an icon prop (typed `IconName`, the
+       icons' names); one filled only with plain text is a text prop; any other is left out with its reason (Button's
+       `leading` and `trailing` hold other markup). Every combination of the slots is rendered, and each prop value
+       again in each slot state and with each mode (Button's `link`) on, so the data holds what a value does there. A
+       value one of the Combinator's rules disables beside the defaults is rendered beside the first value no rule
+       disables (`render/combos.mjs` passes the rules as `api.rules`).
+     - The build fails unless the runtime renders every value, slot combination, context and docs instance as Dialtone
+       does (tag, the classes `bundle.css` styles, attributes and content), `index.d.ts` parses (esbuild) with each
+       prop's values as its union, every value the API lists is in its union or left out with a reason, and the
+       mounted part of `bundle.js` stays under `MOUNTED_BYTES` (96 KB stored). The runtime runs with React 18.3.1, as a
+       canvas does: `lib/react18.mjs` loads the `react-18` and `react-dom-18` UMD builds in a context of their own,
+       because the workspace resolves react-dom's own `react` to React 19.
+     - The overview says to mount them when the system has them (the layout line, compose.md's primitives intro and
+       the canvas paragraph, all from the bundle's list); compose.md's examples give Box and Text props first, and the
+       build fails if no mounted component takes a span of props written there. Each one's README opens with a
+       "Mounted" line: an `x-import` example and what's left out.
    - `tokens.json`: what the editor's pickers can hold (Claude Design's grammar).
      - Colors: the semantic `--dt-color-*` families plus `--dt-action-color-*`, `--dt-inputs-color-*` and
        `--dt-checkbox-color-*` (the cap is 600). Base colors (`--dt-color-purple-600` and the rest) are left out:
@@ -236,6 +263,14 @@ In the markup it also flags:
   `bundle.css` at build (`stackDeclarations` in `lib/primitives.mjs`, into the role data's `stack`): `d-stack--row`
   also centers, so a plain flex row is `d-stack--row d-stack--align-stretch`. Not on controls, components, an element
   that's already `d-stack`, inline-flex, separate row and column gaps, or a value Stack has no class for;
+- **mounted-props** (an error) and **mounted-style** (a warning): an `x-import` of the system's namespace names a
+  mounted component, and each attribute is one of its props at a listed value (an icon slot prop at an icon name, a
+  boolean as `{{ true }}` or `{{ false }}`, a number 1 or more; a `{{ }}` hole isn't read; `class`, `class-name` and
+  `className` pass as the className prop); an inline style on one is a warning. From the role data's `mounted`.
+- **mount-fit** (a warning, canvas files only): a `d-stack`, `d-box`, `d-text` or `d-btn` element the mounted one
+  renders the same (every class a default or a prop value, a tag `as` lists, no inline style but `max-lines`'s
+  variable, and for Button its slots' markup), with the `x-import` to use. Not the artboard root, and not inside a
+  component's own markup.
 - **fold-back** (a warning): the editor's properties panel writes inline styles, so a gap changed there lands as
   `style="gap: 12px"` over a `d-stack--gap-*` class. An inline `gap` on a `d-stack`, or `padding`, `padding-inline` or
   `padding-block` on a `d-box` (two-value padding is block and inline), names the class at the nearest stop (a tie
@@ -267,6 +302,13 @@ the file is missing, incomplete or from another commit than the bundle. It exits
   what it should. `--upstream` lists the findings `lib/upstream.mjs` attributes to Dialtone's own markup, each with its
   reason, instead of counting them. Never use `--upstream` on a design.
 - **Fixtures** (`fixtures/`, expected counts in `checks.mjs`):
+  - `mounted.dc.html` mounts Box, Stack, Text and Button: listed values, a boolean hole, a passed-through
+    `aria-label`, Icon and a className pass; a value Stack doesn't list, a prop Box doesn't have, a boolean written as
+    a word, a component that isn't in the bundle, a tone Text doesn't list and an icon slot prop at a name that isn't
+    an icon are 6 errors, and an inline style the 1 warning, pinned by line.
+  - `mount-fit.dc.html` holds markup Stacks, Boxes, Texts and Buttons, some a mounted one renders the same and some
+    it doesn't: 7 mount-fit warnings and no errors, pinned by line. `checks.mjs` expects a fixture with no errors to
+    exit 0.
   - `fold-back.dc.html` has inline gap, padding and direction over Stack and Box classes: 8 fold-back warnings, and 6
     raw-size errors where the inline value is raw px, pinned by line.
   - `stack-fit.dc.html` holds inline flex containers. Eight are ones Stack's classes can set: a centered row with a
@@ -284,7 +326,8 @@ the file is missing, incomplete or from another commit than the bundle. It exits
   - `accessibility.dc.html` holds one failing case per accessibility and markup rule: an unnamed icon button, a focus
     rule that hides the ring, warning text on the warning surface (3.64:1 in Light), a button with only a utility class,
     an invented button class, a color token as a width, one chip id pasted three times, tabs pointing at missing
-    panels, a base background utility, and the old size and typography tokens. 12 errors and 1 warning.
+    panels, a base background utility, and the old size and typography tokens. 12 errors and 2 warnings (its plain
+    `d-btn` also fits mount-fit).
   - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` (labelled by the
     chart's title) and the `role="img"` element in it, on the swatches of a list labelled "Legend", inside elements
     named `GRAPH: …` and `callsChart`, and in a `.trend-chart` rule. They fail on a panel outside the chart, on a card in
@@ -368,6 +411,8 @@ uses). Nothing drives the Combinator's UI.
   name must exist, and `UTILITY_CLAIMS` must hold (what each class sets, `!important`, which forms don't exist). Edit a
   claim there when you edit the text.
 - **Cover:** `templates/cover.html`. Every `var(--dt-…)` is checked.
+- **Mounted components:** `MOUNTED` in `generate.mjs`: one line per component, with only its exceptions (`leave`,
+  `with`, `samples`). A component tried and left out stays out of the list.
 - **Primitives' map:** `PRIMITIVES` in `generate.mjs`: per primitive, the props to render at every value and the example
   the overview quotes. The classes come from the renders; an example value must be one the prop's API lists.
 
@@ -424,6 +469,11 @@ those hits against the source.
 - **"coverage: the combinations grid on the … card is gone":** the card's grid outgrew `CARD_GRID_BYTES` and moved to
   the README only, or the component lost its visual axes. Look for markup that grew (whitespace or attributes the
   cleanup should drop), or add the card's title to `exclusions` with the reason.
+- **"mounted …" from the generator:** a mounted component's render, union or runtime no longer matches Dialtone's.
+  Read `report.json` `counts.mounted` for what each prop holds and leaves out; a new value usually needs nothing, and
+  a changed root (a new wrapper, a slot moved) shows in the runtime check's message with the markup that differs.
+- **"templates/compose.md: no mounted component takes …":** a span of props in compose.md names a prop or value the
+  mounted components don't have. Fix the span.
 - **"fold-back: … sets no spacing token in bundle.css":** a Stack gap or Box padding class no longer sets a
   `--dt-spacing-*` token. Read its rule in `bundle.css`; the fold-back stops can't be guessed.
 - **"the state Tweak names …, which has no card":** EmptyState, Skeleton or Notice left the system. Pick another card

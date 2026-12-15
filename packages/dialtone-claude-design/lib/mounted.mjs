@@ -1,0 +1,1108 @@
+// Mounted components: DialtoneProduct.Box, .Stack, .Text, .Button and the others in components/bundle.js, generated
+// from Dialtone's own renders. Each component is data: its bare render (tag, classes, attributes) and, per prop value,
+// what that value changes on the root, read from a browser render of the Vue component at that value
+// (render/browser-render.mjs, the same render as the cards). One small runtime turns the data and a canvas's props into
+// a React element with the same markup, so a design built from them maps to <dt-box>, <dt-button> and the rest prop
+// for prop. index.d.ts gets each component's props, every listed value as a union, so the canvas's properties panel
+// shows menus and toggles.
+//
+// Slot props: a named slot that Dialtone's docs fill with one icon (<dt-icon-phone :size="iconSize" />) is an icon
+// name prop (IconName), and one they fill with plain text only is a text prop; the runtime draws the icon or the text
+// in the slot's own markup (DtButton's <span class="d-btn__icon d-btn__icon--left">), at the size Dialtone gives it.
+// A slot that holds other markup (a card's header, a notice's action) stays out, with its reason. What a component
+// draws around a slot, the order of its slots, and what filling them changes on the root (DtButton's
+// d-btn--icon-only with no label, d-btn--vertical with a block icon) are read from renders with every combination of
+// its slots filled; what each prop value changes is then read again with the slots filled and with each "mode" on, a
+// boolean that swaps the root's classes (DtButton's link), so values that act differently there are recorded there.
+//
+// Checks (checkMounted): the runtime, run with React 18.3.1 (the artboard's), renders every prop value, every slot
+// combination, each value in each of those contexts, and each static instance in the component's own docs examples,
+// and its markup must match Dialtone's render: tag, classes, attributes and what's inside, slot markup included.
+// index.d.ts must parse, and each union must equal the values the data holds.
+import vm from 'node:vm';
+import { setting, DEPRECATED_VALUES } from './combos.mjs';
+
+export const MOUNTED_PREFIX = 'mounted/';
+// What each mounted component is rendered with: a stand-in for children, so a check can see where they land.
+const CONTENT = '<span>A</span><span>B</span>';
+// Attributes a component passes to its root as given (Vue's attribute fallthrough), besides its props and class.
+const PASS_ATTR = /^(aria-[a-z-]+|data-[a-z0-9-]+|id|role|title)$/;
+// Named slots a component can have as props at most (each combination of them is rendered).
+const MAX_SLOTS = 6;
+const camel = (s) => s.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
+const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+// The root element of rendered markup: tag, attributes (class among them) and what's inside.
+export function parseRoot (html) {
+  const m = /^<([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>/.exec(html ?? '');
+  if (!m) return null;
+  const close = `</${m[1]}>`;
+  if (!html.endsWith(close)) return null;
+  const attrs = {};
+  for (const a of m[2].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)) attrs[a[1]] = a[2] ?? '';
+  return { tag: m[1].toLowerCase(), attrs, inner: html.slice(m[0].length, html.length - close.length) };
+}
+const classesOf = (root) => (root.attrs.class ?? '').split(/\s+/).filter(Boolean);
+
+// Rendered markup as a tree: { tag, attrs, children } and { text }. Comments go; a void or self-closed element has no
+// children.
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const ENTITY = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: '\u00a0' };
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITY[e.toLowerCase()] ?? m));
+export function parseNodes (html) {
+  const top = { children: [] };
+  const stack = [top];
+  // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
+  const re = /<!--[\s\S]*?-->|<\/([a-zA-Z][\w:-]*)\s*>|<([a-zA-Z][\w:-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>|([^<]+)/g;
+  for (const m of (html ?? '').matchAll(re)) {
+    if (m[1]) {
+      const tag = m[1].toLowerCase();
+      for (let i = stack.length - 1; i > 0; i--) if (stack[i].tag === tag) { stack.length = i; break; }
+    } else if (m[2]) {
+      const tag = m[2].toLowerCase();
+      const attrs = {};
+      for (const a of m[3].matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? a[4] ?? '');
+      const el = { tag, attrs, children: [] };
+      stack[stack.length - 1].children.push(el);
+      if (!m[4] && !VOID.has(tag)) stack.push(el);
+    } else if (m[5] !== undefined) stack[stack.length - 1].children.push({ text: decode(m[5]) });
+  }
+  return top.children;
+}
+const styleOf = (s) => Object.fromEntries((s ?? '').split(';').map(d => d.trim()).filter(Boolean).map(d => { const i = d.indexOf(':'); return [d.slice(0, i).trim(), d.slice(i + 1).trim()]; }));
+const styleKeyOf = (s) => JSON.stringify(Object.entries(styleOf(s)).sort());
+const sameStyle = (a, b) => styleKeyOf(a) === styleKeyOf(b);
+// Nodes as one string to compare: attributes sorted, classes sorted (only those in keep, when given), style
+// declarations sorted, and ids numbered in the order they appear (an icon's own clip-path ids). sizeless: an icon's
+// size class as one placeholder, so markup that differs only in its icons' sizes compares the same.
+export function normNodes (nodes, { keep = null, sizeless = false } = {}) {
+  const ids = new Map();
+  const id = (v) => { if (!ids.has(v)) ids.set(v, `id${ids.size}`); return ids.get(v); };
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const value = (k, v) => {
+    if (k === 'class') {
+      let cs = v.split(/\s+/).filter(Boolean);
+      if (keep) cs = cs.filter(x => keep.has(x));
+      if (sizeless) cs = cs.map(x => (/^d-icon--size-/.test(x) ? 'd-icon--size-*' : x));
+      return cs.sort().join(' ');
+    }
+    if (k === 'style') return Object.entries(styleOf(v)).sort().map(([p, x]) => `${p}: ${x};`).join(' ');
+    if (k === 'id') return id(v);
+    return v.replace(/url\(#([^)]+)\)/g, (m, x) => `url(#${id(x)})`).replace(/^#(.+)$/, (m, x) => (k === 'href' || k === 'xlink:href' ? `#${id(x)}` : m));
+  };
+  const one = (n) => (n.tag === undefined ? esc(n.text) : `<${n.tag}${Object.keys(n.attrs).sort().map(k => ` ${k}="${esc(value(k, n.attrs[k]))}"`).join('')}>${n.children.map(one).join('')}</${n.tag}>`);
+  return nodes.map(one).join('');
+}
+// An element without its children: what a wrapper is in the data.
+const shell = (el) => ({ t: el.tag, c: (el.attrs.class ?? '').split(/\s+/).filter(Boolean), a: Object.fromEntries(Object.entries(el.attrs).filter(([k]) => k !== 'class')) });
+const wrap = (w, content) => w.reduceRight((inner, s) => [{ tag: s.t, attrs: { ...s.a, ...(s.c.length ? { class: s.c.join(' ') } : {}) }, children: inner }], content);
+const iconSize = (nodes) => {
+  for (const n of nodes) {
+    if (n.tag === 'svg') { const m = /(?:^|\s)d-icon--size-([\w-]+)/.exec(n.attrs.class ?? ''); return m ? m[1] : null; }
+    if (n.children) { const s = iconSize(n.children); if (s !== undefined) return s; }
+  }
+  return undefined;
+};
+
+// A number prop's change with its value as {v} in the style declaration that holds it (DtText's
+// --dt-text-line-clamp: N). A number that lands anywhere else isn't placed, so its samples differ and the build fails.
+function withPlaceholder (d, v) {
+  if (!d.s?.style) return d;
+  return { ...d, s: { ...d.s, style: Object.entries(styleOf(d.s.style)).map(([prop, x]) => `${prop}: ${x === v ? '{v}' : x};`).join(' ') } };
+}
+// What one render changes on the root against another: tag (t), classes added (a) and removed (r), attributes set (s)
+// and unset (u).
+function rootDelta (root, from) {
+  const d = {};
+  if (root.tag !== from.tag) d.t = root.tag;
+  const rc = classesOf(root);
+  const bc = classesOf(from);
+  const add = rc.filter(x => !bc.includes(x));
+  const rm = bc.filter(x => !rc.includes(x));
+  if (add.length) d.a = add;
+  if (rm.length) d.r = rm;
+  const set = {};
+  for (const [k, val] of Object.entries(root.attrs)) if (k !== 'class' && from.attrs[k] !== val) set[k] = val;
+  const unset = Object.keys(from.attrs).filter(k => k !== 'class' && !(k in root.attrs));
+  if (Object.keys(set).length) d.s = set;
+  if (unset.length) d.u = unset;
+  return d;
+}
+
+// The named slots a component's docs examples fill: each fill, with the <template> tag that opens it.
+const openTag = (tag) => new RegExp(`<${tag}(?=[\\s/>])((?:\\s+[^\\s=>/]+(?:="[^"]*")?)*)\\s*(/?)>`, 'g');
+// What's inside an element whose open tag ends at `from`, up to its matching close tag (nested ones counted).
+function elementContent (template, tag, from) {
+  const re = new RegExp(`<${tag}(?=[\\s/>])(?:[^>"]|"[^"]*")*?(/?)>|</${tag}\\s*>`, 'g');
+  re.lastIndex = from;
+  let depth = 1;
+  for (let m = re.exec(template); m; m = re.exec(template)) {
+    if (m[0].startsWith('</')) { if (--depth === 0) return template.slice(from, m.index); } else if (!m[1]) depth++;
+  }
+  return null;
+}
+const SLOT_TEMPLATE = /(<template\s+(?:#|v-slot:)([\w-]+)(?:="[^"]*")?\s*>)([\s\S]*?)<\/template>/g;
+export function slotFills (tag, examples) {
+  const out = [];
+  for (const e of examples) {
+    const t = e.template ?? '';
+    for (const m of t.matchAll(openTag(tag))) {
+      if (m[2]) continue;
+      const inner = elementContent(t, tag, m.index + m[0].length) ?? '';
+      for (const s of inner.matchAll(SLOT_TEMPLATE)) out.push({ heading: e.heading, slot: s[2], open: s[1], body: s[3].trim().replace(/\s+/g, ' ') });
+    }
+  }
+  return out;
+}
+// One Dialtone icon component, alone: <dt-icon-phone :size="iconSize" />.
+const ICON_FILL = /^<dt-icon-([a-z0-9]+(?:-[a-z0-9]+)*)(\s[^>]*?)?\s*\/?>(?:\s*<\/dt-icon-\1\s*>)?$/;
+const iconForm = (body) => body.replace(ICON_FILL, (m, n, rest) => `<dt-icon-*${rest ?? ''}/>`).replace(/\s+\/>$/, '/>');
+// A named slot: an icon slot (a docs example fills it with one icon; the first that takes its size from the slot's
+// scope, else the first), a text slot (every fill is plain text), or left out with the reason.
+export function classifySlot (name, fills) {
+  const mine = fills.filter(f => f.slot === name);
+  if (!mine.length) return { reason: 'no docs example fills it' };
+  const icons = mine.filter(f => ICON_FILL.test(f.body));
+  if (icons.length) {
+    const scope = (f) => /="\{([^}]*)\}"/.exec(f.open)?.[1].split(',').map(s => s.trim()).filter(Boolean) ?? [];
+    const sized = icons.find(f => scope(f).some(v => new RegExp(`:size="${v}"`).test(f.body))) ?? icons[0];
+    const other = [...new Set(mine.filter(f => !ICON_FILL.test(f.body)).map(f => f.body.split(/[\s>/]/)[0]))];
+    return { kind: 'icon', open: sized.open, body: sized.body, sample: ICON_FILL.exec(sized.body)[1], other };
+  }
+  if (mine.every(f => !/[<{]/.test(f.body))) return { kind: 'text', open: mine[0].open, body: mine[0].body, sample: mine[0].body };
+  return { reason: `holds markup (${mine.find(f => /[<{]/.test(f.body)).body.split(/[\s>]/)[0]}…)` };
+}
+
+// A bound attribute whose value is a literal (:size="100", :circle="true", :as="'ul'"): the literal, else null.
+const boundLiteral = (v) => {
+  if (v === undefined) return null;
+  if (/^-?\d+(\.\d+)?$/.test(v) || v === 'true' || v === 'false') return v;
+  const q = /^'([^'\\]*)'$/.exec(v);
+  return q ? q[1] : null;
+};
+// The static instances of a component in its docs page's examples: each attribute a prop at a listed value (written
+// as text, or bound to a literal), or an attribute the root takes as given; each named slot one of its slot props,
+// filled the way that slot's sample is; children replaced by the stand-in. Anything else leaves the instance out,
+// counted.
+function docInstances (c, examples, props) {
+  const out = [];
+  const skipped = [];
+  const seen = new Set();
+  for (const e of examples) {
+    const t = e.template ?? '';
+    for (const m of t.matchAll(openTag(c.tag))) {
+      const attrs = [...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(a => [a[1], a[2]]);
+      const set = {};
+      const fills = {};
+      let why = null;
+      for (const [k0, v0] of attrs) {
+        let k = k0;
+        let v = v0;
+        // A prop written camelCase (linkKind="warning") is the same prop.
+        const prop = (x) => props.find(q => q.label === x || q.name === x);
+        if (k.startsWith(':')) {
+          k = k.slice(1);
+          v = boundLiteral(v0);
+          if (v === null || !prop(k)) { why = `bound ${k0}`; break; }
+        } else if (/^[@#]|^v-/.test(k)) { why = `bound ${k}`; break; }
+        if (k === 'class') { set.class = v ?? ''; continue; }
+        const p = prop(k);
+        if (p) {
+          const val = p.kind === 'boolean' ? (v === undefined || v === '' || v === 'true' ? 'true' : v) : v;
+          if (!p.values.includes(val)) { why = `${k}="${v}" isn't a listed value`; break; }
+          set[p.label] = val;
+        } else if (PASS_ATTR.test(k)) set[k] = v ?? '';
+        else { why = `attribute ${k}`; break; }
+      }
+      const inner = m[2] ? '' : elementContent(t, c.tag, m.index + m[0].length);
+      if (!why && inner === null) why = 'no closing tag';
+      if (!why) {
+        for (const s of inner.matchAll(SLOT_TEMPLATE)) {
+          const slot = c.slots.find(x => x.name === s[2]);
+          const body = s[3].trim().replace(/\s+/g, ' ');
+          if (!slot) { why = s[2] === 'default' ? 'a #default template' : `fills the ${s[2]} slot, which isn't a prop`; break; }
+          if (slot.kind === 'icon') {
+            if (!ICON_FILL.test(body) || iconForm(body) !== iconForm(slot.body) || s[1] !== slot.open) { why = `fills ${s[2]} another way (${body.slice(0, 60)})`; break; }
+            set[slot.label] = ICON_FILL.exec(body)[1];
+          } else {
+            if (/[<{]/.test(body)) { why = `fills ${s[2]} with markup`; break; }
+            set[slot.label] = body;
+          }
+          fills[slot.name] = { open: s[1], body };
+        }
+      }
+      if (!why) {
+        const rest = inner.replace(SLOT_TEMPLATE, '').trim();
+        if (rest) {
+          if (!c.hasDefault) why = 'content with no default slot';
+          else set.children = '1';
+        }
+      }
+      if (why) { skipped.push(`${e.heading || '(untitled)'}: ${why}`); continue; }
+      const key = JSON.stringify(Object.entries(set).sort());
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ heading: e.heading, set, fills });
+    }
+  }
+  return { out, skipped };
+}
+
+// The render items of the first pass: per component a bare render, one per combination of its slots, one per prop
+// value, and one per docs instance. config: [{ component, name, tag, page, leave?, with?, samples? }].
+// leave: { <prop>: reason }, a prop left out of the mounted component. with: { <prop>: { <other prop>: value } }, a prop
+// Dialtone renders only beside another (DtText's size needs a variant): its values are rendered with those set, and
+// what a value changes is read against a render with only those set. samples: { <prop>: [values] }, for a prop that
+// lists none: a string prop becomes a union of the samples (DtStack's as: a tag from a list, so a canvas can't name
+// any element), and a number prop stays a number, checked at each sample, whose change must be the same at each with
+// the value in its place (DtText's max-lines: a class and --dt-text-line-clamp: N).
+export function mountedItems (config, apis, docs) {
+  const items = [];
+  const plan = [];
+  const errors = [];
+  for (const c of config) {
+    const api = apis.find(a => a.name === c.component)?.api;
+    if (!api) { errors.push(`mounted: no API for ${c.component}`); continue; }
+    const page = docs.find(d => d.name === c.page);
+    if (!page) errors.push(`mounted: no docs page ${c.page} for ${c.component}`);
+    const props = [];
+    const leftOut = [];
+    for (const k of Object.keys(c.leave ?? {})) if (!api.props.some(p => p.label === k)) errors.push(`mounted: ${c.component} has no prop ${k} to leave out`);
+    for (const k of Object.keys(c.with ?? {})) if (!api.props.some(p => p.label === k)) errors.push(`mounted: ${c.component} has no prop ${k} to render with others`);
+    for (const k of Object.keys(c.samples ?? {})) if (!api.props.some(p => p.label === k && !p.values?.length)) errors.push(`mounted: ${c.component} has no prop ${k} without values to sample`);
+    for (const p of api.props) {
+      if (c.leave?.[p.label]) { leftOut.push({ prop: p.label, reason: c.leave[p.label] }); continue; }
+      const types = p.types ?? [];
+      const samples = c.samples?.[p.label];
+      // A prop typed only boolean is a toggle, even where the API lists true and false (DtButton's circle).
+      const kind = types.length === 1 && types[0] === 'boolean' ? 'boolean' : p.values?.length ? 'enum' : samples ? (types.includes('number') && !types.includes('string') ? 'number' : 'enum') : types.includes('boolean') ? 'boolean' : null;
+      if (!kind) { leftOut.push({ prop: p.label, reason: `lists no values (${types.join(', ') || 'no type'})` }); continue; }
+      const dep = DEPRECATED_VALUES[c.component]?.[p.name];
+      let values = kind === 'boolean' ? ['true', 'false'] : (p.values?.length ? p.values : samples).map(String);
+      for (const v of values.filter(x => dep?.values.includes(x))) {
+        leftOut.push({ prop: p.label, value: v, reason: dep.why });
+      }
+      values = values.filter(x => !dep?.values.includes(x));
+      const ctx = c.with?.[p.label] ?? null;
+      props.push({ name: p.name ?? camel(p.label), label: p.label, kind, sampled: !p.values?.length && kind !== 'boolean', default: p.default, ctx, ctxId: ctx ? `${MOUNTED_PREFIX}${c.name}/${p.label}/with` : null, values: values.map((v, i) => ({ value: v, id: `${MOUNTED_PREFIX}${c.name}/${p.label}/${i}` })) });
+    }
+    // A value one of Dialtone's rules disables beside the defaults (DtButton's kind="muted" beside importance="primary";
+    // its render fails) is rendered with one other prop changed, the first change in the API's order that no rule
+    // disables, and what it changes is read against a render with only that change (api.rules: the Combinator's).
+    const rules = api.rules ?? [];
+    const defaults = Object.fromEntries(api.props.map(p => [p.name, String(p.default)]));
+    const disabled = (S) => rules.some(r => Object.entries(r.when).every(([k, v]) => S[k] === v)
+      && Object.entries(r.disable).some(([k, vs]) => vs.includes(S[k])));
+    for (const p of props) {
+      if (p.kind === 'number' || p.ctx) continue;
+      for (const v of p.values) {
+        const S = { ...defaults, [p.name]: v.value };
+        if (!disabled(S)) continue;
+        const alt = props.filter(q => q !== p && q.kind !== 'number' && !q.ctx).flatMap(q => q.values.filter(x => x.value !== defaults[q.name]).map(x => [q, x.value])).find(([q, x]) => !disabled({ ...S, [q.name]: x }));
+        if (!alt) continue;
+        v.with = { [alt[0].label]: alt[1] };
+        v.withId = `${MOUNTED_PREFIX}${c.name}/with/${alt[0].label}=${alt[1]}`;
+      }
+    }
+    // Slots: the named ones as props (icon or text), and the default one as children.
+    const fills = slotFills(c.tag, page?.examples ?? []);
+    const slots = [];
+    const slotsLeftOut = [];
+    for (const s of api.slots ?? []) {
+      if (s === 'default') continue;
+      const k = classifySlot(s, fills);
+      if (!k.kind) { slotsLeftOut.push({ slot: s, reason: k.reason }); continue; }
+      const label = kebab(s);
+      if (api.props.some(p => p.label === label || p.name === s)) { errors.push(`mounted: ${c.component}'s ${s} slot and a prop share the name ${label}`); continue; }
+      slots.push({ name: s, label, prop: camel(label), ...k });
+    }
+    if (slots.length > MAX_SLOTS) errors.push(`mounted: ${c.component} has ${slots.length} slots as props, over ${MAX_SLOTS}`);
+    const hasDefault = (api.slots ?? []).includes('default');
+    const keys = [...slots.map(s => s.name), ...(hasDefault ? ['default'] : [])];
+    const fillTemplates = (fill, given = {}) => `${slots.filter(s => fill.has(s.name)).map(s => `${given[s.name]?.open ?? s.open}${given[s.name]?.body ?? s.body}</template>`).join('')}${hasDefault && fill.has('default') ? CONTENT : ''}`;
+    const tpl = (attrs, fill = new Set(['default']), given) => `<${c.tag}${attrs.length ? ` ${attrs.join(' ')}` : ''}>${fillTemplates(fill, given)}</${c.tag}>`;
+    const fillOf = (bits) => new Set(keys.filter((k, i) => bits[i] === '1'));
+    const baseBits = keys.map(k => (k === 'default' ? '1' : '0')).join('');
+    const entry = { ...c, baseId: `${MOUNTED_PREFIX}${c.name}/base`, props, leftOut, slots, slotsLeftOut, hasDefault, keys, baseBits, masks: [] };
+    items.push({ id: entry.baseId, template: tpl([], fillOf(baseBits)) });
+    for (let m = 0; m < 2 ** keys.length; m++) {
+      const bits = m.toString(2).padStart(keys.length, '0');
+      if (bits === baseBits) continue;
+      const id = `${MOUNTED_PREFIX}${c.name}/fill/${bits}`;
+      entry.masks.push({ bits, id });
+      items.push({ id, template: tpl([], fillOf(bits)) });
+    }
+    const withBases = new Set();
+    for (const p of props) {
+      const ctxAttrs = Object.entries(p.ctx ?? {}).map(([k, v]) => setting(k, v));
+      if (p.ctxId) items.push({ id: p.ctxId, template: tpl(ctxAttrs) });
+      for (const v of p.values) {
+        const w = Object.entries(v.with ?? {}).map(([k, x]) => setting(k, x));
+        if (v.withId && !withBases.has(v.withId)) {
+          withBases.add(v.withId);
+          items.push({ id: v.withId, template: tpl(w) });
+        }
+        // A number prop is bound (:max-lines="2"), so Vue gets a number.
+        items.push({ id: v.id, template: tpl([...ctxAttrs, ...w, p.kind === 'number' ? `:${p.label}="${v.value}"` : setting(p.label, v.value)]) });
+      }
+    }
+    const valueProps = props.map(p => ({ ...p, values: p.values.map(v => v.value) }));
+    const { out, skipped } = docInstances(entry, page?.examples ?? [], valueProps);
+    entry.docs = out.map((d, i) => ({ heading: d.heading, set: d.set, id: `${MOUNTED_PREFIX}${c.name}/doc/${i}` }));
+    entry.docsSkipped = skipped;
+    out.forEach((d, i) => {
+      const attrs = Object.entries(d.set).filter(([k]) => k !== 'children' && !slots.some(s => s.label === k)).map(([k, v]) => {
+        const p = props.find(x => x.label === k);
+        return p ? (p.kind === 'number' ? `:${k}="${v}"` : setting(k, v)) : `${k}="${v}"`;
+      });
+      const fill = new Set([...Object.keys(d.fills), ...(d.set.children ? ['default'] : [])]);
+      items.push({ id: entry.docs[i].id, template: tpl(attrs, fill, d.fills) });
+    });
+    entry.tpl = tpl;
+    entry.fillOf = fillOf;
+    plan.push(entry);
+  }
+  return { items, plan, errors };
+}
+
+// The slots as the first pass's renders give them: the wrapper markup around each slot's content (none: straight in
+// the root), the order Dialtone draws them in, each icon slot's size, and per combination of filled slots what it
+// changes on the root. Combinations that change it the same way share a state; each state's representative is the
+// combination with the most slots filled, the one values are read against in the second pass.
+function slotModel (c, byId) {
+  const errors = [];
+  const get = (id) => { const r = byId.get(id); return r && !r.error ? parseRoot(r.html) : null; };
+  const base = get(c.baseId);
+  if (!base) return { errors: [`mounted: ${c.component} bare render failed: ${byId.get(c.baseId)?.error ?? 'unreadable markup'}`] };
+  const content = parseNodes(CONTENT);
+  const contentNorm = normNodes(content);
+  const isIcon = (s) => (nodes) => nodes.length === 1 && nodes[0].tag === 'svg' && (nodes[0].attrs.class ?? '').split(/\s+/).includes(`d-icon--${s.sample}`);
+  const isText = (s) => (nodes) => nodes.length === 1 && nodes[0].text !== undefined
+    && nodes[0].text.trim() === s.sample;
+  const isChildren = (nodes) => normNodes(nodes) === contentNorm;
+  // The wrapper chain from these nodes down to the content, or null.
+  const chainOf = (nodes, is) => {
+    const w = [];
+    let cur = nodes;
+    for (;;) {
+      if (is(cur)) return { w, content: cur };
+      if (cur.length !== 1 || cur[0].tag === undefined) return null;
+      w.push(shell(cur[0]));
+      cur = cur[0].children;
+    }
+  };
+  const out = { slots: [], masks: {}, states: 1, reps: [c.baseBits], errors };
+  const baseNodes = parseNodes(base.inner);
+  let children = null;
+  const bitsWith = (names) => c.keys.map(k => (names.includes(k) ? '1' : '0')).join('');
+  const maskId = (bits) => (bits === c.baseBits ? c.baseId : c.masks.find(m => m.bits === bits)?.id);
+  if (c.hasDefault) {
+    const ch = chainOf(baseNodes, isChildren);
+    if (!ch) { errors.push(`mounted: ${c.component} doesn't render its children as given`); return out; }
+    children = { key: 'default', k: 'c', w: ch.w, content };
+    // With nothing filled, Dialtone draws nothing, or the children's wrapper empty (DtBadge's label): always drawn.
+    const zero = get(maskId(bitsWith([])));
+    const zn = zero ? parseNodes(zero.inner) : null;
+    if (zn?.length && ch.w.length && normNodes(zn) === normNodes(wrap(ch.w, []))) children.always = true;
+    else if (zn?.length) { errors.push(`mounted: ${c.component} renders markup with no slot filled`); return out; }
+  } else if (baseNodes.length) { errors.push(`mounted: ${c.component} renders markup with no slot filled`); return out; }
+  const named = [];
+  for (const s of c.slots) {
+    const id = maskId(bitsWith([s.name, ...(c.hasDefault ? ['default'] : [])]));
+    const r = get(id);
+    if (!r) { errors.push(`mounted: ${c.component} render with ${s.name} failed: ${byId.get(id)?.error ?? 'unreadable markup'}`); continue; }
+    const nodes = parseNodes(r.inner);
+    const is = s.kind === 'icon' ? isIcon(s) : isText(s);
+    let found = null;
+    if (children) {
+      // The children's markup is a run at the start or the end; the rest is the slot's.
+      const cn = wrap(children.w, content);
+      const cnorm = normNodes(cn);
+      const rest = normNodes(nodes.slice(0, cn.length)) === cnorm ? nodes.slice(cn.length)
+        : normNodes(nodes.slice(-cn.length)) === cnorm ? nodes.slice(0, -cn.length) : null;
+      if (rest?.length === 1) found = chainOf(rest, is);
+    } else if (nodes.length === 1) found = chainOf(nodes, is);
+    if (!found) { errors.push(`mounted: ${c.component} doesn't draw its ${s.name} slot in markup the runtime can draw`); continue; }
+    const z = s.kind === 'icon' ? iconSize(found.content) : undefined;
+    if (s.kind === 'icon' && !z) { errors.push(`mounted: ${c.component}'s ${s.name} icon has no size class`); continue; }
+    named.push({ key: s.name, k: s.kind === 'icon' ? 'i' : 't', n: s.prop, w: found.w, content: found.content, ...(z ? { z } : {}) });
+  }
+  if (errors.length) return out;
+  const all = [...named, ...(children ? [children] : [])];
+  const expected = (o) => wrap(o.w, o.content);
+  // The order: from the render with every slot filled, each top-level node matched to the one slot it draws.
+  const full = get(maskId('1'.repeat(c.keys.length)));
+  if (!full) { errors.push(`mounted: ${c.component} render with every slot filled failed`); return out; }
+  const fullNodes = parseNodes(full.inner);
+  const left = [...all];
+  for (let pos = 0; pos < fullNodes.length;) {
+    const hit = left.filter(o => {
+      const e = expected(o);
+      return normNodes(fullNodes.slice(pos, pos + e.length)) === normNodes(e);
+    });
+    if (hit.length !== 1) break;
+    out.slots.push({ ...hit[0], count: expected(hit[0]).length });
+    left.splice(left.indexOf(hit[0]), 1);
+    pos += expected(hit[0]).length;
+  }
+  if (left.length || out.slots.reduce((n, o) => n + o.count, 0) !== fullNodes.length) {
+    errors.push(`mounted: ${c.component} with every slot filled doesn't draw each slot once, as it does alone`);
+    out.slots = [];
+    return out;
+  }
+  // Every combination: the filled slots in that order, and what it changes on the root.
+  const stateOf = new Map([['{}', 0]]);
+  for (const bits of [c.baseBits, ...c.masks.map(m => m.bits)]) {
+    const r = get(maskId(bits));
+    if (!r) { errors.push(`mounted: ${c.component} render with slots ${bits} failed`); continue; }
+    const filled = out.slots.filter(o => bits[c.keys.indexOf(o.key)] === '1');
+    const drawn = out.slots.flatMap(o => (bits[c.keys.indexOf(o.key)] === '1' ? expected(o) : o.always ? wrap(o.w, []) : []));
+    if (normNodes(parseNodes(r.inner)) !== normNodes(drawn)) { errors.push(`mounted: ${c.component} with ${filled.map(o => o.key).join(', ') || 'nothing'} filled draws its slots differently than alone`); continue; }
+    const d = rootDelta(r, base);
+    const key = JSON.stringify(d);
+    if (!stateOf.has(key)) stateOf.set(key, stateOf.size);
+    out.masks[bits] = { delta: d, state: stateOf.get(key) };
+  }
+  out.states = stateOf.size;
+  const ones = (b) => [...b].filter(x => x === '1').length;
+  out.reps = [...Array(out.states)].map((x, s) => Object.keys(out.masks)
+    .filter(b => out.masks[b].state === s)
+    .sort((a, b) => ones(b) - ones(a) || a.localeCompare(b))[0]);
+  return out;
+}
+
+// What each prop value changes at the bare render (the first pass), leaving out a value whose render fails or that
+// changes what is inside the root.
+function baseValues (c, byId, base) {
+  const leftOut = [];
+  const props = [];
+  const errors = [];
+  for (const p of c.props) {
+    const values = [];
+    const deltas = {};
+    const ids = {};
+    let from = base;
+    if (p.ctxId) {
+      const cr = byId.get(p.ctxId);
+      from = cr && !cr.error ? parseRoot(cr.html) : null;
+      if (!from) { leftOut.push({ prop: p.label, reason: `render with ${JSON.stringify(p.ctx)} failed: ${cr?.error ?? 'unreadable markup'}` }); continue; }
+    }
+    const withs = {};
+    for (const v of p.values) {
+      const r = byId.get(v.id);
+      const root = r && !r.error ? parseRoot(r.html) : null;
+      const w = v.withId ? byId.get(v.withId) : null;
+      const wroot = w && !w.error ? parseRoot(w.html) : null;
+      const at = v.with ? ` with ${Object.entries(v.with).map(([k, x]) => `${k}="${x}"`).join(' ')}` : '';
+      if (!root || (v.withId && !wroot)) { leftOut.push({ prop: p.label, value: v.value, reason: `render failed${at}: ${(root ? w : r)?.error ?? 'unreadable markup'}` }); continue; }
+      if (root.inner !== base.inner) { leftOut.push({ prop: p.label, value: v.value, reason: `changes what is inside the root${at}` }); continue; }
+      const d = rootDelta(root, wroot ?? from);
+      values.push(v.value);
+      ids[v.value] = v.id;
+      if (v.with) withs[v.value] = v.with;
+      if (Object.keys(d).length) deltas[v.value] = d;
+    }
+    if (!values.length) { leftOut.push({ prop: p.label, reason: 'no value renders' }); continue; }
+    // A number prop: each sample's change with the value as {v}; they must all be the same change, which then covers
+    // any whole number.
+    let template = null;
+    if (p.kind === 'number') {
+      const forms = values.map(v => JSON.stringify(withPlaceholder(deltas[v] ?? {}, v)));
+      if (values.length < 2 || new Set(forms).size !== 1 || !forms[0].includes('{v}')) { errors.push(`mounted: ${c.component} ${p.label}: its samples (${values.join(', ')}) don't change the root the same way with the value in its place, so no one change covers every number`); continue; }
+      template = JSON.parse(forms[0]);
+    }
+    props.push({
+      name: p.name, label: p.label, kind: p.kind, sampled: p.sampled, default: p.default, ctx: p.ctx,
+      values, deltas, ids, template, withs, renders: p.values,
+    });
+  }
+  return { props, leftOut, errors };
+}
+// A mode: a boolean whose true swaps classes on the root (removes one, or changes the tag), as DtButton's link does.
+const modesOf = (props) => props.filter(p => p.kind === 'boolean' && !p.ctx && p.values.includes('true') && (p.deltas.true?.r || p.deltas.true?.t)).map(p => p.name);
+
+// The second pass: after the first pass's renders, each prop value again in each context, a state of the slots (its
+// representative combination) and each set of modes on; for a mode, in each state with the other modes off. Returns
+// the items; each plan entry gets its contexts.
+export function mountedContexts (plan, byId) {
+  const items = [];
+  const errors = [];
+  for (const c of plan) {
+    c.contexts = [];
+    const base = byId.get(c.baseId);
+    const root = base && !base.error ? parseRoot(base.html) : null;
+    if (!root) continue;
+    const sm = slotModel(c, byId);
+    if (sm.errors.length) continue;
+    const bv = baseValues(c, byId, root);
+    const modes = modesOf(bv.props);
+    const measured = bv.props.filter(p => p.kind !== 'number' && !p.ctx);
+    const M = modes.length;
+    for (let s = 0; s < sm.states; s++) {
+      for (let mb = 0; mb < 2 ** M; mb++) {
+        const bits = M ? mb.toString(2).padStart(M, '0') : '';
+        if (sm.reps[s] === c.baseBits && mb === 0) continue;
+        const key = `${s}|${bits}`;
+        const on = modes.filter((m, i) => bits[i] === '1');
+        const modeAttr = (except) => on.filter(m => m !== except).map(m => setting(bv.props.find(p => p.name === m).label, 'true'));
+        const fill = c.fillOf(sm.reps[s]);
+        const ctx = { key, mask: sm.reps[s], modes: on, baseId: `${MOUNTED_PREFIX}${c.name}/ctx/${key}`, ids: {}, bases: {} };
+        items.push({ id: ctx.baseId, template: c.tpl(modeAttr(), fill) });
+        for (const p of measured) {
+          if (modes.includes(p.name) && mb !== 0) continue;
+          for (const [i, v] of p.values.entries()) {
+            const id = `${ctx.baseId}/${p.label}/${i}`;
+            ctx.ids[`${p.name}=${v}`] = id;
+            // A value rendered beside another change (its with) is read against this context with that change.
+            const w = Object.entries(p.withs[v] ?? {}).map(([k, x]) => setting(k, x));
+            if (w.length) {
+              const wid = `${ctx.baseId}/with/${Object.entries(p.withs[v]).map(([k, x]) => `${k}=${x}`).join(',')}`;
+              if (!items.some(x => x.id === wid)) items.push({ id: wid, template: c.tpl([...modeAttr(), ...w], fill) });
+              ctx.bases[`${p.name}=${v}`] = wid;
+            }
+            items.push({ id, template: c.tpl([...modeAttr(p.name), ...w, setting(p.label, v)], fill) });
+          }
+        }
+        c.contexts.push(ctx);
+      }
+    }
+    if (c.contexts.length && bv.props.some(p => p.kind === 'number' || p.ctx)) errors.push(`mounted: ${c.component} has slot states or modes and a number prop or a prop rendered beside another, which the runtime reads only at the bare render`);
+  }
+  return { items, errors };
+}
+
+// The data, from both passes' renders: the bare render, the slots, and per prop value what it changes on the root,
+// per context where that differs, and the icon sizes it sets. A value whose render fails, or that changes what is
+// inside the root (beyond its icons' sizes), is left out of the union with its reason (a prop with no value left is
+// left out); so is a prop no value of which changes anything. The build reports them.
+export function mountedModel (plan, byId) {
+  const errors = [];
+  const comps = [];
+  for (const c of plan) {
+    const b = byId.get(c.baseId);
+    const base = b && !b.error ? parseRoot(b.html) : null;
+    if (!base) { errors.push(`mounted: ${c.component} bare render failed: ${b?.error ?? 'unreadable markup'}`); continue; }
+    const legacy = !c.keys;
+    const sm = legacy ? null : slotModel({ ...c, masks: c.masks ?? [] }, byId);
+    if (legacy && base.inner !== CONTENT) errors.push(`mounted: ${c.component} doesn't render its children as given`);
+    if (sm?.errors.length) { errors.push(...sm.errors); continue; }
+    const bv = baseValues(c, byId, base);
+    errors.push(...bv.errors);
+    const leftOut = [...c.leftOut, ...bv.leftOut];
+    const modes = modesOf(bv.props);
+    const order = sm?.slots ?? [];
+    const slotIndex = (key) => order.findIndex(o => o.key === key);
+    const drop = new Map();
+    // A value whose render fails in one context only (one of Dialtone's rules refuses it there: a circle link) keeps
+    // its change from the bare render there; each is reported.
+    const notRead = [];
+    for (const p of bv.props) { p.x = {}; p.i = {}; }
+    for (const ctx of c.contexts ?? []) {
+      const cr = byId.get(ctx.baseId);
+      const croot = cr && !cr.error ? parseRoot(cr.html) : null;
+      if (!croot) { errors.push(`mounted: ${c.component} render in context ${ctx.key} failed: ${cr?.error ?? 'unreadable markup'}`); continue; }
+      const filled = order.filter(o => ctx.mask[c.keys.indexOf(o.key)] === '1');
+      for (const p of bv.props) {
+        for (const v of p.values) {
+          const id = ctx.ids[`${p.name}=${v}`];
+          if (!id) continue;
+          const r = byId.get(id);
+          const root = r && !r.error ? parseRoot(r.html) : null;
+          const where = `${ctx.modes.length ? `with ${ctx.modes.join(', ')} on and ` : ''}${filled.map(o => o.key).join(', ') || 'nothing'} filled`;
+          // Against this context, or this context with the value's with where it has one.
+          const wb = ctx.bases?.[`${p.name}=${v}`] ? byId.get(ctx.bases[`${p.name}=${v}`]) : cr;
+          const wroot = wb && !wb.error ? parseRoot(wb.html) : null;
+          if (!root || !wroot) { notRead.push(`${p.label}="${v}" ${where}: ${((root ? wb : r)?.error ?? 'unreadable markup').split('\n')[0].slice(0, 160)}`); continue; }
+          const cnodes = parseNodes(wroot.inner);
+          const nodes = parseNodes(root.inner);
+          if (normNodes(nodes, { sizeless: true }) !== normNodes(cnodes, { sizeless: true })) { drop.set(`${p.label}=${v}`, `changes what is inside the root ${where}`); continue; }
+          // Icon sizes, slot by slot (the top-level nodes are the filled slots' markup, and an always-drawn wrapper's
+          // when its slot is empty, in order).
+          let pos = 0;
+          for (const o of order) {
+            const at = pos;
+            const on = filled.includes(o);
+            pos += on ? o.count : o.always ? wrap(o.w, []).length : 0;
+            if (!on || o.k !== 'i') continue;
+            const z = iconSize(nodes.slice(at, at + o.count));
+            const si = slotIndex(o.key);
+            if (z === o.z) continue;
+            p.i[v] ??= {};
+            if (p.i[v][si] !== undefined && p.i[v][si] !== z) errors.push(`mounted: ${c.component} ${p.label}="${v}" sets ${o.key}'s icon to different sizes in different contexts`);
+            p.i[v][si] = z;
+          }
+          const d = rootDelta(root, wroot);
+          if (JSON.stringify(d) !== JSON.stringify(p.deltas[v] ?? {})) (p.x[ctx.key] ??= {})[v] = d;
+        }
+      }
+    }
+    // Every icon slot's size, for every value that changes one, comes from a context that fills it.
+    const props = [];
+    for (const p of bv.props) {
+      for (const [key, reason] of drop) {
+        const [label, v] = [key.slice(0, key.indexOf('=')), key.slice(key.indexOf('=') + 1)];
+        if (label !== p.label || !p.values.includes(v)) continue;
+        leftOut.push({ prop: p.label, value: v, reason });
+        p.values = p.values.filter(x => x !== v);
+        delete p.deltas[v];
+        delete p.ids[v];
+        delete p.i[v];
+        for (const x of Object.values(p.x)) delete x[v];
+      }
+      for (const k of Object.keys(p.x)) if (!Object.keys(p.x[k]).length) delete p.x[k];
+      if (!p.values.length) { leftOut.push({ prop: p.label, reason: 'no value renders in every context' }); continue; }
+      const changes = Object.keys(p.deltas).length || Object.keys(p.x).length || Object.keys(p.i).length || p.template;
+      if (!changes) { leftOut.push({ prop: p.label, reason: 'changes nothing a canvas shows' }); continue; }
+      const { renders, ...rest } = p;
+      void renders;
+      props.push(rest);
+    }
+    // A docs instance that sets a value the component doesn't take is left out with that reason.
+    const docs = [];
+    const docsSkipped = [...(c.docsSkipped ?? [])];
+    for (const d of c.docs ?? []) {
+      const off = Object.entries(d.set).find(([k, v]) => {
+        const ap = c.props.find(x => x.label === k);
+        return ap && !props.some(p => p.label === k && p.values.includes(v));
+      });
+      if (off) docsSkipped.push(`${d.heading || '(untitled)'}: ${off[0]}="${off[1]}" isn't a value it takes`);
+      else docs.push(d);
+    }
+    comps.push({
+      name: c.name, component: c.component, tag: c.tag, baseId: c.baseId,
+      root: { tag: base.tag, classes: classesOf(base), attrs: Object.fromEntries(Object.entries(base.attrs).filter(([k]) => k !== 'class')) },
+      props, leftOut, notRead, modes: modes.filter(m => props.some(p => p.name === m)),
+      slots: order.map(o => ({ key: o.key, k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.always ? { al: 1 } : {}), ...(o.k !== 'c' ? { label: c.slots.find(s => s.name === o.key).label, sample: c.slots.find(s => s.name === o.key).sample, other: c.slots.find(s => s.name === o.key).other ?? [] } : {}) })),
+      keys: c.keys ?? ['default'], baseBits: c.baseBits ?? '1', masks: sm?.masks ?? {}, masksIds: Object.fromEntries((c.masks ?? []).map(m => [m.bits, m.id])),
+      hasDefault: c.hasDefault ?? true, slotsLeftOut: c.slotsLeftOut ?? [], contexts: c.contexts ?? [],
+      docs, docsSkipped,
+    });
+  }
+  return { comps, errors };
+}
+
+// The runtime data of one component: its root, its props, and when it has slots their markup, what filling them
+// changes, and its modes. A component whose only slot is its children, straight in the root, has no slot data.
+function specOf (c) {
+  const plain = c.slots.length === 0 || (c.slots.length === 1 && c.slots[0].k === 'c' && !c.slots[0].w.length && !Object.values(c.masks).some(m => Object.keys(m.delta).length));
+  const p = Object.fromEntries(c.props.map(pr => [pr.name, pr.kind === 'number' ? { k: 'n', d: pr.template } : {
+    k: pr.kind === 'boolean' ? 'b' : 'e', u: pr.values, d: pr.deltas,
+    ...(Object.keys(pr.x ?? {}).length ? { x: pr.x } : {}),
+    ...(Object.keys(pr.i ?? {}).length ? { i: pr.i } : {}),
+  }]));
+  const spec = { t: c.root.tag, c: c.root.classes, a: c.root.attrs, p };
+  if (plain) return spec;
+  // A combination's key in the runtime: one bit per slot, in the order they're drawn.
+  const runtimeBits = (bits) => c.slots.map(o => bits[c.keys.indexOf(o.key)]).join('');
+  const q = {};
+  for (const [bits, m] of Object.entries(c.masks)) {
+    if (Object.keys(m.delta).length || m.state) q[runtimeBits(bits)] = [m.delta, m.state];
+  }
+  spec.s = c.slots.map(o => ({
+    k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.al ? { al: 1 } : {}),
+  }));
+  if (Object.keys(q).length) spec.q = q;
+  if (c.modes.length) spec.m = c.modes;
+  return spec;
+}
+
+// The runtime and its data: one classic script part, appended to components/bundle.js. iconNames: the icons the
+// bundle's Icon draws, the type of an icon slot prop (IconName in index.d.ts).
+export function mountedBundle (model, namespace, iconNames = []) {
+  const data = Object.fromEntries(model.comps.map(c => [c.name, specOf(c)]));
+  const js = `/* ${namespace}.${model.comps.map(c => c.name).join(', .')}: Dialtone's ${model.comps.map(c => c.component).join(', ')} as Dialtone renders them, from data. Generated: do not edit. */
+(function () {
+  var DATA = ${JSON.stringify(data)};
+  var PASS = ${PASS_ATTR.toString()};
+  var REACT_ATTR = { 'for': 'htmlFor', 'tabindex': 'tabIndex', 'readonly': 'readOnly', 'colspan': 'colSpan', 'rowspan': 'rowSpan' };
+  var BOOL_ATTR = /^(disabled|checked|readonly|required|hidden|selected|multiple|open|autofocus|inert)$/;
+  var own = Object.prototype.hasOwnProperty;
+  function flag (v) { return v === true || v === 'true' || v === ''; }
+  function camel (s) { return s.replace(/-([a-z])/g, function (m, c) { return c.toUpperCase(); }); }
+  function styleObject (s) {
+    var o = {};
+    String(s).split(';').forEach(function (d) {
+      var i = d.indexOf(':');
+      if (i < 1) return;
+      var k = d.slice(0, i).trim();
+      o[k.indexOf('--') === 0 ? k : camel(k)] = d.slice(i + 1).trim();
+    });
+    return o;
+  }
+  // Attributes as React takes them: class as className, style as an object, boolean attributes as true.
+  function reactAttrs (cls, attrs) {
+    var out = {};
+    if (cls.length) out.className = cls.join(' ');
+    for (var k in attrs) out[REACT_ATTR[k] || k] = k === 'style' ? styleObject(attrs[k]) : BOOL_ATTR.test(k) && attrs[k] === '' ? true : attrs[k];
+    return out;
+  }
+  // A number prop's change, from its template: {v} in its style becomes the number.
+  function fill (t, n) {
+    var d = {}, k;
+    for (k in t) d[k] = t[k];
+    if (t.s) { d.s = {}; for (k in t.s) d.s[k] = String(t.s[k]).replace(/\\{v\\}/g, n); }
+    return d;
+  }
+  function has (c) {
+    if (c === undefined || c === null || c === false || c === '') return false;
+    if (typeof c === 'string') return c.trim() !== '';
+    if (Array.isArray(c)) return c.some(has);
+    return true;
+  }
+  var warned = {};
+  function warn (msg) { if (!warned[msg] && window.console) { warned[msg] = true; window.console.warn('[${namespace}] ' + msg); } }
+  function make (name, spec) {
+    function Component (props) {
+      var React = window.React;
+      var NS = window.${namespace} || {};
+      var tag = spec.t;
+      var cls = spec.c.slice();
+      var attrs = {};
+      var sizes = {};
+      var k;
+      for (k in spec.a) attrs[k] = spec.a[k];
+      function apply (d) {
+        if (!d) return;
+        if (d.t) tag = d.t;
+        if (d.r) cls = cls.filter(function (c) { return d.r.indexOf(c) < 0; });
+        if (d.a) d.a.forEach(function (c) { if (cls.indexOf(c) < 0) cls.push(c); });
+        if (d.s) for (var s in d.s) attrs[s] = d.s[s];
+        if (d.u) d.u.forEach(function (u) { delete attrs[u]; });
+      }
+      // Slots: which are filled (a slot prop's icon name or text, or children), and what that changes on the root.
+      var slots = spec.s, filled = null, state = 0;
+      if (slots) {
+        filled = slots.map(function (s) {
+          if (s.k === 'c') return has(props.children);
+          var v = props[s.n];
+          if (v === undefined || v === null || String(v).trim() === '') return false;
+          if (s.k === 'i' && (NS.iconNames || []).indexOf(String(v)) < 0) { warn(name + ': ' + s.n + '="' + v + '" is not one of the icon names'); return false; }
+          return String(v);
+        });
+        var q = spec.q && spec.q[filled.map(function (f) { return f ? '1' : '0'; }).join('')];
+        if (q) { apply(q[0]); state = q[1]; }
+      }
+      // A prop's value: its change in this context where that differs, else its change on the bare component.
+      function pick (k, ctx) {
+        var v = props[k];
+        var p = spec.p[k];
+        if (v === undefined || v === null || (v === '' && p.k !== 'b')) return null;
+        if (p.k === 'n') {
+          if (!/^[1-9][0-9]*$/.test(String(v))) { warn(name + ': ' + k + '="' + v + '" is not a whole number, 1 or more'); return null; }
+          apply(fill(p.d, String(v)));
+          return null;
+        }
+        var key = p.k === 'b' ? (flag(v) ? 'true' : 'false') : String(v);
+        if (p.u.indexOf(key) < 0) { warn(name + ': ' + k + '="' + v + '" is not one of its values'); return null; }
+        apply(p.x && p.x[ctx] && own.call(p.x[ctx], key) ? p.x[ctx][key] : p.d[key]);
+        if (p.i && p.i[key]) for (var si in p.i[key]) sizes[si] = p.i[key][si];
+        return key;
+      }
+      var modes = spec.m || [], off = '', on = '';
+      modes.forEach(function () { off += '0'; });
+      modes.forEach(function (mk) { on += pick(mk, state + '|' + off) === 'true' ? '1' : '0'; });
+      for (k in spec.p) if (modes.indexOf(k) < 0) pick(k, state + '|' + on);
+      if (props.className) cls.push(props.className);
+      var out = reactAttrs(cls, attrs);
+      for (k in props) if (PASS.test(k)) out[k] = props[k];
+      if (!slots) return React.createElement(tag, out, props.children);
+      var kids = [tag, out];
+      slots.forEach(function (s, i) {
+        // A slot's wrapper Dialtone always draws (al) is drawn empty when the slot is.
+        if (!filled[i] && !s.al) return;
+        var el = !filled[i] ? null : s.k === 'c' ? props.children : s.k === 'i' ? React.createElement(NS.Icon, { name: filled[i], size: sizes[i] || s.z }) : filled[i];
+        for (var j = s.w.length - 1; j >= 0; j--) el = React.createElement(s.w[j].t, reactAttrs(s.w[j].c, s.w[j].a), el);
+        kids.push(el);
+      });
+      return React.createElement.apply(React, kids);
+    }
+    Component.displayName = name;
+    return Component;
+  }
+  var add = {};
+  for (var n in DATA) add[n] = make(n, DATA[n]);
+  window.${namespace} = Object.assign(window.${namespace} || {}, add);
+})();
+`;
+  const q = (s) => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, '\\\'')}'`;
+  const iconSlots = model.comps.some(c => c.slots.some(o => o.k === 'i'));
+  const alias = iconSlots ? `/** The name of one of Dialtone's icons, as components/Icon/README.md lists them. */\nexport type IconName = ${iconNames.map(q).join(' | ')};\n` : '';
+  const dts = model.comps.map(c => {
+    const lines = c.props.map(p => {
+      const def = p.default && p.default !== 'null' ? ` Default \`${p.default}\`.` : '';
+      const pair = p.ctx ? ` Set it with ${Object.keys(p.ctx).map(k => `\`${k}\``).join(' and ')}.` : '';
+      const note = p.kind === 'number' ? ' A whole number, 1 or more.' : p.sampled ? ` ${c.component} takes any; the system mounts these.` : '';
+      const type = p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values.map(q).join(' | ');
+      return `  /** ${c.component} \`${p.label}\`.${def}${pair}${note} */\n  ${p.name}?: ${type};`;
+    });
+    for (const o of c.slots.filter(x => x.k !== 'c')) {
+      lines.push(o.k === 'i'
+        ? `  /** ${c.component}'s \`${o.key}\` slot: an icon by name, drawn in the slot at the size ${c.component} gives it. */\n  ${o.n}?: IconName;`
+        : `  /** ${c.component}'s \`${o.key}\` slot: its text. */\n  ${o.n}?: string;`);
+    }
+    const rootTag = `<${c.root.tag} class="${c.root.classes.join(' ')}">`;
+    const ex = exampleOf(c);
+    return `export interface ${c.name}Props {
+${lines.join('\n')}
+  /** More classes on its root, such as a Dialtone utility class. */
+  className?: string;${c.hasDefault ? `
+  /** What goes inside: markup, text or other components. */
+  children?: any;` : ''}
+}
+/** ${c.component} as Dialtone renders it (${rootTag} and its modifier classes). On a canvas: ${ex} */
+export declare function ${c.name} (props: ${c.name}Props): any;`;
+  }).join('\n');
+  return { js, dts: `${alias}${dts}\n`, names: model.comps.map(c => c.name) };
+}
+
+// A short x-import for a component: up to three of its props. Box, Stack and Text at chosen values; any other as a docs
+// instance writes it, all of its props, the one with the fewest among those that fill an icon slot (else among all),
+// with its children as "Label".
+export function exampleOf (c, namespace = 'DialtoneProduct') {
+  const PICK = { Stack: { direction: 'row', gap: '200', align: 'center' }, Box: { padding: '300', surface: 'secondary', 'border-radius': '400' }, Text: { as: 'p', variant: 'body-md', tone: 'secondary' } };
+  if (PICK[c.name]) {
+    const pick = Object.entries(PICK[c.name])
+      .filter(([k, v]) => c.props.some(p => p.label === k && p.values.includes(v)));
+    const body = c.name === 'Text' ? 'Text' : '…';
+    return `<x-import component-from-global-scope="${namespace}.${c.name}"${pick.map(([k, v]) => ` ${k}="${v}"`).join('')}>${body}</x-import>`;
+  }
+  const iconLabels = (c.slots ?? []).filter(o => o.k === 'i').map(o => o.label);
+  const known = (k, v) => c.props.some(p => p.label === k && p.values.includes(v))
+    || (c.slots ?? []).some(o => o.label === k);
+  const propsOf = (d) => Object.entries(d.set).filter(([k, v]) => k !== 'children' && k !== 'class' && !PASS_ATTR.test(k) && known(k, v));
+  const fits = (c.docs ?? []).filter(d => propsOf(d).length <= 3 && Object.entries(d.set).every(([k, v]) => k === 'children' || k === 'class' || PASS_ATTR.test(k) || known(k, v)));
+  const pool = fits.some(d => iconLabels.some(l => d.set[l])) ? fits.filter(d => iconLabels.some(l => d.set[l])) : fits;
+  const doc = [...pool].sort((a, b) => propsOf(a).length - propsOf(b).length)[0];
+  const set = doc ? propsOf(doc) : [];
+  const ordered = [...set.filter(([k]) => !iconLabels.includes(k)), ...set.filter(([k]) => iconLabels.includes(k))];
+  const body = doc?.set.children ? 'Label' : '';
+  return `<x-import component-from-global-scope="${namespace}.${c.name}"${ordered.map(([k, v]) => ` ${k}="${v}"`).join('')}>${body}</x-import>`;
+}
+
+// The role check's data for rule mount-fit (lib/roles.mjs mountFit): per mounted component with no attributes on its
+// root, the root's base class (its first), tag and other classes (defaults), and the prop value each class or tag
+// stands for. Only a value that adds one class (dropping only defaults), or only sets the tag, is read back, the first
+// value per class (Stack's justify space-around over around); a number prop when its one class comes with only its
+// style variable. A boolean's value is written as the canvas takes it ({{ true }}).
+// A component with slot markup (DtButton) also gets its root's own attributes, the prop value each attribute value
+// stands for (type="submit", disabled), its slots in order with their wrapper's Dialtone classes, and the classes each
+// combination of filled slots adds (d-btn--icon-only); one whose slots aren't each in one wrapper, or whose root has
+// attributes and no slots, isn't read back.
+export function mountFitData (model) {
+  const out = {};
+  for (const c of model.comps) {
+    const slotted = (c.slots ?? []).some(o => o.k !== 'c' || o.w.length);
+    if (!slotted && Object.keys(c.root.attrs).length) continue;
+    if (slotted && (c.slots.some(o => o.w.length !== 1) || Object.values(c.masks).some(m => Object.keys(m.delta).some(k => k !== 'a')))) continue;
+    // Its base: the first Dialtone class (DtButton's root starts with base-button__button, which markup leaves out).
+    const base = c.root.classes.find(x => /^d-/.test(x)) ?? c.root.classes[0];
+    if (!base) continue;
+    const defaults = c.root.classes.filter(x => x !== base);
+    const classes = {};
+    const tags = {};
+    const numbers = {};
+    for (const p of c.props) {
+      if (p.kind === 'number') {
+        const t = p.template ?? {};
+        const v = /^\s*(--[a-z0-9-]+)\s*:\s*\{v\}\s*;?\s*$/.exec(t.s?.style ?? '')?.[1];
+        if (v && t.a?.length === 1 && Object.keys(t).every(k => k === 'a' || k === 's') && Object.keys(t.s).length === 1) numbers[t.a[0]] = [p.label, v];
+        continue;
+      }
+      for (const v of p.values) {
+        const d = p.deltas[v];
+        if (!d) continue;
+        const keys = Object.keys(d);
+        const value = p.kind === 'boolean' ? `{{ ${v} }}` : v;
+        if (keys.length === 1 && d.t) tags[d.t] ??= [p.label, value];
+        else if (d.a?.length === 1 && keys.every(k => k === 'a' || k === 'r') && (d.r ?? []).every(x => defaults.includes(x))) classes[d.a[0]] ??= [p.label, value];
+      }
+    }
+    out[c.name] = { base, tag: c.root.tag, defaults, classes, tags, numbers };
+    if (!slotted) continue;
+    const attrValues = {};
+    for (const p of c.props) {
+      for (const v of p.values) {
+        const s = p.deltas[v]?.s;
+        if (!s || Object.keys(p.deltas[v]).length !== 1 || Object.keys(s).length !== 1) continue;
+        const [k, val] = Object.entries(s)[0];
+        attrValues[`${k}=${val}`] ??= [p.label, p.kind === 'boolean' ? `{{ ${v} }}` : v];
+      }
+    }
+    const runtimeBits = (bits) => c.slots.map(o => bits[c.keys.indexOf(o.key)]).join('');
+    const presence = {};
+    for (const [bits, m] of Object.entries(c.masks)) if (m.delta.a) presence[runtimeBits(bits)] = m.delta.a;
+    Object.assign(out[c.name], {
+      attrs: c.root.attrs, attrValues, presence,
+      slots: c.slots.map(o => ({
+        k: o.k, ...(o.label ? { label: o.label } : {}), classes: o.w[0].c.filter(x => /^d-/.test(x)).sort(),
+      })),
+    });
+  }
+  return out;
+}
+
+// index.d.ts parses (esbuild's TypeScript parser), each mounted component has its <Comp>Props and function, every
+// prop's type is its values as a union of string literals (or boolean), the same values the data holds, an icon slot
+// prop is IconName and a text slot prop string, and IconName is the icon names. A member line in any other shape is
+// an error, so the reading below can't skip one. esbuild: the esbuild package.
+export function checkTypes ({ dts, model, esbuild, iconNames = null }) {
+  const errors = [];
+  try { esbuild.transformSync(dts, { loader: 'ts' }); } catch (e) { errors.push(`index.d.ts doesn't parse: ${String(e.message ?? e).split('\n').slice(0, 3).join(' ')}`); }
+  const interfaces = new Map([...dts.matchAll(/^export interface (\w+) \{\n([\s\S]*?)\n\}$/gm)].map(m => [m[1], m[2]]));
+  const functions = new Set([...dts.matchAll(/^export declare function (\w+) \(/gm)].map(m => m[1]));
+  const LITERAL = /'((?:\\.|[^'\\])*)'/g;
+  const UNION = /^'(?:\\.|[^'\\])*'(?: \| '(?:\\.|[^'\\])*')*$/;
+  const typeOf = (t) => {
+    if (t === 'boolean' || t === 'number') return t;
+    if (!UNION.test(t)) return null;
+    return [...t.matchAll(LITERAL)].map(m => m[1].replace(/\\(.)/g, '$1'));
+  };
+  if (model.comps.some(c => (c.slots ?? []).some(o => o.k === 'i'))) {
+    const a = /^export type IconName = (.+);$/m.exec(dts);
+    const names = a && UNION.test(a[1]) ? typeOf(a[1]) : null;
+    if (!names) errors.push('index.d.ts: no IconName union');
+    else if (iconNames && JSON.stringify(names) !== JSON.stringify(iconNames)) errors.push(`index.d.ts: IconName has ${names.length} names, the bundle's Icon ${iconNames.length}`);
+  }
+  for (const c of model.comps) {
+    const body = interfaces.get(`${c.name}Props`);
+    if (body === undefined) { errors.push(`index.d.ts: no ${c.name}Props`); continue; }
+    if (!functions.has(c.name)) errors.push(`index.d.ts: no function ${c.name}`);
+    const members = new Map();
+    for (const line of body.split('\n')) {
+      if (/^\s*\/\*\*.*\*\/$/.test(line)) continue;
+      const m = /^ {2}(\w+)(\??): (.+);$/.exec(line);
+      if (!m) { errors.push(`index.d.ts: ${c.name}Props has a line it can't read: ${line.slice(0, 80)}`); continue; }
+      members.set(m[1], { optional: m[2] === '?', type: m[3] });
+    }
+    for (const p of c.props) {
+      const m = members.get(p.name);
+      if (!m) { errors.push(`index.d.ts: ${c.name}Props has no ${p.name}`); continue; }
+      if (!m.optional) errors.push(`index.d.ts: ${c.name}Props.${p.name} isn't optional`);
+      const t = typeOf(m.type);
+      const want = p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values;
+      if (JSON.stringify(t) !== JSON.stringify(want)) errors.push(`index.d.ts: ${c.name}Props.${p.name} is ${JSON.stringify(t)}, the data has ${JSON.stringify(want)}`);
+    }
+    const slotProps = (c.slots ?? []).filter(o => o.k !== 'c');
+    for (const o of slotProps) {
+      const m = members.get(o.n);
+      const want = o.k === 'i' ? 'IconName' : 'string';
+      if (!m) errors.push(`index.d.ts: ${c.name}Props has no ${o.n}`);
+      else if (!m.optional || m.type !== want) errors.push(`index.d.ts: ${c.name}Props.${o.n} is ${m.type}${m.optional ? '' : ' (required)'}, its slot takes ${want}`);
+    }
+    const extra = [...members.keys()].filter(k => !c.props.some(p => p.name === k) && !slotProps.some(o => o.n === k) && !['className', 'children'].includes(k));
+    if (extra.length) errors.push(`index.d.ts: ${c.name}Props has ${extra.join(', ')}, which the data doesn't`);
+  }
+  return errors;
+}
+
+// Every value the API lists for a mounted prop is in its union, unless it is left out with a reason (mountedModel);
+// every named slot the API lists is a slot prop or left out with a reason.
+export function checkUnions ({ model, apis }) {
+  const errors = [];
+  for (const c of model.comps) {
+    const api = apis.find(a => a.name === c.component)?.api;
+    for (const ap of api?.props ?? []) {
+      const p = c.props.find(x => x.label === ap.label);
+      const out = c.leftOut.filter(l => l.prop === ap.label);
+      if (!p) { if (!out.some(l => !l.value)) errors.push(`mounted: ${c.name} ${ap.label} is neither mounted nor left out with a reason`); continue; }
+      // A sampled prop (one the API lists no values for) is held to its samples.
+      const listed = ap.values?.length ? ap.values.map(String) : p.sampled ? p.values : ['true', 'false'];
+      for (const v of listed) if (!p.values.includes(v) && !out.some(l => l.value === v)) errors.push(`mounted: ${c.name} ${ap.label}="${v}" is missing from its union`);
+      for (const v of p.values) if (!listed.includes(v)) errors.push(`mounted: ${c.name} ${ap.label}="${v}" isn't a value the API lists`);
+    }
+    for (const s of (api?.slots ?? []).filter(x => x !== 'default')) {
+      if (!(c.slots ?? []).some(o => o.key === s) && !(c.slotsLeftOut ?? []).some(l => l.slot === s)) errors.push(`mounted: ${c.name}'s ${s} slot is neither a prop nor left out with a reason`);
+    }
+  }
+  return errors;
+}
+
+// Runs the runtime with React and compares each render with Dialtone's: the bare component, every slot combination,
+// every prop value (and in each context, where it has them), and each docs instance.
+// react, server: React 18.3.1 and react-dom/server (render/node_modules), so the runtime renders as on a canvas.
+// keep: the classes bundle.css defines. Dialtone's renders went through the build's cleanup, which keeps only those (a
+// docs demo's own class, a breakpoint class), and the runtime passes a canvas's classes on as given: both sides are
+// compared on the classes the system styles.
+export function checkMounted ({ js, namespace, model, byId, React, server, keep = null }) {
+  const errors = [];
+  const window = { React, console: { warn: (m) => errors.push(`mounted: runtime warned: ${m}`) } };
+  vm.runInNewContext(js, { window });
+  const ns = window[namespace] ?? {};
+  const content = () => [React.createElement('span', { key: 'a' }, 'A'), React.createElement('span', { key: 'b' }, 'B')];
+  let checked = 0;
+  const compare = (c, id, set, what) => {
+    const r = byId.get(id);
+    const want = r && !r.error ? parseRoot(r.html) : null;
+    if (!want) return;
+    const props = {};
+    for (const [k, v] of Object.entries(set)) {
+      if (k === 'children') continue;
+      const p = c.props.find(x => x.label === k);
+      const o = (c.slots ?? []).find(x => x.label === k);
+      if (k === 'class') props.className = v;
+      else if (p) props[p.name] = p.kind === 'boolean' ? v === 'true' : p.kind === 'number' ? Number(v) : v;
+      else if (o) props[o.n] = v;
+      else props[k] = v;
+    }
+    const element = React.createElement(ns[c.name], props, ...(set.children ? content() : []));
+    const html = server.renderToStaticMarkup(element);
+    const got = parseRoot(html);
+    checked++;
+    const diffs = [];
+    if (!got) diffs.push(`unreadable markup ${html.slice(0, 80)}`);
+    else {
+      if (got.tag !== want.tag) diffs.push(`tag ${got.tag}, Dialtone ${want.tag}`);
+      const kept = (x) => classesOf(x).filter(y => !keep || keep.has(y)).sort().join(' ');
+      const gc = kept(got);
+      const wc = kept(want);
+      if (gc !== wc) diffs.push(`classes "${gc}", Dialtone "${wc}"`);
+      const keys = [...new Set([...Object.keys(got.attrs), ...Object.keys(want.attrs)])].filter(k => k !== 'class').sort();
+      for (const k of keys) {
+        const same = k === 'style' ? sameStyle(got.attrs[k], want.attrs[k]) : got.attrs[k] === want.attrs[k];
+        if (!same) diffs.push(`${k}="${got.attrs[k] ?? '(none)'}", Dialtone "${want.attrs[k] ?? '(none)'}"`);
+      }
+      const gi = normNodes(parseNodes(got.inner), { keep });
+      const wi = normNodes(parseNodes(want.inner), { keep });
+      if (gi !== wi) {
+        let i = 0;
+        while (i < gi.length && gi[i] === wi[i]) i++;
+        diffs.push(`content differs at "${gi.slice(Math.max(0, i - 40), i + 60)}", Dialtone "${wi.slice(Math.max(0, i - 40), i + 60)}"`);
+      }
+    }
+    if (diffs.length) errors.push(`mounted: ${c.name} ${what}: ${diffs.join('; ')}`);
+  };
+  // The slot props and children a combination of filled slots sets.
+  const fillSet = (c, bits) => {
+    const set = {};
+    for (const [i, k] of (c.keys ?? ['default']).entries()) {
+      if (bits[i] !== '1') continue;
+      if (k === 'default') { set.children = '1'; continue; }
+      const o = c.slots.find(x => x.key === k);
+      if (o) set[o.label] = o.k === 'i' ? o.sample : o.sample;
+    }
+    return set;
+  };
+  for (const c of model.comps) {
+    if (typeof ns[c.name] !== 'function') { errors.push(`mounted: ${namespace}.${c.name} isn't in the bundle`); continue; }
+    const baseSet = c.hasDefault === false ? {} : { children: '1' };
+    compare(c, c.baseId, baseSet, 'with no props');
+    for (const [bits, id] of Object.entries(c.masksIds ?? {})) compare(c, id, fillSet(c, bits), `with ${Object.keys(fillSet(c, bits)).join(', ') || 'nothing'} filled`);
+    for (const p of c.props) for (const v of p.values) compare(c, p.ids[v], { ...baseSet, ...(p.ctx ?? {}), ...(p.withs?.[v] ?? {}), [p.label]: v }, `${p.label}="${v}"${p.ctx || p.withs?.[v] ? ` with ${JSON.stringify({ ...p.ctx, ...p.withs?.[v] })}` : ''}`);
+    for (const ctx of c.contexts ?? []) {
+      const modeSet = Object.fromEntries(ctx.modes.map(m => [c.props.find(p => p.name === m)?.label ?? kebab(m), 'true']));
+      const set = { ...fillSet(c, ctx.mask), ...modeSet };
+      compare(c, ctx.baseId, set, `in context ${ctx.key} ${JSON.stringify(set)}`);
+      for (const p of c.props) {
+        for (const v of p.values) {
+          const id = ctx.ids[`${p.name}=${v}`];
+          if (!id) continue;
+          const s = { ...set };
+          if (ctx.modes.includes(p.name)) delete s[p.label];
+          compare(c, id, { ...s, ...(p.withs?.[v] ?? {}), [p.label]: v }, `${p.label}="${v}" in context ${ctx.key} ${JSON.stringify({ ...set, ...p.withs?.[v] })}`);
+        }
+      }
+    }
+    for (const d of c.docs) compare(c, d.id, d.set, `docs "${d.heading || '(untitled)'}" ${JSON.stringify(d.set)}`);
+  }
+  return { errors, checked };
+}
