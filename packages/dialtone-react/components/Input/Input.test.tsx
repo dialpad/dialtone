@@ -1040,6 +1040,18 @@ describe('DtInput tests', () => {
       expect(nativeInput()).toHaveValue('composing...');
     });
 
+    it('ends a cancelled composition on an input event that leaves the value unchanged', () => {
+      fireEvent.compositionStart(nativeInput()!);
+      composingInput(nativeInput()!, 'composing...');
+      // The composition is cancelled with no compositionend; this input event doesn't change the value, so
+      // React fires no onChange for it.
+      fireEvent.input(nativeInput()!, { isComposing: false });
+
+      setProps({ value: 'external update' });
+
+      expect(nativeInput()).toHaveValue('external update');
+    });
+
     it('renders the initial value into server-rendered markup', () => {
       const markup = renderToString(<DtInput label="label" defaultValue="Saved text" />);
 

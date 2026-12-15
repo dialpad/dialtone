@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FormEvent,
   type CompositionEvent,
   type FocusEvent,
   type InputHTMLAttributes,
@@ -435,6 +436,13 @@ export function DtInput ({
     onChange?.(event);
   };
 
+  // React's onChange only fires when the value changed. A cancelled composition can end with an input event that
+  // leaves the value as it was, and Vue clears the flag on every such event.
+  const handleInput = (event: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if ((event.nativeEvent as InputEvent).isComposing === false) isComposing.current = false;
+    (inputAttrs.onInput as ((e: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => void) | undefined)?.(event);
+  };
+
   const handleCompositionStart = (event: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     isComposing.current = true;
     onCompositionStart?.(event);
@@ -493,6 +501,7 @@ export function DtInput ({
     ...inputAttrs,
     ref: setInputEl,
     onChange: handleChange,
+    onInput: handleInput,
     onCompositionStart: handleCompositionStart,
     onCompositionEnd: handleCompositionEnd,
     onFocus: handleFocus,
