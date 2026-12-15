@@ -1,5 +1,6 @@
 <template>
-  <span v-html="markdownToHtml" />
+  <div v-if="block" v-html="markdownToHtml" />
+  <span v-else v-html="markdownToHtml" />
 </template>
 
 <script setup>
@@ -18,6 +19,13 @@ const props = defineProps({
   markdown: {
     type: String,
     required: true,
+  },
+
+  // Renders a <div> instead of a <span>. The output is block content (paragraphs, lists),
+  // which isn't valid inside a <span>.
+  block: {
+    type: Boolean,
+    default: false,
   },
 });
 
