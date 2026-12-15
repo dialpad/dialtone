@@ -77,10 +77,10 @@ if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href)
   const argv = process.argv.slice(2);
   const terms = readTerms(argv);
   const roots = argv.length ? argv.map(a => path.resolve(a)) : SCOPE.map(s => path.join(REPO_ROOT, s));
-  // A path given that isn't there scrubs nothing: say so rather than pass.
-  const absent = argv.length ? roots.filter(r => !fs.existsSync(r)) : [];
+  // A path that isn't there scrubs nothing, whether it was given or is in SCOPE: say so rather than pass.
+  const absent = roots.filter(r => !fs.existsSync(r));
   if (absent.length) {
-    console.error(`scrub: ${absent.length} path(s) given don't exist`);
+    console.error(`scrub: ${absent.length} path(s) to scrub don't exist`);
     process.exit(2);
   }
   const files = roots.flatMap(filesUnder);
