@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: chart colors on an HTML chart and outside one</title>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+<style>
+/* Passes: a rule for a chart-named class. */
+.trend-chart .bar { background: var(--dt-color-chart-accent); }
+/* Fails: "configure" holds "figure" mid-word; it isn't a chart. */
+#configure-panel { background: var(--dt-color-chart-accent); }
+/* Fails: an svg that isn't named a chart (a status icon). */
+.status svg { fill: var(--dt-color-chart-accent); }
+/* Passes: a field rule that excludes checkboxes is still a field rule, and takes the inputs tokens. */
+input.d-input:not([type="checkbox"]) { color: var(--dt-inputs-color-foreground-default); }
+</style>
+</head>
+<body>
+<x-dc>
+<div class="dt-text-body-md" data-theme="light" style="background: var(--dt-color-surface-primary)">
+<section aria-labelledby="calls-chart-title">
+<h2 id="calls-chart-title" class="dt-text-headline-md">Calls by day</h2>
+<!-- Passes: legend swatches in a list labelled as a legend. -->
+<ul aria-label="Legend">
+<li><span aria-hidden="true" style="background: var(--dt-color-chart-neutral)"></span>Offered</li>
+<li><span aria-hidden="true" style="background: var(--dt-color-chart-critical)"></span>Abandoned</li>
+</ul>
+<!-- Passes: bars inside the chart's graphic, a figure labelled by the chart's title, and an element with role="img"
+     in it. -->
+<figure aria-labelledby="calls-chart-title">
+<div style="background: var(--dt-color-chart-neutral)"></div>
+<div role="img" aria-label="Thursday"><div style="background: var(--dt-color-chart-critical)"></div></div>
+<!-- Fails: a chart color as text color, even inside the chart's graphic. -->
+<p style="color: var(--dt-color-chart-critical)">22.8%</p>
+</figure>
+<!-- Fails: a card beside the chart, in the section the chart's title labels, isn't the chart. -->
+<div style="background: var(--dt-color-chart-accent)">Total 1,204</div>
+</section>
+<!-- Passes: a chart named in capitals, and one in camelCase. -->
+<div aria-label="GRAPH: Calls by day"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<div id="callsChart"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<!-- Fails: a figure that isn't a chart (a photo and its caption). -->
+<figure><div style="background: var(--dt-color-chart-accent)"></div><figcaption>The support team</figcaption></figure>
+<!-- Fails: a status dot with role="img" isn't a chart. -->
+<span role="img" aria-label="Online" style="background: var(--dt-color-chart-accent)"></span>
+<!-- Fails: "__legend" in a BEM id is a form legend's part, not a chart legend. -->
+<span id="plan__legend-text" style="background: var(--dt-color-chart-neutral)">Plan</span>
+<div id="configure-panel">Settings</div>
+<!-- Fails: "graphic" and "isGraphical" aren't chart names. -->
+<div id="hero-graphic"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<div id="isGraphical"><div style="background: var(--dt-color-chart-accent)"></div></div>
+<div class="status"><svg aria-hidden="true"></svg></div>
+<!-- Fails: a chart color on a panel's background, outside any chart. -->
+<div style="background: var(--dt-color-chart-accent)">Weekly total</div>
+<!-- Fails: "typography" isn't a chart name. -->
+<div class="dt-typography-button-md" style="background: var(--dt-color-chart-neutral)">Export</div>
+<!-- SVG presentation attributes: a chart token on a bar in a chart passes; a raw color there fails, and so does a chart
+     token on an icon that isn't in a chart. -->
+<svg class="calls-chart" aria-label="Calls per day chart" viewBox="0 0 10 10"><rect width="2" height="8" fill="var(--dt-color-chart-accent)"/><rect x="4" width="2" height="6" fill="#ff0000"/></svg>
+<svg aria-hidden="true" viewBox="0 0 10 10"><path d="M0 0h10" stroke="var(--dt-color-chart-accent)"/></svg>
+<!-- Passes: a paint reference to a gradient (url(#…)) isn't a raw color. -->
+<svg class="calls-chart" aria-label="Trend chart" viewBox="0 0 10 10"><rect width="10" height="4" fill="url(#bad)"/></svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

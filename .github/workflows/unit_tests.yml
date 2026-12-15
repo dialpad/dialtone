@@ -12,6 +12,10 @@ on:
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
+      - 'packages/dialtone-claude-design/**'
+      - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.lintstagedrc.js'
+      - 'eslint.config.js'
       - 'packages/combinator/**'
       - 'packages/dialtone-query-core/**'
       - 'packages/dialtone-cli/**'
@@ -64,6 +68,10 @@ on:
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
+      - 'packages/dialtone-claude-design/**'
+      - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.lintstagedrc.js'
+      - 'eslint.config.js'
       - 'packages/combinator/**'
       - 'packages/dialtone-query-core/**'
       - 'packages/dialtone-cli/**'
@@ -121,6 +129,7 @@ jobs:
       vue: ${{ steps.filter.outputs.vue }}
       tokens: ${{ steps.filter.outputs.tokens }}
       figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
+      claude_design: ${{ steps.filter.outputs.claude_design }}
       combinator: ${{ steps.filter.outputs.combinator }}
       icons: ${{ steps.filter.outputs.icons }}
       cli: ${{ steps.filter.outputs.cli }}
@@ -144,6 +153,17 @@ jobs:
             figma_styles_sync:
               - 'packages/figma-styles-sync/**'
               - 'packages/dialtone-tokens/**'
+            # Its tests include the scrub check over the package and its guide page; the lint-staged and ESLint configs
+            # run the same scrub and lint.
+            claude_design:
+              - 'packages/dialtone-claude-design/**'
+              - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+              - '.lintstagedrc.js'
+              - 'eslint.config.js'
+              - 'pnpm-lock.yaml'
+              - '.nvmrc'
+              - '.github/workflows/unit_tests.yml'
+              - '.github/actions/setup-environment/**'
             combinator:
               - 'packages/combinator/**'
             # The icon build and its checks, plus the toolchain that runs them.
@@ -325,6 +345,26 @@ jobs:
 
       - name: Run figma-styles-sync tests
         run: pnpm nx run figma-styles-sync:test
+
+  test-claude-design:
+    needs: changes
+    if: needs.changes.outputs.claude_design == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Lint dialtone-claude-design
+        run: pnpm nx run dialtone-claude-design:lint
+
+      # The scrub check runs here too, over the package and its guide page.
+      - name: Run dialtone-claude-design tests
+        run: pnpm nx run dialtone-claude-design:test
 
   test-combinator:
     needs: changes

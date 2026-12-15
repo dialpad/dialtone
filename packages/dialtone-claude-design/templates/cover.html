@@ -1,0 +1,55 @@
+<!-- @dsCard height=336 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: var(--dt-color-surface-primary); }
+  .cover { position: relative; inline-size: var(--dt-layout-1500); block-size: 100vh; background: var(--dt-color-surface-primary); font-family: var(--dt-font-family-body); }
+  svg.brand-band { position: absolute; inset-inline-start: 0; inset-block-start: var(--dt-spacing-300); inline-size: var(--dt-layout-1500); block-size: var(--dt-layout-175); }
+  .brand-purple { fill: var(--dt-color-brand-purple); }
+  .ink { fill: var(--dt-color-surface-contrast); }
+  .brand-magenta { fill: var(--dt-color-brand-magenta); }
+  .tint { fill: var(--dt-color-surface-brand); }
+  .brand-gold { fill: var(--dt-color-brand-gold); }
+  .r400 { rx: var(--dt-size-radius-400); }
+  .r600 { rx: var(--dt-size-radius-600); }
+  .text { position: absolute; inset-inline: var(--dt-spacing-500); inset-block-end: var(--dt-spacing-300); }
+  .name { margin: 0; font-size: var(--dt-font-size-800); line-height: var(--dt-font-line-height-100); font-weight: var(--dt-font-weight-bold); color: var(--dt-color-foreground-primary); }
+  .tagline { margin: var(--dt-spacing-100) 0 0; font-size: var(--dt-font-size-150); line-height: var(--dt-font-line-height-300); color: var(--dt-color-foreground-tertiary); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <svg class="brand-band" viewBox="0 0 960 112" aria-hidden="true">
+    <!--
+      blocks: --dt-color-brand-purple (slab 400 × 112), --dt-color-surface-contrast (192 × 112), --dt-color-brand-magenta (96 × 48),
+              --dt-color-surface-brand (tint, 176 × 48), --dt-color-brand-gold (48 × 48); radii --dt-size-radius-400 / --dt-size-radius-600
+      arrangement: top band (the name is too wide for the 440px zone), one tall purple slab bleeding off the left, satellites to the right
+      pattern: "geometric, modular, dense UI": a strip of 16 tiles cut by --dt-size-radius-400, two merged two-wide like buttons,
+               because Dialtone is a product UI system of dense, modular controls
+      steps: pitch 56 = --dt-spacing-600 + --dt-spacing-100, tile 48 = --dt-spacing-600, gaps 8 = --dt-spacing-100
+    -->
+    <rect class="brand-purple r600" x="-48" y="0" width="448" height="112"/>
+    <rect class="ink r400" x="408" y="0" width="192" height="112"/>
+    <rect class="brand-magenta r400" x="608" y="0" width="96" height="48"/>
+    <rect class="tint r400" x="712" y="0" width="176" height="48"/>
+    <rect class="brand-gold r400" x="896" y="0" width="48" height="48"/>
+    <rect class="tint r400" x="608" y="64" width="48" height="48"/>
+    <rect class="brand-purple r400" x="664" y="64" width="104" height="48"/>
+    <rect class="tint r400" x="776" y="64" width="48" height="48"/>
+    <rect class="brand-magenta r400" x="832" y="64" width="48" height="48"/>
+    <rect class="tint r400" x="888" y="64" width="104" height="48"/>
+    <rect class="tint r400" x="424" y="16" width="48" height="32"/>
+    <rect class="tint r400" x="480" y="16" width="104" height="32"/>
+    <rect class="brand-gold r400" x="424" y="64" width="48" height="32"/>
+    <rect class="tint r400" x="480" y="64" width="48" height="32"/>
+    <rect class="tint r400" x="536" y="64" width="48" height="32"/>
+  </svg>
+  <div class="text">
+    <h1 class="name">Dialtone Product<br>Design System</h1>
+    <p class="tagline">Dialtone's product UI tokens for the Dialpad app.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,390 @@
+# @dialpad/dialtone-claude-design
+
+Generates the **Dialtone Product Design System** for Claude Design from this repo: Dialtone's product UI tokens,
+dialtone-css's component and utility classes, component cards and READMEs rendered from the docs' own examples, and
+the icons through one React component. Private to the monorepo: it's never published to npm.
+
+The workflow, from a release to the system, is in
+[Claude Design workflow](../dialtone-docs/src/content/workflows/workflow-claude-design.md). This README is for
+whoever changes the generator.
+
+## Run it
+
+```bash
+pnpm nx run dialtone-claude-design:check   # generates out/, then runs every check
+pnpm nx run dialtone-claude-design:generate   # generates out/ only
+```
+
+The render and the checks open pages in Playwright's Chromium. Install it once with
+`pnpm --filter @dialpad/dialtone-claude-design exec playwright install chromium-headless-shell`.
+
+`generate` doesn't build Dialtone. It reads the sources (the docs pages and their examples, the Combinator's presets,
+token metadata, the guidance it quotes) through git at `HEAD`, and fetches from the public npm registry the published
+`@dialpad/dialtone` at `HEAD`'s version, plus the `@dialpad` packages its components import (icons, emojis) at the
+versions it pins (`render/published.mjs`). Each tarball is checked against the registry's integrity, and
+`report.json` `published` records what was used. Their components render the examples; their token CSS and no-layers
+dialtone.css make `bundle.css`. At a release tag that is
+exactly what the release shipped. Between releases, the sources can be newer than the published packages, so a docs
+example that needs an unreleased component doesn't render. The published packages' own dependencies resolve from this
+workspace's install, so run `pnpm install` first. Same commit and same runner image in, same files out: every date
+comes from the source commit, and the renderer seeds the components' random ids. The cards' layout is measured in the
+browser, so it depends on the machine's fonts; CI's `ubuntu-24.04` is a label whose image GitHub updates.
+
+| Output | What it is |
+|---|---|
+| `out/project/` | The system: `tokens.json`, `components/` (`bundle.css`, `bundle.js`, a card and README per component), `README.md`, `design-system.json` and the cover |
+| `out/manifest.json` | Every project file's path, size and sha256 |
+| `out/report.json` | `counts`, `skipped` (deprecated tokens, gradients, negative spacing) and `errors`, which must be empty: the generator exits 1 otherwise |
+| `out/role-data.json` | The role check's data for this build only |
+
+`--index <design-system.json>` carries a published system's `createdOnFiles` and `convertedFrom` into the new index.
+`--out` is replaced on each run, so the generator refuses a folder that has files and no `.dialtone-claude-design-output`
+marker (which every output gets).
+
+## The checks
+
+`node checks.mjs` runs all of them on `out/` and exits 1 on any failure.
+
+- **Token values** (`check.mjs --run`): resolves 16 sample tokens × 2 themes straight from the source JSON and compares
+  what `bundle.css` and a `tokens.css` compiled from `tokens.json` render in Chromium. A sampled token a page doesn't
+  define fails like a wrong value; the only allowed absences are in `EXPECTED_ABSENT_BY_PAGE`, each with its reason.
+- **Cards** (`check-cards.mjs --run`): builds `out/check/cards/<Name>-<theme>.html`, framed as Claude Design frames a
+  card (`tokens.css`, `bundle.css`, React 18.3.1, `bundle.js`). Every page must load with no console error and show
+  its card.
+- **Accessibility** (`a11y-check.mjs`, after the cards): on every card page, in both themes, every control has an
+  accessible name (Chromium's accessibility tree), ids are unique and references resolve, every control the keyboard
+  reaches visibly changes on focus, and text reaches 4.5:1 (3:1 large). A theme fixture (a dark container in a light
+  page and the reverse) checks that the checkbox, the switch and token text follow their own `data-theme`. Findings in
+  Dialtone's own components that this system can't change are listed in `lib/upstream.mjs` with the reason; anything
+  else fails. Receipt: `out/check/a11y.json`.
+- **Role check** (`role-check.mjs`): the cards must pass, with Dialtone's known issues listed as upstream, and each
+  fixture must still fail with exactly the findings it was written to produce (see Role check below).
+- **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
+  examples that reach a README, presets, state frames, API tables, class maps, colors, text styles), and a gate on
+  identities. `coverage.json` lists every docs example (`<page>: <heading>`) and state pair the system had, and every card
+  with a combinations grid (by title); one that's gone fails the build, unless `exclusions` lists it with its reason (the
+  floors for docs examples and state pairs are `coverage.json`'s counts less the excused ones). A grid goes from its card
+  when its cells outgrow the card's size budget (`CARD_GRID_BYTES` in `lib/combos.mjs`) and feed only the README. New
+  ones pass: add them to `coverage.json` (from `out/report.json`'s `emittedExamples`, `states.ids` and
+  `step3.cardGrids`) in the change that brings them. Examples under a repeated heading are told apart
+  by order (`slider: Marks (2)`), so swapping one of them for another under the same heading doesn't show as a loss. A
+  state pair that's still configured but fails to render stops the generator itself, exclusions or not.
+
+## What the generator does
+
+1. Fetches the published `@dialpad/dialtone`, `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` into
+   `.work/published/`, and `git archive`s
+   `packages/dialtone-tokens` (its metadata and source JSON) at the commit into `.work/<sha>/`.
+2. Takes the published token CSS for four themes (base light/dark and dp light/dark, `dist/tokens/css`) and removes
+   their cascade layers with dialtone-tokens' own `layer-remover.cjs` (`lib/build-tokens.mjs`).
+   - **Workaround until a release ships dialtone #1783 (DLT-3958):** the published non-layered tokens emit
+     `--dt-avatar-anchor-hue` as `var(--dt-shell-base-color-accent)`, a color, where avatar.less needs a number of
+     degrees in a `calc()`, so initials avatars would draw no background. The generator computes the number the way
+     Dialtone's `dt/avatar/anchorHue` transform does (the accent's OKLCH hue, rounded to one decimal) and steps aside
+     once the published value is a number. It fails if the hue isn't a number in either theme; `report.json`
+     `counts.workarounds` shows what it did and the values.
+3. Composes the two Claude Design themes, Light (base + dp) and Dark (base dark + dp dark). The system ships no high
+   contrast themes.
+4. Converts every `rem` to px at Dialtone's 10px root (dialtone-css sets `html, body { font-size: 10px }`; same as
+   `postcss/rem-to-px.js`).
+5. Writes:
+   - `components/bundle.css` (cap 2 MB stored), in three parts: every token, in full, per theme, under
+     `[data-theme="…"]`; one class per text style; dialtone-css (`lib/build-css.mjs`).
+   - **How dialtone-css gets in:**
+     - It's the published no-layers `dialtone.css`, minified as the no-layers build minifies (cssnano with
+       `calc: false`) after the steps below. The dialtone-css source is also `git archive`d at the commit, for the
+       deprecation and migration helpers the role check uses.
+     - It's rescoped: `[data-dt-mode="dark"]` covers both dark themes, and `[data-dt-mode]` becomes `[data-theme]`.
+       A rule for one theme's descendants (`[data-theme=dark] .d-checkbox:checked`, the checkbox and switch glyphs) goes
+       in `@scope ([data-theme="dark"]) to ([data-theme="light"])`, so it stops at a nested container of the other theme:
+       the nearest `data-theme` wins, as it does for the tokens.
+     - The legacy `data-dt-theme` alias, brand-theme (`data-dt-brand`) rules and the Season `@font-face` rules are
+       dropped, and rem becomes px.
+   - `components/<Name>/preview.html` and `README.md` for each component docs page (`lib/components.mjs`; the index, Icon,
+     the two directives and the deprecated Input group stay out, `EXCLUDED_DOCS_PAGES` in `lib/guidance.mjs`).
+     - **Docs examples:** the page's `vue demo` blocks, run with the page's `<script setup>` data: its top-level names,
+       at whatever indentation the page writes the script (`render/browser-setup.js`).
+     - **Combinator presets:** `render/presets.mjs` `git archive`s `packages/combinator/src` at the same commit and runs
+       the Combinator's own `buildVariantState()` and `serializeExampleTemplate()`, as its `generate-preset-examples.mjs`
+       does for the Dialtone MCP. Components the Combinator marks unsupported are skipped. A preset is added to a README
+       only when it renders something the docs examples don't, up to 8 per component.
+     - **State frames:** closed and open, for the layered components (`lib/states.mjs`, below).
+     - **API tables, class maps and grids:** from the Combinator's own code (`render/combos.mjs` and `lib/combos.mjs`,
+       below).
+     - **The render:** `render/browser-render.mjs` mounts each template in Playwright's Chromium, on a page that loads
+       this system's `bundle.css`, with the published Dialtone (`render/published.mjs`), and reads the HTML
+       after the components settle, so `mounted()` runs (a tab group shows its selected tab).
+       - The Date is fixed to the source commit's date and Math.random is seeded per template.
+       - Ids are kept and renamed per example (`tabs-3-1`), so labels and panels still point at each other.
+       - Classes `bundle.css` doesn't style are dropped. It does style `sr-only` and `base-button__button`, which are
+         kept, and the hover and focus variants (`h:d-bgc-secondary`). It has no breakpoint variants (`md:d-w50p`),
+         and those are dropped.
+       - Dialtone's `v-dt-mode` directive runs as shipped, and its mode attribute (`data-dt-mode`, also from a
+         `content-mode` prop) becomes `data-theme`; `data-dt-contrast` and `data-dt-material` go (`render/clean.mjs`).
+       - An indeterminate checkbox gets Dialtone's `d-checkbox--indeterminate` modifier, since HTML can't carry the DOM
+         property.
+     - **Copyable markup** (`copyable()` in `lib/components.mjs`, applied to every render): base background utilities that
+       mark a layout's regions become `d-bgc-primary` (RootLayout's content) or `d-bgc-secondary`, a dashed demo outline
+       on a button group goes, and a card's title becomes an `<h3>` (with `d-m-0`). `report.json` `counts.fixPass.copyable`
+       counts each. The generator fails if a class it adds (`COPYABLE_CLASSES`) is unknown or deprecated, since an
+       example carrying a deprecated class is dropped as legacy.
+     - **Incomplete examples:** an example that points `for` or an `aria-*` reference at an id it doesn't include (a tab
+       strip without its panels) gets a note above its markup in the README and stays off the card when the page has a
+       complete one. `counts.fixPass.incompleteExamples` lists them.
+     - Left out: examples that fail to render (most need a component the docs page defines for itself), examples that
+       load an image that isn't inline (the docs site, a CDN), examples that use a deprecated or legacy class, and
+       examples whose markup still holds a template placeholder in a class (`d-motion-text--{mode}`: a docs code sample
+       that leaves the value to the reader, or a demo that needs the docs page's own script data).
+       `counts.components.unfilledExamplesLeftOut` lists those.
+   - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
+     published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
+   - `tokens.json`: what the editor's pickers can hold (Claude Design's grammar).
+     - Colors: the semantic `--dt-color-*` families plus `--dt-action-color-*`, `--dt-inputs-color-*` and
+       `--dt-checkbox-color-*` (the cap is 600). Base colors (`--dt-color-purple-600` and the rest) are left out:
+       use-dialtone deprecates them. They stay in `bundle.css`. Values are resolved, and `oklch(from …)` gets its alpha.
+       A reference to another picker color stays an alias. Order: the README's core tokens (`CORE_COLORS`), the semantic
+       roles (plain names before variants), components, brand, then charts.
+     - Text styles: `--dt-text-*` plus `--dt-typography-button-*` and `--dt-typography-inputs-*`. `components/bundle.css`
+       gets one class per style, so `class="dt-text-body-md"` works on a canvas. The older body, headline, label, helper
+       and code `--dt-typography-*` composites are deprecated, so they're left out.
+     - Spacing, layout, radius, shadows, border widths, opacity.
+   - `README.md`, the overview: stamped with commit, version and date. Claude reads the whole overview every time it
+     uses the system, so it holds only the rules that change what Claude draws (components first, layered frames, hover
+     and focus, color by role, space and type, the checklist) and an index of the section files with when to read each.
+     Its color rules are generated by `lib/guidance.mjs` at the same commit: the use-dialtone Color rule, quoted, and the
+     role sentences from the Color in product and Chart colors docs. The "Check before you finish" list comes from
+     `lib/roles.mjs`, the same rules `role-check.mjs` runs.
+   - Six section files beside it, the reference parts (`sectionDocs` in `generate.mjs`, in path order; Claude Design
+     shows each `project/*.md` outside `components/` as a further section, at most 24, titled by its `#` heading):
+     - `charts.md`: the chart palettes and rules (`lib/guidance.mjs`);
+     - `component-tokens.md`: each component's tokens, read from its dialtone-css stylesheet;
+     - `components.md`: each component's base class, modifiers and sample (`lib/components.mjs`), and the no-card list;
+     - `compose.md`: `templates/compose.md`, the three kinds of Dialpad screen, plus filters, views and counts;
+     - `frames.md`: placing an open frame in a screen;
+     - `utilities.md`: `templates/utilities.md`, how the utility names read.
+   - `design-system.json` and the cover (`templates/cover.html`).
+6. Checks names, caps (600 colors, 60 per family, 8 themes, 80 text styles), color grammar and aliases. It also checks:
+   - that every token, class, text style and theme the README, a section file or the cover names exists;
+   - that each section file opens with its one `#` heading, is in the README's index and stays under 200 KB, with at
+     most 24 of them;
+   - that every file the README or a section file names in backticks (`components/bundle.css`, `charts.md`) is one the
+     system serves;
+   - that the cover passes the role check.
+
+## Role check
+
+`node role-check.mjs <file or folder>…` flags role misuse in a design's HTML. A folder is searched for `.html` and
+`.dc.html` files; `ds/` copies are skipped. Rules are in `lib/roles.mjs`; the README's "Check before you finish" list
+is the same rules, numbered.
+
+It flags:
+- a color outside its role (buttons take only action tokens, fields only inputs tokens, checkboxes their own tokens plus
+  the two inputs tokens Dialtone's checkbox uses, brand colors only in brand marks), and a color token on a size;
+- base colors, as tokens or as utilities (`d-bgc-purple-100`);
+- raw colors and sizes (0 isn't a size);
+- raw type, and `font: var()` where a class belongs;
+- physical left and right;
+- deprecated or unknown tokens. The deprecated set comes from every source token's metadata (the root, base, dp theme
+  and component token files), so the old size scale (negatives and percentages included), the `--dt-typography-*`
+  composites other than button and inputs, and the badge's old success colors are caught.
+
+Colors count wherever a design sets them: `style=""`, `<style>` rules, and SVG `fill` and `stroke` attributes (outside
+Dialtone's own icon and illustration artwork, an `svg` with `d-icon` or `d-illustration`).
+
+In the markup it also flags:
+- hand-built controls: a `<button>` without `d-btn` or its component's own class (a utility like `d-p-200` isn't
+  enough), a field without `d-input`, a checkbox without `d-checkbox`, a plain `<a>`;
+- inline color, spacing or type on a Dialtone component;
+- deprecated and legacy classes, from dialtone-css's own `less-deprecations.cjs` and `migration-metadata.cjs`, plus
+  `d-stack8` and `d-flow8`;
+- physical classes (`d-ml-*` → `d-mis-*`);
+- unknown classes (an error on a control, a warning elsewhere);
+- an artboard root without a text style.
+
+And the accessibility basics a static check can see:
+- **name:** a control (button, link, field, switch, tab, menu item…) with no accessible name: no text, `aria-label`,
+  resolving `aria-labelledby` or `<label>`;
+- **ids:** an id used twice, or a `for`/`aria-*` reference to an id that isn't there;
+- **focus:** a `:focus` or `:focus-visible` rule that removes the outline or box-shadow and draws nothing else;
+- **contrast:** a rule or element that sets both text color and background below 4.5:1 in either theme, from the
+  bundle's resolved values.
+
+Inline styles count in any HTML, an exported design's body as much as an artboard. The exception is the place Dialtone
+measured for an open layer or a runtime part (Floating UI's position, inset, margin and translate; the virtual
+scroller; the multi-select's padding; Collapsible's width): `RUNTIME_INLINE` in `lib/roles.mjs`, and the exact
+classes and style of every such element in Dialtone's rendered markup (`capturedStyles` in the role data).
+
+**The role data** is `out/role-data.json`, from the same build as the bundle: the source commit, a hash of the rules
+(`rulesVersion`), deprecated tokens and classes, component classes, every known class and the captured styles. The CLI
+reads it by default (or `--role-data <file>`), prints the commit and rules it checked against, and stops with exit 2 if
+the file is missing, incomplete or from another commit than the bundle. It exits 1 on errors.
+
+- **Dialtone's own markup:** `node role-check.mjs --upstream out/project/components` must report 0 errors. The
+  generator runs the same check on every card and fails the build on any finding. This is regression calibration, not
+  independent proof: the checker and the cards come from the same build. The fixtures below are what show it catches
+  what it should. `--upstream` lists the findings `lib/upstream.mjs` attributes to Dialtone's own markup, each with its
+  reason, instead of counting them. Never use `--upstream` on a design.
+- **Fixtures** (`fixtures/`, expected counts in `checks.mjs`):
+  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 21 errors and 17 warnings.
+  - `markup-rules.dc.html` breaks each markup rule once: 13 errors and 3 warnings (its four unlabeled fields also break
+    the name rule).
+  - `bound-classes.dc.html` has classes its script computes (`class="{{saveClass}}"`), as an interactive artboard does.
+    The check reads them from the script: the bound `d-btn` passes, a binding it can't read is skipped, and the bound
+    legacy tab gives 3 errors (`d-tab`, `d-tab--selected`, and a button with no Dialtone button class).
+  - `accessibility.dc.html` holds one failing case per accessibility and markup rule: an unnamed icon button, a focus
+    rule that hides the ring, warning text on the warning surface (3.64:1 in Light), a button with only a utility class,
+    an invented button class, a color token as a width, one chip id pasted three times, tabs pointing at missing
+    panels, a base background utility, and the old size and typography tokens. 12 errors and 1 warning.
+  - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` (labelled by the
+    chart's title) and the `role="img"` element in it, on the swatches of a list labelled "Legend", inside elements
+    named `GRAPH: …` and `callsChart`, and in a `.trend-chart` rule. They fail on a panel outside the chart, on a card in
+    the section the chart's title labels, on a photo's figure, on a `role="img"` status dot, on a BEM `__legend` part,
+    inside `hero-graphic` and `isGraphical`, on `#configure-panel` and `.status svg` rules, as a text color inside the
+    chart, and on a `dt-typography-*` element. 11 errors, pinned by line in `checks.mjs`. Chart context
+    (`isChartRegion` and `chartSelector` in `lib/roles.mjs`): an element or ancestor whose class, id or `aria-label`
+    names a chart, graph or legend as a whole word or camelCase part, or a `<figure>` or `role="img"` element whose
+    `aria-labelledby` does; in a stylesheet, a chart-named class or id. The README's role rule and `charts.md` tell
+    Claude to name a chart that way.
+- **Where the docs don't match the Vue component:** `lib/components.mjs` holds the corrections, each with its reason.
+  - `prepareTemplate()` adjusts an example before it is rendered. Avatars that load a docs-site image show initials, or
+    are dropped, in examples that mix them with other avatars.
+  - `CLASS_CORRECTIONS` replaces rows of a docs class table (`drop`, `add`) or patches one (`patch`). The generator
+    fails if an "Applies to" names a class the system doesn't have.
+  - `DEPRECATED_VALUES` (`lib/combos.mjs`) marks prop values the docs deprecate but the metadata doesn't
+    (`kind="inverted"` on DtButton): "(deprecated)" in the API table, out of the class map's lines and the grids.
+  - `LEGACY_CLASSES` marks classes for the role check that dialtone-css's own lists don't (`d-tab`, `d-tab--selected`).
+  - `README_SAMPLES` gives a README line a short rendered sample; `COMPONENT_NOTES` adds a line to a component README.
+  - Recheck these when a new Dialtone version changes those docs pages or components.
+- **Where Dialtone's own markup is right and a rule would flag it** (`lib/roles.mjs`): inside `d-prose`, plain links
+  and controls are what Prose styles; DtComboboxMultiSelect pads its own input past its chips (`OVERRIDE_RUNTIME`), and
+  Dialtone's measured positions and sizes aren't raw sizes (`RUNTIME_INLINE`, captured styles).
+
+## State frames
+
+`lib/states.mjs` lists the layered components' recipes. Each renders twice, closed and open, in a frame of a fixed
+size in layout tokens: Modal, Popover, Dropdown, Tooltip, Hovercard, Toast, Combobox, Combobox with popover, Combobox
+multi-select, Datepicker (in a popover), Split button, Filter pill, Image viewer and Collapsible.
+
+- Popover, Dropdown, Toast and Collapsible use the Combinator's presets that open them; the closed frame is the same
+  preset with `open` off. The rest are written in `lib/states.mjs`. Split button and Combobox multi-select open with a
+  click (`click`); their open props don't open them on mount.
+- Each frame gets a freshly loaded page with the viewport at the frame's size. A layer teleported to the body moves
+  into the frame at the same offsets. The card shows the first pair; the README holds every pair under "States (closed
+  and open)", with the container (`position: relative; contain: paint` at the frame's size).
+- **The check:** every open frame must show its `layer` selector and no closed frame may. The generator exits 1 with
+  "state frame …" otherwise. A failure after a Dialtone release usually means a prop, slot or class was renamed: fix the
+  recipe.
+- **Not covered:** Select menu (native `<select>`; the operating system draws its open list) and Emoji picker (its
+  emoji are images from a CDN, which a canvas can't load).
+
+## API tables, class maps and grids
+
+Each component README gets the Vue API and a class map, and a card can get a pairwise grid. All of it comes from the
+Combinator's own code at the source commit, loaded by `render/combinator-lib.mjs` (the same loader `render/presets.mjs`
+uses). Nothing drives the Combinator's UI.
+
+- **Which components:** the ones a docs page's "Vue API" section names (`<component-vue-api component-name="…">`), so
+  the Tabs README covers DtTabGroup, DtTabPanel and DtTab.
+- **API table** (`render/combos.mjs`, sweep mode): props with their values and defaults, slots and events, from
+  Dialtone's component metadata with defaults from the Vue components. Deprecated members are left out, as the
+  Combinator hides them by default. A prop that only applies with a boolean parent says so ("only with `link`"). A value
+  that only shows something with a slot another preset fills brings that slot along (`COMPANION_SLOTS`). Props that only
+  pass classes to a part (`label-class`) are listed together under the table.
+- **Class map:** the Combinator's `default` preset, then one prop value changed at a time (enumerated props and
+  booleans). Both are rendered, layers teleported to the body included, and diffed (`lib/combos.mjs`): the classes each
+  value adds or removes, on which element (`tag.class`), and the attributes it changes. The Combinator's rules apply; a
+  value Dialtone rejects (its prop validator warns) is listed as rejected, with the warning. Box, Stack and Text, and the
+  components the Combinator marks unsupported, get an API table only.
+- **Grid:** the visual axes are the props whose values change classes on the component's own elements. The two main
+  axes are the grid's rows and columns; each cell sets one value of each other axis (up to 4 axes), picked to cover the
+  most pairs of values not covered yet, among the combinations the Combinator's rules allow. Caps (`lib/combos.mjs`): 6
+  values per axis, 5 columns, about 1.8 KB of cell markup per grid. A grid whose cells hold more than 4 KB stays off the
+  card; its cells still feed the README's "Combinations" (up to 8 cells within about 1 KB).
+- **Order in a README:** classes, notes, Vue API, class map, states, docs examples, presets, combinations. The examples
+  fill what the 64 KB cap leaves; the closing line names what was left out.
+
+## Changing what's in it
+
+- **Themes:** the `THEMES` array in `generate.mjs`. Claude Design allows 8. A theme's token files must be published in
+  `dist/tokens/css`; add them to `TOKEN_FILES` in `lib/build-tokens.mjs`. `lib/build-css.mjs` maps `data-dt-mode` to the theme of the
+  same name.
+- **README wording:** the `readme` template in `generate.mjs`, and the generated section files beside it
+  (`chartsDoc`, `componentTokensDoc`, `componentsDoc`, `framesDoc`). Keep in the overview only what changes what
+  Claude draws; move reference detail to a section file and give it an index line in `sectionDocs` (its `when`). The
+  checks fail on a token or class name that doesn't exist, in any of the files.
+- **Hand-written section files:** `templates/compose.md` ("Compose a Dialpad screen": the app, settings and checkout
+  layouts, and filters, views and counts) and `templates/utilities.md` ("Utility classes: how the names work"). Each
+  opens with its one `#` heading. `lib/readme-sections.mjs` checks them against the built bundle: every class they
+  name must exist, and `UTILITY_CLAIMS` must hold (what each class sets, `!important`, which forms don't exist). Edit a
+  claim there when you edit the text.
+- **Cover:** `templates/cover.html`. Every `var(--dt-…)` is checked.
+
+## The scrub check
+
+The system is generated for a private Claude Design account, from this public repo. `scrub.mjs` keeps private details
+out of the package, its guide page and the system the build writes (`out/project`, `out/manifest.json`): local paths, `claude.ai` links, artifact and account
+identifiers, email addresses (other than the team's and reserved `example.com`, `.org` and `.net` ones; encoded ones
+too), private links and hosts (Atlassian, Google Docs and Drive, Slack, Glean, Notion, Figma, Loom, Granola, Meet,
+Dialpad hosts other than the public ones) and credential formats (GitHub, npm, Google, Anthropic, Slack, AWS, PEM keys). A
+finding prints the file, line and kind, never the matched text; a file whose name is itself a finding is shown by
+number. The generator turns the email addresses in docs examples' sample data into `name@example.com` (`copyable()`).
+
+- **At commit:** lint-staged runs it on staged files under the package and the guide page.
+- **In CI:** the package's tests run it on the tree.
+- **On the build:** `check` runs it on `out/project` and `out/manifest.json`.
+
+Names can't be matched by a pattern. Keep a list of strings to refuse in a file outside the repo and pass it with
+`--terms <file>` or `DIALTONE_SCRUB_TERMS=<file>`. Docs sample data (a name in a table example) can match a term; check
+those hits against the source.
+
+## If it breaks
+
+- **A token file that isn't found:** Dialtone renamed or moved its published token CSS. Update `TOKEN_FILES` in
+  `lib/build-tokens.mjs`, or the paths in `render/published.mjs`.
+- **`npm pack` fails for @dialpad/dialtone@X:** that version isn't on npm yet (between a version bump and its
+  publish), or the network is down. The release workflow waits for npm before it starts.
+- **"the tarball's integrity … isn't the registry's …":** the bytes npm handed over aren't the ones the registry lists
+  for that version (a corrupt cache or a tampered mirror). Don't work around it.
+- **"… has files that aren't an earlier output of this generator":** `--out` points at a folder without the output
+  marker. Pick another folder, or delete an output folder made before the marker existed.
+- **Cap errors:** Dialtone added tokens. Trim a family, or drop deprecated tokens if the source marks them.
+- **"use-dialtone has no Color rule", "docs heading not found" or "no token declarations for …":** the skill, the docs
+  page or a component stylesheet changed shape. Update `lib/guidance.mjs` (`PATHS`, the headings, or `RECIPES`).
+- **"cover breaks role rule …":** the cover uses a token outside its role. Fix `templates/cover.html`.
+- **"components/<Name>/preview.html breaks role rule …":** a card trips a rule. Read which: a rule that's wrong for
+  Dialtone (fix `lib/roles.mjs`), a defect in the copyable markup (fix `copyable()` or the recipe), or a Dialtone issue
+  this system can't change (add it to `lib/upstream.mjs` with its reason, and route it to Dialtone).
+- **"--dt-avatar-anchor-hue in … is "…", not a hue number" or "--dt-shell-base-color-accent in … is "…", not a
+  color":** the published avatar hue token changed shape. The generator computes the hue from the accent only while the
+  published value is `var(--dt-shell-base-color-accent)`, and steps aside once a release with dialtone #1783 publishes
+  a number (`counts.workarounds.avatarAnchorHue` in `out/report.json` says which ran). Update the hue step near the top of
+  `generate.mjs`.
+- **"README section names …" or "the primer says …":** a Dialtone release renamed a utility or changed what it sets.
+  Update `templates/compose.md` or `templates/utilities.md` and `UTILITY_CLAIMS` in `lib/readme-sections.mjs` to match
+  dialtone-css.
+- **"… isn't in the README's index" or "… must open with its one # heading":** a section file was added or renamed
+  without its `sectionDocs` entry, or its text has a second top-level heading. Fix `sectionDocs` or the heading levels.
+- **"… names <file>, which the system doesn't serve":** the README or a section file asks Claude to read or link a file
+  the build doesn't write. Fix the wording, or write the file and add it to `servedFiles` in `generate.mjs`.
+- **"coverage: the docs example … is gone" or "… the state pair … is gone":** a docs example or state pair the system had
+  no longer reaches it (a docs edit, a filter, a preset that stops opening). Fix the cause, or add it to `coverage.json`'s
+  `exclusions` with the reason, in the same change.
+- **"coverage: the combinations grid on the … card is gone":** the card's grid outgrew `CARD_GRID_BYTES` and moved to
+  the README only, or the component lost its visual axes. Look for markup that grew (whitespace or attributes the
+  cleanup should drop), or add the card's title to `exclusions` with the reason.
+- **"components.md base … isn't a component class":** a page's base class came out as a utility (`d-p-400`). Name its
+  base in `ROOT_CLASS` in `lib/components.mjs`.
+- **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add
+  a `patch` in `CLASS_CORRECTIONS`.
+- **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
+  matching `--role-data`.
+- **a11y-check fails:** read `out/check/a11y.json`. A finding in the card's own chrome or the copyable markup is ours to
+  fix; one in Dialtone's markup goes to `lib/upstream.mjs` with its reason.
+- **A Less import that isn't found:** dialtone-css started inlining another package. Add it to `package.json` at the
+  lockfile's version.
+- **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). A docs page
+  may now need a page-local component; the card comes back when its examples render.
+- **"state frame …":** a layered component's recipe no longer opens it, or its layer class changed. See State frames.
+- **A class map or grid is missing:** read `report.json` `counts.components.step3` (`notSwept`, `renderFailed`,
+  `gridFailed`). The Combinator may have renamed its `default` preset or changed a rule; `render/combos.mjs` uses its
+  `buildVariantState()`, `computeDisabledMembers()`, exclusion rules and `serializeExampleTemplate()`.

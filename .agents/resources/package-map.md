@@ -30,6 +30,7 @@ dialtone-icons ----------------------> dialtone-vue -> dialtone-documentation
 | `packages/eslint-plugin-dialtone/**`        | eslint-plugin                 | Dialtone ESLint rules.                                                 |
 | `packages/stylelint-plugin-dialtone/**`     | stylelint-plugin              | Dialtone Stylelint rules.                                              |
 | `packages/postcss-responsive-variations/**` | postcss-responsive-variations | Responsive utility generator.                                          |
+| `packages/dialtone-claude-design/**`        | claude-design                 | Private generator of the Claude Design system from published packages. |
 | `.github/**`                                | github                        | CI, release, review, and automation workflows.                         |
 | `.agents/**`, `AGENTS.md`                   | codex-tooling                 | Repo-local Codex tooling.                                              |
 

@@ -1,0 +1,507 @@
+// Component cards for the design system, from Dialtone's docs and the Combinator: each component docs page becomes
+//   components/<Name>/preview.html  a live card: up to 3 examples, rendered to static HTML
+//   components/<Name>/README.md     its classes, the markup of every docs example that rendered, then the markup of
+//                                    the Combinator presets that add something (deduped against the docs, capped)
+// plus a compact index for the system README. Examples are rendered in a headless browser by
+// render/browser-render.mjs (published @dialpad/dialtone), after prepareTemplate(); CLASS_CORRECTIONS fixes class
+// tables that don't match the Vue component's markup.
+
+import { apiSection, gridCard, comboList, CARD_GRID_BYTES } from './combos.mjs';
+import { checkHtml } from './roles.mjs';
+import { layoutPx } from './states.mjs';
+import { pretty } from '../render/clean.mjs';
+
+const PRIMITIVES = new Set(['box', 'stack', 'text']);
+const MAX_CARD_EXAMPLES = 3;
+const MAX_EXAMPLE_BYTES = 48 * 1024;
+const MAX_PRESETS = 8;
+const README_SNIPPET = 420;
+// A component README's cap is 64 KB as stored (JSON-escaped); leave room for the closing line.
+const README_BUDGET = 62 * 1024;
+const stored = (s) => JSON.stringify(s).replace(/</g, '\\u003c').length;
+
+// The docs page a Combinator preset bank belongs to: DtComboboxWithPopover → combobox-with-popover.
+const PRESET_PAGES = { DtTabGroup: 'tabs', DtChoiceCardGroup: 'choice-card' };
+export const presetPage = (component) => PRESET_PAGES[component] ?? component.replace(/^Dt/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+// Two renders that differ only in their ids are the same example.
+const signature = (html) => html.replace(/\s(?:id|for|aria-labelledby|aria-describedby|aria-controls|aria-owns|aria-activedescendant)="[^"]*"/g, '');
+
+// Where a docs page's class table or examples don't match what Dialtone 10's Vue component renders.
+// Tabs: the table names dialtone-css's CSS-only legacy tab (d-tab, kept for the emoji picker); DtTab renders a muted
+// d-btn with d-tablist__item inside DtTabGroup's d-tab-neux wrapper. Avatar: DtAvatar sizes the presence dot with a
+// class the table doesn't list.
+// patch: changes to a row's "Applies to" or description. Chip: its close-size modifiers sit on the close button,
+// `.d-chip__close` (chip.less); `.d-chip-close-btn` has no rule. Button and Tabs: Dialtone 10's docs deprecate the
+// inverted kind and prop for a mode boundary, which the tables don't say.
+const INVERTED = 'Deprecated in Dialtone 10: for inverted styling, put the component in a theme boundary instead, `data-theme="dark"` or `"light"` on a container (Dialtone\'s v-dt-mode).';
+export const CLASS_CORRECTIONS = {
+  chip: {
+    patch: {
+      'd-chip__close--sm': { applies: '.d-chip__close' },
+      'd-chip__close--xs': { applies: '.d-chip__close' },
+    },
+  },
+  button: { patch: { 'd-btn--inverted': { description: INVERTED } } },
+  // Emoji picker: the table spells the tab class with three underscores (d-emoji-picker___tab); dialtone-css's is
+  // d-emoji-picker__tab. The hover class goes on the emoji buttons inside it (EmojiSelector.vue).
+  'emoji-picker': {
+    drop: ['d-emoji-picker___tab'],
+    add: [{ class: 'd-emoji-picker__tab', applies: '.d-emoji-picker', description: 'Emoji\'s Tab in selector wrapper.' }],
+    patch: { 'hover-emoji': { applies: 'Each emoji button in .d-emoji-picker__tab' } },
+  },
+  tooltip: { patch: { 'd-tooltip--hover': { description: 'CSS-only: shows the tooltip while its trigger is hovered or focused. Not recommended, and not for a canvas: a frame never opens on hover. To show an open tooltip, copy its open frame (States, below).' } } },
+  tabs: {
+    patch: { 'd-tablist--inverted': { description: INVERTED } },
+    drop: ['d-tab', 'd-tab--selected'],
+    add: [
+      { class: 'd-tab-neux', applies: 'Wraps .d-tablist', description: 'DtTabGroup\'s wrapper around the tablist.' },
+      { class: 'd-tablist--horizontal-underline', applies: '.d-tablist', description: 'The underline under a horizontal tablist. DtTabGroup adds it unless the group is outlined or muted.' },
+      { class: 'd-tablist__item', applies: 'Each tab', description: 'Each tab: a muted button, `d-btn d-btn--muted d-tablist__item`, with `role="tab"`, `aria-selected="false"` and `tabindex="-1"`.' },
+      { class: 'd-tab--is-selected', applies: '.d-tablist__item', description: 'The selected tab: `d-btn d-tablist__item d-tab--is-selected`, without `d-btn--muted`, with `aria-selected="true"` and `tabindex="0"`.' },
+    ],
+  },
+  avatar: {
+    add: [
+      { class: 'd-avatar__presence--{size}', applies: '.d-avatar__presence', description: 'DtAvatar adds the avatar\'s size to the presence dot, sizes 100 to 500: `d-avatar__presence--500` on a `d-avatar--size-500` avatar.' },
+    ],
+  },
+};
+
+// Legacy classes for the role check that dialtone-css's own deprecation lists don't mark.
+export const LEGACY_CLASSES = {
+  'd-tab': 'the CSS-only legacy tab; use DtTab\'s markup, `d-btn d-btn--muted d-tablist__item` (see components/Tabs/README.md)',
+  'd-tab--selected': 'use `d-tab--is-selected` on the selected `d-tablist__item`, without `d-btn--muted`',
+};
+// d-btn--inverted and d-tablist--inverted are deprecated in Dialtone 10's docs, not in dialtone-css, and Dialtone's own
+// DtImageViewer still renders d-btn--inverted: they're marked in the class tables, the API table and the class map
+// (CLASS_CORRECTIONS, lib/combos.mjs DEPRECATED_VALUES), not failed by the role check.
+
+// A short sample for a component's README line, rendered with Dialtone's Vue components like the examples. Used
+// in place of the first example, whatever its length. Tabs comes with its panels, so every aria-controls resolves.
+export const README_SAMPLES = {
+  tabs: '<dt-tab-group aria-label="Sections" selected="p1"><template #tabs><dt-tab id="t1" panel-id="p1">Plan</dt-tab><dt-tab id="t2" panel-id="p2">Invoices</dt-tab></template><dt-tab-panel id="p1" tab-id="t1">Plan details</dt-tab-panel><dt-tab-panel id="p2" tab-id="t2">Invoices</dt-tab-panel></dt-tab-group>',
+};
+
+// Examples (docs or presets) whose card should show them first. Tabs leads with the Combinator's default preset: the
+// tabs with their panels.
+const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
+
+// The base class a page's README line names, where the first example's root isn't the component (Box's examples
+// wrap their boxes in a d-stack; Checkbox's and Radio's in their group; Motion Text's first demo in a DtText).
+const ROOT_CLASS = { box: 'd-box', checkbox: 'd-checkbox', radio: 'd-radio', 'motion-text': 'd-motion-text' };
+// Modifiers components.md doesn't list: hover is a pseudo-class on a canvas, and inverted is a theme boundary
+// (data-theme), as the overview says.
+const UNLISTED_MODIFIER = /--(hover|inverted)$/;
+
+// Notes a component's README carries after its classes.
+const COMPONENT_NOTES = {
+  card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page, and name a menu button for the card it controls ("Card options for …").',
+  checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier. In a product build the input sets `indeterminate` too, which is what a screen reader announces as mixed.',
+  tooltip: 'On a canvas a tooltip never opens on hover or focus: show it open with its open frame (States), beside the closed one.',
+};
+
+// What a docs example carries only to show itself off on the docs page, out of every copy (agents are told to copy
+// the markup and change the content): base background colors that mark a layout's regions (RootLayout, Modal's
+// custom header) become the semantic surfaces, primary for RootLayout's content and secondary elsewhere; a dashed
+// outline drawn around a button group goes; a card title becomes a heading.
+const BASE_BG = 'd-bgc-(?:neutral|black|white|berry|blue|coral|gold|green|indigo|magenta|olive|purple|red|tan|teal)-\\d+';
+export function copyable (html, stats = {}) {
+  const count = (k) => { stats[k] = (stats[k] ?? 0) + 1; };
+  let out = html.replace(new RegExp(`(<main class="d-root-layout__content"[^>]*><[a-z]+ class="[^"]*?)\\b${BASE_BG}\\b`, 'g'), (m, pre) => { count('baseBackgrounds'); return `${pre}d-bgc-primary`; });
+  out = out.replace(new RegExp(`\\b${BASE_BG}\\b`, 'g'), () => { count('baseBackgrounds'); return 'd-bgc-secondary'; });
+  out = out.replace(/class="([^"]*\bd-btn-group\b[^"]*)"/g, (m, c) => {
+    const kept = c.split(/\s+/).filter(x => x !== 'd-ba' && x !== 'd-bas-dashed');
+    if (kept.length !== c.split(/\s+/).length) count('demoOutlines');
+    return `class="${kept.join(' ')}"`;
+  });
+  out = out.replace(/(<div class="d-card__header">)<p( class="d-text d-text-headline[^"]*)">([^<]*)<\/p>/g, (m, pre, cls, text) => { count('cardHeadings'); return `${pre}<h3${cls} d-m-0">${text}</h3>`; });
+  // An email address in an example's sample data becomes a reserved example.com one: the system travels further than
+  // the docs, and a docs example can carry a real person's work address.
+  out = out.replace(SAMPLE_EMAIL, (m) => {
+    if (/@example\.(?:com|org|net)$/i.test(m)) return m;
+    count('emailAddresses');
+    return 'name@example.com';
+  });
+  return out;
+}
+// An address, not an image file with a density suffix (a 2x icon).
+// eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
+const SAMPLE_EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?!(?:png|jpe?g|gif|svg|webp)\b)[A-Za-z]{2,}\b/g;
+// The classes copyable() puts in: the generator fails if dialtone-css marks any of them deprecated, since an example
+// carrying one would be dropped as legacy.
+export const COPYABLE_CLASSES = ['d-bgc-primary', 'd-bgc-secondary', 'd-m-0'];
+
+// References (for, aria-*) to ids an example doesn't contain: a tab strip whose panels were left out points nowhere.
+const REF = /\s(for|aria-labelledby|aria-describedby|aria-controls|aria-owns|aria-activedescendant)="([^"]*)"/g;
+export function danglingRefs (html) {
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+  const out = [];
+  for (const m of html.matchAll(REF)) for (const id of m[2].split(/\s+/).filter(Boolean)) if (!ids.has(id)) out.push(`${m[1]} → ${id}`);
+  return [...new Set(out)];
+}
+const danglingNote = (refs) => `This example names ids it doesn't include (${refs.slice(0, 3).map(r => `\`${r}\``).join(', ')}${refs.length > 3 ? ', …' : ''}): it shows the styling, not the whole component. Before you copy it, add the parts those ids name, or remove the references.`;
+// eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
+const BASE_TOKEN = /var\(--dt-color-(?:neutral|black|white|berry|blue|coral|gold|green|indigo|magenta|olive|purple|red|tan|teal)-\d+\)/;
+const baseInStyle = (html) => [...html.matchAll(/\sstyle="([^"]*)"/g)].some(m => BASE_TOKEN.test(m[1]));
+// The notes an example gets above its markup: what to fix before copying it. The name and id findings are the role
+// check's own (lib/roles.mjs), so a note appears exactly where a copy would fail the check.
+const roleFindings = (html) => checkHtml(`<!doctype html><html><body><main class="dt-text-body-md">${html}</main></body></html>`, 'example', {});
+export function exampleNotes (html) {
+  const notes = [];
+  const refs = danglingRefs(html);
+  if (refs.length) notes.push(danglingNote(refs));
+  const found = roleFindings(html);
+  const repeated = [...new Set(found.filter(f => f.rule === 'ids' && f.prop === 'id').map(f => f.value))];
+  if (repeated.length) notes.push(`Dialtone's render repeats ${repeated.length === 1 ? 'an id' : 'ids'} in this example (${repeated.slice(0, 3).map(id => `\`${id}\``).join(', ')}): give each element its own id, and each copy its own, when you copy it.`);
+  const unnamed = found.filter(f => f.rule === 'name').length;
+  if (unnamed) notes.push(`Dialtone's example leaves ${unnamed === 1 ? 'a control' : `${unnamed} controls`} without an accessible name (an icon-only button, a field with no label): give each an \`aria-label\` or a \`<label>\` ("Call", "Remove Unread") when you copy it.`);
+  if (baseInStyle(html)) notes.push('This example sets custom colors from base colors (`--dt-color-blue-400` and the like), which this system\'s rules don\'t allow: keep the component\'s own colors, or name the part that needs a custom one for a product designer.');
+  return notes;
+}
+
+// A docs example's template, adjusted before rendering: avatars that load a docs-site image (/assets/…) can't show
+// on a canvas. (The browser render runs mounted(), so DtTab's `selected` needs no adjustment, unlike the old server
+// render.)
+export function prepareTemplate (page, template) {
+  let t = template;
+  // Only in an example that also has avatars without an image (one that is all images, like Image or Group, is about
+  // the image and stays out): an avatar with a name shows its initials instead, and one without a name is dropped.
+  const imaged = (tag) => /\simage-src="\//.test(tag);
+  const avatars = t.match(/<dt-avatar\b[^>]*>/g) ?? [];
+  if (avatars.some(imaged) && !avatars.every(imaged)) {
+    t = t.replace(/<dt-avatar\b[^>]*>/g, tag => (imaged(tag) && /\sfull-name="/.test(tag) ? tag.replace(/\s+image-(src|alt)="[^"]*"/g, '') : tag));
+    t = t.replace(/^[ \t]*<dt-avatar\b[^>]*\simage-src="\/[^"]*"[^>]*\/>[ \t]*\n?/gm, '').replace(/^[ \t]*<dt-stack\b[^>]*>\s*<\/dt-stack>[ \t]*\n?/gm, '');
+  }
+  return t;
+}
+
+const pascal = (title) => title.split(/[\s-]+/).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const attr = (s) => s.replace(/"/g, '&quot;');
+const short = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
+
+export const STATES_LEAD = 'Rendered with Dialtone\'s Vue components, closed and then opened, in a frame of a fixed size. The open layer sits where Dialtone\'s positioning puts it: its inline position is relative to the frame. Show a state as a frame: closed and open side by side, or one per artboard. Copy the frame with its container. Never add a script, an onclick or a :hover rule to open or close it. The open markup is a picture of the open state, not a working control.';
+
+// A state frame: the container that holds a closed or open state, at the recipe's size in layout tokens. contain:
+// paint keeps the layer, and a full-size scrim (d-modal is position: fixed), inside it.
+const frameStyle = ([w, h]) => `inline-size: var(--dt-layout-${w}); block-size: var(--dt-layout-${h})`;
+const frameHtml = (frame, html) => `<div class="frame" style="${frameStyle(frame)}">${html}</div>`;
+
+export function buildComponents ({
+  docs: docsIn,
+  rendered,
+  presets = [],
+  states = [],
+  dialtoneVersion,
+  knownClasses,
+  deprecatedClasses = {},
+  step3 = { apis: [], classMaps: new Map(), grids: [] },
+}) {
+  const byId = new Map(rendered.results.map(r => [r.id, r]));
+  const files = {};
+  const index = [];
+  const names = [];
+  const noCard = [];
+  const presetStats = { rendered: 0, used: 0, duplicates: 0, capped: 0 };
+  // Step 3 (lib/combos.mjs): API tables, class maps, the card grids and the README combinations, with their sizes.
+  const step3Stats = {
+    apiTables: 0,
+    classMaps: 0,
+    classMapLines: 0,
+    rejectedByDialtone: 0,
+    cardGrids: [],
+    cardGridCells: 0,
+    cardEmptyCells: 0,
+    readmeOnlyGrids: [],
+    combos: 0,
+    apiBytes: 0,
+    classMapBytes: 0,
+    gridBytes: 0,
+    comboBytes: 0,
+    readmesFull: [],
+  };
+  // A docs example or preset whose markup uses a deprecated or legacy class (d-hmn84) would teach it: left out.
+  const legacyDropped = [];
+  // The classes of the markup's elements: a class attribute inside a tag, not data-class or a code sample shown as text.
+  const classesIn = (html) => [...html.matchAll(/<[a-z][^>]*?\sclass="([^"]+)"/gi)].flatMap(m => m[1].split(/\s+/));
+  const legacyIn = (html) => classesIn(html).find(c => deprecatedClasses[c] || /^d-(stack|flow)\d+$/.test(c));
+  // An example whose markup still holds a template placeholder in a class (MotionText's code sample passes
+  // animation-mode="{mode}" and renders d-motion-text--{mode}; its demo needs the docs page's own script data) isn't
+  // copyable: left out, and reported.
+  const unfilledDropped = [];
+  const unfilledIn = (html) => classesIn(html).find(c => /[{}]/.test(c));
+  // A docs class table can name a class dialtone-css doesn't define: leave those out, and report them.
+  const unknownDocClasses = [];
+  // Patterns (d-badge--decorate-{$color}) and data attributes stay: they document a family, not one class.
+  const literal = (c) => /^d-[a-z0-9_-]+$/.test(c);
+  const corrected = (d) => {
+    const fix = CLASS_CORRECTIONS[d.name];
+    return fix
+      ? [
+        ...d.classes.filter(c => !fix.drop?.includes(c.class)).map(c => ({ ...c, ...(fix.patch?.[c.class] ?? {}) })),
+        ...(fix.add ?? []),
+      ]
+      : d.classes;
+  };
+  // An "Applies to" that names a class the system doesn't have (Chip's old .d-chip-close-btn) is reported.
+  const appliesToUnknown = [];
+  const docs = docsIn.map(d => ({ ...d, classes: corrected(d).filter(c => (!literal(c.class) || knownClasses.has(c.class) ? true : (unknownDocClasses.push(`${d.name}: ${c.class}`), false))) }));
+  for (const d of docs) {
+    for (const c of d.classes) {
+      for (const m of String(c.applies ?? '').matchAll(/\.((?:d|dt)-[a-z0-9_-]*[a-z0-9])(?![{a-z0-9_-])/g)) if (!knownClasses.has(m[1])) appliesToUnknown.push(`${d.name}: ${c.class} applies to .${m[1]}`);
+    }
+  }
+  // Examples that point at ids they don't include, and those left off a card for it.
+  // Examples with a note above their markup (lib exampleNotes: missing ids, unnamed buttons, base colors).
+  const fixStats = {
+    incompleteExamples: [],
+    incompleteOffCards: 0,
+    notedExamples: { ids: 0, names: 0, baseColors: 0 },
+  };
+  const countNotes = (html) => {
+    const notes = exampleNotes(html).join(' ');
+    if (/names ids it doesn't include|repeats (an id|ids)/.test(notes)) fixStats.notedExamples.ids++;
+    if (/without an accessible name/.test(notes)) fixStats.notedExamples.names++;
+    if (/from base colors/.test(notes)) fixStats.notedExamples.baseColors++;
+  };
+  // Pages that get a card and README: only their class tables are published, so only theirs are checked.
+  const carded = new Set();
+  // Each card's base class (d-avatar, d-btn-group), for the role check's component classes.
+  const pageBases = new Set();
+  // A component's class has parts or variants (d-chip__close, d-btn--primary); a utility (d-p-400, d-w-500, d-d-block)
+  // has neither, so it's never a component's base.
+  const blocks = new Set([...knownClasses].flatMap(c => /^(d-[a-z0-9-]+?)(?:__|--)/.exec(c)?.[1] ?? []));
+  const nonComponentBases = [];
+  // Every docs example that reaches a README, as "<page>: <heading>" (a repeated heading numbered): what the coverage
+  // gate checks (checks.mjs).
+  const emittedDocs = [];
+  const headingCount = new Map();
+  // An example that loads an image from the docs site (/assets/…) or the web can't show on a canvas: no network.
+  const usable = (e) => {
+    // Any image that isn't inline (a docs-site path, the web, a CDN, or a placeholder like src="invalid") can't load.
+    if (!e.html || e.error || e.html.length > MAX_EXAMPLE_BYTES
+      || /\s(src|srcset)="(?!data:)/.test(e.html)) return false;
+    const legacy = legacyIn(e.html);
+    if (legacy) { legacyDropped.push(`${e.id}: ${legacy}`); return false; }
+    const unfilled = unfilledIn(e.html);
+    if (unfilled) { unfilledDropped.push(`${e.id}: ${unfilled}`); return false; }
+    return true;
+  };
+  for (const d of docs) {
+    const examples = d.examples
+      .map((e, i) => ({ ...e, ...byId.get(`${d.name}/${i}`) }))
+      .filter(usable);
+    // The Combinator's presets for this component, after the docs examples: only those that render something the
+    // docs examples don't, up to MAX_PRESETS.
+    const seenSig = new Set(examples.map(e => signature(e.html)));
+    const extra = [];
+    for (const p of presets.filter(x => x.page === d.name)) {
+      const e = { heading: `Preset: ${p.name}`, preset: p.name, ...byId.get(p.id) };
+      if (!usable(e)) continue;
+      presetStats.rendered++;
+      const sig = signature(e.html);
+      if (seenSig.has(sig)) { presetStats.duplicates++; continue; }
+      seenSig.add(sig);
+      if (extra.length >= MAX_PRESETS) { presetStats.capped++; continue; }
+      extra.push(e);
+    }
+    presetStats.used += extra.length;
+    const pageStates = states.filter(s => s.page === d.name);
+    if (!examples.length && !extra.length && !pageStates.length) { noCard.push(d.title); continue; }
+    const name = pascal(d.title);
+    const group = PRIMITIVES.has(d.name) ? 'Primitives' : 'Components';
+    const docsUrl = `https://dialtone.dialpad.com/components/${d.name}.html`;
+    const all = [...examples, ...extra, ...pageStates.map(s => ({ html: s.open }))];
+    // Pages without a class table: the Dialtone classes their rendered markup uses.
+    const markupClassList = [...new Set(
+      all.flatMap(e => [...e.html.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/))),
+    )].filter(c => /^d-[a-z0-9_-]+$/.test(c) && knownClasses.has(c));
+    // The first example's root element: its first component class, else d-<page> when that's a component class.
+    const rootClasses = /^<[a-z]+[^>]*\sclass="([^"]+)"/.exec(all[0].html)?.[1].split(/\s+/) ?? [];
+    const isComponent = (c) => blocks.has(c) && knownClasses.has(c);
+    const rootClass = rootClasses.find(isComponent) ?? (isComponent(`d-${d.name}`) ? `d-${d.name}` : undefined);
+    const base = ROOT_CLASS[d.name] ?? d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class ?? rootClass;
+    if (base && /^d-[a-z0-9-]+$/.test(base) && !blocks.has(base)) nonComponentBases.push(`${d.name}: ${base}`);
+    const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !UNLISTED_MODIFIER.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
+
+    // The card: the first examples with distinct headings, docs examples before presets.
+    const seen = new Set();
+    const first = CARD_FIRST[d.name] ?? [];
+    // Examples that show the component itself (its base class) before demo harnesses that only show its trigger.
+    const shows = (e) => !base || new RegExp(`class="([^"]*\\s)?${base}(\\s|")`).test(e.html);
+    const pool = [...examples, ...extra];
+    const rest = pool.filter(e => !first.includes(e.heading));
+    // A card shows only complete examples when the page has one: no reference to an id the example leaves out.
+    const complete = (e) => !danglingRefs(e.html).length;
+    const anyComplete = pool.some(complete);
+    const orderedAll = [
+      ...pool.filter(e => first.includes(e.heading)),
+      ...rest.filter(shows),
+      ...rest.filter(e => !shows(e)),
+    ];
+    const ordered = orderedAll.filter(e => !anyComplete || complete(e));
+    fixStats.incompleteOffCards += orderedAll.length - ordered.length;
+    // A layered component's card leads with its first state pair, closed and open side by side, then fewer examples.
+    const cardState = pageStates[0];
+    const cardExamples = ordered
+      .filter(e => (seen.has(e.heading) ? false : seen.add(e.heading)))
+      .slice(0, cardState ? MAX_CARD_EXAMPLES - 1 : MAX_CARD_EXAMPLES);
+    const stateHeight = cardState ? 2 * layoutPx(cardState.frame[1]) + 110 : 0;
+    // The card's pairwise grid of the component's visual axes, after the examples.
+    const pageApis = step3.apis.filter(c => c.page === d.name);
+    const pageMaps = pageApis
+      .filter(c => step3.classMaps.has(c.name))
+      .map(c => ({ name: c.name, ...step3.classMaps.get(c.name) }));
+    const pageGrids = step3.grids.filter(g => g.page === d.name && g.rendered.size);
+    // A grid whose cells are too big for the card (notices, toasts) feeds only the README.
+    const cardGrids = pageGrids.filter(
+      g => [...g.rendered.values()].reduce((s, r) => s + r.html.length, 0) <= CARD_GRID_BYTES,
+    );
+    const gridParts = cardGrids.map(g => gridCard(g, g.rendered));
+    const gridHtml = gridParts.map(p => p.html).join('');
+    const gridHeight = gridParts.reduce((s, p) => s + p.height, 0);
+    const gridCols = [...new Set(cardGrids.map(g => g.cols.values.length))].sort();
+    for (const g of cardGrids) {
+      step3Stats.cardGrids.push(d.title);
+      step3Stats.cardGridCells += g.rendered.size;
+      step3Stats.cardEmptyCells += g.cells.length - g.rendered.size;
+    }
+    // eslint-disable-next-line no-unused-vars -- for-of needs a binding; only the iteration count matters
+    for (const g of pageGrids.filter(x => !cardGrids.includes(x))) {
+      step3Stats.readmeOnlyGrids.push(d.title);
+    }
+    step3Stats.gridBytes += stored(gridHtml);
+    const stateSection = cardState ? `<section class="example"><span class="label dt-text-label-xs">States: ${esc(cardState.name)}</span>
+<div class="states">
+<figure class="state"><figcaption class="label dt-text-label-xs">Closed</figcaption>${frameHtml(cardState.frame, cardState.closed)}</figure>
+<figure class="state"><figcaption class="label dt-text-label-xs">Open</figcaption>${frameHtml(cardState.frame, cardState.open)}</figure>
+</div></section>\n` : '';
+    const gridCss = gridCols.length ? `
+  .grid { display: grid; gap: var(--dt-spacing-200) var(--dt-spacing-400); align-items: center; justify-items: start; }
+${gridCols.map(n => `  .grid-${n} { grid-template-columns: repeat(${n + 1}, max-content); }`).join('\n')}
+  .cell { display: flex; flex-direction: column; gap: var(--dt-spacing-50); margin: 0; inline-size: min-content; }
+  .cell > div { display: flex; align-items: flex-start; inline-size: max-content; min-inline-size: var(--dt-layout-150); }` : '';
+    // The wrapper is a flex row so a block-level component (an avatar is display: flex) keeps its own size instead of
+    // stretching to the cell's minimum width, which would put its presence dot away from it.
+    files[`components/${name}/preview.html`] = `<!-- @dsCard group="${group}" height=${120 + 110 * cardExamples.length + stateHeight + gridHeight} subtitle="${attr(short(d.description || d.title, 90))}" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; }
+  .card { display: flex; flex-direction: column; gap: var(--dt-spacing-400); padding: var(--dt-spacing-400); background: var(--dt-color-surface-primary); color: var(--dt-color-foreground-primary); }
+  .example { display: flex; flex-direction: column; gap: var(--dt-spacing-100); }
+  .label { color: var(--dt-color-foreground-tertiary); }
+  .states { display: flex; flex-wrap: wrap; gap: var(--dt-spacing-400); }
+  .state { display: flex; flex-direction: column; gap: var(--dt-spacing-100); margin: 0; }
+  .frame { position: relative; contain: paint; background: var(--dt-color-surface-secondary); border-radius: var(--dt-size-radius-300); }${gridCss}
+</style>
+</head>
+<body>
+<div class="card dt-text-body-md">
+${stateSection}${cardExamples.map(e => `<section class="example"><span class="label dt-text-label-xs">${esc(e.heading || d.title)}</span>
+<div>${e.html}</div></section>`).join('\n')}${gridHtml ? `\n${gridHtml.trimEnd()}` : ''}
+</div>
+</body>
+</html>
+`;
+
+    // The component README: classes and markup.
+    const classRows = d.classes.map(c => `| \`${c.class}\` | ${c.applies === 'N/A' ? '' : `\`${c.applies}\``} | ${String(c.description ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`).join('\n');
+    const note = (html) => exampleNotes(html).map(n => `${n}\n\n`).join('');
+    const block = (e) => `### ${e.heading || d.title}\n\n${note(e.html)}\`\`\`html\n${pretty(e.html)}\n\`\`\``;
+    let readme = `# ${name}\n\n${d.description ? `${d.description}\n\n` : ''}Dialtone docs: ${docsUrl}\n\n`;
+    if (classRows) readme += `## Classes (dialtone-css)\n\n| Class | Applies to | Description |\n|---|---|---|\n${classRows}\n\n`;
+    else if (markupClassList.length) readme += `## Classes in the markup\n\nThe docs page has no class table; these are the dialtone-css classes its rendered examples use: ${markupClassList.map(c => `\`${c}\``).join(', ')}.\n\n`;
+    if (COMPONENT_NOTES[d.name]) readme += `${COMPONENT_NOTES[d.name]}\n\n`;
+    const intro = `Rendered in a browser with Dialtone's Vue components (@dialpad/dialtone ${dialtoneVersion}), after they finish mounting. Copy the markup and change the content; don't restyle it. Give every copy its own ids and update each reference to them (\`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`url(#…)\`): two copies with one id share a label.`;
+    // Examples are added while the README stays under its cap (measured as the system stores it); the ones left out
+    // are named in a closing line, and a section none of whose examples fits isn't written.
+    let left = 0;
+    const omitted = [];
+    const fits = (text) => stored(readme + text) <= README_BUDGET;
+    const addSection = (heading, lead, list, source) => {
+      if (!list.length) return;
+      let text = `${heading}\n\n${lead}\n\n`;
+      let kept = 0;
+      for (const e of list) {
+        const b = `${block(e)}\n\n`;
+        if (fits(text + b)) {
+          text += b;
+          kept++;
+          if (source === 'docs') {
+            // A heading that repeats on a page gets its occurrence: "slider: Marks", "slider: Marks (2)".
+            const key = `${d.name}: ${e.heading || d.title}`;
+            const n = (headingCount.get(key) ?? 0) + 1;
+            headingCount.set(key, n);
+            emittedDocs.push(n > 1 ? `${key} (${n})` : key);
+          }
+          if (danglingRefs(e.html).length) fixStats.incompleteExamples.push(`${name}: ${e.heading || d.title}`);
+          countNotes(e.html);
+        } else { left++; if (source) omitted.push(`${source}: ${e.heading || d.title}`); }
+      }
+      if (kept) readme += text;
+    };
+    // The API tables and class maps come before the examples: they fit first, and examples fill what's left.
+    if (pageApis.length) {
+      const text = `${apiSection(pageApis)}\n\n`;
+      readme += text;
+      step3Stats.apiTables += pageApis.length;
+      step3Stats.apiBytes += stored(text);
+    }
+    for (const m of pageMaps) {
+      const text = `${pageMaps.length > 1 ? m.text.replace(/^## Class map/, `## Class map: ${m.name}`) : m.text}\n\n`;
+      readme += text;
+      step3Stats.classMaps++;
+      step3Stats.classMapLines += m.counts.lines;
+      step3Stats.rejectedByDialtone += m.counts.rejected;
+      step3Stats.classMapBytes += stored(text);
+    }
+    if (pageStates.length) {
+      readme += `## States (closed and open)\n\n${STATES_LEAD}\n\n`;
+      for (const s of pageStates) {
+        const container = (html) => `<div style="position: relative; contain: paint; ${frameStyle(s.frame)}">\n${pretty(html)}\n</div>`;
+        readme += `### ${s.name}: closed\n\n${s.closed ? `${note(s.closed)}\`\`\`html\n${container(s.closed)}\n\`\`\`` : 'Nothing is on screen until it opens.'}\n\n`;
+        readme += `### ${s.name}: open\n\n${note(s.open)}\`\`\`html\n${container(s.open)}\n\`\`\`\n\n`;
+        for (const [k, html] of [['closed', s.closed], ['open', s.open]]) {
+          if (!html) continue;
+          if (danglingRefs(html).length) fixStats.incompleteExamples.push(`${name}: ${s.name}: ${k}`);
+          countNotes(html);
+        }
+      }
+    }
+    addSection('## Markup', `From the docs page's own examples. ${intro}`, examples, 'docs');
+    addSection('## More examples (Combinator presets)', `From the presets of the Combinator, Dialtone's component playground, where they add something the docs examples don't. ${examples.length ? 'Rendered the same way.' : intro}`, extra, 'Combinator');
+    // Up to MAX_COMBOS cells of the card's grid, each unlike the README's other markup.
+    const combos = pageGrids.flatMap(g => comboList(g, g.rendered, seenSig, signature));
+    const before = stored(readme);
+    const leftBefore = left;
+    addSection('## Combinations', `Cells of the card's pairwise grid: the Combinator's default preset with its visual axes set together (the props whose values change classes). Rendered the same way; each one differs in markup from the rest of this README.`, combos);
+    step3Stats.combos += combos.length - (left - leftBefore);
+    step3Stats.comboBytes += stored(readme) - before;
+    if (left) step3Stats.readmesFull.push(`${name} (${left})`);
+    // The closing line names what the size cap left out, so an agent knows what to look for elsewhere.
+    const docsLeft = omitted.filter(o => o.startsWith('docs: ')).map(o => `"${o.slice(6)}"`);
+    const presetsLeft = omitted.filter(o => o.startsWith('Combinator: ')).map(o => `"${o.slice(12).replace(/^Preset: /, '')}"`);
+    const cellsLeft = left - docsLeft.length - presetsLeft.length;
+    const leftParts = [
+      docsLeft.length && `docs example${docsLeft.length === 1 ? '' : 's'} ${docsLeft.join(', ')} (${docsUrl})`,
+      presetsLeft.length && `Combinator preset${presetsLeft.length === 1 ? '' : 's'} ${presetsLeft.join(', ')}`,
+      // Only when every grid is on the card can the left-out cells be pointed to there; a README-only grid's aren't
+      // anywhere else, and with both kinds the line can't say which grid a cell came from.
+      cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
+    ].filter(Boolean);
+    readme = `${readme.trimEnd()}\n${left ? `\nLeft out to keep this file under its size cap: ${leftParts.join('; ')}.\n` : ''}`;
+    files[`components/${name}/README.md`] = readme;
+    carded.add(d.name);
+    if (base && /^d-[a-z-]+$/.test(base) && blocks.has(base)) pageBases.add(base);
+
+    const sample = byId.get(`sample/${d.name}`)?.html;
+    const snippet = sample ?? (all[0].html.length <= README_SNIPPET ? all[0].html : null);
+    names.push(name);
+    index.push(`- **${name}**${base ? ` (\`${base}\`${modifiers.length ? `; ${modifiers.slice(0, 5).map(m => `\`${m}\``).join(', ')}${modifiers.length > 5 ? '…' : ''}` : ''})` : ''}: ${short(d.description || '', 110)}${snippet ? `\n  \`${snippet.replace(/`/g, '\\`')}\`` : ''}`);
+  }
+  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort(), nonComponentBases, emittedDocs };
+}
