@@ -136,9 +136,14 @@ export interface DtFilterPillProps extends NativeAttributes {
   /**
    * An array at creation (including []) opts into authoritative selection. Remount to change contract or controlled
    * pattern. Records require string value and label. Optional shortLabel accepts string or null; null is absent and
-   * empty string is meaningful. Single-selection dropdowns also read optional disabled (boolean or null) and
-   * description and group (string or null; an empty string is absent). A malformed value is ignored with a development
-   * warning and never invalidates the options. Multiple selection ignores these three fields and warns once.
+   * empty string is meaningful.
+   * Optional hidden (boolean or null) keeps a record's label for the pill and its accessible name without a menu row
+   * or checkbox, so people can't pick or uncheck it in the menu. In single selection, another choice or Clear
+   * replaces it. In multiple selection, of the built-in controls only Clear removes it, so keep showClear on unless
+   * a custom content slot calls setSelected, and a selected hidden value blocks "All".
+   * Single-selection dropdowns also read optional disabled (boolean or null) and description and group (string or
+   * null; an empty string is absent) on listed records. A malformed value is ignored with a development warning and
+   * never invalidates the options. Multiple selection ignores these three fields and warns once.
    */
   options?: readonly DtFilterPillOption[] | null;
 
@@ -568,8 +573,9 @@ export function DtFilterPill (props: DtFilterPillProps) {
     Array.isArray(controlledState.value) ? [...controlledState.value].sort() : controlledState.value,
   );
   const unavailableLabel = i18n.$t('DIALTONE_FILTER_PILL_UNAVAILABLE_LABEL');
-  const controlledAllSelected = !controlledState.unknownValues.length &&
-    controlledState.options.length > 1 && controlledState.values.length === controlledState.options.length;
+  // Every listed option and nothing else: a selected hidden or unknown value blocks "All".
+  const controlledAllSelected = controlledState.listedOptions.length > 1 &&
+    sameSelection(controlledState.values, controlledState.listedOptions.map(option => option.value));
 
   let controlledDisplayLabel: string;
   if (!controlledState.valid || !controlledState.values.length) {
@@ -988,15 +994,18 @@ export function DtFilterPill (props: DtFilterPillProps) {
     pendingFocus.current = captureOptionFocus(
       getOverlayDialog(primaryButton),
       isOpenRef.current,
-      previousState.current.options.map(option => option.value),
+      previousState.current.listedOptions.map(option => option.value),
       optionIds.current,
+      controlledDropdown,
+      primaryButton?.getAttribute('aria-controls') ?? null,
     );
     previousState.current = controlledState;
   }
 
   const restoreRemovedOptionFocus = async (focus: OptionFocus) => {
-    const { active, root, index } = focus;
-    const retained = live.current.state.options.find(option => optionIds.current.get(option.value) === active.id);
+    const { active, root, index, anchorId, menuFocused } = focus;
+    const retained = live.current.state.listedOptions
+      .find(option => optionIds.current.get(option.value) === anchorId);
     const session = draftSession.current;
     await nextTick();
     const current = root.activeElement ?? active.ownerDocument.activeElement;
@@ -1007,7 +1016,7 @@ export function DtFilterPill (props: DtFilterPillProps) {
     ];
     if (disposed.current || !isOpenRef.current || session !== draftSession.current ||
       !lostTo.includes(current as Element)) return;
-    const { options: records } = live.current.state;
+    const { listedOptions: records } = live.current.state;
     const nearest = retained ?? records[Math.min(index, records.length - 1)];
     const popupId = live.current.primaryButton?.getAttribute('aria-controls');
     const target = nearest
@@ -1016,8 +1025,10 @@ export function DtFilterPill (props: DtFilterPillProps) {
     if (controlledDropdown) {
       const popup = popupId ? root.getElementById(popupId) : null;
       syncDropdownHighlight(popup, nearest && target ? target : null);
+      // Moving the highlight focuses its row; the menu held focus, so give it back.
+      if (menuFocused) popup?.focus();
     }
-    target?.focus();
+    if (!menuFocused) target?.focus();
   };
 
   // controlledOptionValues: Vue's watcher fires on every recompute of the selection state.
@@ -1029,7 +1040,7 @@ export function DtFilterPill (props: DtFilterPillProps) {
     const focus = pendingFocus.current;
     pendingFocus.current = null;
     if (focus) restoreRemovedOptionFocus(focus);
-    const values = controlledState.options.map(option => option.value);
+    const values = controlledState.listedOptions.map(option => option.value);
     for (const optionValue of optionIds.current.keys()) {
       if (!values.includes(optionValue)) optionIds.current.delete(optionValue);
     }
@@ -1400,7 +1411,7 @@ export function DtFilterPill (props: DtFilterPillProps) {
                 name={label || 'filter-pill'}
                 disabled={!controlledCanSelect}
               >
-                {controlledState.options.map(option => (
+                {controlledState.listedOptions.map(option => (
                   <DtCheckbox
                     key={option.value}
                     id={controlledOptionId(option.value)}
@@ -1514,21 +1525,34 @@ interface OptionFocus {
   active: HTMLElement;
   root: Document | ShadowRoot;
   index: number;
+  /** The id of the row that marks the keyboard position: the focused row, or the highlighted one while the menu has focus. */
+  anchorId: string;
+  /** The menu itself holds focus (a hovered disabled row), so focus stays there and only the highlight moves. */
+  menuFocused: boolean;
 }
 
-/** The focused option row, if one of ours has focus inside the open overlay. */
+/**
+ * The keyboard position among our option rows inside the open overlay. A hovered disabled row keeps the highlight
+ * while the menu itself holds focus, so the highlight, not focus, is the position to carry across the change.
+ */
 function captureOptionFocus (
   dialog: Element | null,
   isOpen: boolean,
   previousValues: string[],
   ids: Map<string, string>,
+  dropdown: boolean,
+  popupId: string | null,
 ): OptionFocus | null {
   if (!isOpen || !dialog) return null;
   const root = dialog.getRootNode() as Document | ShadowRoot;
   const active = root.activeElement as HTMLElement | null;
   if (!active) return null;
-  const index = previousValues.findIndex(optionValue => ids.get(optionValue) === active.id);
-  return index < 0 ? null : { active, root, index };
+  const menuFocused = dropdown && Boolean(popupId) && active.id === popupId;
+  // The highlighted row carries `d-list-item--highlighted`, which is how DtDropdown shows Vue's `highlightId`.
+  const anchorId = menuFocused ? active.querySelector('.d-list-item--highlighted')?.id : active.id;
+  if (!anchorId) return null;
+  const index = previousValues.findIndex(optionValue => ids.get(optionValue) === anchorId);
+  return index < 0 ? null : { active, root, index, anchorId, menuFocused };
 }
 
 const DROPDOWN_ITEMS = '[role="menuitem"], [role="menuitemradio"], #sr-only-close-button';

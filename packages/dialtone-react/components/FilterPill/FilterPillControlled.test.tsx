@@ -11,6 +11,11 @@ const options: readonly DtFilterPillOption[] = Object.freeze([
   Object.freeze({ value: 'engineering', label: 'Engineering' }),
 ]);
 
+const optionsWithHidden: readonly DtFilterPillOption[] = Object.freeze([
+  ...options,
+  Object.freeze({ value: 'archived', label: 'Archived', hidden: true }),
+]);
+
 // Vue's emitted() names, as the React callbacks that report them.
 const CALLBACKS: Record<string, keyof DtFilterPillProps> = {
   'update:selected': 'onSelectedChange',
@@ -485,6 +490,9 @@ describe('DtFilterPill controlled selection', () => {
     [[{ value: 'sales', label: 'Sales' }], ['sales'], 'Sales', ''],
     [options, ['engineering', 'support', 'sales'], 'All', ''],
     [options, ['private-id', 'engineering', 'support', 'sales'], 'Engineering', '+3'],
+    [optionsWithHidden, ['engineering', 'support', 'sales'], 'All', ''],
+    [optionsWithHidden, ['archived', 'engineering', 'support', 'sales'], 'Archived', '+3'],
+    [optionsWithHidden, ['archived', 'support', 'sales'], 'Archived', '+2'],
   ])('separates the dimension and resolved multiple summary for %j', (available, selected, summary, overflow) => {
     updateWrapper({ options: available, selected });
     expect(screen.getByTestId('dt-filter-pill__accessible-label').textContent).toContain(summary);
@@ -495,6 +503,45 @@ describe('DtFilterPill controlled selection', () => {
     expect(screen.getByTestId('dt-filter-pill__accessible-label').textContent).toContain('Teams');
     expect(screen.queryByTestId('dt-filter-pill__overflow') !== null).toBe(Boolean(overflow));
     if (overflow) expect(screen.getByTestId('dt-filter-pill__overflow')).toHaveTextContent(overflow);
+  });
+
+  it('gives a hidden option no checkbox', async () => {
+    updateWrapper({ options: optionsWithHidden, selected: ['archived'] });
+    await open();
+    expect(checks().map(input => input.value)).toEqual(['sales', 'support', 'engineering']);
+  });
+
+  it.each([false, true])('keeps a selected hidden value when a listed checkbox is unchecked (deferSelection=%s)',
+    async (deferSelection) => {
+      updateWrapper({ options: optionsWithHidden, selected: ['archived', 'sales'], deferSelection });
+      await open();
+      await nativeClick(checks()[0]);
+      await reconcile();
+      if (deferSelection) {
+        expect(emitted('update:selected')).toBeUndefined();
+        expect(emitted('selection-change')).toBeUndefined();
+        await nativeClick(document.querySelector<HTMLElement>('[data-qa="dt-filter-pill__apply-button"]'));
+      }
+      await reconcile();
+      expect(emitted('update:selected')).toEqual([[['archived']]]);
+    });
+
+  it.each([false, true])('keeps a hidden value that setSelected selects (deferSelection=%s)', async (deferSelection) => {
+    let controls: DtFilterPillContentScope | undefined;
+    updateWrapper({
+      options: optionsWithHidden,
+      selected: [],
+      deferSelection,
+      content: (bindings: DtFilterPillContentScope) => { controls = bindings; return 'Custom'; },
+    });
+    await open();
+    await act(async () => { controls?.setSelected?.(['archived', 'support']); });
+    await reconcile();
+    expect(emitted('update:selected')).toEqual(deferSelection ? undefined : [[['archived', 'support']]]);
+    if (deferSelection) expect(emitted('selection-change')).toBeUndefined();
+    // Without deferSelection, setSelected has already committed and apply() does nothing.
+    await act(async () => { await controls?.apply(); });
+    expect(emitted('update:selected')).toEqual([[['archived', 'support']]]);
   });
 
   it.each([undefined, ''])('keeps an active summary without an empty dimension when label is %j', async (label) => {
