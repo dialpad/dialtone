@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTokens } from './lib/build-tokens.mjs';
 import { buildCss } from './lib/build-css.mjs';
-import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES } from './lib/components.mjs';
+import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES } from './lib/components.mjs';
 import crypto from 'node:crypto';
 import { upstreamFor, cardOf } from './lib/upstream.mjs';
 import { readSection, checkSections } from './lib/readme-sections.mjs';
@@ -33,7 +33,7 @@ import { buildIcons } from './lib/icons.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
-import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
+import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, NOT_COMPONENT_PAGES, docsPageNames, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
 import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, themeMapsFromCss, styleKey, tokenFamily } from './lib/roles.mjs';
 import { parseArgs } from 'node:util';
 import { converter, parse as parseColor } from 'culori';
@@ -394,6 +394,9 @@ ${recipeLines}`;
 // HTML in a headless browser (render/browser-render.mjs: Playwright's pinned Chromium, the published
 // @dialpad/dialtone, this system's bundle.css), then cards, component READMEs and a README index.
 const docsComponents = componentDocs(REPO, source.sha);
+// Every docs page at the ref, carded or not (icon, the excluded ones): for the stale-exclusion check and for who owns a
+// base class in components.md's index.
+const allDocsPages = new Set(docsPageNames(REPO, source.sha));
 const workDir = path.resolve(built.pkgDir, '../..');
 // The Combinator's src/ at the same commit, materialized into templates with its own code (render/presets.mjs).
 const combinatorDir = path.join(workDir, 'combinator');
@@ -412,7 +415,10 @@ const presets = presetData.presets.map(p => {
   presetCount[page] = (presetCount[page] ?? 0) + 1;
   return { id: `preset/${page}/${presetCount[page] - 1}`, page, name: p.preset, component: p.component, template: p.template };
 });
-const presetsWithoutPage = [...new Set(presets.filter(p => !docsPages.has(p.page)).map(p => p.component))];
+// A preset whose page is excluded (EXCLUDED_DOCS_PAGES) is left out with it, and reported as excluded.
+const presetsWithoutPage = [...new Set(presets
+  .filter(p => !docsPages.has(p.page) && !EXCLUDED_DOCS_PAGES[p.page]).map(p => p.component))];
+const presetsExcluded = [...new Set(presets.filter(p => EXCLUDED_DOCS_PAGES[p.page]).map(p => p.component))];
 // Closed and open state frames for the layered components (lib/states.mjs), from the opening presets and from
 // recipes written there.
 const statePairList = statePairs(presetData.presets).map((p, i) => ({ ...p, id: `state/${p.page}/${i}` }));
@@ -525,6 +531,20 @@ for (const p of statePairList) {
   if (why.length) { stateFailures.push(`${p.page} (${p.name}): ${why.join('; ')}`); continue; }
   states.push({ page: p.page, name: p.name, frame: p.frame, closed: closed.html, open: open.html });
 }
+// The block classes dialtone-css's component stylesheets define (not its utilities), each with the stylesheets that
+// define it: components.md's index may list only one of these as a component's base class, and one found only in its
+// markup must be the page's own (lib/components.mjs pickBase).
+const componentLessDir = path.join(workDir, 'packages/dialtone-css/lib/build/less/components');
+const classSheets = new Map();
+for (const f of fs.readdirSync(componentLessDir).filter(x => x.endsWith('.less'))) {
+  const sheet = f.replace(/\.less$/, '');
+  for (const m of fs.readFileSync(path.join(componentLessDir, f), 'utf8').matchAll(/\.(d-[a-z0-9-]+)(?![\w-])/g)) {
+    if (/__|--/.test(m[1])) continue;
+    if (!classSheets.has(m[1])) classSheets.set(m[1], new Set());
+    classSheets.get(m[1]).add(sheet);
+  }
+}
+const componentClasses = new Set(classSheets.keys());
 const comps = buildComponents({
   docs: docsComponents,
   rendered,
@@ -533,12 +553,19 @@ const comps = buildComponents({
   dialtoneVersion: rendered.versions.dialtone,
   knownClasses: new Set([...cssClasses, ...markupClasses]),
   deprecatedClasses,
+  componentClasses,
+  classSheets,
+  pageNames: [...allDocsPages],
   step3: { apis: sweepData.components.filter(c => c.api), classMaps, grids },
 });
 // Component base classes: each docs class table's base, plus each card's own base (d-avatar, d-btn-group), so a
 // clickable avatar's <button class="d-avatar"> is Dialtone markup. The primitives (Box, Stack, Text) aren't components.
+// A component left out of the system (EXCLUDED_DOCS_PAGES) keeps its base here, so a hand-placed d-root-layout is
+// still Dialtone's markup to the role check.
+const excludedComponents = Object.keys(EXCLUDED_DOCS_PAGES).filter(k => !NOT_COMPONENT_PAGES.has(k));
 const componentBases = [...new Set([...docsComponents.filter(d => !['box', 'stack', 'text'].includes(d.name))
-  .map(d => d.classes.find(c => c.applies === 'N/A')?.class), ...comps.pageBases])]
+  .map(d => d.classes.find(c => c.applies === 'N/A')?.class), ...comps.pageBases,
+  ...excludedComponents.map(k => `d-${k}`).filter(c => componentClasses.has(c))])]
   .filter(c => c && /^d-[a-z-]+$/.test(c) && !['d-box', 'd-stack', 'd-text'].includes(c)).sort();
 // The overview names the components in one line; components.md has the index with their classes and samples.
 const componentNames = comps.names;
@@ -700,6 +727,18 @@ for (const t of colorTokens) {
 }
 // The README and its section files may name only tokens, classes and themes that exist.
 const docFiles = { 'README.md': readme, ...Object.fromEntries(sectionDocs.map(s => [s.file, s.text])) };
+// The excluded pages (EXCLUDED_DOCS_PAGES): each is still a docs page at this ref, and nothing left in the system names
+// an excluded component: not the README or a section file (by name or class), not another card (by name, or by its
+// class in the card's markup). A card that needs one means it can't be excluded.
+for (const k of Object.keys(EXCLUDED_DOCS_PAGES)) check(allDocsPages.has(k), `EXCLUDED_DOCS_PAGES names ${k}, which isn't a docs page at this ref: drop it, or use the page's new name`);
+for (const k of excludedComponents) {
+  const name = k.replace(/(^|-)([a-z])/g, (m, dash, c) => c.toUpperCase());
+  const nameRe = new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
+  const classRe = new RegExp(`(?<![\\w-])d-${k}(?![\\w-])`);
+  for (const [file, text] of [...Object.entries(docFiles), ...Object.entries(comps.files)]) {
+    check(!nameRe.test(text) && !classRe.test(text), `${file} names ${name} (d-${k}), which EXCLUDED_DOCS_PAGES leaves out: drop the mention, or keep the component`);
+  }
+}
 const styleNames = new Set(typeGroups.flatMap(g => g.styles.map(s => s.name)));
 for (const [file, text] of Object.entries(docFiles)) {
   for (const m of text.matchAll(/--dt-[a-z0-9-]+/g)) {
@@ -806,12 +845,17 @@ for (const [rel, text] of Object.entries(comps.files)) {
   }
 }
 for (const u of comps.appliesToUnknown) report.errors.push(`class table: ${u}, which the system doesn't have`);
-// components.md names each component's base class: it must be a component class, never a utility (d-p-400).
-for (const b of comps.nonComponentBases) report.errors.push(`components.md base ${b} isn't a component class (it has no parts or variants)`);
+// components.md's index lists each component's own base class (baseProblem in lib/components.mjs): never a utility
+// from a docs wrapper (d-p-400), an element class, or another component's base (d-checkbox-group on Checkbox).
+for (const b of comps.indexBases) if (b.base && b.problem) report.errors.push(`components.md lists ${b.base} as ${b.name}'s base class: ${b.problem}`);
 for (const f of checkSections(bundleCss, [composeDoc, utilitiesDoc])) report.errors.push(f);
 for (const c of COPYABLE_CLASSES) {
   check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
   check(!deprecatedClasses[c], `copyable() adds ${c}, which is deprecated (${deprecatedClasses[c]}): examples carrying it would be dropped`);
+}
+// A component's note (COMPONENT_NOTES, lib/components.mjs) may name only classes the system has.
+for (const [page, note] of Object.entries(COMPONENT_NOTES)) {
+  for (const m of note.matchAll(/`(d-[a-z0-9_-]+)`/g)) check(cssClasses.has(m[1]), `the ${page} note names ${m[1]}, which bundle.css doesn't define`);
 }
 for (const [file, text] of Object.entries(docFiles)) {
   for (const m of text.matchAll(/`((?:d|dt)-[a-z0-9_-]+)`(?!\*)/g)) {
@@ -855,7 +899,7 @@ report.counts = {
     ),
     scopedThemeRules: dialtoneCss.stats.scopedRules ?? 0,
   },
-  components: { cards: comps.count, noCard: comps.noCard, excludedPages: EXCLUDED_DOCS_PAGES, examplesRendered: rendered.results.filter(r => !r.error && !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesTotal: rendered.results.filter(r => !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesFailed: rendered.results.filter(r => r.error && !/^(sample|preset|state|combo)\//.test(r.id)).map(r => `${r.id}: ${r.error}`), presets: { combinator: presetData.combinator, materialized: presetData.presets.length, skipped: presetData.skipped.map(s => `${s.component}${s.preset ? `#${s.preset}` : ''}: ${s.reason}`), withoutDocsPage: presetsWithoutPage, rendered: rendered.results.filter(r => r.id.startsWith('preset/') && !r.error).length, failed: rendered.results.filter(r => r.id.startsWith('preset/') && r.error).map(r => `${r.id}: ${r.error}`), ...comps.presetStats }, samples: rendered.results.filter(r => r.id.startsWith('sample/')).map(r => r.error ? `${r.id}: ${r.error}` : r.id), docsClassesNotInCss: comps.unknownDocClasses, legacyExamplesLeftOut: comps.legacyDropped, unfilledExamplesLeftOut: comps.unfilledDropped, examplesEmitted: comps.emittedDocs.length, emittedExamples: comps.emittedDocs, states: { pairs: states.length, components: [...new Set(states.map(s => s.page))], ids: states.map(s => `${s.page}: ${s.name}`), failed: stateFailures }, step3: {
+  components: { cards: comps.count, noCard: comps.noCard, excludedPages: EXCLUDED_DOCS_PAGES, examplesRendered: rendered.results.filter(r => !r.error && !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesTotal: rendered.results.filter(r => !/^(sample|preset|state|combo)\//.test(r.id)).length, examplesFailed: rendered.results.filter(r => r.error && !/^(sample|preset|state|combo)\//.test(r.id)).map(r => `${r.id}: ${r.error}`), presets: { combinator: presetData.combinator, materialized: presetData.presets.length, skipped: presetData.skipped.map(s => `${s.component}${s.preset ? `#${s.preset}` : ''}: ${s.reason}`), withoutDocsPage: presetsWithoutPage, excluded: presetsExcluded, rendered: rendered.results.filter(r => r.id.startsWith('preset/') && !r.error).length, failed: rendered.results.filter(r => r.id.startsWith('preset/') && r.error).map(r => `${r.id}: ${r.error}`), ...comps.presetStats }, samples: rendered.results.filter(r => r.id.startsWith('sample/')).map(r => r.error ? `${r.id}: ${r.error}` : r.id), docsClassesNotInCss: comps.unknownDocClasses, legacyExamplesLeftOut: comps.legacyDropped, unfilledExamplesLeftOut: comps.unfilledDropped, examplesEmitted: comps.emittedDocs.length, emittedExamples: comps.emittedDocs, states: { pairs: states.length, components: [...new Set(states.map(s => s.page))], ids: states.map(s => `${s.page}: ${s.name}`), failed: stateFailures }, step3: {
     apis: sweepData.components.filter(c => c.api).length,
     noApiData: sweepData.components.filter(c => !c.api).map(c => `${c.page}: ${c.name}`),
     swept: swept.length,

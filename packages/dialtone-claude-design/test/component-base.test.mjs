@@ -1,0 +1,80 @@
+/**
+ * The base class components.md's index lists for a component (lib/components.mjs baseProblem, ownersOf): the
+ * component's own block class, never a utility from a docs wrapper or another component's class.
+ * Run: node --test packages/dialtone-claude-design/test/component-base.test.mjs
+ */
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { baseProblem, ownersOf, pickBase } from '../lib/components.mjs';
+
+describe('baseProblem', () => {
+  const docs = [
+    { name: 'checkbox', classes: [{ class: 'd-checkbox', applies: 'N/A' }] },
+    { name: 'checkbox-group', classes: [] },
+    { name: 'input', classes: [{ class: 'd-input', applies: 'N/A' }] },
+    { name: 'button', classes: [{ class: 'd-btn', applies: 'N/A' }] },
+  ];
+  const owners = ownersOf(docs, ['icon']);
+  const ctx = (markup) => ({
+    componentClasses: new Set(['d-checkbox', 'd-checkbox-group', 'd-input', 'd-input-icon', 'd-btn']),
+    owners,
+    markupClasses: new Set(markup),
+  });
+
+  it('accepts the component\'s own block class from its markup', () => {
+    assert.equal(baseProblem('d-checkbox', 'checkbox', ctx(['d-checkbox-group', 'd-checkbox'])), null);
+  });
+
+  it('refuses a utility, a part or a modifier, and a class the markup doesn\'t carry', () => {
+    assert.match(baseProblem('d-p-400', 'checkbox', ctx(['d-p-400'])), /not a dialtone-css component class/);
+    assert.match(baseProblem('d-checkbox__label', 'checkbox', ctx(['d-checkbox__label'])), /element or modifier/);
+    assert.match(baseProblem('d-checkbox', 'checkbox', ctx([])), /not in the component's rendered markup/);
+  });
+
+  it('refuses another component\'s base or a class extending its name', () => {
+    assert.equal(baseProblem('d-checkbox-group', 'checkbox', ctx(['d-checkbox-group'])), 'the checkbox-group component\'s base');
+    assert.equal(baseProblem('d-btn', 'checkbox', ctx(['d-btn'])), 'the button component\'s base');
+    assert.equal(baseProblem('d-input-icon', 'checkbox', ctx(['d-input-icon'])), 'the input component\'s class');
+  });
+});
+
+describe('pickBase', () => {
+  const chip = { name: 'chip', classes: [{ class: 'd-chip', applies: 'N/A' }] };
+  const owners = ownersOf([chip], ['combobox-multi-select', 'avatar']);
+  const classSheets = new Map([
+    ['d-description', new Set(['forms'])],
+    ['d-label', new Set(['forms'])],
+    ['d-chip', new Set(['chip'])],
+    ['d-avatar', new Set(['avatar'])],
+  ]);
+  const ctx = (markup) => ({
+    componentClasses: new Set(classSheets.keys()),
+    classSheets,
+    owners,
+    markupClasses: new Set(markup),
+  });
+
+  // Combobox multi-select has no class table and no class of its own: its markup's first classes are a form field's.
+  it('lists no base when no class in the markup is the page\'s own', () => {
+    const markup = ['d-description', 'd-label', 'd-chip'];
+    assert.equal(pickBase('combobox-multi-select', undefined, markup, ctx(markup)), null);
+  });
+
+  it('takes the class named for the page, or the class table\'s base, first', () => {
+    assert.equal(pickBase('avatar', undefined, ['d-label', 'd-avatar'], ctx(['d-label', 'd-avatar'])), 'd-avatar');
+  });
+
+  // Button group's class lives in button.less and Validation messages' in forms.less: each still starts with its
+  // page's first word (btn for button).
+  it('takes a markup class from another stylesheet when its name starts with the page\'s first word', () => {
+    const sheets = new Map([['d-btn-group', new Set(['button'])], ['d-label', new Set(['forms'])]]);
+    const c = {
+      componentClasses: new Set(sheets.keys()),
+      classSheets: sheets,
+      owners: ownersOf([], ['button-group']),
+      markupClasses: new Set(['d-label', 'd-btn-group']),
+    };
+    assert.equal(pickBase('button-group', undefined, ['d-label', 'd-btn-group'], c), 'd-btn-group');
+  });
+});

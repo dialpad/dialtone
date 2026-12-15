@@ -64,13 +64,6 @@ export const CLASS_CORRECTIONS = {
     },
   },
   button: { patch: { 'd-btn--inverted': { description: INVERTED } } },
-  // Emoji picker: the table spells the tab class with three underscores (d-emoji-picker___tab); dialtone-css's is
-  // d-emoji-picker__tab. The hover class goes on the emoji buttons inside it (EmojiSelector.vue).
-  'emoji-picker': {
-    drop: ['d-emoji-picker___tab'],
-    add: [{ class: 'd-emoji-picker__tab', applies: '.d-emoji-picker', description: 'Emoji\'s Tab in selector wrapper.' }],
-    patch: { 'hover-emoji': { applies: 'Each emoji button in .d-emoji-picker__tab' } },
-  },
   tooltip: { patch: { 'd-tooltip--hover': { description: 'CSS-only: shows the tooltip while its trigger is hovered or focused. Not recommended, and not for a canvas: a frame never opens on hover. To show an open tooltip, copy its open frame (States, below).' } } },
   tabs: {
     patch: { 'd-tablist--inverted': { description: INVERTED } },
@@ -116,21 +109,21 @@ const ROOT_CLASS = { box: 'd-box', checkbox: 'd-checkbox', radio: 'd-radio', 'mo
 const UNLISTED_MODIFIER = /--(hover|inverted)$/;
 
 // Notes a component's README carries after its classes.
-const COMPONENT_NOTES = {
+export const COMPONENT_NOTES = {
   card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page, and name a menu button for the card it controls ("Card options for …").',
   checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier. In a product build the input sets `indeterminate` too, which is what a screen reader announces as mixed.',
   tooltip: 'On a canvas a tooltip never opens on hover or focus: show it open with its open frame (States), beside the closed one.',
+  // The reveal is CSS, gated by the state class (checked with no scripts); the finished state has no animation.
+  'motion-text': 'The examples below show the finished state (`d-motion-text--complete`), which doesn\'t animate. To show the reveal on a canvas, use `d-motion-text--animating` in its place: the words slide and fade in once, when the artboard appears. Looping and replaying need DtMotionText\'s script, which a canvas doesn\'t run.',
 };
 
 // What a docs example carries only to show itself off on the docs page, out of every copy (agents are told to copy
-// the markup and change the content): base background colors that mark a layout's regions (RootLayout, Modal's
-// custom header) become the semantic surfaces, primary for RootLayout's content and secondary elsewhere; a dashed
-// outline drawn around a button group goes; a card title becomes a heading.
+// the markup and change the content): base background colors that mark a layout's regions (Modal's custom header)
+// become the secondary surface; a dashed outline drawn around a button group goes; a card title becomes a heading.
 const BASE_BG = 'd-bgc-(?:neutral|black|white|berry|blue|coral|gold|green|indigo|magenta|olive|purple|red|tan|teal)-\\d+';
 export function copyable (html, stats = {}) {
   const count = (k) => { stats[k] = (stats[k] ?? 0) + 1; };
-  let out = html.replace(new RegExp(`(<main class="d-root-layout__content"[^>]*><[a-z]+ class="[^"]*?)\\b${BASE_BG}\\b`, 'g'), (m, pre) => { count('baseBackgrounds'); return `${pre}d-bgc-primary`; });
-  out = out.replace(new RegExp(`\\b${BASE_BG}\\b`, 'g'), () => { count('baseBackgrounds'); return 'd-bgc-secondary'; });
+  let out = html.replace(new RegExp(`\\b${BASE_BG}\\b`, 'g'), () => { count('baseBackgrounds'); return 'd-bgc-secondary'; });
   out = out.replace(/class="([^"]*\bd-btn-group\b[^"]*)"/g, (m, c) => {
     const kept = c.split(/\s+/).filter(x => x !== 'd-ba' && x !== 'd-bas-dashed');
     if (kept.length !== c.split(/\s+/).length) count('demoOutlines');
@@ -209,6 +202,50 @@ export const STATES_LEAD = 'Rendered with Dialtone\'s Vue components, closed and
 const frameStyle = ([w, h]) => `inline-size: var(--dt-layout-${w}); block-size: var(--dt-layout-${h})`;
 const frameHtml = (frame, html) => `<div class="frame" style="${frameStyle(frame)}">${html}</div>`;
 
+// Whether a class is a component's own base class, the one components.md's index lists for it: a block class (no
+// __ element or -- modifier), defined by a dialtone-css component stylesheet (not a utility like d-p-400) or named for
+// the component, carried by the component's rendered markup, and not another component's (named for it,
+// d-checkbox-group, or its class table's base, d-btn). Returns why not, or null. owners: class → docs page that owns
+// it (ownersOf).
+export function baseProblem (cls, page, { componentClasses, owners, markupClasses }) {
+  if (/__|--/.test(cls)) return 'an element or modifier class, not a base';
+  // The class named for the component counts even without a rule of its own (d-illustration marks Dialtone's inline
+  // SVGs; no stylesheet styles it).
+  if (!componentClasses.has(cls) && cls !== `d-${page}`) return 'not a dialtone-css component class (a utility, or not defined)';
+  if (!markupClasses.has(cls)) return 'not in the component\'s rendered markup';
+  const owner = ownerOf(cls, owners);
+  if (owner && owner !== page) return `the ${owner} component's ${owners.has(cls) ? 'base' : 'class'}`;
+  return null;
+}
+// The page a class belongs to: the page it's the base of, else the longest page name it extends (d-input-icon is
+// Input's, d-skeleton-text Skeleton's).
+function ownerOf (cls, owners) {
+  if (owners.has(cls)) return owners.get(cls);
+  let best = null;
+  for (const [c, n] of owners) if (c === `d-${n}` && cls.startsWith(`${c}-`) && (!best || n.length > best.length)) best = n;
+  return best;
+}
+// The base components.md lists for a page: its class table's base, else the class named for it, else the first class
+// in its markup that passes baseProblem and is the page's own: defined in the page's stylesheet (<page>.less) or
+// extending d-<page>. None when nothing does: a component with no class of its own (Hovercard), or one whose markup
+// carries only other stylesheets' classes (Combobox multi-select's form field, d-description). classSheets: class →
+// the component stylesheets that define it.
+export function pickBase (page, tableBase, markupOrder, ctx) {
+  const word = (s) => s.split('-')[0].replace(/^btn$/, 'button');
+  const own = (c) => ctx.classSheets?.get(c)?.has(page) || c.startsWith(`d-${page}-`) || word(c.slice(2)) === word(page);
+  return [tableBase, `d-${page}`, ...markupOrder.filter(own)].find(c => c && !baseProblem(c, page, ctx)) ?? null;
+}
+// Who owns which base: every docs page owns the class named for it (d-checkbox-group; d-icon, though Icon has no card
+// here), then each carded page the base of its own class table (d-btn, d-tablist) where no page is named for it.
+export function ownersOf (docs, pageNames = []) {
+  const owners = new Map([...pageNames, ...docs.map(d => d.name)].map(n => [`d-${n}`, n]));
+  for (const d of docs) {
+    const t = d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class;
+    if (t && !/__|--/.test(t) && !owners.has(t)) owners.set(t, d.name);
+  }
+  return owners;
+}
+
 export function buildComponents ({
   docs: docsIn,
   rendered,
@@ -217,6 +254,9 @@ export function buildComponents ({
   dialtoneVersion,
   knownClasses,
   deprecatedClasses = {},
+  componentClasses = new Set(),
+  classSheets = new Map(),
+  pageNames = [],
   step3 = { apis: [], classMaps: new Map(), grids: [] },
 }) {
   const byId = new Map(rendered.results.map(r => [r.id, r]));
@@ -294,7 +334,9 @@ export function buildComponents ({
   // A component's class has parts or variants (d-chip__close, d-btn--primary); a utility (d-p-400, d-w-500, d-d-block)
   // has neither, so it's never a component's base.
   const blocks = new Set([...knownClasses].flatMap(c => /^(d-[a-z0-9-]+?)(?:__|--)/.exec(c)?.[1] ?? []));
-  const nonComponentBases = [];
+  // Each index entry's base class and whether it's the component's own (baseProblem), for the build check.
+  const owners = ownersOf(docs, pageNames);
+  const indexBases = [];
   // Every docs example that reaches a README, as "<page>: <heading>" (a repeated heading numbered): what the coverage
   // gate checks (checks.mjs).
   const emittedDocs = [];
@@ -343,14 +385,22 @@ export function buildComponents ({
     const rootClasses = /^<[a-z]+[^>]*\sclass="([^"]+)"/.exec(all[0].html)?.[1].split(/\s+/) ?? [];
     const isComponent = (c) => blocks.has(c) && knownClasses.has(c);
     const rootClass = rootClasses.find(isComponent) ?? (isComponent(`d-${d.name}`) ? `d-${d.name}` : undefined);
-    const base = ROOT_CLASS[d.name] ?? d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class ?? rootClass;
-    if (base && /^d-[a-z0-9-]+$/.test(base) && !blocks.has(base)) nonComponentBases.push(`${d.name}: ${base}`);
+    const tableBase = d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class;
+    // Which examples show the component on its card (shows(), below).
+    const cardBase = ROOT_CLASS[d.name] ?? tableBase ?? rootClass;
+    // The base components.md lists, its modifiers, and the role data's component base: the component's own
+    // (baseProblem): its class table's base, else the class named for it, else the first class in its markup that
+    // passes; none when nothing does (a component with no class of its own, like Hovercard).
+    const markupOrder = [...new Set(all.flatMap(e => classesIn(e.html)))];
+    const baseCtx = { componentClasses, classSheets, owners, markupClasses: new Set(markupOrder) };
+    const base = pickBase(d.name, tableBase, markupOrder, baseCtx);
+    indexBases.push({ name, page: d.name, base, problem: base ? baseProblem(base, d.name, baseCtx) : null });
     const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !UNLISTED_MODIFIER.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
 
     // The card: the first examples with distinct headings and markup (cardPicks), docs examples before presets.
     const first = CARD_FIRST[d.name] ?? [];
     // Examples that show the component itself (its base class) before demo harnesses that only show its trigger.
-    const shows = (e) => !base || new RegExp(`class="([^"]*\\s)?${base}(\\s|")`).test(e.html);
+    const shows = (e) => !cardBase || new RegExp(`class="([^"]*\\s)?${cardBase}(\\s|")`).test(e.html);
     const pool = [...examples, ...extra];
     const rest = pool.filter(e => !first.includes(e.heading));
     // A card shows only complete examples when the page has one: no reference to an id the example leaves out.
@@ -517,12 +567,12 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     readme = `${readme.trimEnd()}\n${left ? `\nLeft out to keep this file under its size cap: ${leftParts.join('; ')}.\n` : ''}`;
     files[`components/${name}/README.md`] = readme;
     carded.add(d.name);
-    if (base && /^d-[a-z-]+$/.test(base) && blocks.has(base)) pageBases.add(base);
+    if (base && /^d-[a-z-]+$/.test(base)) pageBases.add(base);
 
     const sample = byId.get(`sample/${d.name}`)?.html;
     const snippet = sample ?? (all[0].html.length <= README_SNIPPET ? all[0].html : null);
     names.push(name);
     index.push(`- **${name}**${base ? ` (\`${base}\`${modifiers.length ? `; ${modifiers.slice(0, 5).map(m => `\`${m}\``).join(', ')}${modifiers.length > 5 ? '…' : ''}` : ''})` : ''}: ${short(d.description || '', 110)}${snippet ? `\n  \`${snippet.replace(/`/g, '\\`')}\`` : ''}`);
   }
-  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort(), nonComponentBases, emittedDocs };
+  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort(), indexBases, emittedDocs };
 }

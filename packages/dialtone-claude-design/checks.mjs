@@ -43,14 +43,14 @@ const FIXTURES = {
 
 // What a build must still contain: a Dialtone change that loses a card, an example or a state frame fails here instead
 // of shipping a thinner system. Raise a number when the system grows; lower one only on purpose, in the same PR as the
-// change that loses it.
+// change that loses it. Cards, API tables and class maps went down with the pages EXCLUDED_DOCS_PAGES leaves out.
 const COVERAGE_FLOOR = [
-  ['cards', 60, (c) => c.components.cards],
+  ['cards', 56, (c) => c.components.cards],
   ['docs examples in the system', LISTED.examples, (c) => c.components.examplesEmitted],
   ['rendered presets', 269, (c) => c.components.presets.rendered],
   ['state frame pairs', LISTED.statePairs, (c) => c.components.states.pairs],
-  ['API tables', 64, (c) => c.components.step3.apiTables],
-  ['class maps', 46, (c) => c.components.step3.classMaps],
+  ['API tables', 62, (c) => c.components.step3.apiTables],
+  ['class maps', 44, (c) => c.components.step3.classMaps],
   ['colors', 420, (c) => c.colors],
   ['text styles', 29, (c) => c.textStyles],
 ];

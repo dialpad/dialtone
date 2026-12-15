@@ -100,8 +100,13 @@ marker (which every output gets).
        the nearest `data-theme` wins, as it does for the tokens.
      - The legacy `data-dt-theme` alias, brand-theme (`data-dt-brand`) rules and the Season `@font-face` rules are
        dropped, and rem becomes px.
-   - `components/<Name>/preview.html` and `README.md` for each component docs page (`lib/components.mjs`; the index, Icon,
-     the two directives and the deprecated Input group stay out, `EXCLUDED_DOCS_PAGES` in `lib/guidance.mjs`).
+   - `components/<Name>/preview.html` and `README.md` for each component docs page (`lib/components.mjs`). The pages
+     left out are `EXCLUDED_DOCS_PAGES` in `lib/guidance.mjs`, each with its reason: the index, Icon, the two
+     directives and the deprecated Input group, and eight components that don't show on a canvas (Lazy show, Rich text
+     editor, Root layout, Scroller, Emoji, Emoji picker, Emoji text wrapper, Resizable). A new Dialtone component is in
+     by default. The build fails if an entry names a page the commit doesn't have, or if the README, a section file or
+     another card names an excluded component or its `d-` class. Their classes stay in `bundle.css`, and their bases
+     stay Dialtone markup to the role check.
      - **Docs examples:** the page's `vue demo` blocks, run with the page's `<script setup>` data: its top-level names,
        at whatever indentation the page writes the script (`render/browser-setup.js`). Its imports bind from Vue, the
        icons, `@data` JSON and Dialtone under each package name the pages use. A script that throws, for example on a
@@ -163,7 +168,11 @@ marker (which every output gets).
      shows each `project/*.md` outside `components/` as a further section, at most 24, titled by its `#` heading):
      - `charts.md`: the chart palettes and rules (`lib/guidance.mjs`);
      - `component-tokens.md`: each component's tokens, read from its dialtone-css stylesheet;
-     - `components.md`: each component's base class, modifiers and sample (`lib/components.mjs`), and the no-card list;
+     - `components.md`: each component's base class, modifiers and sample (`lib/components.mjs`), and the no-card list.
+       The base is the component's own (`pickBase`, `baseProblem`): its class table's base, else the class named for
+       it, else the first class in its markup that a dialtone-css component stylesheet defines, that is the page's own
+       (from `<page>.less`, or extending `d-<page>`) and that no other page owns. None when nothing passes (Hovercard,
+       Combobox multi-select);
      - `compose.md`: `templates/compose.md`, the three kinds of Dialpad screen, plus filters, views and counts;
      - `frames.md`: placing an open frame in a screen;
      - `utilities.md`: `templates/utilities.md`, how the utility names read.
@@ -377,8 +386,12 @@ those hits against the source.
 - **"coverage: the combinations grid on the … card is gone":** the card's grid outgrew `CARD_GRID_BYTES` and moved to
   the README only, or the component lost its visual axes. Look for markup that grew (whitespace or attributes the
   cleanup should drop), or add the card's title to `exclusions` with the reason.
-- **"components.md base … isn't a component class":** a page's base class came out as a utility (`d-p-400`). Name its
-  base in `ROOT_CLASS` in `lib/components.mjs`.
+- **"EXCLUDED_DOCS_PAGES names …, which isn't a docs page":** the page was renamed or removed. Drop the entry, or use the
+  new name.
+- **"… names …, which EXCLUDED_DOCS_PAGES leaves out":** a README line, section file or card mentions an excluded
+  component. Drop the mention, or keep the component.
+- **"the … note names …, which bundle.css doesn't define":** a `COMPONENT_NOTES` entry names a class dialtone-css no
+  longer has. Update the note.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add
   a `patch` in `CLASS_CORRECTIONS`.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
