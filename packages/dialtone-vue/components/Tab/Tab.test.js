@@ -387,9 +387,21 @@ describe('DtTab Tests', () => {
           expect([oldNameOnly, tab.attributes('aria-label')]).toEqual(['Old label', MOCK_LABEL]);
           expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTab] label is deprecated'));
         });
+      });
 
-        // panelId is required except in a navigation group; outside one, leaving it out still warns, as Vue's
-        // required check did: unset, null, or removed later.
+      // panelId is required except in a navigation group; outside one, leaving it out still warns, as Vue's required
+      // check did: unset, null, or removed later.
+      describe('Missing panelId', () => {
+        let warnSpy;
+
+        beforeEach(() => {
+          warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+          warnSpy.mockRestore();
+        });
+
         it.each([undefined, null])('warns in development when panelId is %s', panelId => {
           mockProps = { panelId };
           updateWrapper();

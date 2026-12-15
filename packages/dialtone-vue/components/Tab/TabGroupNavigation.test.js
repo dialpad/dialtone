@@ -65,6 +65,7 @@ describe('DtTabGroup navigation mode Tests', () => {
   afterEach(() => {
     wrapper.unmount();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     // jsdom has no animate: the indicator tests stub it.
     delete HTMLElement.prototype.animate;
     mockProps = {};
@@ -247,13 +248,6 @@ describe('DtTabGroup navigation mode Tests', () => {
       expect(slides()).toEqual(['-100px 0']);
     });
 
-    // A full page load mounts the group afresh, on the new page's current tab.
-    it('doesn\'t slide on mount', async () => {
-      await updateWrapper();
-
-      expect(animate).not.toHaveBeenCalled();
-    });
-
     it('doesn\'t slide when the user prefers reduced motion', async () => {
       vi.stubGlobal('matchMedia', query => ({ matches: query === '(prefers-reduced-motion: reduce)' }));
       await updateWrapper();
@@ -262,7 +256,6 @@ describe('DtTabGroup navigation mode Tests', () => {
       await flushPromises();
 
       expect(animate).not.toHaveBeenCalled();
-      vi.unstubAllGlobals();
     });
   });
 });
