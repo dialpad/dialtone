@@ -17,7 +17,7 @@ export const RULES = [
   { id: 'base-color', severity: 'error', readme: 'No base colors, as tokens (`--dt-color-purple-600`, `--dt-color-black-900`) or as utilities (`d-bgc-purple-100`, `d-fc-black-900`): Dialtone deprecates them because they ignore brand and contrast modes. If no semantic token fits, don\'t pick one: name the part that needs a color, for a product designer to decide.' },
   { id: 'raw-color', severity: 'error', readme: 'No raw colors: no hex, `rgb()`, `hsl()`, `oklch()` or named colors. `transparent` and `currentColor` are fine.' },
   { id: 'raw-size', severity: 'error', readme: 'No raw sizes: padding, margins and gaps from `--dt-spacing-*`, widths and heights from `--dt-layout-*`, radii from `--dt-size-radius-*`, border widths from `--dt-size-border-*`. Only the artboard frame\'s own width and height are px. A copied open frame keeps the positions Dialtone measured for it (its `transform`, `inset` and sizes): those are part of the frame.' },
-  { id: 'type', severity: 'error', readme: 'Text by class: `dt-text-*`, `dt-typography-button-*` on buttons, `dt-typography-inputs-*` in fields. No raw font sizes, weights or line heights.' },
+  { id: 'type', severity: 'error', readme: 'Text by class: a text style (`dt-text-body-md` and the rest), `dt-typography-button-*` on buttons, `dt-typography-inputs-*` in fields. No raw font sizes, weights or line heights.' },
   { id: 'font-shorthand', severity: 'warning', readme: 'Not `font: var(--dt-text-…)`: it renders, but the editor\'s Text style menu only sees the class.' },
   { id: 'logical', severity: 'warning', readme: 'Logical properties and classes: `padding-inline-start`, `margin-inline-end`, `inset-inline-start`, `text-align: start`, and `d-mis-*`, `d-pie-*`; not left and right (`d-ml-*`, `d-pr-*`).' },
   { id: 'deprecated', severity: 'error', readme: 'No deprecated tokens: `--dt-space-*`, the numbered `--dt-size-*` steps (negatives and percentages too), the `--dt-typography-*` composites other than button and inputs, or any token Dialtone marks deprecated.' },
@@ -28,6 +28,7 @@ export const RULES = [
   { id: 'ids', severity: 'error', readme: 'Every id is unique, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` points at an id that\'s on the artboard. When you copy an example more than once, give each copy its own ids and update the references, `url(#…)` in SVGs included.' },
   { id: 'focus', severity: 'error', readme: 'Never hide the focus ring: no `outline: none` or `box-shadow: none` on `:focus` or `:focus-visible` unless the same rule draws another visible indicator.' },
   { id: 'contrast', severity: 'error', readme: 'Text and its background reach 4.5:1 in both themes (3:1 for 24px text, or 18.66px bold). Pick the pair by role, then check the ratio: some of Dialtone\'s own pairs miss it, such as warning text on the warning surface.' },
+  { id: 'stack-fit', severity: 'warning', readme: 'Rows and columns are Stacks, not inline flex: a `display: flex` element whose direction, gap, alignment and wrap Stack can set is a Stack with them, written as `d-stack` with those classes (`d-stack d-stack--row d-stack--gap-200`; the map is in `compose.md`). Keep inline flex only for what they can\'t set.' },
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 
@@ -448,11 +449,53 @@ const isControl = (el) => {
   return false;
 };
 
-// data: { componentBases: [d-btn, …], deprecatedClasses: { cls: 'use …' }, knownClasses: Set, buttonClasses: Set };
-// ids: from the same walk.
+// The Stack classes an inline flex container could be instead, or null when Stack's classes can't set what it does.
+// stack: { base: { property: value }, classes: { 'd-stack--row': { 'flex-direction': 'row', 'align-items': 'center' }, … } }
+// from the build (lib/primitives.mjs stackDeclarations, read from bundle.css). A container's own CSS defaults stand
+// for what it leaves out: a row, stretched, packed at the start, no gap, no wrap.
+const FLEX_SET = /^(display|flex-direction|gap|align-items|justify-content|flex-wrap)$/;
+const FLEX_OTHER = /^(flex-flow|row-gap|column-gap|place-content|place-items|align-content)$/;
+const NORMAL = {
+  'align-items': { 'flex-start': 'start', 'flex-end': 'end', normal: 'stretch', initial: 'stretch' },
+  'justify-content': { 'flex-start': 'start', 'flex-end': 'end', normal: 'start', initial: 'start', left: 'start' },
+};
+const norm = (prop, v) => (v == null ? v : NORMAL[prop]?.[v] ?? v);
+export function stackFit (style, stack) {
+  if (!stack) return null;
+  const get = (p) => style.filter(d => d.prop.toLowerCase() === p).map(d => d.value.trim().toLowerCase()).at(-1);
+  if (get('display') !== 'flex' || style.some(d => FLEX_OTHER.test(d.prop.toLowerCase()))) return null;
+  const want = {
+    'flex-direction': get('flex-direction') ?? 'row',
+    'align-items': norm('align-items', get('align-items') ?? 'normal'),
+    'justify-content': norm('justify-content', get('justify-content') ?? 'normal'),
+    gap: get('gap') ?? '0',
+    'flex-wrap': get('flex-wrap') ?? 'nowrap',
+  };
+  const now = Object.fromEntries(Object.entries(stack.base).map(([p, v]) => [p, norm(p, v)]));
+  now['flex-wrap'] = 'nowrap';
+  // Single-purpose classes first; a class that also sets something already settled must leave it as wanted.
+  const classes = Object.entries(stack.classes).sort(([, a], [, b]) => Object.keys(a).length - Object.keys(b).length);
+  const out = ['d-stack'];
+  const settled = new Set();
+  for (const prop of ['flex-direction', 'align-items', 'justify-content', 'gap', 'flex-wrap']) {
+    if (!(now[prop] === want[prop] || (prop === 'gap' && /^0(px)?$/.test(want.gap) && /^0(px)?$/.test(now.gap ?? '')))) {
+      const keeps = (ds) => Object.entries(ds)
+        .every(([p, v]) => p === prop || !settled.has(p) || norm(p, v) === want[p]);
+      const hit = classes.find(([, ds]) => norm(prop, ds[prop]) === want[prop] && keeps(ds));
+      if (!hit) return null;
+      out.push(hit[0]);
+      for (const [p, v] of Object.entries(hit[1])) now[p] = norm(p, v);
+    }
+    settled.add(prop);
+  }
+  return out;
+}
+
+// data: { componentBases: [d-btn, …], deprecatedClasses: { cls: 'use …' }, knownClasses: Set, buttonClasses: Set,
+// stack: what each Stack class sets (stackFit) }; ids: from the same walk.
 export function checkMarkup (
   elements,
-  { componentBases = [], deprecatedClasses = {}, knownClasses, buttonClasses } = {},
+  { componentBases = [], deprecatedClasses = {}, knownClasses, buttonClasses, stack } = {},
   ids,
 ) {
   const findings = [];
@@ -512,6 +555,14 @@ export function checkMarkup (
       if (knownClasses && !knownClasses.has(c)) add('unknown-class', el, `${c} isn't defined by the system`, control ? 'error' : 'warning');
     }
     if (el.frame && !el.classes.some(c => /^(dt-text-|dt-typography-|d-text)/.test(c))) add('frame-text', el, 'the artboard root has no text style class; Dialtone sets the root font size to 10px');
+    // A flex container Stack's classes can be: not a control, not a component's own element, not already a Stack.
+    if (stack && !control && !el.classes.includes('d-stack') && !el.classes.some(isComponent)) {
+      const fit = stackFit(el.style, stack);
+      if (fit) {
+        const flex = el.style.filter(d => FLEX_SET.test(d.prop.toLowerCase()));
+        findings.push({ rule: 'stack-fit', severity: RULE['stack-fit'].severity, where: el.where, prop: 'style', value: flex.map(d => `${d.prop}: ${d.value}`).join('; '), message: `a Stack fits this inline flex: class="${fit.join(' ')}", then drop ${flex.map(d => d.prop).join(', ')} from the style` });
+      }
+    }
   }
   // Ids: unique, and every reference resolves.
   if (ids) {

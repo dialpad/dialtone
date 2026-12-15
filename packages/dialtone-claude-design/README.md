@@ -157,6 +157,12 @@ marker (which every output gets).
        without one (the rest of `CORE_COLORS` first), then components, brand and charts last; plain names before
        variants within each. The common picks are printed in the README with their descriptions from the token
        source; the build fails if one has none.
+     - Text style names: each `--dt-text-*` style is named by the class DtText itself renders for it
+       (`d-text-body--md`), so the class the editor's Text style menu writes is DtText's own. The name comes from the
+       primitives' render (below): the class DtText renders for each `variant`, tied to its style by the font token
+       dialtone-css gives that class. The build fails if a text style has no such class, or a name isn't one DtText
+       renders. Button and field styles keep their `dt-typography-*` names, and the README and section files use the
+       new names wherever they name a `dt-text-*` class.
      - Text styles: `--dt-text-*` plus `--dt-typography-button-*` and `--dt-typography-inputs-*`. `components/bundle.css`
        gets one class per style, so `class="dt-text-body-md"` works on a canvas. The older body, headline, label, helper
        and code `--dt-typography-*` composites are deprecated, so they're left out.
@@ -176,7 +182,13 @@ marker (which every output gets).
        it, else the first class in its markup that a dialtone-css component stylesheet defines, that is the page's own
        (from `<page>.less`, or extending `d-<page>`) and that no other page owns. None when nothing passes (Hovercard,
        Combobox multi-select);
-     - `compose.md`: `templates/compose.md`, the three kinds of Dialpad screen, plus filters, views and counts;
+     - `compose.md`: `templates/compose.md`, the three kinds of Dialpad screen, plus filters, views and counts, with
+       the primitives' class map at its `{{primitives}}` line: DtStack, DtBox and DtText rendered in the browser (a
+       pass of their own) at every value of the props `PRIMITIVES` in `generate.mjs` lists, each compared with a
+       render with no props (`lib/primitives.mjs`). One line per prop: the class pattern, a value, the values it fits,
+       the default and any value with its own class, plus one rendered example per primitive, which the overview's
+       layout line quotes. The build fails if a value renders no class, a class isn't in `bundle.css`, or an example
+       doesn't render;
      - `frames.md`: placing an open frame in a screen;
      - `utilities.md`: `templates/utilities.md`, how the utility names read.
    - `design-system.json` and the cover (`templates/cover.html`).
@@ -216,7 +228,12 @@ In the markup it also flags:
   `d-stack8` and `d-flow8`;
 - physical classes (`d-ml-*` → `d-mis-*`);
 - unknown classes (an error on a control, a warning elsewhere);
-- an artboard root without a text style.
+- an artboard root without a text style;
+- **stack-fit** (a warning): an inline `display: flex` element whose direction, gap, alignment and wrap Stack's classes
+  can set, with the classes to use (`d-stack d-stack--row d-stack--gap-200`). What each Stack class sets is read from
+  `bundle.css` at build (`stackDeclarations` in `lib/primitives.mjs`, into the role data's `stack`): `d-stack--row`
+  also centers, so a plain flex row is `d-stack--row d-stack--align-stretch`. Not on controls, components, an element
+  that's already `d-stack`, inline-flex, separate row and column gaps, or a value Stack has no class for.
 
 And the accessibility basics a static check can see:
 - **name:** a control (button, link, field, switch, tab, menu item…) with no accessible name: no text, `aria-label`,
@@ -242,7 +259,13 @@ the file is missing, incomplete or from another commit than the bundle. It exits
   what it should. `--upstream` lists the findings `lib/upstream.mjs` attributes to Dialtone's own markup, each with its
   reason, instead of counting them. Never use `--upstream` on a design.
 - **Fixtures** (`fixtures/`, expected counts in `checks.mjs`):
-  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 21 errors and 17 warnings.
+  - `stack-fit.dc.html` holds inline flex containers. Eight are ones Stack's classes can set: a centered row with a
+    gap, a column with a gap, a plain row, space between, a column at the start, a reversed row, a wrapping row and a
+    bare column. Seven aren't: inline-flex, a raw gap, separate row and column gaps, a control, an element that's
+    already `d-stack`, `last baseline`, and a component's own element. 1 error (the raw gap) and 8 stack-fit warnings,
+    pinned by line.
+  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 21 errors and 30 warnings (13 of
+    them stack-fit: its rows are inline flex).
   - `markup-rules.dc.html` breaks each markup rule once: 13 errors and 3 warnings (its four unlabeled fields also break
     the name rule).
   - `bound-classes.dc.html` has classes its script computes (`class="{{saveClass}}"`), as an interactive artboard does.
@@ -335,6 +358,8 @@ uses). Nothing drives the Combinator's UI.
   name must exist, and `UTILITY_CLAIMS` must hold (what each class sets, `!important`, which forms don't exist). Edit a
   claim there when you edit the text.
 - **Cover:** `templates/cover.html`. Every `var(--dt-…)` is checked.
+- **Primitives' map:** `PRIMITIVES` in `generate.mjs`: per primitive, the props to render at every value and the example
+  the overview quotes. The classes come from the renders; an example value must be one the prop's API lists.
 
 ## The scrub check
 
@@ -389,6 +414,11 @@ those hits against the source.
 - **"coverage: the combinations grid on the … card is gone":** the card's grid outgrew `CARD_GRID_BYTES` and moved to
   the README only, or the component lost its visual axes. Look for markup that grew (whitespace or attributes the
   cleanup should drop), or add the card's title to `exclusions` with the reason.
+- **"primitives: …":** DtStack, DtBox or DtText changed a prop: one was renamed (`has no prop`), lists no values, renders
+  no class, or renders a class `bundle.css` doesn't define. Update the prop lists or the example in `PRIMITIVES`.
+- **"text style … has no DtText name" or "… isn't a class DtText renders":** DtText's variant classes no longer match
+  the `--dt-text-*` styles one for one. Read the primitives' render in `report.json` (`counts.primitives`) for the
+  classes DtText now emits.
 - **"EXCLUDED_DOCS_PAGES names …, which isn't a docs page":** the page was renamed or removed. Drop the entry, or use the
   new name.
 - **"… names …, which EXCLUDED_DOCS_PAGES leaves out":** a README line, section file or card mentions an excluded

@@ -2,6 +2,8 @@
 
 Pick the components first, then lay the screen out the way the Dialpad app does. It has three kinds of screen, and each has its own layout; match the one you're building.
 
+{{primitives}}
+
 ## In-app screens: inbox, call history, a conversation
 
 - A left navigation column and a wide content pane, with search in the top bar (Input's search field).

@@ -30,6 +30,7 @@ import { readSection, checkSections } from './lib/readme-sections.mjs';
 import { statePairs, layoutPx } from './lib/states.mjs';
 import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
 import { buildIcons } from './lib/icons.mjs';
+import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations } from './lib/primitives.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
@@ -204,6 +205,24 @@ colorTokens.sort((a, b) => {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3] || a.name.localeCompare(b.name, 'en', { numeric: true });
 });
 const commonPicks = COMMON_PICKS.map(n => `- \`--${n}\`: ${usageOf(`--${n}`) ?? ''}`).join('\n');
+// The primitives' class map in compose.md and the overview's layout line (lib/primitives.mjs): which props of DtStack,
+// DtBox and DtText to render at every value their API lists, and one example each. The classes all come from the
+// renders; the build fails if a value renders no class, or one bundle.css doesn't define. Edit the lists here.
+const PRIMITIVES = [
+  {
+    component: 'DtStack', title: 'Stack', tag: 'dt-stack', base: 'd-stack', content: '<span>A</span><span>B</span>',
+    props: ['direction', 'gap', 'align', 'justify', 'wrap'], example: { direction: 'row', gap: '200', align: 'center' },
+  },
+  {
+    component: 'DtBox', title: 'Box', tag: 'dt-box', base: 'd-box', content: 'Box',
+    props: ['padding', 'padding-inline', 'padding-block', 'surface', 'border-color', 'border-width', 'border-radius', 'shadow'],
+    example: { padding: '300', surface: 'secondary', 'border-radius': '400' },
+  },
+  {
+    component: 'DtText', title: 'Text', tag: 'dt-text', base: 'd-text', content: 'Text',
+    props: ['variant', 'tone', 'strength'], example: { as: 'p', variant: 'body-md', tone: 'secondary' },
+  },
+];
 
 // ---------------------------------------------------------------- tokens.json: lengths and other families
 function lengthFamily (prefix, { allowNegative = false } = {}) {
@@ -507,6 +526,38 @@ for (const g of grids) {
 }
 const cssClasses = new Set([...bundleCss.matchAll(/\.((?:d|dt)-[a-z0-9_-]+)/g)].map(m => m[1]));
 const markupClasses = new Set([...rendered.results, ...gridRendered.values()].flatMap(r => [...`${r.html ?? ''}${r.layers ?? ''}`.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/))));
+// The primitives' class map (lib/primitives.mjs): DtStack, DtBox and DtText rendered prop by prop, in a pass of their
+// own so the cards' renders and the known classes stay as they were. Then what each Stack class sets, for the role
+// check's stack-fit warning.
+const primPlan = primitiveItems(PRIMITIVES, sweepData.components.filter(c => c.api));
+for (const e of primPlan.errors) report.errors.push(e);
+const primJob = path.join(workDir, 'prim-render-job.json');
+const primOut = path.join(workDir, 'prim-render-out.json');
+fs.writeFileSync(primJob, JSON.stringify({ css: renderCss, now: source.commitDate, items: primPlan.items, pages: {} }));
+execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), primJob, primOut], { stdio: ['ignore', 'ignore', 'inherit'] });
+const primResults = JSON.parse(fs.readFileSync(primOut, 'utf8')).results;
+primResults.forEach(copyableResult);
+const primMap = primitiveMap(primPlan.plan, new Map(primResults.map(r => [r.id, r])), cssClasses);
+for (const e of primMap.errors) report.errors.push(e);
+const stackData = stackDeclarations(bundleCss, primMap);
+if (!stackData || !Object.keys(stackData.classes).length) report.errors.push('primitives: no Stack classes read from bundle.css for the stack-fit check');
+// Text style names: the class DtText renders for each variant, from the render above, tied to its style by the font
+// token dialtone-css gives that class (.d-text-body--md{font:var(--dt-text-body-md)}). A text style DtText renders no
+// class for fails the build, and so does a name that isn't one DtText emits (checked below). bundle.css keeps the
+// dt-text-* classes it was built with, so canvases made before still render.
+const textVariant = primMap.comps.find(c => c.component === 'DtText')?.props.find(p => p.label === 'variant');
+const textEmitted = new Set(textVariant?.entries.flatMap(e => e.classes) ?? []);
+const FONT_RULE = /\.(d-text-[a-z]+--[a-z0-9]+)(?:,[^{]*)?\{font:var\(--(dt-text-[a-z0-9-]+)\)\}/g;
+const fontTokenOf = new Map([...dialtoneCss.min.matchAll(FONT_RULE)].map(m => [m[1], m[2]]));
+const textTwins = new Map([...textEmitted].filter(c => fontTokenOf.has(c)).map(c => [fontTokenOf.get(c), c]));
+for (const s of typeGroups.flatMap(g => g.styles)) {
+  if (!/^dt-text-/.test(s.name)) continue;
+  const twin = textTwins.get(s.name);
+  if (!twin) { report.errors.push(`text style ${s.name}: DtText renders no class with its font, so it has no DtText name`); continue; }
+  s.name = twin;
+}
+// A text style's name as the docs write it: DtText's class. Class names only: a token (--dt-text-body-md) keeps its name.
+const textName = (s) => s.replace(/(?<![\w-])dt-text-[a-z]+-[a-z0-9]+(?![\w-])/g, (m) => textTwins.get(m) ?? m);
 
 // Icons: components/bundle.js with DialtoneProduct.Icon, from the published @dialpad/dialtone-icons.
 const iconsVersion = publishedIcons.version;
@@ -585,9 +636,13 @@ const componentBases = [...new Set([...docsComponents.filter(d => !['box', 'stac
 // The overview names the components in one line; components.md has the index with their classes and samples.
 const componentNames = comps.names;
 const layeredNames = [...new Set(states.map(s => s.page))].map(p => docsComponents.find(d => d.name === p)?.title ?? p);
+// The overview's layout line: Stack, Box and Text as DtStack, DtBox and DtText render them here (lib/primitives.mjs).
+const primExample = (c) => primMap.comps.find(x => x.component === c)?.example.root ?? '';
 const componentSection = `## Build with Dialtone's components first
 
 From Dialtone's use-dialtone skill, pick the first that fits: a component made for the job; the primitives (Box, Stack, Text); utility classes; and only then custom CSS with tokens, never raw values.
+
+Lay out rows and columns with Stack's markup and padded or surfaced regions with Box's, and set text with Text's classes, before any inline flex or raw style: \`${primExample('DtStack')}\`, \`${primExample('DtBox')}\`, \`${primExample('DtText')}\`. Each class is a DtStack, DtBox or DtText prop, so the design maps to Dialtone code prop for prop: \`compose.md\` maps them.
 
 On a canvas a component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
 
@@ -620,8 +675,21 @@ The overview's rules for the layered components (${layeredNames.join(', ')}) hol
 - A frame is a specimen at a fixed size. To show a dialog over a screen, make the container the artboard's size and build the screen inside it, under the dialog: the backdrop covers the container, not the page. Leave out the specimen's own trigger ("Delete voicemail") when the screen has its own.
 - An open menu or popover keeps the place Dialtone measured next to its trigger (its \`transform\`, \`inset\` and \`min-inline-size\`). If you move the trigger or change its label, move the layer with it and keep those properties; they're the one exception to "no raw sizes".`;
 
-// Hand-written section files (templates/), checked against the built CSS (lib/readme-sections.mjs).
-const composeDoc = readSection(path.join(HERE, 'templates'), 'compose.md');
+// Hand-written section files (templates/), checked against the built CSS (lib/readme-sections.mjs). compose.md takes
+// the primitives' class map, generated from the renders, at its {{primitives}} line.
+const rowAlign = stackData?.classes['d-stack--row']?.['align-items'];
+const primitivesDoc = primitivesSection(primMap, {
+  intro: `## Stack, Box and Text
+
+Dialtone lays screens out with three primitives: Stack for rows and columns, Box for a padded, surfaced or bordered region, Text for text. On a canvas each is its rendered markup, a base class plus one class per prop, so build rows, columns and regions from these classes rather than inline flex or raw styles, and the design maps to Dialtone code prop for prop. Each line is a prop and the class DtStack, DtBox or DtText renders for it at this commit; keep inline style for what no class sets.`,
+  perComponent: {
+    DtStack: `a column by default.${rowAlign ? ` A row (\`d-stack--row\`) also sets \`align-items: ${rowAlign}\`; add an align class to change that.` : ''}`,
+    DtText: 'its variant classes are this system\'s text styles, so the editor\'s Text style menu reads them; add `d-text` and a tone class to color the text.',
+  },
+});
+const composeTemplate = readSection(path.join(HERE, 'templates'), 'compose.md');
+if (!composeTemplate.includes('{{primitives}}')) report.errors.push('templates/compose.md has no {{primitives}} line for the primitives\' class map');
+const composeDoc = composeTemplate.replace('{{primitives}}', primitivesDoc);
 const utilitiesDoc = readSection(path.join(HERE, 'templates'), 'utilities.md');
 // The section files in path order (the order the system's page shows them), each with when to read it. The README's
 // index lists them; a build fails if a file isn't listed, or is listed and missing.
@@ -633,8 +701,10 @@ const sectionDocs = [
   { file: 'frames.md', text: framesDoc, when: 'when a screen shows an open menu, popover, dialog or toast.' },
   { file: 'utilities.md', text: utilitiesDoc, when: 'when you use `d-*` utility classes: how the names read, and the ones that read differently than you\'d guess.' },
 ];
+// The text style names the docs use: DtText's own classes (textName, above).
+for (const s of sectionDocs) s.text = textName(s.text);
 const sectionIndex = sectionDocs.map(s => `- \`${s.file}\`: ${s.when}`).join('\n');
-const readme = `# ${SYSTEM_TITLE}
+const readme = textName(`# ${SYSTEM_TITLE}
 
 Dialtone's **product UI** design tokens: the colors, spacing, type, radius and shadows of the Dialpad app. Use it for in-app screens, settings, flows and dialogs. It is **not** the Dialpad brand system: for marketing pages, decks, social or campaign work, use the brand system instead.
 
@@ -690,7 +760,7 @@ Dialtone's utility classes (\`d-*\`) are all in \`components/bundle.css\`, and e
 Read your markup and styles against these rules before you finish. A design that breaks one isn't done. On a canvas this is a read-through, not a test: most rules can be checked by reading the classes, tokens and attributes you wrote. ${ruleNumbers(['legacy-class', 'deprecated', 'unknown-token', 'unknown-class', 'contrast'])} need the system's full class and token data or the resolved colors, so read those against \`components/bundle.css\` and the component READMEs as well as you can.
 
 ${readmeChecklist()}
-`;
+`);
 
 // ---------------------------------------------------------------- design-system.json
 const prior = INDEX_IN ? JSON.parse(fs.readFileSync(INDEX_IN, 'utf8')) : {};
@@ -744,6 +814,10 @@ for (const t of colorTokens) {
     else check(COLOR_RE.test(v), `${t.name} ${th}: bad color ${v}`);
   }
 }
+// Text style names are classes DtText itself renders, the button and field styles aside; and the primitives' examples
+// rendered.
+for (const s of typeGroups.flatMap(g => g.styles)) if (!/^dt-typography-/.test(s.name)) check(textEmitted.has(s.name), `text style ${s.name} isn't a class DtText renders`);
+for (const c of ['DtStack', 'DtBox', 'DtText']) check(/class="/.test(primExample(c)), `the overview's ${c} example didn't render`);
 // The README and its section files may name only tokens, classes and themes that exist.
 const docFiles = { 'README.md': readme, ...Object.fromEntries(sectionDocs.map(s => [s.file, s.text])) };
 // The excluded pages (EXCLUDED_DOCS_PAGES): each is still a docs page at this ref, and nothing left in the system names
@@ -825,12 +899,16 @@ const roleData = {
   knownClasses: [...knownClasses].sort(),
   buttonClasses: [...buttonClasses].sort(),
   capturedStyles: [...capturedStyles].sort(),
+  // What each Stack class sets (lib/primitives.mjs stackDeclarations), for rule stack-fit.
+  stack: stackData,
 };
 const roleOptions = {
   defined: new Set(light.keys()),
   deprecated: new Set(roleData.deprecatedTokens),
   themes: themeMapsFromCss(bundleCss),
-  classData: { componentBases: roleData.componentBases, deprecatedClasses, knownClasses, buttonClasses },
+  classData: {
+    componentBases: roleData.componentBases, deprecatedClasses, knownClasses, buttonClasses, stack: stackData,
+  },
   captured: capturedStyles,
 };
 // Findings on the cards that come from Dialtone's own markup and are out of this system's hands are listed in
@@ -898,6 +976,14 @@ report.counts = {
   borderWidth: borderWidth.length,
   opacity: opacity.length,
   textStyles: typeStyleCount,
+  // Each primitive prop's class pattern (with how many values fit it), or each value's classes.
+  primitives: Object.fromEntries(primMap.comps.map(c => [c.component, Object.fromEntries(c.props.map(p => [
+    p.label,
+    p.pattern
+      ? `${p.pattern.prefix}<value>${p.pattern.suffix} (${p.entries.filter(e => p.pattern.fits(e)).length}/${p.entries.length})`
+      : p.entries.map(e => `${e.value}:${e.classes.join('+') || '-'}`).join(' '),
+  ]))])),
+  stackFitClasses: Object.keys(stackData?.classes ?? {}).length,
   runtimeTokensPerTheme: Object.fromEntries(THEMES.map(t => [t.id, themeMaps[t.id].size])),
   skipped: report.skipped.length,
   bundleCssBytes: bundleCss.length,

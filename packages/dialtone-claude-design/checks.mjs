@@ -35,9 +35,11 @@ const FIXTURES = {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
     'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
   },
+  // Eight inline flex containers Stack's classes can set, and seven it can't (one with a raw gap).
+  'stack-fit.dc.html': { 'raw-size error': [21], 'stack-fit warning': [12, 13, 14, 15, 16, 17, 18, 19] },
   'settings-artboard.dc.html': {
     'base-color error': 1, 'component-first error': 4, 'contrast error': 1, 'font-shorthand warning': 16,
-    'frame-text warning': 1, 'raw-size error': 2, 'role error': 13,
+    'frame-text warning': 1, 'raw-size error': 2, 'role error': 13, 'stack-fit warning': 13,
   },
 };
 
