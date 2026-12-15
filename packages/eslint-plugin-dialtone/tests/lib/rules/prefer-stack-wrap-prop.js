@@ -35,6 +35,7 @@ ruleTester.run('prefer-stack-wrap-prop', rule, {
     '<template><dt-stack :class="{ wide: / d-fw-wrap /.test(mode) }">...</dt-stack></template>',
     // A template string with expressions can't be read, so its parts don't count.
     '<template><dt-stack :class="`d-fw-wrap${\'-reverse\'}`">...</dt-stack></template>',
+    '<template><dt-stack :class="`prefix-${\'d-fw-wrap\'}`">...</dt-stack></template>',
   ],
   invalid: [
     {

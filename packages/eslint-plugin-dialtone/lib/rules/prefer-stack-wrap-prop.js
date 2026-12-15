@@ -9,14 +9,22 @@ const { isUnderVPre } = require('../util/vue-attribute-helpers');
 // The exact class token: d-fw-wrap-reverse and responsive md:d-fw-wrap have no prop equivalent.
 const WRAP_CLASS_RE = /(?<=^|\s)d-fw-wrap(?=$|\s)/;
 
+// Whether a template string with expressions encloses `node` (or is `node`): such a string,
+// like `d-fw-wrap${suffix}` or `prefix-${'d-fw-wrap'}`, can't be read as a class list.
+function inInterpolatedTemplate (node, root) {
+  for (let current = node; current && current !== root.parent; current = current.parent) {
+    if (current.type === 'TemplateLiteral' && current.expressions.length) return true;
+  }
+  return false;
+}
+
 // Whether a `:class` binding holds the token in one of its string values; comments and
-// regular expressions in the binding don't count. Nor does part of a template string with
-// expressions, since `d-fw-wrap${suffix}` can't be read.
+// regular expressions in the binding don't count, and neither does any part of a template
+// string with expressions.
 function bindingHasWrapClass (expression) {
   const strings = [];
   findStringLiterals(expression, strings);
-  return strings.some(({ node, value }) =>
-    !(node.type === 'TemplateElement' && node.parent?.expressions?.length) && WRAP_CLASS_RE.test(value));
+  return strings.some(({ node, value }) => !inInterpolatedTemplate(node, expression) && WRAP_CLASS_RE.test(value));
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
