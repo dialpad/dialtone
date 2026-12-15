@@ -4,6 +4,7 @@
 "use strict";
 
 const { declaredPackages, packageForImport } = require("../util/consumer-component-data");
+const { isUnderVPre } = require("../util/vue-attribute-helpers");
 
 const RULE_NAME = "deprecated-accessible-name-props";
 const MIGRATION_URL = "https://dialtone.dialpad.com/guides/migration/accessible-name-props/";
@@ -173,13 +174,6 @@ function lookup (map, rawName) {
     if (map.has(name)) return { found: true, value: map.get(name) };
   }
   return { found: false };
-}
-
-function isUnderVPre (element) {
-  for (let node = element; node?.type === "VElement"; node = node.parent) {
-    if (node.startTag.attributes.some(a => a.directive && a.key.name.name === "pre")) return true;
-  }
-  return false;
 }
 
 // The prop name an attribute sets, as written, or null when it can't be read

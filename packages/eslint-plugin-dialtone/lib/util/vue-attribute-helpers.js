@@ -67,6 +67,14 @@ function removeAttributeFix(fixer, sourceCode, attribute) {
   return fixer.removeRange([start, end]);
 }
 
+// Vue renders everything under `v-pre` as literal markup, so no component is used there.
+function isUnderVPre(element) {
+  for (let node = element; node?.type === 'VElement'; node = node.parent) {
+    if (node.startTag.attributes.some(a => a.directive && a.key.name.name === 'pre')) return true;
+  }
+  return false;
+}
+
 module.exports = {
   findStaticAttribute,
   getAttributeName,
@@ -75,5 +83,6 @@ module.exports = {
   hasAttribute,
   hasDirectiveAttribute,
   isDtTextComponent,
+  isUnderVPre,
   removeAttributeFix,
 };

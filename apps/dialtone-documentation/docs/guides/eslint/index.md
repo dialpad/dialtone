@@ -94,6 +94,7 @@ For an eslintrc configuration:
 | [focusgroup-requires-label](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/focusgroup-requires-label.md)                   | Detects `v-dt-focusgroup` elements without an accessible label.                                    | No      |
 | [focusgroup-requires-role](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/focusgroup-requires-role.md)                     | Detects `v-dt-focusgroup` elements without a role.                                                 | No      |
 | [prefer-stack-over-flex](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/prefer-stack-over-flex.md)                         | Detects flex utility layouts that should use `DtStack`.                                            | No      |
+| [prefer-stack-wrap-prop](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/prefer-stack-wrap-prop.md)                         | Detects `d-fw-wrap` on `DtStack` that should use the `wrap` prop.                                  | No      |
 | [recommend-typography-style](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/recommend-typography-style.md)                 | Detects separate typography utilities that should use a composed typography utility.               | No      |
 
 <!-- GENERATED:eslint-rules:end -->
