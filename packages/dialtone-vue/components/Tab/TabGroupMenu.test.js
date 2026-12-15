@@ -117,6 +117,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     listeners = new AbortController();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    // jsdom has no animate: the indicator test stubs it.
+    delete HTMLElement.prototype.animate;
     mockProps = {};
     mockAttrs = {};
     mockSlots = {};
@@ -2090,6 +2092,26 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([new Set(['menuitem']), null, 'page', 1]);
     });
 
+    // A row whose link is the current route isn't the current page unless selected names its tab.
+    it('marks no other row as the page, though its link matches the route', async () => {
+      await updateWrapper();
+      await router.push('/view-6');
+      await resize(100);
+      await openMenu();
+
+      expect([row('6').getAttribute('aria-current'), row('9').getAttribute('aria-current')]).toEqual([null, 'page']);
+    });
+
+    // As default tabs' More alone, the current row shows the check; it stays a menuitem, so nothing is checked for ARIA.
+    it('shows the check on the current row when only More shows', async () => {
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      const checked = rows().filter(r => r.querySelector('[data-qa="dt-item-layout-selected-wrapper"]'));
+      expect([checked.map(r => r.dataset.tabId), row('9').getAttribute('aria-checked')]).toEqual([['9'], null]);
+    });
+
     // As in the row, a tab's own aria-current wins.
     it('keeps a tab\'s own aria-current on its row', async () => {
       mockTabProps[9] = { ...mockTabProps[9], 'aria-current': 'location' };
@@ -2129,7 +2151,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await flushPromises();
 
       expect([visibleIds(), animate.mock.calls.some(([frames]) => frames[0].translate)]).toEqual([['1', '2', '3', '6'], true]);
-      delete HTMLElement.prototype.animate;
     });
   });
 });

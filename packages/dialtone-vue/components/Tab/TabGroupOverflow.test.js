@@ -371,6 +371,8 @@ describe('DtTabGroup overflow Tests', () => {
     afterEach(() => {
       delete HTMLElement.prototype.scrollBy;
       delete HTMLElement.prototype.scrollLeft;
+      // jsdom has no animate: the indicator test stubs it.
+      delete HTMLElement.prototype.animate;
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
     });
@@ -461,7 +463,6 @@ describe('DtTabGroup overflow Tests', () => {
       await nextTick();
 
       expect(animate.mock.calls.map(([frames]) => frames[0].translate).filter(Boolean)).toEqual(['-220px 0']);
-      delete HTMLElement.prototype.animate;
     });
 
     // The reader scrolled the focused tab away: that scroll is deliberate, and a resize leaves it.
@@ -495,6 +496,22 @@ describe('DtTabGroup overflow Tests', () => {
       resize(280);
 
       expect(offset).toBe(88);
+    });
+
+    // A tab given its own role isn't a tab to the row: focus on it doesn't hold the row, as on staging.
+    it('doesn\'t hold the row for a focused tab given another role', () => {
+      viewWidth = 400;
+      const resize = stubResizeObserver();
+      mockProps = { overflow: 'scroll', selected: 'p2' };
+      mockSlots = {
+        tabs: () => ['1', '2', '3'].map(id => h(DtTab, { key: id, id, panelId: `p${id}`, role: id === '3' ? 'link' : undefined }, () => `Tab ${id}`)),
+      };
+      updateWrapper();
+
+      document.getElementById('dt-tab-3').focus();
+      resize(280);
+
+      expect(offset).toBe(0);
     });
 
     it('keeps a clicked disabled tab whole on a resize', () => {

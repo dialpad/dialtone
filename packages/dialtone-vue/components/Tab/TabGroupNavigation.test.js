@@ -141,9 +141,11 @@ describe('DtTabGroup navigation mode Tests', () => {
     });
 
     // The route is the source of truth: the consumer sets selected from it.
+    // Focused first, as a click focuses a link in the browser (jsdom's click doesn't).
     it('follows the link on a click without changing the selection or emitting', async () => {
       await updateWrapper();
       const push = vi.spyOn(router, 'push');
+      tabEl('shared').element.focus();
 
       await tabEl('shared').trigger('click');
 
@@ -163,7 +165,9 @@ describe('DtTabGroup navigation mode Tests', () => {
 
       await tabEl('shared').trigger('click');
 
-      expect([tabEl('shared').attributes('href'), push.mock.calls]).toEqual([undefined, []]);
+      // With no href, the anchor states its link role itself.
+      expect([tabEl('shared').attributes('href'), tabEl('shared').attributes('role'), push.mock.calls])
+        .toEqual([undefined, 'link', []]);
     });
   });
 
@@ -182,16 +186,27 @@ describe('DtTabGroup navigation mode Tests', () => {
       expect(tabStops()).toEqual(['dt-tab-all']);
     });
 
-    // Turned off at runtime, the group is tabs again: one stop, on the selected tab, not the old fallback.
-    it('has one tab stop, on the selected tab, after navigation is turned off', async () => {
+    it('skips a disabled first tab for the tab stop when no tab is current', async () => {
+      mockProps = { selected: 'elsewhere' };
+      mockTabProps = { all: { disabled: true } };
+      await updateWrapper();
+
+      expect(tabStops()).toEqual(['dt-tab-company']);
+    });
+
+    // Turned off at runtime, the group is tabs again, with the Tab stops tabs have: none when no panel is selected.
+    it.each([
+      ['company-panel', ['dt-tab-company']],
+      ['elsewhere', []],
+    ])('has the tab stops of tabs after navigation is turned off (selected %s)', async (selected, stops) => {
       mockProps = { selected: 'elsewhere' };
       mockTabProps = Object.fromEntries(VIEWS.map(id => [id, { panelId: `${id}-panel` }]));
       await updateWrapper();
 
-      await wrapper.setProps({ navigation: false, selected: 'company-panel' });
+      await wrapper.setProps({ navigation: false, selected });
       await flushPromises();
 
-      expect(tabStops()).toEqual(['dt-tab-company']);
+      expect(tabStops()).toEqual(stops);
     });
 
     it.each(['manual', 'auto'])('moves focus with the arrow keys, selecting nothing, in %s activation mode', async activationMode => {
