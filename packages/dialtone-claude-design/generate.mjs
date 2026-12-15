@@ -174,25 +174,36 @@ for (const n of colorNames) {
 // The editor's colour picker shows one token name per color, and Dialtone gives many tokens the same value
 // (in Light, foreground-critical = border-critical = link-critical = red-600). Which of the tied names it shows
 // didn't follow any order we could reproduce, so the label can't be trusted; the code (var(--dt-…)) is what counts.
-// The order still helps whoever browses the list: the README's core tokens, then the semantic roles with plain
-// names before variants (inverted, hover, strong…), then the component families, brand, base palette, and charts last.
+// The order still helps whoever browses the list (colorRank, below).
 const CORE_COLORS = ['foreground-primary', 'foreground-secondary', 'foreground-tertiary', 'surface-primary', 'surface-secondary',
   'border-default', 'border-subtle', 'foreground-critical', 'foreground-positive', 'foreground-warning'].map(s => `dt-color-${s}`);
+// The overview's common picks, each printed with Dialtone's own description from the token source. The build fails
+// if one has no description, so a Dialtone change that drops one is caught. Edit the list here.
+const COMMON_PICKS = ['foreground-primary', 'foreground-secondary', 'foreground-tertiary', 'foreground-disabled', 'foreground-placeholder',
+  'surface-primary', 'surface-secondary', 'surface-moderate', 'surface-bold', 'surface-strong', 'surface-overlay'].map(s => `dt-color-${s}`);
 const ROLES = ['foreground', 'surface', 'border', 'link', 'action', 'inputs', 'checkbox', 'brand'];
 // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
 const VARIANT_WORD = /^(inverted|opaque|hover|active|overlay|backdrop|contrast|subtle|strong|bold|moderate|background|disabled|focus)$/;
-const colorRank = (name) => {
-  const core = CORE_COLORS.indexOf(name);
-  if (core >= 0) return [0, core, 0];
-  const m = /^dt-(?:color-([a-z]+)|([a-z]+)-color)-(.*)$/.exec(name);
+// The common picks first, in list order; then every other role token that carries Dialtone's description (a usage
+// note); then the role tokens without one (the rest of the core colors first); then the other families, charts last.
+// Within each, plain names before variants (inverted, hover, strong…).
+const colorRank = (tok) => {
+  const pick = COMMON_PICKS.indexOf(tok.name);
+  if (pick >= 0) return [0, pick, 0, 0];
+  const m = /^dt-(?:color-([a-z]+)|([a-z]+)-color)-(.*)$/.exec(tok.name);
   const role = m[1] ?? m[2];
   const r = ROLES.indexOf(role);
-  return [r >= 0 ? 1 + r : role === 'chart' ? 99 : 50, 0, m[3].split('-').filter(w => VARIANT_WORD.test(w)).length];
+  const variants = m[3].split('-').filter(w => VARIANT_WORD.test(w)).length;
+  if (r < 0) return [3, role === 'chart' ? 99 : 50, variants, 0];
+  if (tok.usage) return [1, r, variants, 0];
+  const core = CORE_COLORS.indexOf(tok.name);
+  return core >= 0 ? [2, 0, core, 0] : [2, 1 + r, variants, 0];
 };
 colorTokens.sort((a, b) => {
-  const [x, y] = [colorRank(a.name), colorRank(b.name)];
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.name.localeCompare(b.name, 'en', { numeric: true });
+  const [x, y] = [colorRank(a), colorRank(b)];
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3] || a.name.localeCompare(b.name, 'en', { numeric: true });
 });
+const commonPicks = COMMON_PICKS.map(n => `- \`--${n}\`: ${usageOf(`--${n}`) ?? ''}`).join('\n');
 
 // ---------------------------------------------------------------- tokens.json: lengths and other families
 function lengthFamily (prefix, { allowNegative = false } = {}) {
@@ -366,7 +377,11 @@ From Dialtone's [Color in product](https://dialtone.dialpad.com/foundations/colo
 - **Charts:** \`--dt-color-chart-*\`, in charts only. ${docs.charts}
 - **Semantics over base values:** ${docs.semantics}
 
-Common picks: text \`--dt-color-foreground-primary\`, \`--dt-color-foreground-secondary\`, \`--dt-color-foreground-tertiary\`; the page and most surfaces \`--dt-color-surface-primary\`, and adjacent or complementary regions (a side panel, an embedded block, an order summary) \`--dt-color-surface-secondary\`; edges \`--dt-color-border-subtle\` and \`--dt-color-border-default\`; status text \`--dt-color-foreground-critical\`, \`--dt-color-foreground-positive\`, \`--dt-color-foreground-warning\`. Links take \`--dt-color-link-*\`, on links only.
+Common picks, each with Dialtone's own description of it:
+
+${commonPicks}
+
+Edges take \`--dt-color-border-subtle\` and \`--dt-color-border-default\`; status text \`--dt-color-foreground-critical\`, \`--dt-color-foreground-positive\` and \`--dt-color-foreground-warning\`. Links take \`--dt-color-link-*\`, on links only.
 
 Many tokens share a value: in Light, \`--dt-color-foreground-critical\`, \`--dt-color-border-critical\` and \`--dt-color-link-critical\` are one red. The role decides, not the value. The editor's color picker names a color by its value, so it can show a sibling's name: go by the \`var()\` in the code, not the picker's label.
 
@@ -715,6 +730,10 @@ check(new Set(familyNames).size === familyNames.length, 'duplicate token names a
 for (const n of familyNames) check(NAME_RE.test(n), `bad token name ${n}`);
 check(colorTokens.length <= 600, `too many colors: ${colorTokens.length}`);
 for (const n of CORE_COLORS) check(colorTokens.some(t => t.name === n) && readme.includes(`--${n}\``), `core color ${n} missing from tokens.json or the README`);
+for (const n of COMMON_PICKS) {
+  check(colorTokens.some(t => t.name === n), `common pick ${n} isn't in tokens.json`);
+  check(usageOf(`--${n}`), `common pick ${n} has no description in Dialtone's token source: pick another, or ask Dialtone for one`);
+}
 for (const [k, arr] of Object.entries({ spacing, layout, radius, shadow, borderWidth, opacity })) check(arr.length <= 60, `${k} has ${arr.length} tokens (cap 60)`);
 check(THEMES.length <= 8, 'too many themes');
 check(typeStyleCount <= 80 && typeGroups.length <= 12, 'too many type styles or groups');

@@ -152,8 +152,11 @@ marker (which every output gets).
      - Colors: the semantic `--dt-color-*` families plus `--dt-action-color-*`, `--dt-inputs-color-*` and
        `--dt-checkbox-color-*` (the cap is 600). Base colors (`--dt-color-purple-600` and the rest) are left out:
        use-dialtone deprecates them. They stay in `bundle.css`. Values are resolved, and `oklch(from …)` gets its alpha.
-       A reference to another picker color stays an alias. Order: the README's core tokens (`CORE_COLORS`), the semantic
-       roles (plain names before variants), components, brand, then charts.
+       A reference to another picker color stays an alias. Order (`colorRank`): the README's common picks
+       (`COMMON_PICKS`), then every other role token with Dialtone's description (a `usage` note), then role tokens
+       without one (the rest of `CORE_COLORS` first), then components, brand and charts last; plain names before
+       variants within each. The common picks are printed in the README with their descriptions from the token
+       source; the build fails if one has none.
      - Text styles: `--dt-text-*` plus `--dt-typography-button-*` and `--dt-typography-inputs-*`. `components/bundle.css`
        gets one class per style, so `class="dt-text-body-md"` works on a canvas. The older body, headline, label, helper
        and code `--dt-typography-*` composites are deprecated, so they're left out.
