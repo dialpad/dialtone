@@ -1,5 +1,5 @@
 {
-  "$comment": "Every docs example (<page>: <heading>) and state pair (<page>: <name>) the system has. checks.mjs fails a build that loses one, unless exclusions lists it with its reason. New ones pass; add them here in the change that brings them.",
+  "$comment": "Every docs example (<page>: <heading>), state pair (<page>: <name>) and card with a combinations grid (its title) the system has. checks.mjs fails a build that loses one, unless exclusions lists it with its reason. New ones pass; add them here in the change that brings them.",
   "examples": [
     "avatar: Deactivated",
     "avatar: Group",
@@ -379,6 +379,25 @@
     "toast: Preset: important warning with no message",
     "toast: Preset: info with action and hide close",
     "tooltip: Tooltip on a button"
+  ],
+  "cardGrids": [
+    "Avatar",
+    "Badge",
+    "Button",
+    "Checkbox",
+    "Chip",
+    "Description list",
+    "Input",
+    "Link",
+    "Loader",
+    "Motion text",
+    "Progress bar",
+    "Progress circle",
+    "Prose",
+    "Radio",
+    "Select menu",
+    "Text list",
+    "Toggle"
   ],
   "exclusions": {}
 }
