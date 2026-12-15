@@ -556,7 +556,7 @@ DtAvatar is silent by design, since an avatar next to a visible name only repeat
 
 Screen readers hear the `label`, the names of the avatars shown, then how many more people there are, such as "Participants: Daniel Parker, Grace Okafor, Marcus Chen, and 134 more". The group never reads out everyone in a long list.
 
-Names come from `item-name` only. An item without a name is counted with the people who aren't shown, so the number screen readers hear can be higher than the visible "+N". In development, the group warns about unnamed items and a missing `label`.
+Names come from `item-name` only. What happens to a shown item without a name depends on how the group is built (below). With nothing focusable, it is counted with the people who aren't shown, so the number screen readers hear can be higher than the visible "+N". With the "+N" button of `overflow-interactive`, it is left out of what screen readers hear: the sentence leaves it out, and the button counts only the people who aren't shown. If no avatar shown has a name, the sentence says how many people are shown instead, such as "Participants: 3 people". With `interactive`, it is a button with no name. In each case, the group warns about unnamed items in development, and about a missing `label`.
 
 How the group is built depends on what can be focused in it:
 
