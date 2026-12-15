@@ -24,9 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
-import {
-  parseAttributes, SET_WRAP_BY_HAND, stackWrapSupport, wrapConflict,
-} from '../dialtone_migrate/stack_wrap_support.mjs';
+import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
  * Simple recursive file finder (replaces glob)
@@ -208,10 +206,9 @@ const FLEX_TO_PROP = {
 // Classes to remove (redundant on dt-stack)
 const CLASSES_TO_REMOVE = ['d-d-flex', 'd-fl-center'];
 
-// Classes that have no prop equivalent - retain as classes on dt-stack.
-// d-fw-wrap becomes the wrap prop instead, where the installed DtStack has it.
+// Classes that have no prop equivalent - retain as classes on dt-stack
 const RETAIN_PATTERNS = [
-  /^d-fw-/,      // flex-wrap (wrap-reverse, nowrap, unset) and font-weight
+  /^d-fw-/,      // flex-wrap
   /^d-fl-/,      // flex-grow, flex-shrink, flex-basis (Note: d-fl-center handled separately in CLASSES_TO_REMOVE)
   /^d-as-/,      // align-self
   /^d-order/,    // order
@@ -507,17 +504,15 @@ function shouldSkipElement(element, fileContent = '') {
 }
 
 /**
- * Whether d-fw-wrap on this element can become the wrap prop: the installed DtStack
- * must have it, nothing else on the element may set flex-wrap more strongly, and no
- * spread or authored wrap attribute may compete with the inserted prop.
+ * Whether to suggest the wrap prop for this element's d-fw-wrap, which the migration
+ * keeps: the installed DtStack must have the prop, and nothing else on the element
+ * may set flex-wrap or wrap.
  */
-function wrapPropCheck(element, filePath) {
-  const support = stackWrapSupport(path.dirname(filePath));
-  if (!support.supported) return support;
+function suggestsWrapProp(element, filePath) {
+  if (!/(?:^|\s)d-fw-wrap(?:\s|$)/.test(element.classValue)) return false;
+  if (!stackWrapSupport(path.dirname(filePath)).supported) return false;
   const attrs = parseAttributes(element.fullMatch, element.tagName.length + 1);
-  if (!attrs) return { supported: false, reason: 'its attributes cannot be parsed safely', action: SET_WRAP_BY_HAND };
-  const conflict = wrapConflict(attrs, element.classValue, { html: !filePath.endsWith('.vue') });
-  return conflict ? { supported: false, ...conflict } : support;
+  return Boolean(attrs) && !wrapConflict(attrs, element.classValue, { html: !filePath.endsWith('.vue') });
 }
 
 /**
@@ -525,10 +520,9 @@ function wrapPropCheck(element, filePath) {
  * @param {object} element - Element to transform
  * @param {boolean} showOutline - Whether to add migration markers
  * @param {string} fileContent - Full file content for ref usage analysis
- * @param {boolean} wrapSupported - Whether the installed DtStack has the wrap prop
  * @returns {object|null} - Transformation object or null if element should be skipped
  */
-function transformElement(element, showOutline = false, fileContent = '', wrapSupported = false) {
+function transformElement(element, showOutline = false, fileContent = '') {
   // Check if element should be skipped
   const skipInfo = shouldSkipElement(element, fileContent);
   if (skipInfo) {
@@ -580,11 +574,6 @@ function transformElement(element, showOutline = false, fileContent = '', wrapSu
       continue;
     }
 
-    if (cls === 'd-fw-wrap' && wrapSupported) {
-      if (!props.some(p => p.prop === 'wrap')) props.push({ prop: 'wrap', value: true });
-      continue;
-    }
-
     // Check if class should be retained
     if (RETAIN_PATTERNS.some(pattern => pattern.test(cls))) {
       retainedClasses.push(cls);
@@ -623,7 +612,7 @@ function transformElement(element, showOutline = false, fileContent = '', wrapSu
 
   // Add converted props
   for (const { prop, value } of props) {
-    newElement += value === true ? ` ${prop}` : ` ${prop}="${value}"`;
+    newElement += ` ${prop}="${value}"`;
   }
 
   // Add retained classes if any
@@ -906,10 +895,7 @@ async function processFile(filePath, options) {
   const transformations = [];
 
   for (const element of elements) {
-    const wrapSupport = /(?:^|\s)d-fw-wrap(?:\s|$)/.test(element.classValue)
-      ? wrapPropCheck(element, filePath)
-      : null;
-    const transformation = transformElement(element, options.showOutline, content, wrapSupport?.supported);
+    const transformation = transformElement(element, options.showOutline, content);
 
     // Handle skipped elements - track for grouped summary instead of inline output
     if (transformation.skip) {
@@ -947,8 +933,8 @@ async function processFile(filePath, options) {
       if (hasGridHybrid) {
         log.gray(`       ℹ Grid/flex hybrid utilities (d-ji-*, d-js-*, d-plc-*, etc.) retained - no DtStack prop equivalent`);
       }
-      if (wrapSupport && !wrapSupport.supported) {
-        console.log(log.yellow(`     ⚠ Kept d-fw-wrap: ${wrapSupport.reason}. ${wrapSupport.action}`));
+      if (suggestsWrapProp(element, filePath)) {
+        log.gray(`       ℹ Suggestion: replace d-fw-wrap with the wrap prop. This DtStack has it, and the migration found nothing else on the element that sets flex-wrap.`);
       }
     }
     console.log();
