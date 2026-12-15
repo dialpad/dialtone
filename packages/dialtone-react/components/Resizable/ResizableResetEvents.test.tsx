@@ -101,7 +101,7 @@ function drag (from: number, to: number, index: number) {
     handle.dispatchEvent(new MouseEvent('pointerdown', { clientX: from, clientY: 200, bubbles: true, cancelable: true }));
   });
   act(() => {
-    document.dispatchEvent(new MouseEvent('pointermove', { clientX: to, clientY: 200, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: to, clientY: 200, bubbles: true }));
     document.dispatchEvent(new MouseEvent('pointerup', { clientX: to, clientY: 200, bubbles: true }));
   });
 }

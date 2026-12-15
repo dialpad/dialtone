@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { cx, type ClassValue } from '../../common/cx';
+import { devWarn } from '../../common/dev';
 import {
   RESIZABLE_CONTEXT_KEY,
   buildHandleId,
@@ -39,6 +40,9 @@ import { useResizableDrag } from './Composables/UseResizableDrag';
 
 export type ResizableSpaceAllocationStrategy = 'proportional' | 'preserve-manual';
 
+// Module scope, so the deprecation warns once per page and not once per instance.
+let hasWarnedSpaceAllocationStrategy = false;
+
 /** What the default slot receives when it's a function: Vue's scoped slot props. */
 export interface DtResizableSlotScope {
   panels: ResizablePanelState[];
@@ -47,7 +51,7 @@ export interface DtResizableSlotScope {
   spaceAllocationStrategy: ResizableSpaceAllocationStrategy;
   resizePanel: (panelId: string, newPixelSize: number) => void;
   collapsePanel: (panelId: string, collapsed: boolean, options?: CollapseOptions) => void;
-  startResize: (handleId: string) => void;
+  startResize: (handleId: string, startPoint?: { x: number; y: number }) => void;
   stopResize: () => void;
 }
 
@@ -82,7 +86,10 @@ interface DtResizableOwnProps {
   panels?: ResizablePanelConfig[];
 
   /**
-   * Strategy for redistributing space when panels open/close.
+   * @deprecated Has no effect and will be removed in the next major version.
+   * The layout engine always allocates space the same way: fixed panels keep
+   * their size, panels the user resized keep their share, and the rest split
+   * what is left.
    * @values 'proportional', 'preserve-manual'
    */
   spaceAllocationStrategy?: ResizableSpaceAllocationStrategy;
@@ -147,7 +154,8 @@ export function DtResizable ({
   storageKey = null,
   className = '',
   panels = [],
-  spaceAllocationStrategy = 'proportional',
+  // No default here: whether the prop was passed decides the deprecation warning. Vue's default is 'proportional'.
+  spaceAllocationStrategy: spaceAllocationStrategyProp,
   collapseRules = [],
   storage = null,
   offsetElement = null,
@@ -162,6 +170,20 @@ export function DtResizable ({
   ref,
   ...attrs
 }: DtResizableProps) {
+  const spaceAllocationStrategy = spaceAllocationStrategyProp ?? 'proportional';
+
+  // Vue's setup-time check: once per instance, from the props it was created with, and once per page.
+  const checkedDeprecations = useRef(false);
+  useEffect(() => {
+    if (checkedDeprecations.current) return;
+    checkedDeprecations.current = true;
+    if (spaceAllocationStrategyProp === undefined || hasWarnedSpaceAllocationStrategy) return;
+    hasWarnedSpaceAllocationStrategy = true;
+    devWarn(
+      '[DtResizable] The spaceAllocationStrategy prop has no effect and will be removed in the next major version.',
+    );
+  });
+
   // The consumer's callbacks, for operations that run outside a render (document listeners, effects).
   const callbacks = useRef({ onPanelResize, onPanelCollapse, onResizeStart, onResizeEnd });
   useLayoutEffect(() => {
@@ -207,6 +229,7 @@ export function DtResizable ({
     },
     onPanelCollapse: (panelId, collapsed) => callbacks.current.onPanelCollapse?.(panelId, collapsed),
     updateSavedPanel: group.updateSavedPanel,
+    hasSavedPanel: group.hasSavedPanel,
   });
 
   // Returns true when the reset changed any panel size, so callers can skip resize-end for a reset that moved nothing.
@@ -290,8 +313,15 @@ export function DtResizable ({
     },
   });
 
-  function startResize (handleId: string) { drag.startDrag(handleId); }
-  function stopResize () { drag.cancelDrag(); }
+  function startResize (handleId: string, startPoint?: { x: number; y: number }) {
+    drag.startDrag(handleId, startPoint);
+  }
+  // Ends a drag without committing it. cancelDrag does not touch the active state.
+  function stopResize () {
+    drag.cancelDrag();
+    setIsResizing(false);
+    setActiveHandleId(undefined);
+  }
   function savePanelsToStorage () { group.saveCurrentLayout(group.getPanels()); }
   function emitPanelResize (panelId: string, size: number, source: ResizeSource = 'api') {
     callbacks.current.onPanelResize?.(panelId, size, source);
@@ -338,6 +368,7 @@ export function DtResizable ({
     isInitializing: group.isInitializing,
     messages: messages as Record<string, string>,
     startResize,
+    stopResize,
     resetPanels,
     registerHandle,
     unregisterHandle,

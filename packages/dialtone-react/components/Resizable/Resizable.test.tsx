@@ -270,7 +270,9 @@ describe('DtResizable Tests', () => {
 
       wrapper = render(<PanelSizeValidationLayout panelProps={{ userMinSize: '225' }} />);
 
-      expect(errorSpy).toHaveBeenCalledWith('[DtResizablePanel] Invalid userMinSize: "225".');
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Invalid userMinSize on panel "left": "225"'),
+      );
     });
   });
 

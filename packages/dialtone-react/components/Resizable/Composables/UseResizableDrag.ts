@@ -148,6 +148,9 @@ interface DragSession {
   beforePanelLeft: number;
   cachedContainerRect: DOMRect;
   isReversed: boolean;
+  // Where the pointer went down and the farthest it has been from there.
+  startPoint: { x: number; y: number } | null;
+  maxTravel: number;
   pointerMove: (e: PointerEvent) => void;
   pointerUp: () => void;
   keydown: (e: KeyboardEvent) => void;
@@ -215,7 +218,7 @@ export function useResizableDrag (options: UseResizableDragOptions) {
     return { beforePanel, afterPanel, beforeEl, afterEl, handleElement };
   }
 
-  function startDrag (handleId: string): void {
+  function startDrag (handleId: string, pointerStart?: { x: number; y: number }): void {
     const { containerRef, panels, direction } = latest.current;
     const container = containerRef.current;
     if (!container) return;
@@ -239,6 +242,8 @@ export function useResizableDrag (options: UseResizableDragOptions) {
       beforePanelLeft: parseFloat(elements.beforeEl.style.insetInlineStart || '0'),
       cachedContainerRect: container.getBoundingClientRect(),
       isReversed: isRowReversed(container, direction),
+      startPoint: pointerStart ?? null,
+      maxTravel: 0,
       pointerMove: (e: PointerEvent) => onDragMove(e),
       pointerUp: () => commitDrag(),
       keydown: (e: KeyboardEvent) => handleKeydown(e),
@@ -282,6 +287,12 @@ export function useResizableDrag (options: UseResizableDragOptions) {
     if (!current || !state.isActive || !containerRef.current) return;
 
     const rawCursorPosition = computeDragPosition(event, direction, current.cachedContainerRect, current.isReversed);
+    if (current.startPoint) {
+      current.maxTravel = Math.max(
+        current.maxTravel,
+        Math.hypot(event.clientX - current.startPoint.x, event.clientY - current.startPoint.y),
+      );
+    }
 
     const result = resizeHandler.processResizeMove(
       rawCursorPosition,
@@ -291,6 +302,8 @@ export function useResizableDrag (options: UseResizableDragOptions) {
       state.handleId,
       panels(),
       current.beforePanelLeft,
+      // Without a start point (no pointerdown seen) treat the drag as real.
+      current.startPoint ? current.maxTravel : Infinity,
     );
 
     if (!result.isValidResize) return;
