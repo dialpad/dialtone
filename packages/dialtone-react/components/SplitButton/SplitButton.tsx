@@ -85,6 +85,7 @@ export interface DtSplitButtonProps {
    * The color of the button.
    * The inverted value is deprecated and will be removed in the next major version.
    * @values default, unstyled, muted, critical, positive, inverted
+   * @deprecatedValue inverted; Use the useModeRegion hook instead.
    */
   kind?: ButtonKind;
 

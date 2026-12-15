@@ -98,10 +98,16 @@ export interface DtHovercardProps extends ModeProps, PopoverAttributes {
    */
   appendTo?: PopoverAppendTo | HTMLElement;
 
-  /** The enter delay in milliseconds before the hovercard is shown. */
+  /**
+   * The enter delay in milliseconds before the hovercard is shown.
+   * @default 300
+   */
   enterDelay?: number;
 
-  /** The leave delay in milliseconds before the hovercard is hidden. */
+  /**
+   * The leave delay in milliseconds before the hovercard is hidden.
+   * @default 300
+   */
   leaveDelay?: number;
 
   /**

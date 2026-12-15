@@ -54,18 +54,21 @@ interface DtSegmentedControlOwnProps {
    * Orientation of the segmented control.
    * Maps to DtStack direction: horizontal -> row, vertical -> column.
    * @values horizontal, vertical
+   * @default 'horizontal'
    */
   orientation?: SegmentedControlOrientation;
 
   /**
    * DtButton size for all items. Inherited by children via context.
    * @values 100, 200, 300, 400, 500
+   * @default 200
    */
   size?: SegmentedControlSize;
 
   /**
    * Controls whether items are selected on focus (auto) or on click/Space/Enter (manual).
    * @values auto, manual
+   * @default 'auto'
    */
   activationMode?: SegmentedControlActivationMode;
 
@@ -86,6 +89,7 @@ interface DtSegmentedControlOwnProps {
    * 'grow' (default): items size to their content.
    * 'evenly': items share space equally.
    * @values grow, evenly
+   * @default 'grow'
    */
   spread?: SegmentedControlSpread;
 

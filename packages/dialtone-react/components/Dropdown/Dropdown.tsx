@@ -95,6 +95,8 @@ export interface DtDropdownProps extends PopoverPassThrough {
    * - "arrow-keys" for items that are navigated with UP/DOWN keys.
    * - "tab" for items that are navigated using the TAB key.
    * - "none" for static items that are not interactive.
+   * @values arrow-keys, tab, none
+   * @default 'arrow-keys'
    */
   navigationType?: ListItemNavigationType;
 

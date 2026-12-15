@@ -85,6 +85,9 @@ interface DtStackOwnProps<T extends ElementType> {
    * The around, between, and evenly values are deprecated and will ideally be removed in the next major version.
    * Please use space-around, space-between, and space-evenly instead.
    * @values start, center, end, space-around, space-between, space-evenly, around, between, evenly
+   * @deprecatedValue around use space-around
+   * @deprecatedValue between use space-between
+   * @deprecatedValue evenly use space-evenly
    */
   justify?: StackResponsive<StackJustify>;
 }

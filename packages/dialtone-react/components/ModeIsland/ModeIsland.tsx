@@ -39,6 +39,7 @@ export interface DtModeIslandProps extends ComponentPropsWithoutRef<'div'> {
    * - 'light': Always light mode
    * - 'dark': Always dark mode
    * @values inverted, light, dark
+   * @default 'inverted'
    */
   mode?: ModeIslandType;
 

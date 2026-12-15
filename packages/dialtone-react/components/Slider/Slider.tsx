@@ -177,6 +177,7 @@ interface DtSliderOwnProps {
   /**
    * Roughly how far to move on Page Up/Page Down or Shift + Arrow, in the same units as step — rounded to the nearest
    * whole number of steps (at least one).
+   * @default 10
    */
   largeStep?: number;
 

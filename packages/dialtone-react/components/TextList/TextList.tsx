@@ -16,6 +16,7 @@ interface DtTextListOwnProps {
   /**
    * Semantic list type. Sets the rendered element to `ul` or `ol`.
    * @values unordered, ordered
+   * @default 'unordered'
    */
   type?: TextListType;
 
