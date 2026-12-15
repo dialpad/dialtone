@@ -76,7 +76,7 @@ function formatPx (pxValue) {
  *   'typography-variant', 'component-typography:badge')
  * @param {string|number} value - The prop value (e.g. '200', '300')
  * @param {object} [propValues] - Current prop values (needed for typography-size to read 'kind' and 'variant')
- * @returns {string|null} Display string (e.g. '16px', '14px', '16px / 1.6') or null
+ * @returns {string|null} Display string (e.g. '16px', '16px / 1.6', '11px / 20px') or null
  */
 export function resolveTokenValue (category, value, propValues) {
   const cache = tokenCache.value;
@@ -282,10 +282,11 @@ function resolveLineHeight (value) {
 // Measures the font size and line-height a component's own size modifier produces,
 // instead of a generic text class the component may not use.
 function resolveComponentTypography (componentClass, value) {
-  return resolveTypographyMetrics(`d-${componentClass} d-${componentClass}--size-${value}`);
+  const className = `d-${componentClass} d-${componentClass}--size-${value}`;
+  return resolveTypographyMetrics(className, { lineHeightInPixels: true });
 }
 
-function resolveTypographyMetrics (className) {
+function resolveTypographyMetrics (className, { lineHeightInPixels = false } = {}) {
   const el = getMeasureElement();
   let fontSize, lineHeight;
   try {
@@ -302,6 +303,9 @@ function resolveTypographyMetrics (className) {
   if (!fontSize || fontSize === '0px') return null;
 
   const formattedSize = formatPx(fontSize);
+  if (lineHeightInPixels) {
+    return lineHeight.endsWith('px') ? `${formattedSize} / ${formatPx(lineHeight)}` : formattedSize;
+  }
   if (lineHeight && lineHeight !== 'normal') {
     const lhNum = parseFloat(lineHeight);
     const fsNum = parseFloat(fontSize);

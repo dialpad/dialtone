@@ -61,14 +61,15 @@ describe('combinator.vue test', function () {
       },
     });
     try {
+      await flushPromises();
       const sizeOption = wrapper.findAll('[data-qa="dt-segmented-control-item"]')
         .find(item => item.text() === '200');
-      expect(sizeOption.attributes('data-tooltip')).toBe('11px / 1.8');
+      expect(sizeOption.attributes('data-tooltip')).toBe('11px / 20px');
 
       root.setAttribute('data-dt-mode', 'dark');
       await flushPromises();
 
-      expect(sizeOption.attributes('data-tooltip')).toBe('12px / 2');
+      expect(sizeOption.attributes('data-tooltip')).toBe('12px / 24px');
     } finally {
       wrapper.unmount();
       style.remove();

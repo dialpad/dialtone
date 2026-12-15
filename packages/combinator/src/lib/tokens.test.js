@@ -28,7 +28,7 @@ describe('tokens', function () {
     expect(resolveTokenValue('coordinate', 'n100p')).toBe('-100%');
   });
 
-  it('should resolve badge size tooltips from the badge size classes, not page typography', function () {
+  it('should show Badge typography in pixels and shared text typography as a ratio', function () {
     // jsdom cannot evaluate the compiled var() chains, so these rules stand in for the
     // badge.less size modifiers at default-theme values. In the real CSS only `.d-badge`
     // applies the font metrics, so the selectors require both classes. The page typography
@@ -40,6 +40,7 @@ describe('tokens', function () {
       .d-badge.d-badge--size-300 { font-size: 12px; line-height: 22px; }
       .d-badge.d-badge--size-400 { font-size: 14px; line-height: 24px; }
       .d-badge.d-badge--size-500 { font-size: 16px; line-height: 28px; }
+      .d-text-label.d-text-label--sm { font-size: 11px; line-height: 20px; }
     `;
     document.head.appendChild(style);
     document.body.style.cssText = 'font-size: 16px; line-height: 1.6;';
@@ -49,7 +50,8 @@ describe('tokens', function () {
       const tooltips = ['100', '200', '300', '400', '500']
         .map(size => resolveTokenValue(tokenCategory, size));
 
-      expect(tooltips).toEqual(['10px / 1.8', '11px / 1.8', '12px / 1.8', '14px / 1.7', '16px / 1.8']);
+      expect(tooltips).toEqual(['10px / 18px', '11px / 20px', '12px / 22px', '14px / 24px', '16px / 28px']);
+      expect(resolveTokenValue('typography-size:label', '200')).toBe('11px / 1.8');
     } finally {
       style.remove();
       document.body.style.cssText = '';
