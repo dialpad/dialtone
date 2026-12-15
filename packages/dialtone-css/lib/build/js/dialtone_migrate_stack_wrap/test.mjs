@@ -62,6 +62,9 @@ it('reports uncertain Stacks without changing them', () => {
     // A binding can supply a competing value the codemod can't read.
     ['class="d-fw-wrap" :style="stackStyles"', reconcileFirst],
     ['class="d-fw-wrap" :class="{ \'d-ff-row-nowrap\': compact }"', reconcileFirst],
+    ['class="d-fw-wrap" :class="`d-p-100\n      d-ff-row-nowrap`"', reconcileFirst],
+    // Reconciling comes first even when wrap is already set.
+    ['wrap class="d-fw-wrap d-ff-row-nowrap"', reconcileFirst],
   ]) {
     const input = `\n  <dt-stack ${attrs}>`;
     const result = transformContent(input);

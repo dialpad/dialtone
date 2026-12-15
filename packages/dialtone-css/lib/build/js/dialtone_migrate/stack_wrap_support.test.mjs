@@ -64,6 +64,13 @@ it('reads npm aliases of a DtStack package from package.json, keeping the class 
     'node_modules/dialtone-legacy/package.json': { name: '@dialpad/dialtone', version: '9.190.0' },
   });
   assert.match(stackWrapSupport(path.join(legacy, 'src')).reason, /dialtone-legacy \(@dialpad\/dialtone\) 9\.190\.0/);
+  // An alias declared at the root resolves to the nearest install, as Node does.
+  const nearest = project({
+    'package.json': { name: 'app', dependencies },
+    'node_modules/dialtone-legacy/package.json': { name: '@dialpad/dialtone', version: '10.19.0' },
+    'src/node_modules/dialtone-legacy/package.json': { name: '@dialpad/dialtone', version: '9.190.0' },
+  });
+  assert.match(stackWrapSupport(path.join(nearest, 'src')).reason, /dialtone-legacy \(@dialpad\/dialtone\) 9\.190\.0/);
   const missing = project({ 'package.json': { name: 'app', dependencies }, ...installed('@dialpad/dialtone', '10.19.0') });
   const result = stackWrapSupport(path.join(missing, 'src'));
   assert.equal(result.supported, false);

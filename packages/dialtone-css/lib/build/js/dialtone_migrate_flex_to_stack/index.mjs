@@ -24,7 +24,9 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
-import { stackWrapSupport, wrapCompetitor } from '../dialtone_migrate/stack_wrap_support.mjs';
+import {
+  parseAttributes, SET_WRAP_BY_HAND, stackWrapSupport, wrapConflict,
+} from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
  * Simple recursive file finder (replaces glob)
@@ -512,19 +514,10 @@ function shouldSkipElement(element, fileContent = '') {
 function wrapPropCheck(element, filePath) {
   const support = stackWrapSupport(path.dirname(filePath));
   if (!support.supported) return support;
-  // Attribute names only: a value such as title="may wrap" must not count.
-  const names = element.fullMatch.replace(/"[^"]*"|'[^']*'/g, '""');
-  if (/\sv-bind\s*=|\s(?::|v-bind:)\[|\s(?::|v-bind:|v-model:)?wrap(?=[\s=/>])/.test(names)) {
-    return { supported: false, reason: 'a spread, dynamic argument or wrap attribute could set wrap', action: 'Set the wrap prop by hand.' };
-  }
-  const valuesOf = name => [...element.fullMatch.matchAll(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'g'))]
-    .map(match => match[1] ?? match[2]);
-  return wrapCompetitor({
-    classes: element.classValue.split(/\s+/),
-    styles: valuesOf('style'),
-    styleBindings: valuesOf('(?::|v-bind:)style'),
-    classBindings: valuesOf('(?::|v-bind:)class'),
-  }) ?? support;
+  const attrs = parseAttributes(element.fullMatch, element.tagName.length + 1);
+  if (!attrs) return { supported: false, reason: 'its attributes cannot be parsed safely', action: SET_WRAP_BY_HAND };
+  const conflict = wrapConflict(attrs, element.classValue);
+  return conflict ? { supported: false, ...conflict } : support;
 }
 
 /**

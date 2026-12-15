@@ -57,18 +57,21 @@ function aliasesIn (manifest) {
 // package's own manifest counts, for runs inside its source. The walk stops at the
 // repository root, so an install outside the project never stands in for one.
 function installedVersions (dir) {
-  const found = new Map();
-  const declared = new Map();
+  const levels = [];
   for (let current = dir; ; current = path.dirname(current)) {
-    const own = readManifest(path.join(current, 'package.json'));
-    for (const [alias, name] of aliasesIn(own)) if (!declared.has(alias)) declared.set(alias, name);
+    levels.push({ dir: current, own: readManifest(path.join(current, 'package.json')) });
+    if (fs.existsSync(path.join(current, '.git')) || path.dirname(current) === current) break;
+  }
+  // Aliases first, from every level, so each one resolves to its nearest install.
+  const declared = new Map(levels.flatMap(({ own }) => aliasesIn(own)).reverse());
+  const found = new Map();
+  for (const { dir: current, own } of levels) {
     const aliased = [...declared.keys()].map(alias =>
       [alias, readManifest(path.join(current, 'node_modules', alias, 'package.json'))]);
     for (const [installName, manifest] of [[own?.name, own], ...installedUnder(current), ...aliased]) {
       if (!WRAP_SINCE[manifest?.name] || !manifest.version || found.has(installName)) continue;
       found.set(installName, { name: manifest.name, version: manifest.version });
     }
-    if (fs.existsSync(path.join(current, '.git')) || path.dirname(current) === current) break;
   }
   for (const [alias, name] of declared) if (!found.has(alias)) found.set(alias, { name, version: null });
   return found;
@@ -85,16 +88,62 @@ const COMPETING_CLASS = new RegExp([
 ].join('|'));
 const COMPETING_STYLE = /flex-?(?:wrap|flow)/i;
 
+export const SET_WRAP_BY_HAND = 'Set the wrap prop and remove d-fw-wrap manually.';
+
 /**
- * Why replacing d-fw-wrap with the wrap prop could change what renders, or null.
- * Bindings can't be read, so any :style binding counts, and so does a competing class
- * in any quoted string of a :class binding.
- * @param {{ classes: string[], styles: string[], styleBindings: string[], classBindings: string[] }} element -
- *   static classes, static style values, and the expression text of :style and :class bindings
+ * Parses an opening tag's attributes from `start` (just after the tag name) without
+ * reserializing them, or returns null when they can't be read safely.
  */
-export function wrapCompetitor ({ classes, styles, styleBindings, classBindings }) {
+export function parseAttributes (text, start) {
+  const attrs = [];
+  const pattern = /\s+([^\s=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/y;
+  let cursor = start;
+  while (!/^\s*\/?\s*>$/.test(text.slice(cursor))) {
+    pattern.lastIndex = cursor;
+    const match = pattern.exec(text);
+    if (!match) return null;
+    attrs.push({ name: match[1], value: match[2] ?? match[3] ?? match[4], start: cursor, end: pattern.lastIndex,
+      prefix: match[0].slice(0, match[0].indexOf(match[1])) });
+    cursor = pattern.lastIndex;
+  }
+  return attrs;
+}
+
+export function propName (name) {
+  return name.replace(/^(?::|\.|v-bind:|v-model:)/, '').split('.')[0];
+}
+
+/**
+ * Why d-fw-wrap on a tag with these attributes can't safely become the wrap prop, and
+ * what to do by hand, or null. A competing value is reported before an existing wrap,
+ * since removing d-fw-wrap by hand is wrong while one competes.
+ * @param {object[]} attrs - from parseAttributes
+ * @param {string} classValue - the static class value
+ */
+export function wrapConflict (attrs, classValue) {
+  if (attrs.some(attr => attr.name === 'v-bind' || attr.name.includes('['))) {
+    return { reason: 'Spread or dynamic argument may set wrap or class', action: SET_WRAP_BY_HAND };
+  }
+  const valuesOf = name => attrs.filter(attr => name.test(attr.name)).map(attr => attr.value ?? '');
+  const competitor = wrapCompetitor({
+    classes: classValue.split(/\s+/),
+    styles: valuesOf(/^style$/),
+    styleBindings: valuesOf(/^(?::|v-bind:)style(?:\.|$)/),
+    classBindings: valuesOf(/^(?::|v-bind:)class(?:\.|$)/),
+  });
+  if (competitor) return competitor;
+  if (attrs.some(attr => propName(attr.name) === 'wrap')) {
+    return { reason: 'wrap is already set alongside d-fw-wrap', action: SET_WRAP_BY_HAND };
+  }
+  return null;
+}
+
+// Why replacing d-fw-wrap with the wrap prop could change what renders, or null.
+// Bindings can't be read, so any :style binding counts, and so does a competing class
+// in any quoted string of a :class binding.
+function wrapCompetitor ({ classes, styles, styleBindings, classBindings }) {
   const boundClasses = classBindings.flatMap(binding =>
-    [...binding.matchAll(/(['"`])(.*?)\1/g)].flatMap(match => match[2].split(/\s+/)));
+    [...binding.matchAll(/(['"`])([\s\S]*?)\1/g)].flatMap(match => match[2].split(/\s+/)));
   const competing = [...classes, ...boundClasses].find(cls => COMPETING_CLASS.test(cls)) ||
     (styleBindings.length ? 'a :style binding' : null) ||
     (styles.some(style => COMPETING_STYLE.test(style)) ? 'a style' : null);

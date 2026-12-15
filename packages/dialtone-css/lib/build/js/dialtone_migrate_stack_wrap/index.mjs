@@ -7,7 +7,9 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { gitEnvironment } from '../dialtone_migrate/git_environment.mjs';
-import { stackWrapSupport, wrapCompetitor } from '../dialtone_migrate/stack_wrap_support.mjs';
+import {
+  parseAttributes, SET_WRAP_BY_HAND, stackWrapSupport, wrapConflict,
+} from '../dialtone_migrate/stack_wrap_support.mjs';
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 // The exact class token: d-fw-wrap-reverse and responsive md:d-fw-wrap have no prop equivalent.
@@ -54,47 +56,9 @@ function * openingTags (content, vue) {
   }
 }
 
-function parseAttributes (text, start) {
-  const attrs = [];
-  const pattern = /\s+([^\s=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/y;
-  let cursor = start;
-  while (!/^\s*\/?\s*>$/.test(text.slice(cursor))) {
-    pattern.lastIndex = cursor;
-    const match = pattern.exec(text);
-    if (!match) return null;
-    attrs.push({ name: match[1], value: match[2] ?? match[3] ?? match[4], start: cursor, end: pattern.lastIndex,
-      prefix: match[0].slice(0, match[0].indexOf(match[1])) });
-    cursor = pattern.lastIndex;
-  }
-  return attrs;
-}
-
-function propName (name) {
-  return name.replace(/^(?::|\.|v-bind:|v-model:)/, '').split('.')[0];
-}
-
 // Drops each d-fw-wrap token with one neighboring whitespace run; other spacing is kept.
 function withoutWrapClass (value) {
   return value.replace(/\s+d-fw-wrap(?=\s|$)/g, '').replace(/^d-fw-wrap(?:\s+|$)/, '');
-}
-
-const SET_BY_HAND = 'Set the wrap prop and remove d-fw-wrap manually.';
-
-// Why the rewrite is uncertain, and what to do by hand, or null.
-function uncertainty (attrs, classValue) {
-  if (attrs.some(attr => attr.name === 'v-bind' || attr.name.includes('['))) {
-    return { reason: 'Spread or dynamic argument may set wrap or class', action: SET_BY_HAND };
-  }
-  if (attrs.some(attr => propName(attr.name) === 'wrap')) {
-    return { reason: 'wrap is already set alongside d-fw-wrap', action: SET_BY_HAND };
-  }
-  const valuesOf = name => attrs.filter(attr => name.test(attr.name)).map(attr => attr.value ?? '');
-  return wrapCompetitor({
-    classes: classValue.split(/\s+/),
-    styles: valuesOf(/^style$/),
-    styleBindings: valuesOf(/^(?::|v-bind:)style(?:\.|$)/),
-    classBindings: valuesOf(/^(?::|v-bind:)class(?:\.|$)/),
-  });
 }
 
 export function transformContent (content, { vue = false } = {}) {
@@ -108,15 +72,15 @@ export function transformContent (content, { vue = false } = {}) {
   for (const tag of openingTags(content, vue)) {
     if (!WRAP_MENTION.test(tag.text)) continue;
     if (!tag.attrs) {
-      report(tag.start, 'Cannot parse attributes safely', SET_BY_HAND);
+      report(tag.start, 'Cannot parse attributes safely', SET_WRAP_BY_HAND);
       continue;
     }
     const classAttr = tag.attrs.find(attr => attr.name === 'class');
     const bindings = tag.attrs.filter(attr => /^(?::|v-bind:)class$/.test(attr.name) && WRAP_IN_BINDING.test(attr.value ?? ''));
     const hasStaticWrap = WRAP_TOKEN.test(classAttr?.value ?? '');
     if (!hasStaticWrap && !bindings.length) continue;
-    const problem = (hasStaticWrap && uncertainty(tag.attrs, classAttr.value)) ||
-      (bindings.length && { reason: 'd-fw-wrap is in a dynamic class binding', action: SET_BY_HAND });
+    const problem = (hasStaticWrap && wrapConflict(tag.attrs, classAttr.value)) ||
+      (bindings.length && { reason: 'd-fw-wrap is in a dynamic class binding', action: SET_WRAP_BY_HAND });
     if (problem) {
       report(tag.start, problem.reason, problem.action);
       continue;

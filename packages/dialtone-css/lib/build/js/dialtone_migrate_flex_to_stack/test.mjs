@@ -27,8 +27,8 @@ function migrate (template, dialtoneVersion) {
 }
 
 it('turns d-fw-wrap into the wrap prop when the installed DtStack has it', () => {
-  const { result } = migrate('<div class="d-d-flex d-fw-wrap d-ff-mono" title="Text may wrap">a</div>', '10.6.0');
-  assert.match(result, /<dt-stack direction="row" wrap class="d-ff-mono" title="Text may wrap">a<\/dt-stack>/);
+  const { result } = migrate('<div class="d-d-flex d-fw-wrap d-ff-mono" title=\'Use :style="x" to wrap\'>a</div>', '10.6.0');
+  assert.match(result, /<dt-stack direction="row" wrap class="d-ff-mono" title='Use :style="x" to wrap'>a<\/dt-stack>/);
 });
 
 it('keeps flex-wrap classes the boolean prop cannot express, and font-weight classes', () => {
@@ -45,6 +45,7 @@ it('keeps d-fw-wrap where another flex-wrap value or a spread could win over the
     'class="d-d-flex d-fw-wrap" v-bind="attrs"',
     'class="d-d-flex d-fw-wrap" :[name]="value"',
     'class="d-d-flex d-fw-wrap" :style="layout"',
+    'class="d-d-flex d-fw-wrap" :style=layout',
     'class="d-d-flex d-fw-wrap" :class="{ \'d-ff-row-nowrap\': compact }"',
   ]) {
     const { output, result } = migrate(`<div ${attrs}>a</div>`, '10.19.0');
