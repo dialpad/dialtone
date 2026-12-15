@@ -510,12 +510,16 @@ function shouldSkipElement(element, fileContent = '') {
  * spread or authored wrap attribute may compete with the inserted prop.
  */
 function wrapPropCheck(element, filePath) {
-  if (/\sv-bind\s*=|\s(?::|v-bind:|v-model:)?wrap(?=[\s=/>])/.test(element.fullMatch)) {
-    return { supported: false, reason: 'a spread or wrap attribute could set wrap', action: 'Set the wrap prop by hand.' };
+  const support = stackWrapSupport(path.dirname(filePath));
+  if (!support.supported) return support;
+  // Attribute names only: a value such as title="may wrap" must not count.
+  const names = element.fullMatch.replace(/"[^"]*"|'[^']*'/g, '""');
+  if (/\sv-bind\s*=|\s(?::|v-bind:)\[|\s(?::|v-bind:|v-model:)?wrap(?=[\s=/>])/.test(names)) {
+    return { supported: false, reason: 'a spread, dynamic argument or wrap attribute could set wrap', action: 'Set the wrap prop by hand.' };
   }
   const styles = [...element.fullMatch.matchAll(/\s(?::|v-bind:)?style\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
     .map(match => match[1] ?? match[2]);
-  return wrapCompetitor(element.classValue.split(/\s+/), styles) ?? stackWrapSupport(path.dirname(filePath));
+  return wrapCompetitor(element.classValue.split(/\s+/), styles) ?? support;
 }
 
 /**

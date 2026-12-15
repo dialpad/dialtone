@@ -57,7 +57,12 @@ function installedVersions (dir) {
 const VERSION_ACTION = 'Use the wrap prop once your DtStack has it.';
 // d-fw-wrap is !important and the prop's d-stack--wrap is not, so a flex-flow class,
 // a responsive flex-wrap class or a style that sets flex-wrap would win over the prop.
-const COMPETING_CLASS = /^(?:[\w-]+:d-fw-|(?:[\w-]+:)?d-(?:ff|f-flow)-)/;
+// Font-family d-ff-* and font-weight d-fw-* classes share the prefixes; they don't count.
+const COMPETING_CLASS = new RegExp([
+  /^[\w-]+:d-fw-(?:wrap-reverse|nowrap|unset)$/.source,
+  /^(?:[\w-]+:)?d-ff-(?:row|column)-/.source,
+  /^(?:[\w-]+:)?d-f-flow-unset$/.source,
+].join('|'));
 const COMPETING_STYLE = /flex-?(?:wrap|flow)/i;
 
 /**

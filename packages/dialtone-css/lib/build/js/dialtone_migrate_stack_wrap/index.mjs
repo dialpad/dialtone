@@ -108,13 +108,18 @@ function withoutWrapClass (value) {
   return value.replace(/\s+d-fw-wrap(?=\s|$)/g, '').replace(/^d-fw-wrap(?:\s+|$)/, '');
 }
 
+const SET_BY_HAND = 'Set the wrap prop and remove d-fw-wrap manually.';
+
+// Why the rewrite is uncertain, and what to do by hand, or null.
 function uncertainty (attrs, classValue) {
   if (attrs.some(attr => attr.name === 'v-bind' || attr.name.includes('['))) {
-    return 'Spread or dynamic argument may set wrap or class';
+    return { reason: 'Spread or dynamic argument may set wrap or class', action: SET_BY_HAND };
   }
-  if (attrs.some(attr => propName(attr.name) === 'wrap')) return 'wrap is already set alongside d-fw-wrap';
+  if (attrs.some(attr => propName(attr.name) === 'wrap')) {
+    return { reason: 'wrap is already set alongside d-fw-wrap', action: SET_BY_HAND };
+  }
   const styles = attrs.filter(attr => propName(attr.name) === 'style').map(attr => attr.value ?? '');
-  return wrapCompetitor(classValue.split(/\s+/), styles)?.reason ?? null;
+  return wrapCompetitor(classValue.split(/\s+/), styles);
 }
 
 export function transformContent (content, { vue = false, markdown = false } = {}) {
@@ -128,17 +133,17 @@ export function transformContent (content, { vue = false, markdown = false } = {
   for (const tag of openingTags(content, vue, markdown)) {
     if (!WRAP_MENTION.test(tag.text)) continue;
     if (!tag.attrs) {
-      report(tag.start, 'Cannot parse attributes safely', 'Set the wrap prop and remove d-fw-wrap manually.');
+      report(tag.start, 'Cannot parse attributes safely', SET_BY_HAND);
       continue;
     }
     const classAttr = tag.attrs.find(attr => attr.name === 'class');
     const bindings = tag.attrs.filter(attr => /^(?::|v-bind:)class$/.test(attr.name) && WRAP_IN_BINDING.test(attr.value ?? ''));
     const hasStaticWrap = WRAP_TOKEN.test(classAttr?.value ?? '');
     if (!hasStaticWrap && !bindings.length) continue;
-    const reason = (hasStaticWrap && uncertainty(tag.attrs, classAttr.value)) ||
-      (bindings.length && 'd-fw-wrap is in a dynamic class binding');
-    if (reason) {
-      report(tag.start, reason, 'Set the wrap prop and remove d-fw-wrap manually.');
+    const problem = (hasStaticWrap && uncertainty(tag.attrs, classAttr.value)) ||
+      (bindings.length && { reason: 'd-fw-wrap is in a dynamic class binding', action: SET_BY_HAND });
+    if (problem) {
+      report(tag.start, problem.reason, problem.action);
       continue;
     }
     const attrStart = tag.start + classAttr.start;

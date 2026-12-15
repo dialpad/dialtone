@@ -15,6 +15,8 @@ it('moves a static d-fw-wrap on either Stack casing to the wrap prop', () => {
     ['<dt-stack direction="row" class="d-fw-wrap" gap="75">', '<dt-stack direction="row" wrap gap="75">'],
     ['<DtStack class=\'d-p-100 d-fw-wrap\' />', '<DtStack wrap class=\'d-p-100\' />'],
     ['<dt-stack class="d-fw-wrap d-fw-nowrap">', '<dt-stack wrap class="d-fw-nowrap">'],
+    // Font-family d-ff-* and responsive font-weight classes don't set flex-wrap.
+    ['<dt-stack class="d-ff-mono md:d-fw-bold d-fw-wrap">', '<dt-stack wrap class="d-ff-mono md:d-fw-bold">'],
     ['<dt-stack\n  direction="row"\n  class="d-fw-wrap d-p-100"\n>', '<dt-stack\n  direction="row"\n  wrap\n  class="d-p-100"\n>'],
   ]) {
     const result = transformContent(before);
@@ -51,26 +53,29 @@ it('converts Markdown markup and markup fences, not inline code or other fences'
 });
 
 it('reports uncertain Stacks without changing them', () => {
-  for (const attrs of [
-    'class="d-fw-wrap" v-bind="props"',
-    'class="d-fw-wrap" :[name]="value"',
-    'class="d-fw-wrap" :wrap="compact"',
-    'class="d-fw-wrap" wrap',
-    'class="d-fw-wrap" v-model:wrap="compact"',
-    ':class="{ \'d-fw-wrap\': compact }"',
-    // d-fw-wrap is !important and the prop is not, so these would stop wrapping.
-    'class="d-fw-wrap" style="flex-wrap: nowrap"',
-    'class="d-fw-wrap" :style="{ flexFlow: flow }"',
-    'class="d-ff-row-nowrap d-fw-wrap"',
-    'class="d-fw-wrap d-f-flow-unset"',
-    'class="d-fw-wrap"gap="200"',
+  const setByHand = /Set the wrap prop and remove d-fw-wrap manually/;
+  // d-fw-wrap is !important and the prop is not, so removing it here would stop wrapping.
+  const reconcileFirst = /Reconcile the flex-wrap values/;
+  for (const [attrs, action] of [
+    ['class="d-fw-wrap" v-bind="props"', setByHand],
+    ['class="d-fw-wrap" :[name]="value"', setByHand],
+    ['class="d-fw-wrap" :wrap="compact"', setByHand],
+    ['class="d-fw-wrap" wrap', setByHand],
+    ['class="d-fw-wrap" v-model:wrap="compact"', setByHand],
+    [':class="{ \'d-fw-wrap\': compact }"', setByHand],
+    ['class="d-fw-wrap"gap="200"', setByHand],
+    ['class="d-fw-wrap" style="flex-wrap: nowrap"', reconcileFirst],
+    ['class="d-fw-wrap" :style="{ flexFlow: flow }"', reconcileFirst],
+    ['class="d-ff-row-nowrap d-fw-wrap"', reconcileFirst],
+    ['class="d-fw-wrap d-f-flow-unset"', reconcileFirst],
+    ['class="d-fw-wrap md:d-fw-nowrap"', reconcileFirst],
   ]) {
     const input = `\n  <dt-stack ${attrs}>`;
     const result = transformContent(input);
     assert.equal(result.transformed, input, attrs);
     assert.equal(result.diagnostics.length, 1, attrs);
     assert.deepEqual([result.diagnostics[0].line, result.diagnostics[0].column], [2, 3]);
-    assert.match(result.diagnostics[0].action, /manually/);
+    assert.match(result.diagnostics[0].action, action, attrs);
   }
 });
 

@@ -27,8 +27,8 @@ function migrate (template, dialtoneVersion) {
 }
 
 it('turns d-fw-wrap into the wrap prop when the installed DtStack has it', () => {
-  const { result } = migrate('<div class="d-d-flex d-fw-wrap d-p8">a</div>', '10.6.0');
-  assert.match(result, /<dt-stack direction="row" wrap class="d-p8">a<\/dt-stack>/);
+  const { result } = migrate('<div class="d-d-flex d-fw-wrap d-ff-mono" title="Text may wrap">a</div>', '10.6.0');
+  assert.match(result, /<dt-stack direction="row" wrap class="d-ff-mono" title="Text may wrap">a<\/dt-stack>/);
 });
 
 it('keeps flex-wrap classes the boolean prop cannot express, and font-weight classes', () => {
@@ -43,11 +43,14 @@ it('keeps d-fw-wrap where another flex-wrap value or a spread could win over the
     'class="d-d-flex d-fw-wrap" style="flex-wrap: nowrap"',
     'class="d-d-flex d-ff-row-nowrap d-fw-wrap"',
     'class="d-d-flex d-fw-wrap" v-bind="attrs"',
+    'class="d-d-flex d-fw-wrap" :[name]="value"',
   ]) {
     const { output, result } = migrate(`<div ${attrs}>a</div>`, '10.19.0');
     assert.match(result, /<dt-stack direction="row" class="[^"]*d-fw-wrap[^"]*"/, attrs);
     assert.match(output, /Kept d-fw-wrap: /, attrs);
   }
+  const { output } = migrate('<div class="d-d-flex d-fw-wrap" v-bind="attrs">a</div>', '9.190.0');
+  assert.match(output, /Kept d-fw-wrap: @dialpad\/dialtone 9\.190\.0 has no DtStack wrap prop/, 'version comes first');
 });
 
 it('keeps d-fw-wrap and says why when the installed DtStack has no wrap prop', () => {
