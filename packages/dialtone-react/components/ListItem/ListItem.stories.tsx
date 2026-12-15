@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { action } from 'storybook/actions';
 import { HighlightIdContext, useKeyboardListNavigation } from '../../common/keyboard-list-navigation';
+import { MemoryRouterProvider } from '../../tests/helpers/router';
 import { DtButton } from '../Button';
 import { DtIcon, type DtIconProps } from '../Icon';
 import { ICON_NAMES } from '../Icon/IconConstants';
@@ -165,6 +166,56 @@ export const argTypesData = {
       type: 'boolean',
     },
   },
+  href: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  to: {
+    table: {
+      category: 'props',
+      type: { summary: 'string | object' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  target: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  rel: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  replace: {
+    table: {
+      category: 'props',
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'false' },
+    },
+    control: {
+      type: 'boolean',
+    },
+  },
 
   // Action Event Handlers
   onClick: {
@@ -204,34 +255,82 @@ function useListNavigation () {
   return { listWrapper, highlightIdContext };
 }
 
+// Vue's `.storybook/preview.js` installs a memory router for the stories that set `parameters.router`, so `to`
+// rows navigate. React's preview has none, so these stories wrap themselves in a memory router instead.
+const withMemoryRouter = (ui: ReactNode) => (
+  <MemoryRouterProvider path="/" routes={{}}>{ui}</MemoryRouterProvider>
+);
+
 // ListItemDefault.story.vue
 function ListItemDefault ({
   default: defaultSlot, start, end, subtitle, blockEnd, id, role, elementType, type, navigationType, selected,
-  disabled, wrapperClass, onClick,
+  disabled, wrapperClass, href, to, target, rel, replace, onClick,
 }: ListItemStoryArgs) {
   const { listWrapper, highlightIdContext } = useListNavigation();
-  return (
+  // A link row renders an anchor, so it gets its own li in the list; other rows are the li. Mirrors DtListItem: any
+  // `to`, or an `href` that's set (even empty), makes a link row.
+  const isLink = Boolean(to) || (href !== undefined && href !== null);
+  const row = (
+    <DtListItem
+      id={id}
+      role={role}
+      elementType={elementType}
+      type={type}
+      navigationType={navigationType}
+      selected={selected}
+      disabled={disabled}
+      wrapperClass={wrapperClass}
+      href={href}
+      to={to}
+      target={target}
+      rel={rel}
+      replace={replace}
+      onClick={onClick}
+      start={<DtIcon name={start as DtIconProps['name']} />}
+      subtitle={htmlSpan(subtitle)}
+      blockEnd={htmlSpan(blockEnd)}
+      end={<DtIcon name={end as DtIconProps['name']} />}
+    >
+      {htmlSpan(defaultSlot)}
+    </DtListItem>
+  );
+  return withMemoryRouter(
     <HighlightIdContext.Provider value={highlightIdContext}>
       <ul ref={listWrapper}>
-        <DtListItem
-          id={id}
-          role={role}
-          elementType={elementType}
-          type={type}
-          navigationType={navigationType}
-          selected={selected}
-          disabled={disabled}
-          wrapperClass={wrapperClass}
-          onClick={onClick}
-          start={<DtIcon name={start as DtIconProps['name']} />}
-          subtitle={htmlSpan(subtitle)}
-          blockEnd={htmlSpan(blockEnd)}
-          end={<DtIcon name={end as DtIconProps['name']} />}
-        >
-          {htmlSpan(defaultSlot)}
-        </DtListItem>
+        {isLink ? <li>{row}</li> : row}
       </ul>
-    </HighlightIdContext.Provider>
+    </HighlightIdContext.Provider>,
+  );
+}
+
+// ListItemLinks.story.vue
+function ListItemLinks () {
+  return withMemoryRouter(
+    <nav aria-label="Workspace">
+      <ul>
+        <li>
+          <DtListItem to="/inbox" navigationType="tab" start={<DtIcon name="inbox" size={300} />}>
+            Inbox
+          </DtListItem>
+        </li>
+        <li>
+          <DtListItem to="/contacts" navigationType="tab" start={<DtIcon name="users" size={300} />}>
+            Contacts
+          </DtListItem>
+        </li>
+        <li>
+          <DtListItem
+            href="https://dialtone.dialpad.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            navigationType="tab"
+            start={<DtIcon name="external-link" size={300} />}
+          >
+            Dialtone documentation
+          </DtListItem>
+        </li>
+      </ul>
+    </nav>,
   );
 }
 
@@ -301,17 +400,6 @@ function ListItemCustom ({ default: defaultSlot, onClick }: ListItemStoryArgs) {
   );
 }
 
-const a11y = {
-  config: {
-    rules: [
-      {
-        id: 'aria-allowed-attr',
-        enabled: false,
-      },
-    ],
-  },
-};
-
 // Stories
 export const Default: Story = {
   render: args => <ListItemDefault {...args} />,
@@ -324,11 +412,22 @@ export const Default: Story = {
     blockEnd: '<span class="d-badge">Label</span>',
     navigationType: LIST_ITEM_NAVIGATION_TYPES.TAB,
   },
-  parameters: { a11y },
 };
 
 export const Custom: Story = {
   render: args => <ListItemCustom {...args} />,
   args: {},
-  parameters: { a11y },
+};
+
+export const Links: Story = {
+  render: () => <ListItemLinks />,
+  args: {},
+  parameters: {
+    controls: { disable: true },
+    docs: {
+      description: {
+        story: 'Rows that navigate in an ordinary list. A link row with the default role keeps the link role, so each one sits inside an `li`. For link rows in a menu, see the Dropdown Link Rows story.',
+      },
+    },
+  },
 };
