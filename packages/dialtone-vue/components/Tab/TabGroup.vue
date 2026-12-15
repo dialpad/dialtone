@@ -181,7 +181,6 @@ import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimatio
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
 import { warnDeprecatedProp } from '@/common/deprecated_prop';
 import { ordinalSizeValidator } from '@/common/validators';
-import { hasSlotContent } from '@/common/utils';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
 function menuPropProblem (key, value) {
@@ -490,8 +489,9 @@ export default {
       // Read by DtTab in overflow="menu" only. Kept out of provideObj, which `change` emits.
       // tabStopId: undefined until the menu's first layout; null when no tab is in the row (More alone).
       overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: undefined }),
-      // Read by DtTab. Kept out of provideObj too.
-      navigationContext: reactive({ navigation: false }),
+      // Read by DtTab. Kept out of provideObj too. fallbackTabId: with navigation and no current tab, the tab Tab
+      // reaches (the first enabled one).
+      navigationContext: reactive({ navigation: false, fallbackTabId: null }),
       menuLaidOut: false,
       menuVisible: [],
 
@@ -620,7 +620,10 @@ export default {
         // A navigation group's selection only ever comes from here (a client-side route change), so the indicator
         // slides as a click's does. The first run, at creation (a page load), renders in place.
         if (this.navigation && oldVal !== undefined) {
-          this.transitionIndicator(this.selected, this.getTabElementByKey(this.selected));
+          const el = this.getTabElementByKey(this.selected);
+          // As a click: scroll first, so the slide starts from where the old tab is after the scroll.
+          if (this.isScroll) this.$refs.scroller?.reveal(el);
+          this.transitionIndicator(this.selected, el);
         } else {
           this.provideObj.selected = this.selected;
         }
@@ -686,6 +689,7 @@ export default {
       handler () {
         if (this.isScroll) this.$refs.scroller?.reveal(this.getSelectedTabElement());
         if (this.isMenu) this.$refs.menu?.refresh();
+        this.updateNavigationTabStop();
       },
     },
 
@@ -756,6 +760,7 @@ export default {
       if (this.provideObj.focusedTabId && !this.tabItems.some(t => t.tabId === this.provideObj.focusedTabId)) {
         this.provideObj.focusedTabId = null;
       }
+      this.updateNavigationTabStop();
     },
 
     setFocus (focusId) {
@@ -767,11 +772,23 @@ export default {
     registerTab (tab) {
       this.registry.register(tab);
       if (this.isMenu) this.onMenuRegistryChange();
+      this.updateNavigationTabStop();
     },
 
     // A tab leaving through a transition stays in the registry until its element is gone.
     unregisterTab (tab) {
-      if (this.registry.unregister(tab) && this.isMenu) this.onMenuRegistryChange();
+      if (!this.registry.unregister(tab)) return;
+      if (this.isMenu) this.onMenuRegistryChange();
+      this.updateNavigationTabStop();
+    },
+
+    // A navigation group whose route no tab stands for still has one Tab stop: the first enabled tab. (In menu mode
+    // the menu names the tab stop itself.)
+    updateNavigationTabStop () {
+      if (!this.navigation) return;
+      const items = this.getTabChildren();
+      const fallback = items.some(item => item.isSelected) ? null : (items.find(item => !item.isDisabled) ?? items[0]);
+      this.navigationContext.fallbackTabId = fallback?.tabId ?? null;
     },
 
     // The registry isn't reactive, and nothing the group renders reads it: a parent that re-creates the tabs on each
@@ -788,8 +805,9 @@ export default {
       });
     },
 
+    // The panel slot is checked for, not called: calling a slot outside render warns too.
     warnNavigationMisuse () {
-      if (hasSlotContent(this.$slots.default)) {
+      if (this.$slots.default) {
         warn('DtTabGroup: a group with navigation renders no panels; render the page\'s content outside the group.');
       }
       if (this.registry.all().some(tab => !tab.$attrs.to && !tab.$attrs.href)) {

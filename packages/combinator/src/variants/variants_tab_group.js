@@ -140,6 +140,10 @@ export default {
 
   // Tabs that switch pages: links in a nav, no panels. selected is the current page's tab id.
   'navigation': {
+    metadata: {
+      copyNotice: 'Set selected from your route (the current page\'s tab id); a click follows the link and doesn\'t ' +
+        'change it. See https://dialtone.dialpad.com/components/tabs.html#navigation.',
+    },
     props: {
       navigation: { initialValue: true },
       ariaLabel: { initialValue: 'Workspace' },

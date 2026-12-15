@@ -187,11 +187,11 @@ function recordFocus () {
   focusedWasInView = Boolean(focused) && inView(focused);
 }
 
-// The tab that has focus, when focus is in the tablist.
+// The tab that has focus, when focus is in the tablist. A navigation group's tabs are links, with no tab role.
 function focusedTab () {
   const tablist = viewportEl.value?.firstElementChild;
   const active = tablist?.getRootNode?.().activeElement;
-  return active && tablist.contains(active) ? active.closest('[role="tab"]') : null;
+  return active && tablist.contains(active) ? active.closest('[role="tab"], .d-tablist__item') : null;
 }
 
 function onReaderInput () {

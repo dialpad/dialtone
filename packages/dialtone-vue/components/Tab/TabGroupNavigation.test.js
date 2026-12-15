@@ -114,11 +114,11 @@ describe('DtTabGroup navigation mode Tests', () => {
     it.each([
       ['a tab with neither to nor href', () => { mockTabProps = { all: { to: undefined } }; }, 'navigation tabs should be links'],
       ['panels in the default slot', () => { mockSlots = { default: () => h('div', 'panel') }; }, 'renders no panels'],
-    ])('warns once in development for %s', async (_, setup, message) => {
+    ])('warns once in development for %s, and nothing else', async (_, setup, message) => {
       setup();
       await updateWrapper();
 
-      expect(warnSpy.mock.calls.filter(([text]) => text.includes(message))).toHaveLength(1);
+      expect(warnSpy.mock.calls.map(([text]) => text)).toEqual([expect.stringContaining(message)]);
     });
   });
 
@@ -151,8 +151,12 @@ describe('DtTabGroup navigation mode Tests', () => {
         .toEqual([['dt-tab-company'], undefined, undefined]);
     });
 
-    it('keeps a disabled tab from navigating', async () => {
-      mockTabProps = { shared: { disabled: true } };
+    // A tab is disabled by its prop or, as the group reads it everywhere, its aria-disabled attribute.
+    it.each([
+      ['disabled', { disabled: true }],
+      ['aria-disabled', { 'aria-disabled': 'true' }],
+    ])('keeps a tab disabled with %s from navigating', async (_, disabled) => {
+      mockTabProps = { shared: disabled };
       await updateWrapper();
       const push = vi.spyOn(router, 'push');
 
@@ -167,6 +171,14 @@ describe('DtTabGroup navigation mode Tests', () => {
       await updateWrapper();
 
       expect(tabStops()).toEqual(['dt-tab-company']);
+    });
+
+    // A route no tab stands for (a detail page, a 404): the strip is still reachable.
+    it.each([undefined, 'scroll'])('has one tab stop, on the first tab, when no tab is current (overflow %s)', async overflow => {
+      mockProps = { selected: 'elsewhere', overflow };
+      await updateWrapper();
+
+      expect(tabStops()).toEqual(['dt-tab-all']);
     });
 
     it.each(['manual', 'auto'])('moves focus with the arrow keys, selecting nothing, in %s activation mode', async activationMode => {

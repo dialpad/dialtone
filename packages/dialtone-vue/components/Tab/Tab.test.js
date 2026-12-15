@@ -388,10 +388,17 @@ describe('DtTab Tests', () => {
           expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtTab] label is deprecated'));
         });
 
-        // panelId is required except in a navigation group; outside one, leaving it out still warns.
-        it('warns in development when panelId is missing', () => {
-          mockProps = { panelId: undefined };
+        // panelId is required except in a navigation group; outside one, leaving it out still warns, as Vue's
+        // required check did: unset, null, or removed later.
+        it.each([undefined, null])('warns in development when panelId is %s', panelId => {
+          mockProps = { panelId };
           updateWrapper();
+
+          expect(warnSpy.mock.calls.some(([text]) => text.includes('panelId'))).toBe(true);
+        });
+
+        it('warns in development when panelId is removed', async () => {
+          await wrapper.setProps({ panelId: undefined });
 
           expect(warnSpy.mock.calls.some(([text]) => text.includes('panelId'))).toBe(true);
         });

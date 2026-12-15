@@ -356,7 +356,9 @@ describe('DtTabGroup overflow Tests', () => {
         if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: viewWidth, top: 0, bottom: 40 };
         const index = ['dt-tab-1', 'dt-tab-2', 'dt-tab-3'].indexOf(this.id);
         const left = index * 110 - offset;
-        return index < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left, right: left + 100, top: 0, bottom: 40 };
+        return index < 0
+          ? { left: 0, right: 0, top: 0, bottom: 0 }
+          : { left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40 };
       });
       const computed = window.getComputedStyle;
       vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
@@ -428,6 +430,38 @@ describe('DtTabGroup overflow Tests', () => {
 
       // Tab 3 spans 220 to 320 unscrolled: whole in a 200px viewport with 48px of padding from an offset of 168.
       expect(offset).toBe(168);
+    });
+
+    // In a navigation group the tabs are links, with no tab role: focus still wins.
+    it('keeps the focused link whole when the viewport narrows, in a navigation group', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const resize = stubResizeObserver();
+      mockProps = { overflow: 'scroll', navigation: true, selected: '2' };
+      updateWrapper();
+      const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]').element;
+      document.getElementById('dt-tab-2').focus();
+      await wrapper.find('#dt-tab-2').trigger('keydown.right');
+      viewport.dispatchEvent(new Event('scroll'));
+
+      resize(200);
+
+      expect(offset).toBe(168);
+    });
+
+    // As a click's slide: the row scrolls the new tab into view first, so the slide starts where the old tab is then.
+    // Tab 3 (220 to 320) scrolls 68px into view; tab 1 then spans -68 to 32, so the slide covers 220px.
+    it('slides the indicator from where the old tab is after the scroll, in a navigation group', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const animate = vi.fn(() => ({ cancel: vi.fn() }));
+      HTMLElement.prototype.animate = animate;
+      mockProps = { overflow: 'scroll', navigation: true, selected: '1' };
+      updateWrapper();
+
+      await wrapper.setProps({ selected: '3' });
+      await nextTick();
+
+      expect(animate.mock.calls.map(([frames]) => frames[0].translate).filter(Boolean)).toEqual(['-220px 0']);
+      delete HTMLElement.prototype.animate;
     });
 
     // The reader scrolled the focused tab away: that scroll is deliberate, and a resize leaves it.
