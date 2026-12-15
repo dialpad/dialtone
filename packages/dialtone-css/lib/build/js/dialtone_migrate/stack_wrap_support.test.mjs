@@ -1,12 +1,18 @@
-import { it } from 'node:test';
+import { after, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { stackWrapSupport } from './stack_wrap_support.mjs';
 
+const roots = [];
+after(() => {
+  for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+});
+
 function project (manifests) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-stack-wrap-'));
+  roots.push(root);
   for (const [file, manifest] of Object.entries(manifests)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), JSON.stringify(manifest));
