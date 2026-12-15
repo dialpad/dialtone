@@ -6,7 +6,7 @@ Recommends the `wrap` prop instead of the `d-fw-wrap` utility class on `<dt-stac
 
 DtStack has a `wrap` prop that lets its items flow onto more lines. It replaces the `d-fw-wrap` utility class, so layout stays in props and styling in classes.
 
-The rule reports `d-fw-wrap` in a static `class` on `<dt-stack>` or `<DtStack>`, and inside a quoted string in a `:class` binding on them. It does not fix code. The `stack-wrap` migration lists the uses in `.vue` and `.html` files with what to do; it changes no files and skips Markdown:
+The rule reports `d-fw-wrap` in a static `class` on `<dt-stack>` or `<DtStack>`, and inside a quoted string in a `:class` binding on them. It skips a template string with expressions, such as `` `layout ${wide ? 'd-fw-wrap' : ''}` ``, which it can't read; check those by hand. It does not fix code. The `stack-wrap` migration lists the uses in `.vue` and `.html` files with what to do; it changes no files and skips Markdown:
 
 ```bash
 npx dialtone-migrate --only stack-wrap --cwd ./src
