@@ -7,22 +7,30 @@
 // Dialtone's mode islands (data-dt-mode="dark" from a content-mode prop or DtModeIsland) become this system's theme
 // boundaries: bundle.css declares every token under [data-theme], not [data-dt-mode]. data-dt-contrast and
 // data-dt-material go: the system has no contrast or material themes.
+// Attributes are rewritten inside start tags only, one attribute at a time: text and attribute values that look like
+// one (a code sample's class="container", the word name) stay. The browser writes every value in double quotes.
+// Whitespace in <pre> and <textarea> is content, so those keep theirs.
+const cleanAttribute = (keep) => (m, name, value) => {
+  if (name === 'data-qa' || /^data-v-[a-f0-9]+$/.test(name) || /^data-dt-(contrast|material)$/.test(name)) return '';
+  if (name === 'data-dt-mode' && /^(dark|light)$/.test(value)) return ` data-theme="${value}"`;
+  if (/^(style|class|title|name)$/.test(name) && !value) return '';
+  if (name === 'class') {
+    const kept = value.split(/\s+/).filter(x => x && (/^(d|dt|tippy)-/.test(x) || keep.has(x)));
+    return kept.length ? ` class="${kept.join(' ')}"` : '';
+  }
+  return m;
+};
 export function clean (html, keep = new Set()) {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\sdata-dt-mode="(dark|light)"/g, ' data-theme="$1"')
-    .replace(/\s+data-dt-(contrast|material)="[^"]*"/g, '')
-    .replace(/\s+data-qa="[^"]*"/g, '')
-    .replace(/\s+data-v-[a-f0-9]+(="")?/g, '')
-    .replace(/\s+(style|class|title|name)=""/g, '')
-    .replace(/\s+name(?=[\s>])/g, '')
-    .replace(/\sclass="([^"]*)"/g, (m, c) => {
-      const kept = c.split(/\s+/).filter(x => x && (/^(d|dt|tippy)-/.test(x) || keep.has(x)));
-      return kept.length ? ` class="${kept.join(' ')}"` : '';
-    })
-    .replace(/\s{2,}/g, ' ')
+    .replace(/<[a-zA-Z][^>]*>/g, tag => tag.replace(/\s+([^\s"'>/=]+)(?:="([^"]*)")?/g, cleanAttribute(keep)))
+    .replace(/(<(pre|textarea)\b[^>]*>[\s\S]*?<\/\2>)|\s{2,}/g, (m, kept) => kept ?? ' ')
     .trim();
 }
+
+// Break long one-line markup at tags so it reads in a fence. The break goes inside the tag, before its closing >,
+// where it isn't text: a line break between two tags would add a space between inline elements and a line to a <pre>.
+export const pretty = (html) => html.replace(/></g, '\n><');
 
 // Ids are kept, so labels, tabs and panels, and SVG gradients still point at each other. Dialtone makes them from
 // counters and random strings, so each example's ids are renamed in order of appearance under its own prefix
