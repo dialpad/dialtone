@@ -570,6 +570,8 @@ When a button in the group goes while it has focus, focus would fall to the page
 
 Overlap covers part of each avatar button, so `interactive` needs a size of 300 or larger with the default overlap, or 400 or larger with `overlap="compact"`. With `overlap="none"` the whole avatar is the target, so it needs a size of 200 or larger (24px, the smallest size at or above the 24px target size). The "+N" button of `overflow-interactive` alone is last, in front and never covered, so it needs a size of 200 or larger with any overlap. The group warns in development when it's smaller.
 
+In forced-colors mode, each avatar and the "+N" tile get an edge, so the group keeps its shapes.
+
 The list punctuation (such as "and" or "y") follows the locale of `DialtoneLocalization`. If your app changes locale only through `@dialpad/i18n`, a group can keep the previous locale's punctuation until it next renders.
 
 <script setup>

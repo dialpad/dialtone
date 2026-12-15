@@ -225,10 +225,25 @@
     //  no focus indicator. Draw it as an outline there, in the system's highlight color.
     //  __avatar is on every DtAvatar the group renders, the "+N" tile's included, so this
     //  covers the avatar buttons and the "+N" button.
+    //  Forced colors also remove the avatars' fills, so overlapped avatars run together and
+    //  the tile has no boundary. Each avatar and the tile get a 1px edge on the canvas's inner
+    //  box, which carries the rounded corners. It is an outline pulled inside the box, so it
+    //  changes no size and forced colors keep it (they drop box-shadow), and the canvas's
+    //  cut-out mask clips it with the rest of the avatar. The focus outline is on the avatar,
+    //  outside its box, so the two stay apart. A button takes the system's button border color.
     @media (forced-colors: active) {
       &:focus-visible {
         outline: var(--dt-size-border-200) solid Highlight;
         outline-offset: var(--dt-size-border-100);
+      }
+
+      :where(.d-avatar__canvas-inner) {
+        outline: var(--dt-size-border-100) solid CanvasText;
+        outline-offset: calc(var(--dt-size-border-100) * -1);
+      }
+
+      &:where(.d-avatar--clickable) :where(.d-avatar__canvas-inner) {
+        outline-color: ButtonBorder;
       }
     }
   }
