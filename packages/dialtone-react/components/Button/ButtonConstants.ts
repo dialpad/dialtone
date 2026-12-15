@@ -43,7 +43,21 @@ export const ICON_POSITION_MODIFIERS = {
   bottom: 'd-btn__icon--bottom',
 } as const;
 
-export type ButtonSize = keyof typeof BUTTON_SIZE_MODIFIERS | `${keyof typeof BUTTON_SIZE_MODIFIERS}`;
+// The logical icon slot for each iconPosition value, for code that still takes a position.
+// No prototype, so a position such as "constructor" finds nothing and callers fall back.
+export const ICON_POSITION_SLOTS: Readonly<Record<string, 'startIcon' | 'endIcon' | 'blockStartIcon' | 'blockEndIcon'>> =
+  Object.assign(Object.create(null), {
+    start: 'startIcon',
+    end: 'endIcon',
+    blockStart: 'blockStartIcon',
+    blockEnd: 'blockEndIcon',
+    left: 'startIcon',
+    right: 'endIcon',
+    top: 'blockStartIcon',
+    bottom: 'blockEndIcon',
+  });
+
+export type ButtonSize =keyof typeof BUTTON_SIZE_MODIFIERS | `${keyof typeof BUTTON_SIZE_MODIFIERS}`;
 export type ButtonKind = keyof typeof BUTTON_KIND_MODIFIERS;
 export type ButtonImportance = keyof typeof BUTTON_IMPORTANCE_MODIFIERS;
 export type ButtonType = typeof BUTTON_TYPES[number];

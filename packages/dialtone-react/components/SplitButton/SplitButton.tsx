@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { cx, type ClassValue } from '../../common/cx';
 import type { DtLinkTo } from '../../common/link';
 import { hasContent, renderSlot, type SlotProp } from '../../common/slots';
-import type { ButtonIconPosition, ButtonImportance, ButtonKind, ButtonSize } from '../Button/ButtonConstants';
+import {
+  ICON_POSITION_SLOTS,
+  type ButtonIconPosition,
+  type ButtonImportance,
+  type ButtonKind,
+  type ButtonSize,
+} from '../Button/ButtonConstants';
 import { DtDropdown } from '../Dropdown/Dropdown';
 import type { DtPopoverCloseScope, PopoverDirection } from '../Popover';
 import { SplitButtonEnd } from './SplitButtonEnd';
@@ -295,9 +301,10 @@ export function DtSplitButton ({
     style,
   };
 
-  // Vue's dual-icon path: with startEndIcon, the icons go to DtButton's startIcon and endIcon; otherwise startIcon is
-  // DtButton's legacy icon slot, placed by iconPosition.
+  // Vue's dual-icon path: with startEndIcon, the icons go to DtButton's startIcon and endIcon; otherwise startIcon goes
+  // to the logical icon slot that matches startIconPosition. An invalid position still shows the icon, in startIcon.
   const dualIcons = startEndIcon !== undefined;
+  const singleIconSlot = ICON_POSITION_SLOTS[startIconPosition] ?? 'startIcon';
   const startIconSlot = (scope: DtSplitButtonIconSlotScope) => renderSlot(startIcon, scope);
   const endIconSlot = (scope: DtSplitButtonIconSlotScope) => renderSlot(endIcon, scope);
 
@@ -345,9 +352,12 @@ export function DtSplitButton ({
       <SplitButtonStart
         {...startButtonProps}
         onClick={onStartClick}
-        startIcon={dualIcons ? startIconSlot : undefined}
-        endIcon={dualIcons ? (scope: DtSplitButtonIconSlotScope) => renderSlot(startEndIcon, scope) : undefined}
-        icon={dualIcons ? undefined : startIconSlot}
+        startIcon={dualIcons || singleIconSlot === 'startIcon' ? startIconSlot : undefined}
+        endIcon={dualIcons
+          ? (scope: DtSplitButtonIconSlotScope) => renderSlot(startEndIcon, scope)
+          : (singleIconSlot === 'endIcon' ? startIconSlot : undefined)}
+        blockStartIcon={!dualIcons && singleIconSlot === 'blockStartIcon' ? startIconSlot : undefined}
+        blockEndIcon={!dualIcons && singleIconSlot === 'blockEndIcon' ? startIconSlot : undefined}
         leading={leading}
         trailing={trailing}
       >

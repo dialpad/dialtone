@@ -11,6 +11,8 @@ const MOCK_END_BUTTON_STUB = vi.fn();
 const MOCK_START_TOOLTIP_TEXT = 'Start tooltip text';
 const MOCK_END_TOOLTIP_TEXT = 'End tooltip text';
 const MOCK_ROOT_CLASS = 'custom-class';
+const LOGICAL_ICON_SELECTOR = ['start', 'end', 'block-start', 'block-end']
+  .map(slot => `[data-qa="dt-button-${slot}-icon"]`).join(', ');
 
 // Vue's emitted(): what the component emitted, whether or not anyone listened.
 const MOCK_START_CLICKED = vi.fn();
@@ -77,9 +79,9 @@ describe('DtSplitButton Tests', function () {
 
     wrapper = rendered.container.querySelector<HTMLElement>('[data-qa="dt-split-button"]')!;
     startButton = wrapper.querySelector<HTMLElement>('[data-qa="dt-split-button-start"]')!;
-    startIconSlot = startButton.querySelector('[data-qa="dt-button-icon"]');
+    startIconSlot = startButton.querySelector(LOGICAL_ICON_SELECTOR);
     endButton = wrapper.querySelector('[data-qa="dt-split-button-end"]');
-    endIconSlot = endButton?.querySelector('[data-qa="dt-button-icon"]') ?? null;
+    endIconSlot = endButton?.querySelector('[data-qa="dt-button-start-icon"]') ?? null;
   };
 
   beforeAll(() => {
@@ -287,6 +289,33 @@ describe('DtSplitButton Tests', function () {
 
           expect(startIconSlot).toHaveClass('d-btn__icon--right');
         });
+      });
+    });
+
+    describe('When icons are set, the inner buttons use the logical icon slots', () => {
+      it.each([
+        ['start', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['left', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['end', 'dt-button-end-icon', 'd-btn__icon--right', false],
+        ['top', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['blockStart', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['bottom', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
+        ['blockEnd', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
+        ['center', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['constructor', 'dt-button-start-icon', 'd-btn__icon--left', false],
+      ])('Should place the start icon at %s', (position, dataQa, positionClass, vertical) => {
+        mockSlots = { startIcon: <DtIconSend />, endIcon: <DtIconSend /> };
+        // @ts-expect-error 'center' and 'constructor' aren't iconPosition values: they check the fallback.
+        mockProps = { startIconPosition: position };
+
+        updateWrapper();
+
+        const icon = startButton.querySelector(`[data-qa="${dataQa}"]`);
+        expect(icon?.querySelector('.d-icon--send')).toBeInTheDocument();
+        expect(icon).toHaveClass(positionClass);
+        expect(startButton.classList.contains('d-btn--vertical')).toBe(vertical);
+        expect(endIconSlot?.querySelector('.d-icon--send')).toBeInTheDocument();
+        expect(wrapper.querySelector('[data-qa="dt-button-icon"]')).not.toBeInTheDocument();
       });
     });
 

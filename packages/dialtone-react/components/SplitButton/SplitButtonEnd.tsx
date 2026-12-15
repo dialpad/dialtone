@@ -65,7 +65,7 @@ export function SplitButtonEnd ({
       kind={kind}
       size={size}
       onClick={onClick}
-      icon={Children.toArray(iconContent).length > 0 ? iconContent : <DtIconChevronDown size={scope.size} />}
+      startIcon={Children.toArray(iconContent).length > 0 ? iconContent : <DtIconChevronDown size={scope.size} />}
     />
   );
 }

@@ -41,7 +41,8 @@ export interface SplitButtonStartProps {
   style?: CSSProperties;
   startIcon?: SlotProp<SplitButtonIconScope>;
   endIcon?: SlotProp<SplitButtonIconScope>;
-  icon?: SlotProp<SplitButtonIconScope>;
+  blockStartIcon?: SlotProp<SplitButtonIconScope>;
+  blockEndIcon?: SlotProp<SplitButtonIconScope>;
   leading?: ReactNode;
   trailing?: ReactNode;
   children?: ReactNode;
@@ -72,7 +73,8 @@ export function SplitButtonStart ({
   style,
   startIcon,
   endIcon,
-  icon,
+  blockStartIcon,
+  blockEndIcon,
   leading,
   trailing,
   children,
@@ -84,8 +86,6 @@ export function SplitButtonStart ({
   const scope: SplitButtonIconScope = {
     size: (BUTTON_ICON_SIZES as Record<string, IconSize>)[String(size)],
   };
-  // Vue passes the legacy icon slot only when neither of the new ones is set.
-  const useLegacyIcon = startIcon === undefined && endIcon === undefined;
 
   return (
     <DtButton
@@ -113,7 +113,8 @@ export function SplitButtonStart ({
       onClick={onClick}
       startIcon={startIcon === undefined ? undefined : renderSlot(startIcon, scope)}
       endIcon={endIcon === undefined ? undefined : renderSlot(endIcon, scope)}
-      icon={useLegacyIcon && icon !== undefined ? renderSlot(icon, scope) : undefined}
+      blockStartIcon={blockStartIcon === undefined ? undefined : renderSlot(blockStartIcon, scope)}
+      blockEndIcon={blockEndIcon === undefined ? undefined : renderSlot(blockEndIcon, scope)}
       leading={leading}
       trailing={trailing}
     >
