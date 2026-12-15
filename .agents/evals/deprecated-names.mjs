@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Finds deprecated Dialtone names shown as current in agent guidance.
 // Agents copy examples, so a skill or rule that shows `--dt-size-400` teaches it.
-// A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
+// Agent guidance can mention a deprecated name when the same sentence warns against it.
 // Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
-// Pass --docs to check pixel utility names and selectors throughout the public documentation site.
+// Pass --docs to check pixel utilities and selectors without a prose exemption.
+// Docs mode skips migration guides, What's New posts, and test fixtures.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,14 +33,26 @@ const PIXEL_CLASS_RULE = {
   why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
 };
 
-// Old responsive selectors may use a digit matcher or enumerate pixel values.
-// Leave percentage-only selectors and the hyphenated token stops alone.
+// Match simple responsive patterns as text, including double-escaped constructor strings.
+// Require a numeric class ending for the deprecated pixel forms.
+const pixelFamily = `(?:${PIXEL_CLASS_PREFIXES.join('|')})`;
+const singleLetterFamilies = PIXEL_CLASS_PREFIXES.filter((family) => family.length === 1).join('');
+const groupWithAlternative = (alternative) =>
+  String.raw`\((?:\?:)?(?:[a-z0-9-]+\|)*${alternative}(?:\|[a-z0-9-]+)*\)`;
+const familySuffix = String.raw`(?:\[[a-z]+\]|\((?:\?:)?[a-z]+(?:\|[a-z]+)*\))\??`;
+const selectorFamily = String.raw`(?:${pixelFamily}(?:${familySuffix})?|${groupWithAlternative(pixelFamily)}|` +
+  String.raw`\[[a-z]*[${singleLetterFamilies}][a-z]*\])`;
+const digitMatcher = String.raw`(?:\\{1,2}d|\[[0-9-]+\])`;
+const digitQuantifier = String.raw`(?:[?+*]|\{\d+(?:,\d*)?\})?`;
+const numericPattern = String.raw`\d*(?:${digitMatcher}${digitQuantifier}\d*)+`;
+const selectorValue = `(?:${numericPattern}|${groupWithAlternative(String.raw`\d+`)})`;
+const groupedUtility = groupWithAlternative(String.raw`${pixelFamily}\d+`);
 const PIXEL_SELECTOR_RULE = {
-  ...PIXEL_CLASS_RULE,
+  id: 'pixel-selector',
   pattern: new RegExp(
-    String.raw`\\\.d-(?:${PIXEL_CLASS_PREFIXES.join('|')})(?:\[[a-z]+\]\??)?` +
-      String.raw`(?:(?:\[0-9\]|\\d)(?![+*?]?p)|\((?:\?:)?(?:\d+p\|)*\d+(?=[|)]))`,
+    String.raw`\\{1,2}\.d-(?:${selectorFamily}${selectorValue}|${groupedUtility})(?=$|[\s/$"'\x60,)|:])`,
   ),
+  why: 'deprecated pixel utility selector. Use a token-stop selector with a hyphen before the stop, such as `d-p-[0-9]+`.',
 };
 
 // The deprecated families, in one place so other checks can import the same list. The patterns are not
@@ -106,10 +119,11 @@ export const GUIDANCE_PATHS = [
 // Migration and release history contain intentional old examples. Scan authored
 // pages, Vue demos, and the site's responsive configuration, leaving test fixtures out.
 const DOCS_ROOT = 'apps/dialtone-documentation/docs';
+const DOCS_POSTCSS_CONFIG = 'apps/dialtone-documentation/postcss.config.mjs';
 const DOCS_PATHS = [
   `:(glob)${DOCS_ROOT}/**/*.md`,
   `:(glob)${DOCS_ROOT}/**/*.vue`,
-  'apps/dialtone-documentation/postcss.config.mjs',
+  DOCS_POSTCSS_CONFIG,
   `:(exclude)${DOCS_ROOT}/guides/migration`,
   `:(exclude)${DOCS_ROOT}/dialtone/whats-new/posts`,
   `:(exclude,glob)${DOCS_ROOT}/**/*.test.*`,
@@ -193,10 +207,17 @@ function grepCandidates(root, paths, prefilter) {
   }
 }
 
-function hasDocsFiles(root) {
+function missingDocsInput(root) {
   const args = ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...DOCS_PATHS];
   const files = execFileSync('git', args, { encoding: 'utf8' }).split('\0');
-  return files.some((file) => file.startsWith(`${DOCS_ROOT}/`) && existsSync(join(root, file)));
+  const isFile = (file) => lstatSync(join(root, file), { throwIfNoEntry: false })?.isFile();
+  if (!files.some((file) => file.startsWith(`${DOCS_ROOT}/`) && isFile(file))) {
+    return `No documentation files matched under ${DOCS_ROOT}. Check the docs scan paths.`;
+  }
+  if (!files.includes(DOCS_POSTCSS_CONFIG) || !isFile(DOCS_POSTCSS_CONFIG)) {
+    return `No responsive configuration found at ${DOCS_POSTCSS_CONFIG}. Check the docs scan paths.`;
+  }
+  return null;
 }
 
 // Deprecated names on one line, except where the sentence around a name warns against it.
@@ -305,23 +326,30 @@ function selfTestDocsCli() {
   const oldExample = '<div class="d-p8"></div>';
   const currentPage = `${DOCS_ROOT}/current.md`;
   const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
-  const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
+  const postcss = DOCS_POSTCSS_CONFIG;
   try {
     execFileSync('git', ['-C', fixture, 'init', '--quiet'], { env });
-    const assertMissingDocs = () => {
+    const assertMissingInput = (message) => {
       const missing = scan();
       assert.ifError(missing.error);
       assert.equal(missing.status, 1, `Expected missing docs to fail. ${missing.stderr}${missing.stdout}`);
-      assert.ok(missing.stderr.includes(`No documentation files matched under ${DOCS_ROOT}.`));
+      assert.ok(missing.stderr.includes(message), missing.stderr);
     };
-    assertMissingDocs();
+    const missingDocs = `No documentation files matched under ${DOCS_ROOT}.`;
+    assertMissingInput(missingDocs);
     write(postcss, [
       String.raw`/\.d-w50p$/`,
       String.raw`/\.d-w[0-9]+p$/`,
       String.raw`/\.d-w(50p|100p)$/`,
+      String.raw`/\.d-w\d{2}p$/`,
+      String.raw`/\.d-w[0-9]{2,3}p$/`,
+      String.raw`/\.d-w\d\dp$/`,
+      String.raw`/\.d-w(25|50)p$/`,
+      String.raw`new RegExp('\\.d-w\\d{2}p$')`,
       String.raw`/\.d-p-[0-9]+$/`,
+      String.raw`/\.d-m(?:bs|be|is|ie)?-[0-9]+$/`,
     ].join(',\n'));
-    assertMissingDocs();
+    assertMissingInput(missingDocs);
 
     write(currentPage, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
     write(`${DOCS_ROOT}/guides/migration/current.md`, oldExample);
@@ -331,6 +359,9 @@ function selfTestDocsCli() {
     assert.ifError(clean.error);
     assert.equal(clean.status, 0, `Expected clean fixtures to pass. ${clean.stderr}${clean.stdout}`);
     assert.equal(clean.stdout.trim(), 'No deprecated pixel utilities found in docs.');
+    execFileSync('git', ['-C', fixture, 'add', '--', postcss], { env });
+    rmSync(join(fixture, postcss));
+    assertMissingInput(`No responsive configuration found at ${postcss}.`);
 
     const legacySelector = '/* legacy records */ .d-p8 { color: red }';
     write(currentPage, [
@@ -357,6 +388,13 @@ function selfTestDocsCli() {
       'export default [',
       String.raw`  /\.d-w(96|128|216|50p)$/,`,
       String.raw`  /\.d-m[trblxy]?\d+$/,`,
+      String.raw`  /\.d-(?:p|m)\d+$/,`,
+      String.raw`  /\.d-[pm]\d+$/,`,
+      String.raw`  /\.d-m(?:t|b)?\d+$/,`,
+      String.raw`  /\.d-p[1-9]\d*$/,`,
+      String.raw`  /\.d-(p8|p16)$/,`,
+      String.raw`  /\.d-w(auto|96)$/,`,
+      String.raw`  new RegExp('\\.d-p\\d+'),`,
       String.raw`  /\.d-pt16$/,`,
       '];',
     ].join('\n'));
@@ -364,12 +402,16 @@ function selfTestDocsCli() {
     const violations = scan();
     assert.ifError(violations.error);
     assert.equal(violations.status, 1, `Expected deprecated docs utilities to fail. ${violations.stderr}${violations.stdout}`);
-    const hits = violations.stdout.split('\n').filter((line) => line.includes('[pixel-class]'));
-    assert.deepEqual(hits.map((line) => line.split(' [pixel-class]')[0]), [
-      ...[2, 6, 9, 11, 14, 17].map((line) => `${currentPage}:${line}`),
-      `${currentDemo}:1`,
-      ...[2, 3, 4].map((line) => `${postcss}:${line}`),
+    const hits = violations.stdout.match(/^[^\n]+ \[pixel-(?:class|selector)\]/gm);
+    assert.deepEqual(hits, [
+      ...[2, 6, 9, 11].map((line) => `${currentPage}:${line} [pixel-class]`),
+      `${currentPage}:14 [pixel-selector]`,
+      `${currentPage}:17 [pixel-class]`,
+      `${currentDemo}:1 [pixel-class]`,
+      ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((line) => `${postcss}:${line} [pixel-selector]`),
+      `${postcss}:11 [pixel-class]`,
     ]);
+    assert.ok(violations.stdout.includes(PIXEL_SELECTOR_RULE.why));
     return [];
   } catch (error) {
     return [`deprecated-names --docs self-test: ${error.message}`];
@@ -391,8 +433,9 @@ if (isEntryPoint()) {
   const docs = process.argv[2] === '--docs';
   const start = resolve(process.argv[docs ? 3 : 2] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
   const root = execFileSync('git', ['-C', start, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  if (docs && !hasDocsFiles(root)) {
-    console.error(`No documentation files matched under ${DOCS_ROOT}. Check the docs scan paths.`);
+  const missingInput = docs ? missingDocsInput(root) : null;
+  if (missingInput) {
+    console.error(missingInput);
     process.exitCode = 1;
   } else {
     const hits = docs ? findDeprecatedNames(root, DOCS_PATHS, DOCS_SCAN) : findDeprecatedNames(root);
