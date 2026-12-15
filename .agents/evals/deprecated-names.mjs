@@ -2,6 +2,7 @@
 // Finds deprecated Dialtone names shown as current in agent guidance.
 // Agents copy examples, so a skill or rule that shows `--dt-size-400` teaches it.
 // A name passes when the same sentence says it is deprecated or legacy: agents may be told what not to use.
+// In --docs mode, this exception applies only to Markdown prose, inline references, and ordinary comments.
 // Run directly to list hits (exit 1 when there are any), or import findDeprecatedNames (the contract eval does).
 // Pass --docs to check pixel class names in the public documentation site.
 import assert from 'node:assert/strict';
@@ -180,11 +181,16 @@ function grepGuidance(root, paths) {
 
 const PREFILTER_PATTERN = new RegExp(PREFILTER);
 
-// Match code blocks before inline spans. Fences close on the same marker or at EOF.
+// Allow fences inside quotes and lists. Inline spans stop at blank lines and fence openers.
+const MARKDOWN_CONTAINER = String.raw`[ \t]*(?:>[ \t]*)*`;
+const FENCE_OPEN = String.raw`${MARKDOWN_CONTAINER}(?:(?:[-+*]|\d+[.)])[ \t]+)?`;
 const MARKDOWN_PARTS = new RegExp([
-  String.raw`^ {0,3}(?<backticks>\x60{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\k<backticks>\x60*[ \t]*$|(?![\s\S]))`,
-  String.raw`^ {0,3}(?<tildes>~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\k<tildes>~*[ \t]*$|(?![\s\S]))`,
-  String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)[\s\S]*?(?<!\x60)\k<ticks>(?!\x60))`,
+  String.raw`^${FENCE_OPEN}(?<backticks>\x60{3,})[^\n\x60]*\n` +
+    String.raw`[\s\S]*?(?:^${MARKDOWN_CONTAINER}\k<backticks>\x60*[ \t]*$|(?![\s\S]))`,
+  String.raw`^${FENCE_OPEN}(?<tildes>~{3,})[^\n]*\n` +
+    String.raw`[\s\S]*?(?:^${MARKDOWN_CONTAINER}\k<tildes>~*[ \t]*$|(?![\s\S]))`,
+  String.raw`(?<inline>(?<!\x60)(?<ticks>\x60+)(?!\x60)` +
+    String.raw`(?:(?!\n${FENCE_OPEN}(?:$|\x60{3,}|~{3,}))[\s\S])*?(?<!\x60)\k<ticks>(?!\x60))`,
   String.raw`<!--\s*@(?:class|bg)\s[\s\S]*?-->`,
   String.raw`(?<comment><!--[\s\S]*?-->)`,
   String.raw`<(?<raw>style|script)(?=[\s>])[^>]*>[\s\S]*?<\/\k<raw>\s*>`,
@@ -315,6 +321,7 @@ function selfTestDocsCli() {
   const scan = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--docs', fixture], { env, encoding: 'utf8' });
   const oldExample = '<div class="d-p8"></div>';
   const legacyLabelExample = '<div class="d-p8" aria-label="Show legacy records"></div>';
+  const legacySelector = '/* legacy records */ .d-p8 { color: red }';
   try {
     execFileSync('git', ['-C', fixture, 'init', '--quiet'], { env });
     write(`${DOCS_ROOT}/current.md`, 'Use `md:d-p-100`, `d-w100p`, `--dt-size-400`, and `d-stack8`.');
@@ -328,13 +335,29 @@ function selfTestDocsCli() {
     assert.equal(clean.stdout.trim(), 'No deprecated pixel classes shown as current.');
 
     const currentPage = `${DOCS_ROOT}/current.md`;
+    const nestedExamples = `${DOCS_ROOT}/examples/nested.md`;
     const currentDemo = `${DOCS_ROOT}/examples/card.vue`;
     const postcss = 'apps/dialtone-documentation/postcss.config.mjs';
     write(currentPage, [
       legacyLabelExample,
       '```css',
-      '.d-p8 { color: red; } /* legacy records */',
+      legacySelector,
       '```',
+      'The `d-p8` utility is deprecated.',
+    ].join('\n'));
+    write(nestedExamples, [
+      'A stray ` in the paragraph before the quote.',
+      '> ```css',
+      `> ${legacySelector}`,
+      '> ````',
+      '',
+      '- Outer example',
+      '  - Nested example',
+      '',
+      '    ~~~css',
+      `    ${legacySelector}`,
+      '    ~~~',
+      '',
       'The `d-p8` utility is deprecated.',
     ].join('\n'));
     write(currentDemo, `<template>${legacyLabelExample}</template>`);
@@ -342,11 +365,14 @@ function selfTestDocsCli() {
     const violations = scan();
     assert.ifError(violations.error);
     assert.equal(violations.status, 1, `Expected current docs examples to fail. ${violations.stderr}${violations.stdout}`);
-    assert.ok(violations.stdout.includes('4 deprecated pixel classes shown as current.'), violations.stdout);
+    assert.ok(violations.stdout.includes('6 deprecated pixel classes shown as current.'), violations.stdout);
     for (const file of [currentPage, currentDemo, postcss]) {
       assert.ok(violations.stdout.includes(`${file}:1 [pixel-class]`), `Expected a pixel-class finding for ${file}.`);
     }
     assert.ok(violations.stdout.includes(`${currentPage}:3 [pixel-class]`), 'Expected the fenced selector to be flagged.');
+    for (const line of [3, 10]) {
+      assert.ok(violations.stdout.includes(`${nestedExamples}:${line} [pixel-class]`), 'Expected the nested selector to be flagged.');
+    }
     return [];
   } catch (error) {
     return [`deprecated-names --docs self-test: ${error.message}`];
