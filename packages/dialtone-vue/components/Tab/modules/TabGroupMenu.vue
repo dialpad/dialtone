@@ -60,7 +60,7 @@
             :key="tab.id"
             :tab="tab"
             :role="layout.collapsed && !navigation ? 'menuitemradio' : 'menuitem'"
-            :checked="isSelectedTab(tab)"
+            :checked="isSelectedTab(tab) && (!navigation || layout.collapsed)"
             :current="navigation ? isSelectedTab(tab) : undefined"
             :item-slot="$slots.item"
             :item-class="itemClass"

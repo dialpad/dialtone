@@ -95,7 +95,7 @@
     {
       "item": "aria-posinset, aria-setsize",
       "applies": ".d-tab",
-      "description": "With overflow=\"menu\", each tab in the row gives its place in the whole set, the tabs in the More menu included."
+      "description": "With overflow=\"menu\", each tab in the row gives its place in the whole set, the tabs in the More menu included. Not with navigation: its tabs are links."
     },
     {
       "item": "aria-haspopup=\"menu\"",
@@ -115,7 +115,7 @@
     {
       "item": "role=\"menuitem\"",
       "applies": "More menu rows",
-      "description": "A row for a hidden tab. When only More shows, rows are role=\"menuitemradio\" and the selected tab's row has aria-checked=\"true\"."
+      "description": "A row for a hidden tab. When only More shows, rows are role=\"menuitemradio\" and the selected tab's row has aria-checked=\"true\". With navigation, rows stay role=\"menuitem\" and the current page's row has aria-current=\"page\"."
     }
   ]
 }

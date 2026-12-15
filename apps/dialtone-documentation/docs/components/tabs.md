@@ -393,7 +393,7 @@ For tabs that switch pages or routes, set `navigation`. The group becomes a `<na
 </dt-tab-group>
 ```
 
-The keyboard works as it does for tabs, so one Tab stop leads into the strip and the arrow keys move between links; `Enter` follows the focused link. `overflow` and `max-visible` work the same. A click doesn't change `selected` and emits no `change`: the route does.
+The keyboard works as it does for tabs: one Tab stop leads into the strip, the arrow keys move between links, and `Enter` follows the focused link. `overflow` and `max-visible` work the same. A click follows the link and emits no `change` or `before-change`. Guard navigation in your router.
 
 ## Overflow
 
@@ -959,7 +959,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu` (or `
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. Use one of these to veto a pick: native listeners on the tab's element, such as a capture-phase click listener, don't run for a menu row. With `activation-mode="auto"`, arrow keys in the row, and back from More, select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
+Without `navigation`, a pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. Use one of these to veto a pick: native listeners on the tab's element, such as a capture-phase click listener, don't run for a menu row. Without `navigation`, with `activation-mode="auto"`, arrow keys in the row, and back from More, select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
 
 ### Tab content in menu rows
 

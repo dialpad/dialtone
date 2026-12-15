@@ -84,7 +84,8 @@ export default {
       role: this.role,
       navigationType: 'arrow-keys',
       disabled: tabDisabled(tab),
-      selected: this.role === 'menuitemradio' && this.checked,
+      // The check: a choice's (menuitemradio, aria-checked), or in a navigation group the current page's, shown only.
+      selected: this.checked && (this.role === 'menuitemradio' || this.current === true),
       'aria-label': tabName(tab) || undefined,
       'data-qa': 'dt-tab-overflow-item',
       'data-tab-id': tab.id,

@@ -113,6 +113,9 @@ import { warnDeprecatedProp } from '@/common/deprecated_prop';
 
 /**
  * Tabs allow users to navigation between grouped content in different views while within the same page context.
+ * In a DtTabGroup with `navigation`, a tab is a link: give it `href`, or `to` for Vue Router.
+ * @property {String} href attribute
+ * @property {String|Object} to attribute
  * @see https://dialtone.dialpad.com/components/tabs.html
  */
 export default {
