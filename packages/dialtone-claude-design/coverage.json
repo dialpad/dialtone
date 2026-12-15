@@ -368,6 +368,7 @@
     "tooltip: Tooltip",
     "tooltip: With object syntax",
     "tooltip: With placement",
+    "tooltip: Without arrow",
     "validation-messages: Critical",
     "validation-messages: Info",
     "validation-messages: Positive",

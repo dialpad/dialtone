@@ -103,7 +103,9 @@ marker (which every output gets).
    - `components/<Name>/preview.html` and `README.md` for each component docs page (`lib/components.mjs`; the index, Icon,
      the two directives and the deprecated Input group stay out, `EXCLUDED_DOCS_PAGES` in `lib/guidance.mjs`).
      - **Docs examples:** the page's `vue demo` blocks, run with the page's `<script setup>` data: its top-level names,
-       at whatever indentation the page writes the script (`render/browser-setup.js`). As on the docs site, only the
+       at whatever indentation the page writes the script (`render/browser-setup.js`). Its imports bind from Vue, the
+       icons, `@data` JSON and Dialtone under each package name the pages use. A script that throws, for example on a
+       docs-only composable, fails each example that reads one of its names, with the cause. As on the docs site, only the
        part of a block above `<!-- @code -->` is the example; the part below is its code tab. An example that uses one
        of the docs site's own components (`<ExampleProfileCard />`) fails and stays out.
      - **Combinator presets:** `render/presets.mjs` `git archive`s `packages/combinator/src` at the same commit and runs
