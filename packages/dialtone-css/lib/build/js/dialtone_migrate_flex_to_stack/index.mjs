@@ -517,9 +517,14 @@ function wrapPropCheck(element, filePath) {
   if (/\sv-bind\s*=|\s(?::|v-bind:)\[|\s(?::|v-bind:|v-model:)?wrap(?=[\s=/>])/.test(names)) {
     return { supported: false, reason: 'a spread, dynamic argument or wrap attribute could set wrap', action: 'Set the wrap prop by hand.' };
   }
-  const styles = [...element.fullMatch.matchAll(/\s(?::|v-bind:)?style\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
+  const valuesOf = name => [...element.fullMatch.matchAll(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'g'))]
     .map(match => match[1] ?? match[2]);
-  return wrapCompetitor(element.classValue.split(/\s+/), styles) ?? support;
+  return wrapCompetitor({
+    classes: element.classValue.split(/\s+/),
+    styles: valuesOf('style'),
+    styleBindings: valuesOf('(?::|v-bind:)style'),
+    classBindings: valuesOf('(?::|v-bind:)class'),
+  }) ?? support;
 }
 
 /**

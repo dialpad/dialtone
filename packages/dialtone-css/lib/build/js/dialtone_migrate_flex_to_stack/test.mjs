@@ -44,6 +44,8 @@ it('keeps d-fw-wrap where another flex-wrap value or a spread could win over the
     'class="d-d-flex d-ff-row-nowrap d-fw-wrap"',
     'class="d-d-flex d-fw-wrap" v-bind="attrs"',
     'class="d-d-flex d-fw-wrap" :[name]="value"',
+    'class="d-d-flex d-fw-wrap" :style="layout"',
+    'class="d-d-flex d-fw-wrap" :class="{ \'d-ff-row-nowrap\': compact }"',
   ]) {
     const { output, result } = migrate(`<div ${attrs}>a</div>`, '10.19.0');
     assert.match(result, /<dt-stack direction="row" class="[^"]*d-fw-wrap[^"]*"/, attrs);

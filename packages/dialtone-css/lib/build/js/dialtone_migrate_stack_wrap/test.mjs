@@ -17,6 +17,7 @@ it('moves a static d-fw-wrap on either Stack casing to the wrap prop', () => {
     ['<dt-stack class="d-fw-wrap d-fw-nowrap">', '<dt-stack wrap class="d-fw-nowrap">'],
     // Font-family d-ff-* and responsive font-weight classes don't set flex-wrap.
     ['<dt-stack class="d-ff-mono md:d-fw-bold d-fw-wrap">', '<dt-stack wrap class="d-ff-mono md:d-fw-bold">'],
+    ['<dt-stack class="d-fw-wrap" :class="{ \'d-p-100\': compact }">', '<dt-stack wrap :class="{ \'d-p-100\': compact }">'],
     ['<dt-stack\n  direction="row"\n  class="d-fw-wrap d-p-100"\n>', '<dt-stack\n  direction="row"\n  wrap\n  class="d-p-100"\n>'],
   ]) {
     const result = transformContent(before);
@@ -41,17 +42,6 @@ it('leaves other elements, other flex-wrap classes and examples outside live mar
   assert.equal(transformContent(`<docs>${example}</docs>`, { vue: true }).count, 0);
 });
 
-it('converts Markdown markup and markup fences, not inline code or other fences', () => {
-  const kept = [
-    'Move `<dt-stack class="d-fw-wrap">` or ``<dt-stack class="d-fw-wrap">`` to the prop.\n',
-    '```js\nconst example = \'<dt-stack class="d-fw-wrap"></dt-stack>\';\n```\n',
-  ].join('');
-  const converted = '```vue demo\n<dt-stack class="d-fw-wrap">a</dt-stack>\n```\n```html\n<dt-stack class="d-fw-wrap" />\n```\n<dt-stack class="d-fw-wrap" />\n';
-  const result = transformContent(kept + converted, { markdown: true });
-  assert.equal(result.transformed, kept + converted.replaceAll('class="d-fw-wrap"', 'wrap'));
-  assert.equal(result.count, 3);
-});
-
 it('reports uncertain Stacks without changing them', () => {
   const setByHand = /Set the wrap prop and remove d-fw-wrap manually/;
   // d-fw-wrap is !important and the prop is not, so removing it here would stop wrapping.
@@ -69,6 +59,9 @@ it('reports uncertain Stacks without changing them', () => {
     ['class="d-ff-row-nowrap d-fw-wrap"', reconcileFirst],
     ['class="d-fw-wrap d-f-flow-unset"', reconcileFirst],
     ['class="d-fw-wrap md:d-fw-nowrap"', reconcileFirst],
+    // A binding can supply a competing value the codemod can't read.
+    ['class="d-fw-wrap" :style="stackStyles"', reconcileFirst],
+    ['class="d-fw-wrap" :class="{ \'d-ff-row-nowrap\': compact }"', reconcileFirst],
   ]) {
     const input = `\n  <dt-stack ${attrs}>`;
     const result = transformContent(input);
@@ -92,6 +85,9 @@ it('rewrites only where the installed DtStack has wrap, and dry runs write nothi
       fs.writeFileSync(path.join(root, dir, 'App.vue'), input);
     }
     fs.writeFileSync(path.join(root, 'old/Dynamic.vue'), '<template>\n  <dt-stack :class="{ \'d-fw-wrap\': wide }" />\n</template>\n');
+    // Markdown mixes prose about markup with live markup, so it is never scanned.
+    const page = 'Use `<dt-stack class="d-fw-wrap">` here:\n\n<dt-stack class="d-fw-wrap" />\n';
+    fs.writeFileSync(path.join(root, 'new/page.md'), page);
     const run = flag => execFileSync(process.execPath, [script, '--cwd', root, flag],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const dryRun = run('--dry-run');
@@ -102,6 +98,7 @@ it('rewrites only where the installed DtStack has wrap, and dry runs write nothi
     assert.equal(fs.readFileSync(path.join(root, 'new/App.vue'), 'utf8'), input.replace('class="d-fw-wrap"', 'wrap'));
     assert.equal(fs.readFileSync(path.join(root, 'old/App.vue'), 'utf8'), input);
     assert.equal(fs.readFileSync(path.join(root, 'none/App.vue'), 'utf8'), input);
+    assert.equal(fs.readFileSync(path.join(root, 'new/page.md'), 'utf8'), page);
     assert.match(output, /old\/App\.vue: kept 1 d-fw-wrap: @dialpad\/dialtone 9\.190\.0 has no DtStack wrap prop/);
     assert.match(output, /none\/App\.vue: kept 1 d-fw-wrap: no installed @dialpad\/dialtone/);
     const health = dir => execFileSync(process.execPath, [cli, '--health-check', '--cwd', path.join(root, dir)], { encoding: 'utf8' });

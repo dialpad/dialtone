@@ -16,49 +16,19 @@ const WRAP_IN_BINDING = /(?<=['"`\s])d-fw-wrap(?=['"`\s])/;
 // Any mention in the tag's text, used before parsing so a tag that fails to parse is reported.
 const WRAP_MENTION = /(?<![\w:-])d-fw-wrap(?![\w-])/;
 
-// Markdown inline code spans are prose about markup, not markup.
-const MARKDOWN_CODE_SPAN = /(?<!`)(?<ticks>`{1,2})(?!`)[^\n]*?[^`\n]\k<ticks>(?!`)/;
-
-// Fenced code blocks in a language other than vue or html hold no live markup.
-function inertFences (content) {
-  const ranges = [];
-  const fenceLine = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/gm;
-  let open = null;
-  let match;
-  while ((match = fenceLine.exec(content))) {
-    const [line, fence, info] = match;
-    if (!open) {
-      if (fence[0] === '`' && info.includes('`')) continue;
-      open = { fence, start: match.index, live: /^\s*(?:vue|html)\b/.test(info) };
-    } else if (fence[0] === open.fence[0] && fence.length >= open.fence.length && !info.trim()) {
-      if (!open.live) ranges.push([open.start, match.index + line.length]);
-      open = null;
-    }
-  }
-  if (open && !open.live) ranges.push([open.start, content.length]);
-  return ranges;
-}
-
 // Tokenize markup without reserializing it. Attribute values, comments, interpolation
 // strings and raw-text elements must never expose their quoted examples as live tags.
-function * openingTags (content, vue, markdown) {
+function * openingTags (content, vue) {
   const tokens = new RegExp([
-    ...(markdown ? [MARKDOWN_CODE_SPAN.source] : []),
     /<!--[\s\S]*?(?:-->|$)/.source,
     /\{\{(?:[^'"`]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)*?\}\}/.source,
-    /<\/?(?<tag>[A-Za-z][\w:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/.source,
+    /<\/?([A-Za-z][\w:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/.source,
   ].join('|'), 'g');
-  const inert = markdown ? inertFences(content) : [];
   const stack = [];
   let match;
   while ((match = tokens.exec(content))) {
-    const fence = inert.find(([start, end]) => match.index >= start && match.index < end);
-    if (fence) {
-      tokens.lastIndex = fence[1];
-      continue;
-    }
-    const tag = match.groups.tag;
-    if (!tag) continue;
+    if (!match[1]) continue;
+    const tag = match[1];
     const closing = match[0].startsWith('</');
     if (closing) {
       const index = stack.map(entry => entry.tag).lastIndexOf(tag);
@@ -118,11 +88,16 @@ function uncertainty (attrs, classValue) {
   if (attrs.some(attr => propName(attr.name) === 'wrap')) {
     return { reason: 'wrap is already set alongside d-fw-wrap', action: SET_BY_HAND };
   }
-  const styles = attrs.filter(attr => propName(attr.name) === 'style').map(attr => attr.value ?? '');
-  return wrapCompetitor(classValue.split(/\s+/), styles);
+  const valuesOf = name => attrs.filter(attr => name.test(attr.name)).map(attr => attr.value ?? '');
+  return wrapCompetitor({
+    classes: classValue.split(/\s+/),
+    styles: valuesOf(/^style$/),
+    styleBindings: valuesOf(/^(?::|v-bind:)style(?:\.|$)/),
+    classBindings: valuesOf(/^(?::|v-bind:)class(?:\.|$)/),
+  });
 }
 
-export function transformContent (content, { vue = false, markdown = false } = {}) {
+export function transformContent (content, { vue = false } = {}) {
   const edits = [];
   const diagnostics = [];
   let count = 0;
@@ -130,7 +105,7 @@ export function transformContent (content, { vue = false, markdown = false } = {
     const before = content.slice(0, start);
     diagnostics.push({ line: before.split('\n').length, column: start - before.lastIndexOf('\n'), reason, action });
   };
-  for (const tag of openingTags(content, vue, markdown)) {
+  for (const tag of openingTags(content, vue)) {
     if (!WRAP_MENTION.test(tag.text)) continue;
     if (!tag.attrs) {
       report(tag.start, 'Cannot parse attributes safely', SET_BY_HAND);
@@ -186,7 +161,8 @@ async function filesIn (dir) {
       const segments = '/' + file.split(path.sep).join('/') + '/';
       if (IGNORE.some(ignored => segments.includes(`/${ignored}/`))) continue;
       if (entry.isDirectory()) await walk(file);
-      else if (entry.isFile() && /\.(?:vue|html|md)$/.test(entry.name)) files.push(file);
+      // Markdown mixes prose about markup with live markup, so it is never scanned.
+      else if (entry.isFile() && /\.(?:vue|html)$/.test(entry.name)) files.push(file);
     }
   }
   await walk(dir);
@@ -210,7 +186,7 @@ async function filesIn (dir) {
 async function main () {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('Usage: dialtone-migrate --only stack-wrap [--cwd <path>] [--dry-run] [--yes]\nReplace a static d-fw-wrap class on DtStack with the wrap prop, where the installed DtStack has it\n(@dialpad/dialtone 10.6.0 or @dialpad/dialtone-vue 4.4.0). Otherwise the class is kept.\nNested Git repositories are skipped; target each explicitly with --cwd.');
+    console.log('Usage: dialtone-migrate --only stack-wrap [--cwd <path>] [--dry-run] [--yes]\nReplace a static d-fw-wrap class on DtStack with the wrap prop, where the installed DtStack has it\n(@dialpad/dialtone 10.6.0 or @dialpad/dialtone-vue 4.4.0). Otherwise the class is kept.\nScans .vue and .html files; Markdown is skipped.\nNested Git repositories are skipped; target each explicitly with --cwd.');
     return;
   }
   const cwdIndex = args.indexOf('--cwd');
@@ -221,7 +197,7 @@ async function main () {
   let manual = 0;
   for (const file of await filesIn(cwd)) {
     const content = await fs.readFile(file, 'utf8');
-    const result = transformContent(content, { vue: file.endsWith('.vue'), markdown: file.endsWith('.md') });
+    const result = transformContent(content, { vue: file.endsWith('.vue') });
     const relative = path.relative(cwd, file);
     const found = result.count + result.diagnostics.length;
     if (!found) continue;

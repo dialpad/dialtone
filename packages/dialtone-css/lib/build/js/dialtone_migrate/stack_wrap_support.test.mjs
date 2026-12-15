@@ -56,6 +56,20 @@ it('needs every installed DtStack package to have wrap, nearest install first', 
   assert.match(stackWrapSupport(path.join(aliased, 'src')).reason, /@dialpad\/dialtone-next.*9\.190\.0/);
 });
 
+it('reads npm aliases of a DtStack package from package.json, keeping the class when one is unknown', () => {
+  const dependencies = { '@dialpad/dialtone': '^10.19.0', 'dialtone-legacy': 'npm:@dialpad/dialtone@^9.190.0' };
+  const legacy = project({
+    'package.json': { name: 'app', dependencies },
+    ...installed('@dialpad/dialtone', '10.19.0'),
+    'node_modules/dialtone-legacy/package.json': { name: '@dialpad/dialtone', version: '9.190.0' },
+  });
+  assert.match(stackWrapSupport(path.join(legacy, 'src')).reason, /dialtone-legacy \(@dialpad\/dialtone\) 9\.190\.0/);
+  const missing = project({ 'package.json': { name: 'app', dependencies }, ...installed('@dialpad/dialtone', '10.19.0') });
+  const result = stackWrapSupport(path.join(missing, 'src'));
+  assert.equal(result.supported, false);
+  assert.match(result.reason, /dialtone-legacy .*not installed/);
+});
+
 it('stops at the repository root, so an install outside the project never counts', () => {
   const outer = project(installed('@dialpad/dialtone', '10.19.0'));
   fs.mkdirSync(path.join(outer, 'src', '.git'));

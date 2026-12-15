@@ -324,7 +324,7 @@ const MIGRATIONS = [
     scriptDir: 'dialtone_migrate_stack_wrap',
     // The health check runs the transform itself and checks the installed DtStack.
     detectPatterns: [],
-    fileExtensions: ['.vue', '.html', '.md'],
+    fileExtensions: ['.vue', '.html'],
   },
   {
     id: 'link-rendering',
@@ -661,7 +661,7 @@ async function healthCheck (cwd) {
       if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
         const result = migration.id === 'text-variant'
           ? transformTextVariant(content, { vue: file.endsWith('.vue') })
-          : transformStackWrap(content, { vue: file.endsWith('.vue'), markdown: file.endsWith('.md') });
+          : transformStackWrap(content, { vue: file.endsWith('.vue') });
         let pending = result.count + result.diagnostics.length;
         // Without the wrap prop there is nothing to do, so nothing is pending.
         if (pending && migration.id === 'stack-wrap' && !stackWrapSupport(path.dirname(file)).supported) pending = 0;
