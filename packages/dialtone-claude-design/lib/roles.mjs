@@ -218,7 +218,10 @@ export function checkStyles (decls, { defined, deprecated = new Set(), themes } 
       const shadowOff = get(/^box-shadow$/).some(none);
       const shadowOn = get(/^box-shadow$/).some(d => !none(d));
       const outlineOn = get(/^outline(-style|-width|-color)?$/).some(d => !none(d));
-      const borderOn = get(/^border(-[a-z-]+)?$/).some(d => !none(d));
+      // A border draws only with a width: `border: 0 solid …` or `border-width: 0` draws nothing.
+      const zeroWidth = (d) => /^(border|border-[a-z-]*width)$/.test(d.prop.toLowerCase())
+        && /^(0|0px)(\s|$)/.test(d.value.trim());
+      const borderOn = get(/^border(-[a-z-]+)?$/).some(d => !none(d) && !zeroWidth(d));
       if ((outlineOff && !shadowOn && !borderOn) || (shadowOff && !outlineOn && !borderOn)) add('focus', list[0], `${list[0].sel} hides the focus indicator and draws none in its place`);
     }
     if (themes) {

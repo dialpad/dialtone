@@ -175,7 +175,7 @@ try {
   }
   // The theme fixture.
   const fixture = (root, island) => `<!doctype html><html lang="en" data-theme="${root}"><head><meta charset="utf-8">
-<link rel="stylesheet" href="${path.join(cardsDir, 'tokens.css')}"><link rel="stylesheet" href="${path.join(HERE, 'out/project/components/bundle.css')}"></head>
+<link rel="stylesheet" href="${pathToFileURL(path.join(cardsDir, 'tokens.css')).href}"><link rel="stylesheet" href="${pathToFileURL(path.join(HERE, 'out/project/components/bundle.css')).href}"></head>
 <body class="dt-text-body-md">${['root', 'island'].map(k => `<section id="${k}"${k === 'island' ? ` data-theme="${island}"` : ''}>
 <input type="checkbox" class="d-checkbox" checked aria-label="Checked"><button role="switch" type="button" aria-checked="true" aria-label="On" class="d-toggle d-toggle--checked"><span class="d-toggle__inner"></span></button><p style="color: var(--dt-color-foreground-primary)">Text</p></section>`).join('')}</body></html>`;
   const theme = {};
