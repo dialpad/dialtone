@@ -51,12 +51,10 @@ marker (which every output gets).
 - **Cards** (`check-cards.mjs --run`): builds `out/check/cards/<Name>-<theme>.html`, framed as Claude Design frames a
   card (`tokens.css`, `bundle.css`, React 18.3.1, `bundle.js`). Every page must load with no console error and show
   its card.
-- **Accessibility** (`a11y-check.mjs`, after the cards): on every card page, in both themes, every control has an
-  accessible name (Chromium's accessibility tree), ids are unique and references resolve, every control the keyboard
-  reaches visibly changes on focus, and text reaches 4.5:1 (3:1 large). A theme fixture (a dark container in a light
-  page and the reverse) checks that the checkbox, the switch and token text follow their own `data-theme`. Findings in
-  Dialtone's own components that this system can't change are listed in `lib/upstream.mjs` with the reason; anything
-  else fails. Receipt: `out/check/a11y.json`.
+- **Theme scoping** (`theme-check.mjs`, after the cards): a dark container in a light page and the reverse; the
+  checkbox, the switch and token text must follow their own `data-theme`, and the Modal card's dark dialog must carry
+  the dark tokens. Receipt: `out/check/theme.json`. The system has no accessibility checks: it's for design
+  exploration on a canvas, not production code.
 - **Role check** (`role-check.mjs`): the cards must pass, with Dialtone's known issues listed as upstream, and each
   fixture must still fail with exactly the findings it was written to produce (see Role check below).
 - **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
@@ -278,14 +276,6 @@ In the markup it also flags:
   Stack's class. Only px or a `--dt-spacing-*` token. The stops are read at build (`foldStops` in
   `lib/primitives.mjs`, into the role data's `fold`): each class with the px of the spacing token its rule sets.
 
-And the accessibility basics a static check can see:
-- **name:** a control (button, link, field, switch, tab, menu item…) with no accessible name: no text, `aria-label`,
-  resolving `aria-labelledby` or `<label>`;
-- **ids:** an id used twice, or a `for`/`aria-*` reference to an id that isn't there;
-- **focus:** a `:focus` or `:focus-visible` rule that removes the outline or box-shadow and draws nothing else;
-- **contrast:** a rule or element that sets both text color and background below 4.5:1 in either theme, from the
-  bundle's resolved values.
-
 Inline styles count in any HTML, an exported design's body as much as an artboard. The exception is the place Dialtone
 measured for an open layer or a runtime part (Floating UI's position, inset, margin and translate; the virtual
 scroller; the multi-select's padding; Collapsible's width): `RUNTIME_INLINE` in `lib/roles.mjs`, and the exact
@@ -316,18 +306,12 @@ the file is missing, incomplete or from another commit than the bundle. It exits
     bare column. Seven aren't: inline-flex, a raw gap, separate row and column gaps, a control, an element that's
     already `d-stack`, `last baseline`, and a component's own element. 1 error (the raw gap) and 8 stack-fit warnings,
     pinned by line.
-  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 21 errors and 30 warnings (13 of
+  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 20 errors and 30 warnings (13 of
     them stack-fit: its rows are inline flex).
-  - `markup-rules.dc.html` breaks each markup rule once: 13 errors and 3 warnings (its four unlabeled fields also break
-    the name rule).
+  - `markup-rules.dc.html` breaks each markup rule once: 9 errors and 3 warnings.
   - `bound-classes.dc.html` has classes its script computes (`class="{{saveClass}}"`), as an interactive artboard does.
     The check reads them from the script: the bound `d-btn` passes, a binding it can't read is skipped, and the bound
     legacy tab gives 3 errors (`d-tab`, `d-tab--selected`, and a button with no Dialtone button class).
-  - `accessibility.dc.html` holds one failing case per accessibility and markup rule: an unnamed icon button, a focus
-    rule that hides the ring, warning text on the warning surface (3.64:1 in Light), a button with only a utility class,
-    an invented button class, a color token as a width, one chip id pasted three times, tabs pointing at missing
-    panels, a base background utility, and the old size and typography tokens. 12 errors and 2 warnings (its plain
-    `d-btn` also fits mount-fit).
   - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` (labelled by the
     chart's title) and the `role="img"` element in it, on the swatches of a list labelled "Legend", inside elements
     named `GRAPH: …` and `callsChart`, and in a `.trend-chart` rule. They fail on a panel outside the chart, on a card in
@@ -493,8 +477,8 @@ those hits against the source.
   a `patch` in `CLASS_CORRECTIONS`.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
   matching `--role-data`.
-- **a11y-check fails:** read `out/check/a11y.json`. A finding in the card's own chrome or the copyable markup is ours to
-  fix; one in Dialtone's markup goes to `lib/upstream.mjs` with its reason.
+- **theme-check fails:** read `out/check/theme.json`. The theme re-scoping in `lib/build-css.mjs` no longer reaches
+  the checkbox, the switch or the tokens inside a nested `data-theme`.
 - **A Less import that isn't found:** dialtone-css started inlining another package. Add it to `package.json` at the
   lockfile's version.
 - **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). Each

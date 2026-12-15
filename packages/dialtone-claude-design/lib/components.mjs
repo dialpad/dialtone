@@ -7,7 +7,6 @@
 // tables that don't match the Vue component's markup.
 
 import { apiSection, gridCard, comboList, CARD_GRID_BYTES } from './combos.mjs';
-import { checkHtml } from './roles.mjs';
 import { layoutPx } from './states.mjs';
 import { pretty } from '../render/clean.mjs';
 
@@ -100,6 +99,9 @@ export const README_SAMPLES = {
 // Examples (docs or presets) whose card should show them first. Tabs leads with the Combinator's default preset: the
 // tabs with their panels.
 const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
+// Docs examples a README leaves out whatever else fits, named in its closing line with the ones the size cap leaves
+// out: Tabs' four largest, which stay out by decision (coverage.json excuses them) rather than by what fits.
+export const README_LEAVE = { tabs: ['Long menu', 'Icon-only More', 'Vertical'] };
 
 // The base class a page's README line names, where the first example's root isn't the component (Box's examples
 // wrap their boxes in a d-stack; Checkbox's and Radio's in their group; Motion Text's first demo in a DtText).
@@ -110,8 +112,8 @@ const UNLISTED_MODIFIER = /--(hover|inverted)$/;
 
 // Notes a component's README carries after its classes.
 export const COMPONENT_NOTES = {
-  card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page, and name a menu button for the card it controls ("Card options for …").',
-  checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier. In a product build the input sets `indeterminate` too, which is what a screen reader announces as mixed.',
+  card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page.',
+  checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier.',
   tooltip: 'On a canvas a tooltip never opens on hover or focus: show it open with its open frame (States), beside the closed one.',
   // The reveal is CSS, gated by the state class (checked with no scripts); the finished state has no animation.
   'motion-text': 'The examples below show the finished state (`d-motion-text--complete`), which doesn\'t animate. To show the reveal on a canvas, use `d-motion-text--animating` in its place: the words slide and fade in once, when the artboard appears. Looping and replaying need DtMotionText\'s script, which a canvas doesn\'t run.',
@@ -154,22 +156,12 @@ export function danglingRefs (html) {
   for (const m of html.matchAll(REF)) for (const id of m[2].split(/\s+/).filter(Boolean)) if (!ids.has(id)) out.push(`${m[1]} → ${id}`);
   return [...new Set(out)];
 }
-const danglingNote = (refs) => `This example names ids it doesn't include (${refs.slice(0, 3).map(r => `\`${r}\``).join(', ')}${refs.length > 3 ? ', …' : ''}): it shows the styling, not the whole component. Before you copy it, add the parts those ids name, or remove the references.`;
 // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
 const BASE_TOKEN = /var\(--dt-color-(?:neutral|black|white|berry|blue|coral|gold|green|indigo|magenta|olive|purple|red|tan|teal)-\d+\)/;
 const baseInStyle = (html) => [...html.matchAll(/\sstyle="([^"]*)"/g)].some(m => BASE_TOKEN.test(m[1]));
-// The notes an example gets above its markup: what to fix before copying it. The name and id findings are the role
-// check's own (lib/roles.mjs), so a note appears exactly where a copy would fail the check.
-const roleFindings = (html) => checkHtml(`<!doctype html><html><body><main class="dt-text-body-md">${html}</main></body></html>`, 'example', {});
+// The notes an example gets above its markup: what to fix before copying it.
 export function exampleNotes (html) {
   const notes = [];
-  const refs = danglingRefs(html);
-  if (refs.length) notes.push(danglingNote(refs));
-  const found = roleFindings(html);
-  const repeated = [...new Set(found.filter(f => f.rule === 'ids' && f.prop === 'id').map(f => f.value))];
-  if (repeated.length) notes.push(`Dialtone's render repeats ${repeated.length === 1 ? 'an id' : 'ids'} in this example (${repeated.slice(0, 3).map(id => `\`${id}\``).join(', ')}): give each element its own id, and each copy its own, when you copy it.`);
-  const unnamed = found.filter(f => f.rule === 'name').length;
-  if (unnamed) notes.push(`Dialtone's example leaves ${unnamed === 1 ? 'a control' : `${unnamed} controls`} without an accessible name (an icon-only button, a field with no label): give each an \`aria-label\` or a \`<label>\` ("Call", "Remove Unread") when you copy it.`);
   if (baseInStyle(html)) notes.push('This example sets custom colors from base colors (`--dt-color-blue-400` and the like), which this system\'s rules don\'t allow: keep the component\'s own colors, or name the part that needs a custom one for a product designer.');
   return notes;
 }
@@ -316,17 +308,15 @@ export function buildComponents ({
     }
   }
   // Examples that point at ids they don't include, and those left off a card for it.
-  // Examples with a note above their markup (lib exampleNotes: missing ids, unnamed buttons, base colors).
+  // Examples with a note above their markup (lib exampleNotes: base colors).
   const fixStats = {
     incompleteExamples: [],
     incompleteOffCards: 0,
     cardDuplicatesSkipped: [],
-    notedExamples: { ids: 0, names: 0, baseColors: 0 },
+    notedExamples: { baseColors: 0 },
   };
   const countNotes = (html) => {
     const notes = exampleNotes(html).join(' ');
-    if (/names ids it doesn't include|repeats (an id|ids)/.test(notes)) fixStats.notedExamples.ids++;
-    if (/without an accessible name/.test(notes)) fixStats.notedExamples.names++;
     if (/from base colors/.test(notes)) fixStats.notedExamples.baseColors++;
   };
   // Pages that get a card and README: only their class tables are published, so only theirs are checked.
@@ -489,7 +479,7 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     if (classRows) readme += `## Classes (dialtone-css)\n\n| Class | Applies to | Description |\n|---|---|---|\n${classRows}\n\n`;
     else if (markupClassList.length) readme += `## Classes in the markup\n\nThe docs page has no class table; these are the dialtone-css classes its rendered examples use: ${markupClassList.map(c => `\`${c}\``).join(', ')}.\n\n`;
     if (COMPONENT_NOTES[d.name]) readme += `${COMPONENT_NOTES[d.name]}\n\n`;
-    const intro = `Rendered in a browser with Dialtone's Vue components (@dialpad/dialtone ${dialtoneVersion}), after they finish mounting. Copy the markup and change the content; don't restyle it. Give every copy its own ids and update each reference to them (\`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`url(#…)\`): two copies with one id share a label.`;
+    const intro = `Rendered in a browser with Dialtone's Vue components (@dialpad/dialtone ${dialtoneVersion}), after they finish mounting. Copy the markup and change the content; don't restyle it.`;
     // Examples are added while the README stays under its cap (measured as the system stores it); the ones left out
     // are named in a closing line, and a section none of whose examples fits isn't written.
     let left = 0;
@@ -501,7 +491,8 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       let kept = 0;
       for (const e of list) {
         const b = `${block(e)}\n\n`;
-        if (fits(text + b)) {
+        const leave = source === 'docs' && (README_LEAVE[d.name] ?? []).includes(e.heading);
+        if (!leave && fits(text + b)) {
           text += b;
           kept++;
           if (source === 'docs') {

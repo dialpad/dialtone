@@ -7,7 +7,7 @@
 // deprecated; spacing, layout, border and radius tokens; logical properties; no raw values in CSS), the "Color in
 // product" docs (foreground for text and icons, surfaces for backgrounds, borders, chart colors for charts) and
 // dialtone-css's own component recipes (a checkbox takes its unchecked background and disabled border from the inputs
-// family). The accessibility rules (name, ids, focus, contrast) are WCAG 2.2 AA basics a static check can see.
+// family). It has no accessibility rules: this system is for design exploration on a canvas, not production code.
 
 export const RULES = [
   { id: 'role', severity: 'error', readme: 'Each color in its role. Text `color` takes `--dt-color-foreground-*` (links `--dt-color-link-*`). Backgrounds take `--dt-color-surface-*`; a 1px separator may use a `--dt-color-border-*` color. Borders, outlines and inset rings take `--dt-color-border-*`. Buttons take only `--dt-action-color-*` and fields only `--dt-inputs-color-*`. Checkboxes take `--dt-checkbox-color-*`, plus the two inputs tokens Dialtone\'s own checkbox uses: `--dt-inputs-color-background-default` unchecked and `--dt-inputs-color-border-disabled` disabled. Focus rings take `--dt-shadow-focus`. Icon `fill` and `stroke` take foreground tokens, and other shapes in a graphic may take surface or border tokens; chart marks take `--dt-color-chart-*`, inside an element named as a chart (`class="calls-chart"`, `aria-label="Calls per day chart"`; the word chart, graph or legend stands on its own, so `barchart` or `sparkline` alone doesn\'t count); brand colors (`--dt-color-brand-*`) appear only in brand marks. A color token never sets a size.' },
@@ -24,10 +24,6 @@ export const RULES = [
   { id: 'unknown-token', severity: 'error', readme: 'Only tokens that exist: every `var(--dt-…)` must be one the system defines.' },
   { id: 'unknown-class', severity: 'warning', readme: 'Only classes the system defines: every `d-*` and `dt-*` class must be in `components/bundle.css` or a component\'s markup. On a control (a button, field or link) an unknown class is an error.' },
   { id: 'frame-text', severity: 'warning', readme: 'The artboard root has a text style class (`dt-text-body-md`): Dialtone\'s CSS sets the root font size to 10px.' },
-  { id: 'name', severity: 'error', readme: 'Every control has a name a screen reader can read: its text, an `aria-label`, or an `aria-labelledby` that points at text on the artboard. An icon-only button needs an `aria-label` ("Remove Unread"); a field needs a `<label for>` or an `aria-label`. A placeholder isn\'t a name.' },
-  { id: 'ids', severity: 'error', readme: 'Every id is unique, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` points at an id that\'s on the artboard. When you copy an example more than once, give each copy its own ids and update the references, `url(#…)` in SVGs included.' },
-  { id: 'focus', severity: 'error', readme: 'Never hide the focus ring: no `outline: none` or `box-shadow: none` on `:focus` or `:focus-visible` unless the same rule draws another visible indicator.' },
-  { id: 'contrast', severity: 'error', readme: 'Text and its background reach 4.5:1 in both themes (3:1 for 24px text, or 18.66px bold). Pick the pair by role, then check the ratio: some of Dialtone\'s own pairs miss it, such as warning text on the warning surface.' },
   { id: 'stack-fit', severity: 'warning', readme: 'Rows and columns are Stacks, not inline flex: a `display: flex` element whose direction, gap, alignment and wrap Stack can set is a Stack with them, mounted where the system has it or written as `d-stack` with those classes (`d-stack d-stack--row d-stack--gap-200`; the map is in `compose.md`). Keep inline flex only for what they can\'t set.' },
   { id: 'mounted-props', severity: 'error', readme: 'A mounted component (`<x-import component-from-global-scope="DialtoneProduct.Stack">`) takes only its own props, at a value its README lists: `gap="200"`, not `gap="12px"`; booleans as `{{ true }}` or `{{ false }}`.' },
   { id: 'mounted-style', severity: 'warning', readme: 'No inline style on a mounted component: its spacing, surface and type are props, and what they can\'t set goes on a wrapping element.' },
@@ -95,85 +91,8 @@ const outsideVars = (v) => { let out = ''; let depth = 0; let i = 0;
   while (i < v.length) { if (v.startsWith('var(', i)) { depth++; i += 4; continue; } if (depth && v[i] === '(') depth++; else if (depth && v[i] === ')') depth--; else if (!depth) out += v[i]; i++; }
   return out; };
 
-// ---------------------------------------------------------------- colors, for the contrast rule
-// themes: { light: Map(--dt-x → raw value), dark: … } from bundle.css. A color resolves through var() to hex, rgb()
-// or oklch(); anything else (relative colors, color-mix, gradients) isn't measured.
-export function themeMapsFromCss (css) {
-  const maps = {};
-  for (const m of css.matchAll(/(?:^|\n)((?::root, )?\[data-theme="(light|dark)"\]) \{\n([\s\S]*?)\n\}/g)) {
-    const map = new Map();
-    for (const d of m[3].matchAll(/^\s*(--[a-z0-9-]+):\s*(.*);$/gm)) map.set(d[1], d[2]);
-    maps[m[2]] = map;
-  }
-  return maps;
-}
-const resolveVar = (value, map, depth = 0) => {
-  if (depth > 20) return null;
-  return value.replace(/var\(\s*(--[a-z0-9-]+)\s*(?:,\s*([^()]*(?:\([^()]*\))?[^()]*))?\)/g, (m, name, fallback) => {
-    const v = map.get(name);
-    if (v != null) return resolveVar(v, map, depth + 1) ?? m;
-    return fallback != null ? fallback.trim() : m;
-  });
-};
-const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const gamma = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
-function parseColor (s) {
-  const v = s.trim().toLowerCase().replace(/\s*!important$/, '');
-  if (v === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
-  let m;
-  if ((m = /^#([0-9a-f]{3,8})$/.exec(v))) {
-    const h = m[1].length <= 4 ? [...m[1]].map(c => c + c).join('') : m[1];
-    if (![6, 8].includes(h.length)) return null;
-    return {
-      r: parseInt(h.slice(0, 2), 16) / 255,
-      g: parseInt(h.slice(2, 4), 16) / 255,
-      b: parseInt(h.slice(4, 6), 16) / 255,
-      a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
-    };
-  }
-  const alphaOf = (x) => (x == null ? 1 : x.endsWith('%') ? parseFloat(x) / 100 : parseFloat(x));
-  if ((m = /^rgba?\(\s*([\d.]+%?)[\s,]+([\d.]+%?)[\s,]+([\d.]+%?)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(v))) {
-    const ch = (x) => (x.endsWith('%') ? parseFloat(x) / 100 : parseFloat(x) / 255);
-    return { r: ch(m[1]), g: ch(m[2]), b: ch(m[3]), a: alphaOf(m[4]) };
-  }
-  if ((m = /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?(?:\s*\/\s*([\d.]+%?))?\s*\)$/.exec(v))) {
-    const L = m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
-    const C = parseFloat(m[2]);
-    const H = (parseFloat(m[3]) * Math.PI) / 180;
-    const a = C * Math.cos(H);
-    const b = C * Math.sin(H);
-    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-    const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-    const s2 = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-    return {
-      r: gamma(clamp01(4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s2)),
-      g: gamma(clamp01(-1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s2)),
-      b: gamma(clamp01(-0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s2)),
-      a: alphaOf(m[4]),
-    };
-  }
-  return null;
-}
-const over = (top, under) => ({
-  r: top.r * top.a + under.r * (1 - top.a),
-  g: top.g * top.a + under.g * (1 - top.a),
-  b: top.b * top.a + under.b * (1 - top.a),
-  a: 1,
-});
-const luminance = (c) => 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
-export const contrastRatio = (fg, bg) => {
-  const [x, y] = [luminance(fg), luminance(bg)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-};
-export function resolveColor (value, map) {
-  const r = resolveVar(value, map);
-  return r && !/var\(/.test(r) ? parseColor(r) : null;
-}
-
-// decls: [{ prop, value, ctx: {button, field, checkbox, link, chart, brand, frame}, where, group, sel?, runtime? }]
-// themes (optional): theme maps from themeMapsFromCss(), for the contrast rule.
-export function checkStyles (decls, { defined, deprecated = new Set(), themes } = {}) {
+// decls: [{ prop, value, ctx: {button, field, checkbox, link, chart, brand, frame}, where, runtime? }]
+export function checkStyles (decls, { defined, deprecated = new Set() } = {}) {
   const findings = [];
   const add = (id, d, msg) => findings.push({
     rule: id,
@@ -211,41 +130,6 @@ export function checkStyles (decls, { defined, deprecated = new Set(), themes } 
     if (prop === 'font' && /var\(--dt-(text|typography)-/.test(value)) add('font-shorthand', d, 'set the text style with its class instead');
     else if (prop === 'font' && !tokens.length && !/^(inherit|initial|unset)$/.test(value.trim())) add('type', d, 'raw font; use a text style class');
     if (!d.runtime && (PHYSICAL.test(prop) || (/^(text-align|float|clear)$/.test(prop) && /\b(left|right)\b/.test(value)))) add('logical', d, 'physical direction; use the logical property or value');
-  }
-  // Per rule or element: a focus style that hides the ring, and text on a background below AA.
-  const groups = new Map();
-  for (const d of decls) if (d.group != null) (groups.get(d.group) ?? groups.set(d.group, []).get(d.group)).push(d);
-  for (const list of groups.values()) {
-    const get = (re) => list.filter(d => re.test(d.prop.toLowerCase()));
-    const none = (d) => /^(none|0|0px)(\s*!important)?$/i.test(d.value.trim());
-    if (/:focus/.test(list[0].sel ?? '')) {
-      const outlineOff = get(/^outline(-style|-width)?$/).some(none);
-      const shadowOff = get(/^box-shadow$/).some(none);
-      const shadowOn = get(/^box-shadow$/).some(d => !none(d));
-      const outlineOn = get(/^outline(-style|-width|-color)?$/).some(d => !none(d));
-      // A border draws only with a width: `border: 0 solid …` or `border-width: 0` draws nothing.
-      const zeroWidth = (d) => /^(border|border-[a-z-]*width)$/.test(d.prop.toLowerCase())
-        && /^(0|0px)(\s|$)/.test(d.value.trim());
-      const borderOn = get(/^border(-[a-z-]+)?$/).some(d => !none(d) && !zeroWidth(d));
-      if ((outlineOff && !shadowOn && !borderOn) || (shadowOff && !outlineOn && !borderOn)) add('focus', list[0], `${list[0].sel} hides the focus indicator and draws none in its place`);
-    }
-    if (themes) {
-      const fg = get(/^color$/).at(-1);
-      const bg = get(/^background(-color)?$/).at(-1);
-      if (fg && bg) {
-        const large = get(/^font-size$/).some(d => parseFloat(resolveVar(d.value, themes.light ?? new Map())) >= 24);
-        const min = large ? 3 : 4.5;
-        const misses = [];
-        for (const [theme, map] of Object.entries(themes)) {
-          const b = resolveColor(bg.value, map);
-          const f = resolveColor(fg.value, map);
-          if (!b || !f || b.a < 1) continue;
-          const ratio = contrastRatio(f.a < 1 ? over(f, b) : f, b);
-          if (ratio < min) misses.push(`${theme[0].toUpperCase()}${theme.slice(1)} ${ratio.toFixed(2)}:1`);
-        }
-        if (misses.length) add('contrast', fg, `${fg.value} on ${bg.value}: ${misses.join(', ')}, under ${min}:1`);
-      }
-    }
   }
   return findings;
 }
@@ -327,7 +211,8 @@ export function resolveBoundClasses (html) {
   });
 }
 
-const NAME_ATTRS = ['id', 'for', 'href', 'title', 'alt', 'value', 'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant'];
+// The attributes the rules read: a link's href (a control), and what names a chart region.
+const NAME_ATTRS = ['id', 'href', 'aria-label', 'aria-labelledby'];
 export const styleKey = (classes, style) => `${[...classes].sort().join(' ')}|${parseDecls(style).map(d => `${d.prop}:${d.value}`).join(';')}`;
 
 // An attribute in a start tag: its name, then an optional quoted or bare value.
@@ -338,7 +223,6 @@ function walkHtml (htmlIn, file, { captured } = {}) {
   const hasXdc = /<x-dc[\s>]/i.test(html);
   let firstInScope = true;
   const decls = [];
-  let group = 0;
   const lineAt = (i) => html.slice(0, i).split('\n').length;
   // <style> blocks: plain rules (no nesting).
   for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
@@ -346,22 +230,18 @@ function walkHtml (htmlIn, file, { captured } = {}) {
     for (const r of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const sel = r[1].trim();
       if (/^@/.test(sel)) continue;
-      const g = group++;
-      for (const d of parseDecls(r[2])) decls.push({ ...d, ctx: ctxFromSelector(sel), sel, group: g, where: `${file}:${lineAt(m.index)} ${sel}` });
+      for (const d of parseDecls(r[2])) decls.push({ ...d, ctx: ctxFromSelector(sel), where: `${file}:${lineAt(m.index)} ${sel}` });
     }
   }
   // Elements and inline styles, with the element and its ancestors as context.
   const body = html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, m => ' '.repeat(m.length));
   const stack = [];
-  const ids = [];
   let frameSeen = false;
   let last = 0;
   for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
-    // Text since the last tag belongs to every open element, unless it's hidden from assistive technology.
     const text = body.slice(last, m.index).replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
     last = m.index + m[0].length;
     const top = stack[stack.length - 1];
-    if (text.trim() && !top?.hidden) for (const e of stack) e.text += text;
     // Text straight inside the open element (rule mount-fit reads a slot's text).
     if (text.trim() && top) top.own += text;
     const [, close, tagRaw, attrs, selfClose] = m;
@@ -379,10 +259,8 @@ function walkHtml (htmlIn, file, { captured } = {}) {
     const presentation = artwork ? [] : ['fill', 'stroke'].map(p => ({ prop: p, value: attr(attrs, p) })).filter(d => d.value != null);
     const styleDecls = [...(style ? parseDecls(style) : []), ...presentation];
     const el = {
-      tag, role: attr(attrs, 'role'), type: (attr(attrs, 'type') ?? '').toLowerCase(), cls: attr(attrs, 'class') ?? '', text: '',
+      tag, role: attr(attrs, 'role'), type: (attr(attrs, 'type') ?? '').toLowerCase(), cls: attr(attrs, 'class') ?? '',
       attrs: Object.fromEntries(NAME_ATTRS.map(n => [n, attr(attrs, n)]).filter(([, v]) => v != null)),
-      hidden: !!top?.hidden || attr(attrs, 'aria-hidden') === 'true' || /(?:^|\s)hidden(?=[\s=/]|$)/.test(attrs) || styleDecls.some(d => d.prop === 'display' && /^none/.test(d.value)) || tag === 'template',
-      label: stack.findLast(e => e.tag === 'label'),
       // Its attributes as written, its child elements and its own text, for rule mount-fit's slots.
       raw: attrs, kids: [], own: '',
     };
@@ -390,7 +268,6 @@ function walkHtml (htmlIn, file, { captured } = {}) {
     const chain = [...stack, el];
     const inScope = hasXdc ? (chain.some(e => e.tag === 'x-dc') && !chain.some(e => e.tag === 'helmet') && tag !== 'x-dc')
       : chain.some(e => e.tag === 'body') && tag !== 'body';
-    if (inScope && el.attrs.id) ids.push({ id: el.attrs.id, where: `${file}:${lineAt(m.index)} <${tag}>` });
     if (inScope && !SVG_INTERNAL.has(tag) && tag !== 'script' && tag !== 'style') {
       elements.push({
         tag, type: el.type, role: el.role, classes: el.cls.split(/\s+/).filter(Boolean),
@@ -419,27 +296,21 @@ function walkHtml (htmlIn, file, { captured } = {}) {
       const ancestors = stack.map(e => e.cls).join(' ');
       const positioned = POSITIONED(styleDecls);
       const isCaptured = !!style && captured?.has(styleKey(el.cls.split(/\s+/).filter(Boolean), style));
-      const g = group++;
       for (const d of styleDecls) {
         const p = d.prop.toLowerCase();
         const runtime = isCaptured || (positioned && POSITION_PROPS.test(p))
           || RUNTIME_INLINE.some(r => (
             r.props.includes(p) && (!r.on || r.on.test(el.cls)) && (!r.within || r.within.test(ancestors))
           ));
-        decls.push({ ...d, ctx, group: g, runtime, where: `${file}:${lineAt(m.index)} <${tag}${el.cls ? ` class="${el.cls}"` : ''}>` });
+        decls.push({ ...d, ctx, runtime, where: `${file}:${lineAt(m.index)} <${tag}${el.cls ? ` class="${el.cls}"` : ''}>` });
       }
     }
     if (!VOID.has(tag) && !selfClose) stack.push(el);
   }
-  return { decls, elements, ids };
+  return { decls, elements };
 }
 
-// The id rules: unique ids, and references that resolve. Reads every element in scope, SVG parts included.
-export function idsFromHtml (html, file) {
-  return walkHtml(html, file).ids;
-}
-
-// ---------------------------------------------------------------- markup rules (classes, elements, names, ids)
+// ---------------------------------------------------------------- markup rules (classes and elements)
 const TEXT_INPUT = new Set(['', 'text', 'email', 'search', 'tel', 'url', 'password', 'number', 'date', 'time']);
 // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
 const OVERRIDE_PROP = /^(color|background(-color)?|border(-[a-z-]+)?|outline(-[a-z]+)?|box-shadow|padding(-[a-z-]+)?|margin(-[a-z-]+)?|gap|font(-[a-z]+)?|line-height|letter-spacing)$/;
@@ -452,7 +323,6 @@ const OVERRIDE_RUNTIME = [
 const LOGICAL_TWIN = { ml: 'mis', mr: 'mie', pl: 'pis', pr: 'pie', l: 'iis', r: 'iie' };
 // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
 const CONTROL_ROLES = /^(button|link|tab|checkbox|radio|switch|menuitem|menuitemcheckbox|menuitemradio|option|combobox|slider|spinbutton|textbox|searchbox|treeitem)$/;
-const REF_ATTRS = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant'];
 const isControl = (el) => {
   if (el.role) return CONTROL_ROLES.test(el.role);
   if (['button', 'select', 'textarea'].includes(el.tag)) return true;
@@ -552,12 +422,10 @@ export function foldBack (el, { fold, stack }) {
 }
 
 // data: { componentBases: [d-btn, …], deprecatedClasses: { cls: 'use …' }, knownClasses: Set, buttonClasses: Set,
-// stack: what each Stack class sets (stackFit), fold: the Stack and Box spacing stops (foldBack) }; ids: from the same
-// walk.
+// stack: what each Stack class sets (stackFit), fold: the Stack and Box spacing stops (foldBack) }.
 export function checkMarkup (
   elements,
   { componentBases = [], deprecatedClasses = {}, knownClasses, buttonClasses, stack, fold } = {},
-  ids,
 ) {
   const findings = [];
   const add = (id, el, msg, severity = RULE[id].severity) => findings.push({ rule: id, severity, where: el.where, prop: 'class', value: el.classes.join(' '), message: msg });
@@ -566,30 +434,9 @@ export function checkMarkup (
   // d-avatar), from the role data; without that list, a component base or part. Never a utility like d-p-200, and
   // never another component's class (<button class="d-card">).
   const isButtonClass = (c) => (buttonClasses ? buttonClasses.has(c) : c === 'd-btn' || /^d-btn--/.test(c) || isComponent(c) || /__/.test(c));
-  const byId = new Map(elements.filter(e => e.node?.attrs.id).map(e => [e.node.attrs.id, e]));
-  const labelsFor = new Map();
-  for (const e of elements) if (e.tag === 'label' && e.node?.attrs.for) labelsFor.set(e.node.attrs.for, e.node.text);
-  const nameOf = (el) => {
-    const a = el.node?.attrs ?? {};
-    if (a['aria-labelledby']) { const t = a['aria-labelledby'].split(/\s+/).map(id => byId.get(id)?.node.text ?? '').join(' ').trim(); if (t) return t; }
-    if (a['aria-label']?.trim()) return a['aria-label'].trim();
-    // Labelable elements (HTML): a <label for> or a wrapping <label> names them, a button included.
-    if (['input', 'select', 'textarea', 'button', 'meter', 'output', 'progress'].includes(el.tag)) {
-      if (a.id && labelsFor.get(a.id)?.trim()) return labelsFor.get(a.id).trim();
-      if (el.node?.label?.text.trim()) return el.node.label.text.trim();
-      if (el.tag === 'input' && /^(submit|button|reset)$/.test(el.type) && a.value) return a.value;
-    }
-    if (!['input', 'select', 'textarea'].includes(el.tag) && el.node?.text.trim()) return el.node.text.trim();
-    return a.title?.trim() ?? '';
-  };
   for (const el of elements) {
     const dt = el.classes.filter(c => /^(d|dt)-/.test(c));
-    // Every control needs a name, whatever its classes.
     const control = isControl(el);
-    if (control && !el.node?.hidden && !nameOf(el)) {
-      const what = el.role ?? (el.type ? `${el.tag} (${el.type})` : el.tag);
-      add('name', el, `${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} with no accessible name: give it text, an aria-label, or a label`);
-    }
     // A class the script computes that couldn't be read: don't call the control hand-built.
     if (el.classes.some(c => c.startsWith('{{'))) { for (const c of dt) if (deprecatedClasses[c]) add('legacy-class', el, `${c} is deprecated: ${deprecatedClasses[c]}`); continue; }
     if (el.prose && ['a', 'button', 'input', 'textarea', 'select'].includes(el.tag) && !dt.length) continue;
@@ -625,21 +472,6 @@ export function checkMarkup (
       }
     }
     for (const f of foldBack(el, { fold, stack })) findings.push({ rule: 'fold-back', severity: RULE['fold-back'].severity, where: el.where, prop: f.prop, value: f.value, message: f.message });
-  }
-  // Ids: unique, and every reference resolves.
-  if (ids) {
-    const seen = new Map();
-    for (const { id, where: w } of ids) {
-      if (seen.has(id)) findings.push({ rule: 'ids', severity: 'error', where: w, prop: 'id', value: id, message: `id "${id}" is used again (first at ${seen.get(id)}): give each copy its own ids` });
-      else seen.set(id, w);
-    }
-    for (const el of elements) {
-      for (const a of REF_ATTRS) {
-        const v = el.node?.attrs[a];
-        if (!v) continue;
-        for (const id of v.split(/\s+/).filter(Boolean)) if (!seen.has(id)) findings.push({ rule: 'ids', severity: 'error', where: el.where, prop: a, value: id, message: `${a} points at "${id}", which isn't on the artboard` });
-      }
-    }
   }
   return findings;
 }
@@ -795,11 +627,11 @@ export function checkMountFit (elements, { mounted, componentBases = [] } = {}) 
 }
 
 // Everything the role check finds in one HTML document; mount-fit only in a canvas file.
-export function checkHtml (html, file, { defined, deprecated, themes, classData = {}, captured } = {}) {
+export function checkHtml (html, file, { defined, deprecated, classData = {}, captured } = {}) {
   const walked = walkHtml(html, file, { captured });
   return [
-    ...checkStyles(walked.decls, { defined, deprecated, themes }),
-    ...checkMarkup(walked.elements, classData, walked.ids),
+    ...checkStyles(walked.decls, { defined, deprecated }),
+    ...checkMarkup(walked.elements, classData),
     ...checkMountedImports(html, file, classData.mounted),
     ...(/\.dc\.html$/.test(file) ? checkMountFit(walked.elements, classData) : []),
   ];

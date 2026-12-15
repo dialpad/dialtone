@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkHtml, themeMapsFromCss } from './lib/roles.mjs';
+import { checkHtml } from './lib/roles.mjs';
 import { upstreamFor, cardOf } from './lib/upstream.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -46,7 +46,6 @@ const defined = new Set([...bundle.matchAll(/(--dt-[a-z0-9-]+)\s*:/g)].map(m => 
 const options = {
   defined,
   deprecated: new Set(roleData.deprecatedTokens),
-  themes: themeMapsFromCss(bundle),
   classData: {
     componentBases: roleData.componentBases,
     deprecatedClasses: roleData.deprecatedClasses,

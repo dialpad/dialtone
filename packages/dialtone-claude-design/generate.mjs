@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTokens } from './lib/build-tokens.mjs';
 import { buildCss } from './lib/build-css.mjs';
-import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES } from './lib/components.mjs';
+import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES, README_LEAVE } from './lib/components.mjs';
 import crypto from 'node:crypto';
 import { upstreamFor, cardOf } from './lib/upstream.mjs';
 import { readSection, checkSections } from './lib/readme-sections.mjs';
@@ -38,7 +38,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
 import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, NOT_COMPONENT_PAGES, docsPageNames, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
-import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, themeMapsFromCss, styleKey, tokenFamily } from './lib/roles.mjs';
+import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, styleKey, tokenFamily } from './lib/roles.mjs';
 import { parseArgs } from 'node:util';
 import { converter, parse as parseColor } from 'culori';
 import { fetchPublished, dialtone as published, icons as publishedIcons } from './render/published.mjs';
@@ -762,8 +762,6 @@ On a markup Stack or Box, the editor's properties panel can't set classes: a gap
 
 ${mountedOthers.length ? `Mount ${andList(mountedOthers)} when the system has ${mountedOthers.length > 1 ? 'them' : 'it'} (\`${mountExample(mountedOthers[0])}\`; ${mountedOthers.length > 1 ? 'each one\'s' : 'its'} README lists its props): a slot that holds an icon or plain text is a prop too, an icon name or the text, drawn where Dialtone draws it, so the properties panel edits it. ` : ''}On a canvas ${mountedOthers.length ? 'every other' : 'a'} component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
 
-Give every copy its own ids. When you use an example more than once (three filter chips, two switches), rename each copy's ids and every reference to them: \`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\` and \`url(#…)\` in SVGs. For instance, the second copy of the interactive chip changes \`id="chip-2-2"\` and \`aria-labelledby="chip-2-2"\` to \`id="filter-missed-label"\` and \`aria-labelledby="filter-missed-label"\`; with one id, all three chips would read the first one's label. An example that names ids it doesn't include (a tab strip without its panels) says so above its markup: it shows the styling only.
-
 ### Layered components: closed and open frames
 
 Behavior isn't included: nothing here opens, closes or responds to keys. Instead, the layered components (${layeredNames.join(', ')}) come as state frames: the closed state and the open one, rendered by Dialtone and kept the same size, with the open layer where Dialtone's positioning puts it. Each card shows a pair, and the component's README holds every pair under "States (closed and open)".
@@ -890,7 +888,7 @@ Dialtone's utility classes (\`d-*\`) are all in \`components/bundle.css\`, and e
 
 ## Check before you finish
 
-Read your markup and styles against these rules before you finish. A design that breaks one isn't done. On a canvas this is a read-through, not a test: most rules can be checked by reading the classes, tokens and attributes you wrote. ${ruleNumbers(['legacy-class', 'deprecated', 'unknown-token', 'unknown-class', 'contrast'])} need the system's full class and token data or the resolved colors, so read those against \`components/bundle.css\` and the component READMEs as well as you can.
+Read your markup and styles against these rules before you finish. A design that breaks one isn't done. On a canvas this is a read-through, not a test: most rules can be checked by reading the classes, tokens and attributes you wrote. ${ruleNumbers(['legacy-class', 'deprecated', 'unknown-token', 'unknown-class'])} need the system's full class and token data, so read those against \`components/bundle.css\` and the component READMEs as well as you can.
 
 ${readmeChecklist()}
 `);
@@ -1054,7 +1052,6 @@ const roleData = {
 const roleOptions = {
   defined: new Set(light.keys()),
   deprecated: new Set(roleData.deprecatedTokens),
-  themes: themeMapsFromCss(bundleCss),
   classData: {
     componentBases: roleData.componentBases,
     deprecatedClasses,
@@ -1084,8 +1081,7 @@ for (const [rel, text] of Object.entries(comps.files)) {
     }
   }
 }
-// The copyable markup in the component READMEs gets the same check, one example at a time; findings are reported (an
-// example that names ids it leaves out carries a note in its README).
+// The copyable markup in the component READMEs gets the same check, one example at a time; findings are reported.
 const readmeFindings = {};
 for (const [rel, text] of Object.entries(comps.files)) {
   if (!rel.endsWith('README.md')) continue;
@@ -1104,6 +1100,12 @@ for (const f of checkSections(bundleCss, [composeDoc, utilitiesDoc])) report.err
 for (const c of COPYABLE_CLASSES) {
   check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
   check(!deprecatedClasses[c], `copyable() adds ${c}, which is deprecated (${deprecatedClasses[c]}): examples carrying it would be dropped`);
+}
+// Each example a README leaves out by decision (README_LEAVE, lib/components.mjs) is still on its docs page.
+for (const [page, headings] of Object.entries(README_LEAVE)) {
+  for (const h of headings) {
+    check(docsComponents.find(d => d.name === page)?.examples.some(e => e.heading === h), `README_LEAVE: the ${page} page has no example "${h}" to leave out`);
+  }
 }
 // A component's note (COMPONENT_NOTES, lib/components.mjs) may name only classes the system has.
 for (const [page, note] of Object.entries(COMPONENT_NOTES)) {

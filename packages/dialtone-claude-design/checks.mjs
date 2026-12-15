@@ -2,7 +2,7 @@
 // Runs every check on a finished build in out/, headless, and exits 1 if any fails:
 //   check.mjs --run         sampled token values in bundle.css and in tokens.json, against the source JSON
 //   check-cards.mjs --run   every card loads in both themes with no console error
-//   a11y-check.mjs          names, ids, focus, contrast and the nested theme fixture on every card
+//   theme-check.mjs         a dark container in a light page and the reverse follow their own data-theme
 //   role-check.mjs          the cards pass (Dialtone's known issues listed as upstream), and each fixture still fails
 //                           with exactly the findings it was written to produce
 //   scrub.mjs               nothing private in the system (out/project) or its manifest (out/manifest.json)
@@ -24,17 +24,12 @@ const LISTED = coverageFloors(COVERAGE);
 // when another rule's count happens to rise. A list of line numbers pins each finding to its case, so a case that
 // starts passing can't hide behind one that starts failing.
 const FIXTURES = {
-  'accessibility.dc.html': {
-    'base-color error': 1, 'component-first error': 1, 'contrast error': 1, 'deprecated error': 2, 'focus error': 1,
-    'font-shorthand warning': 1, 'ids error': 3, 'mount-fit warning': 1, 'name error': 1, 'role error': 1,
-    'unknown-class error': 1,
-  },
   'bound-classes.dc.html': { 'component-first error': 1, 'legacy-class error': 2 },
   // Stylesheet findings carry the <style> element's line (7).
   'chart-marks.dc.html': { 'role error': [7, 7, 34, 37, 43, 45, 47, 50, 51, 54, 56, 60], 'raw-color error': [59] },
   'markup-rules.dc.html': {
     'component-first error': 5, 'component-override error': 1, 'frame-text warning': 1, 'legacy-class error': 3,
-    'logical warning': 1, 'name error': 4, 'unknown-class warning': 1,
+    'logical warning': 1, 'unknown-class warning': 1,
   },
   // x-imports of the mounted components: props, values, booleans, icon names and an inline style.
   'mounted.dc.html': { 'mounted-props error': [20, 21, 22, 23, 24, 25], 'mounted-style warning': [26] },
@@ -45,7 +40,7 @@ const FIXTURES = {
   // Eight inline flex containers Stack's classes can set, and seven it can't (one with a raw gap).
   'stack-fit.dc.html': { 'raw-size error': [21], 'stack-fit warning': [12, 13, 14, 15, 16, 17, 18, 19] },
   'settings-artboard.dc.html': {
-    'base-color error': 1, 'component-first error': 4, 'contrast error': 1, 'font-shorthand warning': 16,
+    'base-color error': 1, 'component-first error': 4, 'font-shorthand warning': 16,
     'frame-text warning': 1, 'raw-size error': 2, 'role error': 13, 'stack-fit warning': 13,
   },
 };
@@ -69,7 +64,7 @@ const failures = [];
 const steps = [
   ['check.mjs', '--run'],
   ['check-cards.mjs', '--run'],
-  ['a11y-check.mjs'],
+  ['theme-check.mjs'],
   ['role-check.mjs', '--upstream', 'out/project/components'],
   ['scrub.mjs', 'out/project', 'out/manifest.json'],
 ];
