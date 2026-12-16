@@ -238,9 +238,9 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        `counts.components.unfilledExamplesLeftOut` lists those.
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
-   - Mounted Box, Stack, Text, Button and EmptyState (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`):
-     `DialtoneProduct.Box`, `.Stack`, `.Text`, `.Button` and `.EmptyState` in `bundle.js`, after Icon, with `BoxProps`
-     and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
+   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`): Box, Stack, Text, Button, EmptyState, Badge,
+     Link, Skeleton, ButtonGroup and Loader, as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
+     `BoxProps` and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
      - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
        values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
        and, per value, what it changes on the root (tag, classes, attributes). One small runtime turns the data and a
@@ -248,7 +248,8 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
      - `MOUNTED` holds only exceptions, each with its reason: `leave` (Box's `scrollbar`), `with` (DtText reads `size`
        only beside a `variant`) and `samples` for a prop that lists no values (Stack's `as`, ten tags; Text's
        `max-lines`, checked at 1, 2 and 3). A value whose render fails or that changes what's inside the root is left
-       out of its union, and `report.json` (`counts.mounted.props.*.leftOut`) lists each one.
+       out of its union, as is a listed `null` (DtLink's `tone`: the prop unset), and `report.json`
+       (`counts.mounted.props.*.leftOut`) lists each one.
      - Slot props (Button): a named slot a docs example fills with one icon is an icon prop (typed `IconName`, the
        icons' names); one filled only with plain text is a text prop; any other is left out with its reason (Button's
        `leading` and `trailing` hold other markup). Every combination of the slots is rendered, and each prop value
@@ -263,7 +264,7 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
      - The build fails unless the runtime renders every value, slot combination, context and docs instance as Dialtone
        does (tag, the classes `bundle.css` styles, attributes and content), `index.d.ts` parses (esbuild) with each
        prop's values as its union, every value the API lists is in its union or left out with a reason, and the
-       mounted part of `bundle.js` stays under `MOUNTED_BYTES` (96 KB stored). The runtime runs with React 18.3.1, as a
+       mounted part of `bundle.js` stays under `MOUNTED_BYTES` (192 KB stored). The runtime runs with React 18.3.1, as a
        canvas does: `lib/react18.mjs` loads the `react-18` and `react-dom-18` UMD builds in a context of their own,
        because the workspace resolves react-dom's own `react` to React 19.
      - The overview says to mount them when the system has them (the layout line, compose.md's primitives intro and

@@ -381,6 +381,9 @@ export function mountedItems (config, apis, docs) {
         leftOut.push({ prop: p.label, value: v, reason: dep.why });
       }
       values = values.filter(x => !dep?.values.includes(x));
+      // A listed null (DtLink's tone) is the prop unset: the properties panel shouldn't offer "null" as a value.
+      for (const v of values.filter(x => x === 'null')) leftOut.push({ prop: p.label, value: v, reason: 'the same as leaving it unset' });
+      values = values.filter(x => x !== 'null');
       const ctx = c.with?.[p.label] ?? null;
       props.push({ name: p.name ?? camel(p.label), label: p.label, kind, sampled: !p.values?.length && kind !== 'boolean', default: p.default, ctx, ctxId: ctx ? `${MOUNTED_PREFIX}${c.name}/${p.label}/with` : null, values: values.map((v, i) => ({ value: v, id: `${MOUNTED_PREFIX}${c.name}/${p.label}/${i}` })) });
     }
@@ -909,6 +912,9 @@ export function mountedBundle (model, namespace, iconNames = []) {
   var DATA = ${JSON.stringify(data)};
   var PASS = ${PASS_ATTR.toString()};
   var REACT_ATTR = { 'for': 'htmlFor', 'tabindex': 'tabIndex', 'readonly': 'readOnly', 'colspan': 'colSpan', 'rowspan': 'rowSpan' };
+  // SVG's camelCase attributes: the renders' markup is parsed lowercase, and an SVG element takes only the camelCase name.
+  'viewBox preserveAspectRatio gradientTransform gradientUnits patternContentUnits patternTransform patternUnits clipPathUnits maskContentUnits maskUnits markerHeight markerUnits markerWidth pathLength refX refY spreadMethod startOffset stdDeviation textLength lengthAdjust'
+    .split(' ').forEach(function (n) { REACT_ATTR[n.toLowerCase()] = n; });
   var BOOL_ATTR = /^(disabled|checked|readonly|required|hidden|selected|multiple|open|autofocus|inert)$/;
   var own = Object.prototype.hasOwnProperty;
   function flag (v) { return v === true || v === 'true' || v === ''; }

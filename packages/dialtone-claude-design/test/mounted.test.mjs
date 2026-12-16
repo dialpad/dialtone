@@ -134,6 +134,15 @@ describe('the runtime', () => {
     assert.equal(draw({ size: '300' }), '<span class="d-text">x</span>');
     assert.deepEqual(warned, ['[NS] Text: size takes effect only beside variant']);
   });
+  // The renders' markup is parsed with lowercase attribute names; an SVG attribute named in camelCase (DtLoader's
+  // viewBox) only works in that case, so the runtime writes it so.
+  it('writes an SVG attribute in the case SVG needs (viewBox)', () => {
+    const root = { tag: 'svg', classes: ['d-l'], attrs: { viewbox: '0 0 20 20', preserveaspectratio: 'none' } };
+    const t = { comps: [{ name: 'L', component: 'DtL', root, props: [], slots: [], masks: {}, modes: [], docs: [], leftOut: [], slotsLeftOut: [] }] };
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(mountedBundle(t, 'NS').js, { window });
+    assert.equal(server.renderToStaticMarkup(React.createElement(window.NS.L, {})), '<svg class="d-l" viewBox="0 0 20 20" preserveAspectRatio="none"></svg>');
+  });
   it('types each prop as its values, and the check catches a union that differs from the data', () => {
     assert.deepEqual(checkTypes({ dts: bundle.dts, model, esbuild }), []);
     assert.match(bundle.dts, /direction\?: 'column' \| 'row';/);
@@ -577,5 +586,15 @@ describe('the mount-fit rule and the defaults the markup leaves out', () => {
       none('Stack', 'the mounted one adds d-stack--justify-start, which this markup leaves out'),
       none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
     ]);
+  });
+});
+
+describe('the values a mounted prop offers', () => {
+  // A listed null (DtLink's tone) is the prop unset: the properties panel shouldn't offer "null" as a value.
+  it('leaves out a listed null, the prop unset', () => {
+    const api = { name: 'DtLink', api: { props: [{ name: 'tone', label: 'tone', types: ['string'], values: ['null', 'critical'] }], slots: ['default'] } };
+    const its = mountedItems([{ component: 'DtLink', name: 'Link', tag: 'dt-link', page: 'link' }], [api], [{ name: 'link', examples: [] }]);
+    assert.deepEqual(its.plan[0].props[0].values.map(v => v.value), ['critical']);
+    assert.deepEqual(its.plan[0].leftOut, [{ prop: 'tone', value: 'null', reason: 'the same as leaving it unset' }]);
   });
 });

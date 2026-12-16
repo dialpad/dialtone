@@ -594,9 +594,18 @@ const MOUNTED = [
     component: 'DtEmptyState', name: 'EmptyState', tag: 'dt-empty-state', page: 'empty-state',
     children: 'body', text: ['header-text', 'body-text'],
   },
+  // No generator feature of their own. Badge's label is its children: Dialtone draws its text prop in the children's
+  // wrapper, which isn't markup it always draws. Notice isn't here: it draws its children between markup it always
+  // draws (an icon before, a close button after), which the runtime can't yet.
+  { component: 'DtBadge', name: 'Badge', tag: 'dt-badge', page: 'badge' },
+  { component: 'DtLink', name: 'Link', tag: 'dt-link', page: 'link' },
+  { component: 'DtSkeleton', name: 'Skeleton', tag: 'dt-skeleton', page: 'skeleton' },
+  { component: 'DtButtonGroup', name: 'ButtonGroup', tag: 'dt-button-group', page: 'button-group' },
+  { component: 'DtLoader', name: 'Loader', tag: 'dt-loader', page: 'loader' },
 ];
-// The runtime and its data in bundle.js: a budget the build holds it to (stored size).
-const MOUNTED_BYTES = 96 * 1024;
+// The runtime and its data in bundle.js: a budget the build holds it to (stored size). The build caps bundle.js at
+// 6 MB as a whole.
+const MOUNTED_BYTES = 192 * 1024;
 const apisWithData = sweepData.components.filter(c => c.api);
 const mountPlan = mountedItems(MOUNTED, apisWithData, docsComponents);
 for (const e of mountPlan.errors) report.errors.push(e);
