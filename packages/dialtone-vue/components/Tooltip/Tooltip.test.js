@@ -525,7 +525,6 @@ describe('DtTooltip tests', () => {
 
       describe('When enterDelay is set', () => {
         const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
-        let button;
 
         const mountWith = (props) => {
           // unmount the wrapper from the outer beforeEach before mounting the replacement, so two
@@ -534,7 +533,6 @@ describe('DtTooltip tests', () => {
           vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
           mockProps = { open: null, ...props };
           updateWrapper();
-          button = wrapper.find('[data-qa="dt-button"]').element;
         };
 
         afterEach(() => {
