@@ -70,18 +70,11 @@ const ThreePanels = defineComponent({
     menuSize: { type: String, default: '15p' },
     cCollapseSize: { type: String, default: undefined },
     storageKey: { type: String, default: null },
-    closeMenuOnResizeEnd: { type: Boolean, default: false },
-  },
-
-  data: () => ({ menuClosedByApp: false }),
-
-  methods: {
-    onResizeEnd () { if (this.closeMenuOnResizeEnd) this.menuClosedByApp = true; },
   },
 
   template: `
     <div style="width: 1000px; height: 400px;">
-      <dt-resizable ref="resizable" :storage-key="storageKey" @resize-end="onResizeEnd">
+      <dt-resizable ref="resizable" :storage-key="storageKey">
         <dt-resizable-panel id="a" initial-size="40p" :user-min-size="minA" :user-max-size="maxA" />
         <template v-if="showB">
           <dt-resizable-handle />
@@ -91,9 +84,33 @@ const ThreePanels = defineComponent({
           <dt-resizable-handle />
           <dt-resizable-panel id="c" initial-size="30p" :user-min-size="minC" :collapsible="!!cCollapseSize" :collapse-size="cCollapseSize" />
         </template>
-        <template v-if="showMenu && !menuClosedByApp">
+        <template v-if="showMenu">
           <dt-resizable-handle />
           <dt-resizable-panel id="menu" :initial-size="menuSize" />
+        </template>
+      </dt-resizable>
+    </div>
+  `,
+});
+
+// Two hand-sized panels just above 100 px at their minimums, and a wide fixed panel that opens later.
+const WideFixedLate = defineComponent({
+  name: 'WideFixedLate',
+  components: { DtResizable, DtResizablePanel, DtResizableHandle },
+  props: {
+    showFixed: { type: Boolean, default: false },
+    storageKey: { type: String, default: null },
+  },
+
+  template: `
+    <div style="width: 1000px; height: 400px;">
+      <dt-resizable ref="resizable" :storage-key="storageKey">
+        <dt-resizable-panel id="a" initial-size="70p" user-min-size="10.02p" />
+        <dt-resizable-handle />
+        <dt-resizable-panel id="b" initial-size="30p" user-min-size="10.02p" />
+        <template v-if="showFixed">
+          <dt-resizable-handle />
+          <dt-resizable-panel id="fixed" initial-size="79.9p" :resizable="false" />
         </template>
       </dt-resizable>
     </div>
@@ -828,14 +845,114 @@ describe('A panel that mounts after a hand resize', () => {
       const saved = stored('late-drag-max');
       expect(saved.a.manualTargetRatio).toBeCloseTo(0.434, 3);
       expect(saved.b.manualTargetRatio).toBeCloseTo(0.178, 3);
-    });
-
-    it('saves the same sizes when the app closes the late panel from resize-end', async () => {
-      await openBesideMax('late-drag-close', { closeMenuOnResizeEnd: true });
-      await drag(374, 434, 0);
-      expect(stored('late-drag-close').a.manualTargetRatio).toBeCloseTo(0.434, 3);
+      await wrapper.setProps({ showMenu: false });
+      await settle();
       expect(sizes()).toEqual({ a: 434, b: 178, c: 388 });
     });
+
+    it('saves the sizes on screen when the app resizes a panel that made room', async () => {
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-api-resize' }, attachTo: document.body });
+      await settle();
+      await key(0, 'ArrowRight');
+      await wrapper.setProps({ showFixed: true });
+      await settle();
+      expect(sizes()).toEqual({ fixed: 100, a: 457, b: 443 });
+      wrapper.findComponent(DtResizable).vm.resizePanel('a', 470);
+      await settle();
+      expect(sizes()).toEqual({ fixed: 100, a: 470, b: 430 });
+      const saved = stored('late-api-resize');
+      expect(saved.a.manualTargetRatio).toBeCloseTo(0.47, 3);
+      await wrapper.setProps({ showFixed: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 470, b: 530 });
+    });
+
+    it('saves the sizes on screen when the late panel has a saved entry, so a reload with it shown matches', async () => {
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-saved-entry' }, attachTo: document.body });
+      await settle();
+      await key(0, 'ArrowRight');
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      await key(1, 'ArrowLeft');
+      await wrapper.setProps({ showMenu: false });
+      await settle();
+      await key(0, 'ArrowRight');
+      await key(0, 'ArrowRight');
+      await key(0, 'ArrowRight');
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      await key(0, 'ArrowRight');
+      await settle();
+      expect(sizes()).toEqual({ a: 352, b: 440, menu: 208 });
+      wrapper.unmount();
+
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-saved-entry', showMenu: true }, attachTo: document.body });
+      await settle();
+      expect(sizes()).toEqual({ a: 352, b: 440, menu: 208 });
+    });
+
+    it('saves the sizes on screen after a panel that made room closes, so a reload without it matches', async () => {
+      localStorage.setItem('late-donor-reload', JSON.stringify([
+        { id: 'a', pixelSize: 400, manualTargetRatio: 0.4 },
+        { id: 'b', pixelSize: 400, manualTargetRatio: 0.4 },
+        { id: 'c', pixelSize: 200, manualTargetRatio: 0.2 },
+      ]));
+      wrapper = mount(ThreePanels, { props: { menuSize: '30p', storageKey: 'late-donor-reload' }, attachTo: document.body });
+      await settle();
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      await wrapper.setProps({ showC: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 350, b: 350, menu: 300 });
+      await key(0, 'ArrowRight');
+      await settle();
+      expect(sizes()).toEqual({ a: 358, b: 342, menu: 300 });
+      wrapper.unmount();
+
+      wrapper = mount(ThreePanels, {
+        props: { menuSize: '30p', storageKey: 'late-donor-reload', showC: false, showMenu: true },
+        attachTo: document.body,
+      });
+      await settle();
+      expect(sizes()).toEqual({ a: 358, b: 342, menu: 300 });
+    });
+
+    it('saves the sizes on screen when the user\'s share would turn negative, so a reload keeps the layout', async () => {
+      localStorage.setItem('late-negative', JSON.stringify([
+        { id: 'a', pixelSize: 700, manualTargetRatio: 0.7 },
+        { id: 'b', pixelSize: 300, manualTargetRatio: 0.3 },
+      ]));
+      wrapper = mount(WideFixedLate, { props: { storageKey: 'late-negative' }, attachTo: document.body });
+      await settle();
+      await wrapper.setProps({ showFixed: true });
+      await settle();
+      expect(sizes()).toEqual({ a: 101, b: 100, fixed: 799 });
+      await drag(101, 0, 0);
+      const screen = sizes();
+      const saved = stored('late-negative');
+      expect(saved.a.manualTargetRatio).toBeGreaterThanOrEqual(0);
+      expect(saved.b.manualTargetRatio).toBeGreaterThanOrEqual(0);
+      wrapper.unmount();
+
+      wrapper = mount(WideFixedLate, { props: { storageKey: 'late-negative', showFixed: true }, attachTo: document.body });
+      await settle();
+      expect(localStorage.getItem('late-negative')).not.toBeNull();
+      expect(sizes()).toEqual(screen);
+    });
+  });
+
+  it('closes a panel nobody sized as before while a late panel is open: the hand-sized panels give nothing', async () => {
+    localStorage.setItem('late-unsized-close', JSON.stringify([
+      { id: 'a', pixelSize: 400, manualTargetRatio: 0.4 },
+      { id: 'b', pixelSize: 400, manualTargetRatio: 0.4 },
+    ]));
+    wrapper = mount(ThreePanels, { props: { menuSize: '30p', storageKey: 'late-unsized-close' }, attachTo: document.body });
+    await settle();
+    await wrapper.setProps({ showMenu: true });
+    await settle();
+    await wrapper.setProps({ showC: false });
+    await settle();
+    expect(sizes()).toEqual({ a: 400, b: 400, menu: 200 });
   });
 
   it('works the room out again from the saved split when a panel that made room closes', async () => {

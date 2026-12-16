@@ -68,7 +68,12 @@ export interface ResizablePanelControlsOptions {
   containerRef: Ref<HTMLElement | null>;
   onPanelResize: (panelId: string, pixelSize: number, source: ResizeSource) => void;
   onPanelCollapse: (panelId: string, collapsed: boolean) => void;
-  updateSavedPanel: (panelId: string, updates: Partial<import('./UseResizableStorage').SavedPanelData>) => void;
+  /** `source` is set for a committed size, so a drag or keyboard step can be told from an API resize. */
+  updateSavedPanel: (
+    panelId: string,
+    updates: Partial<import('./UseResizableStorage').SavedPanelData>,
+    source?: ResizeSource,
+  ) => void;
   /** Whether the panel already has a saved entry. Without it, every panel is taken to have one. */
   hasSavedPanel?: (panelId: string) => boolean;
 }
@@ -330,7 +335,7 @@ export function useResizablePanelControls(options: ResizablePanelControlsOptions
     const rounded = Math.round(pixels);
     const cSize = containerSize.value;
     const ratio = cSize > 0 ? rounded / cSize : undefined;
-    updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio });
+    updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio }, source);
     onPanelResize(panelId, rounded, source);
   }
 
