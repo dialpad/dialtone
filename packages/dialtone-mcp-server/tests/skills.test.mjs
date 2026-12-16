@@ -185,8 +185,9 @@ test('use-dialtone stop table and stop pixels match the spacing and layout token
   const expected = [...new Set([...stopKeys('spacing').filter((s) => s >= 25), ...stopKeys('layout').filter((s) => s >= 25 && s <= 800)])];
   assert.deepEqual(rows.map(([stop]) => stop), expected.sort((a, b) => a - b).map(String));
   const top = Math.max(...stopKeys('layout'));
-  const above800 = stopKeys('layout').filter((s) => s > 800);
-  assert.ok(above800.every((s, i) => s === 850 + i * 50) && above800.at(-1) === top, 'layout stops above 800 should step by 50');
+  const stepsAbove800 = Array.from({ length: (top - 800) / 50 }, (_, i) => 850 + i * 50);
+  assert.deepEqual(stopKeys('layout').filter((s) => s > 800), stepsAbove800, 'layout stops above 800 should step by 50');
+  assert.ok(tokens[1].spacing['0'] && tokens[1].layout['0'], 'the line names spacing 0 and layout 0');
   const fixed = Object.keys(tokens[1].layout).filter((key) => /^\d+px$/.test(key)).map((key) => `\`${key}\``);
   assert.ok(tokens[1].layout['50-percent'], 'the line names --dt-layout-50-percent');
   assert.equal(lines[end + 1], `Spacing also has \`0\` and \`1\` (${px('spacing', 1)}). Layout also has \`0\`, continues in steps of 50 (${px('layout', 50)}) up to \`${top}\` (${px('layout', top)}), has fixed stops ${fixed.slice(0, -1).join(', ')} and ${fixed.at(-1)}, and has percent stops such as \`--dt-layout-50-percent\` (DtBox \`50p\`).`);
