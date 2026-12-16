@@ -49,7 +49,7 @@ function shadowParts(names: string[]): Set<string> {
 /**
  * Search design tokens using simple AND-logic (like Dialtone docs site). A CSS
  * property word also matches its token family, unless `propertyWords` is false
- * or the query is a token name, which matches only its own words.
+ * or the query is a token name, which matches token names only.
  */
 export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean; propertyWords?: boolean }): { results: SearchResult[]; notes: string[] } {
   console.error(`\n[TOKEN SEARCH DEBUG] Query: "${query}"`);
@@ -139,9 +139,11 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
     const combinedText = searchableTexts.join(' ');
     const valueText = searchableTexts.slice(1).join(' ');
 
-    // Check if ALL words match somewhere, a property word also by its family
+    // Check if ALL words match somewhere, a property word also by its family.
+    // A token name matches names only, so a mistyped name finds nothing.
     const allWordsMatch = regexArray.every((regex: RegExp, index: number) =>
-      regex.test(signed[index] ? valueText : combinedText) || families[index]?.test(tokenName));
+      regex.test(isTokenName ? searchableTexts[0] : signed[index] ? valueText : combinedText)
+        || families[index]?.test(tokenName));
 
     if (allWordsMatch) {
       const metadata = themeVariants['metadata'] as Metadata | undefined;

@@ -80,6 +80,11 @@ describe('token names', () => {
     'a name that does not exist, %s, returns nothing',
     query => expect(names(query)).toEqual([]),
   );
+  test('a name matches token names only, not values', () => {
+    // --dt-layout-25 is 16px, but its name doesn't say so.
+    expect(names('--dt-layout-16px')).toEqual([]);
+    expect(names('--dt-layout-24px')).toEqual(['--dt-layout-24px']);
+  });
 });
 
 test.each([
