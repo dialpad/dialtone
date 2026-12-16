@@ -19,10 +19,17 @@ export const AVATAR_SIZE_MODIFIERS = {
   xl: 'd-avatar--xl',
 };
 
+export {
+  AVATAR_GLYPHS,
+  AVATAR_GLYPH_NAMES,
+  AVATAR_GLYPH_VALIDATOR,
+} from './AvatarGlyphs';
+
 export const AVATAR_KIND_MODIFIERS = {
   default: '',
   icon: 'd-avatar__icon',
   initials: 'd-avatar__initials',
+  glyph: 'd-avatar__glyph',
 };
 
 export const AVATAR_PRESENCE_SIZE_MODIFIERS = {
