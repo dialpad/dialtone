@@ -167,32 +167,31 @@ const tokenPx = (path) => {
 const stopKeys = (family) => Object.keys(tokens[1][family]).filter((key) => /^\d+$/.test(key)).map(Number);
 
 test('use-dialtone stop table and stop pixels match the spacing and layout tokens', () => {
-  const lines = parseSkill('use-dialtone').body.split('\n');
+  const { body } = parseSkill('use-dialtone');
+  const lines = body.split('\n');
+  const px = (family, stop) => (tokenPx(`${family}.${stop}`) === undefined ? 'none' : `${tokenPx(`${family}.${stop}`)}px`);
   const header = lines.indexOf('| Stop | Spacing | Layout |');
   assert.ok(header >= 0, 'expected a "| Stop | Spacing | Layout |" table');
+  assert.equal(lines[header + 1], '| --- | --- | --- |');
   const end = lines.indexOf('', header);
-  const rows = lines.slice(header + 2, end).map((line) => line.match(/^\| (\d+) \| (\d+px|none) \| (\d+px|none) \|$/));
-  assert.ok(rows.every(Boolean), 'every table row should be "| <stop> | <px or none> | <px or none> |"');
-  const cell = (family, stop) => (tokenPx(`${family}.${stop}`) === undefined ? 'none' : `${tokenPx(`${family}.${stop}`)}px`);
-  for (const [, stop, spacing, layout] of rows) {
-    assert.equal(spacing, cell('spacing', stop), `spacing ${stop}`);
-    assert.equal(layout, cell('layout', stop), `layout ${stop}`);
+  // Cells are trimmed, so a row with odd spacing is read and checked, not skipped.
+  const rows = lines.slice(header + 2, end).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  for (const [stop, spacing, layout, ...extra] of rows) {
+    assert.equal(extra.length, 0, `row ${stop} should have three cells`);
+    assert.equal(spacing, px('spacing', stop), `spacing ${stop}`);
+    assert.equal(layout, px('layout', stop), `layout ${stop}`);
   }
   // Every spacing stop from 25 and every layout stop up to 800 has a row; the line after the table covers the rest.
   const expected = [...new Set([...stopKeys('spacing').filter((s) => s >= 25), ...stopKeys('layout').filter((s) => s >= 25 && s <= 800)])];
-  assert.deepEqual(rows.map((row) => Number(row[1])), expected.sort((a, b) => a - b));
-  const rest = lines.find((line) => line.startsWith('Spacing also has'));
-  assert.ok(rest, 'expected a "Spacing also has" line after the table');
-  assert.ok(rest.includes(`\`1\` (${tokenPx('spacing.1')}px)`), 'the line should give spacing 1 in pixels');
+  assert.deepEqual(rows.map(([stop]) => stop), expected.sort((a, b) => a - b).map(String));
   const top = Math.max(...stopKeys('layout'));
   const above800 = stopKeys('layout').filter((s) => s > 800);
   assert.ok(above800.every((s, i) => s === 850 + i * 50) && above800.at(-1) === top, 'layout stops above 800 should step by 50');
-  assert.ok(rest.includes(`steps of 50 (${tokenPx('layout.50')}px) up to \`${top}\` (${tokenPx(`layout.${top}`)}px)`), `the line should give the step and the top layout stop, ${top}`);
-  const fixed = Object.keys(tokens[1].layout).filter((key) => /^\d+px$/.test(key));
-  assert.deepEqual(rest.match(/`\d+px`/g)?.map((name) => name.slice(1, -1)), fixed, 'the line should name the fixed layout stops in token order');
+  const fixed = Object.keys(tokens[1].layout).filter((key) => /^\d+px$/.test(key)).map((key) => `\`${key}\``);
+  assert.ok(tokens[1].layout['50-percent'], 'the line names --dt-layout-50-percent');
+  assert.equal(lines[end + 1], `Spacing also has \`0\` and \`1\` (${px('spacing', 1)}). Layout also has \`0\`, continues in steps of 50 (${px('layout', 50)}) up to \`${top}\` (${px('layout', top)}), has fixed stops ${fixed.slice(0, -1).join(', ')} and ${fixed.at(-1)}, and has percent stops such as \`--dt-layout-50-percent\` (DtBox \`50p\`).`);
   // The bullet's worked example uses the same stop number in both families.
-  const example = bulletByLabel(parseSkill('use-dialtone').body, 'Layout stops are not spacing stops');
-  assert.ok(example.includes(`are ${tokenPx('spacing.550')}px;`) && example.includes(`are ${tokenPx('layout.550')}px.`), 'the bullet should give the 550 stop in pixels for both families');
+  assert.ok(bulletByLabel(body, 'Layout stops are not spacing stops').includes(`\`--dt-spacing-550\` and DtBox \`padding="550"\` are ${px('spacing', 550)}; \`--dt-layout-550\` and DtBox \`inline-size="550"\` are ${px('layout', 550)}.`), 'the bullet should give the 550 stop in pixels for both families');
 });
 
 test('the package ships every skill file', () => {
