@@ -15,6 +15,9 @@ on:
       - 'scripts/tests/**'
       - 'scripts/retrieval/profiles.mjs'
       - 'common/utils/server.mjs'
+      # dialtone-css sources: a class a docs class table names can't be removed without failing class-tables.test.mjs.
+      - 'packages/dialtone-css/lib/build/less/**'
+      - 'packages/dialtone-css/postcss/**'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'pnpm-lock.yaml'
   push:
@@ -27,6 +30,8 @@ on:
       - 'scripts/tests/**'
       - 'scripts/retrieval/profiles.mjs'
       - 'common/utils/server.mjs'
+      - 'packages/dialtone-css/lib/build/less/**'
+      - 'packages/dialtone-css/postcss/**'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'pnpm-lock.yaml'
 
