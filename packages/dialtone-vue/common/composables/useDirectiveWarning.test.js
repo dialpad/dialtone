@@ -137,11 +137,13 @@ const COMPONENTS = [
   { name: 'DtModal', component: DtModal, ...FOCUSTRAP, using: {} },
   { name: 'DtImageViewer', component: DtImageViewer, ...FOCUSTRAP, using: IMAGE_VIEWER_PROPS },
   { name: 'DtPopover', component: DtPopover, ...FOCUSTRAP, using: {}, notUsing: { modal: false } },
+  { name: 'DtPopover', component: DtPopover, ...FOCUSTRAP, using: { modal: false, focustrap: true } },
   { name: 'DtBanner', component: DtBanner, ...FOCUSTRAP, using: { important: true }, notUsing: {} },
   { name: 'DtBox', component: DtBox, ...SCROLLBAR, using: { scrollbar: true }, notUsing: {} },
   { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { startTooltipText: 'Filter' },
     // The clear button, which carries the end tooltip, never renders without showClear.
     notUsing: { endTooltipText: 'Clear', showClear: false } },
+  { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { endTooltipText: 'Clear' } },
   // A read-only pill shows a default tooltip.
   { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { readOnly: true } },
   { name: 'DtSplitButton', component: DtSplitButton, ...TOOLTIP, using: { endTooltipText: 'More' }, notUsing: {} },
