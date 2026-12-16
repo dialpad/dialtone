@@ -743,16 +743,16 @@ export default {
       this.outTimer = null;
     },
 
-    // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
-    // the anchor's document in the capture phase, so it runs before element-level handlers. It only
-    // marks the key as handled (preventDefault); it does not stop it. Components that check
-    // defaultPrevented (DtModal) keep their state on this press. Others still see the key.
     // Escape and anchor removal matter only while the tooltip is open.
     watchWhileOpen (on) {
       this.toggleEscapeListener(on);
       this.toggleAnchorRemovalWatch(on);
     },
 
+    // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
+    // the anchor's document in the capture phase, so it runs before element-level handlers. It only
+    // marks the key as handled (preventDefault); it does not stop it. Components that check
+    // defaultPrevented (DtModal) keep their state on this press. Others still see the key.
     toggleEscapeListener (on) {
       this.stopListeningForEscape?.();
       this.stopListeningForEscape = null;
@@ -972,7 +972,7 @@ export default {
     // shows it again.
     onAnchorRemoved () {
       if (this.open === null) this.closeNow();
-      else this.tip?.hide();
+      else this.tip.hide();
     },
 
     // A removed external anchor never gets mouseleave or focusout, so close when it leaves the
