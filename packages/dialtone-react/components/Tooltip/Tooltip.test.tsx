@@ -1309,6 +1309,271 @@ describe('DtTooltip one open at a time', () => {
     expect(isShown('Hold')).toBe(true);
   });
 
+  const transitionDurationOf = (handle: Mounted) =>
+    tipOf(handle).popper.querySelector<HTMLElement>('.tippy-box')!.style.transitionDuration;
+  const escape = () =>
+    dispatch(document.body, new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+  it('should show a tooltip at once, with no fade, when the pointer reaches it soon after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+    expect(isShown('Mute')).toBe(false);
+
+    await advance(100);
+    mouseEnter(hold.anchor());
+    await advance(0);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(transitionDurationOf(hold)).toBe('0ms');
+  });
+
+  it('should show a neighbor with no hover delay or fade as soon as the open tooltip closes', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS - 1);
+
+    expect(isShown('Mute')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+    expect(transitionDurationOf(hold)).toBe('0ms');
+  });
+
+  it('should keep the open tooltip when the pointer crosses a neighbor with a hover delay on its way to the bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS - 20);
+    mouseLeave(hold.anchor());
+    dispatch(tipOf(mute).popper, new MouseEvent('mouseenter'));
+    await advance(1000);
+
+    expect(isShown('Mute')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should fade in a crossed neighbor that the app opens later', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    mouseLeave(hold.anchor());
+    await advance(1000);
+
+    hold.setProps({ open: true });
+    await advance(0);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(transitionDurationOf(hold)).not.toBe('0ms');
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after Escape closed another', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    escape();
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after leaving a controlled one', async () => {
+    const hint = mountTooltip('Onboarding hint', { open: true });
+    const hold = mountTooltip('Hold');
+    await advance(0);
+    mouseEnter(hint.anchor());
+    mouseLeave(hint.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+    expect(isShown('Onboarding hint')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should fade in a tooltip opened by keyboard focus soon after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    await focusByKeyboard(hold);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(transitionDurationOf(hold)).not.toBe('0ms');
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches well after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS + 400);
+
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay once the tooltip the pointer just left is removed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+    mounted.splice(mounted.indexOf(mute), 1);
+    mute.unmount();
+
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should keep a tooltip opened by keyboard focus when the pointer passes over a neighbor soon after another closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    const park = mountTooltip('Park');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+    await focusByKeyboard(hold);
+
+    mouseEnter(park.anchor());
+    await advance(50);
+    mouseLeave(park.anchor());
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Park')).toBe(false);
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after Escape closed one that opened at once', async () => {
+    const one = mountTooltip('One');
+    const two = mountTooltip('Two');
+    const three = mountTooltip('Three');
+    await hover(one);
+    mouseLeave(one.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+    mouseEnter(two.anchor());
+    await advance(0);
+    expect(isShown('Two')).toBe(true);
+
+    escape();
+    await advance(20);
+    mouseLeave(two.anchor());
+    mouseEnter(three.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+    expect(isShown('Three')).toBe(false);
+
+    await advance(1);
+    expect(isShown('Three')).toBe(true);
+  });
+
+  it('should show the next tooltip at once after the pointer leaves one with no leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 0 });
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+
+    mouseEnter(hold.anchor());
+    await advance(0);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay for a neighbor when the pointer leaves a tooltip opened by keyboard focus', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(mute);
+    mouseEnter(mute.anchor());
+    mouseLeave(mute.anchor());
+
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should wait the hover delay for a tooltip the pointer reaches soon after leaving one opened by keyboard focus', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(mute);
+    mouseEnter(mute.anchor());
+    mouseLeave(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+    expect(isShown('Mute')).toBe(false);
+
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should show a waiting tooltip with no fade when a click focuses its anchor', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    // jsdom never matches :focus-visible, so this is focus from a click
+    fireEvent.focusIn(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(transitionDurationOf(hold)).toBe('0ms');
+  });
+
+  // Vue's test reads the registry's `leavingByPointer` against the closed tooltip's `closeNow` (`.vm.`). Here the registry
+  // must have let go of every tooltip that closed.
+  it('should let go of a tooltip the pointer left once it closes, and still skip the delay for the neighbor it handed off to', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+    expect(transitionDurationOf(hold)).toBe('0ms');
+    const registry = (globalThis as unknown as {
+      __DtTooltipRegistry: { leavingByPointer: unknown };
+    }).__DtTooltipRegistry;
+    expect(registry.leavingByPointer).toBeNull();
+  });
+
   it('should keep the open tooltip when keyboard focus returns to it while a neighbor waits', async () => {
     const mute = mountTooltip('Mute');
     const hold = mountTooltip('Hold', { delay: false });
@@ -1392,6 +1657,50 @@ describe('DtTooltip one open at a time', () => {
 
     expect(isShown('Park')).toBe(true);
     expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should not let the anchor of a tooltip removed while mounting stop a waiting neighbor', async () => {
+    const external = document.createElement('button');
+    document.body.appendChild(external);
+    const removed = render(
+      <DtTooltip appendTo={document.body} delay={false} externalAnchorElement={external}>Removed</DtTooltip>,
+    );
+    removed.unmount();
+    await advance(0);
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    dispatch(external, new MouseEvent('mouseenter'));
+    await advance(1000);
+
+    expect(isShown('Hold')).toBe(true);
+    external.remove();
+  });
+
+  it('should not open a waiting tooltip after another copy of Dialtone opened one', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    // An older copy shares the page-wide registry but claims without cancelling waiters
+    const registry = (globalThis as unknown as {
+      __DtTooltipRegistry: { openings: number; close: (() => void) | null };
+    }).__DtTooltipRegistry;
+    const otherCopyClose = vi.fn();
+    registry.openings += 1;
+    const previous = registry.close;
+    registry.close = otherCopyClose;
+    act(() => { previous?.(); });
+    await advance(1000);
+
+    expect(isShown('Hold')).toBe(false);
+    expect(otherCopyClose).not.toHaveBeenCalled();
+    registry.close = null;
   });
 
   it('should not let the anchor of a removed tooltip stop a waiting neighbor', async () => {
