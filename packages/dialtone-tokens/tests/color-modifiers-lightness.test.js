@@ -43,4 +43,15 @@ describe('ts/color/modifiers wrap', () => {
     expect(Number(oklchParts(expected)[0])).toBeLessThanOrEqual(1);
     expect(wrapped(lightenToken(0.05))).toBe(expected);
   });
+
+  it('clamps an oklch lightness below 0 to 0', () => {
+    const { wrapped, original } = wrappedColorModifiers();
+    const darkenToken = () => ({
+      ...lightenToken(0),
+      $extensions: { 'studio.tokens': { modify: { type: 'darken', value: 1.5, space: 'oklch' } } },
+    });
+    const [lightness, chroma, hue] = oklchParts(original(darkenToken()));
+    expect(Number(lightness)).toBeLessThan(0);
+    expect(wrapped(darkenToken())).toBe(`oklch(0 ${chroma} ${hue})`);
+  });
 });
