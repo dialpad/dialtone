@@ -190,20 +190,22 @@ describe('Components that resolve a directive by name', () => {
     ));
   });
 
-  // Vue's render() with no app gives a context whose app is null.
-  it('DtBox renders outside an app', () => {
-    const container = document.createElement('div');
-
-    expect(() => render(h(DtBox), container)).not.toThrow();
-    expect(container.querySelector('[data-qa="dt-box"]')).not.toBeNull();
-    render(null, container);
-  });
-
   it.each(COMPONENTS.filter(({ notUsing }) => notUsing))('$name does not note its directive while it does not use it', ({
     component, directive, notUsing,
   }) => {
     mountWithout(component, notUsing);
 
     expect(info).not.toHaveBeenCalledWith(expect.stringContaining(`hasn't registered v-${directive}`));
+  });
+});
+
+// Vue's render() with no app gives a context whose app is null.
+describe('A component rendered outside an app', () => {
+  it('renders', () => {
+    const container = document.createElement('div');
+
+    expect(() => render(h(DtBox), container)).not.toThrow();
+    expect(container.querySelector('[data-qa="dt-box"]')).not.toBeNull();
+    render(null, container);
   });
 });
