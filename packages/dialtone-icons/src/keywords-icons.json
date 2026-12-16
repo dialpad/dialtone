@@ -497,7 +497,6 @@
         "chat",
         "speech",
         "sms",
-        "text message",
         "messaging",
         "conversation"
       ],
@@ -517,8 +516,7 @@
       "phone-call": [
         "ring",
         "ringing",
-        "calling",
-        "active call"
+        "calling"
       ],
       "phone-forward": [
         "call"
@@ -542,8 +540,7 @@
       ],
       "phone": [
         "call",
-        "calling",
-        "telephone"
+        "calling"
       ],
       "power-dialer-off": [
         "powerdialer",
@@ -924,14 +921,12 @@
       "record-filled": [
         "circle",
         "recording",
-        "call recording",
-        "capture"
+        "call recording"
       ],
       "record": [
         "circle",
         "recording",
-        "call recording",
-        "capture"
+        "call recording"
       ],
       "refresh": [
         "reload"
@@ -1237,14 +1232,11 @@
       "dect-base-station": [
         "cordless phone",
         "wireless phone",
-        "telephone",
         "hub"
       ],
       "dect-handset": [
         "cordless phone",
-        "wireless phone",
-        "telephone",
-        "receiver"
+        "wireless phone"
       ],
       "deskphone": [
         "telephone",
@@ -1352,7 +1344,6 @@
         "desktop",
         "disconnect",
         "screen sharing",
-        "screenshare",
         "stop sharing",
         "stop presenting"
       ],
@@ -1545,9 +1536,7 @@
       "expert-node": [
         "workflow",
         "flow",
-        "step",
-        "specialist",
-        "input"
+        "step"
       ],
       "font-size": [
         "text",
@@ -2232,8 +2221,7 @@
         "great",
         "pleased",
         "good",
-        "joy",
-        "delighted"
+        "joy"
       ],
       "very-satisfied": [
         "happy",
@@ -2242,8 +2230,7 @@
         "great",
         "pleased",
         "good",
-        "joy",
-        "delighted"
+        "joy"
       ],
       "video-settings": [
         "preferences",
@@ -2253,8 +2240,7 @@
         "chat",
         "message",
         "messaging",
-        "social",
-        "logo"
+        "social"
       ]
     },
     "os": {
@@ -2746,8 +2732,6 @@
       "loading": [
         "spinner",
         "progress",
-        "busy",
-        "pending",
         "processing"
       ],
       "timer-off": [
