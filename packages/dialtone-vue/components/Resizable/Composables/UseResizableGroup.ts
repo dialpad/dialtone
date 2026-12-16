@@ -100,6 +100,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
 
   // ── Storage ─────────────────────────────────────────────────────────────────
   const storage = useResizableStorage(storageKey, options.storageAdapter);
+  const persisted = Boolean(options.storageAdapter ?? storageKey);
   const savedState = ref<SavedPanelData[] | null>(storage.loadFromStorage());
   // The layout loaded from storage. A save holds only the panels a resize wrote
   // (the pair beside a handle), so a panel missing from it may have been on screen.
@@ -237,6 +238,12 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
    */
   function makeRoomForLatePanel(panelId: string): void {
     if (!savedState.value) return;
+    // A panel that made room comes back while a late panel is still open: the
+    // room is worked out again from the user's shares, as when it closed.
+    if (openLatePanelIds.size > 0 && savedState.value.some(s => s.id === panelId && s.manualTargetRatio !== undefined && !s.collapsed)) {
+      refreshLateShares();
+      return;
+    }
     if (containerSize.value > 0 && latePanelIds.size === 0) nextTick(() => { latePanelIds = new Set(); });
     latePanelIds.add(panelId);
     openLatePanelIds.add(panelId);
@@ -311,11 +318,13 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
       used += entry.manualTargetRatio !== undefined ? entry.manualTargetRatio * size : entry.pixelSize;
     });
     if (used < size - 1) return null;
-    return registeredPanels.value.filter(p => !saved.has(p.id)).map(p => p.id);
+    // A panel that starts collapsed with no saved entry loads collapsed, not late.
+    return registeredPanels.value.filter(p => !saved.has(p.id) && !p.collapsed).map(p => p.id);
   }
 
-  /** Whether a load of this saved layout opens the same late panels as are open now. */
+  /** Whether a load of this saved layout opens the same late panels as are open now. True with no storage: nothing loads. */
   function loadRestoresLatePanels(saved: SavedPanelData[]): boolean {
+    if (!persisted) return true;
     const late = panelsLateOnLoad(new Map(saved.map(entry => [entry.id, entry]))) ?? [];
     return late.length === openLatePanelIds.size && late.every(id => openLatePanelIds.has(id));
   }

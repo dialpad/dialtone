@@ -33,6 +33,7 @@ const LateMenu = defineComponent({
     collapsibleB: { type: Boolean, default: false },
     collapsibleMenu: { type: Boolean, default: false },
     collapseRules: { type: Array, default: () => [] },
+    showSide: { type: Boolean, default: false },
   },
 
   template: `
@@ -49,6 +50,10 @@ const LateMenu = defineComponent({
         <template v-if="showExtra">
           <dt-resizable-handle />
           <dt-resizable-panel id="extra" initial-size="20p" />
+        </template>
+        <template v-if="showSide">
+          <dt-resizable-handle />
+          <dt-resizable-panel id="side" initial-size="20p" collapsible collapsed />
         </template>
       </dt-resizable>
     </div>
@@ -811,6 +816,39 @@ describe('A panel that mounts after a hand resize', () => {
       expect(sizes()).toEqual({ a: 519, b: 481 });
     });
 
+    it('applies a keyboard step to the user\'s split with a panel in the group that starts collapsed', async () => {
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-step-collapsed', showSide: true }, attachTo: document.body });
+      await settle();
+      await key(0, 'ArrowRight');
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      expect(sizes()).toEqual({ a: 406, b: 394, menu: 200, side: 0 });
+      await key(0, 'ArrowRight');
+      expect(sizes()).toEqual({ a: 414, b: 386, menu: 200, side: 0 });
+      await wrapper.setProps({ showMenu: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 519, b: 481, side: 0 });
+    });
+
+    it('applies a keyboard step to the user\'s split after a panel that made room closes when there is no storage', async () => {
+      wrapper = mount(ThreePanels, { props: { menuSize: '30p' }, attachTo: document.body });
+      await settle();
+      await key(0, 'ArrowRight');
+      await key(1, 'ArrowRight');
+      expect(sizes()).toEqual({ a: 408, b: 300, c: 292 });
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      await wrapper.setProps({ showC: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 403, b: 297, menu: 300 });
+      await key(0, 'ArrowRight');
+      expect(sizes()).toEqual({ a: 411, b: 289, menu: 300 });
+      // Nothing is saved, so no reload has to match: the step stays on the user's split.
+      await wrapper.setProps({ showMenu: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 416, b: 584 });
+    });
+
     it('applies a drag to the user\'s split the same way', async () => {
       await openAfterHandResize('late-drag-user');
       await drag(406, 456, 0);
@@ -953,6 +991,26 @@ describe('A panel that mounts after a hand resize', () => {
     await wrapper.setProps({ showC: false });
     await settle();
     expect(sizes()).toEqual({ a: 400, b: 400, menu: 200 });
+  });
+
+  it('keeps the room made for a late panel that is still open when a panel that made room closes and comes back', async () => {
+    localStorage.setItem('late-donor-return', JSON.stringify([
+      { id: 'a', pixelSize: 400, manualTargetRatio: 0.4 },
+      { id: 'b', pixelSize: 400, manualTargetRatio: 0.4 },
+      { id: 'c', pixelSize: 200, manualTargetRatio: 0.2 },
+    ]));
+    wrapper = mount(ThreePanels, { props: { menuSize: '20p', storageKey: 'late-donor-return' }, attachTo: document.body });
+    await settle();
+    await wrapper.setProps({ showMenu: true });
+    await settle();
+    expect(sizes()).toEqual({ a: 320, b: 320, c: 160, menu: 200 });
+    await wrapper.setProps({ showC: false });
+    await settle();
+    expect(sizes()).toEqual({ a: 400, b: 400, menu: 200 });
+    await wrapper.setProps({ showC: true });
+    await settle();
+    // As if c had never closed.
+    expect(sizes()).toEqual({ a: 320, b: 320, c: 160, menu: 200 });
   });
 
   it('works the room out again from the saved split when a panel that made room closes', async () => {
