@@ -505,11 +505,7 @@ export default {
     },
 
     internalShow (value) {
-      // A show still pending when its external anchor left the document has nothing to open on.
-      if (value && this.isAnchorRemoved()) {
-        this.onAnchorRemoved();
-        return;
-      }
+      if (value && this.showIsBlocked()) return;
       this.watchWhileOpen(value);
       if (!value) {
         this.instantShow = false;
@@ -531,9 +527,10 @@ export default {
       });
     },
 
-    // After the render, so the element a new selector names is in the DOM.
-    externalAnchorElement: { handler: 'rebindAnchor', flush: 'post' },
-    externalAnchor: { handler: 'rebindAnchor', flush: 'post' },
+    // Marked before the render, so a show in the same update waits; rebound after it, so the element
+    // a new selector names is in the DOM.
+    externalAnchorElement: ['markRebindPending', { handler: 'rebindAnchor', flush: 'post' }],
+    externalAnchor: ['markRebindPending', { handler: 'rebindAnchor', flush: 'post' }],
   },
 
   async mounted () {
@@ -543,7 +540,9 @@ export default {
     }
 
     this.initWatchReducedMotion();
-    this.createTip();
+    // An external anchor outside the document has nothing to show on; a connected one passed later does.
+    const anchorRemoved = this.hasExternalAnchor && !this.anchor?.isConnected;
+    this.createTip(this.anchor, { showOnCreate: this.internalShow && !anchorRemoved });
     // The open watcher can set internalShow before the internalShow watcher exists.
     this.watchWhileOpen(this.internalShow);
     if (this.hasExternalAnchor) {
@@ -942,11 +941,20 @@ export default {
       this.tip = null;
     },
 
+    markRebindPending () {
+      this.rebindPending = true;
+    },
+
     // The external anchor props now name another element, or none. The tooltip closes with the old
     // one, and a controlled parent hears update:open false.
     rebindAnchor () {
+      const showWaited = this.rebindPending;
+      this.rebindPending = false;
       const anchor = this.hasExternalAnchor ? this.anchor : null;
-      if (anchor === this.boundAnchor) return;
+      if (anchor === this.boundAnchor) {
+        if (showWaited) this.showOnNewAnchor();
+        return;
+      }
       if (this.open === null) this.closeNow();
       this.destroyTip();
       this.createTip(anchor, { showOnCreate: false });
@@ -964,6 +972,16 @@ export default {
       this.tip.show();
     },
 
+    // A show waits when the anchor props changed in the same update: the rebind after the render
+    // shows it on the new anchor. A show still pending when its external anchor left the document
+    // has nothing to open on.
+    showIsBlocked () {
+      if (this.rebindPending) return true;
+      if (!this.isAnchorRemoved()) return false;
+      this.onAnchorRemoved();
+      return true;
+    },
+
     isAnchorRemoved () {
       return this.hasExternalAnchor && this.boundAnchor?.isConnected === false;
     },
@@ -973,6 +991,8 @@ export default {
     onAnchorRemoved () {
       if (this.open === null) this.closeNow();
       else this.tip.hide();
+      // A box removed with its anchor never fires transitionend, so finish hiding now.
+      if (!this.tip.popper.isConnected) this.tip.unmount();
     },
 
     // A removed external anchor never gets mouseleave or focusout, so close when it leaves the
