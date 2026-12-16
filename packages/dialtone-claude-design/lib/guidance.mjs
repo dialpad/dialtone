@@ -132,6 +132,12 @@ export const EXCLUDED_DOCS_PAGES = {
 // The pages left out for what they are (the index, a page Icon's own card covers, two directives, a deprecated page),
 // not components left out of the system: the build's reference check and the role data's component bases skip them.
 export const NOT_COMPONENT_PAGES = new Set(['index', 'icon', 'scrollbar', 'mode-island', 'input-group']);
+// Whether a text names the component of an excluded page (root-layout): RootLayout, or its d-root-layout classes.
+export const excludedMention = (page) => {
+  const nameRe = new RegExp(`(?<![\\w-])${page.replace(/(^|-)([a-z])/g, (m, dash, c) => c.toUpperCase())}(?![\\w-])`);
+  const classRe = new RegExp(`(?<![\\w-])d-${page}(?=__|--|[^\\w-]|$)`);
+  return (text) => nameRe.test(text) || classRe.test(text);
+};
 // Every docs page at the ref, for the build's stale-entry check on EXCLUDED_DOCS_PAGES.
 export const docsPageNames = (repo, sha) => execFileSync('git', ['-C', repo, 'ls-tree', '--name-only', sha, `${DOCS_COMPONENTS}/`], { encoding: 'utf8' })
   .trim().split('\n').filter(f => f.endsWith('.md')).map(f => f.split('/').pop().replace(/\.md$/, ''));

@@ -6,7 +6,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { baseProblem, ownersOf, pickBase } from '../lib/components.mjs';
+import { baseProblem, ownersOf, pickBase, tableBaseErrors } from '../lib/components.mjs';
 
 describe('baseProblem', () => {
   const docs = [
@@ -76,5 +76,21 @@ describe('pickBase', () => {
       markupClasses: new Set(['d-label', 'd-btn-group']),
     };
     assert.equal(pickBase('button-group', undefined, ['d-label', 'd-btn-group'], c), 'd-btn-group');
+  });
+});
+
+describe('tableBaseErrors', () => {
+  // pickBase passes over a class table's base that isn't the component's own; the build fails on it unless the known
+  // list names it, and on a known entry that no longer fails.
+  it('fails on a class-table base that isn\'t the component\'s own, unless known, and on a stale known entry', () => {
+    const bases = [
+      { name: 'Checkbox', page: 'checkbox', tableBase: 'd-checkbox-group', tableProblem: 'the checkbox-group component\'s base' },
+      { name: 'Toggle', page: 'toggle', tableBase: 'd-p-400', tableProblem: 'a utility class' },
+      { name: 'Radio', page: 'radio', tableBase: 'd-radio', tableProblem: null },
+    ];
+    assert.deepEqual(tableBaseErrors(bases, { checkbox: 'd-checkbox-group', radio: 'd-radio-group' }), [
+      'Toggle\'s class table lists d-p-400 as its base: a utility class',
+      'KNOWN_TABLE_BASES names radio: d-radio-group, which no longer fails: drop the entry',
+    ]);
   });
 });

@@ -222,6 +222,20 @@ function ownerOf (cls, owners) {
 // extending d-<page>. None when nothing does: a component with no class of its own (Hovercard), or one whose markup
 // carries only other stylesheets' classes (Combobox multi-select's form field, d-description). classSheets: class →
 // the component stylesheets that define it.
+// Class tables whose base isn't the component's own (baseProblem), and which pickBase passes over: Dialtone's
+// Checkbox and Radio pages list their group's base. A page here that stops failing fails the build too.
+export const KNOWN_TABLE_BASES = { checkbox: 'd-checkbox-group', radio: 'd-radio-group' };
+// The build's errors for components.md's bases (indexBases): a class table's base that isn't the component's own,
+// unless known, and a known entry that no longer fails.
+export function tableBaseErrors (indexBases, known = KNOWN_TABLE_BASES) {
+  const failing = indexBases.filter(b => b.tableProblem);
+  return [
+    ...failing.filter(b => known[b.page] !== b.tableBase)
+      .map(b => `${b.name}'s class table lists ${b.tableBase} as its base: ${b.tableProblem}`),
+    ...Object.entries(known).filter(([page, cls]) => !failing.some(b => b.page === page && b.tableBase === cls))
+      .map(([page, cls]) => `KNOWN_TABLE_BASES names ${page}: ${cls}, which no longer fails: drop the entry`),
+  ];
+}
 export function pickBase (page, tableBase, markupOrder, ctx) {
   const word = (s) => s.split('-')[0].replace(/^btn$/, 'button');
   const own = (c) => ctx.classSheets?.get(c)?.has(page) || c.startsWith(`d-${page}-`) || word(c.slice(2)) === word(page);
@@ -386,7 +400,9 @@ export function buildComponents ({
     const markupOrder = [...new Set(all.flatMap(e => classesIn(e.html)))];
     const baseCtx = { componentClasses, classSheets, owners, markupClasses: new Set(markupOrder) };
     const base = pickBase(d.name, tableBase, markupOrder, baseCtx);
-    indexBases.push({ name, page: d.name, base, problem: base ? baseProblem(base, d.name, baseCtx) : null });
+    // tableProblem: why the class table's base isn't the component's own, when pickBase passed over it.
+    const tableProblem = tableBase ? baseProblem(tableBase, d.name, baseCtx) : null;
+    indexBases.push({ name, page: d.name, base, tableBase, tableProblem });
     const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !UNLISTED_MODIFIER.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
 
     // The card: the first examples with distinct headings and markup (cardPicks), docs examples before presets.

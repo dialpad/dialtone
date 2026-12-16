@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTokens } from './lib/build-tokens.mjs';
 import { buildCss } from './lib/build-css.mjs';
-import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES, README_LEAVE } from './lib/components.mjs';
+import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES, README_LEAVE, tableBaseErrors } from './lib/components.mjs';
 import crypto from 'node:crypto';
 import { upstreamFor, cardOf } from './lib/upstream.mjs';
 import { readSection, checkSections } from './lib/readme-sections.mjs';
@@ -37,7 +37,7 @@ import { cssClassSet } from './render/clean.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseCustomProperties, mergeMaps, makeResolver, NAME_RE, COLOR_RE, LENGTH_RE, isColorAlias, hasForbidden } from './lib/css-values.mjs';
-import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, NOT_COMPONENT_PAGES, docsPageNames, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
+import { skillRule, colorDocs, chartGuide, recipes, componentDocs, EXCLUDED_DOCS_PAGES, NOT_COMPONENT_PAGES, docsPageNames, excludedMention, PATHS as GUIDANCE_PATHS } from './lib/guidance.mjs';
 import { RULES, readmeChecklist, checkHtml, checkStyles, stylesFromHtml, styleKey, tokenFamily } from './lib/roles.mjs';
 import { parseArgs } from 'node:util';
 import { converter, parse as parseColor } from 'culori';
@@ -956,11 +956,9 @@ const docFiles = { 'README.md': readme, ...Object.fromEntries(sectionDocs.map(s 
 // class in the card's markup). A card that needs one means it can't be excluded.
 for (const k of Object.keys(EXCLUDED_DOCS_PAGES)) check(allDocsPages.has(k), `EXCLUDED_DOCS_PAGES names ${k}, which isn't a docs page at this ref: drop it, or use the page's new name`);
 for (const k of excludedComponents) {
-  const name = k.replace(/(^|-)([a-z])/g, (m, dash, c) => c.toUpperCase());
-  const nameRe = new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
-  const classRe = new RegExp(`(?<![\\w-])d-${k}(?![\\w-])`);
+  const names = excludedMention(k);
   for (const [file, text] of [...Object.entries(docFiles), ...Object.entries(comps.files)]) {
-    check(!nameRe.test(text) && !classRe.test(text), `${file} names ${name} (d-${k}), which EXCLUDED_DOCS_PAGES leaves out: drop the mention, or keep the component`);
+    check(!names(text), `${file} names the ${k} page's component or its d-${k} classes, which EXCLUDED_DOCS_PAGES leaves out: drop the mention, or keep the component`);
   }
 }
 const styleNames = new Set(typeGroups.flatMap(g => g.styles.map(s => s.name)));
@@ -1098,7 +1096,8 @@ for (const [rel, text] of Object.entries(comps.files)) {
 for (const u of comps.appliesToUnknown) report.errors.push(`class table: ${u}, which the system doesn't have`);
 // components.md's index lists each component's own base class (baseProblem in lib/components.mjs): never a utility
 // from a docs wrapper (d-p-400), an element class, or another component's base (d-checkbox-group on Checkbox).
-for (const b of comps.indexBases) if (b.base && b.problem) report.errors.push(`components.md lists ${b.base} as ${b.name}'s base class: ${b.problem}`);
+// pickBase passes over a class table's base that fails; the build fails on one KNOWN_TABLE_BASES doesn't name.
+report.errors.push(...tableBaseErrors(comps.indexBases));
 for (const f of checkSections(bundleCss, [composeDoc, utilitiesDoc])) report.errors.push(f);
 for (const c of COPYABLE_CLASSES) {
   check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
