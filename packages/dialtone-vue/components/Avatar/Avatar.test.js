@@ -712,9 +712,16 @@ describe('DtAvatar Tests', () => {
       expect(glyphWrapper().find('[data-qa="dt-avatar-glyph"]').attributes('aria-hidden')).toBe('true');
     });
 
+    it('should hide a glyph avatar from assistive technology when nothing names it', () => {
+      const glyphAvatar = glyphWrapper();
+      expect(glyphAvatar.attributes('aria-hidden')).toBe('true');
+      expect(glyphAvatar.attributes('role')).toBeUndefined();
+    });
+
     it('should expose an image role so a consumer aria-label names the avatar', () => {
       const glyphAvatar = glyphWrapper({}, { 'aria-label': 'Sarah, AI agent' });
       expect(glyphAvatar.attributes('role')).toBe('img');
+      expect(glyphAvatar.attributes('aria-hidden')).toBeUndefined();
       expect(glyphAvatar.attributes('aria-label')).toBe('Sarah, AI agent');
     });
 
@@ -871,7 +878,7 @@ describe('DtAvatar Tests', () => {
         expect(Math.max(...delays)).toBeGreaterThan(delays[0]);
       });
 
-      it('should keep the Figma ripple times for grid-turn', () => {
+      it('should keep the explicit ripple times for grid-turn', () => {
         const { groups } = getGlyphRender('grid-turn', '500');
         const all = groups.flatMap((group) => group.dots);
         expect(all.find((d) => d.x === 18 && d.y === 18).ripple).toBe(0.015);
@@ -996,7 +1003,7 @@ describe('DtAvatar Tests', () => {
         });
       });
 
-      it('should keep every dot on its own slot when a hand-off or fold moves it', () => {
+      it('should keep every hand-off step within the available steps', () => {
         getGlyphRender(name, '500').groups.flatMap((group) => group.dots).forEach((glyphDot) => {
           if (glyphDot.handOff) {
             expect(glyphDot.handOff.step).toBeGreaterThanOrEqual(0);

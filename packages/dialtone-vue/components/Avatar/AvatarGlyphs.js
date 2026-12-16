@@ -2,8 +2,7 @@
 //
 // Coordinates are in glyph units: a 36 x 36 box with its origin at the top-left, centred in the
 // avatar's 64-unit viewBox. A dot is a rounded square drawn around its centre point. Geometry
-// and motion are ported from the brand team's agentic avatar prototype (Figma "27Q4 Agentic
-// Product Language", node 745:7322 and the loader animations of DLT-3622).
+// and motion follow the agentic avatar design.
 //
 // A glyph has two versions: `full` for avatars of 32 px and up, and `small` (3 to 5 larger
 // dots) below that.
@@ -82,7 +81,7 @@ const handOffRing = (ring) => ring.map(([x, y], i) => {
 // Ring hand-off starts at the left cardinal and runs clockwise.
 const RING_ORDER = [6, 7, 0, 1, 2, 3, 4, 5].map((i) => POLAR_OUTER_RING[i]);
 
-export const AVATAR_GLYPHS = {
+export const AVATAR_GLYPHS = Object.freeze({
   'plus-fold': {
     name: 'Plus fold',
     full: [{
@@ -120,7 +119,7 @@ export const AVATAR_GLYPHS = {
     small: [{ role: TURN, dots: dots(SMALL_CARDINALS) }],
   },
 
-  // Grid turn keeps the idle ripple start times of the Figma original.
+  // Grid turn keeps its own explicit idle ripple start times.
   'grid-turn': {
     name: 'Grid turn',
     full: [
@@ -156,11 +155,11 @@ export const AVATAR_GLYPHS = {
     ],
     small: [{ role: TURN, dots: dots([CENTRE, ...SMALL_CORNERS]) }],
   },
-};
+});
 
 // Idle ripple. While resting, the dots blink once in a wave from the centre outwards, about every 30 s.
 // A dot's blink starts `ripple` of a 2 s loop after the wave begins (0.015 + 0.087 per band from the
-// centre + 0.0075 per dot clockwise within its band, as in the brand prototype), so `ripple * 2`
+// centre + 0.0075 per dot clockwise within its band), so `ripple * 2`
 // seconds is its animation delay. Bands are distances from the glyph centre, nearest first; the index
 // within a band runs clockwise from the top left (the top when the band starts on a cardinal).
 export const AVATAR_GLYPH_RIPPLE_LOOP_SECONDS = 2;

@@ -18,6 +18,7 @@ export default {
           'fullName', 'imageSrc', 'imageAlt', 'presence', 'presenceProps',
           'group', 'iconOnly', 'iconAriaLabel', 'iconClass',
         ],
+        slots: ['icon'],
       },
     },
     {

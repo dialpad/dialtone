@@ -33,11 +33,6 @@
   --avatar-presence-position-bottom: var(--dt-spacing-25-negative);
   --avatar-icon-size: calc(var(--avatar-size-shape) * 0.625);
   --avatar-count-color-shadow: var(--dt-shell-color-surface-default);
-  // The glyph turns about its centre. These are SVG user units (the 36-unit glyph box), not screen pixels.
-  /* stylelint-disable-next-line meowtec/no-px */
-  --avatar-glyph-centre: 18px;
-  --avatar-glyph-loop-duration: 2s;
-  --avatar-glyph-fold-duration: 2.4s;
 
   position: relative;
   display: flex;
@@ -271,6 +266,12 @@
   //  ------------------------------------------------------------------------
   // Resting: the dots blink once in a wave from the centre about every 30 s (the idle ripple).
   &--glyph {
+    // The glyph turns about its centre. These are SVG user units (the 36-unit glyph box), not screen pixels.
+    /* stylelint-disable-next-line meowtec/no-px */
+    --avatar-glyph-centre: 18px;
+    // Motion timing is bespoke to the glyph loop, so it is not taken from the motion tokens.
+    --avatar-glyph-loop-duration: 2s;
+    --avatar-glyph-fold-duration: 2.4s;
     --avatar-glyph-ripple-animation: d-avatar-glyph-ripple 30s infinite;
 
     @media (prefers-reduced-motion: reduce) {
@@ -732,7 +733,6 @@
     }
   }
 }
-}
 
 //  ----------------------------------------------------------------------------
 //  GLYPH MOTION
@@ -878,4 +878,5 @@
     opacity: 1;
     scale: 1;
   }
+}
 }

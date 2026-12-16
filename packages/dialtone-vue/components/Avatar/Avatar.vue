@@ -7,7 +7,8 @@
     :data-avatar-family="!resolvedIconOnly ? getFamily() : undefined"
     :data-avatar-variant="!resolvedIconOnly ? getVariant() : undefined"
     data-qa="dt-avatar"
-    :role="glyphRender && !resolvedInteractive ? 'img' : undefined"
+    :role="glyphIsNamedImage ? 'img' : undefined"
+    :aria-hidden="glyphIsDecorative ? 'true' : undefined"
     :type="resolvedInteractive ? 'button' : undefined"
     @click="handleClick"
   >
@@ -374,7 +375,8 @@ export default {
      * Like an image over initials, the glyph takes precedence: `imageSrc`, `fullName`, `presence`, `group`,
      * `iconOnly` and the `icon` slot are ignored.
      * The glyph is decorative: show the agent's name next to the avatar (for example "Sarah, AI agent"),
-     * or set `aria-label` on the avatar.
+     * or set `aria-label` on the avatar. Without an `aria-label` or `aria-labelledby` the avatar is hidden from
+     * assistive technology. With `interactive`, set `aria-label` so the button has a name.
      * @values plus-fold, ring-turn, ring-hand-off, grid-turn, saltire-turn
      */
     glyph: {
@@ -461,6 +463,17 @@ export default {
           'd-avatar--glyph-active': !!this.glyphRender && (this.glyphActive || this.glyphPlaying),
         },
       ];
+    },
+
+    // A glyph is an image only when a consumer names it; otherwise it is decorative and the
+    // adjacent text (for example the agent's name) is what assistive technology reads.
+    glyphIsNamedImage () {
+      return !!this.glyphRender && !this.resolvedInteractive &&
+        !!(this.$attrs['aria-label'] || this.$attrs['aria-labelledby']);
+    },
+
+    glyphIsDecorative () {
+      return !!this.glyphRender && !this.resolvedInteractive && !this.glyphIsNamedImage;
     },
 
     glyphRender () {

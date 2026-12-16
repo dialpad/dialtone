@@ -284,7 +284,7 @@ The `deactivated` prop applies a visual desaturation effect that is not conveyed
 
 The group count badge includes `role="img"` and an `aria-label` (e.g., "3 participants") so screen readers announce the participant count with context rather than reading the raw number.
 
-The AI agent glyph is decorative (`aria-hidden`). Show the agent's name beside the avatar, for example "Sarah, AI agent", so the "AI agent" label is conveyed once, in your app's language. If the avatar stands alone, set `aria-label` on it. Glyph motion stops when the user prefers reduced motion.
+The AI agent avatar is hidden from screen readers (`aria-hidden`) unless you name it. Show the agent's name beside the avatar, for example "Sarah, AI agent", so the "AI agent" label is conveyed once, in your app's language. If the avatar stands alone, set `aria-label` (or `aria-labelledby`) on it and it is exposed as an image. With `interactive`, `aria-label` is required so the button has a name. Glyph motion stops when the user prefers reduced motion.
 
 For more guidance, see the [WCAG images tutorial](https://www.w3.org/WAI/tutorials/images/decorative/).
 
