@@ -42,6 +42,10 @@ describe('natural phrasing', () => {
     expect(names('32px height')).toEqual(['--dt-layout-50', '--dt-checkbox-size-height']);
     expect(names('md text')).toEqual(['--dt-text-body-md-font-size', '--dt-typography-body-md-font-size']);
   });
+  test('padding never returns negative spacing, even when its text says padding', () => {
+    const described = { ...tokens, '--dt-spacing-200-negative': { light: { value: '-1.6rem', description: 'Negative padding.' } } };
+    expect(searchTokens('padding 16px', described).results.map(result => result.name)).toEqual(['--dt-spacing-200']);
+  });
   test('a property word on its own matches only its literal text', () => {
     expect(names('width')).toEqual(['--dt-checkbox-size-width']);
     expect(names('height')).toEqual(['--dt-checkbox-size-height']);
@@ -83,6 +87,8 @@ describe('token names', () => {
   test('a name matches token names only, not values', () => {
     // --dt-layout-25 is 16px, but its name doesn't say so.
     expect(names('--dt-layout-16px')).toEqual([]);
+    // Names are literal: no px and rem conversion, so 0.8rem is not --dt-layout-8px.
+    expect(names('--dt-layout-0.8rem')).toEqual([]);
     expect(names('--dt-layout-24px')).toEqual(['--dt-layout-24px']);
   });
 });

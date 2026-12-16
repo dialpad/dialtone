@@ -20,13 +20,17 @@ import type {
  * match counts as a word match.
  */
 const PROPERTY_FAMILIES: Record<string, RegExp> = {
-  padding: /^--dt-spacing-(?!.*-negative$)/,
+  padding: /^--dt-spacing-/,
   margin: /^--dt-spacing-/,
-  gap: /^--dt-spacing-(?!.*-negative$)/,
+  gap: /^--dt-spacing-/,
   height: /^--dt-layout-/,
   width: /^--dt-layout-/,
   text: /^--dt-(color-foreground|text)-/,
 };
+
+/** Negative spacing is a margin value only; padding and gap can't be negative. */
+const NEGATIVE_SPACING = /^--dt-spacing-.*-negative$/;
+const NON_NEGATIVE_PROPERTIES = new Set(['padding', 'gap']);
 
 /** What follows a whole shadow's name in one of its layer parts, such as `-1-blur`. */
 const SHADOW_PART = /^(\d+-)?(blur|spread|color|type|offset-x|offset-y)$/;
@@ -61,6 +65,9 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const normalized = exactName.replace(/(^|\s)-(?=\.?\d)/g, '$1~').replace(/[/-]/g, ' ');
   const words = normalized.split(/\s+/).filter(w => w.length > 0);
 
+  // A token name matches token names only and literally, with no px/rem conversion.
+  const isTokenName = /^(--)?dt-/.test(exactName);
+
   // Create regex for each word (handle px/rem conversion). A px or rem value
   // must not continue a larger number: 8px is not the end of 48px.
   const regexArray = words.map((word: string) => {
@@ -70,7 +77,7 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
     const value = unsigned.replace(/^\.(?=\d)/, '0.');
     const start = /^\d/.test(value) ? `(?<![\\d.])${negative ? '-' : ''}` : '';
     // For px values, match EITHER px OR rem
-    if (value.endsWith('px')) {
+    if (!isTokenName && value.endsWith('px')) {
       const px = parseFloat(value);
       const rem = `${px / 10}rem`;
       const escapedPx = value.replace(/\./g, '\\.');
@@ -79,7 +86,7 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
     }
 
     // For rem values, match EITHER rem OR px
-    if (value.endsWith('rem')) {
+    if (!isTokenName && value.endsWith('rem')) {
       const remValue = parseFloat(value);
       const px = `${remValue * 10}px`;
       const escapedRem = value.replace(/\./g, '\\.');
@@ -97,11 +104,11 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   // Own keys only: a word such as "constructor" is not a property word. A bare
   // property word keeps its literal matches, as "width" finds checkbox width,
   // and a token name never widens, so a wrong name stays empty.
-  const isTokenName = /^(--)?dt-/.test(exactName);
   const usesFamilies = options?.propertyWords !== false && words.length > 1 && !isTokenName;
   const families = words.map(word => usesFamilies && Object.hasOwn(PROPERTY_FAMILIES, word)
     ? PROPERTY_FAMILIES[word] : undefined);
   const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
+  const excludesNegative = words.some((word, index) => families[index] && NON_NEGATIVE_PROPERTIES.has(word));
   // A signed value matches values and descriptions only: the -8px inside
   // --dt-layout-8px is part of a name, not a negative value.
   const signed = words.map(word => word.startsWith('~'));
@@ -145,7 +152,7 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
       regex.test(isTokenName ? searchableTexts[0] : signed[index] ? valueText : combinedText)
         || families[index]?.test(tokenName));
 
-    if (allWordsMatch) {
+    if (allWordsMatch && !(excludesNegative && NEGATIVE_SPACING.test(tokenName))) {
       const metadata = themeVariants['metadata'] as Metadata | undefined;
       results.push({
         type: 'design-token',
