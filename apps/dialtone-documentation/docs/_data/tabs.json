@@ -13,7 +13,7 @@
     {
       "class": "d-tablist--horizontal-underline",
       "applies": ".d-tablist",
-      "description": "Bottom-aligns a horizontal tablist's tabs when a tab stacks its icon above its label. DtTabGroup adds it unless the group is outlined or muted."
+      "description": "Bottom-aligns a horizontal tablist's tabs when a tab stacks its icon above or below its label. DtTabGroup adds it unless the group is outlined or muted."
     },
     {
       "class": "d-tablist--no-border",
@@ -60,7 +60,7 @@
     {
       "class": "d-tab--selected",
       "applies": ".d-tab",
-      "description": "Legacy. The CSS-only selected tab. Use DtTab: it marks the selected tab with .d-tab--is-selected.",
+      "description": "Legacy. The CSS-only selected tab. Use DtTab: it marks the selected tab with aria-selected and, unless the group is outlined or muted, .d-tab--is-selected.",
       "legacy": true
     }
   ],
