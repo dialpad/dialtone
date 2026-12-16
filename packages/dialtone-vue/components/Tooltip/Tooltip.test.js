@@ -1785,6 +1785,12 @@ describe('DtTooltip when its external anchor changes', () => {
     return wrapper;
   };
 
+  // Unmounts within the test, so afterEach doesn't unmount it again.
+  const unmountNow = (wrapper) => {
+    wrappers.splice(wrappers.indexOf(wrapper), 1);
+    wrapper.unmount();
+  };
+
   const hover = async (element) => {
     element.dispatchEvent(new MouseEvent('mouseenter'));
     await flushPromises();
@@ -1987,8 +1993,7 @@ describe('DtTooltip when its external anchor changes', () => {
     await wrapper.setProps({ externalAnchorElement: second });
     await flushPromises();
 
-    wrappers.splice(wrappers.indexOf(wrapper), 1);
-    wrapper.unmount();
+    unmountNow(wrapper);
 
     expect(tippyRoots()).toBe(0);
   });
@@ -2015,12 +2020,9 @@ describe('DtTooltip when its external anchor changes', () => {
     });
 
     it.each([
-      ['it closes', async () => first.dispatchEvent(new MouseEvent('mouseleave'))],
-      ['its anchor is swapped', async (wrapper) => wrapper.setProps({ externalAnchorElement: second })],
-      ['it is unmounted', async (wrapper) => {
-        wrappers.splice(wrappers.indexOf(wrapper), 1);
-        wrapper.unmount();
-      }],
+      ['it closes', () => first.dispatchEvent(new MouseEvent('mouseleave'))],
+      ['its anchor is swapped', (wrapper) => wrapper.setProps({ externalAnchorElement: second })],
+      ['it is unmounted', (wrapper) => unmountNow(wrapper)],
     ])('should observe nothing once %s', async (_, act) => {
       const wrapper = await mountTooltip({ externalAnchorElement: first, leaveDelay: 0 });
       await hover(first);

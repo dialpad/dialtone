@@ -458,6 +458,12 @@ export default {
       return Boolean(this.externalAnchor || this.externalAnchorElement);
     },
 
+    // The element tippy and the external listeners are on. The anchor computed follows the props,
+    // so after a change it no longer names that element.
+    boundAnchor () {
+      return this.tip?.reference ?? null;
+    },
+
     anchor () {
       if (this.externalAnchorElement) return this.externalAnchorElement;
       return this.externalAnchor ? document.body.querySelector(this.externalAnchor) : getAnchor(this.$refs.anchor);
@@ -504,8 +510,7 @@ export default {
         this.onAnchorRemoved();
         return;
       }
-      this.toggleEscapeListener(value);
-      this.toggleAnchorRemovalWatch(value);
+      this.watchWhileOpen(value);
       if (!value) {
         this.instantShow = false;
         releaseTooltip(this.closeNow);
@@ -540,8 +545,7 @@ export default {
     this.initWatchReducedMotion();
     this.createTip();
     // The open watcher can set internalShow before the internalShow watcher exists.
-    this.toggleEscapeListener(this.internalShow);
-    this.toggleAnchorRemovalWatch(this.internalShow);
+    this.watchWhileOpen(this.internalShow);
     if (this.hasExternalAnchor) {
       await flushPromises();
       // The tooltip may have been removed during the wait: its listeners would then never be removed.
@@ -558,7 +562,6 @@ export default {
     clearTimeout(this.inTimer);
     this.clearHideTimer();
     this.toggleEscapeListener(false);
-    this.toggleAnchorRemovalWatch(false);
     this.stopWatchingReducedMotion?.();
     this.destroyTip();
   },
@@ -744,6 +747,12 @@ export default {
     // the anchor's document in the capture phase, so it runs before element-level handlers. It only
     // marks the key as handled (preventDefault); it does not stop it. Components that check
     // defaultPrevented (DtModal) keep their state on this press. Others still see the key.
+    // Escape and anchor removal matter only while the tooltip is open.
+    watchWhileOpen (on) {
+      this.toggleEscapeListener(on);
+      this.toggleAnchorRemovalWatch(on);
+    },
+
     toggleEscapeListener (on) {
       this.stopListeningForEscape?.();
       this.stopListeningForEscape = null;
@@ -919,21 +928,18 @@ export default {
       };
     },
 
-    // boundAnchor is the element tippy and the listeners are on. The anchor computed follows the
-    // props, so after a change it no longer names that element.
-    createTip (anchor = this.anchor, showOnCreate = this.internalShow) {
+    createTip (anchor = this.anchor, options = {}) {
       if (!anchor) return;
-      this.boundAnchor = anchor;
-      this.tip = createTippy(anchor, { ...this.initOptions(), showOnCreate });
+      this.tip = createTippy(anchor, { ...this.initOptions(), ...options });
       this.listenOnBubble(true);
     },
 
     destroyTip () {
+      this.toggleAnchorRemovalWatch(false);
       this.removeExternalAnchorEventListeners();
       this.listenOnBubble(false);
       this.tip?.destroy();
       this.tip = null;
-      this.boundAnchor = null;
     },
 
     // The external anchor props now name another element, or none. The tooltip closes with the old
@@ -943,25 +949,23 @@ export default {
       if (anchor === this.boundAnchor) return;
       if (this.open === null) this.closeNow();
       this.destroyTip();
-      this.createTip(anchor, false);
+      this.createTip(anchor, { showOnCreate: false });
       this.addExternalAnchorEventListeners();
-      this.toggleAnchorRemovalWatch(false);
       // Once the parent has had its say: a v-model:open parent has closed it, an open that stays
       // true shows it on the new anchor.
-      this.$nextTick(this.showOnNewAnchor);
+      if (this.internalShow) this.$nextTick(this.showOnNewAnchor);
     },
 
     // Shown here rather than on create, so the empty-content check runs.
     showOnNewAnchor () {
       if (!this.tip || !this.internalShow || this.isAnchorRemoved()) return;
-      this.toggleEscapeListener(true);
-      this.toggleAnchorRemovalWatch(true);
+      this.watchWhileOpen(true);
       this.setProps();
       this.tip.show();
     },
 
     isAnchorRemoved () {
-      return this.hasExternalAnchor && Boolean(this.boundAnchor) && !this.boundAnchor.isConnected;
+      return this.hasExternalAnchor && this.boundAnchor?.isConnected === false;
     },
 
     // A controlled tooltip hides and asks its parent to close; while open stays true, a new anchor
@@ -993,7 +997,6 @@ export default {
 
     // Add and remove the same bound methods, so unmounting removes the listeners.
     addExternalAnchorEventListeners () {
-      if (!this.hasExternalAnchor) return;
       ['focusin', 'mouseenter'].forEach(listener => {
         this.boundAnchor?.addEventListener(listener, this.onEnterAnchor);
       });
