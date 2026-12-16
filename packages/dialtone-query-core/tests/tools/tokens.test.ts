@@ -66,7 +66,7 @@ describe('natural phrasing', () => {
     expect(names('link')).toEqual(['--dt-link-color', '--dt-link']);
   });
   test('a query word that names an object property is an ordinary word', () => {
-    expect(names('constructor')).toEqual([]);
+    expect(names('constructor 8px')).toEqual([]);
   });
   test('property words can be turned off, as the mixed CLI search does', () => {
     expect(searchTokens('padding 16px', tokens, { propertyWords: false }).results).toEqual([]);
