@@ -301,6 +301,16 @@ describe('the x-import rule', () => {
     assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Button" start-icon="phone" subtitle="Any words">Call</x-import>'), []);
     assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Button" start-icon="Phone">Call</x-import>'), ['start-icon="Phone" isn\'t one of Dialtone\'s icon names (components/Icon/README.md lists them)']);
   });
+  // Only a boolean prop means something written bare; any other prop with no ="…" has no value.
+  it('flags a number, icon or text prop written bare', () => {
+    const props = { ...mounted, components: { Button: { 'start-icon': 'icon', subtitle: 'string', 'max-lines': 'number', loading: 'boolean' } }, icons: ['phone'] };
+    const found = (h) => checkMountedImports(h, 'a.dc.html', props).map(f => f.message);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Button" start-icon subtitle max-lines loading>Call</x-import>'), [
+      'start-icon needs a value: one of Dialtone\'s icon names (components/Icon/README.md lists them)',
+      'subtitle needs a value: its text',
+      'max-lines needs a value: a whole number, 1 or more',
+    ]);
+  });
 });
 
 describe('the mount-fit rule', () => {

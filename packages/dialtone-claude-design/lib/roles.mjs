@@ -538,13 +538,15 @@ export function checkMountedImports (html, file, mounted) {
       if (X_IMPORT_ATTRS.test(k)) continue;
       const p = Object.hasOwn(comp, k) ? comp[k] : undefined;
       if (!p) { error(where, k, v, `${from} has no prop ${k}`); continue; }
-      // A prop with values (an array) written bare, with no ="…", has no value.
-      const given = (n, val) => val !== undefined || !Array.isArray(comp[n]);
+      // Only a boolean prop means something written bare; any other prop with no ="…" has no value.
+      const given = (n, val) => val !== undefined || comp[n] === 'boolean';
       const needs = (mounted.requires?.[name]?.[k] ?? [])
         .filter(n => !attrs.some(([a, val]) => a === n && given(n, val)));
       if (needs.length) error(where, k, v, `${k} takes effect only beside ${needs.join(' and ')}: give ${from} a ${needs.join(' and ')} too`);
       if (!given(k, v)) {
-        error(where, k, v, `${k} needs a value: one of ${from}'s values (${listed(p)})`);
+        const what = { icon: 'one of Dialtone\'s icon names (components/Icon/README.md lists them)', string: 'its text', number: 'a whole number, 1 or more' }[p]
+          ?? `one of ${from}'s values (${listed(p)})`;
+        error(where, k, v, `${k} needs a value: ${what}`);
         continue;
       }
       if (v === undefined || /^\{\{[\s\S]*\}\}$/.test(v.trim())) continue;
