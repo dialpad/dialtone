@@ -7,5 +7,5 @@ export const UPSTREAM = [];
 
 // The card a file belongs to: components/<Name>/preview.html, or a harness page <Name>-<theme>.html.
 export const cardOf = (file) => /components\/([^/]+)\/preview\.html/.exec(file)?.[1] ?? /([^/]+)-(light|dark)\.html$/.exec(file)?.[1] ?? '';
-export const upstreamFor = ({ card, rule, message = '', inComponent }) => UPSTREAM.find(u => u.card.test(card) && u.rule === rule
-  && (!u.message || u.message.test(message)) && (u.inComponent === undefined || u.inComponent === inComponent));
+export const upstreamFor = ({ card, rule, message = '' }) => UPSTREAM.find(u => u.card.test(card) && u.rule === rule
+  && (!u.message || u.message.test(message)));

@@ -243,10 +243,12 @@ export function pickBase (page, tableBase, markupOrder, ctx) {
 }
 // Who owns which base: every docs page owns the class named for it (d-checkbox-group; d-icon, though Icon has no card
 // here), then each carded page the base of its own class table (d-btn, d-tablist) where no page is named for it.
+// A page's class-table base: the class that applies to nothing (the root), else the table's first class.
+const tableBaseOf = (d) => d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class;
 export function ownersOf (docs, pageNames = []) {
   const owners = new Map([...pageNames, ...docs.map(d => d.name)].map(n => [`d-${n}`, n]));
   for (const d of docs) {
-    const t = d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class;
+    const t = tableBaseOf(d);
     if (t && !/__|--/.test(t) && !owners.has(t)) owners.set(t, d.name);
   }
   return owners;
@@ -330,8 +332,7 @@ export function buildComponents ({
     notedExamples: { baseColors: 0 },
   };
   const countNotes = (html) => {
-    const notes = exampleNotes(html).join(' ');
-    if (/from base colors/.test(notes)) fixStats.notedExamples.baseColors++;
+    if (baseInStyle(html)) fixStats.notedExamples.baseColors++;
   };
   // Pages that get a card and README: only their class tables are published, so only theirs are checked.
   const carded = new Set();
@@ -391,7 +392,7 @@ export function buildComponents ({
     const rootClasses = /^<[a-z]+[^>]*\sclass="([^"]+)"/.exec(all[0].html)?.[1].split(/\s+/) ?? [];
     const isComponent = (c) => blocks.has(c) && knownClasses.has(c);
     const rootClass = rootClasses.find(isComponent) ?? (isComponent(`d-${d.name}`) ? `d-${d.name}` : undefined);
-    const tableBase = d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class;
+    const tableBase = tableBaseOf(d);
     // Which examples show the component on its card (shows(), below).
     const cardBase = ROOT_CLASS[d.name] ?? tableBase ?? rootClass;
     // The base components.md lists, its modifiers, and the role data's component base: the component's own

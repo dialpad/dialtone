@@ -190,7 +190,7 @@ export function stylesFromHtml (html, file, opts) {
 }
 
 // Every element in the design's scope (inside <x-dc> when the file has one, else the whole body), with its classes,
-// its inline style declarations, its text, the attributes the name and id rules read, and whether it's the artboard
+// its inline style declarations, its text, the attributes NAME_ATTRS lists, and whether it's the artboard
 // frame (the first element in scope).
 export function elementsFromHtml (html, file, opts) {
   return walkHtml(html, file, opts).elements;

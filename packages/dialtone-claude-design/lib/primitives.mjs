@@ -7,7 +7,7 @@
 // Also the data for the role check's stack-fit warning: what each Stack class sets, read from bundle.css (the
 // .d-stack rule's custom properties name the CSS property each modifier feeds).
 import postcss from 'postcss';
-import { setting } from './combos.mjs';
+import { code, setting } from './combos.mjs';
 
 export const PRIM_PREFIX = 'prim/';
 const MAX_SHOWN = 8;
@@ -115,7 +115,6 @@ export function primitiveMap (plan, byId, cssClasses) {
   return { comps, errors };
 }
 
-const code = (s) => `\`${s}\``;
 const valueList = (vals) => (vals.length <= MAX_SHOWN ? vals.map(code).join(', ') : `${vals.slice(0, 3).map(code).join(', ')} … ${vals.slice(-2).map(code).join(', ')} (${vals.length} in all)`);
 
 // One line per prop: its class pattern and the values it fits, the default, and any value with its own class.

@@ -513,7 +513,7 @@ function baseValues (c, byId, base) {
     }
     props.push({
       name: p.name, label: p.label, kind: p.kind, sampled: p.sampled, default: p.default, ctx: p.ctx,
-      values, deltas, ids, template, withs, renders: p.values,
+      values, deltas, ids, template, withs,
     });
   }
   return { props, leftOut, errors };
@@ -653,9 +653,7 @@ export function mountedModel (plan, byId) {
       if (!p.values.length) { leftOut.push({ prop: p.label, reason: 'no value renders in every context' }); continue; }
       const changes = Object.keys(p.deltas).length || Object.keys(p.x).length || Object.keys(p.i).length || p.template;
       if (!changes) { leftOut.push({ prop: p.label, reason: 'changes nothing a canvas shows' }); continue; }
-      const { renders, ...rest } = p;
-      void renders;
-      props.push(rest);
+      props.push(p);
     }
     // A docs instance that sets a value the component doesn't take is left out with that reason.
     const docs = [];
@@ -672,7 +670,10 @@ export function mountedModel (plan, byId) {
       name: c.name, component: c.component, tag: c.tag, baseId: c.baseId,
       root: { tag: base.tag, classes: classesOf(base), attrs: Object.fromEntries(Object.entries(base.attrs).filter(([k]) => k !== 'class')) },
       props, leftOut, notRead, modes: modes.filter(m => props.some(p => p.name === m)),
-      slots: order.map(o => ({ key: o.key, k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.always ? { al: 1 } : {}), ...(o.k !== 'c' ? { label: c.slots.find(s => s.name === o.key).label, sample: c.slots.find(s => s.name === o.key).sample, other: c.slots.find(s => s.name === o.key).other ?? [] } : {}) })),
+      slots: order.map((o) => {
+        const s = o.k !== 'c' ? c.slots.find(x => x.name === o.key) : null;
+        return { key: o.key, k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.always ? { al: 1 } : {}), ...(o.k !== 'c' ? { label: s.label, sample: s.sample, other: s.other ?? [] } : {}) };
+      }),
       keys: c.keys ?? ['default'], baseBits: c.baseBits ?? '1', masks: sm?.masks ?? {}, masksIds: Object.fromEntries((c.masks ?? []).map(m => [m.bits, m.id])),
       hasDefault: c.hasDefault ?? true, slotsLeftOut: c.slotsLeftOut ?? [], contexts: c.contexts ?? [],
       docs, docsSkipped,
@@ -681,6 +682,8 @@ export function mountedModel (plan, byId) {
   return { comps, errors };
 }
 
+// A slot combination's key in the runtime: one bit per slot, in the order they're drawn.
+const runtimeBits = (c, bits) => c.slots.map(o => bits[c.keys.indexOf(o.key)]).join('');
 // The runtime data of one component: its root, its props, and when it has slots their markup, what filling them
 // changes, and its modes. A component whose only slot is its children, straight in the root, has no slot data.
 function specOf (c) {
@@ -695,11 +698,9 @@ function specOf (c) {
   }]));
   const spec = { t: c.root.tag, c: c.root.classes, a: c.root.attrs, p };
   if (plain) return spec;
-  // A combination's key in the runtime: one bit per slot, in the order they're drawn.
-  const runtimeBits = (bits) => c.slots.map(o => bits[c.keys.indexOf(o.key)]).join('');
   const q = {};
   for (const [bits, m] of Object.entries(c.masks)) {
-    if (Object.keys(m.delta).length || m.state) q[runtimeBits(bits)] = [m.delta, m.state];
+    if (Object.keys(m.delta).length || m.state) q[runtimeBits(c, bits)] = [m.delta, m.state];
   }
   spec.s = c.slots.map(o => ({
     k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.al ? { al: 1 } : {}),
@@ -947,9 +948,8 @@ export function mountFitData (model) {
         attrValues[`${k}=${val}`] ??= [p.label, p.kind === 'boolean' ? `{{ ${v} }}` : v];
       }
     }
-    const runtimeBits = (bits) => c.slots.map(o => bits[c.keys.indexOf(o.key)]).join('');
     const presence = {};
-    for (const [bits, m] of Object.entries(c.masks)) if (m.delta.a) presence[runtimeBits(bits)] = m.delta.a;
+    for (const [bits, m] of Object.entries(c.masks)) if (m.delta.a) presence[runtimeBits(c, bits)] = m.delta.a;
     Object.assign(out[c.name], {
       attrs: c.root.attrs, attrValues, presence,
       slots: c.slots.map(o => ({
@@ -1097,7 +1097,7 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
       if (bits[i] !== '1') continue;
       if (k === 'default') { set.children = '1'; continue; }
       const o = c.slots.find(x => x.key === k);
-      if (o) set[o.label] = o.k === 'i' ? o.sample : o.sample;
+      if (o) set[o.label] = o.sample;
     }
     return set;
   };

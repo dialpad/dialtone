@@ -534,9 +534,10 @@ const markupClasses = new Set([...rendered.results, ...gridRendered.values()].fl
 // check's stack-fit warning.
 const primPlan = primitiveItems(PRIMITIVES, sweepData.components.filter(c => c.api));
 for (const e of primPlan.errors) report.errors.push(e);
+const renderJobFor = (items) => JSON.stringify({ css: renderCss, now: source.commitDate, items, pages: {} });
 const primJob = path.join(workDir, 'prim-render-job.json');
 const primOut = path.join(workDir, 'prim-render-out.json');
-fs.writeFileSync(primJob, JSON.stringify({ css: renderCss, now: source.commitDate, items: primPlan.items, pages: {} }));
+fs.writeFileSync(primJob, renderJobFor(primPlan.items));
 execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), primJob, primOut], { stdio: ['ignore', 'ignore', 'inherit'] });
 const primResults = JSON.parse(fs.readFileSync(primOut, 'utf8')).results;
 primResults.forEach(copyableResult);
@@ -592,7 +593,6 @@ const mountPlan = mountedItems(MOUNTED, apisWithData, docsComponents);
 for (const e of mountPlan.errors) report.errors.push(e);
 const mountJob = path.join(workDir, 'mounted-render-job.json');
 const mountOut = path.join(workDir, 'mounted-render-out.json');
-const renderJobFor = (items) => JSON.stringify({ css: renderCss, now: source.commitDate, items, pages: {} });
 fs.writeFileSync(mountJob, renderJobFor(mountPlan.items));
 execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), mountJob, mountOut], { stdio: ['ignore', 'ignore', 'inherit'] });
 const mountById = new Map(JSON.parse(fs.readFileSync(mountOut, 'utf8')).results.map(r => [r.id, r]));
