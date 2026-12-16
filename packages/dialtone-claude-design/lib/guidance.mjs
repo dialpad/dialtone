@@ -109,13 +109,68 @@ function declsFor (root, sel, child) {
 // and its `vue demo` examples under the nearest heading. Pages that aren't a component a canvas can use stay out.
 const DOCS_COMPONENTS = 'apps/dialtone-documentation/docs/components';
 const DOCS_DATA = 'apps/dialtone-documentation/docs/_data';
+// Docs pages that get no card, README, components.md entry or overview name, each with why. The only list of what's
+// out: a new Dialtone component is in by default. The build fails if an entry names a page the ref doesn't have, or
+// if the docs or another card name an excluded component (generate.mjs). dialtone-css still ships whole, so their
+// classes stay in bundle.css. The last eight left the system on review of how each shows on a canvas (Resizable after
+// a no-script check showed it can't be dragged when played).
 export const EXCLUDED_DOCS_PAGES = {
   index: 'the components index',
   icon: 'the Icon component (components/Icon) covers it',
   scrollbar: 'a directive (v-dt-scrollbar), not a component',
   'mode-island': 'a directive (v-dt-mode), not a component',
   'input-group': 'deprecated',
+  'lazy-show': 'defers rendering until shown: no visual of its own',
+  'rich-text-editor': 'a live editing surface; a canvas shows a message box with Input\'s textarea',
+  'root-layout': 'the page shell\'s runtime structure; the artboard is the page, laid out with Stack and Box',
+  scroller: 'a virtualized list: its rows are other components (ListItem, Stack, Avatar)',
+  emoji: 'draws emoji as images from Dialpad\'s CDN, which a canvas can\'t load',
+  'emoji-picker': 'a searchable picker: behavior, and its examples don\'t render alone',
+  'emoji-text-wrapper': 'swaps shortcodes for emoji images: a text utility',
+  resizable: 'adjustable panels whose resizing is DtResizable\'s script, which a played canvas doesn\'t run',
 };
+// The pages left out for what they are (the index, a page Icon's own card covers, two directives, a deprecated page),
+// not components left out of the system: the build's reference check and the role data's component bases skip them.
+export const NOT_COMPONENT_PAGES = new Set(['index', 'icon', 'scrollbar', 'mode-island', 'input-group']);
+// Whether a text names the component of an excluded page (root-layout): RootLayout or DtRootLayout, or its
+// d-root-layout classes.
+export const excludedMention = (page) => {
+  const name = page.replace(/(^|-)([a-z])/g, (m, dash, c) => c.toUpperCase());
+  const nameRe = new RegExp(`(?<![\\w-])(?:Dt)?${name}(?![\\w-])`);
+  const classRe = new RegExp(`(?<![\\w-])d-${page}(?=__|--|[^\\w-]|$)`);
+  return (text) => nameRe.test(text) || classRe.test(text);
+};
+// Every docs page at the ref, for the build's stale-entry check on EXCLUDED_DOCS_PAGES.
+export const docsPageNames = (repo, sha) => execFileSync('git', ['-C', repo, 'ls-tree', '--name-only', sha, `${DOCS_COMPONENTS}/`], { encoding: 'utf8' })
+  .trim().split('\n').filter(f => f.endsWith('.md')).map(f => f.split('/').pop().replace(/\.md$/, ''));
+// A docs page's `vue demo` examples, each under the nearest heading.
+export function demoExamples (md) {
+  const examples = [];
+  let heading = '';
+  const lines = md.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const h = /^#{2,4}\s+(.+)$/.exec(lines[i]);
+    if (h) { heading = h[1].trim(); continue; }
+    if (/^```vue demo/.test(lines[i])) {
+      const body = [];
+      let codeTab = false;
+      // Drop the docs site's demo directives (<!-- @wrapper -->, <!-- @bg … -->, <!-- @class … -->). The docs site
+      // renders only the part above the first <!-- @code -->; the part below is the code tab, often the same markup
+      // again or a component with its own script (markdown-it-fenced-demo.js splitContent).
+      for (i++; i < lines.length && !/^```\s*$/.test(lines[i]); i++) {
+        if (lines[i].trim() === '<!-- @code -->') codeTab = true;
+        if (!codeTab && !/^\s*<!--\s*@[\w-]+.*-->\s*$/.test(lines[i])) body.push(lines[i]);
+      }
+      // A demo can carry its own <script setup> (and <style>): split them off; the script becomes its data.
+      let src = body.join('\n');
+      const own = /<script setup[^>]*>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
+      src = src.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+      examples.push({ heading, template: src.trim(), ownScript: own });
+    }
+  }
+  return examples;
+}
+
 export function componentDocs (repo, sha) {
   const list = execFileSync('git', ['-C', repo, 'ls-tree', '--name-only', sha, `${DOCS_COMPONENTS}/`], { encoding: 'utf8' })
     .trim().split('\n').filter(f => f.endsWith('.md') && !EXCLUDED_DOCS_PAGES[f.split('/').pop().replace(/\.md$/, '')]).sort();
@@ -129,25 +184,7 @@ export function componentDocs (repo, sha) {
       const data = execFileSync('git', ['-C', repo, 'show', `${sha}:${DOCS_DATA}/${name}.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       classes = JSON.parse(data).classes ?? [];
     } catch { /* some pages (box, select-menu) have no class data file */ }
-    const examples = [];
-    let heading = '';
-    const lines = md.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      const h = /^#{2,4}\s+(.+)$/.exec(lines[i]);
-      if (h) { heading = h[1].trim(); continue; }
-      if (/^```vue demo/.test(lines[i])) {
-        const body = [];
-        // Drop the docs site's demo directives (<!-- @wrapper -->, <!-- @bg … -->, <!-- @class … -->).
-        for (i++; i < lines.length && !/^```\s*$/.test(lines[i]); i++) {
-          if (!/^\s*<!--\s*@[\w-]+.*-->\s*$/.test(lines[i])) body.push(lines[i]);
-        }
-        // A demo can carry its own <script setup> (and <style>): split them off; the script becomes its data.
-        let src = body.join('\n');
-        const own = /<script setup[^>]*>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
-        src = src.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
-        examples.push({ heading, template: src.trim(), ownScript: own });
-      }
-    }
+    const examples = demoExamples(md);
     // The page's <script setup> defines the data its examples bind to (refs, option lists, @data/*.json imports). It's
     // outside the fenced demos: a demo's own <script setup> (split off above) isn't the page's.
     const outsideFences = md.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '');

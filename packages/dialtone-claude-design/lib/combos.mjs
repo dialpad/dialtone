@@ -21,7 +21,7 @@ export const MAX_COMBOS = 8;
 export const COMBOS_BYTES = 1024;
 const MAX_API_VALUES = 12;
 
-const code = (s) => `\`${s}\``;
+export const code = (s) => `\`${s}\``;
 // Prop values Dialtone 10's docs deprecate while its component metadata still lists them: marked in the API table,
 // kept out of the class map's lines and the grids, and listed under the class map with what to use instead.
 export const DEPRECATED_VALUES = {

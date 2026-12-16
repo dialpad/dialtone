@@ -10,11 +10,16 @@ on:
   pull_request:
     paths:
       - 'apps/dialtone-documentation/**'
+      - '.agents/evals/deprecated-names.mjs'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'scripts/lib/**/*.mjs'
       - 'scripts/tests/**'
       - 'scripts/retrieval/profiles.mjs'
       - 'common/utils/server.mjs'
+      # dialtone-css and the tokens its utilities come from: a class a docs class table names can't be removed
+      # without failing class-tables.test.mjs.
+      - 'packages/dialtone-css/**'
+      - 'packages/dialtone-tokens/tokens/**'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'pnpm-lock.yaml'
   push:
@@ -22,11 +27,14 @@ on:
       - staging
     paths:
       - 'apps/dialtone-documentation/**'
+      - '.agents/evals/deprecated-names.mjs'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'scripts/lib/**/*.mjs'
       - 'scripts/tests/**'
       - 'scripts/retrieval/profiles.mjs'
       - 'common/utils/server.mjs'
+      - 'packages/dialtone-css/**'
+      - 'packages/dialtone-tokens/tokens/**'
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'pnpm-lock.yaml'
 
@@ -53,6 +61,9 @@ jobs:
 
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
+
+      - name: Check public docs for deprecated pixel utilities
+        run: node .agents/evals/deprecated-names.mjs --docs
 
       # On a pull_request, HEAD is the merge commit, so HEAD^1 is the base tip. A new
       # component page must start at new or beta; branch-sync PRs are skipped by the script.

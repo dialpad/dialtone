@@ -22,7 +22,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-11
+last_updated: 2026-12-15
 related_packages: [dialtone-vue]
 ---
 
@@ -296,5 +296,6 @@ Some components validate prop combinations at runtime and log warnings. There is
 - DtTooltip: warns when both `enabled` and `show` props are set
 - DtSlider: warns (dev-only `console.info`) when range mode (array `modelValue`) has no `getValueText`, and when there's no accessible name from `label`, a non-empty `label` slot, `aria-label`, or `aria-labelledby`
 - DtProgressBar, DtProgressCircle: warn (dev-only `console.info`) when there's no non-blank `aria-label` or `aria-labelledby`, through the shared [`useAccessibleNameWarning`](../../../../dialtone-vue/common/composables/useAccessibleNameWarning.js) composable. It reads `aria-labelledby` from attrs, because a prop validator can't see a fallthrough attribute.
+- DtModal, DtImageViewer, DtPopover (`modal`, the default, or `focustrap`; DtDropdown, DtHovercard and the DtFilterPill and DtSplitButton menus note as DtPopover), DtBanner (`important`), DtBox (`scrollbar`), DtFilterPill (tooltip text or `readOnly`) and DtSplitButton (tooltip text): note (dev-only `console.info`, once per directive per app) when they use `v-dt-focustrap`, `v-dt-scrollbar` or `v-dt-tooltip` and the app hasn't registered it, naming the `app.use(...)` line, through the shared [`useDirectiveWarning`](../../../../dialtone-vue/common/composables/useDirectiveWarning.js) composable.
 
 Check each component's source and validators for invalid combinations; inspect its constants file when present.

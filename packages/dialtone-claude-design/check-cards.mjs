@@ -2,7 +2,7 @@
 // Builds local harness pages for every component card, framed the way the system page frames a preview: the
 // system's tokens.css (compiled from tokens.json as the platform does) and bundle.css preloaded, React 18.3.1 and
 // components/bundle.js loaded, <html data-theme> set. One page per card and theme under out/check/cards/, plus
-// out/check/cards/index.json listing them. a11y-check.mjs opens the same pages.
+// out/check/cards/index.json listing them. theme-check.mjs opens the Modal card's page.
 //   node check-cards.mjs [--run]
 import fs from 'node:fs';
 import path from 'node:path';

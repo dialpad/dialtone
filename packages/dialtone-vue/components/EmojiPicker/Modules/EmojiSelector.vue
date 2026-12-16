@@ -282,7 +282,8 @@ const tabLabels = computed(() => {
  * The label of the fixed tab
  * This is used to display the fixed label
  */
-const fixedLabel = ref(tabLabels.value[0].label);
+const fixedLabelIndex = ref(0);
+const fixedLabel = computed(() => tabLabels.value[Math.min(fixedLabelIndex.value, tabLabels.value.length - 1)]?.label);
 
 /**
  * The list of tabs
@@ -490,7 +491,6 @@ function setTabLabelObserver () {
    * and checks whether the target intersects with the root and is positioned above or below it.
    */
   tabLabelObserver.value = new IntersectionObserver(async (entries) => {
-    // eslint-disable-next-line complexity
     entries.forEach(entry => {
       const { target } = entry;
       const index = parseInt(target.dataset.index);
@@ -509,14 +509,14 @@ function setTabLabelObserver () {
        * first tab if it has fewer emojis, because in some cases if you quickly scroll the observer does not detect it.
        */
       if (entry.isIntersecting && target.offsetTop <= tabCategoryRef.value.offsetTop + 50) {
-        fixedLabel.value = tabLabels.value[index - 1]?.label ?? tabLabels.value[0]?.label;
+        fixedLabelIndex.value = tabLabels.value[index - 1] ? index - 1 : 0;
         emits('scroll-into-tab', index - 1);
       } else if (entry.boundingClientRect.bottom <= tabCategoryRef.value?.getBoundingClientRect().bottom) {
         emits('scroll-into-tab', index);
-        fixedLabel.value = tabLabels.value[index]?.label;
+        fixedLabelIndex.value = index;
       } else if (index === 1) {
         emits('scroll-into-tab', index);
-        fixedLabel.value = tabLabels.value[0]?.label;
+        fixedLabelIndex.value = 0;
       }
     });
   });

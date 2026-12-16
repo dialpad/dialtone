@@ -3,7 +3,8 @@
 // Resolves Dialtone data from the project's installed packages, falling back
 // to the CLI's bundled data one domain at a time.
 //
-// CLI resolution order (DLT-3639); MCP uses resolveProjectData below:
+// CLI resolution order (DLT-3639); MCP uses resolveProjectData and
+// discoverProjectData below:
 // 1. --bundled: bundled data only.
 // 2. The project declares @dialpad/dialtone: use that package's data, with
 //    icons from the @dialpad/dialtone-icons it depends on. Separately
@@ -21,7 +22,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, parse, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import {
   utilityClasses as bundledUtilityClasses,
   tokens as bundledTokens,
@@ -32,6 +33,7 @@ import {
 import { bundledProvenance } from './data.js';
 import { normalizeComponents } from './component-identity.js';
 import { COMPONENT_SECTIONS } from './component-detail.js';
+import { DOCUMENTATION_DOMAINS } from './retrieval.js';
 import type { BundledProvenance, DomainStamp } from './retrieval.js';
 import type { UtilityClassesData, TokensData, Component, IconsData, DocumentationRecord } from './types.js';
 import { parseComponentExports } from './component-exports.js';
@@ -75,9 +77,10 @@ const anchorOf = (parts: Parts) => parts.components ?? parts.utilities ?? parts.
 const installWarning = (spec: string, problem: string) =>
   `package.json declares @dialpad/dialtone "${spec}" but ${problem}. Reinstall dependencies to match.`;
 
-// dir, then each parent up to and including the filesystem root.
+// dir, then each parent up to and including the filesystem root. A relative
+// dir is resolved first: dirname('.') is '.', so it would never reach a root.
 function* ancestors(dir: string) {
-  for (; ; dir = dirname(dir)) {
+  for (dir = resolve(dir); ; dir = dirname(dir)) {
     yield dir;
     if (dir === parse(dir).root) return;
   }
@@ -148,10 +151,11 @@ function tryRead(fromDir: string, specifier: string, domain: Domain, policy?: Re
 // Walks up from cwd to the first package.json that declares @dialpad/dialtone,
 // so a subfolder stub like {"type": "module"} doesn't hide the app's. It stops
 // at the repository root (.git), so an enclosing project's declaration never
-// applies.
-function findProject(cwd: string): { projectDir: string; spec: string | null } {
+// applies. The spec is that of the first of packageNames the folder declares.
+function findProject(cwd: string, packageNames = ['@dialpad/dialtone']): { projectDir: string; spec: string | null } {
   for (const dir of ancestors(cwd)) {
-    const spec = declaredSpec(readManifest(join(dir, 'package.json')), '@dialpad/dialtone');
+    const manifest = readManifest(join(dir, 'package.json'));
+    const spec = packageNames.map(name => declaredSpec(manifest, name)).find(value => value !== null) ?? null;
     if (spec !== null) return { projectDir: dir, spec };
     if (existsSync(join(dir, '.git'))) break;
   }
@@ -380,17 +384,45 @@ const bundledStamp = (stamp: DomainStamp, fallbackReason: string | null): Domain
   ({ ...stamp, selection: 'bundled', fallbackReason });
 const bundledDomains = (fallbackReason: string | null): Record<string, DomainStamp> => Object.fromEntries(
   Object.entries(bundledProvenance.domains).map(([key, stamp]) => [key,
-    bundledStamp(stamp, key === 'documentation' || key === 'componentDocumentation' ? null : fallbackReason)]));
+    bundledStamp(stamp, DOCUMENTATION_DOMAINS.has(key) ? null : fallbackReason)]));
+
+const DIALTONE_PACKAGES = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css', '@dialpad/dialtone-icons'];
+const declaresDialtone = (manifest: unknown): manifest is Record<string, unknown> =>
+  object(manifest) && DIALTONE_PACKAGES.some(name => declaredSpec(manifest, name) !== null);
+
+function repositoryRoot(dir: string): string | null {
+  for (const ancestor of ancestors(dir)) if (existsSync(join(ancestor, '.git'))) return ancestor;
+  return null;
+}
+
+function bundledContext(reason: string, configured: boolean, warning?: string): ProjectData {
+  const data = assemble();
+  if (warning) data.warnings.push(warning);
+  return { data, configured, componentExports: null, provenance: { ...bundledProvenance, domains: bundledDomains(reason) } };
+}
+
+/**
+ * Opt-in MCP selection without explicit roots: the nearest manifest declaring
+ * Dialtone from cwd upward, stopping at the repository root. Its repository
+ * (or the app itself, outside one) bounds the lookup, so hoisted workspace
+ * dependencies resolve but another repository's never do.
+ */
+export function discoverProjectData(cwd: string): ProjectData {
+  // Walk from the real folder: a symlinked cwd's own parents can belong to another project.
+  let start = cwd;
+  try { start = realpathSync(cwd); } catch { /* a missing folder declares nothing; walk the path as given */ }
+  const { projectDir, spec } = findProject(start, DIALTONE_PACKAGES);
+  if (spec !== null) return resolveProjectData(projectDir, repositoryRoot(projectDir) ?? projectDir);
+  return bundledContext('no-installed-dialtone-found', true,
+    'No package.json declaring Dialtone was found from the working directory up to the repository root (or the filesystem root outside a repository). Using bundled references; installed compatibility is not checked.');
+}
 
 /** Explicit, bounded MCP selection. CLI callers retain resolveData's policy. */
 export function resolveProjectData(projectRoot?: string, lookupRoot?: string): ProjectData {
   const configured = projectRoot !== undefined || lookupRoot !== undefined;
-  const fallback = (reason: string): ProjectData => {
-    const data = assemble();
-    if (configured) data.warnings.push(`Installed project data was not selected: ${reason}. Using bundled references; installed compatibility is not checked.`);
-    return { data, configured, componentExports: null, provenance: { ...bundledProvenance, domains: bundledDomains(reason) } };
-  };
-  if (!configured) return fallback('project-root-not-configured');
+  if (!configured) return bundledContext('project-root-not-configured', false);
+  const fallback = (reason: string) => bundledContext(reason, true,
+    `Installed project data was not selected: ${reason}. Using bundled references; installed compatibility is not checked.`);
   if (!projectRoot) return fallback('project-root-required');
   if (!isAbsolute(projectRoot) || (lookupRoot !== undefined && !isAbsolute(lookupRoot)))
     return fallback('project-and-lookup-roots-must-be-absolute');
@@ -414,10 +446,9 @@ export function resolveProjectData(projectRoot?: string, lookupRoot?: string): P
   }
   // Only the explicit lookup boundary authorizes ancestor declarations. The
   // closest declaring manifest wins; never combine declarations across apps.
-  const packageNames = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css', '@dialpad/dialtone-icons'];
   for (const dir of ancestors(root)) {
     const candidate = dir === root ? manifest : readManifest(join(dir, 'package.json'));
-    if (object(candidate) && packageNames.some(name => declaredSpec(candidate, name) !== null)) {
+    if (declaresDialtone(candidate)) {
       manifest = candidate;
       break;
     }

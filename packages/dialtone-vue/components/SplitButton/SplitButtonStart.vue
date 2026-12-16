@@ -75,6 +75,7 @@
 
 <script>
 import { BUTTON_ICON_SIZES, DtButton } from '@/components/Button';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 
 export default {
   name: 'SplitButtonStart',
@@ -228,6 +229,10 @@ export default {
       type: String,
       default: null,
     },
+  },
+
+  setup (props) {
+    useDirectiveWarning('DtSplitButton', 'dt-tooltip', () => props.tooltipText);
   },
 
   data () {

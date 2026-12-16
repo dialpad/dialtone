@@ -6,7 +6,8 @@ import path from 'node:path';
 
 const SIZES = ['100', '200', '300', '400', '500', '600', '700', '800'];
 
-export function buildIcons ({ iconsDir, keywordsPath, namespace, version }) {
+// components: every component bundle.js exports, in the header's order (Icon and the mounted ones, lib/mounted.mjs).
+export function buildIcons ({ iconsDir, keywordsPath, namespace, version, components = ['Icon'] }) {
   const icons = {};
   for (const file of fs.readdirSync(iconsDir).filter(f => f.endsWith('.svg')).sort()) {
     const name = file.replace(/\.svg$/, '');
@@ -26,7 +27,7 @@ export function buildIcons ({ iconsDir, keywordsPath, namespace, version }) {
   }
   const names = Object.keys(icons);
 
-  const js = `/* @ds-bundle: ${JSON.stringify({ format: 4, namespace, components: [{ name: 'Icon' }] })} */
+  const js = `/* @ds-bundle: ${JSON.stringify({ format: 4, namespace, components: components.map(name => ({ name })) })} */
 /* Dialtone icons (@dialpad/dialtone-icons ${version}), ${names.length} of them. Generated: do not edit. */
 (function () {
   var ICONS = ${JSON.stringify(icons)};
@@ -63,7 +64,7 @@ export function buildIcons ({ iconsDir, keywordsPath, namespace, version }) {
 })();
 `;
 
-  const dts = `// ${namespace}: the components in components/bundle.js. Everything else in this system is dialtone-css markup.
+  const dts = `// ${namespace}: the components in components/bundle.js (${components.join(', ')}). Every other component in this system is dialtone-css markup.
 export interface IconProps {
   /** The icon's name, kebab-case, as listed in components/Icon/README.md: "phone", "close", "arrow-right". */
   name: string;
@@ -127,5 +128,5 @@ On a canvas, after the system's \`components/bundle.js\` is loaded:
 
 ${Object.entries(groups).sort(([a], [b]) => a.localeCompare(b, 'en')).map(([cat, ns]) => `### ${cat}\n\n${ns.map(n => `- \`${n}\`${kw(n) ? `: ${kw(n)}` : ''}`).join('\n')}`).join('\n\n')}
 `;
-  return { js, dts, preview, readme, count: names.length };
+  return { js, dts, preview, readme, count: names.length, names };
 }

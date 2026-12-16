@@ -6,6 +6,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { components, bundledProvenance } from '@dialpad/dialtone-query-core';
 import { resolveProjectData } from '@dialpad/dialtone-query-core/node';
 import * as module from '../src/query-tools.ts';
+import serverPackage from '../package.json' with { type: 'json' };
 test('failed project selection keeps bundled discovery and honest exact/no-match recovery', () => {
   const context = resolveProjectData('relative/app');
   const search = module.executeQueryTool('search_components', { query: 'spinner' }, context);
@@ -21,6 +22,28 @@ test('failed project selection keeps bundled discovery and honest exact/no-match
   const unknown = module.executeQueryTool('get_component', { component: 'DtMadeUp' }, context).structuredContent;
   assert.equal(unknown.match, 'no-match');
   assert.equal(unknown.continuation.tool, 'search_components');
+});
+test('every bundled answer leads with the bundled package version', () => {
+  const context = resolveProjectData();
+  const lead = domain => {
+    // Documentation names the server release that bundles it, not its never-released package.
+    if (domain === 'documentation') return `Bundled documentation: ${serverPackage.name}@${serverPackage.version}. `;
+    const { package: name, version } = bundledProvenance.domains[domain];
+    return `Bundled data: ${name}@${version}. `;
+  };
+  for (const [name, args, domain] of [
+    ['search_components', { query: 'button' }, 'components'],
+    ['search_utility_classes', { query: 'd-p-100' }, 'utilityClasses'],
+    ['search_tokens', { query: '--dt-color-foreground-primary', projection: 'themes' }, 'tokens'],
+    ['search_icons', { query: 'voicemail' }, 'icons'],
+    ['search_documentation', { query: 'checkbox' }, 'documentation'],
+    ['get_component', { component: 'DtButton' }, 'components'],
+    ['get_documentation', { id: 'components/checkbox' }, 'documentation'],
+    ['get_documentation', { id: 'components/checkbox', projection: 'context' }, 'documentation'],
+  ]) {
+    const text = module.executeQueryTool(name, args, context).content[0].text;
+    assert.ok(text.startsWith(lead(domain)), `${name}: ${text.split('\n')[0]}`);
+  }
 });
 test('search_components returns DtRootLayout, whose bare @deprecated props must not break the page', () => {
   const root = components.find(component => component.displayName === 'DtRootLayout');

@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { clean, cssClassSet, normalizeIds, idPrefix } from './clean.mjs';
+import { clean, cssClassSet, normalizeIds, idPrefix, unresolvedTag } from './clean.mjs';
 import { dialtone, icons } from './published.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -93,6 +93,14 @@ export async function openPage ({ context, now }, indexPath) {
 
 const TIMEOUT = 15000;
 
+// Warnings kept but not failures, since the system does no accessibility work: Dialtone's dev warning that an input
+// group has no legend or aria-label, and a missing required aria-label (DtPagination, DtImageViewer), which leaves the
+// attribute out and changes nothing else a render draws.
+const NOT_FAILURES = [
+  /It is expected that an aria-label is provided when there is no legend/,
+  /^Missing required prop: "ariaLabel"$/,
+];
+
 export async function renderItems (page, items, pages = {}, keep = new Set()) {
   const results = [];
   for (const item of items) {
@@ -125,11 +133,10 @@ export async function renderItems (page, items, pages = {}, keep = new Set()) {
       const [html, layerHtml] = item.layers
         ? normalizeIds(`${clean(r.html, keep)}\u0000${clean(r.layers ?? '', keep)}`, idPrefix(item.id)).split('\u0000')
         : [normalizeIds(clean(r.html, keep), idPrefix(item.id))];
-      // A component tag left in the output (<example-tabs>) is a page-local component that didn't resolve; Vue warns
-      // once per tag, so check the output too.
-      const unresolved = /<((?:dt|example|[a-z]+)-[a-z0-9-]+)[\s>/]/.exec(html.replace(/<\/?(?:font-face|color-profile|missing-glyph)[\s>]/g, ''));
+      // Vue warns once per unresolved tag, so check the output too.
+      const unresolved = unresolvedTag(html);
       // A closed state frame can be empty: a closed toast renders nothing.
-      const error = r.warnings[0] ?? (unresolved ? `Failed to resolve component: ${unresolved[1]}` : (html || item.frame ? null : 'rendered nothing'));
+      const error = r.warnings.find(w => !NOT_FAILURES.some(re => re.test(w))) ?? (unresolved ? `Failed to resolve component: ${unresolved}` : (html || item.frame ? null : 'rendered nothing'));
       results.push({
         id: item.id,
         html,

@@ -30,25 +30,26 @@ Use `d-size-{stop}` to set both width and height using layout token stops. The h
 
 ## Percentages
 
-Use `d-size{n}p` to set both width and height to the same percentage. No hyphen before the number, `p` suffix indicates a literal percentage value. Note: `d-size33p` = 33.333% and `d-size66p` = 66.667%.
+Use `d-size-{n}p` to set both width and height to the same percentage. The `p` suffix indicates a literal percentage value. Note: `d-size-33p` = 33.333% and `d-size-66p` = 66.667%.
 
 ```vue code-only
-<div class="d-size50p">...</div>   <!-- 50% width and height -->
-<div class="d-size100p">...</div>  <!-- 100% width and height -->
+<div class="d-size-50p">...</div>   <!-- 50% width and height -->
+<div class="d-size-100p">...</div>  <!-- 100% width and height -->
 ```
 
 ## Viewport
 
-Use viewport utilities to size an element relative to the viewport in both dimensions. The dynamic viewport variants adapt to mobile browser chrome changes.
+Use viewport utilities to set width and height to the same viewport length: `d-size-dvh` makes a square as tall as the dynamic viewport, `d-size-dvw` one as wide. To fill the viewport, use `d-w-dvw d-h-dvh`.
 
 - **dvh/dvw** (dynamic) -- adapts to mobile browser chrome appearing/disappearing.
 - **svh/svw** (small) -- minimum viewport size, when mobile browser chrome is visible.
 - **lvh/lvw** (large) -- maximum viewport size, when mobile browser chrome is hidden.
 
 ```vue code-only
-<div class="d-size-dvh">...</div>   <!-- inline-size: 100dvw; block-size: 100dvh -->
-<div class="d-size-svh">...</div>   <!-- inline-size: 100svw; block-size: 100svh -->
-<div class="d-size-lvh">...</div>   <!-- inline-size: 100lvw; block-size: 100lvh -->
+<div class="d-size-dvh">...</div>   <!-- 100dvh × 100dvh -->
+<div class="d-size-dvw">...</div>   <!-- 100dvw × 100dvw -->
+<div class="d-size-svh">...</div>   <!-- 100svh × 100svh -->
+<div class="d-size-lvh">...</div>   <!-- 100lvh × 100lvh -->
 ```
 
 ## Keywords
@@ -57,14 +58,14 @@ Use keyword utilities to set both width and height using CSS keyword values.
 
 ```vue code-only
 <div class="d-size-auto">...</div>
-<div class="d-size-unset">...</div>
-<div class="d-size-fit-content">...</div>
-<div class="d-size-max-content">...</div>
-<div class="d-size-min-content">...</div>
+<div class="d-size-full">...</div>
+<div class="d-size-fit">...</div>
+<div class="d-size-max">...</div>
+<div class="d-size-min">...</div>
 ```
 
 <script setup>
-  import { percentage, layout, viewport, keywords } from '@data/width-height.json';
+  import { percentage, layout, viewport } from '@data/width-height.json';
   import ClampedTableWrapper from '@baseComponents/ClampedTableWrapper.vue';
 </script>
 
@@ -87,28 +88,36 @@ Use keyword utilities to set both width and height using CSS keyword values.
       </tbody>
       <tbody>
         <tr v-for="i in percentage">
-          <th scope="row" class="d-code--sm d-docsite-code">.d-size{{ i }}p</th>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-{{ i }}p</th>
           <td class="d-code--sm">inline-size: {{ i === 33 ? '33.333' : i === 66 ? '66.667' : i }}% !important; block-size: {{ i === 33 ? '33.333' : i === 66 ? '66.667' : i }}% !important;</td>
         </tr>
       </tbody>
       <tbody>
-        <tr>
-          <th scope="row" class="d-code--sm d-docsite-code">.d-size-dvh</th>
-          <td class="d-code--sm">inline-size: 100dvw !important; block-size: 100dvh !important;</td>
-        </tr>
-        <tr>
-          <th scope="row" class="d-code--sm d-docsite-code">.d-size-svh</th>
-          <td class="d-code--sm">inline-size: 100svw !important; block-size: 100svh !important;</td>
-        </tr>
-        <tr>
-          <th scope="row" class="d-code--sm d-docsite-code">.d-size-lvh</th>
-          <td class="d-code--sm">inline-size: 100lvw !important; block-size: 100lvh !important;</td>
+        <tr v-for="unit in ['dvh', 'dvw', 'svh', 'svw', 'lvh', 'lvw']">
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-{{ unit }}</th>
+          <td class="d-code--sm">inline-size: 100{{ unit }} !important; block-size: 100{{ unit }} !important;</td>
         </tr>
       </tbody>
       <tbody>
-        <tr v-for="i in keywords">
-          <th scope="row" class="d-code--sm d-docsite-code">.d-size-{{ i }}</th>
-          <td class="d-code--sm">inline-size: {{ i }} !important; block-size: {{ i }} !important;</td>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-auto</th>
+          <td class="d-code--sm">inline-size: auto !important; block-size: auto !important;</td>
+        </tr>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-full</th>
+          <td class="d-code--sm">inline-size: 100% !important; block-size: 100% !important;</td>
+        </tr>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-fit</th>
+          <td class="d-code--sm">inline-size: fit-content !important; block-size: fit-content !important;</td>
+        </tr>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-max</th>
+          <td class="d-code--sm">inline-size: max-content !important; block-size: max-content !important;</td>
+        </tr>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-size-min</th>
+          <td class="d-code--sm">inline-size: min-content !important; block-size: min-content !important;</td>
         </tr>
       </tbody>
     </table>

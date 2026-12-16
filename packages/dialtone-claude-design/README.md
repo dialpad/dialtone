@@ -58,12 +58,13 @@ marker (which every output gets).
 - **Cards** (`check-cards.mjs --run`): builds `out/check/cards/<Name>-<theme>.html`, framed as Claude Design frames a
   card (`tokens.css`, `bundle.css`, React 18.3.1, `bundle.js`). Every page must load with no console error and show
   its card.
-- **Accessibility** (`a11y-check.mjs`, after the cards): on every card page, in both themes, every control has an
-  accessible name (Chromium's accessibility tree), ids are unique and references resolve, every control the keyboard
-  reaches visibly changes on focus, and text reaches 4.5:1 (3:1 large). A theme fixture (a dark container in a light
-  page and the reverse) checks that the checkbox, the switch and token text follow their own `data-theme`. Findings in
-  Dialtone's own components that this system can't change are listed in `lib/upstream.mjs` with the reason; anything
-  else fails. Receipt: `out/check/a11y.json`.
+- **Theme scoping** (`theme-check.mjs`, after the cards): a dark container in a light page and the reverse; the
+  checkbox, the switch and token text must follow their own `data-theme`, and the Modal card's dark dialog must carry
+  the dark tokens. Receipt: `out/check/theme.json`. The system has no accessibility checks: it's for design
+  exploration on a canvas, not production code.
+- **Render harness** (`test/browser/render.test.mjs`): mounts a few templates in the render page and checks that a
+  Dialtone warning passing its component doesn't stop the warnings after it from being caught. It runs here and not
+  with the unit tests: it needs Playwright's Chromium and the published packages `generate.mjs` fetches.
 - **Role check** (`role-check.mjs`): the cards must pass, with Dialtone's known issues listed as upstream, and each
   fixture must still fail with exactly the findings it was written to produce (see Role check below).
 - **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
@@ -76,6 +77,98 @@ marker (which every output gets).
   `step3.cardGrids`) in the change that brings them. Examples under a repeated heading are told apart
   by order (`slider: Marks (2)`), so swapping one of them for another under the same heading doesn't show as a loss. A
   state pair that's still configured but fails to render stops the generator itself, exclusions or not.
+
+## When Dialtone changes: what the coding agent does
+
+Written for the coding agent that updates this system; a person can read it too. The build reads Dialtone at one commit
+and stops on anything it can't carry the way Dialtone renders it. Each build error this section covers ends with
+`→ packages/dialtone-claude-design/README.md, "When Dialtone changes": <row>` (`lib/guide.mjs`), in `report.json`
+`errors` and in the checks' failures. For any other error, read "If it breaks" below.
+
+### Do this on every Dialtone release, or when asked to update the system
+
+1. Run `pnpm nx run dialtone-claude-design:check` at the release commit (Run it, above). Then run
+   `pnpm nx run dialtone-claude-design:generate` again and compare the two `out/manifest.json` files: every sha256
+   must match.
+2. Read `out/report.json` `errors` and the checks' failures. Settle each one with the table below. Never edit
+   generated files, never loosen or skip a check, and never hand over a build with an error left.
+3. Compare with the previous release's build (build the previous release tag the same way). In your report, list:
+   - new, changed and removed components;
+   - each mounted component's props and slots that appeared, disappeared or were left out (`report.json`
+     `counts.mounted.props`).
+4. For each new component (a card the previous build didn't have): don't add a `MOUNTED` line. Read its README's Vue
+   API (props with their values, slots) and its docs page's examples (which slots they fill, and with what), apply the
+   rule below, and ask (last part) with your verdict.
+5. Publish only when the person you report to says to.
+
+### Build errors and what to do
+
+| The message starts or reads | It means | Do |
+|---|---|---|
+| `mounted: no API for <C>` or `mounted: no docs page <p> for <C>` | A mounted component was renamed or removed | Renamed: update its `MOUNTED` line in `generate.mjs`. Removed: ask (a mounted component leaves the system). |
+| `mounted: <C> has no prop <p> to leave out`, `… to render with others`, `… without values to sample`, or `… has no string prop <p> that lists no values, to draw as text` | Dialtone renamed or removed a prop a `MOUNTED` entry names | Update the entry to the new name. If the prop is gone, remove it from the entry and say so in your report. |
+| `mounted: <C> <p>="<v>" isn't a value the API lists`, `… is missing from its union`, `… is neither mounted nor left out with a reason`, or `mounted: <C>'s <s> slot is neither a prop nor left out with a reason` | The data or `index.d.ts` disagrees with Dialtone's API: a generator bug | Fix `lib/mounted.mjs` with a red-first test in `test/mounted.test.mjs`. Don't hand-edit `index.d.ts`. |
+| Any other `mounted: <C> …`: a render that failed, markup drawn differently, a slot the runtime can't draw, `runtime warned`, a docs instance not checked | The mounted one can't draw what Dialtone now draws | Ask. The options: leave that prop or slot out (a `leave` entry), extend the generator (with tests), or take the component back to markup (remove its `MOUNTED` line). |
+| `the mounted components' part of bundle.js is <n> stored, over its <budget> budget` | The mounted data outgrew `MOUNTED_BYTES` | Ask: raise the budget (the build caps `bundle.js` at 6 MB), or drop a component. |
+| `README_LEAVE: the <page> page has no example "<h>" to leave out`, or `… "Left out by decision" line doesn't name …` | A left-out example's heading changed or went | Same example under a new heading: update `README_LEAVE` in `lib/components.mjs`. Gone: remove it and say so. |
+| `<Name>'s class table lists <class> as its base: …` | Dialtone's class table names another component's class as this one's base | Check that `components.md` lists the component's own base (`pickBase` falls back). If it does, add the page to `KNOWN_TABLE_BASES` in `lib/components.mjs` and say so in your report. |
+| `KNOWN_TABLE_BASES names <page>: <class>, which no longer fails` | Dialtone fixed that class table | Drop the entry. |
+| `the <page> note names <class>, which bundle.css doesn't define` | dialtone-css dropped a class a component note names | Update the note in `COMPONENT_NOTES` to Dialtone's new class, or drop that sentence. |
+| `EXCLUDED_DOCS_PAGES names <k>, which isn't a docs page at this ref` | An excluded page was renamed or removed | Renamed: use the new name. Removed: drop it. |
+| `<file> names the <k> page's component or its d-<k> classes, which EXCLUDED_DOCS_PAGES leaves out` | A file mentions an excluded component | Drop the mention. |
+| `coverage: the docs example "<id>" is gone`, `… the state pair "<id>" is gone`, or `… the combinations grid on the "<t>" card is gone` | Something the system had no longer reaches it | Find the cause. Ours (the cleanup, a filter, a grid's markup that grew): fix it. Dialtone removed or changed it: ask before adding it to `coverage.json` `exclusions` with the reason. |
+
+### Fully, with limits, or markup: the rule
+
+Go through the component's API (its README's Vue API) and its docs examples:
+
+- **Props.**
+  - Listed values, or a boolean: mounted.
+  - A number Dialtone writes as given (a style variable or class): mounted, with `samples`.
+  - A string Dialtone draws as written: mounted, with `text`.
+  - An object or array, or text Dialtone transforms (initials, key names, page lists): left out.
+- **Slots.**
+  - The docs fill it with one icon: an icon prop.
+  - The docs fill it only with plain text: a text prop.
+  - The docs fill it with markup: the children, if it's the only such slot (`children: '<slot>'` when there's no
+    default slot). Another markup slot is left out.
+
+Then the verdict:
+
+- **Fully:** nothing left out.
+- **With limits:** something left out. The README's "Mounted" line and `report.json` name each part left out.
+- **Markup:** no `MOUNTED` line when any of these holds:
+  - it shows nothing without behavior (its README has closed and open frames: menus, popovers, modals, tooltips);
+  - its content comes from an object or array prop (option lists, item rows);
+  - Dialtone computes its markup in script (page lists, arcs, animated letters);
+  - it needs a parent component around it, or generates ids, until the generator handles those;
+  - it has no Vue component.
+
+### What a person decides, and how to ask
+
+The person you report to decides:
+
+- mounting a component, and at which level;
+- leaving out a prop or slot of a mounted one;
+- taking a mounted one back to markup;
+- excusing a coverage loss;
+- raising the budget;
+- publishing.
+
+Fix everything else yourself: stale names, generator bugs, notes.
+
+To ask, send one message per decision, standing on its own:
+
+- what changed (component, prop or slot, Dialtone commit);
+- the build's exact message;
+- the options, with what each costs;
+- your recommendation.
+
+Don't build on a decision until it's answered. The published system stays on its last version until then.
+
+**Designs already made** keep their own copy of the system until someone updates it on that canvas. After an update,
+the role check flags a removed class (`unknown-class`) and a mounted component given a prop or value that's gone
+(`mounted-props`). The mounted one draws without it, and logs a warning for a value it no longer takes.
 
 ## What the generator does
 
@@ -107,10 +200,20 @@ marker (which every output gets).
        the nearest `data-theme` wins, as it does for the tokens.
      - The legacy `data-dt-theme` alias, brand-theme (`data-dt-brand`) rules and the Season `@font-face` rules are
        dropped, and rem becomes px.
-   - `components/<Name>/preview.html` and `README.md` for each component docs page (`lib/components.mjs`; the index, Icon,
-     the two directives and the deprecated Input group stay out, `EXCLUDED_DOCS_PAGES` in `lib/guidance.mjs`).
+   - `components/<Name>/preview.html` and `README.md` for each component docs page (`lib/components.mjs`). The pages
+     left out are `EXCLUDED_DOCS_PAGES` in `lib/guidance.mjs`, each with its reason: the index, Icon, the two
+     directives and the deprecated Input group, and eight components that don't show on a canvas (Lazy show, Rich text
+     editor, Root layout, Scroller, Emoji, Emoji picker, Emoji text wrapper, Resizable). A new Dialtone component is in
+     by default. The build fails if an entry names a page the commit doesn't have, or if the README, a section file or
+     another card names an excluded component or its `d-` class. Their classes stay in `bundle.css`, and their bases
+     stay Dialtone markup to the role check.
      - **Docs examples:** the page's `vue demo` blocks, run with the page's `<script setup>` data: its top-level names,
-       at whatever indentation the page writes the script (`render/browser-setup.js`).
+       at whatever indentation the page writes the script (`render/browser-setup.js`). Its imports bind from Vue, the
+       icons, `@data` JSON and Dialtone under each package name the pages use. A script that throws, for example on a
+       docs-only composable, fails each example that reads one of its names, with the cause and any warning the script
+       raised first (an `inject` with no provider); an example that reads none of them renders. As on the docs site,
+       only the part of a block above `<!-- @code -->` is the example; the part below is its code tab. An example that
+       uses one of the docs site's own components (`<ExampleProfileCard />`) fails and stays out.
      - **Combinator presets:** `render/presets.mjs` `git archive`s `packages/combinator/src` at the same commit and runs
        the Combinator's own `buildVariantState()` and `serializeExampleTemplate()`, as its `generate-preset-examples.mjs`
        does for the Dialtone MCP. Components the Combinator marks unsupported are skipped. A preset is added to a README
@@ -121,6 +224,9 @@ marker (which every output gets).
      - **The render:** `render/browser-render.mjs` mounts each template in Playwright's Chromium, on a page that loads
        this system's `bundle.css`, with the published Dialtone (`render/published.mjs`), and reads the HTML
        after the components settle, so `mounted()` runs (a tab group shows its selected tab).
+       - A warning fails the example, with two kept as warnings since the system does no accessibility work: an input
+         group with no legend or aria-label, and a missing required `ariaLabel` (DtPagination, DtImageViewer), which
+         leaves the attribute out and draws the rest the same.
        - The Date is fixed to the source commit's date and Math.random is seeded per template.
        - Ids are kept and renamed per example (`tabs-3-1`), so labels and panels still point at each other.
        - Classes `bundle.css` doesn't style are dropped. It does style `sr-only` and `base-button__button`, which are
@@ -131,13 +237,13 @@ marker (which every output gets).
        - An indeterminate checkbox gets Dialtone's `d-checkbox--indeterminate` modifier, since HTML can't carry the DOM
          property.
      - **Copyable markup** (`copyable()` in `lib/components.mjs`, applied to every render): base background utilities that
-       mark a layout's regions become `d-bgc-primary` (RootLayout's content) or `d-bgc-secondary`, a dashed demo outline
+       mark a layout's regions become `d-bgc-secondary`, a dashed demo outline
        on a button group goes, and a card's title becomes an `<h3>` (with `d-m-0`). `report.json` `counts.fixPass.copyable`
        counts each. The generator fails if a class it adds (`COPYABLE_CLASSES`) is unknown or deprecated, since an
        example carrying a deprecated class is dropped as legacy.
      - **Incomplete examples:** an example that points `for` or an `aria-*` reference at an id it doesn't include (a tab
-       strip without its panels) gets a note above its markup in the README and stays off the card when the page has a
-       complete one. `counts.fixPass.incompleteExamples` lists them.
+       strip without its panels) stays off the card when the page has a complete one. `counts.fixPass.incompleteExamples`
+       lists them.
      - Left out: examples that fail to render (most need a component the docs page defines for itself), examples that
        load an image that isn't inline (the docs site, a CDN), examples that use a deprecated or legacy class, and
        examples whose markup still holds a template placeholder in a class (`d-motion-text--{mode}`: a docs code sample
@@ -145,19 +251,65 @@ marker (which every output gets).
        `counts.components.unfilledExamplesLeftOut` lists those.
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
+   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`): Box, Stack, Text, Button, EmptyState, Badge,
+     Link, Skeleton, ButtonGroup and Loader, as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
+     `BoxProps` and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
+     - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
+       values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
+       and, per value, what it changes on the root (tag, classes, attributes). One small runtime turns the data and a
+       canvas's props into a React element with that markup.
+     - `MOUNTED` holds only exceptions, each with its reason: `leave` (Box's `scrollbar`), `with` (DtText reads `size`
+       only beside a `variant`) and `samples` for a prop that lists no values (Stack's `as`, ten tags; Text's
+       `max-lines`, checked at 1, 2 and 3). A value whose render fails or that changes what's inside the root is left
+       out of its union, as is a listed `null` (DtLink's `tone`: the prop unset), and `report.json`
+       (`counts.mounted.props.*.leftOut`) lists each one.
+     - Slot props (Button): a named slot a docs example fills with one icon is an icon prop (typed `IconName`, the
+       icons' names); one filled only with plain text is a text prop; any other is left out with its reason (Button's
+       `leading` and `trailing` hold other markup). Every combination of the slots is rendered, and each prop value
+       again in each slot state and with each mode (Button's `link`) on, so the data holds what a value does there. A
+       value one of the Combinator's rules disables beside the defaults is rendered beside the first value no rule
+       disables (`render/combos.mjs` passes the rules as `api.rules`).
+     - EmptyState: `children` names the slot a component with no default slot takes its children in (its `body`), and
+       `text` names string props it draws as text (`header-text`, required, and `body-text`). The markup it draws
+       whatever is filled (its content block) is read as a tree with each text prop in its place, and what each prop
+       value changes inside it is read element by element. A fill Dialtone refuses (neither body text nor a body) is
+       left out, and `report.json` (`counts.mounted.props.EmptyState.refusedFills`) lists it.
+     - The build fails unless the runtime renders every value, slot combination, context and docs instance as Dialtone
+       does (tag, the classes `bundle.css` styles, attributes and content), `index.d.ts` parses (esbuild) with each
+       prop's values as its union, every value the API lists is in its union or left out with a reason, and the
+       mounted part of `bundle.js` stays under `MOUNTED_BYTES` (192 KB stored). The runtime runs with React 18.3.1, as a
+       canvas does: `lib/react18.mjs` loads the `react-18` and `react-dom-18` UMD builds in a context of their own,
+       because the workspace resolves react-dom's own `react` to React 19.
+     - The overview says to mount them when the system has them (the layout line, compose.md's primitives intro and
+       the canvas paragraph, all from the bundle's list); compose.md's examples give Box and Text props first, and the
+       build fails if no mounted component takes a span of props written there. Each one's README opens with a
+       "Mounted" line: an `x-import` example and what's left out. The overview's "Detach" paragraph says how to turn a
+       mounted one back into markup when asked, and the State Tweak's empty state is a mounted EmptyState.
    - `tokens.json`: what the editor's pickers can hold (Claude Design's grammar).
      - Colors: the semantic `--dt-color-*` families plus `--dt-action-color-*`, `--dt-inputs-color-*` and
        `--dt-checkbox-color-*` (the cap is 600). Base colors (`--dt-color-purple-600` and the rest) are left out:
        use-dialtone deprecates them. They stay in `bundle.css`. Values are resolved, and `oklch(from …)` gets its alpha.
-       A reference to another picker color stays an alias. Order: the README's core tokens (`CORE_COLORS`), the semantic
-       roles (plain names before variants), components, brand, then charts.
+       A reference to another picker color stays an alias. Order (`colorRank`): the README's common picks
+       (`COMMON_PICKS`), then every other role token with Dialtone's description (a `usage` note), then role tokens
+       without one (the rest of `CORE_COLORS` first), then the other families, charts last. The roles (`ROLES`) are
+       foreground, surface, border, link, action, inputs, checkbox and brand, in that order; plain names come before
+       variants within each. The common picks are printed in the README with their descriptions from the token
+       source; the build fails if one has none.
+     - Text style names: each `--dt-text-*` style is named by the class DtText itself renders for it
+       (`d-text-body--md`), so the class the editor's Text style menu writes is DtText's own. The name comes from the
+       primitives' render (below): the class DtText renders for each `variant`, tied to its style by the font token
+       dialtone-css gives that class. The build fails if a text style has no such class, or a name isn't one DtText
+       renders. Button and field styles keep their `dt-typography-*` names, and the README and section files use the
+       new names wherever they name a `dt-text-*` class.
      - Text styles: `--dt-text-*` plus `--dt-typography-button-*` and `--dt-typography-inputs-*`. `components/bundle.css`
        gets one class per style, so `class="dt-text-body-md"` works on a canvas. The older body, headline, label, helper
        and code `--dt-typography-*` composites are deprecated, so they're left out.
      - Spacing, layout, radius, shadows, border widths, opacity.
    - `README.md`, the overview: stamped with commit, version and date. Claude reads the whole overview every time it
-     uses the system, so it holds only the rules that change what Claude draws (components first, layered frames, hover
-     and focus, color by role, space and type, the checklist) and an index of the section files with when to read each.
+     uses the system, so it holds only the rules that change what Claude draws (components first with the layout line
+     and the fold-back paragraph, layered frames, the Tweaks for states and open layers, hover and focus, color by role,
+     space and type, the checklist) and an index of the section files with when to read each. The Tweaks section names
+     a state's component (`stateParts`: EmptyState, Skeleton, Notice); the build fails if one has no card.
      Its color rules are generated by `lib/guidance.mjs` at the same commit: the use-dialtone Color rule, quoted, and the
      role sentences from the Color in product and Chart colors docs. The "Check before you finish" list comes from
      `lib/roles.mjs`, the same rules `role-check.mjs` runs.
@@ -165,8 +317,18 @@ marker (which every output gets).
      shows each `project/*.md` outside `components/` as a further section, at most 24, titled by its `#` heading):
      - `charts.md`: the chart palettes and rules (`lib/guidance.mjs`);
      - `component-tokens.md`: each component's tokens, read from its dialtone-css stylesheet;
-     - `components.md`: each component's base class, modifiers and sample (`lib/components.mjs`), and the no-card list;
-     - `compose.md`: `templates/compose.md`, the three kinds of Dialpad screen, plus filters, views and counts;
+     - `components.md`: each component's base class, modifiers and sample (`lib/components.mjs`), and the no-card list.
+       The base is the component's own (`pickBase`, `baseProblem`): its class table's base, else the class named for
+       it, else the first class in its markup that a dialtone-css component stylesheet defines, that is the page's own
+       (from `<page>.less`, or extending `d-<page>`) and that no other page owns. None when nothing passes (Hovercard,
+       Combobox multi-select);
+     - `compose.md`: `templates/compose.md`, the three kinds of Dialpad screen, plus filters, views and counts, with
+       the primitives' class map at its `{{primitives}}` line: DtStack, DtBox and DtText rendered in the browser (a
+       pass of their own) at every value of the props `PRIMITIVES` in `generate.mjs` lists, each compared with a
+       render with no props (`lib/primitives.mjs`). One line per prop: the class pattern, a value, the values it fits,
+       the default and any value with its own class, plus one rendered example per primitive, which the overview's
+       layout line quotes. The build fails if a value renders no class, a class isn't in `bundle.css`, or an example
+       doesn't render;
      - `frames.md`: placing an open frame in a screen;
      - `utilities.md`: `templates/utilities.md`, how the utility names read.
    - `design-system.json` and the cover (`templates/cover.html`).
@@ -206,15 +368,37 @@ In the markup it also flags:
   `d-stack8` and `d-flow8`;
 - physical classes (`d-ml-*` → `d-mis-*`);
 - unknown classes (an error on a control, a warning elsewhere);
-- an artboard root without a text style.
-
-And the accessibility basics a static check can see:
-- **name:** a control (button, link, field, switch, tab, menu item…) with no accessible name: no text, `aria-label`,
-  resolving `aria-labelledby` or `<label>`;
-- **ids:** an id used twice, or a `for`/`aria-*` reference to an id that isn't there;
-- **focus:** a `:focus` or `:focus-visible` rule that removes the outline or box-shadow and draws nothing else;
-- **contrast:** a rule or element that sets both text color and background below 4.5:1 in either theme, from the
-  bundle's resolved values.
+- an artboard root without a text style;
+- **stack-fit** (a warning): an inline `display: flex` element whose direction, gap, alignment and wrap Stack's classes
+  can set, with the classes to use (`d-stack d-stack--row d-stack--gap-200`). What each Stack class sets is read from
+  `bundle.css` at build (`stackDeclarations` in `lib/primitives.mjs`, into the role data's `stack`): `d-stack--row`
+  also centers, so a plain flex row is `d-stack--row d-stack--align-stretch`. Not on controls, components, an element
+  that's already `d-stack`, inline-flex, separate row and column gaps, a reversed direction whose `justify-content` is
+  `flex-end`, `start` or `left` (Stack's classes pack those at the other end there), or a value Stack has no class for;
+- **mounted-props** (an error) and **mounted-style** (a warning): an `x-import` of the system's namespace names a
+  mounted component, and each attribute is one of its props at a listed value (an icon slot prop at an icon name, a
+  boolean as `{{ true }}` or `{{ false }}`, a number 1 or more; a `{{ }}` hole isn't read; `class`, `class-name` and
+  `className` pass as the className prop); an inline style on one is a warning. From the role data's `mounted`.
+- **mount-fit** (a warning, canvas files only): a `d-stack`, `d-box`, `d-text` or `d-btn` element the mounted one
+  renders the same (every class a default or a prop value, a tag `as` lists, no inline style but `max-lines`'s
+  variable, and for Button its slots' markup), with the `x-import` to use. Not the artboard root, and not inside a
+  component's own markup. The `x-import` is given only when it renders the same; otherwise the warning names why and
+  gives none: a label with markup or a non-breaking space, a label wrapper with an attribute of its own (a `title`),
+  an icon at another size than the mounted one draws, a
+  Button without the `type` the mounted one sets, or a default the mounted one adds that would show. A missing
+  default doesn't show when `bundle.css` styles it only inside another component (`withInert`), when it's a Stack
+  class that sets what `.d-stack` already does on a Stack that isn't reversed, or when it's Box's border color with
+  no border width (`SHOWS_BESIDE`).
+- **fold-back** (a warning): the editor's properties panel writes inline styles, so a gap changed there lands as
+  `style="gap: 12px"` over a `d-stack--gap-*` class. An inline `gap` on a `d-stack`, or `padding`, `padding-inline` or
+  `padding-block` on a `d-box` (two-value padding is block and inline), names the class at the nearest stop (a tie
+  takes the smaller) and the class of the same prop it replaces; a Stack's inline direction, alignment or wrap names
+  the classes that set the Stack's whole layout (`d-stack--row` also centers). Only px or a `--dt-spacing-*` token.
+  The stops are read at build (`foldStops` in `lib/primitives.mjs`, into the role data's `fold`): each class with the
+  px of the spacing token its rule sets. A class is named only when it renders the same; otherwise the warning names
+  why and names none: the same property twice in the style, a shorthand (`flex-flow`, `place-items`, `row-gap`) or a
+  `--stack-*` or `--box-*` property in the same style, a reversed Stack (where `start` and `flex-start` differ), or a narrower Box padding class or
+  declaration on the same sides (side and axis classes win over the padding class).
 
 Inline styles count in any HTML, an exported design's body as much as an artboard. The exception is the place Dialtone
 measured for an open layer or a runtime part (Floating UI's position, inset, margin and translate; the virtual
@@ -232,16 +416,26 @@ the file is missing, incomplete or from another commit than the bundle. It exits
   what it should. `--upstream` lists the findings `lib/upstream.mjs` attributes to Dialtone's own markup, each with its
   reason, instead of counting them. Never use `--upstream` on a design.
 - **Fixtures** (`fixtures/`, expected counts in `checks.mjs`):
-  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 21 errors and 17 warnings.
-  - `markup-rules.dc.html` breaks each markup rule once: 13 errors and 3 warnings (its four unlabeled fields also break
-    the name rule).
+  - `mounted.dc.html` mounts Box, Stack, Text and Button: listed values, a boolean hole, a passed-through
+    `aria-label`, Icon and a className pass; a value Stack doesn't list, a prop Box doesn't have, a boolean written as
+    a word, a component that isn't in the bundle, a tone Text doesn't list and an icon slot prop at a name that isn't
+    an icon are 6 errors, and an inline style the 1 warning, pinned by line.
+  - `mount-fit.dc.html` holds markup Stacks, Boxes, Texts and Buttons, some a mounted one renders the same and some
+    it doesn't: 7 mount-fit warnings and no errors, pinned by line. `checks.mjs` expects a fixture with no errors to
+    exit 0.
+  - `fold-back.dc.html` has inline gap, padding and direction over Stack and Box classes: 8 fold-back warnings, and 6
+    raw-size errors where the inline value is raw px, pinned by line.
+  - `stack-fit.dc.html` holds inline flex containers. Eight are ones Stack's classes can set: a centered row with a
+    gap, a column with a gap, a plain row, space between, a column at the start, a reversed row, a wrapping row and a
+    bare column. Seven aren't: inline-flex, a raw gap, separate row and column gaps, a control, an element that's
+    already `d-stack`, `last baseline`, and a component's own element. 1 error (the raw gap) and 8 stack-fit warnings,
+    pinned by line.
+  - `settings-artboard.dc.html`, a settings artboard that misuses roles throughout: 20 errors and 30 warnings (13 of
+    them stack-fit: its rows are inline flex).
+  - `markup-rules.dc.html` breaks each markup rule once: 9 errors and 3 warnings.
   - `bound-classes.dc.html` has classes its script computes (`class="{{saveClass}}"`), as an interactive artboard does.
     The check reads them from the script: the bound `d-btn` passes, a binding it can't read is skipped, and the bound
     legacy tab gives 3 errors (`d-tab`, `d-tab--selected`, and a button with no Dialtone button class).
-  - `accessibility.dc.html` holds one failing case per accessibility and markup rule: an unnamed icon button, a focus
-    rule that hides the ring, warning text on the warning surface (3.64:1 in Light), a button with only a utility class,
-    an invented button class, a color token as a width, one chip id pasted three times, tabs pointing at missing
-    panels, a base background utility, and the old size and typography tokens. 12 errors and 1 warning.
   - `chart-marks.dc.html` is an HTML bar chart. Chart colors pass on the bars inside its `<figure>` (labelled by the
     chart's title) and the `role="img"` element in it, on the swatches of a list labelled "Legend", inside elements
     named `GRAPH: …` and `callsChart`, and in a `.trend-chart` rule. They fail on a panel outside the chart, on a card in
@@ -308,7 +502,8 @@ uses). Nothing drives the Combinator's UI.
   values per axis, 5 columns, about 1.8 KB of cell markup per grid. A grid whose cells hold more than 4 KB stays off the
   card; its cells still feed the README's "Combinations" (up to 8 cells within about 1 KB).
 - **Order in a README:** classes, notes, Vue API, class map, states, docs examples, presets, combinations. The examples
-  fill what the 64 KB cap leaves; the closing line names what was left out.
+  fill what the 64 KB cap leaves; the closing line names what was left out. Examples `README_LEAVE` leaves out by
+  decision (Tabs' overflow examples) get a closing line of their own.
 
 ## Changing what's in it
 
@@ -325,6 +520,10 @@ uses). Nothing drives the Combinator's UI.
   name must exist, and `UTILITY_CLAIMS` must hold (what each class sets, `!important`, which forms don't exist). Edit a
   claim there when you edit the text.
 - **Cover:** `templates/cover.html`. Every `var(--dt-…)` is checked.
+- **Mounted components:** `MOUNTED` in `generate.mjs`: one line per component, with only its exceptions (`leave`,
+  `with`, `samples`). A component tried and left out stays out of the list.
+- **Primitives' map:** `PRIMITIVES` in `generate.mjs`: per primitive, the props to render at every value and the example
+  the overview quotes. The classes come from the renders; an example value must be one the prop's API lists.
 
 ## The scrub check
 
@@ -379,18 +578,41 @@ those hits against the source.
 - **"coverage: the combinations grid on the … card is gone":** the card's grid outgrew `CARD_GRID_BYTES` and moved to
   the README only, or the component lost its visual axes. Look for markup that grew (whitespace or attributes the
   cleanup should drop), or add the card's title to `exclusions` with the reason.
-- **"components.md base … isn't a component class":** a page's base class came out as a utility (`d-p-400`). Name its
-  base in `ROOT_CLASS` in `lib/components.mjs`.
+- **"mounted …" from the generator:** a mounted component's render, union or runtime no longer matches Dialtone's.
+  Read `report.json` `counts.mounted` for what each prop holds and leaves out; a new value usually needs nothing, and
+  a changed root (a new wrapper, a slot moved) shows in the runtime check's message with the markup that differs.
+- **"templates/compose.md: no mounted component takes …":** a span of props in compose.md names a prop or value the
+  mounted components don't have. Fix the span.
+- **"fold-back: … sets no spacing token in bundle.css":** a Stack gap or Box padding class no longer sets a
+  `--dt-spacing-*` token. Read its rule in `bundle.css`; the fold-back stops can't be guessed.
+- **"the state Tweak names …, which has no card":** EmptyState, Skeleton or Notice left the system. Pick another card
+  for that state in `stateParts` in `generate.mjs`.
+- **"primitives: …":** DtStack, DtBox or DtText changed a prop: one was renamed (`has no prop`), lists no values, renders
+  no class, or renders a class `bundle.css` doesn't define. Update the prop lists or the example in `PRIMITIVES`.
+- **"text style … has no DtText name" or "… isn't a class DtText renders":** DtText's variant classes no longer match
+  the `--dt-text-*` styles one for one. Read the primitives' render in `report.json` (`counts.primitives`) for the
+  classes DtText now emits.
+- **"EXCLUDED_DOCS_PAGES names …, which isn't a docs page":** the page was renamed or removed. Drop the entry, or use the
+  new name.
+- **"… names …, which EXCLUDED_DOCS_PAGES leaves out":** a README line, section file or card mentions an excluded
+  component. Drop the mention, or keep the component.
+- **"the … note names …, which bundle.css doesn't define":** a `COMPONENT_NOTES` entry names a class dialtone-css no
+  longer has. Update the note.
 - **"class table: … which the system doesn't have":** a docs class table's "Applies to" names a class with no rule. Add
   a `patch` in `CLASS_CORRECTIONS`.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
   matching `--role-data`.
-- **a11y-check fails:** read `out/check/a11y.json`. A finding in the card's own chrome or the copyable markup is ours to
-  fix; one in Dialtone's markup goes to `lib/upstream.mjs` with its reason.
+- **theme-check fails:** read `out/check/theme.json`. The theme re-scoping in `lib/build-css.mjs` no longer reaches
+  the checkbox, the switch or the tokens inside a nested `data-theme`.
+- **test/browser/render.test.mjs fails:** the render page stopped catching a warning, or one of the two kept warnings
+  changed its wording. Read the failing assertion; fix the capture in `render/browser-page.js`, or the pattern in
+  `NOT_FAILURES` (`render/browser-render.mjs`) when Dialtone reworded the warning. Never loosen the test.
 - **A Less import that isn't found:** dialtone-css started inlining another package. Add it to `package.json` at the
   lockfile's version.
-- **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). A docs page
-  may now need a page-local component; the card comes back when its examples render.
+- **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). Each
+  failure names its cause: `Failed to resolve component: <tag>` when a docs page needs a page-local component,
+  `page script: <error>` when the page's script throws, `example script: <error>` when an example's own script does.
+  The card comes back when its examples render.
 - **"state frame …":** a layered component's recipe no longer opens it, or its layer class changed. See State frames.
 - **A class map or grid is missing:** read `report.json` `counts.components.step3` (`notSwept`, `renderFailed`,
   `gridFailed`). The Combinator may have renamed its `default` preset or changed a rule; `render/combos.mjs` uses its

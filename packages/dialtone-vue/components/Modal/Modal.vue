@@ -145,6 +145,7 @@ import {
 import { getUniqueString, hasSlotContent, returnFirstEl, disableRootScrolling, enableRootScrolling } from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { NOTICE_KINDS } from '@/components/Notice';
 import { DialtoneLocalization } from '@/localization';
 
@@ -422,6 +423,10 @@ export default {
      */
     'update:open',
   ],
+
+  setup () {
+    useDirectiveWarning('DtModal', 'dt-focustrap');
+  },
 
   data () {
     return {
