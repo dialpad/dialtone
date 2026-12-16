@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -96,7 +96,7 @@ Focusable selector used: `button, [href], input, select, textarea, details, [tab
 Components use `EVENT_KEYNAMES` from `packages/dialtone-vue/common/constants/index.js`:
 
 | Key | Constant | Used for |
-|-----|----------|----------|
+| --- | --- | --- |
 | Escape | `EVENT_KEYNAMES.escape` | Dismiss modals, tooltips, popovers, dropdowns |
 | Tab | `EVENT_KEYNAMES.tab` | Focus trap cycling in modals |
 | Enter | `EVENT_KEYNAMES.enter` | Activate buttons, select items |
@@ -133,11 +133,13 @@ A choice card's `details` region grows and shrinks only under `prefers-reduced-m
 When building or modifying a Dialtone component, verify:
 
 ### Semantic HTML
+
 - [ ] Uses native elements where possible (`<button>`, `<input>`, `<label>`, `<nav>`)
 - [ ] Does not use `<div>` or `<span>` for interactive elements
 - [ ] Heading levels follow document hierarchy (no skipping levels)
 
 ### ARIA
+
 - [ ] Interactive elements have accessible names (visible label, `aria-label`, or `aria-labelledby`)
 - [ ] A prop whose only job is an accessible name is named after its ARIA attribute (`ariaLabel`, `ariaLabelledby`), not `label` (see [Accessible Name Props](reference-component-api-patterns.md#accessible-name-props))
 - [ ] Related elements are linked (`aria-describedby`, `aria-details`, `aria-controls`)
@@ -145,6 +147,7 @@ When building or modifying a Dialtone component, verify:
 - [ ] Roles are correct for non-native patterns (`role="dialog"`, `role="menu"`, `role="combobox"`)
 
 ### Keyboard
+
 - [ ] All interactive elements are reachable via Tab
 - [ ] `Escape` dismisses overlays (modals, tooltips, dropdowns)
 - [ ] Arrow keys work for list-type navigation
@@ -153,12 +156,14 @@ When building or modifying a Dialtone component, verify:
 - [ ] Focus returns to trigger element when overlay closes
 
 ### Visual
+
 - [ ] Color contrast meets 4.5:1 minimum ratio (WCAG AA)
 - [ ] Focus indicator is visible via `:focus-visible`
 - [ ] Information is not conveyed by color alone
 - [ ] Animations respect `prefers-reduced-motion`
 
 ### Testing
+
 - [ ] `data-qa` attributes present on root and key child elements
 - [ ] Dedicated `describe('Accessibility Tests')` block in test file
 - [ ] Tests verify ARIA attributes reflect component state
