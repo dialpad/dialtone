@@ -28,7 +28,7 @@ For ongoing assistant use, add the `use-dialtone` skill to the project (see [Ski
 
 ## Skills
 
-The package ships the `use-dialtone` skill in `skills/use-dialtone/`. It tells an assistant to look Dialtone up before writing UI code, to prefer existing components, utilities and tokens, and to say when a lookup failed. Claude Code reads project skills from `.claude/skills/` and Codex from `.agents/skills/`.
+The package ships the `use-dialtone` skill in `skills/use-dialtone/`. It tells an assistant to look Dialtone up before writing UI code, to read the content guides before writing UI text, to prefer existing components, utilities and tokens, and to say when a lookup failed. Claude Code reads project skills from `.claude/skills/` and Codex from `.agents/skills/`.
 
 Run this from the directory where you start your assistant:
 
