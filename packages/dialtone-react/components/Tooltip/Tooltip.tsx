@@ -30,13 +30,17 @@ import {
   type TooltipSticky,
 } from './TooltipConstants';
 import {
+  anotherPointerTooltipIsLeaving,
   cancelHandOff,
   claimTooltip,
   claimTooltipIfFree,
+  closedRecently,
+  endWarmWindow,
   markLeaving,
   markStaying,
   noneOpenedSinceNow,
   releaseTooltip,
+  startWarmWindow,
   stopWaiting,
   waitForSlot,
 } from './TooltipRegistry';
@@ -126,8 +130,10 @@ export interface DtTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id
   /**
    * Whether the tooltip waits before showing when the pointer moves over the anchor. Focus is not affected by this prop:
    * any focus that matches `:focus-visible` on the anchor shows the tooltip at once. That is keyboard focus, and also a
-   * click into a text input. Focus from a mouse click on a button or link does not show it. With `false`, a tooltip the
-   * pointer reaches while another one waits out its leave delay still waits, for that one to close or at most 300 ms.
+   * click into a text input. Focus from a mouse click on a button or link does not show it. The pointer skips the delay
+   * while a tooltip it opened waits out its leave delay, and for 300 ms after the pointer moves off one it opened and it
+   * closes. A tooltip the pointer reaches while another one waits out its leave delay waits for that one to close, or at
+   * most 300 ms, with either value.
    */
   delay?: boolean;
 
@@ -272,6 +278,18 @@ export function DtTooltip ({
   }
   const show = enabled && (isControlled ? open : internalShow);
 
+  // Set when the pointer reaches the anchor soon after another tooltip closed: it shows with no fade. It still fades
+  // out. Vue's instantShow; the ref is the same value without waiting for a render, as for internalShow.
+  const [instantShow, setInstantShowState] = useState(false);
+  const instantShowRef = useRef(false);
+  function setInstantShow (value: boolean) {
+    instantShowRef.current = value;
+    setInstantShowState(value);
+  }
+  // Whether the pointer, not keyboard focus or the app, opened the tooltip. Only then does leaving it let the next
+  // tooltip skip its hover delay.
+  const openedByPointer = useRef(false);
+
   // Vue's inTimer (the hover delay, or the wait for another tooltip to close) and outTimer (the leave delay).
   const inTimer = useRef<Timer | null>(null);
   const outTimer = useRef<Timer | null>(null);
@@ -302,7 +320,11 @@ export function DtTooltip ({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(readPrefersReducedMotion);
   // Reduced motion turns the fade off by giving tippy a zero duration. A CSS override would not work: tippy waits for
   // transitionend before it unmounts, and a zero-length transition never fires it.
-  const fadeDuration = prefersReducedMotion ? 0 : TOOLTIP_FADE_MS;
+  // A controlled tooltip always fades in: Vue clears instantShow when the app takes control, before it renders, so this
+  // doesn't wait for the state that onControlChange resets after the commit.
+  const fadeDuration: number | [number, number] = prefersReducedMotion
+    ? 0
+    : (instantShow && !isControlled ? [0, TOOLTIP_FADE_MS] : TOOLTIP_FADE_MS);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -386,24 +408,36 @@ export function DtTooltip ({
 
   function scheduleHide () {
     clearHideTimer();
+    // Marked before the zero-delay return too: React dispatches A's leave and B's enter from one native
+    // mouseout before committing, so B must already see A as leaving to wait for it, as in Vue.
+    markLeaving(closeNow, openedByPointer.current);
     // No timer for 0, so a test that awaits one mouseleave sees the tooltip hidden.
     if (live.current.leaveDelayMs === 0) {
-      triggerHide();
+      hideAfterPointerLeft();
       return;
     }
-    markLeaving(closeNow);
     outTimer.current = setTimeout(() => {
       outTimer.current = null;
-      triggerHide();
+      hideAfterPointerLeft();
     }, live.current.leaveDelayMs);
   }
 
-  // While the open tooltip waits out its leave delay, a neighbor with no delay that the pointer reaches waits for it to
-  // close instead of closing it, so the pointer can still cross the neighbor to that bubble. It waits no longer than
-  // the hover delay. A tooltip with a delay has already waited that long, so it opens now.
+  // Escape, focus loss and unmount close without this, so they leave the next tooltip's delay alone.
+  function hideAfterPointerLeft () {
+    const wasShowing = isShowing();
+    triggerHide();
+    // a controlled tooltip stays open, so the pointer isn't moving along from it
+    if (wasShowing && live.current.open === null && openedByPointer.current) startWarmWindow(closeNow);
+  }
+
+  // While the open tooltip waits out its leave delay, a neighbor with no delay, or one that skipped it, that the
+  // pointer reaches waits for it to close instead of closing it, so the pointer can still cross the neighbor to that
+  // bubble. It waits no longer than the hover delay. A tooltip that waited out its delay has already waited that long,
+  // so it opens now.
   function showOrWait () {
     const showNow = (): boolean => {
       if (!live.current.enabled || live.current.open !== null) return false;
+      openedByPointer.current = true;
       setInternalShow(true);
       return true;
     };
@@ -412,15 +446,18 @@ export function DtTooltip ({
       if (!showNow()) stopWaiting(closeNow);
     };
     // A tooltip with no content never shows, so it must not take the place of a waiting one.
-    if (live.current.delay || (tipRef.current && !tooltipHasContent()) || !waitForSlot(closeNow, showWhenFree)) {
+    const empty = tipRef.current && !tooltipHasContent();
+    if ((live.current.delay && !instantShowRef.current) || empty || !waitForSlot(closeNow, showWhenFree)) {
       showNow();
       return;
     }
     clearTimer(inTimer);
+    // Another copy of Dialtone on the page can open a tooltip without cancelling this wait.
+    const noneOpenedSince = noneOpenedSinceNow();
     inTimer.current = setTimeout(() => {
       inTimer.current = null;
       stopWaiting(closeNow);
-      showNow();
+      if (noneOpenedSince()) showNow();
     }, TOOLTIP_DELAY_MS);
   }
 
@@ -429,23 +466,38 @@ export function DtTooltip ({
     if (type === 'focusin') {
       // Only show on visible focus when triggered by focus. A mouse user only wants tooltips on hover: closing a
       // popover with the mouse focuses its anchor, and that shouldn't show the anchor's tooltip.
-      if (live.current.open === null && hasVisibleFocus()) setInternalShow(true);
+      if (live.current.open === null && hasVisibleFocus()) {
+        openedByPointer.current = false;
+        setInternalShow(true);
+      }
     } else if (live.current.open === null) {
       showOrWait();
     }
   }
 
+  // The pointer is moving along the toolbar: another tooltip is waiting out its leave delay, or closed soon ago. The
+  // tooltip then skips the hover delay; while another is leaving, it waits for it.
+  function pointerMovesAlong (type: string): boolean {
+    return type !== 'focusin' && (closedRecently() || anotherPointerTooltipIsLeaving(closeNow));
+  }
+
+  // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor.
+  function waitsHoverDelay (type: string): boolean {
+    return live.current.delay && !instantShowRef.current && inTimer.current === null && type !== 'focusin';
+  }
+
   function onEnterAnchor (type: string) {
     if (!live.current.enabled) return;
-    // Focus that isn't from the keyboard, such as a popover handing focus back, doesn't keep this one open.
-    if (type !== 'focusin' || hasVisibleFocus()) {
-      clearHideTimer();
-      markStaying(closeNow);
-    }
+    // Focus that isn't from the keyboard, such as a click or a popover handing focus back, changes nothing: it doesn't
+    // keep this one open or cancel a pending show without a fade.
+    if (type === 'focusin' && !hasVisibleFocus()) return;
+    clearHideTimer();
+    markStaying(closeNow);
     if (internalShowRef.current) return;
-    // Keyboard focus shows at once: the delay only filters out a pointer passing over the anchor. As in Vue, with
-    // `delay` the first pointer enter starts the timer, and any other enter until the next leave shows at once.
-    if (live.current.delay && inTimer.current === null && type !== 'focusin') {
+    setInstantShow(pointerMovesAlong(type));
+    // As in Vue, with `delay` the first pointer enter starts the timer, and any other enter until the next leave shows
+    // at once.
+    if (waitsHoverDelay(type)) {
       const noneOpenedSince = noneOpenedSinceNow();
       inTimer.current = setTimeout(() => {
         // the tooltip may have been disabled, or another opened, during the wait
@@ -607,6 +659,8 @@ export function DtTooltip ({
     if (event.key !== 'Escape' || isComposingKey(event)) return;
     // Empty content cancels the show but leaves `show` true: let the key through.
     if (!tipRef.current?.state.isVisible) return;
+    // The user dismissed tooltips, so the next one the pointer reaches waits its hover delay again.
+    endWarmWindow();
     if (!isControlled) {
       closeNow();
     } else {
@@ -687,7 +741,10 @@ export function DtTooltip ({
 
   // Vue's internalShow watcher also lets go of the registry's slot once the tooltip is no longer asked to show.
   useLayoutEffect(() => {
-    if (!internalShow) releaseTooltip(closeNow);
+    if (!internalShow) {
+      setInstantShow(false);
+      releaseTooltip(closeNow);
+    }
   }, [internalShow, closeNow]);
 
   // The app takes or gives up control. A controlled tooltip is not the one tooltip the user opened. Vue's open watcher
@@ -698,6 +755,9 @@ export function DtTooltip ({
       // Drop a pending hover show too, so it can't open the tooltip after the app hands it back.
       stopWaiting(closeNow);
       clearTimer(inTimer);
+      // A neighbor the pointer crossed keeps its skipped fade; the app's show fades in as usual.
+      setInstantShow(false);
+      openedByPointer.current = false;
       releaseTooltip(closeNow);
       noneOpenedSinceControl.current = noneOpenedSinceNow();
       return;
@@ -720,6 +780,7 @@ export function DtTooltip ({
 
   // Vue's beforeUnmount: the tooltip stops waiting, lets go of the slot and drops its timers.
   useEffect(() => () => {
+    endWarmWindow(closeNow);
     stopWaiting(closeNow);
     releaseTooltip(closeNow);
     clearTimer(inTimer);
