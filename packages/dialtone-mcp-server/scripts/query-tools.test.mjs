@@ -39,6 +39,7 @@ test('every bundled answer leads with the bundled package version', () => {
     ['search_documentation', { query: 'checkbox' }, 'documentation'],
     ['get_component', { component: 'DtButton' }, 'components'],
     ['get_documentation', { id: 'components/checkbox' }, 'documentation'],
+    ['get_documentation', { id: 'components/checkbox', projection: 'context' }, 'documentation'],
   ]) {
     const text = module.executeQueryTool(name, args, context).content[0].text;
     assert.ok(text.startsWith(lead(domain)), `${name}: ${text.split('\n')[0]}`);

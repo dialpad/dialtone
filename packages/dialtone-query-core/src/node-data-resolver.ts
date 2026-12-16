@@ -408,7 +408,10 @@ function bundledContext(reason: string, configured: boolean, warning?: string): 
  * dependencies resolve but another repository's never do.
  */
 export function discoverProjectData(cwd: string): ProjectData {
-  const { projectDir, spec } = findProject(cwd, DIALTONE_PACKAGES);
+  // Walk from the real folder: a symlinked cwd's own parents can belong to another project.
+  let start = cwd;
+  try { start = realpathSync(cwd); } catch { /* a missing folder declares nothing; walk the path as given */ }
+  const { projectDir, spec } = findProject(start, DIALTONE_PACKAGES);
   if (spec !== null) return resolveProjectData(projectDir, repositoryRoot(projectDir) ?? projectDir);
   return bundledContext('no-installed-dialtone-found', true,
     'No package.json declaring Dialtone was found from the working directory up to the repository root (or the filesystem root outside a repository). Using bundled references; installed compatibility is not checked.');

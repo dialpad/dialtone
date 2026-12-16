@@ -136,6 +136,9 @@ test('opted-in discovery selects the nearest declaring app above the working dir
   await mkdir(nested, { recursive: true });
   expect(discoverProjectData(nested).provenance.domains.components).toMatchObject({ selection: 'installed', version: '9.185.0' });
   expect(discoverProjectData(relative(process.cwd(), nested)).provenance.domains.components.selection).toBe('installed');
+  // A symlinked working directory walks up from its target, not from the link's parents.
+  await symlink(nested, join(parent, 'link'));
+  expect(discoverProjectData(join(parent, 'link')).provenance.domains.components.selection).toBe('installed');
   // The app's own manifest counts when it sits at the repository root.
   await mkdir(join(app.dependencyRoot, '.git'));
   expect(discoverProjectData(nested).provenance.domains.components.selection).toBe('installed');
