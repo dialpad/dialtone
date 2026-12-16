@@ -337,6 +337,8 @@ Initially open Popovers expose their visible content to accessibility APIs. This
 
 If your popover is modal, please see the accessibility section of this page regarding "focus trapping": [Modal Accessibility](/components/modal.md#accessibility). The same rules will apply here if your popover is modal.
 
+A modal popover, or one with `focustrap`, needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves the popover, and in development the console says so.
+
 Popovers, in their current implementation, are accessible when used as interactive components. Content will be read to screen reader users, and the popover markup by is appended to the `<body>`.
 
 There are a few important considerations to ensure popover controls are accessible:

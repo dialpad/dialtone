@@ -470,6 +470,7 @@ import { CONTENT_MODE_PROP } from '@/common/mode_constants';
 import { ordinalSizeValidator } from '@/common/validators';
 import { FILTER_PILL_OVERLAY_MIN_INLINE_SIZE_VALUES } from './FilterPillConstants';
 import { hasSlotContent } from '@/common/utils';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { BUTTON_SIZE_MODIFIERS, BUTTON_ICON_SIZES, DtButton } from '@/components/Button';
 import { DtIconChevronDown, DtIconClose, DtIconCheck } from '@dialpad/dialtone-icons/vue';
 import { DialtoneLocalization } from '@/localization';
@@ -877,6 +878,11 @@ export default {
      */
     'apply',
   ],
+
+  setup (props) {
+    // Read-only pills show a default tooltip.
+    useDirectiveWarning('DtFilterPill', 'dt-tooltip', () => props.readOnly || props.startTooltipText || props.endTooltipText);
+  },
 
   data () {
     return {
