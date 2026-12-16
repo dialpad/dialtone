@@ -71,7 +71,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 
 > **Deprecated:** `DtModalMixin` is deprecated. Use the `v-dt-focustrap` directive instead.
 
-`packages/dialtone-vue/common/mixins/modal.js` provides focus trap methods used by DtModal and similar overlays:
+`packages/dialtone-vue/common/mixins/modal.js` provides these focus trap methods and is kept for backwards compatibility, while Dialtone components use the `v-dt-focustrap` directive instead:
 
 - `focusFirstElement()` — moves focus into the trapped region on open
 - `focusTrappedTabPress(event, element)` — intercepts Tab/Shift+Tab to cycle within the region
