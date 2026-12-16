@@ -26,7 +26,7 @@ keywords: ["alert","notification","message","d-banner","DtBanner","dt-banner"]
 
 System banners are used for **system** messaging. They are full-width notices placed in one of two locations:
 
-1. **Above everything else:** If the banner is related to the entire app (e.g. the user lost internet service), place the banner first. <em>These should not be dismissable until the issue is resolved.</em> To pin the banner to the top of the app, add the `.d-notice--pinned` class.
+1. **Above everything else:** If the banner is related to the entire app (e.g. the user lost internet service), place the banner first. <em>These should not be dismissable until the issue is resolved.</em> To pin the banner to the top of the app, set `pinned` on DtBanner, or add `.d-banner--pinned` to CSS-only banner markup.
 2. **Below the top bar:** This is the default location for system banners. Use these when it affects only a particular area of the product (e.g. when the user is in Do Not Disturb mode).
 
 Banners are a type of notice and so you can use the following [Notice](notice.md) styles in conjunction with `.d-banner`.

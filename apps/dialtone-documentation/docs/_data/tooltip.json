@@ -23,7 +23,8 @@
     {
       "class": "d-tooltip--inverted",
       "applies": ".d-tooltip",
-      "description": "Inverts styles to work on dark backgrounds."
+      "description": "Legacy. Inverts styles to work on dark backgrounds. Deprecated in Dialtone 10: use DtTooltip's content-mode=\"invert\" instead.",
+      "legacy": true
     },
     {
       "class": "d-tooltip__arrow--{$direction}",

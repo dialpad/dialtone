@@ -13,7 +13,8 @@
     {
       "class": "d-link--inverted",
       "applies": ".d-link",
-      "description": "Base inverted link style"
+      "description": "Legacy. Base inverted link style. Deprecated in Dialtone 10: for inverted styling, put the link in a theme boundary instead, the v-dt-mode directive or DtModeIsland.",
+      "legacy": true
     },
     {
       "class": "d-link--muted",

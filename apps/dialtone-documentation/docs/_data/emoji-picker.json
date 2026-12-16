@@ -31,10 +31,9 @@
       "description": "Align tabs group."
     },
     {
-      "class": "d-tab--selected",
-      "applies": ".d-emoji-picker__tabset-list",
-      "description": "Legacy. The CSS-only selected tab. DtTab marks the selected tab with .d-tab--is-selected.",
-      "legacy": true
+      "class": "d-tab--is-selected",
+      "applies": ".d-emoji-picker__tabset-list .d-tablist__item",
+      "description": "The selected category tab. DtTab adds it."
     },
     {
       "class": "d-emoji-picker__skin-list",
