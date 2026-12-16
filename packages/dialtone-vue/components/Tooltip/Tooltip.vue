@@ -505,7 +505,11 @@ export default {
     },
 
     internalShow (value) {
-      if (value && this.showIsBlocked()) return;
+      // A show still pending when its external anchor left the document has nothing to open on.
+      if (value && this.isAnchorRemoved()) {
+        this.onAnchorRemoved();
+        return;
+      }
       this.watchWhileOpen(value);
       if (!value) {
         this.instantShow = false;
@@ -539,10 +543,7 @@ export default {
     }
 
     this.initWatchReducedMotion();
-    // An external anchor outside the document has nothing to show on; a connected one passed later does.
-    const anchorRemoved = this.hasExternalAnchor && !this.anchor?.isConnected;
-    this.rememberAnchorProps();
-    this.createTip(this.anchor, { showOnCreate: this.internalShow && !anchorRemoved });
+    this.createTip();
     // The open watcher can set internalShow before the internalShow watcher exists.
     this.watchWhileOpen(this.internalShow);
     if (this.hasExternalAnchor) {
@@ -742,11 +743,10 @@ export default {
       this.outTimer = null;
     },
 
-    // Escape and anchor removal matter only while the tooltip is open. A fading box can still be
-    // removed along with its anchor, so removal is watched until it is hidden (onHide).
+    // Escape and anchor removal matter only while the tooltip is open.
     watchWhileOpen (on) {
       this.toggleEscapeListener(on);
-      if (on || !this.tip?.state.isMounted) this.toggleAnchorRemovalWatch(on);
+      this.toggleAnchorRemovalWatch(on);
     },
 
     // Escape closes an open tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on
@@ -844,7 +844,6 @@ export default {
     },
 
     onHide () {
-      this.toggleAnchorRemovalWatch(false);
       this.tip?.unmount();
       this.$emit('shown', false);
       if (this.open !== null) {
@@ -943,28 +942,11 @@ export default {
       this.tip = null;
     },
 
-    // The anchor props the tooltip is bound to, so a show can tell they changed before the rebind runs.
-    rememberAnchorProps () {
-      this.boundAnchorProps = { element: this.externalAnchorElement, selector: this.externalAnchor };
-    },
-
-    anchorPropsChanged () {
-      const bound = this.boundAnchorProps;
-      return Boolean(bound) &&
-        (bound.element !== this.externalAnchorElement || bound.selector !== this.externalAnchor);
-    },
-
     // The external anchor props now name another element, or none. The tooltip closes with the old
     // one, and a controlled parent hears update:open false.
     rebindAnchor () {
-      const showWaited = this.showWaitsForRebind;
-      this.showWaitsForRebind = false;
-      this.rememberAnchorProps();
       const anchor = this.hasExternalAnchor ? this.anchor : null;
-      if (anchor === this.boundAnchor) {
-        if (showWaited) this.showOnNewAnchor();
-        return;
-      }
+      if (anchor === this.boundAnchor) return;
       if (this.open === null) this.closeNow();
       this.destroyTip();
       this.createTip(anchor, { showOnCreate: false });
@@ -982,19 +964,6 @@ export default {
       this.tip.show();
     },
 
-    // A show waits when the anchor props changed in the same update: the rebind after the render
-    // shows it on the new anchor. A show still pending when its external anchor left the document
-    // has nothing to open on.
-    showIsBlocked () {
-      if (this.anchorPropsChanged()) {
-        this.showWaitsForRebind = true;
-        return true;
-      }
-      if (!this.isAnchorRemoved()) return false;
-      this.onAnchorRemoved();
-      return true;
-    },
-
     isAnchorRemoved () {
       return this.hasExternalAnchor && this.boundAnchor?.isConnected === false;
     },
@@ -1004,9 +973,6 @@ export default {
     onAnchorRemoved () {
       if (this.open === null) this.closeNow();
       else this.tip.hide();
-      // A box removed with its anchor never fires transitionend, so finish hiding now. The parent
-      // may have unmounted the tooltip while it heard update:open false.
-      if (this.tip && !this.tip.popper.isConnected) this.tip.unmount();
     },
 
     // A removed external anchor never gets mouseleave or focusout, so close when it leaves the
