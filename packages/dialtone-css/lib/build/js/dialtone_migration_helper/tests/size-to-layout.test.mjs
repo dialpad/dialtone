@@ -53,6 +53,16 @@ for (const [runner, run] of Object.entries(runners)) {
       }
     });
 
+    // Percent tokens swap prefix whatever the property; the routing rule does not match them.
+    describe('percent tokens', () => {
+      for (const [prop, stop] of [['inline-size', '100'], ['padding-inline-start', '33']]) {
+        it(`${prop}: var(--dt-size-${stop}-percent) → var(--dt-layout-${stop}-percent)`, () => {
+          const result = apply(`.x { ${prop}: var(--dt-size-${stop}-percent); }`);
+          assert.equal(result, `.x { ${prop}: var(--dt-layout-${stop}-percent); }`);
+        });
+      }
+    });
+
     // ─── Existing scale-indexed behavior unchanged (smoke tests) ──────────
 
     describe('scale-indexed stops — unchanged', () => {

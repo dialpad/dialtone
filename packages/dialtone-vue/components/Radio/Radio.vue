@@ -14,7 +14,7 @@
           :class="['d-radio', inputValidationClass, inputClass]"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
+          :aria-describedby="ariaDescribedBy()"
           v-bind="removeClassStyleAttrs($attrs)"
           v-on="inputListeners"
         >
@@ -38,14 +38,16 @@
       class="d-radio__messages"
       data-qa="radio-description-messages"
     >
+      <!-- eslint-disable vue/attributes-order -- :id after v-bind, so the referenced id is the rendered one -->
       <dt-text
-        v-if="$slots.description || description"
+        v-if="hasDescription()"
         kind="body"
         :size="200"
         tone="tertiary"
         as="div"
         :class="['d-description', descriptionClass]"
         v-bind="descriptionChildProps"
+        :id="descriptionId()"
         data-qa="radio-description"
       >
         <!-- @slot slot for Radio Description -->
@@ -53,6 +55,7 @@
           {{ description }}
         </slot>
       </dt-text>
+      <!-- eslint-enable vue/attributes-order -->
       <dt-validation-messages
         v-bind="messagesChildProps"
         :id="messagesId"
@@ -77,6 +80,12 @@ import { DtValidationMessages } from '../ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
 import { hasSlotContent, removeClassStyleAttrs, getUniqueString, getValidationState } from '@/common/utils';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+
+// The input emits its value as a string, so a group bound to numbers holds '2' once someone picks the radio
+// with :value="2". A numeric radio also matches its string form; everything else stays strict, as before.
+function valuesMatch (groupValue, value) {
+  return groupValue === value || (typeof value === 'number' && String(value) === groupValue);
+}
 
 /**
  * Radios are control elements that allow the user to make a single selection.
@@ -201,6 +210,7 @@ export default {
          * (once on the input element and once by the emitted input event by the change listener).
         */
         input: () => {},
+        focus: event => this.$emit('focus', event),
         focusin: event => this.$emit('focusin', event),
         focusout: event => this.$emit('focusout', event),
         change: event => this.emitValue(event.target.value),
@@ -214,10 +224,6 @@ export default {
     ariaInvalid () {
       return getValidationState(this.formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
     },
-
-    ariaDescribedBy () {
-      return this.showMessages && this.formattedMessages.length > 0 ? this.messagesId : undefined;
-    },
   },
 
   watch: {
@@ -226,7 +232,7 @@ export default {
       handler (newRadioGroupValue) {
         if (this.hasGroup) {
           // update internal value when the radio group value changes
-          this.internalChecked = newRadioGroupValue === this.value;
+          this.internalChecked = valuesMatch(newRadioGroupValue, this.value);
         }
       },
     },
@@ -239,6 +245,26 @@ export default {
   methods: {
     removeClassStyleAttrs,
 
+    // Methods, not computeds, read on each render: $slots isn't reactive in a computed, and the template's
+    // v-bind reads descriptionChildProps on each render too.
+    hasDescription () {
+      return !!(this.$slots.description || this.description);
+    },
+
+    // A consumer's id wins when it's set. Otherwise the id derives from messagesId, so a mount takes no extra
+    // generated id and later ids on the page stay as they were.
+    descriptionId () {
+      const id = this.descriptionChildProps?.id;
+      return id == null || id === '' ? `${this.messagesId}-description` : id;
+    },
+
+    ariaDescribedBy () {
+      return [
+        this.hasDescription() && String(this.descriptionId()),
+        this.hasMessages && this.messagesId,
+      ].filter(Boolean).join(' ') || undefined;
+    },
+
     runValidations () {
       if (!this.hasLabelContent && !this.$attrs['aria-label']) {
         console.info(
@@ -248,6 +274,7 @@ export default {
     },
 
     emitValue (value) {
+      // Strict on purpose, unlike valuesMatch: comparing as strings here would drop an event that fires today.
       if (value !== this.radioGroupValue) {
         // update provided value if injected
         this.setGroupValue(value);

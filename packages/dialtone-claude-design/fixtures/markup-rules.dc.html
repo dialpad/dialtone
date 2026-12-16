@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: one break of each markup rule (role-check must report exactly these)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<div data-theme="light" style="width: 720px; height: 400px; box-sizing: border-box; padding: var(--dt-spacing-400); background: var(--dt-color-surface-secondary);">
+<!-- component-first: 5 (button, text field, checkbox, radio, link) -->
+<button type="button">Hand-built</button>
+<input type="email" value="team@example.com">
+<input type="checkbox" checked>
+<input type="radio">
+<a href="#">Plain link</a>
+<!-- component-override: 1 -->
+<button type="button" class="d-btn d-btn--primary" style="background: var(--dt-action-color-background-base-primary-default); padding: var(--dt-spacing-200);"><span class="d-btn__label">Override</span></button>
+<!-- legacy-class: 3 (pixel-named utility, numbered stack, deprecated modifier) -->
+<div class="d-ml8">Legacy margin</div>
+<div class="d-stack8">Legacy stack</div>
+<input type="text" class="d-input d-input--error" value="Deprecated modifier">
+<!-- logical: 1 -->
+<div class="d-ml-100">Physical margin</div>
+<!-- unknown-class: 1 -->
+<div class="d-not-a-class">Unknown</div>
+</div>
+</x-dc>
+</body>
+</html>

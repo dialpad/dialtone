@@ -30,7 +30,8 @@
 <script setup>
 import { computed, inject, onMounted, onUnmounted, watch } from 'vue';
 import { RESIZABLE_CONTEXT_KEY } from './ResizableConstants';
-import { isValidSizing } from './ResizableUtils';
+
+/** @typedef {import('vue').PropType<import('./ResizableConstants').ResizableSizeValue>} SizePropType */
 
 const props = defineProps({
   /** Unique panel identifier. Must be unique within its DtResizable parent. */
@@ -41,37 +42,37 @@ const props = defineProps({
    * suffix (e.g. '25p' for 25% of the container).
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    */
-  initialSize: { type: String, default: undefined },
+  initialSize: { type: /** @type {SizePropType} */ (String), default: undefined },
   /**
    * Minimum size for user drag interactions (hard floor). Accepts a layout
    * token or percentage; see `initialSize` for the value set.
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    */
-  userMinSize: { type: String, default: undefined },
+  userMinSize: { type: /** @type {SizePropType} */ (String), default: undefined },
   /**
    * Maximum size for user drag interactions (hard ceiling). Accepts a layout
    * token or percentage; see `initialSize` for the value set.
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    */
-  userMaxSize: { type: String, default: undefined },
+  userMaxSize: { type: /** @type {SizePropType} */ (String), default: undefined },
   /**
    * Minimum size for system viewport scaling. Falls back to userMinSize.
    * Accepts a layout token or percentage; see `initialSize` for the value set.
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    */
-  systemMinSize: { type: String, default: undefined },
+  systemMinSize: { type: /** @type {SizePropType} */ (String), default: undefined },
   /**
    * Maximum size for system viewport scaling. Falls back to userMaxSize.
    * Accepts a layout token or percentage; see `initialSize` for the value set.
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    */
-  systemMaxSize: { type: String, default: undefined },
+  systemMaxSize: { type: /** @type {SizePropType} */ (String), default: undefined },
   /**
    * Container width threshold that triggers auto-collapse. Accepts a layout
    * token or percentage; see `initialSize` for the value set.
    * @values 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600, 10p, 20p, 25p, 30p, 33p, 40p, 50p, 60p, 66p, 70p, 75p, 80p, 90p, 95p, 100p
    */
-  collapseSize: { type: String, default: undefined },
+  collapseSize: { type: /** @type {SizePropType} */ (String), default: undefined },
   /** Whether this panel can be resized by dragging. */
   resizable: { type: Boolean, default: true },
   /** Whether this panel can be collapsed to zero width. */
@@ -83,17 +84,6 @@ const props = defineProps({
   /** Additional CSS classes applied to the inner content wrapper element. */
   contentClass: { type: [String, Object, Array], default: '' },
 });
-
-const SIZE_PROPS = ['initialSize', 'userMinSize', 'userMaxSize', 'systemMinSize', 'systemMaxSize', 'collapseSize'];
-watch(
-  () => SIZE_PROPS.map(n => props[n]),
-  vals => vals.forEach((v, i) => {
-    if (v !== undefined && !isValidSizing(v)) {
-      console.error(`[DtResizablePanel] Invalid ${SIZE_PROPS[i]}: "${v}".`);
-    }
-  }),
-  { immediate: true },
-);
 
 const ctx = inject(RESIZABLE_CONTEXT_KEY, null);
 const layoutRef = ctx?.layout ?? computed(() => ({ panels: new Map(), handles: [] }));

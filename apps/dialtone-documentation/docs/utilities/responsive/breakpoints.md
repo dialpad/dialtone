@@ -4,7 +4,7 @@ description: All classes can have responsive variations. Using our plugin @dialp
 keywords: ["media query", "mobile", "responsive"]
 ---
 
-## How Responsive Variations Work
+## How responsive variations work
 
 The `@dialpad/postcss-responsive-variations` plugin generates responsive versions of your CSS classes by:
 
@@ -12,7 +12,7 @@ The `@dialpad/postcss-responsive-variations` plugin generates responsive version
 2. **Creating prefixed versions** (like `.sm:d-d-block`, `.md:d-d-block`)
 3. **Wrapping them in media queries** based on your breakpoint configuration
 
-### What the Plugin Does
+### What the plugin does
 
 **Input CSS:**
 
@@ -62,13 +62,13 @@ install it and configure your PostCSS setup.
 
 ## Configuration
 
-### Step 1: Install the Plugin
+### Step 1: install the plugin
 
 ```bash
 npm install @dialpad/postcss-responsive-variations
 ```
 
-### Step 2: Configure PostCSS
+### Step 2: configure PostCSS
 
 In your `postcss.config.js`, configure the plugin with two main options:
 
@@ -86,8 +86,8 @@ const breakpoints = [
 // Define which classes should get responsive variations
 const classes = [
   /\.d-d-(flex|none|block)$/,  // Display utilities
-  /\.d-p[0-9]+$/,              // Padding utilities
-  /\.d-m[0-9]+$/,              // Margin utilities
+  /\.d-p-[0-9]+$/,             // Padding utilities
+  /\.d-m-[0-9]+$/,             // Margin utilities
   '.d-w100p',                  // Width 100%
 ];
 
@@ -98,16 +98,16 @@ export default {
 };
 ```
 
-### Configuration Options
+### Configuration options
 
 **`breakpoints`** (optional): Array of breakpoint objects. Each object has:
 
-- `prefix`: The prefix to use (e.g., `'sm\:'`)
+- `prefix`: The prefix to use (e.g., `'sm\\:'`)
 - `mediaQuery`: The CSS media query (e.g., `'(min-width: 480px)'`)
 
 **`classes`**: Array of class selectors (strings or regex patterns) that should get responsive variations.
 
-### Recommended Breakpoints
+### Recommended breakpoints
 
 Dialtone uses a **mobile-first approach** with `min-width` media queries as the default recommendation.
 
@@ -142,7 +142,7 @@ export default {
 
 For more context on this approach and its benefits, see our [What's New post about mobile-first design principles](https://dialtone.dialpad.com/dialtone/whats-new/posts/2025-5-6.html).
 
-### Examples of Class Patterns
+### Examples of class patterns
 
 ```js
 const classes = [
@@ -150,13 +150,13 @@ const classes = [
   '.d-d-block',
 
   // Regex for multiple related classes
-  /\.d-d-(flex|none|block)$/,     // Matches .d-d-flex, .d-d-none, .d-d-block
-  /\.d-p[0-9]+$/,                 // Matches .d-p8, .d-p16, .d-p24, etc.
-  /\.d-m[tblr]?[0-9]*$/,          // Matches .d-m8, .d-mt16, .d-ml24, etc.
+  /\.d-d-(flex|none|block)$/,      // Matches .d-d-flex, .d-d-none, .d-d-block
+  /\.d-p-[0-9]+$/,                 // Matches .d-p-100, .d-p-200, .d-p-300, etc.
+  /\.d-m(?:bs|be|is|ie)?-[0-9]+$/, // Matches .d-m-100, .d-mbs-200, .d-mis-300, etc.
 ];
 ```
 
-**Result**: The plugin will generate responsive versions like `sm:d-d-block`, `md:d-p16`, `lg:d-mt8`, etc.
+The plugin generates responsive classes such as `sm:d-d-block`, `md:d-p-100`, and `lg:d-mbs-100`.
 
 **⚠️ Performance Note**: Be mindful of CSS bundle size when adding classes to the configuration. Each class added to the `classes` array will generate 4 additional responsive variations (one for each breakpoint: `sm:`, `md:`, `lg:`, `xl:`), significantly increasing your CSS bundle size. Only include classes that are actually used in your application to keep bundle sizes optimal.
 

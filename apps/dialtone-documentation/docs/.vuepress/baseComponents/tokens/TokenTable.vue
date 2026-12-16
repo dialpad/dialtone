@@ -52,7 +52,7 @@
             @focusin="onEnterRow(name)"
             @focusout="onLeaveRow()"
           >
-            <td class="d-w-100 sm:d-w-200 d-box-content">
+            <td class="d-w-100 d-box-content">
               <token-example
                 :category="category"
                 :name="exampleName || name"

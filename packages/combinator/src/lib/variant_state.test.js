@@ -11,9 +11,10 @@ import {
   buildVariantInfo,
   buildVariantState,
 } from './variant_state';
-import { DtButton, DtFilterPill } from '@dialpad/dialtone-vue';
+import { DtButton, DtFilterPill, DtSplitButton } from '@dialpad/dialtone-vue';
 import allDocs from '@/node_modules/@dialpad/dialtone-vue/dist/component-documentation.json';
 import filterPillVariants from '@/src/variants/variants_filter_pill';
+import splitButtonVariants from '@/src/variants/variants_split_button';
 import { serializeExampleTemplate } from './code_copy';
 import { presetExampleId } from '@workspaceRoot/scripts/lib/preset-example-id.mjs';
 
@@ -120,6 +121,33 @@ describe('variant_state', function () {
     expect(disabled.has('deferSelection')).toBe(false);
     expect(disabled.has('popoverFooterClass')).toBe(false);
     expect(disabled.has('dropdownListClass')).toBe(true);
+    expect(disabled.has('dropdownScrollbar')).toBe(true);
+  });
+
+  it.each([
+    ['default', {}, false],
+    ['with start icon', {}, true],
+    ['default', { end: '<span />' }, true],
+    ['default', { omega: '<span />' }, true],
+  ])('disables SplitButton dropdownScrollbar in %s with %o unless its menu renders', (preset, slots, expected) => {
+    const { info, options } = buildVariantState(DtSplitButton,
+      allDocs.find(doc => doc.displayName === 'DtSplitButton'), splitButtonVariants, preset);
+    const disabled = computeDisabledMembers(info, options.props, { ...options.slots, ...slots });
+    expect(disabled.has('dropdownScrollbar')).toBe(expected);
+  });
+
+  it.each([
+    ['DtSplitButton', DtSplitButton, splitButtonVariants, 'default'],
+    ['DtFilterPill', DtFilterPill, filterPillVariants, 'use dropdown'],
+  ])('shows %s dropdownScrollbar on by default and copies only an opt-out', (name, component, variants, preset) => {
+    const state = buildVariantState(component, allDocs.find(doc => doc.displayName === name), variants, preset);
+    const template = () => serializeExampleTemplate({
+      ...state, disabledMembers: computeDisabledMembers(state.info, state.options.props, state.options.slots),
+    });
+    expect(state.options.props.dropdownScrollbar).toBe(true);
+    expect(template()).not.toContain('dropdown-scrollbar');
+    state.options.props.dropdownScrollbar = false;
+    expect(template()).toContain(':dropdown-scrollbar="false"');
   });
 
   it('keeps bank metadata separate from component members and applies named overrides', () => {

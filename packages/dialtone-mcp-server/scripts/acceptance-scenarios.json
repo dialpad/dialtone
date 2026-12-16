@@ -7,27 +7,27 @@
   },
   {
     "id": "TS-003",
-    "query": "What's the difference between DtButton kind='primary' and kind='critical'?",
+    "query": "How do I set DtButton importance to primary and kind to critical?",
     "allowlist": ["button"],
-    "rationale": "Prop value semantics — should match button Variants section describing primary/critical kinds"
+    "rationale": "Button variants — should match the guidance on importance and kind"
   },
   {
     "id": "TS-004",
     "query": "Why isn't my DtModal closing on outside click — is that correct behavior?",
     "allowlist": ["modal"],
-    "rationale": "Default behavior + rationale — should match modal Usage section explaining outside-click-does-not-close"
+    "rationale": "Backdrop dismissal — should match the guidance on the default behavior and close-on-click"
   },
   {
     "id": "TS-005",
-    "query": "DtOldPopover is deprecated — what's the replacement?",
-    "allowlist": ["popover"],
-    "rationale": "Deprecation mapping — should match popover Usage section with DtOldPopover migration note"
+    "query": "How do I migrate DtPopover hideOnClick to closeOnClick?",
+    "allowlist": ["guides/migration/component-props/index"],
+    "rationale": "Migration lookup — should find the documented DtPopover prop rename"
   },
   {
     "id": "TS-006",
-    "query": "Which Dialtone component supports multi-select with avatars?",
-    "allowlist": ["combobox-multi-select", "combobox"],
-    "rationale": "Use-case discovery — should match combobox-multi-select Usage section describing avatar multi-select"
+    "query": "Which Dialtone component should I use for a multi-select user picker?",
+    "allowlist": ["combobox-multi-select"],
+    "rationale": "Use-case discovery — should find the Combobox Multi-Select usage guidance for user pickers"
   },
   {
     "id": "TS-007",

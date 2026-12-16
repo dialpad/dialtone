@@ -7,7 +7,7 @@ import StyleDictionary from 'style-dictionary';
 import { promises, readFileSync } from 'fs';
 import { kebabCaseToPascalCase } from '../../common/utils/client.mjs';
 
-import { registerDialtoneTransforms, registerDialtonePreprocessors, registerRelativeColorWrap, isMaterialNamespaceRef, isFontSizeToken, isLineHeightToken, isPercentToken, isNegativeToken } from './dialtone-transforms.js';
+import { registerDialtoneTransforms, registerDialtonePreprocessors, registerRelativeColorWrap, defaultOutputReferences, isFontSizeToken, isLineHeightToken, isPercentToken, isNegativeToken } from './dialtone-transforms.js';
 import { buildDocs } from './build-docs.js';
 import { isMobileExclusiveTheme, isMobileTheme, toMobilePlatforms, removeMobilePlatforms } from './mobile-theme-utils.js';
 const Root = JSON.parse(readFileSync('./tokens/root.json', 'utf8'));
@@ -84,15 +84,7 @@ export async function run () {
           buildPath: 'dist/css/',
           theme: themeName,
           options: {
-            outputReferences: (token) => {
-              // Don't output references for tokens that have been modified via studio tokens extension, also
-              // for box shadow colors because they use rgb
-              if (token.$extensions?.['studio.tokens']?.modify || (token.$extensions?.['studio.tokens']?.originalType === 'boxShadow' && token.type === 'color')) {
-                return false;
-              }
-              if (isMaterialNamespaceRef(token)) return false;
-              return true;
-            },
+            outputReferences: defaultOutputReferences,
           },
           files: [
             {

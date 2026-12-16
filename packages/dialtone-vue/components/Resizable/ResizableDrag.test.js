@@ -80,7 +80,7 @@ describe('DtResizable Drag Interaction', () => {
 
     it('should apply resizing class on pointerdown', async () => {
       const handle = wrapper.find('.d-resizable-handle');
-      await handle.trigger('pointerdown', { clientX: 500, clientY: 200 });
+      await handle.trigger('pointerdown', { clientX: 500, clientY: 200, button: 0 });
       await wrapper.vm.$nextTick();
 
       const resizable = wrapper.findComponent(DtResizable);
@@ -104,7 +104,7 @@ describe('DtResizable Drag Interaction', () => {
 
       const disabledWrapper = mount(DisabledHandle, { attachTo: document.body });
       const handle = disabledWrapper.find('.d-resizable-handle');
-      await handle.trigger('pointerdown', { clientX: 500, clientY: 200 });
+      await handle.trigger('pointerdown', { clientX: 500, clientY: 200, button: 0 });
       await disabledWrapper.vm.$nextTick();
 
       const resizable = disabledWrapper.findComponent(DtResizable);

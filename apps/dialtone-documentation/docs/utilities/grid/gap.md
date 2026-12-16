@@ -6,7 +6,7 @@ keywords: ["css grid","grid gap","gutter","spacing"]
 
 Use `d-g-{stop}` to set gap using spacing token stops. The number references the spacing token (`d-g-100` = `--dt-spacing-100` = 8px). These classes work with both flex and grid layouts.
 
-## Adding Universal Row and Column Gaps
+## Adding universal row and column gaps
 
 Use `d-g-{stop}` to universally change the row and column gap space in grid layouts.
 
@@ -19,7 +19,7 @@ Use `d-g-{stop}` to universally change the row and column gap space in grid layo
 </div>
 ```
 
-## Independently Changing Row and Column Gaps
+## Independently changing row and column gaps
 
 Use `d-cg-{stop}` or `d-rg-{stop}` to independently change the row and column gap space in grid layouts.
 

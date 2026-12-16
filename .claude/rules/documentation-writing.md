@@ -134,9 +134,9 @@ Use `<!-- @custom -->` when the default demo wrapper styles (padding, width, bac
 ```vue demo
 <!-- @custom -->
 <!-- @class d-d-block -->
-<div v-dt-scrollbar:never class="d-bar-400 d-bgc-secondary d-hmx-500">
+<dt-box v-dt-scrollbar:never border-radius="400" surface="secondary" max-block-size="500">
   ...
-</div>
+</dt-box>
 ```
 ````
 
@@ -144,7 +144,7 @@ Use `<!-- @custom -->` when the default demo wrapper styles (padding, width, bac
 
 - Never use raw HTML with component CSS classes (e.g., `<div class="d-card">`) — always use the Vue component (`<dt-card>`)
 - Use `<dt-stack>` for spacing wrappers — never `<div class="d-stack*">` or `<div class="d-flow*">` (deprecated)
-- Layout utility classes like `d-w100p` and `d-d-grid` on wrapper `<div>` elements are fine
+- Lay out with DtBox (sizing and surfaces, such as `inline-size`), DtStack (direction and gap) and DtText (text); no layout, spacing or width utilities on wrappers where a primitive prop expresses it (see the Layout section of `stories.md`)
 - Blank lines are supported inside fenced demo blocks. Keep fence boundaries and the `<!-- @code -->` separator intact.
 - Use `<!-- @bg classname -->` for custom background
 

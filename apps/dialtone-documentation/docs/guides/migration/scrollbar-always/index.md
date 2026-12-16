@@ -13,7 +13,7 @@ keywords: ["DtScrollbarDirective", "v-dt-scrollbar", "DtBox", "overflow", "direc
 
 `v-dt-scrollbar:never` was confusing — "never" implied the scrollbar would never appear, when it actually meant "never auto-hide", i.e., the scrollbar is **always visible**. The rename to `:always` expresses the intent directly.
 
-## What Changed
+## What changed
 
 | Before | After |
 | --- | --- |
@@ -27,7 +27,7 @@ All other directive arguments (`enter`, `scroll`, `move`) and DtBox scrollbar va
 Run the migration script from your project root:
 
 ```bash
-npx dialtone-migrate-scrollbar-always --cwd ./src
+npx dialtone-migrate --only scrollbar-always --cwd ./src
 ```
 
 The script replaces all occurrences of `v-dt-scrollbar:never` and `scrollbar="never"` in `.vue` and `.html` files. Add `--dry-run` to preview changes without writing files. Add `--yes` to apply without prompting.

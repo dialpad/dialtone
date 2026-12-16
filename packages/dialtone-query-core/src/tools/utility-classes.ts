@@ -216,6 +216,16 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData): {
 }
 
 /**
+ * The class a Usage example should show. A deprecated class shows its one replacement class, and none when it has
+ * several, a pattern or none, since its Use instead line already lists them: an example of the old class teaches it.
+ */
+function usageClass(result: SearchResult): string | null {
+  if (!result.metadata?.deprecated) return result.name;
+  const alternatives = result.metadata.alternatives ?? [];
+  return alternatives.length === 1 && /^d-[\w-]+$/.test(alternatives[0]) ? alternatives[0] : null;
+}
+
+/**
  * Format search results as readable text
  */
 export function formatResults(results: SearchResult[], query: string, page?: SearchPage): string {
@@ -255,8 +265,9 @@ export function formatResults(results: SearchResult[], query: string, page?: Sea
       output += `   - ${prop.prop}: ${prop.value}${desc}\n`;
     });
 
-    // Show usage example
-    output += `   Usage: <div class="${result.name}">...</div>\n\n`;
+    const usage = usageClass(result);
+    const label = usage === result.name ? 'Usage' : 'Usage (replacement)';
+    output += usage ? `   ${label}: <div class="${usage}">...</div>\n\n` : '\n';
   });
 
   return output;

@@ -14,6 +14,8 @@ combinator: DtCard
 Cards are surfaces that display content and actions on a single topic.
 They should be easy to scan for relevant and actionable information. Elements, like text and images, should be placed on them in a way that clearly indicates hierarchy.
 
+A card isn't selectable. For a form question whose options look like cards, use [choice cards](choice-card.md) (`DtChoiceCardGroup`): a form field, not a selectable card.
+
 <dialtone-usage>
 <template #do>
 
@@ -28,13 +30,13 @@ They should be easy to scan for relevant and actionable information. Elements, l
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - It should only contain a single idea that may feature a call-to-action, or the option to navigate to more detailed content.
 - The content of a card should be concise and offer only a preview of detailed content.
 - The headings should set clear expectations about the card's purpose.
 
-## Variants and Examples
+## Variants and examples
 
 ### Base
 
@@ -52,7 +54,7 @@ They should be easy to scan for relevant and actionable information. Elements, l
 </dt-card>
 ```
 
-### With Header
+### With header
 
 ```vue demo
 <dt-card class="d-w-400">
@@ -105,7 +107,7 @@ import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 </template>
 ```
 
-### With Footer
+### With footer
 
 ```vue demo
 <dt-card class="d-w-400">
@@ -123,7 +125,7 @@ import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 </dt-card>
 ```
 
-### Content Only
+### Content only
 
 ```vue demo
 <dt-card class="d-w-400">
@@ -133,7 +135,7 @@ import { DtIconMoreVertical } from '@dialpad/dialtone-icons/vue';
 </dt-card>
 ```
 
-### With Header, Footer and Scrollable Content
+### With header, footer and scrollable content
 
 Install the [Scrollbar directive](scrollbar.md#usage) in your app for this example.
 

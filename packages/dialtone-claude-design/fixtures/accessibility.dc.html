@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: one failing case per accessibility and markup rule (role-check must report each)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+<style>
+/* focus: hides the button's focus ring and draws nothing in its place */
+button:focus, button:focus-visible { outline: none !important; box-shadow: none !important; }
+/* contrast: warning text on the warning surface, 3.64:1 in Light */
+.sample-copy { color: var(--dt-color-foreground-warning); background-color: var(--dt-color-surface-warning); }
+</style>
+</head>
+<body>
+<x-dc>
+<div class="dt-text-body-md" data-theme="light" style="width: 720px; height: 600px; box-sizing: border-box; padding: var(--dt-spacing-400); background: var(--dt-color-surface-secondary);">
+<!-- name: an icon-only Chip close button with no accessible name -->
+<button class="d-btn d-btn--icon-only d-chip__close" type="button"><span class="d-btn__icon"><svg aria-hidden="true" viewBox="0 0 12 12"><path fill="currentColor" d="M0 0L12 12"/></svg></span></button>
+<button class="d-btn d-btn--primary" type="button"><span class="d-btn__label">Save</span></button>
+<div class="d-notice d-notice--warning"><div class="d-notice__content"><p class="dt-text-body-md sample-copy">Your queue is almost full.</p></div></div>
+<!-- component-first: a button with only a utility class; unknown-class on a control (an invented modifier) -->
+<button class="d-p-200" type="button">Hand-built save</button>
+<button class="d-btn d-btn--fancy" type="button"><span class="d-btn__label">Fancy</span></button>
+<!-- role: a color token as a width -->
+<div style="width: var(--dt-color-foreground-primary);">Width from a color</div>
+<!-- ids: the interactive chip pasted three times with one id -->
+<span class="d-chip"><button class="d-chip__label" type="button" aria-labelledby="chip-2-2"><span id="chip-2-2">All</span></button></span>
+<span class="d-chip"><button class="d-chip__label" type="button" aria-labelledby="chip-2-2"><span id="chip-2-2">Unread</span></button></span>
+<span class="d-chip"><button class="d-chip__label" type="button" aria-labelledby="chip-2-2"><span id="chip-2-2">Missed</span></button></span>
+<!-- ids: tabs whose aria-controls point at panels that aren't there -->
+<div class="d-tablist" role="tablist"><button class="d-btn d-tablist__item d-tab--is-selected" role="tab" aria-selected="true" aria-controls="sample-tabs-3" type="button"><span class="d-btn__label">Plan</span></button></div>
+<!-- base-color: a base background utility from RootLayout's demo -->
+<div class="d-h-100 d-bgc-purple-100">Header</div>
+<!-- deprecated: legacy size and typography tokens the picker never had -->
+<div style="margin-inline-start: var(--dt-size-100-negative); font: var(--dt-typography-body-md);">Old tokens</div>
+</div>
+</x-dc>
+</body>
+</html>

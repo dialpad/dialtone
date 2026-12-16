@@ -7,9 +7,8 @@
  * Constraint math has been extracted to constraintResolver.ts.
  */
 
-import { DEFAULT_PANEL_SIZE } from '../ResizableConstants';
 import type { ResizablePanelConfig, ResizablePanelState } from '../ResizableConstants';
-import { parseSizeToPixels } from '../ResizableUtils';
+import { parseInitialPanelSize } from '../ResizableSizeParse';
 import { clampToTier } from './ConstraintResolver';
 
 import { calculateConstraintHierarchy } from './ConstraintResolver';
@@ -81,7 +80,7 @@ export function createPanelState(
 ): ResizablePanelState {
   const constraints = calculateConstraintHierarchy(panelConfig, containerSize);
 
-  const rawPixelSize = parseSizeToPixels(panelConfig.initialSize ?? DEFAULT_PANEL_SIZE, containerSize);
+  const rawPixelSize = parseInitialPanelSize(panelConfig, containerSize);
   const pixelSize = applyConstraintsToSize(rawPixelSize, constraints.userMinSizePixels, constraints.userMaxSizePixels);
 
   const behavioralState = derivePanelBehavioralState(panelConfig, existingPanel);

@@ -1,6 +1,6 @@
 <template>
   <dt-tab-group
-    label="Label Example Group"
+    aria-label="Label Example Group"
     :size="size"
     :kind="kind"
     :outlined="outlined"

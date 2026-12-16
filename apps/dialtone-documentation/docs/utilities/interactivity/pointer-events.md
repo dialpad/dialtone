@@ -4,7 +4,7 @@ description: Utilities for controlling how an element responds to mouse/touch ev
 keywords: ["click through", "mouse events", "touch events"]
 ---
 
-## Pointer Event Classes
+## Pointer event classes
 
 ```vue demo
 <!-- @wrapper -->
@@ -15,7 +15,7 @@ keywords: ["click through", "mouse events", "touch events"]
 </dt-stack>
 ```
 
-## User Select Classes
+## User select classes
 
 Use the `user-select` property to control whether the user can select text.
 

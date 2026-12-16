@@ -1,3 +1,33 @@
+# [9.12.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.11.0...dialtone-css/v9.12.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **Vue:** DLT-4042 focus a clicked resizable handle and keep earlier panels fixed when a later handle moves ([#1792](https://github.com/dialpad/dialtone/issues/1792)) ([62df341](https://github.com/dialpad/dialtone/commit/62df341df01dd814e6bc4abd1a1f747dac33a74c))
+* **Vue:** DLT-4043 follow the pointer and arrow keys in right-to-left resizable rows and keep columns top to bottom ([#1793](https://github.com/dialpad/dialtone/issues/1793)) ([c9b2f6b](https://github.com/dialpad/dialtone/commit/c9b2f6bb5c81246786e396e42480abeb77bfa590))
+
+
+### Features
+
+* **Choice Card:** DLT-4002 add choice card ([#1819](https://github.com/dialpad/dialtone/issues/1819)) ([54a2118](https://github.com/dialpad/dialtone/commit/54a21187a9375a14c394d459ab5b0a948c32c2e8))
+* **Dropdown, Popover, Scrollbar:** DLT-4058 show the Dialtone scrollbar in a menu that scrolls ([#1822](https://github.com/dialpad/dialtone/issues/1822)) ([984e8d9](https://github.com/dialpad/dialtone/commit/984e8d9798ea1c05e00bc8bbcc10b9346ba0887b))
+* **Segmented Control:** DLT-4069 add overflow prop ([#1837](https://github.com/dialpad/dialtone/issues/1837)) ([a8b171c](https://github.com/dialpad/dialtone/commit/a8b171c0f3366cf722da767f8ee6921050dc6dc4))
+* **Tab:** DLT-4011 add overflow to DtTabGroup: scroll and a More menu ([#1820](https://github.com/dialpad/dialtone/issues/1820)) ([95202a9](https://github.com/dialpad/dialtone/commit/95202a9a281e60d389f4bf0b22cb3074ca02a8b2))
+
+# [9.11.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.10.0...dialtone-css/v9.11.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Button, Dialtone Css:** DLT-3998 disabled href/to buttons look disabled and never navigate; fix to without vue-router ([#1787](https://github.com/dialpad/dialtone/issues/1787)) ([4d7f538](https://github.com/dialpad/dialtone/commit/4d7f53876526e478b54d53ef53f39b31ca403061))
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-3986 run migrations and link-rendering options through dialtone-migrate ([#1777](https://github.com/dialpad/dialtone/issues/1777)) ([b999a19](https://github.com/dialpad/dialtone/commit/b999a191b3f1dcfcfa80b9d4ce07403feb112d52))
+* **Dialtone Css:** DLT-3902 show Less-deprecated classes as deprecated in lookup ([#1770](https://github.com/dialpad/dialtone/issues/1770)) ([6e2f837](https://github.com/dialpad/dialtone/commit/6e2f8371ee4b89772842a61eeba34314e6d408d9))
+
+
+### Features
+
+* **List Item, Dropdown:** DLT-3991 add href and to links; menuitem rows drop aria-selected; href rows lose underline ([#1786](https://github.com/dialpad/dialtone/issues/1786)) ([0801af4](https://github.com/dialpad/dialtone/commit/0801af4a81771a3d7d0d8bc0c64c95ea36be6819))
+
 # [9.10.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.9.0...dialtone-css/v9.10.0) (2026-12-02)
 
 

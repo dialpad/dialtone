@@ -9,9 +9,9 @@ keywords: ["emoticon","smiley","d-emoji","DtEmoji","dt-emoji"]
 combinator: DtEmoji
 ---
 
-## Variants and Examples
+## Variants and examples
 
-### With Shortcode
+### With shortcode
 
 ```vue demo
 <dt-emoji code=":smile:" size="500" />
@@ -23,7 +23,7 @@ combinator: DtEmoji
 <dt-emoji code="😉" />
 ```
 
-### With Skin Tone
+### With skin tone
 
 ```vue demo
 <dt-emoji code=":raised_hand_tone4:" />
@@ -54,7 +54,7 @@ setEmojiAssetUrlLarge('https://my.example.website.com/joypixels/svg/unicode/', '
 
 Please be aware of JoyPixels [licensing requirements](https://joypixels.com/licenses). You may not use JoyPixels assets for business use without a license.
 
-### Custom Emoji
+### Custom emoji
 
 It's possible to provide a custom emoji JSON file [with this structure](#json-structure) in order to support emojis that aren't part of the Unicode standard. To do so, first specify where the assets are and set the raw JSON:
 
@@ -74,7 +74,7 @@ setCustomEmojiJson(customEmojiJson);
 
 In this example, the emoji with the :shipit: shortcode from the custom emoji provided will be rendered. Take into account that a custom emoji can only be referenced by the shortcode as no Unicode character is associated with it.
 
-### JSON Structure
+### JSON structure
 
 It follows a similar structure to the [standard emoji json file](https://raw.githubusercontent.com/joypixels/emoji-toolkit/master/emoji_strategy.json), though there are some specific properties used in the custom emoji json.
 
@@ -98,7 +98,7 @@ It follows a similar structure to the [standard emoji json file](https://raw.git
 
 The required properties are `name`, `category`, `shortname`, `extension`, `custom`.
 
-### Modify Data in Native Emojis
+### Modify data in native emojis
 
 It's possible to modify or add data to a native emoji using the codepoint as the key of the object.
 
@@ -122,7 +122,7 @@ In case the property is a string, it will overwrite the property of the native e
 }
 ```
 
-## Emoji Metadata
+## Emoji metadata
 
 You may access the full list of supported native emojis and all emoji metadata by importing the following function and executing it:
 

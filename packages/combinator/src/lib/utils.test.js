@@ -30,6 +30,7 @@ describe('utils.js test', function () {
       ['anchorEndClass', 'anchorEnd'],
       ['optionEndClass', 'optionEnd'],
       ['headerContentClass', 'headerContent'],
+      ['overflowItemClass', 'overflowItem'],
     ])('gates %s on its supplied trailing or header slot', (prop, slot) => {
       expect(shouldDisableSlotClassProp(prop, { [slot]: '' })).toBe(true);
       expect(shouldDisableSlotClassProp(prop, { [slot]: '<span>Count</span>' })).toBe(false);

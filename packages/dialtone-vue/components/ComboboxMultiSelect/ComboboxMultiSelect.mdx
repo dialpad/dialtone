@@ -18,6 +18,50 @@ import * as ComboboxMultiSelectStories from './ComboboxMultiSelect.stories';
 
 <Controls />
 
+## Chip customization
+
+Use `chipProps` to pass DtChip props to every chip, or the `chip` slot to draw a different chip per item.
+`chipProps` accepts any DtChip prop except `id` and `ariaLabel`, and drops an `aria-labelledby` attribute: each chip is named by its item. The combobox keeps control of removal, keyboard movement, `interactive`, `showClose`, `size`, `disabled` and the remove button label.
+DtBadge is not supported: a badge shows a status and has no remove button.
+
+<Canvas of={ComboboxMultiSelectStories.WithPeopleChips} />
+
+```html
+<dt-combobox-multi-select
+  :selected-items="selectedItems"
+  :chip-props="{ variant: 'people' }"
+  @select="onSelect"
+  @remove="onRemove"
+/>
+```
+
+The `chip` slot is rendered once per selected item. Bind its `chipProps` onto your DtChip so removal and keyboard movement keep working. The slot replaces the default chip, so the `chipProps` prop does not apply to it: the slot's `chipProps` carries only what the combobox needs. Leave `interactive` and `show-close` as they are. Render exactly one DtChip per item: keyboard movement and layout count one chip per item.
+
+<Canvas of={ComboboxMultiSelectStories.WithChipSlot} />
+
+```html
+<dt-combobox-multi-select
+  :selected-items="selectedItems"
+  @select="onSelect"
+  @remove="onRemove"
+>
+  <template #chip="{ item, chipProps }">
+    <dt-chip
+      v-bind="chipProps"
+      :variant="isPerson(item) ? 'people' : 'default'"
+    >
+      <template
+        v-if="isPerson(item)"
+        #startAvatar
+      >
+        <dt-avatar :full-name="item" />
+      </template>
+      {{ item }}
+    </dt-chip>
+  </template>
+</dt-combobox-multi-select>
+```
+
 ## Accessibility
 
 A screen reader visible only close button is added by default.

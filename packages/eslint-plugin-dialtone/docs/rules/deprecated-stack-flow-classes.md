@@ -97,4 +97,4 @@ If a specific occurrence cannot be migrated yet, disable the rule on that line:
 ## Further Reading
 
 - [DtStack component documentation](https://dialtone.dialpad.com/components/stack.html)
-- [Migrating from Flex CSS Utilities to DtStack](https://dialtone.dialpad.com/guides/migration/flex-to-stack/)
+- [Migrating from flex CSS utilities to DtStack](https://dialtone.dialpad.com/guides/migration/flex-to-stack/)

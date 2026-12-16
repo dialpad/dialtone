@@ -1,5 +1,5 @@
 ---
-title: Understanding Grids
+title: Understanding grids
 description: CSS grids are a two-dimensional layout tool that allow you to place items within columns and rows simulateously unlike Flexbox which is a one-dimensional layout tool and requires complex nesting at times.
 keywords: ["css grid","grid tutorial","grid guide","two dimensional","layout"]
 ---

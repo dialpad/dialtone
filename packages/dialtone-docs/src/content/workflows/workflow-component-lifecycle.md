@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [component-lifecycle, status, ready, beta, planned, deprecated, component-status, frontmatter, vuepress, dialtone-documentation]
 ai_summary: How component status works in Dialtone — the ready, new, beta, planned and deprecated values, where they are set, and how they appear on the doc site.
-last_updated: 2026-12-02
+last_updated: 2026-12-05
 related_packages: [dialtone-vue, dialtone-documentation]
 ---
 
@@ -64,9 +64,11 @@ The table is rendered by `ComponentHealthStatusTable.vue` using color-coded icon
 | Icon | Color | Meaning |
 |------|-------|---------|
 | Check circle | Green (`d-fc-positive`) | Ready |
-| Tools | Orange (`d-fc-warning`) | In progress / beta |
+| Tools | Orange (`d-fc-warning`) | In progress (a `wip` value) |
 | Box select | Red (`d-fc-critical`) | Planned |
 | Box | Gray (`d-fc-muted`) | N/A |
+
+The CSS column comes from `status`: `planned` shows Planned, `wip` shows In progress, and any other value, including `new`, `beta` and `deprecated`, shows Ready. The Vue and Figma columns come from `storybook` and `figma_url`/`figma`.
 
 The status page is populated automatically from the frontmatter of all component markdown files during the VuePress build. No manual data entry is needed — updating the frontmatter is enough.
 
@@ -108,13 +110,9 @@ There is no formally documented promotion ceremony, but the implicit workflow is
 
 The transition to `ready` signals to consuming teams that the component API is stable and the component is safe to use in production.
 
-## Current Counts (as of last updated)
+## Current Counts
 
-- `ready` — 45 components
-- `beta` — 6 components (Datepicker, Emoji Picker, Loader, Scrollbar, Scroller, Split Button)
-- `planned` — 1 component
-
-These counts reflect the state at last documentation update. The authoritative source is always the component status page at `dialtone.dialpad.com/components/status/`.
+This page doesn't keep counts, because they go stale with every promotion. To count them, tally the `status:` values in `apps/dialtone-documentation/docs/components/*.md`. The component status page at `dialtone.dialpad.com/components/status/` can't give them: its CSS column shows Ready for every status except `planned`.
 
 ## The "New" Badge
 

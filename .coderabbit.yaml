@@ -63,6 +63,7 @@ reviews:
     - "!packages/dialtone-icons/android/src/**"       # generated Android resources
     - "!packages/dialtone-vue/storybook-static/**"    # Storybook build output
     - "!packages/dialtone-vue/functions/generated/**"
+    - "!packages/dialtone-claude-design/out/**"       # generated system (gitignored)
 
   path_instructions:
     # Vue components
@@ -293,6 +294,36 @@ reviews:
 
         - Credentials (Figma PAT, file key) belong in a gitignored .env, never inline
           or in a commit. Flag any literal token/key.
+
+    # Claude Design generator (private package, never published)
+    - path: 'packages/dialtone-claude-design/**'
+      instructions: >
+        - It generates a Claude Design system for a private account from this public
+          repo. Flag anything private: a person's name, a local path, a claude.ai
+          link, an artifact or account id, a private host or a credential. The
+          package's scrub check (scrub.mjs) covers the patterns; names it can't.
+
+        - Its output must be reproducible: the same commit on the same runner image
+          gives the same bytes. Flag anything that reads the clock, a random source,
+          the network (other than the pinned, integrity-checked npm pack of the
+          release's packages) or the machine (paths, locale) into what it writes,
+          unless it's fixed from the source commit as the renderer does.
+
+        - templates/*.md, the README and section strings in generate.mjs and
+          RULES[].readme in lib/roles.mjs are guidance Claude Design follows. Flag a
+          token, class or component name that Dialtone deprecates, text that
+          contradicts the use-dialtone skill
+          (packages/dialtone-mcp-server/skills/use-dialtone/SKILL.md) or the color
+          docs, and a RULES readme line that says more or less than the checker in
+          lib/roles.mjs enforces.
+
+        - A change to a check, a fixture, the coverage floor in checks.mjs or
+          coverage.json should say why. Lowering a floor, an expected fixture count
+          or adding a coverage exclusion is a deliberate loss and needs the reason in
+          the PR.
+
+        - The package is private ("private": true) with no release-ci.config.cjs.
+          Flag anything that would publish it or add it to release or publish lists.
 
     # CI workflows
     - path: '.github/workflows/**'

@@ -185,7 +185,7 @@ describe('link-nav: idempotency', () => {
   });
 });
 
-describe('link-nav: --only=link-nav runs only this transform', () => {
+describe('link-nav: only: [link-nav] runs only this transform', () => {
   it('skips button-nav rewrites', () => {
     const input = '<a class="d-btn" href="/x">Go</a>';
     const { transformed } = runTransformVerbose(input, { only: ['link-nav'] });

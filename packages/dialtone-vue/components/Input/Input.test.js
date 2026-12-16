@@ -270,6 +270,113 @@ describe('DtInput tests', () => {
       });
     });
 
+    describe('When leading content is provided', () => {
+      beforeEach(() => {
+        mockSlots = { leading: '<span data-qa="leading-content">chip</span>' };
+
+        updateWrapper();
+      });
+
+      it('should render it inside the input box, just before the text box', () => {
+        const leading = wrapper.find('.d-input__wrapper > [data-qa="dt-input-leading"]');
+        expect(leading.find('[data-qa="leading-content"]').exists()).toBe(true);
+        expect(leading.element.nextElementSibling).toBe(nativeInput.element);
+      });
+
+      it('should apply leadingClass to the leading wrapper', async () => {
+        await wrapper.setProps({ leadingClass: 'custom-leading-class' });
+        const leading = wrapper.find('[data-qa="dt-input-leading"]');
+        expect(leading.classes()).toContain('d-input__leading');
+        expect(leading.classes()).toContain('custom-leading-class');
+      });
+
+      // Catches leading content joining the text box's name, since the label wraps the whole box.
+      it('should name the text box from the label text alone', () => {
+        expect(label.attributes('id')).toBeTruthy();
+        expect(nativeInput.attributes('aria-labelledby')).toBe(label.attributes('id'));
+      });
+
+      // Catches the description going silent: it sits inside the label, which no longer names the text box.
+      it('should describe the text box with the description', () => {
+        mockProps = { description: 'Who owns this' };
+        updateWrapper();
+
+        const descriptionId = wrapper.find('[data-qa="dt-input-description"]').attributes('id');
+        expect(descriptionId).toBeTruthy();
+        expect(nativeInput.attributes('aria-describedby')).toBe(descriptionId);
+      });
+
+      it('should not point at the label text when it is hidden', () => {
+        mockProps = { showLabel: false };
+        updateWrapper();
+
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('should leave the name to an aria-label the consumer sets', () => {
+        mockAttrs = { 'aria-label': 'Assignee' };
+        updateWrapper();
+
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('should emit blur when focus leaves the input from the leading content', async () => {
+        await wrapper.find('[data-qa="leading-content"]').trigger('focusout', { relatedTarget: document.body });
+        expect(wrapper.emitted('blur')).toHaveLength(1);
+      });
+
+      describe('When the leading content is a button', () => {
+        beforeEach(() => {
+          mockSlots = { leading: '<button type="button" data-qa="leading-content">chip</button>' };
+
+          updateWrapper();
+        });
+
+        it('should keep the text box as the label\'s control', () => {
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        it('should use the id the consumer gives the input', () => {
+          mockAttrs = { id: 'consumer-input-id' };
+          updateWrapper();
+
+          expect(nativeInput.attributes('id')).toBe('consumer-input-id');
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        // Catches a wrapper that passes `:id="id"` with no value replacing the generated id.
+        it('should keep the label\'s control when the id attribute is undefined', () => {
+          mockAttrs = { id: undefined };
+          updateWrapper();
+
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+
+        // Catches an empty id surviving: the label got for="" and named nothing.
+        it('should keep the label\'s control when the id attribute is empty', () => {
+          mockAttrs = { id: '' };
+          updateWrapper();
+
+          expect(nativeInput.attributes('id')).toBeTruthy();
+          expect(labelWrapper.element.control).toBe(nativeInput.element);
+        });
+      });
+    });
+
+    describe('When no leading content is provided', () => {
+      it('should not render the leading wrapper', () => {
+        expect(wrapper.find('[data-qa="dt-input-leading"]').exists()).toBe(false);
+      });
+
+      it('should leave the label without a for attribute', () => {
+        expect(labelWrapper.attributes('for')).toBeUndefined();
+      });
+
+      it('should leave the text box without aria-labelledby', () => {
+        expect(nativeInput.attributes('aria-labelledby')).toBeUndefined();
+      });
+    });
+
     describe('When an end icon is provided', () => {
       beforeEach(() => {
         mockSlots = { endIcon: iconPlus };
@@ -739,6 +846,37 @@ describe('DtInput tests', () => {
           });
         });
       });
+
+      describe('When type is number', () => {
+        beforeEach(() => {
+          mockProps = { type: 'number', modelValue: '' };
+          updateWrapper();
+        });
+
+        it('should emit the raw string value', async () => {
+          await nativeInput.setValue('1.50');
+
+          expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('1.50');
+        });
+      });
+
+      describe('When a deprecated value attribute is provided', () => {
+        beforeEach(() => {
+          mockProps = { modelValue: '' };
+          mockAttrs = { value: 'attribute value' };
+          updateWrapper();
+        });
+
+        it('should render the value attribute', () => {
+          expect(nativeInput.element.value).toBe('attribute value');
+        });
+
+        it('should render an updated value attribute', async () => {
+          await wrapper.setProps({ value: 'updated attribute value' });
+
+          expect(nativeInput.element.value).toBe('updated attribute value');
+        });
+      });
     });
   });
 
@@ -783,6 +921,64 @@ describe('DtInput tests', () => {
         const inputEmissions = wrapper.emitted()['update:modelValue'];
         expect(inputEmissions[inputEmissions.length - 1][0]).toBe('hello');
       });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        for (const val of ['t', 'te', 'テス', 'テスト']) {
+          nativeInput.element.value = val;
+          await nativeInput.trigger('input');
+          await wrapper.setProps({ description: `length ${val.length}` });
+
+          expect(nativeInput.element.value).toBe(val);
+        }
+      });
+
+      describe('When the composition is cancelled without a compositionend', () => {
+        beforeEach(async () => {
+          await nativeInput.trigger('compositionstart');
+          nativeInput.element.value = 'テ';
+        });
+
+        it('should emit and follow modelValue after an input event outside a composition', async () => {
+          nativeInput.element.dispatchEvent(new InputEvent('input', { isComposing: false }));
+          await wrapper.setProps({ modelValue: 'reset' });
+
+          expect(wrapper.emitted()['update:modelValue']).toEqual([['テ']]);
+          expect(nativeInput.element.value).toBe('reset');
+        });
+
+        it('should render an empty file input when type switches to file', async () => {
+          await wrapper.setProps({ type: 'file', modelValue: '' });
+
+          expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('');
+        });
+      });
+
+      it('should render modelValue again after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = 'テスト';
+        await nativeInput.trigger('compositionend');
+
+        await wrapper.setProps({ modelValue: 'external update' });
+
+        expect(nativeInput.element.value).toBe('external update');
+      });
+
+      describe('When modelValue is not bound', () => {
+        beforeEach(() => {
+          wrapper = mount(DtInput, { props: { label: 'label text' } });
+          nativeInput = wrapper.find('[data-qa="dt-input-input"]');
+        });
+
+        it('should keep the committed text after composition ends', async () => {
+          await nativeInput.trigger('compositionstart');
+          nativeInput.element.value = 'テスト';
+          await nativeInput.trigger('compositionend');
+          await wrapper.vm.$nextTick();
+
+          expect(nativeInput.element.value).toBe('テスト');
+        });
+      });
     });
 
     describe('When type is a textarea', () => {
@@ -818,13 +1014,99 @@ describe('DtInput tests', () => {
         expect(wrapper.emitted()['update:modelValue'][0][0]).toBe('か');
       });
 
-      it('should not override textarea value via modelValue watcher while composing', async () => {
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeTextarea.trigger('compositionstart');
+        nativeTextarea.element.value = 'テ';
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeTextarea.element.value).toBe('テ');
+      });
+
+      it('should render modelValue in the input when type switches to text', async () => {
+        await wrapper.setProps({ modelValue: 'committed', type: 'text' });
+
+        expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
+      });
+
+      it('should render modelValue when type switches to text during a composition', async () => {
+        await nativeTextarea.trigger('compositionstart');
+        nativeTextarea.element.value = 'テ';
+
+        await wrapper.setProps({ modelValue: 'committed', type: 'text' });
+
+        expect(wrapper.find('[data-qa="dt-input-input"]').element.value).toBe('committed');
+      });
+
+      it('should not override the textarea value with a new modelValue while composing', async () => {
         nativeTextarea.element.value = 'composing...';
         await nativeTextarea.trigger('compositionstart');
 
         await wrapper.setProps({ modelValue: 'external update' });
 
         expect(nativeTextarea.element.value).toBe('composing...');
+      });
+    });
+
+    describe('When type is number', () => {
+      beforeEach(() => {
+        mockProps = { type: 'number', modelValue: '' };
+        updateWrapper();
+      });
+
+      it('should not emit update:modelValue while composing', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '1';
+        await nativeInput.trigger('input');
+
+        expect(wrapper.emitted()['update:modelValue']).toBeUndefined();
+      });
+
+      it('should emit the committed value after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('input');
+        await nativeInput.trigger('compositionend');
+
+        expect(wrapper.emitted()['update:modelValue']).toEqual([['12']]);
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('input');
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeInput.element.value).toBe('12');
+      });
+
+      it('should render modelValue again after composition ends', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = '12';
+        await nativeInput.trigger('compositionend');
+
+        await wrapper.setProps({ modelValue: '34' });
+
+        expect(nativeInput.element.value).toBe('34');
+      });
+    });
+
+    describe('When a deprecated value attribute is provided', () => {
+      beforeEach(() => {
+        mockProps = { modelValue: '' };
+        mockAttrs = { value: 'attribute value' };
+        updateWrapper();
+      });
+
+      it('should not overwrite the composing text when the component re-renders', async () => {
+        await nativeInput.trigger('compositionstart');
+        nativeInput.element.value = 'attribute value テ';
+        await nativeInput.trigger('input');
+
+        await wrapper.setProps({ disabled: true });
+
+        expect(nativeInput.element.value).toBe('attribute value テ');
       });
     });
   });

@@ -47,9 +47,12 @@ export const DtTooltipDirective = {
                 ...tooltipProps,
                 sticky: tooltipProps.sticky !== undefined ? tooltipProps.sticky : true,
                 /**
-                 * Set the delay to false when running tests only.
+                 * Set the delay to false and the leave delay to 0 when running tests only, so a test
+                 * that hovers and leaves sees the tooltip appear and hide at once.
                  */
                 delay: tooltipProps.delay !== undefined ? tooltipProps.delay : (process.env.NODE_ENV !== 'test'),
+                // undefined falls back to the component default
+                leaveDelay: tooltipProps.leaveDelay ?? (process.env.NODE_ENV === 'test' ? 0 : undefined),
                 externalAnchorElement: anchorElement,
               });
             }),

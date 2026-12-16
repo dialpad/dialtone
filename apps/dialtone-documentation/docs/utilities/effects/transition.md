@@ -4,7 +4,7 @@ description: Utilities for controlling how an element transitions in and out of 
 keywords: ["animation", "animate", "ease", "duration", "motion"]
 ---
 
-## Adding a Transition
+## Adding a transition
 
 Use `d-t` to add a transition to an element. It defaults to a duration of `.d-td50`, easing of `.d-ttf-in-out`, for all style properties. Override any of these with `d-td*` (e.g. `d-td200`) for a different duration, `d-ttf-*` (e.g. `d-ttf-in`) for a different easing, or `d-tp-*` (e.g. `d-tp-bgc`) for a different property.
 
@@ -12,7 +12,7 @@ Use `d-t` to add a transition to an element. It defaults to a duration of `.d-td
 <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t">Hover me</dt-button>
 ```
 
-## Changing Transition Duration
+## Changing transition duration
 
 Use `d-td{n}` change an element's `transition-delay` from it's default `50ms` length.
 
@@ -28,7 +28,7 @@ Use `d-td{n}` change an element's `transition-delay` from it's default `50ms` le
 </dt-stack>
 ```
 
-## Changing Transition Easing
+## Changing transition easing
 
 Use `d-ttf-{n}` change an element's `transition-timing-function` (aka easing) from it's default Quad Ease In, Ease Out value.
 
@@ -36,14 +36,14 @@ Use `d-ttf-{n}` change an element's `transition-timing-function` (aka easing) fr
 <!-- @wrapper -->
 <dt-stack direction="row" gap="200">
   <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf          ">Ease</dt-button>
-  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf-in       ">Ease In</dt-button>
-  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300                ">Ease In, Ease Out</dt-button>
-  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf-out      ">Ease Out</dt-button>
-  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf-out-quint">Ease Out Quint</dt-button>
+  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf-in       ">Ease in</dt-button>
+  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300                ">Ease in, ease out</dt-button>
+  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf-out      ">Ease out</dt-button>
+  <dt-button kind="unstyled" class="d-p-200 d-bar-400 d-bgc-moderate h:d-bgc-critical h:d-bs-md h:d-fc-critical d-t d-td300 d-ttf-out-quint">Ease out quint</dt-button>
 </dt-stack>
 ```
 
-## Changing Transition Property
+## Changing transition property
 
 Use `d-tp-{n}` change an what items within an element are transitioned.
 

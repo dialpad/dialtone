@@ -7,13 +7,13 @@ keywords: ["list style","bullet","ordered","unordered","ol","ul"]
 > [!WARNING]
 > Prefer [DtTextList](/components/text-list.md) for hand-authored Vue text lists. Keep these utilities for non-Vue markup and migration escape hatches.
 
-## Resetting a List
+## Resetting a list
 
 Use `d-ls-reset` to reset the margin, padding, and list-style-type of a list. Reseting a list applies to the parent `ol` or `ul`, any child `li` elements, and any child `ol` or `ul` elements.
 
 ```vue demo
 <!-- @custom -->
-<!-- @class d-d-flex d-jc-center d-fd-column d-p-300 d-bgc-secondary d-w100p d-hmn102 -->
+<!-- @class d-d-flex d-jc-center d-fd-column d-p-300 d-bgc-secondary d-w100p d-hmn-150 -->
 <ul class="d-ls-reset">
   <li>An unordered list item</li>
   <li>
@@ -34,13 +34,13 @@ Use `d-ls-reset` to reset the margin, padding, and list-style-type of a list. Re
 </ul>
 ```
 
-## Changing the List Style Type
+## Changing the list style type
 
 Use `d-lst-{none|disc|circle|decimal|content|none}` to change a list item's bullet styling.
 
 ```vue demo
 <!-- @custom -->
-<!-- @class d-d-flex d-jc-center d-fd-column d-p-300 d-bgc-secondary d-w100p d-hmn102 -->
+<!-- @class d-d-flex d-jc-center d-fd-column d-p-300 d-bgc-secondary d-w100p d-hmn-150 -->
 <dt-stack gap="100">
   <p>Paragraph of text.</p>
   <ul class="d-pis-200">
@@ -70,13 +70,13 @@ Use `d-lst-{none|disc|circle|decimal|content|none}` to change a list item's bull
 </dt-stack>
 ```
 
-## Custom Starting Number
+## Custom starting number
 
 Use the `start` attribute for an `<ol>` to set its starting number.
 
 ```vue demo
 <!-- @custom -->
-<!-- @class d-d-flex d-jc-center d-fd-column d-p-300 d-bgc-secondary d-w100p d-hmn102 -->
+<!-- @class d-d-flex d-jc-center d-fd-column d-p-300 d-bgc-secondary d-w100p d-hmn-150 -->
 <dt-stack gap="100">
   <p>Paragraph of text.</p>
   <ol class="d-pis-300">

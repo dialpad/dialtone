@@ -1,12 +1,15 @@
 import {
   DialtoneLocalization,
   DtButton,
+  DtChoiceCardGroup,
   DtHovercard,
   DtResizable,
+  DtResizablePanel,
   DtScroller,
   DtSegmentedControl,
   setDateLocale,
 } from '@dialpad/dialtone-vue';
+import type { ResizableSize, ResizablePanelConfig } from '@dialpad/dialtone-vue';
 import { DtButton as DtButtonFromSubpath, BUTTON_TYPES } from '@dialpad/dialtone-vue/lib/button';
 import { DtSegmentedControl as DtSegmentedControlFromSubpath } from '@dialpad/dialtone-vue/lib/segmented-control';
 import { DtModeDirective } from '@dialpad/dialtone-vue/lib/mode-directive';
@@ -43,6 +46,20 @@ resizable.collapsePanel('first', true, { isAutoCollapse: true });
 // @ts-expect-error Pixel sizes must retain their numeric type.
 resizable.resizePanel('first', '100');
 
+const layoutToken: ResizableSize = '500';
+const percentage: ResizableSize = '25p';
+// @ts-expect-error Raw CSS lengths are not layout tokens.
+const cssLength: ResizableSize = '320px';
+// @ts-expect-error A token that is not a layout stop is rejected.
+const offScaleToken: ResizableSize = '225';
+
+// The props stay loose on Dialtone 10: stops are suggested and any string compiles.
+type PanelProps = InstanceType<typeof DtResizablePanel>['$props'];
+declare const dynamicSize: string;
+const panelProps: PanelProps = { id: 'first', initialSize: '500', userMaxSize: '25p', collapseSize: '0' };
+const loosePanelProps: PanelProps = { id: 'first', userMinSize: dynamicSize, systemMaxSize: '320px' };
+const panelConfig: ResizablePanelConfig = { id: 'first', initialSize: '25p', userMinSize: dynamicSize };
+
 type ResizableSlot = Parameters<
   NonNullable<typeof resizable.$slots.default>
 >[0];
@@ -52,6 +69,11 @@ slot.collapsePanel(panelId, false);
 // @ts-expect-error The slot's collapse options must be typed too.
 slot.collapsePanel(panelId, false, { isAutoCollapse: 'yes' });
 
+// "Nothing selected" is null in single mode, and a reset can emit it.
+declare const choiceCardGroup: InstanceType<typeof DtChoiceCardGroup>;
+const nothingSelected: typeof choiceCardGroup.$props.modelValue = null;
+const selectedPlans: typeof choiceCardGroup.$props.modelValue = ['starter', 'team'];
+
 export type ComponentInstances = [
   InstanceType<typeof DtButton>,
   InstanceType<typeof DtScroller>,
@@ -59,4 +81,5 @@ export type ComponentInstances = [
 ];
 export type ButtonFromSubpath = InstanceType<typeof DtButtonFromSubpath>;
 export type SegmentedControlFromSubpath = InstanceType<typeof DtSegmentedControlFromSubpath>;
-export { translation, attributes, phone, BUTTON_TYPES, DtModeDirective };
+export { layoutToken, percentage, cssLength, offScaleToken, panelProps, loosePanelProps, panelConfig };
+export { translation, attributes, phone, BUTTON_TYPES, DtModeDirective, nothingSelected, selectedPlans };

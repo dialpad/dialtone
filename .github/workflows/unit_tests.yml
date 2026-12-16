@@ -12,6 +12,10 @@ on:
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
+      - 'packages/dialtone-claude-design/**'
+      - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.lintstagedrc.js'
+      - 'eslint.config.js'
       - 'packages/combinator/**'
       - 'packages/dialtone-query-core/**'
       - 'packages/dialtone-cli/**'
@@ -64,6 +68,10 @@ on:
       - 'packages/dialtone-vue/**'
       - 'packages/dialtone-tokens/**'
       - 'packages/figma-styles-sync/**'
+      - 'packages/dialtone-claude-design/**'
+      - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.lintstagedrc.js'
+      - 'eslint.config.js'
       - 'packages/combinator/**'
       - 'packages/dialtone-query-core/**'
       - 'packages/dialtone-cli/**'
@@ -121,6 +129,7 @@ jobs:
       vue: ${{ steps.filter.outputs.vue }}
       tokens: ${{ steps.filter.outputs.tokens }}
       figma_styles_sync: ${{ steps.filter.outputs.figma_styles_sync }}
+      claude_design: ${{ steps.filter.outputs.claude_design }}
       combinator: ${{ steps.filter.outputs.combinator }}
       icons: ${{ steps.filter.outputs.icons }}
       cli: ${{ steps.filter.outputs.cli }}
@@ -144,6 +153,17 @@ jobs:
             figma_styles_sync:
               - 'packages/figma-styles-sync/**'
               - 'packages/dialtone-tokens/**'
+            # Its tests include the scrub check over the package and its guide page; the lint-staged and ESLint configs
+            # run the same scrub and lint.
+            claude_design:
+              - 'packages/dialtone-claude-design/**'
+              - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+              - '.lintstagedrc.js'
+              - 'eslint.config.js'
+              - 'pnpm-lock.yaml'
+              - '.nvmrc'
+              - '.github/workflows/unit_tests.yml'
+              - '.github/actions/setup-environment/**'
             combinator:
               - 'packages/combinator/**'
             # The icon build and its checks, plus the toolchain that runs them.
@@ -186,6 +206,7 @@ jobs:
               - 'scripts/generate-migration-guidance.mjs'
               - '.agents/resources/rules/css-utilities.md'
               - '.claude/rules/css-utilities.md'
+              - '.agents/evals/deprecated-names.mjs'
               - '.github/workflows/dialtone-documentation-tests.yml'
               - 'packages/dialtone-tokens/**'
               - 'packages/dialtone-vue/**'
@@ -227,9 +248,11 @@ jobs:
             lint_plugins:
               - 'packages/eslint-plugin-dialtone/**'
               - 'packages/stylelint-plugin-dialtone/**'
-              - 'packages/dialtone-css/lib/build/js/dialtone_migration_helper/**'
-              - 'packages/dialtone-css/lib/build/js/dialtone_migrate/**'
-              - 'packages/dialtone-css/lib/build/js/dialtone_migrate_text_variant/**'
+              # Every migration script and its tests, plus the source files those tests read.
+              - 'packages/dialtone-css/lib/build/js/**'
+              - 'packages/dialtone-css/package.json'
+              - 'packages/dialtone-vue/components/Text/TextConstants.js'
+              - 'pnpm-lock.yaml'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
               - 'packages/dialtone-query-core/src/migration-commands.json'
@@ -323,6 +346,26 @@ jobs:
       - name: Run figma-styles-sync tests
         run: pnpm nx run figma-styles-sync:test
 
+  test-claude-design:
+    needs: changes
+    if: needs.changes.outputs.claude_design == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Lint dialtone-claude-design
+        run: pnpm nx run dialtone-claude-design:lint
+
+      # The scrub check runs here too, over the package and its guide page.
+      - name: Run dialtone-claude-design tests
+        run: pnpm nx run dialtone-claude-design:test
+
   test-combinator:
     needs: changes
     if: needs.changes.outputs.combinator == 'true'
@@ -398,6 +441,7 @@ jobs:
           scripts/tests/vue-doc-checks.test.mjs
           scripts/tests/vue-doc-data.test.mjs
           scripts/tests/vue-deprecated-values.test.mjs
+          scripts/tests/vue-accessible-name-props.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs
@@ -487,18 +531,9 @@ jobs:
       - name: Test token deprecation records
         run: node --test scripts/tests/token-deprecations.test.mjs scripts/tests/migration-guidance.test.mjs scripts/tests/token-occurrences.test.mjs
 
-      # hsl-to-oklch.test.mjs in the same folder is a Vitest file, so it is not listed.
-      - name: Test migration helpers
-        run: >-
-          node --test
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/base-to-semantic.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/color-stops.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/size-to-layout.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/success-to-positive.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/theme-to-mode.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migration_helper/tests/utility-class-to-token-stops.test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migrate/test.mjs
-          packages/dialtone-css/lib/build/js/dialtone_migrate/config_migration.test.mjs
+      # Runs every test.mjs and *.test.mjs under lib/build/js, so a new migration's tests are picked up.
+      - name: Test migration scripts
+        run: pnpm --dir packages/dialtone-css test
 
       - name: Test Dialtone Stylelint rules
         run: pnpm --dir packages/stylelint-plugin-dialtone test

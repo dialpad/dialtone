@@ -13,9 +13,9 @@ combinator: DtNotice
 
 A notice delivers informational and assistive messages that inform the user about product or account statuses and related actions. It can suggest an action or dismissed by the user, though neither are required. For time-based notifications, see [Toast](toast.md).
 
-## Variants and Examples
+## Variants and examples
 
-### Base Styles
+### Base styles
 
 Used in most scenarios when the message should be noticeable but not dominate.
 
@@ -279,7 +279,7 @@ Used occasionally in scenarios when the message needs to dominate.
 </dt-notice>
 ```
 
-### Truncate Text
+### Truncate text
 
 Truncates the text instead of wrapping it. Useful when the Notice needs to have a fixed height.
 

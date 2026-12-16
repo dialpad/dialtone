@@ -1,10 +1,10 @@
 ---
-title: Border Widths
+title: Border widths
 description: Utilities for controlling an element's border width.
 keywords: ["border size", "border thickness", "border top width", "border right width", "border bottom width", "border left width", "border block start width", "border block end width", "border inline start width", "border inline end width"]
 ---
 
-## All Sides
+## All sides
 
 Use `d-baw{n}` to change the border width on your element.
 
@@ -18,7 +18,7 @@ Use `d-baw{n}` to change the border width on your element.
 </dt-stack>
 ```
 
-## Individual Sides
+## Individual sides
 
 Use `d-b{a|t|r|b|l}w{n}` to change the border width of your direction on your element.
 

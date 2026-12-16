@@ -8,7 +8,7 @@
  *   size="full" → fullscreen, size="default" → (removed)
  *
  * Usage:
- *   npx dialtone-migrate-tshirt-to-numeric [options]
+ *   npx dialtone-migrate --only tshirt-to-numeric [options]
  *
  * Options:
  *   --cwd <path>     Working directory (default: current directory)
@@ -17,9 +17,9 @@
  *   --help           Show help
  *
  * Examples:
- *   npx dialtone-migrate-tshirt-to-numeric
- *   npx dialtone-migrate-tshirt-to-numeric --dry-run
- *   npx dialtone-migrate-tshirt-to-numeric --cwd ./src
+ *   npx dialtone-migrate --only tshirt-to-numeric
+ *   npx dialtone-migrate --only tshirt-to-numeric --dry-run
+ *   npx dialtone-migrate --only tshirt-to-numeric --cwd ./src
  */
 
 import fs from 'fs/promises';
@@ -150,7 +150,7 @@ export { transformContent, SIZE_MAP };
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-tshirt-to-numeric [options]
+Usage: npx dialtone-migrate --only tshirt-to-numeric [options]
 
 Converts t-shirt size props to numeric scale on Dialtone components.
 

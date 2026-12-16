@@ -22,7 +22,7 @@ to the `dt-popover` component.
 
 With this we accomplish the requirement to have the previous year button focused when the datepicker is opened.
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 
@@ -30,7 +30,7 @@ With this we accomplish the requirement to have the previous year button focused
 <dt-datepicker></dt-datepicker>
 ```
 
-### With Popover
+### With popover
 
 ```vue demo
 <dt-popover
@@ -85,7 +85,7 @@ const maxDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() 
 />
 ```
 
-## Date Formats
+## Date formats
 
 The following functions are available for date formatting.
 

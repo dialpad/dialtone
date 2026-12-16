@@ -1,3 +1,15 @@
+# [2.4.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.3.0...dialtone-tokens/v2.4.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **Dialtone Tokens:** DLT-3958 emit a numeric avatar anchor hue in non-layered CSS ([#1783](https://github.com/dialpad/dialtone/issues/1783)) ([25c26dd](https://github.com/dialpad/dialtone/commit/25c26dd0207b11fca1dbc8e1fbceeb704b15f359))
+
+
+### Features
+
+* **Choice Card:** DLT-4002 add choice card ([#1819](https://github.com/dialpad/dialtone/issues/1819)) ([54a2118](https://github.com/dialpad/dialtone/commit/54a21187a9375a14c394d459ab5b0a948c32c2e8))
+
 # [2.3.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.2.0...dialtone-tokens/v2.3.0) (2026-12-02)
 
 

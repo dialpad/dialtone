@@ -1,6 +1,7 @@
 import { h } from 'vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtPopover } from '@/components/Popover';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises, mount } from '@vue/test-utils';
 import DtSplitButton from './SplitButton.vue';
@@ -110,6 +111,22 @@ describe('DtSplitButton Tests', function () {
     popover.findComponent({ ref: 'content' }).vm.$emit('after-leave');
     await flushPromises();
     expect(trigger.classes()).not.toContain('d-btn--active');
+  });
+
+  it.each([
+    [undefined, undefined, true],
+    [false, undefined, false],
+    [undefined, false, false],
+    [true, false, true],
+  ])('sets the dropdown scrollbar for dropdownScrollbar %s and app default %s to %s', (dropdownScrollbar, appDefault, expected) => {
+    wrapper.unmount();
+    wrapper = mount(DtSplitButton, {
+      props: { dropdownScrollbar },
+      slots: { default: () => 'Send', dropdownList: () => 'Send later' },
+      global: { plugins: [DtTooltipDirective], provide: { [DROPDOWN_SCROLLBAR_DEFAULT_KEY]: appDefault } },
+    });
+
+    expect(wrapper.findComponent(DtDropdown).props('scrollbar')).toBe(expected);
   });
 
   describe('Presentation Tests', () => {

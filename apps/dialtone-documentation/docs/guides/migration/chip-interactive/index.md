@@ -11,7 +11,7 @@ keywords: ["clickable", "selection", "span", "non-interactive", "default false"]
 
 Previously, every `<dt-chip>` without an explicit `interactive` prop rendered as a `<button>` with hover, focus, and pointer styles — even when the chip had no click handler and was purely decorative. This caused chips to appear clickable when they did nothing, which is misleading to users and a screen reader accessibility problem.
 
-## What Changed
+## What changed
 
 | | Before | After |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ The close button renders when `showClose` is enabled, with or without `interacti
 Run the migration script from your project root:
 
 ```bash
-npx dialtone-migrate-chip-interactive --cwd ./src
+npx dialtone-migrate --only chip-interactive --cwd ./src
 ```
 
 The script:
@@ -51,7 +51,7 @@ For chips flagged in warnings, decide:
 <dt-chip :interactive="true" @click="onChipClick">Label</dt-chip>
 ```
 
-## Close Button
+## Close button
 
 The close button renders when `showClose` is enabled, and `showClose` defaults to `false`. `interactive` only decides whether the chip body is a `<button>` or a `<span>`, so a static chip can still have a close button. A chip with both at their defaults renders a `<span>` and no close button.
 

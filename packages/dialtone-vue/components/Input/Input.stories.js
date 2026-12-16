@@ -35,6 +35,14 @@ export const argTypesData = {
       type: 'text',
     },
   },
+  leading: {
+    table: {
+      type: { summary: 'VNode' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
   startIcon: {
     options: iconsList,
     table: {

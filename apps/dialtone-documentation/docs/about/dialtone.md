@@ -3,7 +3,7 @@ title: About Dialtone
 description: Dialtone is Dialpad's Design System that unites product teams around a common visual language.
 ---
 
-## Release Notes
+## Release notes
 
 <p>
   <a
@@ -18,7 +18,7 @@ description: Dialtone is Dialpad's Design System that unites product teams aroun
 </p>
 <dialtone-changelog />
 
-### [All Releases](https://github.com/dialpad/dialtone/releases)
+### [All releases](https://github.com/dialpad/dialtone/releases)
 
 ## Components
 
@@ -55,7 +55,7 @@ please request a feature by [filling out this form](https://dialpad.atlassian.ne
 Please refer to [CONTRIBUTING.md](https://github.com/dialpad/dialtone/blob/staging/.github/CONTRIBUTING.md#bug-report)
 for reporting any issue.
 
-## Contact Us
+## Contact us
 
 - #dialtone Dialpad channel
 - [dialtone@dialpad.com](mailto:dialtone@dialpad.com)

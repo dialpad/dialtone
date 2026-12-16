@@ -116,8 +116,10 @@
     //  ----------------------------------------------------------------------------
     // We don't expose these in the documentation because they're meant to be consumed
     // by buttons using .d-link. Links with a disabled attribute are not valid mark-up.
+    // The class matches [disabled]'s specificity, so both win over the tones defined after them,
+    // --inverted included.
     &[disabled],
-    &--disabled {
+    &.d-link--disabled {
         --link-color-default: var(--dt-color-link-disabled);
         --link-color-default-hover: var(--dt-color-link-disabled-hover);
         --link-text-decoration: none;

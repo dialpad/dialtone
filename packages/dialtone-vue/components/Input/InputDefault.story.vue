@@ -37,6 +37,12 @@
       <span v-html="$attrs.description" />
     </template>
     <template
+      v-if="$attrs.leading"
+      #leading
+    >
+      <span v-html="$attrs.leading" />
+    </template>
+    <template
       v-if="$attrs.startIcon"
       #startIcon="{ iconSize }"
     >

@@ -15,7 +15,7 @@ Located at the bottom right of an avatar, the `presence` indicator displays a us
 
 By default, the dot contains a state-specific glyph so state isn't conveyed by color alone: a checkmark for active, a minus dash for busy and dnd. Consumers who want a dot-only treatment can opt out with `:show-icon="false"`. The `away` and `offline` states do not render a glyph.
 
-## Variants and Examples
+## Variants and examples
 
 ### Active
 
@@ -37,7 +37,7 @@ When a user is unavailable due to being **'On a call'** or **'In a meeting'**. A
 <dt-presence presence="busy" />
 ```
 
-### Do not Disturb
+### Do not disturb
 
 When a user has explicitly silenced themselves. The dot uses a border-only treatment in the unavailable color with a minus dash glyph.
 

@@ -13,6 +13,8 @@ combinator: DtRadio
 
 Radio buttons are a common way to allow users to make a single selection from a list of options. Since only one radio button can be selected at a time (within the same group), each available choice must be its own item and label. Upon selection of a radio item in a group, the group cannot be easily reset to zero selections.
 
+To ask one question with several options, use [DtRadioGroup](radio-group.md). When each option needs explaining, use [choice cards](choice-card.md).
+
 <dialtone-usage>
 <template #do>
 
@@ -31,16 +33,16 @@ Radio buttons are a common way to allow users to make a single selection from a 
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Users should be able to tap on or click either the text `label` or the radio element itself to select an option.
 - Options that are listed vertically are easier to read than those listed horizontally. Horizontal listings can make it difficult to tell which label pertains to which radio button.
 - Make sure selections are adequately spaced for touch screens.
 - Use caution if you decide to set a default value as they cannot be unchecked. Setting a default value can discourage users from making conscious decisions, seem pushy, or alienate users who don't fit into your assumptions. If you are unsure, leave nothing selected by default.
 
-## Variants and Examples
+## Variants and examples
 
-### Base Styles
+### Base styles
 
 ```vue demo
 <!-- @wrapper -->
@@ -51,7 +53,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-stack>
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <dt-radio-group legend="Advanced missed call routing" model-value="">
@@ -60,7 +62,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-radio-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <dt-radio-group legend="Advanced missed call routing" model-value="">
@@ -88,7 +90,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-radio-group>
 ```
 
-### With Slotted Label
+### With slotted label
 
 ```vue demo
 <dt-radio
@@ -99,7 +101,7 @@ Radio buttons are a common way to allow users to make a single selection from a 
 </dt-radio>
 ```
 
-### With Slotted Description
+### With slotted description
 
 ```vue demo
 <dt-radio
@@ -134,9 +136,8 @@ The best accessibility is semantic HTML. Most screen readers understand how to p
 - All inputs should have an `id` attribute.
 - Associate radio labels with their inputs using the `for` attribute. This correlates with the radio's `id`.
 - If you have a group of related radios, use a `fieldset` to group them and a `legend` to title the group. For further information, please visit Gov.UK's article, ["Using the fieldset and legend elements"](https://accessibility.blog.gov.uk/2016/07/22/using-the-fieldset-and-legend-elements).
+- DtRadio links its description and any validation messages to the input with `aria-describedby`, description first.
 - If the input is a required field, use the `aria-required` property and use the validation message for input errors.
-- Input with validation errors should have `aria-describedby` with the `id` of the validation message.
-- Input with validation errors should have `aria-describedby` with the `id` of the validation message.
 
 ## Vue API
 

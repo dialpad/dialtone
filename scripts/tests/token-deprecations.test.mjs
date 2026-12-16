@@ -386,6 +386,24 @@ describe('migration command gate', () => {
     assert.deepEqual(wrong, []);
   });
 
+  it('every hand-written npx dialtone-migrat* command names a published bin', () => {
+    // dialtone-migrate --only <id> runs each migration script; per-script commands that no
+    // package publishes send npx to the registry for a package that doesn't exist. Changelogs
+    // and dated PRDs keep history.
+    const bins = packagePath => Object.keys(JSON.parse(read(packagePath)).bin);
+    const published = new Set([...bins('package.json'), ...bins('packages/dialtone-css/package.json')]);
+    let found = '';
+    try {
+      found = execFileSync('git', ['grep', '-n', '-o', '-E', 'npx dialtone-migrat[a-z-]+',
+        '--', '.', ':!**/CHANGELOG.md', ':!docs/prd/**'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+    } catch (error) {
+      if (error.status !== 1) throw error; // git grep exits 1 when nothing matches
+    }
+    const unpublished = found.split('\n').filter(Boolean)
+      .filter(line => !published.has(line.slice(line.lastIndexOf('npx ') + 4)));
+    assert.deepEqual(unpublished, []);
+  });
+
   it('the token source and the CSS migration data name no command', () => {
     const outputs = [
       ...Object.keys(INVENTORY).map(set => `packages/dialtone-tokens/tokens/${set}.json`),

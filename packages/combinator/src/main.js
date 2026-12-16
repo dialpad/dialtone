@@ -18,11 +18,13 @@ const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 setMode(prefersDark ? 'dark' : 'light');
 
 const app = createApp(App);
-app.use(dialtoneVue.DtTooltipDirective);
 
-// Register Dt* components. Directive plugins also have a name.
+// Install every directive plugin, and register all Dt* components globally. Directives first: a directive plugin
+// such as DtScrollbarDirective also has a name, which would otherwise register it as a component.
 Object.entries(dialtoneVue).forEach(([name, component]) => {
-  if (name.startsWith('Dt') && !name.endsWith('Directive') && typeof component === 'object' && component.name) {
+  if (name.endsWith('Directive')) {
+    app.use(component);
+  } else if (name.startsWith('Dt') && typeof component === 'object' && component.name) {
     app.component(name, component);
   }
 });

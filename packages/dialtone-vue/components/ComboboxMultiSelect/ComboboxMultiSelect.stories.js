@@ -1,6 +1,9 @@
+import { h, mergeProps } from 'vue';
 import { action } from 'storybook/actions';
 import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import DtComboboxMultiSelect from './ComboboxMultiSelect.vue';
+import DtChip from '@/components/Chip/Chip.vue';
+import DtAvatar from '@/components/Avatar/Avatar.vue';
 
 import DtComboboxMultiSelectDefaultTemplate from './ComboboxMultiSelectDefault.story.vue';
 import { CHIP_SIZES } from './ComboboxMultiSelectConstants';
@@ -55,6 +58,16 @@ export const argTypesData = {
       category: 'slots',
       type: {
         summary: 'VNode',
+      },
+    },
+  },
+  chip: {
+    description: 'Slot for each selected item\'s chip. Bind the chipProps slot prop onto a DtChip.',
+    control: false,
+    table: {
+      category: 'slots',
+      type: {
+        summary: '{ item, index, chipProps, size, disabled, removeLabel, remove }',
       },
     },
   },
@@ -128,6 +141,9 @@ export const argTypesData = {
   },
   collapseOnFocusOut: {
     control: { type: 'boolean' },
+  },
+  chipProps: {
+    control: 'object',
   },
   inputWrapperClass: {
     description: 'Additional class name for the input wrapper element.',
@@ -277,5 +293,38 @@ export const WithStyledInput = {
   args: {
     selectedItems: ['item12', 'item13', 'item14'],
     inputWrapperClass: ['d-ba-none', 'd-bgc-primary'],
+  },
+};
+
+const PEOPLE = ['Jaqueline Nackos', 'Ahmed Khan', 'Mei Lin'];
+
+export const WithPeopleChips = {
+  render: Template,
+
+  args: {
+    selectedItems: [...PEOPLE],
+    chipProps: { variant: 'people' },
+  },
+};
+
+// Renders a people chip with an avatar for a person and a default chip for anything else.
+const PeopleOrDefaultChip = ({ item, chipProps }) => {
+  const isPerson = PEOPLE.includes(item);
+  return h(
+    DtChip,
+    mergeProps(chipProps, { variant: isPerson ? 'people' : 'default' }),
+    {
+      default: () => item,
+      ...(isPerson && { startAvatar: () => h(DtAvatar, { fullName: item }) }),
+    },
+  );
+};
+
+export const WithChipSlot = {
+  render: Template,
+
+  args: {
+    selectedItems: ['Jaqueline Nackos', 'item12', 'Mei Lin'],
+    chip: PeopleOrDefaultChip,
   },
 };

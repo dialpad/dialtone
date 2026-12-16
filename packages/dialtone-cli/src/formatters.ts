@@ -3,7 +3,7 @@
 // ============================================================================
 
 import Table from 'cli-table3';
-import { componentImportStatement, componentImportNote, formatDeprecatedValue, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
+import { componentImportStatement, componentImportNote, deprecationNote, formatDeprecatedValue, formatTokenDeprecation } from '@dialpad/dialtone-query-core';
 import type {
   SearchResult,
   ComponentProp,
@@ -38,29 +38,29 @@ function makeTable(head: string[], rows: string[][], colWidths?: number[]): stri
 
 // ── Props / Events / Slots tables ───────────────────────────────────────────
 
+/** A prop's deprecation notice, from the note search_components also uses. */
 export function propDeprecation(prop: ComponentProp): string {
-  const deprecated = prop.tags?.deprecated;
-  if (!deprecated) return '';
-  const description = Array.isArray(deprecated)
-    ? deprecated.map(tag => tag?.description).filter(description => typeof description === 'string' && description).join(' ')
-    : typeof deprecated === 'string' ? deprecated : '';
-  return description ? `Deprecated: ${description}` : 'Deprecated';
+  const note = deprecationNote(prop);
+  if (note === null) return '';
+  return note ? `Deprecated: ${note}` : 'Deprecated';
 }
 
-/**
- * A slot's deprecation notice, by search_components' rule (query-core `deprecationSuffix`): the first line of the first
- * tag with text, else of the `@deprecated` description prefix that older slot data carries alone.
- */
+/** A slot's deprecation notice, from the note search_components also uses. */
 export function slotDeprecation(slot: ComponentSlot): string {
-  const tags = slot.tags?.deprecated;
-  const tagged: Array<{ description?: unknown }> = Array.isArray(tags) ? tags : [];
-  const legacy = /^@deprecated\b\s*(.*)/s.exec(slot.description ?? '');
-  if (tagged.length === 0 && !legacy) return '';
-  const text = tagged.map(tag => tag?.description)
-    .find((description): description is string => typeof description === 'string' && description.trim().length > 0)
-    ?? legacy?.[1] ?? '';
-  const note = text.trim().split('\n')[0].trim();
+  const note = deprecationNote(slot);
+  if (note === null) return '';
   return note ? `Deprecated: ${note}` : 'Deprecated';
+}
+
+/** A utility class's notice, worded like the MCP server's utility results (query-core `formatResults`) so both tools say the same. */
+export function utilityNotices(result: SearchResult): string[] {
+  const meta = result.metadata;
+  if (!meta?.deprecated && !meta?.discouraged) return [];
+  const label = meta.deprecated ? 'Deprecated' : 'Discouraged';
+  const notices = [meta.reason ? `${label}: ${meta.reason}` : label];
+  if (meta.alternatives?.length) notices.push(`Use instead: ${meta.alternatives.join(', ')}`);
+  if (meta.docs) notices.push(`Docs: ${meta.docs}`);
+  return notices;
 }
 
 /** One line per deprecated value of the prop, for every prop renderer. */

@@ -204,5 +204,58 @@ describe('DtCollapsible Tests', () => {
         expect(anchorElement.attributes('aria-expanded')).toBe('false');
       });
     });
+
+    describe('Content region name', () => {
+      let warnSpy;
+
+      beforeEach(() => {
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        warnSpy.mockRestore();
+      });
+
+      it('is labelled by the anchor by default', () => {
+        const labelId = contentWrapperElement.attributes('aria-labelledby');
+
+        expect(wrapper.find(`#${labelId}`).element.contains(anchorElement.element)).toBe(true);
+      });
+
+      it('takes aria-labelledby on the content region, not the root', () => {
+        mockProps = { 'aria-labelledby': 'heading' };
+        updateWrapper();
+
+        expect(contentWrapperElement.attributes('aria-labelledby')).toBe('heading');
+        expect(wrapper.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('leaves the region without aria-labelledby when aria-label names it', () => {
+        mockProps = { ariaLabel: 'Details' };
+        updateWrapper();
+
+        expect(contentWrapperElement.attributes()).toMatchObject({ 'aria-label': 'Details' });
+        expect(contentWrapperElement.attributes('aria-labelledby')).toBeUndefined();
+      });
+
+      it('leaves the anchor wrapper without an id when something else names the region', () => {
+        mockProps = { 'aria-labelledby': 'heading' };
+        updateWrapper();
+
+        expect(anchorElement.element.parentElement.hasAttribute('id')).toBe(false);
+      });
+
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it('still takes the deprecated ariaLabelledBy with a development warning, and aria-labelledby wins over it', () => {
+        mockProps = { ariaLabelledBy: 'heading' };
+        updateWrapper();
+        const oldNameOnly = contentWrapperElement.attributes('aria-labelledby');
+        mockProps = { 'aria-labelledby': 'heading', ariaLabelledBy: 'old-heading' };
+        updateWrapper();
+
+        expect([oldNameOnly, contentWrapperElement.attributes('aria-labelledby')]).toEqual(['heading', 'heading']);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtCollapsible] ariaLabelledBy is deprecated'));
+      });
+    });
   });
 });

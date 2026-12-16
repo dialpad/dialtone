@@ -61,6 +61,12 @@
   &__content {
     grid-row: 2;
     overflow: auto;
+
+    // With DtPopover's `scrollbar` prop the Dialtone bars sit inside the content, so an elastic overscroll past its
+    // ends, in either direction, would carry them with it. The attribute is there only while the prop is on.
+    &:where([data-overlayscrollbars-initialize]) {
+      overscroll-behavior: none;
+    }
   }
 
   //  $$  DIALOG HEADER / FOOTER

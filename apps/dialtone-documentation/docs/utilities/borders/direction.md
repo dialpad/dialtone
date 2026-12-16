@@ -1,10 +1,10 @@
 ---
-title: Border Directions
+title: Border directions
 description: Utilities for controlling an element's border.
 keywords: ["border top", "border bottom", "border left", "border right", "border inline start", "border inline end", "border block start", "border block end"]
 ---
 
-## All Sides
+## All sides
 
 Use `d-ba` to add a border to all sides of your element.
 
@@ -18,7 +18,7 @@ Use `d-ba` to add a border to all sides of your element.
 </dt-stack>
 ```
 
-## Individual Sides
+## Individual sides
 
 Use `d-b{t|r|b|l|x|y}` to add a border to only specific sides of your element.
 

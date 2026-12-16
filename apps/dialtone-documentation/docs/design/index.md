@@ -1,5 +1,5 @@
 ---
-title: Design Language
+title: Design language
 description: The visual foundation that supports and unites Dialpad products.
 ---
 
