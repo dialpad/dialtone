@@ -226,6 +226,7 @@ import {
   computed,
   nextTick,
   onErrorCaptured,
+  onMounted,
   onUnmounted,
   reactive,
   ref,
@@ -496,8 +497,6 @@ const settings = computedModel(
   },
 );
 
-watch(() => settings.value.root.theme, clearTokenCache);
-
 /**
  * Applies an edit from a Combinator control (option bar or code panel). Rebuilds the demo's slots
  * only when a prop or attribute value changed: a slot draft that doesn't compile keeps its last
@@ -678,7 +677,18 @@ function updateBodyFullScreenState(value) {
 
 watch(isFullScreen, updateBodyFullScreenState, { immediate: true });
 
+let themeObserver;
+onMounted(() => {
+  // Hosts such as the docs site set the theme on the document root.
+  themeObserver = new MutationObserver((records) => {
+    if (records.some(({ attributeName }) => attributeName?.startsWith('data-dt-'))) clearTokenCache();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true });
+  clearTokenCache();
+});
+
 onUnmounted(() => {
+  themeObserver?.disconnect();
   updateBodyFullScreenState(false);
 });
 
