@@ -11,6 +11,8 @@ const tokens: TokensData = {
   '--dt-spacing-200': { light: { value: '16px' } },
   '--dt-layout-25': { light: { value: '16px' } },
   '--dt-layout-50': { light: { value: '32px' } },
+  '--dt-layout-75': { light: { value: '48px' } },
+  '--dt-layout-8px': { light: { value: '0.8rem', description: '8px' } },
   '--dt-color-foreground-muted': { light: { value: '#777' } },
   '--dt-color-foreground-muted-inverted': { light: { value: '#999', description: 'Muted text on inverted surfaces.' } },
 };
@@ -24,18 +26,36 @@ describe('natural phrasing', () => {
   test('the property family ranks before a literal word match', () => {
     expect(names('32px height')).toEqual(['--dt-layout-50', '--dt-checkbox-size-height']);
   });
+  test('a value matches whole numbers, not the end of a larger one', () => {
+    expect(names('8px height')).toEqual(['--dt-layout-8px']);
+  });
   test('a composite token ranks before its parts', () => {
     expect(names('card shadow')).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
   });
+});
+
+describe('closest matches (opt-in)', () => {
+  const closest = (query: string, data = tokens) => searchTokens(query, data, { closestMatches: true });
+
   test('when no token matches every word, the closest matches return with a note', () => {
-    const { results, notes } = searchTokens('card shadow elevation', tokens);
+    const { results, notes } = closest('card shadow elevation');
     expect(results.map(result => result.name)).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
     expect(notes).toContain('No token matched every word of "card shadow elevation"; showing tokens that match 2 of 3 words.');
-    expect(searchTokens('card shadow', tokens).notes).toEqual([]);
+    expect(closest('card shadow').notes).toEqual([]);
+  });
+  test('without the option, a partial match still returns nothing', () => {
+    expect(searchTokens('card shadow elevation', tokens)).toEqual({ results: [], notes: [] });
+  });
+  test('a token name that does not exist returns nothing', () => {
+    expect(closest('--dt-shadow-bogus').results).toEqual([]);
   });
   test('the closest matches come from the token text, not from a property family', () => {
     const withBorder = { ...tokens, '--dt-size-border-100': { light: { value: '0.1rem' } } };
-    expect(searchTokens('border width', withBorder).results.map(result => result.name)).toEqual(['--dt-size-border-100']);
+    expect(closest('border width', withBorder).results.map(result => result.name)).toEqual(['--dt-size-border-100']);
+  });
+  test('no note when every closest match is deprecated', () => {
+    const deprecated = { '--dt-shadow-card': { light: { value: 'none' }, metadata: { deprecated: true } } };
+    expect(closest('card shadow elevation', deprecated).notes).not.toContainEqual(expect.stringContaining('No token matched'));
   });
 });
 

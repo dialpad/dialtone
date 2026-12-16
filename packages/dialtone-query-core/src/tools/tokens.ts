@@ -44,10 +44,11 @@ function shadowParts(names: string[]): Set<string> {
 
 /**
  * Search design tokens using simple AND-logic (like Dialtone docs site). A CSS
- * property word also matches its token family. When no token matches every
- * word, the tokens whose own text matches the most words return with a note.
+ * property word also matches its token family. With `closestMatches`, when no
+ * token matches every word, the tokens whose own text matches the most words
+ * return with a note; a `--` token name never does, so a wrong name stays empty.
  */
-export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean }): { results: SearchResult[]; notes: string[] } {
+export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean; closestMatches?: boolean }): { results: SearchResult[]; notes: string[] } {
   console.error(`\n[TOKEN SEARCH DEBUG] Query: "${query}"`);
   if (!query.trim()) return { results: [], notes: [] };
   const exactName = query.trim().replace(/^var\(([^)]+)\)$/, '$1').toLowerCase();
@@ -56,15 +57,17 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const normalized = exactName.replace(/[/-]/g, ' ');
   const words = normalized.split(/\s+/).filter(w => w.length > 0);
 
-  // Create regex for each word (handle px/rem conversion)
+  // Create regex for each word (handle px/rem conversion). A value that starts
+  // with a digit must not continue a larger number: 8px is not the end of 48px.
   const regexArray = words.map((word: string) => {
+    const start = /^\d/.test(word) ? '(?<![\\d.])' : '';
     // For px values, match EITHER px OR rem
     if (word.endsWith('px')) {
       const px = parseFloat(word);
       const rem = `${px / 10}rem`;
       const escapedPx = word.replace(/\./g, '\\.');
       const escapedRem = rem.replace(/\./g, '\\.');
-      return new RegExp(`(${escapedPx}|${escapedRem})`, 'i');
+      return new RegExp(`${start}(${escapedPx}|${escapedRem})`, 'i');
     }
 
     // For rem values, match EITHER rem OR px
@@ -73,7 +76,7 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
       const px = `${remValue * 10}px`;
       const escapedRem = word.replace(/\./g, '\\.');
       const escapedPx = px.replace(/\./g, '\\.');
-      return new RegExp(`(${escapedRem}|${escapedPx})`, 'i');
+      return new RegExp(`${start}(${escapedRem}|${escapedPx})`, 'i');
     }
 
     // For other words, simple regex
@@ -139,11 +142,11 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
     else partial.push({ result, matched });
   }
 
-  const fallbackNotes: string[] = [];
-  if (results.length === 0 && partial.length > 0) {
+  let fallbackNote: string | null = null;
+  if (options?.closestMatches && !exactName.startsWith('--') && results.length === 0 && partial.length > 0) {
     const most = Math.max(...partial.map(entry => entry.matched));
     results.push(...partial.filter(entry => entry.matched === most).map(entry => entry.result));
-    fallbackNotes.push(`No token matched every word of "${query}"; showing tokens that match ${most} of ${words.length} words.`);
+    fallbackNote = `No token matched every word of "${query}"; showing tokens that match ${most} of ${words.length} words.`;
   }
 
   console.error(`[TOKEN SEARCH DEBUG] Found ${results.length} raw matches`);
@@ -156,7 +159,7 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const parts = shadowParts(filtered.map(result => result.name));
   sortExactFirst(filtered, exactName, name =>
     (queryFamilies.every(family => family.test(name)) ? 0 : 2) + (parts.has(name) ? 1 : 0));
-  notes.unshift(...fallbackNotes);
+  if (fallbackNote && filtered.length > 0) notes.unshift(fallbackNote);
 
   console.error(`[TOKEN SEARCH DEBUG] After filter: ${filtered.length} results\n`);
 
