@@ -99,8 +99,12 @@
     for (const n of names) app.directive(n, {});
     const warn = console.warn;
     const error = console.error;
-    console.warn = (...a) => warnings.push(a.map(String).join(' ').split('\n')[0]);
-    console.error = (...a) => warnings.push(`error: ${a.map(String).join(' ').split('\n')[0]}`);
+    // Each argument as text. A component (Vue's warn passes one outside a render, as DtInputGroup's mixin does on mount)
+    // has no string form: String() would throw, and a throw here leaves Vue's warn stuck, dropping every later warning
+    // on this page.
+    const asText = (x) => { try { return String(x); } catch { return Object.prototype.toString.call(x); } };
+    console.warn = (...a) => warnings.push(a.map(asText).join(' ').split('\n')[0]);
+    console.error = (...a) => warnings.push(`error: ${a.map(asText).join(' ').split('\n')[0]}`);
     // A checkbox's mixed state is a DOM property (indeterminate) that HTML can't carry: Dialtone styles the same state
     // with its d-checkbox--indeterminate modifier, so the capture adds it to every indeterminate checkbox.
     // A textarea's text is its value property too: DtInput sets it in mounted(), which the textarea's markup doesn't

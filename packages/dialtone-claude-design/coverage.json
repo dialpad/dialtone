@@ -426,6 +426,11 @@
     "tabs: Long menu": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
     "tabs: Icon-only More": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
     "tabs: Vertical": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
-    "tabs: Vertical (2)": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link."
+    "tabs: Vertical (2)": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "progress-bar: Small and nearly complete values": "Its demo passes values outside 0 to 100 (-10 and 110), which DtProgressBar's value validator warns on, and a render that warns fails.",
+    "radio: With description text": "Its radios have no name, a prop DtRadio requires: Vue warns, and a render that warns fails.",
+    "radio: With validation states": "Its radios have no name, a prop DtRadio requires: Vue warns, and a render that warns fails.",
+    "split-button: Router link": "Its demo sets to, which needs vue-router: DtButton warns and renders without a destination, and a render that warns fails.",
+    "text-list: Ordered": "Its demo writes start=\"4\" as a string where DtTextList's start is a Number: Vue warns on the type, and a render that warns fails."
   }
 }

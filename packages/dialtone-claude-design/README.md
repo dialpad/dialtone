@@ -55,6 +55,9 @@ marker (which every output gets).
   checkbox, the switch and token text must follow their own `data-theme`, and the Modal card's dark dialog must carry
   the dark tokens. Receipt: `out/check/theme.json`. The system has no accessibility checks: it's for design
   exploration on a canvas, not production code.
+- **Render harness** (`test/browser/render.test.mjs`): mounts a few templates in the render page and checks that a
+  Dialtone warning passing its component doesn't stop the warnings after it from being caught. It runs here and not
+  with the unit tests: it needs Playwright's Chromium and the published packages `generate.mjs` fetches.
 - **Role check** (`role-check.mjs`): the cards must pass, with Dialtone's known issues listed as upstream, and each
   fixture must still fail with exactly the findings it was written to produce (see Role check below).
 - **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
@@ -214,6 +217,9 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
      - **The render:** `render/browser-render.mjs` mounts each template in Playwright's Chromium, on a page that loads
        this system's `bundle.css`, with the published Dialtone (`render/published.mjs`), and reads the HTML
        after the components settle, so `mounted()` runs (a tab group shows its selected tab).
+       - A warning fails the example, with two kept as warnings since the system does no accessibility work: an input
+         group with no legend or aria-label, and a missing required `ariaLabel` (DtPagination, DtImageViewer), which
+         leaves the attribute out and draws the rest the same.
        - The Date is fixed to the source commit's date and Math.random is seeded per template.
        - Ids are kept and renamed per example (`tabs-3-1`), so labels and panels still point at each other.
        - Classes `bundle.css` doesn't style are dropped. It does style `sr-only` and `base-button__button`, which are
