@@ -295,9 +295,9 @@ export default {
     /**
      * The enter delay in milliseconds before the tooltip is shown when the pointer moves over the
      * anchor, like DtHovercard's. Setting `delay` to false does not wait at all, and keyboard focus
-     * shows the tooltip at once, whether `delay` is true or false. A tooltip that skips the wait because the pointer
-     * is moving along neighbors still skips it. Use a number from 0 to 2147483647. Null, NaN, a negative
-     * number or a larger one is ignored and the 300 ms default is used instead.
+     * shows the tooltip at once, whether `delay` is true or false. A tooltip that skips the wait
+     * because the pointer is moving along neighbors still skips it. Use a number from 0 to 2147483647.
+     * Null, NaN, a negative number or a larger one is ignored and the 300 ms default is used instead.
      * @type number
      * @default 300
      */

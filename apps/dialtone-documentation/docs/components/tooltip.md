@@ -136,8 +136,10 @@ Set `showArrow` to `false` to hide the tooltip arrow.
 
 ### Enter delay
 
-Hover shows the tooltip after 300 ms. Set `enterDelay` to a number of milliseconds to change the wait, as on
-DtHovercard. `delay` set to `false` still shows the tooltip at once, and keyboard focus always does.
+Hover shows the tooltip after 300 ms. Set `enterDelay` to a number of milliseconds to change the enter delay, as on
+DtHovercard. Use a number from 0 to 2147483647. Null, NaN, a negative number or a larger one is ignored and the default
+of 300 is used instead. `delay` set to `false` still shows the tooltip at once, and keyboard focus always does. A
+tooltip the pointer reaches while moving along neighbors still skips the delay, as described under Accessibility.
 
 ```html
 <dt-tooltip message="Tooltip text" :enter-delay="500">
