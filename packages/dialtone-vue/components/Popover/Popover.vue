@@ -152,7 +152,7 @@ import {
 import { getUniqueString, hasSlotContent, isOutOfViewPort, warnIfUnmounted, disableRootScrolling, enableRootScrolling, returnFirstEl } from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import { DtLazyShow } from '@/components/LazyShow';
-import ModalMixin from '@/common/mixins/modal';
+import { getTabbableElements, getFirstFocusCandidate } from '@/directives/focustrap_directive/focustrap_utils';
 import ModeMixin from '@/common/mixins/mode';
 import { createTippyPopover, getPopperOptions } from './TippyUtils';
 import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
@@ -184,7 +184,7 @@ export default {
     popoverScrollbar,
   },
 
-  mixins: [ModalMixin, ModeMixin],
+  mixins: [ModeMixin],
 
   // Provided by DtScrollbarDirective's install; null when the app never installed it.
   inject: {
@@ -1285,8 +1285,15 @@ export default {
       this.popoverContentEl.style.width = `${this.anchorEl?.clientWidth}px`;
     },
 
+    // Resolves, after the next render, the first element that should receive focus inside `el`
+    // (tabindex="-1" included).
+    async getFirstFocusableElement (el) {
+      await this.$nextTick();
+      return getFirstFocusCandidate(getTabbableElements(returnFirstEl(el), { includeNegativeTabIndex: true }));
+    },
+
     async focusFirstElementIfNeeded (domEl, generation = this.visibilityGeneration) {
-      const focusableElements = this._getFocusableElements(domEl, true);
+      const focusableElements = getTabbableElements(returnFirstEl(domEl), { includeNegativeTabIndex: true });
       if (focusableElements.length !== 0) {
         const element = await this.getFirstFocusableElement(domEl);
         if (!this.isCurrentVisibility(generation, true)) return;

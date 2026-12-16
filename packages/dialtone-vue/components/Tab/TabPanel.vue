@@ -15,8 +15,8 @@
 </template>
 
 <script>
-import Modal from '@/common/mixins/modal';
 import { returnFirstEl } from '@/common/utils';
+import { getTabbableElements, getFirstFocusCandidate } from '@/directives/focustrap_directive/focustrap_utils';
 
 /**
  * Tabs allow users to navigation between grouped content in different views while within the same page context.
@@ -24,8 +24,6 @@ import { returnFirstEl } from '@/common/utils';
  */
 export default {
   name: 'DtTabPanel',
-
-  mixins: [Modal],
 
   inject: ['groupContext'],
 
@@ -77,7 +75,10 @@ export default {
   },
 
   async mounted () {
-    const firstFocusableElement = await this.getFirstFocusableElement(returnFirstEl(this.$el));
+    await this.$nextTick();
+    const firstFocusableElement = getFirstFocusCandidate(
+      getTabbableElements(returnFirstEl(this.$el), { includeNegativeTabIndex: true }),
+    );
 
     if (!firstFocusableElement) {
       this.isFirstElementFocusable = false;

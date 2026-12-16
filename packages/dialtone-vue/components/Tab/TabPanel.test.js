@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import DtTabPanel from './TabPanel.vue';
 
 const MOCK_DEFAULT_SLOT = 'Panel Slot';
@@ -117,6 +117,49 @@ describe('DtTabPanel Tests', () => {
 
       it('tabindex should be "0" if the first element is not focusable', () => {
         expect(tabPanel.attributes('tabindex')).toBe('0');
+      });
+    });
+
+    describe('Panel tabindex from the first focusable element', () => {
+      const mountWithContent = async (html) => {
+        mockProvide = { groupContext: { ...MOCK_GROUP_CONTEXT, selected: baseProps.id } };
+        mockSlots = { default: html };
+        updateWrapper();
+        await flushPromises();
+      };
+
+      it('tabindex should be "-1" when the first element of the panel is focusable', async () => {
+        await mountWithContent('<button data-qa="first">One</button><p>text</p>');
+        expect(tabPanel.attributes('tabindex')).toBe('-1');
+      });
+
+      it('tabindex should be "0" when text comes before the first focusable element', async () => {
+        await mountWithContent('<p>text</p><button>One</button>');
+        expect(tabPanel.attributes('tabindex')).toBe('0');
+      });
+
+      it('skips disabled elements when looking for the first focusable element', async () => {
+        await mountWithContent('<button disabled>Off</button><button>On</button>');
+        expect(tabPanel.attributes('tabindex')).toBe('0');
+      });
+
+      it('counts an element with tabindex="-1" as the first focusable element', async () => {
+        await mountWithContent('<div tabindex="-1">Programmatic</div><button>One</button>');
+        expect(tabPanel.attributes('tabindex')).toBe('-1');
+      });
+
+      it('prefers the checked radio of the group over an unchecked first radio', async () => {
+        await mountWithContent(
+          '<input type="radio" name="g" value="a"><input type="radio" name="g" value="b" checked>',
+        );
+        // the candidate is the checked radio, which is not the first element of the panel
+        expect(tabPanel.attributes('tabindex')).toBe('0');
+      });
+
+      it('treats an unchecked first radio without a name as the first element (known difference)', async () => {
+        // The mixin looked up a checked sibling here too; the focustrap utils only do so for named radios.
+        await mountWithContent('<input type="radio" value="a"><input type="radio" value="b" checked>');
+        expect(tabPanel.attributes('tabindex')).toBe('-1');
       });
     });
   });

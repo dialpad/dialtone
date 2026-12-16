@@ -596,6 +596,37 @@ describe('DtPopover Tests', () => {
       });
     });
 
+    describe('When initialFocusElement is "first"', () => {
+      const openWith = async (content) => {
+        mockProps = { showCloseButton: false, initialFocusElement: 'first' };
+        mockSlots = { content };
+        updateWrapper();
+        await wrapper.setProps({ open: true });
+        await flushPromises();
+      };
+
+      it('focuses the first enabled, visible element, skipping disabled and hidden ones', async () => {
+        await openWith(
+          '<button disabled data-qa="off">Off</button>' +
+          '<button style="display: none" data-qa="hidden">Hidden</button>' +
+          '<button data-qa="target">Target</button>',
+        );
+        expect(document.activeElement).toBe(popoverWindow.get('[data-qa="target"]').element);
+      });
+
+      it('focuses an element with tabindex="-1" when it comes first', async () => {
+        await openWith('<div tabindex="-1" data-qa="target">Programmatic</div><button>Later</button>');
+        expect(document.activeElement).toBe(popoverWindow.get('[data-qa="target"]').element);
+      });
+
+      it('focuses the checked radio of the group when the first radio is unchecked', async () => {
+        await openWith(
+          '<input type="radio" name="g" value="a"><input type="radio" name="g" value="b" checked data-qa="target">',
+        );
+        expect(document.activeElement).toBe(popoverWindow.get('[data-qa="target"]').element);
+      });
+    });
+
     describe('When there are no focusable elements and the content ref is unset (DLT-3550)', () => {
       beforeEach(async () => {
         mockProps = { showCloseButton: false, initialFocusElement: 'first' };
