@@ -409,6 +409,13 @@ describe('children in a named slot, text props and markup a component always dra
       return r.error ? { error: 'timed out after 15000 ms', warnings: [] } : r;
     });
     assert.deepEqual(slow.model.errors, ['mounted: DtEmptyState render with slots 000 failed', 'mounted: DtEmptyState render with slots 100 failed']);
+    // A warning that isn't the component's own refusal (Vue's, naming it only in its trace) is no refusal either.
+    const warned = buildEmpty((t) => {
+      const r = emptyState(t);
+      const vue = '[Vue warn]: Invalid prop: type check failed for prop "size". at <DtEmptyState size=200 >';
+      return r.error ? { error: vue, warnings: [vue] } : r;
+    });
+    assert.deepEqual(warned.model.errors, ['mounted: DtEmptyState render with slots 000 failed', 'mounted: DtEmptyState render with slots 100 failed']);
   });
   // The docs write a text prop as HTML: the stored text is what it stands for, escaped once in the reference render.
   it('reads a docs text prop as the text it stands for', () => {

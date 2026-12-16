@@ -596,9 +596,9 @@ function slotModel (c, byId) {
     const r = get(maskId(bits));
     const failed = byId.get(maskId(bits))?.error;
     // The bare render and the one with everything filled must render (read above); any other may be refused. A refusal
-    // is Dialtone's own: a render it completed and warned about. One that failed without a word from it (a timeout)
-    // fails the build, so the output can't depend on how busy the runner was.
-    const refused = failed && byId.get(maskId(bits))?.warnings?.length;
+    // is the component's own: a warning it raised naming itself ("DtEmptyState: You should provide…"). Any other failure
+    // (a timeout, a Vue warning) fails the build, so the output can't depend on how busy the runner was.
+    const refused = failed && (byId.get(maskId(bits))?.warnings ?? []).some(w => w.includes(`${c.component}:`));
     if (!r && refused && bits !== c.baseBits && /0/.test(bits)) { out.refused.push({ bits, error: failed.split('\n')[0] }); continue; }
     if (!r) { errors.push(`mounted: ${c.component} render with slots ${bits} failed`); continue; }
     const filled = out.slots.filter(o => o.k !== 'f' && on(o, bits));
