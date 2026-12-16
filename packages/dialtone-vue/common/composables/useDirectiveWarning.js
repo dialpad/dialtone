@@ -1,4 +1,4 @@
-import { getCurrentInstance, watch } from 'vue';
+import { camelize, capitalize, getCurrentInstance, watch } from 'vue';
 
 // The directives components resolve by name from the app: what a component loses without one, and how to register it.
 const DIRECTIVES = {
@@ -17,7 +17,15 @@ const DIRECTIVES = {
 };
 
 // The directives each app has already been told about: one note per directive, from the first component that needs it.
-const notedByApp = new WeakMap();
+// Keyed by app context, not app: a component rendered with Vue's render() and no app has a shared context whose
+// app is null.
+const notedByAppContext = new WeakMap();
+
+// The names Vue's directive lookup accepts for a kebab-case name.
+function isRegistered (directives, name) {
+  const camelName = camelize(name);
+  return Boolean(directives[name] || directives[camelName] || directives[capitalize(camelName)]);
+}
 
 /**
  * Dev-only: notes, once per app, that a component needs a directive the app hasn't registered. Vue's own warning
@@ -30,12 +38,12 @@ const notedByApp = new WeakMap();
 export function useDirectiveWarning (componentName, directive, isUsed = () => true) {
   if (process.env.NODE_ENV === 'production') return;
 
-  const { app, directives } = getCurrentInstance().appContext;
+  const { appContext } = getCurrentInstance();
 
   watch(isUsed, (used) => {
-    if (!notedByApp.has(app)) notedByApp.set(app, new Set());
-    const noted = notedByApp.get(app);
-    if (!used || directives[directive] || noted.has(directive)) return;
+    if (!notedByAppContext.has(appContext)) notedByAppContext.set(appContext, new Set());
+    const noted = notedByAppContext.get(appContext);
+    if (!used || isRegistered(appContext.directives, directive) || noted.has(directive)) return;
 
     noted.add(directive);
     const { lost, register } = DIRECTIVES[directive];

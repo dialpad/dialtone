@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, render } from 'vue';
 import { useDirectiveWarning } from './useDirectiveWarning';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { DtBanner } from '@/components/Banner';
@@ -76,6 +76,27 @@ describe('useDirectiveWarning Tests', () => {
       });
     });
 
+    describe('When the app has registered the directive under a name Vue also resolves', () => {
+      it.each(['dtFocustrap', 'DtFocustrap'])('does not note it for %s', (name) => {
+        mockPlugins = [{ install: (app) => app.directive(name, {}) }];
+        updateWrapper();
+
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the component is rendered without an app', () => {
+      it('notes it instead of failing to render', () => {
+        const container = document.createElement('div');
+
+        render(h(TestHost), container);
+
+        expect(container.querySelector('[data-qa="test-host"]')).not.toBeNull();
+        expect(info).toHaveBeenCalledWith(MISSING_FOCUSTRAP_NOTE);
+        render(null, container);
+      });
+    });
+
     describe('When the component does not use the directive yet', () => {
       it('notes it once the component starts using it', async () => {
         mockProps = { trapFocus: false };
@@ -118,7 +139,9 @@ const COMPONENTS = [
   { name: 'DtPopover', component: DtPopover, ...FOCUSTRAP, using: {}, notUsing: { modal: false } },
   { name: 'DtBanner', component: DtBanner, ...FOCUSTRAP, using: { important: true }, notUsing: {} },
   { name: 'DtBox', component: DtBox, ...SCROLLBAR, using: { scrollbar: true }, notUsing: {} },
-  { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { startTooltipText: 'Filter' }, notUsing: {} },
+  { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { startTooltipText: 'Filter' },
+    // The clear button, which carries the end tooltip, never renders without showClear.
+    notUsing: { endTooltipText: 'Clear', showClear: false } },
   { name: 'DtSplitButton', component: DtSplitButton, ...TOOLTIP, using: { endTooltipText: 'More' }, notUsing: {} },
 ];
 

@@ -880,8 +880,9 @@ export default {
   ],
 
   setup (props) {
-    // Read-only pills show a default tooltip.
-    useDirectiveWarning('DtFilterPill', 'dt-tooltip', () => props.readOnly || props.startTooltipText || props.endTooltipText);
+    // Read-only pills show a default tooltip; the end tooltip is on the clear button.
+    useDirectiveWarning('DtFilterPill', 'dt-tooltip', () => props.readOnly || props.startTooltipText ||
+      (props.showClear && props.endTooltipText));
   },
 
   data () {
