@@ -99,6 +99,7 @@
 //  ----------------------------------------------------------------------------
 // Keep the icon and controls on one row while a single text block can wrap below it.
 // Title-and-message notices use the base flex layout.
+// The content class adds the specificity needed to override Toast's later flex rule.
 :is(.d-notice, .d-toast__dialog):has(
     > :where(.d-notice__icon:first-child)
     + .d-notice__content
