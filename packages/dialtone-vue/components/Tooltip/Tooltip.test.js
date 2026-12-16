@@ -523,6 +523,53 @@ describe('DtTooltip tests', () => {
         });
       });
 
+      describe('When enterDelay is set', () => {
+        const isVisible = () => document.body.querySelector('.tippy-content')?.getAttribute('data-state') === 'visible';
+        let button;
+
+        const mountWith = (props) => {
+          // unmount the wrapper from the outer beforeEach before mounting the replacement, so two
+          // tooltips never share document.body
+          wrapper.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, ...props };
+          updateWrapper();
+          button = wrapper.find('[data-qa="dt-button"]').element;
+        };
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should show on hover after the enter delay and not before', async () => {
+          mountWith({ delay: true, enterDelay: 500 });
+          await anchor.trigger('mouseenter');
+          await vi.advanceTimersByTimeAsync(499);
+          expect(isVisible()).toBe(false);
+
+          await vi.advanceTimersByTimeAsync(1);
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should show at once when delay is false', async () => {
+          mountWith({ delay: false, enterDelay: 500 });
+          await anchor.trigger('mouseenter');
+          await flushPromises();
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should use the default delay for a negative value', async () => {
+          mountWith({ delay: true, enterDelay: -1 });
+          await anchor.trigger('mouseenter');
+          await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+          expect(isVisible()).toBe(false);
+
+          await vi.advanceTimersByTimeAsync(1);
+          expect(isVisible()).toBe(true);
+        });
+      });
+
       describe('When Escape is pressed while focus is outside the anchor', () => {
         let outside;
         let outsideKeys;
@@ -1318,6 +1365,18 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Mute')).toBe(false);
     expect(isVisible('Hold')).toBe(true);
     expect(hold.vm.tip.popper.querySelector('.tippy-box').style.transitionDuration).toBe('0ms');
+  });
+
+  it('should show a neighbor with a long enterDelay as soon as the open tooltip closes', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { enterDelay: 500 });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isVisible('Hold')).toBe(true);
   });
 
   it('should keep the open tooltip when the pointer crosses a neighbor with a hover delay on its way to the bubble', async () => {

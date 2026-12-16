@@ -47,6 +47,14 @@ Set `showArrow` to `false` with object syntax to hide the tooltip arrow.
 <dt-button v-dt-tooltip="{ message: 'Tooltip text', showArrow: false }">Placeholder button</dt-button>
 ```
 
+### With a custom enter delay
+
+Set `enterDelay` with object syntax to change the hover wait, in milliseconds. The default is 300.
+
+```html
+<dt-button v-dt-tooltip="{ message: 'Tooltip text', enterDelay: 500 }">Placeholder button</dt-button>
+```
+
 ## Binding options and modifiers
 
 Bind a string for the message or an object with `DtTooltip` props such as

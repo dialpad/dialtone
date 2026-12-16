@@ -17,8 +17,8 @@ export const TOOLTIP_WARM_WINDOW_MS = 300;
 // pointer can cross the gap between them and rest on the bubble (WCAG 1.4.13, hoverable).
 export const TOOLTIP_LEAVE_DELAY_MS = 100;
 
-// Largest delay setTimeout accepts; a larger value runs the timer at once.
-export const TOOLTIP_MAX_LEAVE_DELAY_MS = 2147483647;
+// Largest delay setTimeout accepts; a larger value runs the timer at once. Bounds the enter and leave delays.
+export const TOOLTIP_MAX_TIMER_MS = 2147483647;
 
 // Fade time in ms that the component gives tippy as `duration`; under reduced motion it gives 0
 // instead (see fadeDuration in Tooltip.vue). 180 was first set to match a fade rule in
