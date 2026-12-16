@@ -94,7 +94,7 @@ Use `d-tp-{n}` change an what items within an element are transitioned.
           !important;
         </td>
       </tr>
-      <tr v-else v-for="d in [25, 50, 100, 150, 200, 300]">
+      <tr v-else v-for="d in [50, 100, 150, 200, 300]">
         <th scope="row" class="d-code--sm d-docsite-code">.d-{{ i }}{{ d }}</th>
         <td class="d-code--sm">transition-delay: var(--td{{ d }}) !important;</td>
       </tr>
