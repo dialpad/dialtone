@@ -509,7 +509,9 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       for (const e of list) {
         const b = `${block(e)}\n\n`;
         if (source === 'docs' && (README_LEAVE[d.name] ?? []).includes(e.heading)) {
-          if (!decided.includes(`"${e.heading}"`)) decided.push(`"${e.heading}"`);
+          // Each occurrence, named as coverage.json names it: "Vertical", "Vertical (2)".
+          const n = decided.filter(x => x.heading === e.heading).length + 1;
+          decided.push({ heading: e.heading, name: `"${n > 1 ? `${e.heading} (${n})` : e.heading}"` });
           continue;
         }
         if (fits(text + b)) {
@@ -578,7 +580,7 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
     ].filter(Boolean);
     const closing = [
-      decided.length && `Left out by decision: docs example${decided.length === 1 ? '' : 's'} ${decided.join(', ')} (${docsUrl}).`,
+      decided.length && `Left out by decision: docs example${decided.length === 1 ? '' : 's'} ${decided.map(x => x.name).join(', ')} (${docsUrl}).`,
       left && `Left out to keep this file under its size cap: ${leftParts.join('; ')}.`,
     ].filter(Boolean);
     readme = `${readme.trimEnd()}\n${closing.length ? `\n${closing.join('\n\n')}\n` : ''}`;

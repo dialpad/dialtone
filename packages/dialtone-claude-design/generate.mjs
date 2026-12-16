@@ -1103,11 +1103,21 @@ for (const c of COPYABLE_CLASSES) {
   check(knownClasses.has(c), `copyable() adds ${c}, which the system doesn't define`);
   check(!deprecatedClasses[c], `copyable() adds ${c}, which is deprecated (${deprecatedClasses[c]}): examples carrying it would be dropped`);
 }
-// Each example a README leaves out by decision (README_LEAVE, lib/components.mjs) is still on its docs page.
+// Each example a README leaves out by decision (README_LEAVE, lib/components.mjs) is still on its docs page, and its
+// README's "Left out by decision" line names each one as coverage.json does ("Vertical", "Vertical (2)").
+const closingLines = Object.values(comps.files).join('\n').split('\n').filter(l => l.startsWith('Left out by decision:'));
 for (const [page, headings] of Object.entries(README_LEAVE)) {
-  for (const h of headings) {
-    check(docsComponents.find(d => d.name === page)?.examples.some(e => e.heading === h), `README_LEAVE: the ${page} page has no example "${h}" to leave out`);
-  }
+  const examples = docsComponents.find(d => d.name === page)?.examples ?? [];
+  for (const h of headings) check(examples.some(e => e.heading === h), `README_LEAVE: the ${page} page has no example "${h}" to leave out`);
+  const seen = new Map();
+  const names = examples.flatMap((e) => {
+    const n = (seen.get(e.heading) ?? 0) + 1;
+    seen.set(e.heading, n);
+    return headings.includes(e.heading) ? [n > 1 ? `${e.heading} (${n})` : e.heading] : [];
+  });
+  const line = closingLines.find(l => l.includes(`/${page}.html)`)) ?? '';
+  const missing = names.filter(n => !line.includes(`"${n}"`));
+  check(!missing.length, `README_LEAVE: the ${page} README's "Left out by decision" line doesn't name ${missing.join(', ')}`);
 }
 // A component's note (COMPONENT_NOTES, lib/components.mjs) may name only classes the system has.
 for (const [page, note] of Object.entries(COMPONENT_NOTES)) {
