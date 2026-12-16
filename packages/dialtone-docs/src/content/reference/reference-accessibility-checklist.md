@@ -69,6 +69,8 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 
 ### Focus Trapping (Modal Mixin)
 
+> **Deprecated:** `DtModalMixin` is deprecated. Use the `v-dt-focustrap` directive instead.
+
 `packages/dialtone-vue/common/mixins/modal.js` provides focus trap methods used by DtModal and similar overlays:
 
 - `focusFirstElement()` — moves focus into the trapped region on open
