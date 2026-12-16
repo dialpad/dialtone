@@ -68,6 +68,98 @@ marker (which every output gets).
   by order (`slider: Marks (2)`), so swapping one of them for another under the same heading doesn't show as a loss. A
   state pair that's still configured but fails to render stops the generator itself, exclusions or not.
 
+## When Dialtone changes: what the coding agent does
+
+Written for the coding agent that updates this system; a person can read it too. The build reads Dialtone at one commit
+and stops on anything it can't carry the way Dialtone renders it. Each build error this section covers ends with
+`→ packages/dialtone-claude-design/README.md, "When Dialtone changes": <row>` (`lib/guide.mjs`), in `report.json`
+`errors` and in the checks' failures. For any other error, read "If it breaks" below.
+
+### Do this on every Dialtone release, or when asked to update the system
+
+1. Run `pnpm nx run dialtone-claude-design:check` at the release commit (Run it, above). Then run
+   `pnpm nx run dialtone-claude-design:generate` again and compare the two `out/manifest.json` files: every sha256
+   must match.
+2. Read `out/report.json` `errors` and the checks' failures. Settle each one with the table below. Never edit
+   generated files, never loosen or skip a check, and never hand over a build with an error left.
+3. Compare with the previous release's build (build the previous release tag the same way). In your report, list:
+   - new, changed and removed components;
+   - each mounted component's props and slots that appeared, disappeared or were left out (`report.json`
+     `counts.mounted.props`).
+4. For each new component (a card the previous build didn't have): don't add a `MOUNTED` line. Read its README's Vue
+   API (props with their values, slots) and its docs page's examples (which slots they fill, and with what), apply the
+   rule below, and ask (last part) with your verdict.
+5. Publish only when the person you report to says to.
+
+### Build errors and what to do
+
+| The message starts or reads | It means | Do |
+|---|---|---|
+| `mounted: no API for <C>` or `mounted: no docs page <p> for <C>` | A mounted component was renamed or removed | Renamed: update its `MOUNTED` line in `generate.mjs`. Removed: ask (a mounted component leaves the system). |
+| `mounted: <C> has no prop <p> to leave out`, `… to render with others`, `… without values to sample`, or `… has no string prop <p> that lists no values, to draw as text` | Dialtone renamed or removed a prop a `MOUNTED` entry names | Update the entry to the new name. If the prop is gone, remove it from the entry and say so in your report. |
+| `mounted: <C> <p>="<v>" isn't a value the API lists`, `… is missing from its union`, `… is neither mounted nor left out with a reason`, or `mounted: <C>'s <s> slot is neither a prop nor left out with a reason` | The data or `index.d.ts` disagrees with Dialtone's API: a generator bug | Fix `lib/mounted.mjs` with a red-first test in `test/mounted.test.mjs`. Don't hand-edit `index.d.ts`. |
+| Any other `mounted: <C> …`: a render that failed, markup drawn differently, a slot the runtime can't draw, `runtime warned`, a docs instance not checked | The mounted one can't draw what Dialtone now draws | Ask. The options: leave that prop or slot out (a `leave` entry), extend the generator (with tests), or take the component back to markup (remove its `MOUNTED` line). |
+| `the mounted components' part of bundle.js is <n> stored, over its <budget> budget` | The mounted data outgrew `MOUNTED_BYTES` | Ask: raise the budget (the build caps `bundle.js` at 6 MB), or drop a component. |
+| `README_LEAVE: the <page> page has no example "<h>" to leave out`, or `… "Left out by decision" line doesn't name …` | A left-out example's heading changed or went | Same example under a new heading: update `README_LEAVE` in `lib/components.mjs`. Gone: remove it and say so. |
+| `<Name>'s class table lists <class> as its base: …` | Dialtone's class table names another component's class as this one's base | Check that `components.md` lists the component's own base (`pickBase` falls back). If it does, add the page to `KNOWN_TABLE_BASES` in `lib/components.mjs` and say so in your report. |
+| `KNOWN_TABLE_BASES names <page>: <class>, which no longer fails` | Dialtone fixed that class table | Drop the entry. |
+| `the <page> note names <class>, which bundle.css doesn't define` | dialtone-css dropped a class a component note names | Update the note in `COMPONENT_NOTES` to Dialtone's new class, or drop that sentence. |
+| `EXCLUDED_DOCS_PAGES names <k>, which isn't a docs page at this ref` | An excluded page was renamed or removed | Renamed: use the new name. Removed: drop it. |
+| `<file> names the <k> page's component or its d-<k> classes, which EXCLUDED_DOCS_PAGES leaves out` | A file mentions an excluded component | Drop the mention. |
+| `coverage: the docs example "<id>" is gone`, `… the state pair "<id>" is gone`, or `… the combinations grid on the "<t>" card is gone` | Something the system had no longer reaches it | Find the cause. Ours (the cleanup, a filter, a grid's markup that grew): fix it. Dialtone removed or changed it: ask before adding it to `coverage.json` `exclusions` with the reason. |
+
+### Fully, with limits, or markup: the rule
+
+Go through the component's API (its README's Vue API) and its docs examples:
+
+- **Props.**
+  - Listed values, or a boolean: mounted.
+  - A number Dialtone writes as given (a style variable or class): mounted, with `samples`.
+  - A string Dialtone draws as written: mounted, with `text`.
+  - An object or array, or text Dialtone transforms (initials, key names, page lists): left out.
+- **Slots.**
+  - The docs fill it with one icon: an icon prop.
+  - The docs fill it only with plain text: a text prop.
+  - The docs fill it with markup: the children, if it's the only such slot (`children: '<slot>'` when there's no
+    default slot). Another markup slot is left out.
+
+Then the verdict:
+
+- **Fully:** nothing left out.
+- **With limits:** something left out. The README's "Mounted" line and `report.json` name each part left out.
+- **Markup:** no `MOUNTED` line when any of these holds:
+  - it shows nothing without behavior (its README has closed and open frames: menus, popovers, modals, tooltips);
+  - its content comes from an object or array prop (option lists, item rows);
+  - Dialtone computes its markup in script (page lists, arcs, animated letters);
+  - it needs a parent component around it, or generates ids, until the generator handles those;
+  - it has no Vue component.
+
+### What a person decides, and how to ask
+
+The person you report to decides:
+
+- mounting a component, and at which level;
+- leaving out a prop or slot of a mounted one;
+- taking a mounted one back to markup;
+- excusing a coverage loss;
+- raising the budget;
+- publishing.
+
+Fix everything else yourself: stale names, generator bugs, notes.
+
+To ask, send one message per decision, standing on its own:
+
+- what changed (component, prop or slot, Dialtone commit);
+- the build's exact message;
+- the options, with what each costs;
+- your recommendation.
+
+Don't build on a decision until it's answered. The published system stays on its last version until then.
+
+**Designs already made** keep their own copy of the system until someone updates it on that canvas. After an update,
+the role check flags a removed class (`unknown-class`) and a mounted component given a prop or value that's gone
+(`mounted-props`). The mounted one draws without it, and logs a warning for a value it no longer takes.
+
 ## What the generator does
 
 1. Fetches the published `@dialpad/dialtone`, `@dialpad/dialtone-icons` and `@dialpad/dialtone-emojis` into

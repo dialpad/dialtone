@@ -43,6 +43,7 @@ import { parseArgs } from 'node:util';
 import { converter, parse as parseColor } from 'culori';
 import { fetchPublished, dialtone as published, icons as publishedIcons } from './render/published.mjs';
 import { resolveSource } from './lib/build-tokens.mjs';
+import { withGuide } from './lib/guide.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -1268,6 +1269,8 @@ write('components/index.d.ts', indexDts);
 write('components/Icon/preview.html', icons.preview);
 write('components/Icon/README.md', icons.readme);
 write('design-system.json', `${JSON.stringify(index, null, 2)}\n`);
+// Each error the maintenance guide covers points at its row (README.md, "When Dialtone changes"; lib/guide.mjs).
+report.errors = withGuide(report.errors);
 fs.writeFileSync(path.join(OUT, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
 fs.writeFileSync(path.join(OUT, 'role-data.json'), `${JSON.stringify(roleData, null, 1)}\n`);
 // The manifest: every project file's served path, size and sha256, so a publish can send what changed, remove what's

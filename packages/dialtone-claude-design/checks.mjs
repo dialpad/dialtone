@@ -15,6 +15,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { coverageFailures, coverageFloors } from './lib/coverage.mjs';
+import { withGuide } from './lib/guide.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COVERAGE = JSON.parse(fs.readFileSync(path.join(HERE, 'coverage.json'), 'utf8'));
@@ -95,7 +96,8 @@ for (const [label, floor, count] of COVERAGE_FLOOR) {
 }
 console.log(`coverage floor: ${COVERAGE_FLOOR.map(([label, , count]) => `${count(counts)} ${label}`).join(', ')}`);
 const lost = coverageFailures(counts, COVERAGE);
-failures.push(...lost);
+// Each loss points at its row of the maintenance guide (README.md, "When Dialtone changes"; lib/guide.mjs).
+failures.push(...withGuide(lost));
 console.log(`coverage gate: ${COVERAGE.examples.length} docs examples, ${COVERAGE.statePairs.length} state pairs and ${COVERAGE.cardGrids.length} card grids listed, ${lost.length} gone`);
 for (const f of failures) console.error(`FAIL ${f}`);
 process.exit(failures.length ? 1 : 0);
