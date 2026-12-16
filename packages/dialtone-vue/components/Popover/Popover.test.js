@@ -3,6 +3,7 @@ import { DtListItem } from '@/components/ListItem';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { DtPopover } from '@/components/Popover';
+import ModalMixin from '@/common/mixins/modal';
 import { DtTooltip } from '@/components/Tooltip';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises } from '@/common/utils';
@@ -643,6 +644,61 @@ describe('DtPopover Tests', () => {
 
         expect(() => wrapper.vm.focusFirstElementIfNeeded(domEl)).not.toThrow();
       });
+    });
+  });
+
+  describe('deprecated modal mixin methods', () => {
+    let container;
+    let mixin;
+    const get = qa => container.querySelector(`[data-qa="${qa}"]`);
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      container.innerHTML = '<p>text</p><div tabindex="-1" data-qa="programmatic">Programmatic</div>' +
+        '<button data-qa="first">One</button><button data-qa="last">Two</button>';
+      document.body.appendChild(container);
+      // The mixin's own methods on the same root element, as a reference for the delegates.
+      mixin = { $el: wrapper.vm.$el, $nextTick: nextTick };
+      Object.entries(ModalMixin.methods).forEach(([name, method]) => { mixin[name] = method.bind(mixin); });
+    });
+
+    afterEach(() => {
+      container.remove();
+    });
+
+    it('focusFirstElement focuses the first focusable element', async () => {
+      await expect(wrapper.vm.focusFirstElement(container)).resolves.toBe(await mixin.focusFirstElement(container));
+      expect(document.activeElement).toBe(get('programmatic'));
+    });
+
+    it('focusElementById focuses the matching element in the popover root', async () => {
+      await expect(wrapper.vm.focusElementById('[data-qa="dt-button"]'))
+        .resolves.toBe(await mixin.focusElementById('[data-qa="dt-button"]'));
+      expect(document.activeElement).toBe(button.element);
+    });
+
+    it('_getFirstFocusElement returns what the mixin returns', () => {
+      // An unnamed unchecked radio followed by a checked control: the mixin's rule, unlike the focustrap utils.
+      const radio = Object.assign(document.createElement('input'), { type: 'radio' });
+      const checkbox = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+      const result = wrapper.vm._getFirstFocusElement([radio, checkbox]);
+      expect(result).toBe(mixin._getFirstFocusElement([radio, checkbox]));
+      expect(result).toBe(checkbox);
+    });
+
+    it('_getFocusableElements returns what the mixin returns', () => {
+      expect(wrapper.vm._getFocusableElements()).toEqual(mixin._getFocusableElements());
+      expect(wrapper.vm._getFocusableElements(container, true)).toEqual(mixin._getFocusableElements(container, true));
+      expect(wrapper.vm._getFocusableElements(container, true).map(el => el.dataset.qa))
+        .toEqual(['programmatic', 'first', 'last']);
+    });
+
+    it('focusTrappedTabPress wraps Tab from the last element to the first', () => {
+      const event = { key: 'Tab', shiftKey: false, preventDefault: vi.fn() };
+      get('last').focus();
+      wrapper.vm.focusTrappedTabPress(event, container);
+      expect(document.activeElement).toBe(get('first'));
+      expect(event.preventDefault).toHaveBeenCalled();
     });
   });
 

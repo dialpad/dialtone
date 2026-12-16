@@ -1,5 +1,14 @@
+import { nextTick } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import DtTabPanel from './TabPanel.vue';
+import ModalMixin from '@/common/mixins/modal';
+
+// The mixin's own methods, called on the given root element, as a reference for the deprecated delegates.
+const mixinOn = (el) => {
+  const context = { $el: el, $nextTick: nextTick };
+  Object.entries(ModalMixin.methods).forEach(([name, method]) => { context[name] = method.bind(context); });
+  return context;
+};
 
 const MOCK_DEFAULT_SLOT = 'Panel Slot';
 const MOCK_GROUP_CONTEXT = {
@@ -161,6 +170,73 @@ describe('DtTabPanel Tests', () => {
         await mountWithContent('<input type="radio" value="a"><input type="radio" value="b" checked>');
         expect(tabPanel.attributes('tabindex')).toBe('-1');
       });
+    });
+  });
+
+  describe('deprecated modal mixin methods', () => {
+    let panel;
+    let mixin;
+    const get = qa => panel.querySelector(`[data-qa="${qa}"]`);
+
+    beforeEach(async () => {
+      wrapper.unmount();
+      wrapper = mount(DtTabPanel, {
+        props: baseProps,
+        slots: {
+          default: '<p>text</p><div tabindex="-1" data-qa="programmatic">Programmatic</div>' +
+            '<button data-qa="first">One</button><button data-qa="last">Two</button>',
+        },
+        global: { provide: { groupContext: { ...MOCK_GROUP_CONTEXT, selected: baseProps.id } } },
+        attachTo: document.body,
+      });
+      await flushPromises();
+      panel = wrapper.vm.$el;
+      mixin = mixinOn(panel);
+    });
+
+    afterEach(() => {
+      wrapper.unmount();
+    });
+
+    it('getFirstFocusableElement returns what the mixin returns', async () => {
+      const result = await wrapper.vm.getFirstFocusableElement();
+      expect(result).toBe(await mixin.getFirstFocusableElement());
+      expect(result).toBe(get('programmatic'));
+    });
+
+    it('focusFirstElement focuses the first focusable element', async () => {
+      await expect(wrapper.vm.focusFirstElement()).resolves.toBe(await mixin.focusFirstElement());
+      expect(document.activeElement).toBe(get('programmatic'));
+    });
+
+    it('focusElementById focuses the matching element', async () => {
+      await expect(wrapper.vm.focusElementById('[data-qa="last"]'))
+        .resolves.toBe(await mixin.focusElementById('[data-qa="last"]'));
+      expect(document.activeElement).toBe(get('last'));
+    });
+
+    it('_getFirstFocusElement returns what the mixin returns', () => {
+      // An unnamed unchecked radio followed by a checked control: the mixin's rule, unlike the focustrap utils.
+      const radio = Object.assign(document.createElement('input'), { type: 'radio' });
+      const checkbox = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+      const result = wrapper.vm._getFirstFocusElement([radio, checkbox]);
+      expect(result).toBe(mixin._getFirstFocusElement([radio, checkbox]));
+      expect(result).toBe(checkbox);
+    });
+
+    it('_getFocusableElements returns what the mixin returns', () => {
+      expect(wrapper.vm._getFocusableElements()).toEqual(mixin._getFocusableElements());
+      expect(wrapper.vm._getFocusableElements().map(el => el.dataset.qa)).toEqual(['first', 'last']);
+      expect(wrapper.vm._getFocusableElements(panel, true).map(el => el.dataset.qa))
+        .toEqual(['programmatic', 'first', 'last']);
+    });
+
+    it('focusTrappedTabPress wraps Tab from the last element to the first', () => {
+      const event = { key: 'Tab', shiftKey: false, preventDefault: vi.fn() };
+      get('last').focus();
+      wrapper.vm.focusTrappedTabPress(event);
+      expect(document.activeElement).toBe(get('first'));
+      expect(event.preventDefault).toHaveBeenCalled();
     });
   });
 });
