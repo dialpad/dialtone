@@ -1058,6 +1058,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual(['/billing', 'no-referrer']);
     });
 
+    it('updates an open link row when a hidden tab\'s object route and referrer policy change', async () => {
+      // The stub link renders String(to) as the href, so the route objects stringify to their path.
+      const route = (path: string) => ({ path, toString: () => path }) as never;
+      mockTabProps = { 6: { to: route('/billing'), referrerPolicy: 'no-referrer' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const before = [row('6').getAttribute('href'), row('6').getAttribute('referrerpolicy')];
+
+      mockTabProps = { 6: { to: route('/invoices'), referrerPolicy: 'origin' } };
+      await rerenderGroup();
+
+      expect([before, [row('6').getAttribute('href'), row('6').getAttribute('referrerpolicy')]])
+        .toEqual([['/billing', 'no-referrer'], ['/invoices', 'origin']]);
+    });
+
     // Space follows no link in a Dialtone menu (DLT-3997); Enter and a click do.
     it('does nothing for Space on a link row', async () => {
       mockTabProps = { 6: { href: '#billing' } };

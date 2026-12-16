@@ -64,6 +64,19 @@ describe('DtTab Tests', () => {
       expect(tab).toHaveTextContent(new RegExp(`^${MOCK_DEFAULT_SLOT}$`));
     });
 
+    // React 19 runs the cleanup a callback ref returns on detach, and doesn't call that ref with null.
+    it('runs the cleanup a consumer\'s callback ref returns, without calling it with null', () => {
+      const cleanup = vi.fn();
+      const calls: unknown[] = [];
+      mockProps = { ref: (el: HTMLElement | null) => { calls.push(el); return cleanup; } };
+      updateWrapper();
+
+      unmount?.();
+      unmount = null;
+
+      expect([calls.length, calls[0] === tab, cleanup.mock.calls.length]).toEqual([1, true, 1]);
+    });
+
     it('renders block icon slots with the tab icon size', () => {
       mockGroupContext = { size: 200 };
       mockProps = {

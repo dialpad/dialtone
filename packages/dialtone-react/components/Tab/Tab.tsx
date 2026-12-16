@@ -169,8 +169,16 @@ export function DtTab ({
   });
   const setElement = useCallback((el: TabElement | null) => {
     recordRef.current.el = el;
-    if (typeof ref === 'function') ref(el);
-    else if (ref) ref.current = el;
+    // React 19 calls the cleanup a callback ref returns on detach instead of calling it with null, so this returns
+    // the consumer's, or detaches the ref itself when there is none.
+    const cleanup = typeof ref === 'function' ? ref(el) : undefined;
+    if (ref && typeof ref !== 'function') ref.current = el;
+    return () => {
+      recordRef.current.el = null;
+      if (typeof cleanup === 'function') cleanup();
+      else if (typeof ref === 'function') ref(null);
+      else if (ref) ref.current = null;
+    };
   }, [ref]);
   useLayoutEffect(() => {
     Object.assign(recordRef.current, {
@@ -202,7 +210,8 @@ export function DtTab ({
   // The More menu's rows follow what a row shows of the tab: its name, state and link.
   const signature = [
     id, panelId, label, isDisabled, attrs['aria-controls'], attrs['aria-label'], attrs['aria-disabled'], attrs.href,
-    attrs.to,
+    typeof attrs.to === 'object' && attrs.to ? JSON.stringify(attrs.to) : attrs.to,
+    attrs.target, attrs.rel, attrs.replace, attrs.referrerPolicy ?? (attrs as Record<string, unknown>).referrerpolicy,
   ].map(String).join('|');
   const lastSignature = useRef(signature);
   useLayoutEffect(() => {
