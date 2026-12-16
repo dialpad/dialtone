@@ -14,4 +14,8 @@ function DtTabGroupWithScrollbar (props: ComponentProps<typeof DtTabGroup>) {
   );
 }
 
-export default { component: DtTabGroupWithScrollbar } satisfies ParityMap;
+// Vue's `#overflow` slot is React's `overflowTrigger` prop: `overflow` is the mode prop there.
+export default {
+  component: DtTabGroupWithScrollbar,
+  slots: { overflow: 'overflowTrigger' },
+} satisfies ParityMap;

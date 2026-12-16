@@ -1,7 +1,11 @@
 import { act, fireEvent, render, type RenderResult } from '@testing-library/react';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import type { Mock } from 'vitest';
 import { DtLinkProvider, type DtRouterLinkProps } from '../../common/link';
+import { ScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
+import { DropdownScrollbarDefaultContext } from '../Dropdown/DropdownConstants';
 import { DtTab, type DtTabProps } from './Tab';
 import {
   DtTabGroup,
@@ -96,6 +100,15 @@ function RecreatedTabs () {
 const must = <T,>(value: T | null | undefined): T => {
   if (value === null || value === undefined) throw new Error('expected a value');
   return value;
+};
+
+// Vue Test Utils' attachTo: the component mounts in a new element inside the target.
+const attachTo = (target: Element) => target.appendChild(document.createElement('div'));
+
+// The props of the tippy instance DtPopover creates for the More menu, on its anchor element.
+const tippyProps = () => {
+  const el = [...document.querySelectorAll('*')].find(e => (e as { _tippy?: unknown })._tippy);
+  return must((el as unknown as { _tippy?: { props: Record<string, unknown> } } | undefined)?._tippy).props;
 };
 
 const settle = () => act(async () => { await new Promise<void>(resolve => setTimeout(resolve, 0)); });
@@ -552,7 +565,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([visibleIds(), triggerName()]).toEqual([[], 'Members, Views, 10 tabs']);
     });
 
-    it.skip('opens the column\'s menu beside More, clear of the divider', () => {});
+    // Vue reads DtPopover's `offset` prop; the port reads the tippy instance DtPopover creates on its anchor.
+    it('opens the column\'s menu beside More, clear of the divider', async () => {
+      mockProps = { orientation: 'vertical' };
+      await updateWrapper();
+      await resizeColumn(200);
+      await openMenu();
+
+      expect(tippyProps().offset).toEqual([0, 13]);
+    });
 
     // A new size remeasures the column with every tab in it, so the menu's rows go: the menu closes, and focus goes to
     // More, which is back once the column is measured.
@@ -1062,21 +1083,62 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([push.mock.calls.length, change.mock.calls[0][0].selected]).toEqual([1, 'p6']);
     });
 
-    it.skip('opens the menu at overflowMenuProps.placement', () => {});
+    // Vue reads DtDropdown's `placement` prop; the port reads the tippy instance DtPopover creates on its anchor.
+    it('opens the menu at overflowMenuProps.placement', async () => {
+      mockProps = { overflowMenuProps: { placement: 'bottom-start' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      expect(tippyProps().placement).toBe('bottom-start');
+    });
+
+    // Vue reads DtDropdown's `scrollbar` prop. In React the popover marks its content with
+    // `data-overlayscrollbars-initialize` while the scrollbar is on (the app provides the adapter and the browser has
+    // scroll-driven animations).
+    const scrollbarAdapter = { hasStylesheet: () => true, create: () => null };
+    const menuScrollbarOn = () => document.querySelector('[data-qa="dt-popover-content"]')
+      ?.hasAttribute('data-overlayscrollbars-initialize');
+    const mountWithScrollbar = async (appDefault: unknown) => {
+      vi.stubGlobal('ScrollTimeline', class {});
+      view = render(
+        <ScrollbarAdapterContext value={scrollbarAdapter}>
+          <DropdownScrollbarDefaultContext value={appDefault}>{groupUi()}</DropdownScrollbarDefaultContext>
+        </ScrollbarAdapterContext>,
+        { container: attachTo(document.body) },
+      );
+      root = must(view.container.querySelector<HTMLElement>('[data-qa="dt-tab-group"]'));
+      await settle();
+      // The popover's content is built once More has tabs to hold and the menu opens.
+      await resize(390);
+      await openMenu();
+    };
 
     // The More menu shows the Dialtone scrollbar unless the group opts out; the app's dropdown default doesn't change it.
-    it.skip.each([
+    it.each([
       [undefined, true],
       [{ scrollbar: false }, false],
       [{ scrollbar: true }, true],
-    ])('gives the menu the Dialtone scrollbar by default, overflowMenuProps %o: %s', () => {});
+    ])('gives the menu the Dialtone scrollbar by default, overflowMenuProps %o: %s', async (overflowMenuProps, expected) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockProps = { overflowMenuProps };
+      await mountWithScrollbar(undefined);
+
+      expect([menuScrollbarOn(), warnMessages(warn).filter(m => m.includes('overflowMenuProps.scrollbar')).length])
+        .toEqual([expected, 0]);
+    });
 
     // The app's dropdown switch, provided as false, turns the More menu's default off; the group's own setting wins.
-    it.skip.each([
+    it.each([
       [false, undefined, false],
       [true, undefined, true],
       [false, { scrollbar: true }, true],
-    ])('follows the app\'s dropdown scrollbar switch %s when overflowMenuProps is %o', () => {});
+    ])('follows the app\'s dropdown scrollbar switch %s when overflowMenuProps is %o', async (appDefault, overflowMenuProps, expected) => {
+      mockProps = { overflowMenuProps };
+      await mountWithScrollbar(appDefault);
+
+      expect(menuScrollbarOn()).toBe(expected);
+    });
 
     it('picks once for a second click on a closing menu\'s row', async () => {
       await updateWrapper();
@@ -1888,10 +1950,52 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     // The group rendered on the server, then hydrated in a container in the document.
-    it.skip('server-renders and hydrates without a mismatch, pending until the first measurement', () => {});
+    const hydrate = async () => {
+      // A server has no document (DtPopover reads it to build its content element, which can't be a portal there), so
+      // the render runs without jsdom's.
+      const serverDocument = document;
+      vi.stubGlobal('document', undefined);
+      let html: string;
+      try {
+        html = renderToString(groupUi());
+      } finally {
+        vi.stubGlobal('document', serverDocument);
+      }
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      document.body.appendChild(container);
+      const recoverable: unknown[] = [];
+      let hydrated: ReturnType<typeof hydrateRoot> | undefined;
+      await act(async () => {
+        hydrated = hydrateRoot(container, groupUi(), { onRecoverableError: e => recoverable.push(e) });
+      });
+      await settle();
+      root = must(container.querySelector<HTMLElement>('[data-qa="dt-tab-group"]'));
+      return { html, container, recoverable, unmount: () => { act(() => hydrated?.unmount()); container.remove(); } };
+    };
+
+    it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { html, container, recoverable, unmount } = await hydrate();
+
+      const mismatches = error.mock.calls.filter(([message]) => /hydrat/i.test(String(message)));
+      expect([html.includes('d-tablist__head--pending'), recoverable, mismatches, container.isConnected])
+        .toEqual([true, [], [], true]);
+      unmount();
+    });
 
     // Generated ids count differently on the server and in the browser, and hydration keeps the server's id on the
     // menu: More must still name and find its menu.
-    it.skip('names its menu with aria-controls after hydration', () => {});
+    it('names its menu with aria-controls after hydration', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { unmount } = await hydrate();
+      await resize(390);
+
+      await openMenu();
+      const menu = document.getElementById(must(trigger().getAttribute('aria-controls')));
+
+      expect(menu?.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length).toBe(6);
+      unmount();
+    });
   });
 });

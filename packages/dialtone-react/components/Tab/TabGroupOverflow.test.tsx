@@ -206,14 +206,14 @@ describe('DtTabGroup overflow Tests', () => {
         .toEqual([{ selected: 'p3' }, 'p3']);
     });
 
-    it.each([['Home', 'dt-tab-1'], ['End', 'dt-tab-3']])('moves focus with %s in scroll mode, canceling its default', async (key, id) => {
+    it.each([['home', 'dt-tab-1'], ['end', 'dt-tab-3']])('moves focus with %s in scroll mode, canceling its default', async (key, id) => {
       const user = userEvent.setup();
       render(ui({ overflow: 'scroll' }));
       focus(tabEl('2'));
       let keydownEvent: KeyboardEvent | undefined;
       document.addEventListener('keydown', event => { keydownEvent = event; }, { once: true });
 
-      await user.keyboard(`{${key}}`);
+      await user.keyboard(`{${key === 'home' ? 'Home' : 'End'}}`);
 
       expect([document.activeElement?.id, keydownEvent?.defaultPrevented]).toEqual([id, true]);
     });

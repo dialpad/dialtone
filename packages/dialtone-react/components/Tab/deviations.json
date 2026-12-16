@@ -1,0 +1,6 @@
+{
+  "overflow: menu, with counts": {
+    "reason": "Vue's golden has the tabs slot as static HTML with the group's context already applied, so the port gets plain <button role=\"tab\"> elements, not DtTab. Tabs register with the group by being DtTab children (as in Vue since #1820), so the group sees none: the #overflow scope is {count: 0, hiddenTabs: []} where Vue's is {count: 20, hiddenTabs: [20 tabs]}, and More's name and badge ('More, 20 hidden tabs, 22 unread') can't match. A count of hidden tabs, the badge sum and the scope's shape are covered by TabGroupMenu.test.tsx and TabGroupRegistry.test.tsx, which render DtTab.",
+    "skip": true
+  }
+}
