@@ -224,13 +224,13 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        - An indeterminate checkbox gets Dialtone's `d-checkbox--indeterminate` modifier, since HTML can't carry the DOM
          property.
      - **Copyable markup** (`copyable()` in `lib/components.mjs`, applied to every render): base background utilities that
-       mark a layout's regions become `d-bgc-primary` (RootLayout's content) or `d-bgc-secondary`, a dashed demo outline
+       mark a layout's regions become `d-bgc-secondary`, a dashed demo outline
        on a button group goes, and a card's title becomes an `<h3>` (with `d-m-0`). `report.json` `counts.fixPass.copyable`
        counts each. The generator fails if a class it adds (`COPYABLE_CLASSES`) is unknown or deprecated, since an
        example carrying a deprecated class is dropped as legacy.
      - **Incomplete examples:** an example that points `for` or an `aria-*` reference at an id it doesn't include (a tab
-       strip without its panels) gets a note above its markup in the README and stays off the card when the page has a
-       complete one. `counts.fixPass.incompleteExamples` lists them.
+       strip without its panels) stays off the card when the page has a complete one. `counts.fixPass.incompleteExamples`
+       lists them.
      - Left out: examples that fail to render (most need a component the docs page defines for itself), examples that
        load an image that isn't inline (the docs site, a CDN), examples that use a deprecated or legacy class, and
        examples whose markup still holds a template placeholder in a class (`d-motion-text--{mode}`: a docs code sample
