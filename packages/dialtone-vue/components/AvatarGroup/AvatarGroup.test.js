@@ -1117,6 +1117,26 @@ describe('DtAvatarGroup Tests', () => {
         expect(avatarAt(1).text()).toBe('P3');
       });
 
+      it('skips a disabled control with tabindex="0" and moves focus to the next valid target', async () => {
+        wrapper.unmount();
+        host = document.createElement('div');
+        document.body.appendChild(host);
+        wrapper = mount(DtAvatarGroup, {
+          props: { ...baseProps, items: people(4), max: 5, interactive: true },
+          slots: {
+            avatar: ({ item, avatarProps }) => (item.id === 'p3'
+              ? h('button', { disabled: true, tabindex: 0 }, 'Disabled')
+              : h(DtAvatar, avatarProps)),
+          },
+          attachTo: host,
+          global: { stubs: { 'transition-group': false } },
+        });
+        avatarAt(1).element.focus();
+        await wrapper.setProps({ items: [person(1), person(3), person(4)] });
+        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement).toBe(avatarAt(0).element);
+      });
+
       it('moves focus to the avatar before it when the focused last avatar goes', async () => {
         mountAttached();
         avatarAt(3).element.focus();
