@@ -14,14 +14,15 @@ import type {
 } from '../types.js';
 
 /**
- * CSS property words that never appear in a token's own text, mapped to the
- * family the token guide names for them: spacing for padding, margin and gap,
- * layout for widths and heights, foreground colors and text styles for text.
+ * CSS property words, mapped to the token family the token guide names for them:
+ * spacing for padding, margin and gap (negative spacing only for margin), layout
+ * for widths and heights, foreground colors and text styles for text. A family
+ * match counts as a word match.
  */
 const PROPERTY_FAMILIES: Record<string, RegExp> = {
-  padding: /^--dt-spacing-/,
+  padding: /^--dt-spacing-(?!.*-negative$)/,
   margin: /^--dt-spacing-/,
-  gap: /^--dt-spacing-/,
+  gap: /^--dt-spacing-(?!.*-negative$)/,
   height: /^--dt-layout-/,
   width: /^--dt-layout-/,
   text: /^--dt-(color-foreground|text)-/,
@@ -95,8 +96,10 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
 
   console.error(`[TOKEN SEARCH DEBUG] Words:`, words);
 
-  // Own keys only: a word such as "constructor" is not a property word.
-  const families = words.map(word => options?.propertyWords !== false && Object.hasOwn(PROPERTY_FAMILIES, word)
+  // Own keys only: a word such as "constructor" is not a property word. A bare
+  // property word keeps its literal matches, as "width" finds checkbox width.
+  const usesFamilies = options?.propertyWords !== false && words.length > 1;
+  const families = words.map(word => usesFamilies && Object.hasOwn(PROPERTY_FAMILIES, word)
     ? PROPERTY_FAMILIES[word] : undefined);
   const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
   // Closest matches count only the token's own text, and no single letters,

@@ -12,8 +12,8 @@ const baseline = (id, domain, query, checks, options = {}) => ({
 });
 const topThree = (id, domain, query, name, options) =>
   baseline(id, domain, query, [includes(name)], options);
-const leads = (id, domain, query, name) =>
-  baseline(id, domain, query, [order([name])]);
+const leads = (id, domain, query, name, options) =>
+  baseline(id, domain, query, [order([name])], options);
 // The CLI and query-core return records; MCP returns headed Markdown sections.
 const docPageInTopThree = (id, query, docId, title) =>
   baseline(id, 'documentation', query, [], {
@@ -266,7 +266,7 @@ export const cases = [
   // tokens come from the token source and the layout and spacing token guide: layout
   // tokens for widths and heights, spacing tokens for padding, margin and gap.
   // Token cases check query-core and MCP: the CLI's mixed search keeps utilities
-  // first and leaves property words to `dialtone token`.
+  // first and leaves property words to `dialtone token`. Each token leads.
   ...[
     ['natural-height-32px', '32px height', '--dt-layout-50'],
     ['natural-layout-height-24px', 'layout 24px height', '--dt-layout-24px'],
@@ -275,7 +275,7 @@ export const cases = [
     ['natural-muted-text', 'muted text', '--dt-color-foreground-muted'],
     ['natural-card-shadow', 'card shadow', '--dt-shadow-card'],
     ['natural-radius-8px', '8px radius', '--dt-size-radius-400'],
-  ].map(([id, query, token]) => topThree(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
+  ].map(([id, query, token]) => leads(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
   topThree('natural-icon-button', 'components', 'icon button', 'DtButton'),
   docPageInTopThree('natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'),
   docPageInTopThree('natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'),
@@ -284,8 +284,13 @@ export const cases = [
   leads('control-foreground-muted', 'tokens', 'foreground muted', '--dt-color-foreground-muted'),
   leads('control-radius-8px', 'tokens', 'radius 8px', '--dt-size-radius-400'),
   // With "height" as a property word, line-height tokens still lead: no layout
-  // token's text says "line". The CLI's mixed search lists documentation first.
-  baseline('control-line-height', 'tokens', 'line height', [order(['--dt-font-line-height-100'])], { adapters: ['core', 'mcp'] }),
+  // token's text says "line". A property word on its own keeps its literal
+  // matches. The CLI's mixed search lists documentation first for these.
+  ...[
+    ['control-line-height', 'line height', '--dt-font-line-height-100'],
+    ['control-width', 'width', '--dt-checkbox-size-width'],
+    ['control-text', 'text', '--dt-font-text-case-uppercase'],
+  ].map(([id, query, token]) => leads(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
   leads('control-toggle-switch', 'components', 'toggle switch', 'DtToggle'),
   leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),
   leads('control-user-avatar', 'components', 'user avatar', 'DtAvatar'),
