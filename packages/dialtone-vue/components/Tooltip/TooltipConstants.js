@@ -20,6 +20,9 @@ export const TOOLTIP_LEAVE_DELAY_MS = 100;
 // Largest delay setTimeout accepts; a larger value runs the timer at once. Bounds the enter and leave delays.
 export const TOOLTIP_MAX_TIMER_MS = 2147483647;
 
+/** @deprecated Use TOOLTIP_MAX_TIMER_MS */
+export const TOOLTIP_MAX_LEAVE_DELAY_MS = TOOLTIP_MAX_TIMER_MS;
+
 // Fade time in ms that the component gives tippy as `duration`; under reduced motion it gives 0
 // instead (see fadeDuration in Tooltip.vue). 180 was first set to match a fade rule in
 // dialtone-globals.less that no longer exists, so no token or CSS value backs it today. Tippy's own

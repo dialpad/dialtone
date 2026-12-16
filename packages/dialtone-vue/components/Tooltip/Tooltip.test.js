@@ -1377,6 +1377,22 @@ describe('DtTooltip one open at a time', () => {
     expect(isVisible('Hold')).toBe(true);
   });
 
+  it.each([0, 500])('should wait at most 300 ms for a leaving neighbor whatever its enterDelay (%s)', async (enterDelay) => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold', { delay: false, enterDelay });
+    await hover(mute);
+
+    await anchorOf(mute).trigger('mouseleave');
+    await anchorOf(hold).trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+
+    expect(isVisible('Hold')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(isVisible('Hold')).toBe(true);
+  });
+
   it('should keep the open tooltip when the pointer crosses a neighbor with a hover delay on its way to the bubble', async () => {
     const mute = mountTooltip('Mute');
     const hold = mountTooltip('Hold');

@@ -55,6 +55,9 @@ Set `enterDelay` with object syntax to change the hover wait, in milliseconds. T
 <dt-button v-dt-tooltip="{ message: 'Tooltip text', enterDelay: 500 }">Placeholder button</dt-button>
 ```
 
+The first copy of Dialtone Vue registered on a page owns the shared tooltip renderer, so the options of a second copy
+on the same page can be ignored.
+
 ## Binding options and modifiers
 
 Bind a string for the message or an object with `DtTooltip` props such as
