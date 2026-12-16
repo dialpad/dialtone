@@ -6,10 +6,13 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, parseRoot, mountFitData, exampleOf, withInert } from '../lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, parseRoot, parseNodes, normNodes, mountFitData, exampleOf, withInert, stableIds, checkInitialsSource, INITIALS_SOURCE, unwrapInside, insertedRun, replaced, textsLine, groupLine } from '../lib/mounted.mjs';
 import { checkMountedImports, checkHtml } from '../lib/roles.mjs';
 import { react18 } from '../lib/react18.mjs';
+import { clean } from '../render/clean.mjs';
 
 // React 18.3.1, as Claude Design frames cards with (lib/react18.mjs).
 const req = createRequire(import.meta.url);
@@ -143,6 +146,34 @@ describe('the runtime', () => {
     req('node:vm').runInNewContext(mountedBundle(t, 'NS').js, { window });
     assert.equal(server.renderToStaticMarkup(React.createElement(window.NS.L, {})), '<svg class="d-l" viewBox="0 0 20 20" preserveAspectRatio="none"></svg>');
   });
+  // An attribute the component takes as a prop (DtNotice's role, which it draws on its content) isn't its root's.
+  it('passes an attribute to the root only when the component doesn\'t take it as a prop', () => {
+    const t = { comps: [{ name: 'L', component: 'DtL', root: { tag: 'div', classes: ['d-l'], attrs: {} }, props: [{ name: 'role', label: 'role', kind: 'enum', values: ['alert'], deltas: { alert: { a: ['d-l--alert'] } } }], slots: [], masks: {}, modes: [], docs: [], leftOut: [], slotsLeftOut: [] }] };
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(mountedBundle(t, 'NS').js, { window });
+    assert.equal(server.renderToStaticMarkup(React.createElement(window.NS.L, { role: 'alert', title: 'T' })), '<div class="d-l d-l--alert" title="T"></div>');
+  });
+  // A field's attributes as React takes them, with no warning: autoComplete, and its value and checked as where it
+  // starts (a canvas can type in it and tick it), the same markup.
+  it('writes a field\'s attributes as React takes them, editable', () => {
+    const t = { comps: [{ name: 'F', component: 'DtF', root: { tag: 'input', classes: ['d-f'], attrs: { type: 'checkbox', autocomplete: 'off', value: '', checked: '' } }, props: [], slots: [], masks: {}, modes: [], docs: [], leftOut: [], slotsLeftOut: [] }] };
+    const warned = [];
+    const error = console.error;
+    console.error = (...a) => warned.push(a.join(' '));
+    try {
+      const window = { React, console: { warn: () => {} } };
+      req('node:vm').runInNewContext(mountedBundle(t, 'NS').js, { window });
+      assert.equal(server.renderToStaticMarkup(React.createElement(window.NS.F, {})), '<input class="d-f" type="checkbox" autoComplete="off" checked="" value=""/>');
+    } finally { console.error = error; }
+    assert.deepEqual(warned, []);
+  });
+  // Every prop left out (a component whose props all list no values): its interface still reads, with no empty line.
+  it('types a component with no props it mounts', () => {
+    const t = { comps: [{ name: 'L', component: 'DtL', root: { tag: 'div', classes: ['d-l'], attrs: {} }, props: [], slots: [], masks: {}, modes: [], docs: [], leftOut: [], slotsLeftOut: [] }] };
+    assert.match(mountedBundle(t, 'NS').dts, /export interface LProps \{\n {2}\/\*\* More classes/);
+    // A root with no class of its own (DtCheckbox's div) is written as its tag alone.
+    assert.match(mountedBundle({ comps: [{ ...t.comps[0], root: { tag: 'div', classes: [], attrs: {} } }] }, 'NS').dts, /as Dialtone renders it \(<div> and/);
+  });
   it('types each prop as its values, and the check catches a union that differs from the data', () => {
     assert.deepEqual(checkTypes({ dts: bundle.dts, model, esbuild }), []);
     assert.match(bundle.dts, /direction\?: 'column' \| 'row';/);
@@ -270,6 +301,14 @@ describe('slot props', () => {
     req('node:vm').runInNewContext(js, { window });
     assert.equal(server.renderToStaticMarkup(React.createElement(window.DialtoneProduct.Badge, { startIcon: 'phone' })), '<span class="d-badge"><span class="d-badge__icon-left"><svg class="d-icon d-icon--phone d-icon--size-200" aria-hidden="true"></svg></span><span class="d-badge__label"></span></span>');
   });
+  // A docs instance that sets its own id, or points a reference at one (ProgressBar's "Docked to a container's edge":
+  // id and aria-labelledby), can't be compared: the renders' ids are renamed. Other passed attributes still count.
+  it('leaves out a docs instance that sets an id or refers to one', () => {
+    const its = mountedItems([{ component: 'DtBadge', name: 'Badge', tag: 'dt-badge', page: 'badge' }], [{ name: 'DtBadge', api: { props: [], slots: ['default'] } }],
+      [{ name: 'badge', examples: [{ heading: 'Id', template: '<dt-badge id="b1">New</dt-badge>' }, { heading: 'Ref', template: '<dt-badge aria-labelledby="t">New</dt-badge>' }, { heading: 'Label', template: '<dt-badge aria-label="New">New</dt-badge>' }] }]);
+    assert.deepEqual(its.plan[0].docsSkipped, ['Id: sets its own id, which the renders rename', 'Ref: points aria-labelledby at an id, which the renders rename']);
+    assert.deepEqual(its.plan[0].docs.map(d => d.set), [{ 'aria-label': 'New', children: '1' }]);
+  });
   // base-button__button is styled only inside another component (a toast's actions), where mount-fit doesn't look.
   const css = '.d-btn{color:red}.d-btn--primary{color:blue}.d-toast .base-button__button{color:green}';
   it('flags markup a mounted Button renders the same, with its icon as start-icon', () => {
@@ -349,8 +388,8 @@ const emptyDocs = [{ name: 'empty-state', examples: [
 ] }];
 const EMPTY = { component: 'DtEmptyState', name: 'EmptyState', tag: 'dt-empty-state', page: 'empty-state', children: 'body', text: ['header-text', 'body-text'] };
 const EMPTY_ICONS = ICONS.replace('[\'phone\', \'video\']', '[\'phone\', \'video\', \'box\']');
-const buildEmpty = (render = emptyState) => {
-  const items = mountedItems([EMPTY], [emptyApi], emptyDocs);
+const buildEmpty = (render = emptyState, docs = emptyDocs) => {
+  const items = mountedItems([EMPTY], [emptyApi], docs);
   const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...render(i.template) }]));
   const ctx = mountedContexts(items.plan, ids);
   for (const i of ctx.items) ids.set(i.id, { id: i.id, ...render(i.template) });
@@ -440,6 +479,14 @@ describe('children in a named slot, text props and markup a component always dra
     assert.equal(doc.set['header-text'], 'Sales & Support');
     assert.match(its.items.find(i => i.id === doc.id).template, /header-text="Sales &amp; Support"/);
   });
+  // The renders collapse whitespace runs (render/clean.mjs), as a page shows text: text written over two lines in a
+  // docs instance (DtNotice's "Truncate text") is drawn the same.
+  it('compares its text with whitespace runs collapsed, as the renders keep Dialtone\'s', () => {
+    const docs = [{ name: 'empty-state', examples: [{ heading: 'Long', template: '<dt-empty-state header-text="Nothing\n    here" body-text="No calls yet."></dt-empty-state>' }] }];
+    const long = buildEmpty((t) => { const r = emptyState(t); return r.html ? { html: clean(r.html) } : r; }, docs);
+    const b = mountedBundle(long.model, 'DialtoneProduct', ['phone', 'video', 'box']);
+    assert.deepEqual(checkMounted({ js: EMPTY_ICONS + b.js, namespace: 'DialtoneProduct', model: long.model, byId: long.ids, React, server }).errors, []);
+  });
   it('catches a value that changes the markup it always draws differently beside a slot', () => {
     const odd = buildEmpty((t) => emptyState(t, (sm, icon) => (sm && icon ? ' d-x' : '')));
     assert.deepEqual(odd.model.errors, ['mounted: DtEmptyState size="200" changes its 0.0 element differently with icon, default, bodyText filled']);
@@ -460,6 +507,16 @@ describe('the x-import rule', () => {
   it('flags a prop named like an inherited object key, and keeps checking', () => {
     assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" constructor="x"></x-import><x-import component-from-global-scope="DialtoneProduct.toString"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px"></x-import>'),
       ['mounted-props constructor', 'mounted-props', 'mounted-props gap']);
+  });
+  // A part (Card.Header) takes only a class and its children; one the component doesn't have is flagged.
+  it('passes a part with a class, and flags a part it doesn\'t have or a prop on one', () => {
+    const card = { namespace: 'DialtoneProduct', components: { Card: {} }, parts: { Card: ['Header'] } };
+    const found = (h) => checkMountedImports(h, 'a.dc.html', card).map(f => f.message);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Card"><x-import component-from-global-scope="DialtoneProduct.Card.Header" class-name="d-p0">Title</x-import></x-import>'), []);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Card.Title"></x-import><x-import component-from-global-scope="DialtoneProduct.Card.Header" size="sm"></x-import>'), [
+      'DialtoneProduct.Card.Title isn\'t in the bundle: Card has the parts Header',
+      'DialtoneProduct.Card.Header has no prop size: a part takes only a class and its children',
+    ]);
   });
   // DtText draws a size only beside a variant (requires: the props one needs).
   it('flags a prop given without the prop it needs', () => {
@@ -597,13 +654,743 @@ describe('the mount-fit rule and the defaults the markup leaves out', () => {
       none('Stack', 'the mounted one adds d-stack--justify-start, which this markup leaves out'),
       none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
     ]);
-  });
-  // Box's default border color shows beside any of its border widths: all sides, one axis or one side.
-  it('suggests no x-import for a Box with a side or axis border width', () => {
+    // A side or axis width shows the default border color too.
     assert.deepEqual(found('<div class="d-box d-box--bwbs-100">top</div><div class="d-box d-box--bwi-100">sides</div>'), [
       none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
       none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
     ]);
+  });
+});
+
+// A small checkbox-like component (DtCheckbox's shape): markup it always draws (the input's wrapper, the messages) with
+// its children in a label between them and an icon slot inside the input's wrapper; checked and size change elements
+// inside that markup.
+// bare: the children straight in, with no wrapper of their own; mark: with nothing filled, the messages get a class;
+// extra: with nothing filled, a hint element appears; required: Dialtone refuses it without children (a label);
+// tagged: the icon's wrapper drawn empty without one, and with one the input beside it gets a class (DtInput's
+// d-input-icon--left); toned: size sm also changes the label's own wrapper (DtRadio's label at disabled).
+const check = (tpl, {
+  bare = false, mark = false, extra = false, required = false, tagged = false, toned = false, titled = false,
+  iconNeedsLabel = false,
+} = {}) => {
+  const m = /^<dt-check((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-check>$/.exec(tpl);
+  const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(v => [v[1].replace(/^:/, ''), v[2] ?? 'true']));
+  let icon = null;
+  const kids = m[2].replace(/<template #icon="\{ iconSize \}"><dt-icon-([a-z-]+) :size="iconSize" \/><\/template>/, (v, n) => { icon = n; return ''; }).trim();
+  const sz = a.size === 'sm' ? 'sm' : 'md';
+  if (required && !kids) return { error: 'error: [Dialtone] A label is required.' };
+  if (iconNeedsLabel && icon && !kids) return { error: 'error: [Dialtone] An icon needs a label.' };
+  return { html: `<label class="d-ck-group d-ck-group--${sz}"><div class="d-ck__input d-ck__input--${sz}"><input type="checkbox" class="d-ck${tagged && icon ? ' d-ck--icon' : ''}"${a.checked === 'true' ? ' checked=""' : ''}>${icon ? `<span class="d-ck__icon"><svg class="d-icon d-icon--${icon} d-icon--size-200" aria-hidden="true"></svg></span>` : tagged ? '<span class="d-ck__icon"></span>' : ''}</div>${kids ? (bare ? kids : `<div class="d-ck__label${toned && sz === 'sm' ? ' d-ck__label--sm' : ''}">${kids}</div>`) : ''}<div class="d-ck__messages${mark && !icon && !kids ? ' d-ck__messages--empty' : ''}${titled && kids ? ' d-ck__messages--titled' : ''}"></div>${extra && !icon && !kids ? '<span class="d-ck__hint"></span>' : ''}</label>` };
+};
+const buildCheck = (opts) => {
+  const items = mountedItems([CHECK], [checkApi], checkDocs);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...check(i.template, opts) }]));
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, ...check(i.template, opts) });
+  return { items, ctx, ids, model: mountedModel(items.plan, ids) };
+};
+const checkApi = { name: 'DtCheck', api: {
+  props: [
+    { name: 'checked', label: 'checked', types: ['boolean'], default: 'false' },
+    { name: 'size', label: 'size', types: ['string'], values: ['sm', 'md'], default: 'md' },
+  ],
+  slots: ['icon', 'default'],
+} };
+const checkDocs = [{ name: 'check', examples: [
+  { heading: 'Checked', template: '<dt-check :checked="true" size="sm"><template #icon="{ iconSize }"><dt-icon-phone :size="iconSize" /></template>Label</dt-check>' },
+] }];
+const CHECK = { component: 'DtCheck', name: 'Check', tag: 'dt-check', page: 'check' };
+
+describe('slots and children inside markup a component always draws', () => {
+  const items = mountedItems([CHECK], [checkApi], checkDocs);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...check(i.template) }]));
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, ...check(i.template) });
+  const m = mountedModel(items.plan, ids);
+  const c = m.comps[0];
+  it('reads the slots where they sit in that markup, and what each value changes inside it', () => {
+    assert.deepEqual([items.errors, ctx.errors, m.errors], [[], [], []]);
+    const f = c.slots.find(o => o.k === 'f');
+    assert.deepEqual(f.h, [
+      { t: 'div', c: ['d-ck__input', 'd-ck__input--md'], a: {}, h: [{ t: 'input', c: ['d-ck'], a: { type: 'checkbox' }, h: [] }, { s: 'icon' }] },
+      { s: 'default' },
+      { t: 'div', c: ['d-ck__messages'], a: {}, h: [] },
+    ]);
+    assert.deepEqual(c.slots.filter(o => o.k !== 'f').map(o => [o.key, o.k, o.in ?? 0]), [['icon', 'i', 1], ['default', 'c', 1]]);
+    assert.deepEqual(c.props.find(p => p.name === 'checked').e, { true: { '0.0': { s: { checked: '' } } } });
+    assert.deepEqual(c.props.find(p => p.name === 'size').e, { sm: { 0: { a: ['d-ck__input--sm'], r: ['d-ck__input--md'] } } });
+  });
+  it('renders every fill, value and docs instance as Dialtone does', () => {
+    const bundle = mountedBundle(m, 'DialtoneProduct', ['phone', 'video']);
+    const { errors } = checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model: m, byId: ids, React, server });
+    assert.deepEqual(errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(ICONS + bundle.js, { window });
+    assert.equal(server.renderToStaticMarkup(React.createElement(window.DialtoneProduct.Check, { checked: true }, 'Label')),
+      '<label class="d-ck-group d-ck-group--md"><div class="d-ck__input d-ck__input--md"><input class="d-ck" type="checkbox" checked=""/></div><div class="d-ck__label">Label</div><div class="d-ck__messages"></div></label>');
+  });
+  // Each prop's default as a standard @default tag too, for a properties panel that reads one (DtToast's show-close is
+  // on unless set off), a string quoted as its union writes it.
+  it('writes each prop\'s default as a @default tag', () => {
+    const dts = mountedBundle(m, 'DialtoneProduct', ['phone', 'video']).dts;
+    assert.match(dts, /\/\*\* DtCheck `checked`\. Default `false`\. @default false \*\/\n {2}checked\?: boolean;/);
+    assert.match(dts, /\/\*\* DtCheck `size`\. Default `md`\. @default 'md' \*\/\n {2}size\?: 'sm' \| 'md';/);
+  });
+  // A field's checked (and value) are where it starts, so a canvas can tick it; when the prop changes on the canvas
+  // (the properties panel), the field follows at once, not only after a reload.
+  it('follows a field\'s checked prop when it changes on a canvas', () => {
+    // React 18.3.1 and its client renderer, both in a DOM of their own (the browser builds of the react-18 and
+    // react-dom-18 aliases): the bundle mounts into a page as on a canvas.
+    const { JSDOM } = req('jsdom');
+    const dom = new JSDOM('<!doctype html><div id="r"></div>', { runScripts: 'outside-only' });
+    const umd = (pkg, file) => fs.readFileSync(path.join(path.dirname(req.resolve(`${pkg}/package.json`)), 'umd', file), 'utf8');
+    dom.window.eval(umd('react-18', 'react.development.js'));
+    dom.window.eval(umd('react-dom-18', 'react-dom.development.js'));
+    dom.window.IS_REACT_ACT_ENVIRONMENT = true;
+    const { React: R, ReactDOM } = dom.window;
+    const w = { React: R, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(ICONS + mountedBundle(m, 'DialtoneProduct', ['phone', 'video']).js, { window: w });
+    const root = ReactDOM.createRoot(dom.window.document.getElementById('r'));
+    const draw = (checked) => R.act(() => root.render(R.createElement(w.DialtoneProduct.Check, { checked }, 'Label')));
+    const box = () => dom.window.document.querySelector('input');
+    draw(true);
+    assert.equal(box().checked, true);
+    draw(false);
+    assert.equal(box().checked, false);
+    R.act(() => root.unmount());
+    dom.window.close();
+  });
+  // Children straight in, several nodes with no wrapper: one hole stands for all of them.
+  it('takes children drawn straight into that markup as one hole', () => {
+    const { model, ids: bids } = buildCheck({ bare: true });
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(model.comps[0].slots.find(o => o.k === 'f').h.map(n => (n.s ?? n.c?.[0])), ['d-ck__input', 'default', 'd-ck__messages']);
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // A fill that changes classes in the markup around its slots (DtNotice's icon with a title): kept by place, and drawn.
+  it('keeps what a fill changes in the markup around its slots', () => {
+    const { model, ids: bids } = buildCheck({ mark: true });
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(model.comps[0].masks['00'].e, { 2: { a: ['d-ck__messages--empty'] } });
+    // Its own state, so each value is rendered and checked there too.
+    assert.notEqual(model.comps[0].masks['00'].state, model.comps[0].masks['01'].state);
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // Children whose fill also changes a sibling of the same tag (DtItemLayout's title and its subtitle's --with-title):
+  // the run is the one node whose removal leaves the rest the same in shape, and the sibling's change is the fill's.
+  it('finds children whose fill also changes a sibling of the same tag', () => {
+    const { model, ids: bids } = buildCheck({ titled: true });
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(model.comps[0].masks['10'].e, { 2: { r: ['d-ck__messages--titled'] } });
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // A number Dialtone clamps and marks at its ends (DtProgressBar's value: --complete at 100) is offered as steps, each
+  // a listed value rendered and checked as Dialtone draws it, bound as the number it is.
+  it('offers a number as steps', () => {
+    const api = { ...checkApi, api: { ...checkApi.api, props: [...checkApi.api.props, { name: 'value', label: 'value', types: ['number'], default: '0' }] } };
+    const its = mountedItems([{ ...CHECK, steps: { value: ['0', '50', '100'] } }], [api], checkDocs);
+    assert.deepEqual(its.errors, []);
+    const p = its.plan[0].props.find(x => x.label === 'value');
+    assert.deepEqual([p.kind, p.bound, p.values.map(v => v.value)], ['enum', true, ['0', '50', '100']]);
+    assert.deepEqual(mountedItems([{ ...CHECK, steps: { size: ['sm'] } }], [checkApi], checkDocs).errors, ['mounted: DtCheck has no prop size without values to step']);
+  });
+  // One value left out with its reason (DtSplitButton's start-icon-position="top", which changes the start button
+  // differently with each fill), the prop's other values kept; a value the API doesn't list is an error.
+  it('leaves out one value of a prop', () => {
+    const its = mountedItems([{ ...CHECK, leave: { 'size="sm"': 'why' } }], [checkApi], checkDocs);
+    assert.deepEqual(its.errors, []);
+    assert.deepEqual(its.plan[0].props.find(p => p.label === 'size').values.map(v => v.value), ['md']);
+    assert.deepEqual(its.plan[0].leftOut.filter(l => l.prop === 'size'), [{ prop: 'size', value: 'sm', reason: 'why' }]);
+    assert.deepEqual(mountedItems([{ ...CHECK, leave: { 'size="xl"': 'why' } }], [checkApi], checkDocs).errors, ['mounted: DtCheck has no prop size with the value xl to leave out']);
+  });
+  // Dialtone refuses the fullest fill without a slot, but not every fill (DtSplitButton: a start icon without a label,
+  // not an empty start button): the slot keeps its wrapper, read from a pair of fills that both render.
+  it('reads a slot from fills that render when Dialtone refuses only some fills without it', () => {
+    const { model, ids: bids } = buildCheck({ iconNeedsLabel: true });
+    assert.deepEqual(model.errors, []);
+    const kids = model.comps[0].slots.find(o => o.key === 'default');
+    assert.deepEqual(kids.w.map(w => w.c.join(' ')), ['d-ck__label']);
+    assert.deepEqual(model.comps[0].refused.map(r => r.bits), ['10']);
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // One icon drawn in place of another of the same shape (DtSplitButton's end icon in place of its chevron): the icon
+  // is the node replaced, known by its name.
+  it('finds an icon drawn in place of another', () => {
+    const svg = (n) => `<svg class="d-icon d-icon--${n} d-icon--size-200"><path d="M0"></path></svg>`;
+    const rep = replaced(parseNodes(`<button><span class="w">${svg('chevron-down')}</span></button>`), parseNodes(`<button><span class="w">${svg('more-vertical')}</span></button>`));
+    assert.deepEqual([rep?.from.attrs.class, rep?.to.attrs.class], ['d-icon d-icon--chevron-down d-icon--size-200', 'd-icon d-icon--more-vertical d-icon--size-200']);
+  });
+  // Two wrappers of one shape (a start and an end icon's), the second one added: compared in full first, so the shape
+  // fallback can't take the first one for it.
+  it('compares in full before it compares by shape', () => {
+    const run = insertedRun(parseNodes('<span class="s"><svg class="d-icon--a"></svg></span><span class="e"><svg class="d-icon--b"></svg></span>'), parseNodes('<span class="s"><svg class="d-icon--a"></svg></span>'));
+    assert.deepEqual(run.map(n => n.attrs.class), ['e']);
+  });
+  // A fill that also changes an element beside its slot (DtInput's icon and its input): the slot found all the same.
+  it('finds a slot whose fill also changes the markup beside it', () => {
+    const { model, ids: bids } = buildCheck({ tagged: true });
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(model.comps[0].masks['01'].e, { '0.0': { r: ['d-ck--icon'] } });
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // A value that changes a slot's own wrapper, its content the same: kept for that wrapper (@<slot>.<its place>).
+  it('keeps what a value changes on a slot\'s wrapper', () => {
+    const { model, ids: bids } = buildCheck({ toned: true });
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(model.comps[0].props.find(p => p.name === 'size').e, { sm: { 0: { a: ['d-ck__input--sm'], r: ['d-ck__input--md'] }, '@default.0': { a: ['d-ck__label--sm'] } } });
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // A fill that draws other elements around its slots isn't drawn the same: an error, not a mount.
+  it('stops on a fill that draws other markup around its slots', () => {
+    const { model } = buildCheck({ extra: true });
+    assert.match(model.errors.join('\n'), /mounted: DtCheck with nothing filled draws the markup around its slots differently/);
+  });
+  // Dialtone refuses it without children (DtCheckbox without a label): they're always there, so their wrapper is part
+  // of the markup around them, and the fills without them are refused.
+  it('takes a slot Dialtone never draws without as its content alone', () => {
+    const { model, ids: bids } = buildCheck({ required: true });
+    assert.deepEqual(model.errors, []);
+    const c = model.comps[0];
+    assert.deepEqual(c.slots.find(o => o.key === 'default').w, []);
+    assert.deepEqual(c.slots.find(o => o.k === 'f').h[1], { t: 'div', c: ['d-ck__label'], a: {}, h: [{ s: 'default' }] });
+    assert.deepEqual(c.refused.map(r => r.bits).sort(), ['00', '10']);
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
+    assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+});
+
+// A small DtNotice: its children in a content block between an icon and a close button it always draws; kind changes
+// the root's class and which icon it draws (another svg, with other paths, at another size), and busy draws a spinner
+// in its place.
+const NOTICE_ICONS = `window.NS = { iconNames: ['bell', 'info'], Icon: function (p) { var R = window.React; return R.createElement.apply(R, ['svg', { className: 'd-icon d-icon--' + p.name + ' d-icon--size-' + p.size, 'aria-hidden': 'true' }].concat(p.name === 'info' ? [R.createElement('path', { d: 'i' }), R.createElement('circle', { r: '1' })] : [R.createElement('path', { d: 'b' })])); } };`;
+const notice = (tpl) => {
+  const m = /^<dt-nt((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-nt>$/.exec(tpl);
+  const info = /kind="info"/.test(m[1]);
+  const icon = /kind="busy"/.test(m[1]) ? '<span class="d-nt__spin"></span>' : info ? '<svg class="d-icon d-icon--info d-icon--size-500" aria-hidden="true"><path d="i"></path><circle r="1"></circle></svg>' : '<svg class="d-icon d-icon--bell d-icon--size-400" aria-hidden="true"><path d="b"></path></svg>';
+  return { html: `<aside class="d-nt${info ? ' d-nt--info' : ''}"><div class="d-nt__icon">${icon}</div><div class="d-nt__content">${m[2]}</div><button class="d-nt__close"></button></aside>` };
+};
+const noticeApi = { name: 'DtNt', api: { props: [{ name: 'kind', label: 'kind', types: ['string'], values: ['base', 'info', 'busy'], default: 'base' }], slots: ['default'] } };
+
+describe('icons in markup a component always draws', () => {
+  // Drawn by the bundle's Icon by name and size, so a value that swaps the icon (DtNotice's kind) is a change of name.
+  it('reads an icon there as its name and size, and a value that swaps it as the new name', () => {
+    const items = mountedItems([{ component: 'DtNt', name: 'Nt', tag: 'dt-nt', page: 'nt' }], [noticeApi], []);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...notice(i.template) }]));
+    const ctx = mountedContexts(items.plan, ids);
+    for (const i of ctx.items) ids.set(i.id, { id: i.id, ...notice(i.template) });
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual(model.errors, []);
+    const c = model.comps[0];
+    assert.deepEqual(c.slots.find(o => o.k === 'f').h[0], { t: 'div', c: ['d-nt__icon'], a: {}, h: [{ i: 'bell', z: '400' }] });
+    const kind = c.props.find(p => p.name === 'kind');
+    assert.deepEqual([kind.deltas, kind.e], [{ info: { a: ['d-nt--info'] } }, { info: { '0.0': { i: 'info', z: '500' } } }]);
+    assert.deepEqual(c.leftOut, [{ prop: 'kind', value: 'busy', reason: 'changes what is inside the root' }]);
+    const bundle = mountedBundle(model, 'NS', ['bell', 'info']);
+    assert.deepEqual(checkMounted({ js: NOTICE_ICONS + bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+  });
+});
+
+// A small DtCard: a header and a footer drawn only when filled, and a content block always drawn, holding a title
+// (an optional text prop) before what fills it, in a body drawn only when filled. leaky: a footer also adds a class to the root; boxed: all three inside
+// one more element (DtBanner's dialog); trailing: a rule after them; deep: the title inside one more element (DtInput's
+// description).
+const card = (tpl, { leaky = false, boxed = false, trailing = false, deep = false } = {}) => {
+  const m = /^<dt-cd((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-cd>$/.exec(tpl);
+  const slot = (n) => new RegExp(`<template #${n}>([\\s\\S]*?)</template>`).exec(m[2])?.[1];
+  const [h, c, f] = ['header', 'content', 'footer'].map(slot);
+  const title = /title="([^"]*)"/.exec(m[1])?.[1];
+  const blocks = `${h ? `<div class="d-cd__header">${h}</div>` : ''}<div class="d-cd__content">${title ? (deep ? `<div class="d-cd__head"><p>${title}</p></div>` : `<p class="d-cd__title">${title}</p>`) : ''}${c ? `<div class="d-cd__body">${c}</div>` : ''}</div>${f ? `<div class="d-cd__footer">${f}</div>` : ''}${trailing ? '<hr class="d-cd__rule">' : ''}`;
+  return { html: `<div class="d-cd${leaky && f ? ' d-cd--footed' : ''}">${boxed ? `<div class="d-cd__box">${blocks}</div>` : blocks}</div>` };
+};
+const cardApi = { name: 'DtCd', api: { props: [{ name: 'title', label: 'title', types: ['string'], default: 'null' }], slots: ['header', 'content', 'footer'] } };
+const CARD = { component: 'DtCd', name: 'Cd', tag: 'dt-cd', page: 'cd', text: ['title'], parts: { header: 'Header', content: 'Content', footer: 'Footer' } };
+const buildCard = (opts) => {
+  const items = mountedItems([CARD], [cardApi], [{ name: 'cd', examples: [{ heading: 'Header', template: '<dt-cd><template #header>Hi</template></dt-cd>' }] }]);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...card(i.template, opts) }]));
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, ...card(i.template, opts) });
+  return { items, ids, model: mountedModel(items.plan, ids) };
+};
+
+describe('parts', () => {
+  // Each part draws its block where it's placed (Card.Header inside Card), with what fills it inside; a block the
+  // component draws holding more than the part's own content (the title) is drawn from the component's props.
+  it('draws each part\'s block where it is placed, with the component\'s props inside it', () => {
+    const { model, ids } = buildCard();
+    assert.deepEqual(model.errors, []);
+    const c = model.comps[0];
+    assert.deepEqual(c.slots.find(o => o.k === 'f').h, [{ s: 'header' }, { t: 'div', c: ['d-cd__content'], a: {}, h: [{ t: 'p', c: ['d-cd__title'], a: {}, h: [{ x: 'title' }], o: 'title' }, { s: 'content' }] }, { s: 'footer' }]);
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const { Cd } = window.NS;
+    const e = React.createElement;
+    assert.equal(server.renderToStaticMarkup(e(Cd, { title: 'T', className: 'd-w100p' }, e(Cd.Header, null, 'H'), e(Cd.Content, { className: 'd-p8' }, 'C'), e(Cd.Footer, { className: 'd-p0' }, 'F'))),
+      '<div class="d-cd d-w100p"><div class="d-cd__header">H</div><div class="d-cd__content d-p8"><p class="d-cd__title">T</p><div class="d-cd__body">C</div></div><div class="d-cd__footer d-p0">F</div></div>');
+    assert.deepEqual(c.docsSkipped, ['Header: fills its header part']);
+    assert.deepEqual(checkTypes({ dts: bundle.dts, model, esbuild }), []);
+    assert.deepEqual(checkTypes({ dts: bundle.dts.replace('function Footer', 'function Foot'), model, esbuild }), ['index.d.ts: no part Cd.Footer']);
+    const cdNamespace = /namespace Cd \{\n {2}\/\*\* DtCd's `header` slot[^\n]*\*\/\n {2}function Header /;
+    assert.match(bundle.dts, new RegExp(`export declare ${cdNamespace.source}\\(props: CdPartProps\\): any;`));
+    assert.equal(exampleOf(c, 'NS'), '<x-import component-from-global-scope="NS.Cd"><x-import component-from-global-scope="NS.Cd.Header">…</x-import><x-import component-from-global-scope="NS.Cd.Content">…</x-import><x-import component-from-global-scope="NS.Cd.Footer">…</x-import></x-import>');
+    // A boolean as the canvas takes it, and text written over two lines on one (DtNotice's "Truncate text").
+    const wide = { ...c, props: [{ name: 'wide', label: 'wide', kind: 'boolean', values: ['true', 'false'] }], docs: [{ heading: 'W', set: { wide: 'true', title: 'Two\n    lines' } }] };
+    assert.equal(exampleOf(wide, 'NS'), '<x-import component-from-global-scope="NS.Cd" wide="{{ true }}" title="Two lines"><x-import component-from-global-scope="NS.Cd.Header">…</x-import><x-import component-from-global-scope="NS.Cd.Content">…</x-import><x-import component-from-global-scope="NS.Cd.Footer">…</x-import></x-import>');
+  });
+  // The blocks inside an element the component draws around them all (DtBanner's dialog): the parts go in there.
+  it('draws the parts inside the element that holds their blocks', () => {
+    const { model, ids } = buildCard({ boxed: true });
+    assert.deepEqual([model.errors, model.comps[0].pc], [[], '0']);
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+  });
+  // An element drawn only with an optional text prop, which it holds inside another element.
+  it('draws an element that holds only an optional text prop, at any depth, only with it', () => {
+    const { model, ids } = buildCard({ deep: true });
+    assert.deepEqual(model.errors, []);
+    assert.deepEqual(checkMounted({ js: mountedBundle(model, 'NS').js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+  });
+  // A block Dialtone draws with its slot empty (DtCard's content) is drawn without its part too, in its place.
+  it('draws a block Dialtone always draws when its part isn\'t placed', () => {
+    const { model } = buildCard();
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(mountedBundle(model, 'NS').js, { window });
+    const { Cd } = window.NS;
+    const e = React.createElement;
+    assert.equal(server.renderToStaticMarkup(e(Cd, {})), '<div class="d-cd"><div class="d-cd__content"></div></div>');
+    assert.equal(server.renderToStaticMarkup(e(Cd, { title: 'T' }, e(Cd.Header, null, 'H'), e(Cd.Footer, null, 'F'))),
+      '<div class="d-cd"><div class="d-cd__header">H</div><div class="d-cd__content"><p class="d-cd__title">T</p></div><div class="d-cd__footer">F</div></div>');
+  });
+  // DtNotice: its message and its actions (the close button) always drawn; children with no Message part are its
+  // message, as in Dialtone.
+  it('draws children with no part as the default part, and the other blocks Dialtone always draws', () => {
+    const ntc = (tpl) => {
+      const m = /^<dt-ntc>([\s\S]*)<\/dt-ntc>$/.exec(tpl);
+      const action = /<template #action>([\s\S]*?)<\/template>/.exec(m[1])?.[1] ?? '';
+      return { html: `<aside class="d-n"><div class="d-n__msg">${m[1].replace(/<template #action>[\s\S]*?<\/template>/, '')}</div><div class="d-n__actions">${action}<button class="d-n__close"></button></div></aside>` };
+    };
+    const items = mountedItems([{ component: 'DtNtc', name: 'Ntc', tag: 'dt-ntc', page: 'ntc', parts: { default: 'Message', action: 'Action' } }], [{ name: 'DtNtc', api: { props: [], slots: ['default', 'action'] } }], [{ name: 'ntc', examples: [] }]);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...ntc(i.template) }]));
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual(model.errors, []);
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const { Ntc } = window.NS;
+    const e = React.createElement;
+    assert.equal(server.renderToStaticMarkup(e(Ntc, {})), '<aside class="d-n"><div class="d-n__msg"></div><div class="d-n__actions"><button class="d-n__close"></button></div></aside>');
+    assert.equal(server.renderToStaticMarkup(e(Ntc, {}, 'Hi')), '<aside class="d-n"><div class="d-n__msg">Hi</div><div class="d-n__actions"><button class="d-n__close"></button></div></aside>');
+    assert.equal(server.renderToStaticMarkup(e(Ntc, {}, e(React.Fragment, null, e(Ntc.Action, null, 'Go')))), '<aside class="d-n"><div class="d-n__msg"></div><div class="d-n__actions">Go<button class="d-n__close"></button></div></aside>');
+  });
+  // The Design canvas hands each x-import over inside its host wrapper (<div class="sc-host-x" style="display:
+  // contents">, its dc-runtime.js): a part in one is still that part, and the wrapper stays where the canvas put it.
+  it('knows a part inside the canvas\'s host wrapper', () => {
+    const { model } = buildCard();
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(mountedBundle(model, 'NS').js, { window });
+    const { Cd } = window.NS;
+    const e = React.createElement;
+    const host = (el) => e('div', { className: 'sc-host-x', 'data-dc-tpl': 't1', style: { display: 'contents' } }, el);
+    // The canvas draws each one through its own forwardRef stand-in, its statics copied ({ name, ...C, ...forwardRef }:
+    // dc-runtime.js lo()), so a part's element type isn't the part itself.
+    const canvas = (C) => ({ name: C.name, ...C, ...React.forwardRef((p, ref) => e(C, { ...p, ref })) });
+    const want = '<div class="d-cd"><div class="sc-host-x" data-dc-tpl="t1" style="display:contents"><div class="d-cd__header">H</div></div><div class="sc-host-x" data-dc-tpl="t1" style="display:contents"><div class="d-cd__content"><p class="d-cd__title">T</p><div class="d-cd__body">C</div></div></div></div>';
+    assert.equal(server.renderToStaticMarkup(e(Cd, { title: 'T' }, host(e(Cd.Header, null, 'H')), host(e(Cd.Content, null, 'C')))), want);
+    assert.equal(server.renderToStaticMarkup(e(canvas(Cd), { title: 'T' }, host(e(canvas(Cd.Header), null, 'H')), host(e(canvas(Cd.Content), null, 'C')))), want);
+  });
+  // The component can't see its parts (each draws itself where it's placed): a part that changes markup outside its
+  // own block isn't drawn.
+  it('stops on a part that changes the markup outside its block', () => {
+    assert.match(buildCard({ leaky: true }).model.errors.join('\n'), /mounted: DtCd draws other markup with its footer part placed or not/);
+  });
+  // Children straight in the root, as a part (Wr.Body): a part all the same, which the model without parts would miss.
+  it('makes a part of children drawn straight in the root', () => {
+    const items = mountedItems([{ component: 'DtWr', name: 'Wr', tag: 'dt-wr', page: 'wr', parts: { default: 'Body' } }], [{ name: 'DtWr', api: { props: [], slots: ['default'] } }], [{ name: 'wr', examples: [] }]);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, html: `<div class="d-wr">${/^<dt-wr>([\s\S]*)<\/dt-wr>$/.exec(i.template)[1]}</div>` }]));
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual([model.errors, model.comps[0].slots.filter(o => o.p).map(o => o.p)], [[], ['Body']]);
+  });
+  // Its children go where the first block is: markup after the blocks would land before them.
+  it('stops on markup after its parts', () => {
+    assert.match(buildCard({ trailing: true }).model.errors.join('\n'), /mounted: DtCd draws markup between or after its parts/);
+  });
+});
+
+// A small DtTextList: its children must be list items; and DtTextListItem, which renders only inside one.
+const tl = (tpl) => {
+  const item = (t) => { const m = /^<dt-tl-item((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-tl-item>$/.exec(t); return m && `<li class="d-tl__item${/tone="muted"/.test(m[1]) ? ' d-tl__item--muted' : ''}">${m[2]}</li>`; };
+  if (/^<dt-tl-item/.test(tpl)) return { error: 'error: [DtTlItem] must be used inside DtTl.' };
+  const m = /^<dt-tl((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-tl>$/.exec(tpl);
+  const kids = m[2].startsWith('<dt-tl-item') ? item(m[2]) : m[2];
+  if (!/^(<li[\s>][\s\S]*<\/li>)*$/.test(kids)) return { error: 'error: [DtTl] Use DtTlItem or a native li as the direct child.' };
+  return { html: `<ul class="d-tl${/ordered/.test(m[1]) ? ' d-tl--ordered' : ''}">${kids}</ul>` };
+};
+const tlApi = [
+  { name: 'DtTl', api: { props: [{ name: 'ordered', label: 'ordered', types: ['boolean'], default: 'false' }], slots: ['default'] } },
+  { name: 'DtTlItem', api: { props: [{ name: 'tone', label: 'tone', types: ['string'], values: ['base', 'muted'], default: 'base' }], slots: ['default'] } },
+];
+const TL = [
+  { component: 'DtTl', name: 'Tl', tag: 'dt-tl', page: 'tl', content: '<li>A</li><li>B</li>' },
+  { component: 'DtTlItem', name: 'TlItem', tag: 'dt-tl-item', page: 'tl', inside: { tpl: '<dt-tl>%</dt-tl>', at: [0] } },
+];
+
+describe('a group and its items', () => {
+  // DtTextList takes only list items as children (content: its stand-in), and DtTextListItem renders only inside it
+  // (inside: rendered in its group, then taken out of it at a place).
+  it('renders a group with its own stand-in children, and an item inside its group', () => {
+    const items = mountedItems(TL, tlApi, [{ name: 'tl', examples: [] }]);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...tl(i.template) }]));
+    unwrapInside(ids, items.plan);
+    const ctx = mountedContexts(items.plan, ids);
+    for (const i of ctx.items) ids.set(i.id, { id: i.id, ...tl(i.template) });
+    unwrapInside(ids, items.plan);
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    assert.equal(ids.get('mounted/TlItem/base').html, '<li class="d-tl__item"><span>A</span><span>B</span></li>');
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const e = React.createElement;
+    assert.equal(server.renderToStaticMarkup(e(window.NS.Tl, { ordered: true }, e(window.NS.TlItem, { tone: 'muted' }, 'One'))), '<ul class="d-tl d-tl--ordered"><li class="d-tl__item d-tl__item--muted">One</li></ul>');
+  });
+});
+
+// A small DtSegmentedControl: DtSgItem is selected when its value is the group's model-value, and takes the group's
+// size and disabled; it draws its value and label as attributes of its root.
+const sgAttrs = (s) => Object.fromEntries([...s.matchAll(/(:?[\w-]+)(?:="([^"]*)")?/g)].map(m => [m[1].replace(/^:/, ''), m[2] ?? 'true']));
+const sg = (tpl) => {
+  const item = /<dt-sg-item((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*?)<\/dt-sg-item>/g;
+  const items = (s, g) => s.replace(item, (m, a, kids) => {
+    const x = sgAttrs(a);
+    const on = g['model-value'] === x.value;
+    const off = g.disabled === 'true' || x.disabled === 'true';
+    return `<button class="d-sg__item d-btn--${g.size ?? 'a'}${on ? ' d-btn--active' : ''}" aria-checked="${on}" tabindex="${on && !off ? '0' : '-1'}" data-value="${x.value}"${x.label !== undefined ? ` aria-label="${x.label}"` : ''}${off ? ' disabled=""' : ''}>${kids}</button>`;
+  });
+  const m = /^<dt-sg((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-sg>$/.exec(tpl);
+  if (!m) return { html: items(tpl, {}) };
+  const g = sgAttrs(m[1]);
+  if (g['model-value'] === undefined) return { error: 'error: Missing required prop: "modelValue"' };
+  return { html: `<div class="d-sg d-sg--${g.size ?? 'a'}" role="radiogroup">${items(m[2], g)}</div>` };
+};
+const SG_API = [
+  { name: 'DtSg', api: { props: [{ name: 'modelValue', label: 'model-value', types: ['string'], required: true }, { name: 'size', label: 'size', types: ['string'], values: ['a', 'b'], default: 'a' }, { name: 'disabled', label: 'disabled', types: ['boolean'], default: 'false' }], slots: ['default'] } },
+  { name: 'DtSgItem', api: { props: [{ name: 'value', label: 'value', types: ['string'], required: true }, { name: 'label', label: 'label', types: ['string'] }, { name: 'disabled', label: 'disabled', types: ['boolean'], default: 'false' }], slots: ['default'] } },
+];
+const SG_ITEM = { component: 'DtSgItem', name: 'SgItem', tag: 'dt-sg-item', page: 'sg', text: ['value', 'label'], inside: { tpl: '<dt-sg model-value="z"><dt-sg-item value="z">Z</dt-sg-item>%</dt-sg>', at: [1] } };
+const buildSg = (config) => {
+  const items = mountedItems(config, SG_API, [{ name: 'sg', examples: [] }]);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...sg(i.template) }]));
+  unwrapInside(ids, items.plan);
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, ...sg(i.template) });
+  unwrapInside(ids, items.plan);
+  const model = mountedModel(items.plan, ids);
+  const bundle = mountedBundle(model, 'NS');
+  const window = { React, console: { warn: () => {} } };
+  req('node:vm').runInNewContext(bundle.js, { window });
+  return { items, ids, model, bundle, NS: window.NS };
+};
+
+describe('a text prop drawn as an attribute of the root', () => {
+  // DtSegmentedControlItem draws its value as data-value and its label as aria-label, on its own root.
+  it('sets that attribute from the prop', () => {
+    const { items, ids, model, bundle, NS } = buildSg([SG_ITEM]);
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const h = server.renderToStaticMarkup(React.createElement(NS.SgItem, { value: 'day', label: 'Day view' }, 'Day'));
+    assert.match(h, / data-value="day"/);
+    assert.match(h, / aria-label="Day view"/);
+    assert.doesNotMatch(server.renderToStaticMarkup(React.createElement(NS.SgItem, { value: 'day' }, 'Day')), /aria-label|«/);
+  });
+});
+
+describe('a group that selects its item', () => {
+  // DtSegmentedControl: the item whose value is the group's model-value is selected, and every item takes the group's
+  // size and disabled (provide on the group, from on the item: what it takes from the group, and from which prop).
+  const GROUP = { component: 'DtSg', name: 'Sg', tag: 'dt-sg', page: 'sg', set: { 'model-value': 'model-value=""' }, provide: ['model-value', 'size', 'disabled'] };
+  // Its disabled is a mode: a selected item is tabbable only when it isn't disabled.
+  const ITEM = { ...SG_ITEM, modes: ['disabled'], inside: { tpl: '<dt-sg %g><dt-sg-item value="z">Z</dt-sg-item>%</dt-sg>', at: [1] }, from: { group: 'Sg', unset: { 'model-value': 'z' }, take: { size: 'size', selected: ['model-value', 'value'], disabled: 'disabled' } } };
+  const e = React.createElement;
+  const canvas = (C) => ({ name: C.name, ...C, ...React.forwardRef((p, ref) => e(C, { ...p, ref })) });
+  const host = (k) => e('div', { className: 'sc-host-x', style: { display: 'contents' } }, k);
+  const three = (NS, wrap = (x) => x) => ['a', 'b', 'c'].map(v => wrap(e(NS.SgItem, { key: v, value: v }, v.toUpperCase())));
+  const want = (attrs) => sg(`<dt-sg ${attrs}><dt-sg-item value="a">A</dt-sg-item><dt-sg-item value="b">B</dt-sg-item><dt-sg-item value="c">C</dt-sg-item></dt-sg>`).html;
+  it('draws its items as Dialtone does in it: the selected one, its size, its disabled', () => {
+    const { items, ids, model, bundle, NS } = buildSg([GROUP, ITEM]);
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const same = (got, w) => assert.equal(normNodes(parseNodes(got)), normNodes(parseNodes(w)));
+    same(server.renderToStaticMarkup(e(NS.Sg, { modelValue: 'b', size: 'b' }, three(NS))), want('model-value="b" size="b"'));
+    same(server.renderToStaticMarkup(e(NS.Sg, { modelValue: 'c', disabled: true }, three(NS))), want('model-value="c" disabled="true"'));
+    // As the canvas draws them: each item through its stand-in, inside its host wrapper.
+    const wrapped = server.renderToStaticMarkup(e(canvas(NS.Sg), { modelValue: 'b' }, three({ SgItem: canvas(NS.SgItem) }, host)));
+    assert.match(wrapped, /<button[^>]*aria-checked="true"[^>]*data-value="b"/);
+    assert.equal((wrapped.match(/aria-checked="true"/g) ?? []).length, 1);
+    // Outside a group, as Dialtone draws it with none: not selected.
+    assert.match(server.renderToStaticMarkup(e(NS.SgItem, { value: 'a' }, 'A')), /aria-checked="false"/);
+  });
+  // A group that draws its items differently once composed (a class only beside two others) fails the build's check
+  // of the composed renders, which the item's own renders can't show.
+  it('checks the group composed with its items against Dialtone', () => {
+    const built = buildSg([GROUP, ITEM]);
+    const crowded = new Map(built.ids);
+    for (const g of built.model.comps.find(c => c.name === 'SgItem').groupChecks) crowded.set(g.id, { id: g.id, html: crowded.get(g.id).html.replace(/d-sg__item/g, 'd-sg__item d-sg__item--crowded') });
+    assert.match(checkMounted({ js: built.bundle.js, namespace: 'NS', model: built.model, byId: crowded, React, server }).errors.join('\n'), /mounted: SgItem in Sg \{"model-value":"b"\}: .*d-sg__item--crowded/);
+  });
+  it('keeps what the group gives out of the item\'s own props', () => {
+    const { model, bundle } = buildSg([GROUP, ITEM]);
+    const item = model.comps.find(c => c.name === 'SgItem');
+    assert.deepEqual(item.props.filter(p => !p.g).map(p => p.label), ['disabled']);
+    assert.deepEqual(item.props.filter(p => p.g).map(p => p.label).sort(), ['selected', 'size']);
+    // index.d.ts: the item has no selected or size of its own; the group's model-value is a string that marks it.
+    const itemProps = /export interface SgItemProps \{([\s\S]*?)\n\}/.exec(bundle.dts)[1];
+    assert.doesNotMatch(itemProps, /\bselected\?|\bsize\?/);
+    assert.ok(bundle.dts.includes('DtSg `model-value`: the SgItem whose `value` it is shows selected. */\n  modelValue?: string;'));
+    // What a text prop drawn as a root attribute is, and what the item takes from its group, in plain words.
+    assert.match(bundle.dts, /DtSgItem `value`: drawn as its `data-value`, which DtSgItem requires\. \*\//);
+    assert.ok(bundle.dts.includes('Inside a Sg it shows selected when its `value` is the group\'s `model-value`, and takes the group\'s `size` and `disabled`.'));
+    // The README's Mounted lines: what its text props set, and what the group and its items do.
+    const group = model.comps.find(c => c.name === 'Sg');
+    assert.equal(textsLine(item), ' `value` and `label` set its `data-value` and `aria-label` (DtSgItem requires `value`).');
+    assert.equal(groupLine(item, model.comps), ' Put it inside a Sg: it shows selected when its `value` is the group\'s `model-value`, and takes the group\'s `size` and `disabled`.');
+    assert.equal(groupLine(group, model.comps), ' Its `model-value` picks the SgItem inside it whose `value` it is: that one shows selected, and every SgItem inside takes its `size` and `disabled`.');
+    // Every prop of the API is mounted, a key prop, or left out with a reason.
+    assert.deepEqual(checkUnions({ model, apis: SG_API }), []);
+  });
+});
+
+describe('a slot and a text prop of one name', () => {
+  // DtRadioGroup's legend: a text prop and a slot. The text prop draws it; the slot is left out, saying so.
+  it('takes the text prop and leaves the slot out', () => {
+    const api = { name: 'DtRg', api: { props: [{ name: 'legend', label: 'legend', types: ['string'] }], slots: ['legend', 'default'] } };
+    const items = mountedItems([{ component: 'DtRg', name: 'Rg', tag: 'dt-rg', page: 'rg', text: ['legend'] }], [api], [{ name: 'rg', examples: [{ heading: 'L', template: '<dt-rg><template #legend>Pick one</template></dt-rg>' }] }]);
+    assert.deepEqual([items.errors, items.plan[0].slotsLeftOut], [[], [{ slot: 'legend', reason: 'its legend text prop draws it' }]]);
+  });
+});
+
+describe('a prop set in every render', () => {
+  // DtToast draws nothing until it's open: every render opens it, unless it sets open itself.
+  it('gives every render the set attribute, unless it sets that prop', () => {
+    const api = { name: 'DtTs', api: { props: [{ name: 'open', label: 'open', types: ['boolean'], default: 'false' }, { name: 'kind', label: 'kind', types: ['string'], values: ['a', 'b'], default: 'a' }], slots: [] } };
+    const items = mountedItems([{ component: 'DtTs', name: 'Ts', tag: 'dt-ts', page: 'ts', set: { open: ':open="true"' } }], [api], [{ name: 'ts', examples: [] }]);
+    const t = (id) => items.items.find(i => i.id === id).template;
+    assert.deepEqual([t('mounted/Ts/base'), t('mounted/Ts/kind/1'), t('mounted/Ts/open/1')], ['<dt-ts :open="true"></dt-ts>', '<dt-ts kind="b" :open="true"></dt-ts>', '<dt-ts :open="false"></dt-ts>']);
+    assert.deepEqual(mountedItems([{ component: 'DtTs', name: 'Ts', tag: 'dt-ts', page: 'ts', set: { shown: 'shown' } }], [api], [{ name: 'ts', examples: [] }]).errors, ['mounted: DtTs has no prop shown to set']);
+  });
+});
+
+// A small DtAvatar: its canvas holds an image (image-src, image-alt as its alt), else an icon (the icon slot, in its own
+// div), else the initials of full-name (none at size 100, the first at 200, both at 300), as Dialtone computes them.
+const dialtoneInitials = (fullName) => {
+  if (typeof fullName !== 'string' || !fullName.trim()) return '';
+  fullName = fullName.replace(/[^\p{L}\p{N}\s]/gu, '');
+  const names = fullName.trim().split(/\s+/g);
+  return names.length === 1 ? names.join('').substring(0, 2) : names.filter((_, i) => i === 0 || i === names.length - 1).map(n => n.slice(0, 1).toUpperCase()).join('');
+};
+// apart: the icon drawn in place of the whole canvas instead.
+const avatar = (tpl, { apart = false } = {}) => {
+  const m = /^<dt-av((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-av>$/.exec(tpl);
+  const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(v => [v[1].replace(/^:/, ''), v[2] ?? 'true']));
+  const icon = /<dt-icon-([a-z-]+)/.exec(m[2])?.[1];
+  const size = a.size ?? '300';
+  const ini = dialtoneInitials(a['full-name'] ?? '');
+  const shown = size === '100' ? '' : size === '200' ? (ini[0] ?? '') : ini;
+  const inner = a['image-src'] ? `<img class="d-av__image" src="${a['image-src']}"${a['image-alt'] !== undefined ? ` alt="${a['image-alt']}"` : ''}>`
+    : icon ? `<div class="d-av__icon"><svg class="d-icon d-icon--${icon} d-icon--size-500" aria-hidden="true"></svg></div>` : `<span class="d-av__initials">${shown}</span>`;
+  if (apart && icon && !a['image-src']) return { html: `<div class="d-av d-av--size-${size}">${inner}</div>` };
+  return { html: `<div class="d-av d-av--size-${size}"><div class="d-av__canvas"><div class="d-av__inner">${inner}</div></div></div>` };
+};
+const avatarApi = { name: 'DtAv', api: { props: [
+  { name: 'size', label: 'size', types: ['string'], values: ['100', '200', '300'], default: '300' },
+  { name: 'imageSrc', label: 'image-src', types: ['string'], default: '' },
+  { name: 'imageAlt', label: 'image-alt', types: ['string'] },
+  { name: 'fullName', label: 'full-name', types: ['string'], default: '' },
+], slots: ['icon'] } };
+const avatarDocs = [{ name: 'av', examples: [
+  { heading: 'Icon', template: '<dt-av><template #icon><dt-icon-user /></template></dt-av>' },
+  { heading: 'Image', template: '<dt-av image-src="/assets/person.png" image-alt="A person"></dt-av>' },
+] }];
+// stands: image-src renders with a picture a browser can load (a site path fails, and DtAvatar draws its initials).
+const AVATAR = { component: 'DtAv', name: 'Av', tag: 'dt-av', page: 'av', text: ['image-src', 'image-alt'], stands: { 'image-src': 'data:image/png;base64,AA' }, initials: { text: 'full-name', by: 'size', samples: ['Ada Lovelace', 'madonna', 'José María  García-López'] }, choice: ['image-src', 'icon'] };
+const buildAvatar = (opts) => {
+  const items = mountedItems([AVATAR], [avatarApi], avatarDocs);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...avatar(i.template, opts) }]));
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, ...avatar(i.template, opts) });
+  return { items, ids, model: mountedModel(items.plan, ids) };
+};
+const AV_ICONS = ICONS.replace('[\'phone\', \'video\']', '[\'phone\', \'video\', \'user\']');
+
+describe('one of several contents, text in attributes, and initials', () => {
+  // Image, else icon, else initials, in one place (DtAvatar's canvas): a choice, first one set wins.
+  it('draws the first content set, else what Dialtone draws with none', () => {
+    const { items, ids, model } = buildAvatar();
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    assert.deepEqual(model.comps[0].docsSkipped, ['Image: sets image-src, a picture the renders can\'t load']);
+    assert.match(items.items.find(i => i.id === 'mounted/Av/fill/0100').template, /image-src="data:image\/png;base64,AA"/);
+    const inner = model.comps[0].slots.find(o => o.k === 'f').h[0].h[0];
+    assert.deepEqual(inner.h, [{
+      k: ['text:imageSrc', 'icon'],
+      c: [{ t: 'img', c: ['d-av__image'], a: {}, ax: { src: 'imageSrc', alt: 'imageAlt' }, h: [] }, { s: 'icon' }],
+      d: { t: 'span', c: ['d-av__initials'], a: {}, h: [{ x: 'fullName', i: { p: 'size', f: { '': 'all', 100: 'none', 200: 'first', 300: 'all' } } }] },
+    }]);
+    const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video', 'user']);
+    const { errors, checked } = checkMounted({ js: AV_ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: ids, React, server });
+    assert.deepEqual(errors, []);
+    // 12 of them the initials: 3 names, bare and at 3 sizes.
+    assert.equal(checked, 40);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(AV_ICONS + bundle.js, { window });
+    const h = (p) => server.renderToStaticMarkup(React.createElement(window.DialtoneProduct.Av, p));
+    assert.equal(h({ fullName: 'Grace Hopper', size: '200' }), '<div class="d-av d-av--size-200"><div class="d-av__canvas"><div class="d-av__inner"><span class="d-av__initials">G</span></div></div></div>');
+    assert.equal(h({ fullName: 'Grace Hopper', icon: 'user', imageSrc: 'a.png', imageAlt: 'Grace' }), '<div class="d-av d-av--size-300"><div class="d-av__canvas"><div class="d-av__inner"><img class="d-av__image" src="a.png" alt="Grace"/></div></div></div>');
+    assert.equal(h({ fullName: 'Grace Hopper', icon: 'user' }), '<div class="d-av d-av--size-300"><div class="d-av__canvas"><div class="d-av__inner"><div class="d-av__icon"><svg class="d-icon d-icon--user d-icon--size-500" aria-hidden="true"></svg></div></div></div></div>');
+  });
+  // The runtime draws one option in one place: an option Dialtone draws elsewhere isn't a choice.
+  it('stops on options drawn in different places', () => {
+    assert.match(buildAvatar({ apart: true }).model.errors.join('\n'), /mounted: DtAv doesn't draw its icon content in one place/);
+  });
+  // The port of Dialtone's extractInitialsFromName: the build stops when Dialtone's changes.
+  it('stops when Dialtone\'s initials function changes', () => {
+    assert.deepEqual(checkInitialsSource(INITIALS_SOURCE), []);
+    assert.match(checkInitialsSource(INITIALS_SOURCE.replace('substring(0, 2)', 'substring(0, 3)'))[0], /^mounted: Dialtone's extractInitialsFromName changed/);
+  });
+});
+
+// DtAvatar's color: family and variant, unset, picked from its full name by the
+// system's own function (the same name, the same color), unless it shows a picture; set, as set. The renders set them
+// (1 and 0), so the checks give the runtime those.
+describe('props a text picks when they are unset', () => {
+  const tn = (tpl) => {
+    const m = /^<dt-tn((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-tn>$/.exec(tpl);
+    const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(v => [v[1].replace(/^:/, ''), v[2] ?? 'true']));
+    return { html: `<div class="d-tn" data-family="${a.family}" data-variant="${a.variant}">${a['full-name'] ? `<span class="d-tn__name">${a['full-name']}</span>` : ''}${a.note ? `<i class="d-tn__note">${a.note}</i>` : ''}</div>` };
+  };
+  const api = { name: 'DtTn', api: { props: [
+    { name: 'family', label: 'family', types: ['number'], values: ['1', '2', '3'], default: '1' },
+    { name: 'variant', label: 'variant', types: ['number'], values: ['0', '1', '2'], default: '0' },
+    { name: 'fullName', label: 'full-name', types: ['string'], default: '' },
+    { name: 'note', label: 'note', types: ['string'], default: '' },
+  ], slots: [] } };
+  const TN = { component: 'DtTn', name: 'Tn', tag: 'dt-tn', page: 'tn', text: ['full-name', 'note'], set: { family: ':family="1"', variant: ':variant="0"' }, pickFrom: { text: 'full-name', props: ['family', 'variant'], unless: ['note'] } };
+  const build = (cfg = TN) => {
+    const items = mountedItems([cfg], [api], [{ name: 'tn', examples: [] }]);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...tn(i.template) }]));
+    const ctx = mountedContexts(items.plan, ids);
+    for (const i of ctx.items) ids.set(i.id, { id: i.id, ...tn(i.template) });
+    return { items, ids, model: mountedModel(items.plan, ids) };
+  };
+  it('picks each from the text, the same text the same value; set, or beside the unless text, it is as set', () => {
+    const { items, ids, model } = build();
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const h = (p) => server.renderToStaticMarkup(React.createElement(window.NS.Tn, p));
+    const attrs = (p) => /data-family="(\d)" data-variant="(\d)"/.exec(h(p)).slice(1).join('/');
+    const names = ['Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Katherine Johnson', 'Margaret Hamilton', 'Edsger Dijkstra'];
+    const picks = names.map(n => attrs({ fullName: n }));
+    assert.deepEqual(names.map(n => attrs({ fullName: n })), picks);
+    assert.ok(new Set(picks).size >= 3, picks.join(' '));
+    // Each prop picked apart (two names that share a family needn't share a variant): with as many families as
+    // variants, some name's two picks sit at different places in their lists.
+    assert.ok(picks.some(p => Number(p.split('/')[0]) - 1 !== Number(p.split('/')[1])), picks.join(' '));
+    assert.equal(attrs({ fullName: 'Ada Lovelace', family: '3', variant: '2' }), '3/2');
+    assert.equal(attrs({ fullName: 'Ada Lovelace', note: 'x' }), '1/0');
+    assert.equal(attrs({}), '1/0');
+    assert.ok(bundle.dts.includes('DtTn `family`. Default `1`. Unset, it\'s picked from `full-name` (the same text, the same value), unless `note` is set.'));
+    assert.deepEqual(build({ ...TN, pickFrom: { text: 'nope', props: ['family'], unless: [] } }).items.errors, ['mounted: DtTn picks from nope, which isn\'t one of its text props']);
+  });
+});
+
+describe('a prop typed number that lists its values', () => {
+  // DtAvatar's family: Vue refuses "5" for a Number prop, so each value is bound (:family="5"), as is its set value.
+  it('binds each value, so Vue gets a number', () => {
+    const api = { name: 'DtAv', api: { props: [{ name: 'family', label: 'family', types: ['number'], values: ['1', '5'] }], slots: [] } };
+    const items = mountedItems([{ component: 'DtAv', name: 'Av', tag: 'dt-av', page: 'av', set: { family: ':family="1"' } }], [api], [{ name: 'av', examples: [] }]);
+    const t = (id) => items.items.find(i => i.id === id).template;
+    assert.deepEqual([t('mounted/Av/base'), t('mounted/Av/family/0'), t('mounted/Av/family/1')], ['<dt-av :family="1"></dt-av>', '<dt-av :family="1"></dt-av>', '<dt-av :family="5"></dt-av>']);
+  });
+  // DtAvatar again: family bound in the contexts' renders too (with an icon it draws no family); and interactive, a
+  // mode (a button) whose true changes the icon's wrapper (left out there), is then no mode, and no context draws it.
+  it('binds it in the contexts too, and drops a mode whose true value is left out', () => {
+    const fm = (tpl) => {
+      const m = /^<dt-fm((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-fm>$/.exec(tpl);
+      const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(v => [v[1].replace(/^:/, ''), v[2] ?? 'true']));
+      const icon = /<dt-icon-([a-z-]+)/.exec(m[2])?.[1];
+      const tag = a.interactive === 'true' ? 'button' : 'div';
+      return { html: `<${tag} class="d-fm${icon ? '' : ` d-fm--f${a.family ?? '1'}`}${a.interactive === 'false' ? ' d-fm--static' : ''}">${icon ? `<span class="d-fm__icon"${a.interactive === 'true' ? ' aria-label=""' : ''}><svg class="d-icon d-icon--${icon} d-icon--size-300" aria-hidden="true"></svg></span>` : ''}</${tag}>` };
+    };
+    const api = { name: 'DtFm', api: { props: [{ name: 'family', label: 'family', types: ['number'], values: ['1', '5'] }, { name: 'interactive', label: 'interactive', types: ['boolean'], default: 'false' }], slots: ['icon'] } };
+    const items = mountedItems([{ component: 'DtFm', name: 'Fm', tag: 'dt-fm', page: 'fm', set: { family: ':family="1"' } }], [api], [{ name: 'fm', examples: [{ heading: 'Icon', template: '<dt-fm><template #icon><dt-icon-user /></template></dt-fm>' }] }]);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...fm(i.template) }]));
+    const ctx = mountedContexts(items.plan, ids);
+    for (const i of ctx.items) ids.set(i.id, { id: i.id, ...fm(i.template) });
+    assert.deepEqual(ctx.items.filter(i => /\sfamily="/.test(i.template)).map(i => i.template), []);
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual([model.errors, model.comps[0].modes], [[], []]);
+    // A switch that can't turn on isn't offered.
+    assert.deepEqual([model.comps[0].props.map(p => p.name), model.comps[0].leftOut.filter(l => l.prop === 'interactive' && !l.value)], [['family'], [{ prop: 'interactive', reason: 'its true is left out, so it changes nothing' }]]);
+    assert.deepEqual(checkMounted({ js: AV_ICONS + mountedBundle(model, 'DialtoneProduct', ['phone', 'video', 'user']).js, namespace: 'DialtoneProduct', model, byId: ids, React, server }).errors, []);
+  });
+});
+
+describe('ids a component generates', () => {
+  // The renders' ids are renamed per render (mounted-toggle-base-1, mounted-toggle-doc-0-1): one component's renders
+  // get one prefix, so its data and the check see the same ids.
+  it('gives every render of one component the same ids', () => {
+    const byId = new Map([
+      ['mounted/Toggle/base', { id: 'mounted/Toggle/base', html: '<label for="mounted-toggle-base-1">A</label><button id="mounted-toggle-base-1"></button>' }],
+      ['mounted/Toggle/doc/0', { id: 'mounted/Toggle/doc/0', html: '<label for="mounted-toggle-doc-0-1">A</label><button id="mounted-toggle-doc-0-1"></button>' }],
+      ['mounted/Box/base', { id: 'mounted/Box/base', html: '<div class="d-box">A</div>' }],
+      ['mounted/Toggle/bad', { id: 'mounted/Toggle/bad', error: 'refused' }],
+    ]);
+    stableIds(byId);
+    assert.equal(byId.get('mounted/Toggle/base').html, '<label for="toggle-1">A</label><button id="toggle-1"></button>');
+    assert.equal(byId.get('mounted/Toggle/doc/0').html, '<label for="toggle-1">A</label><button id="toggle-1"></button>');
+    assert.equal(byId.get('mounted/Box/base').html, '<div class="d-box">A</div>');
+    assert.equal(byId.get('mounted/Toggle/bad').error, 'refused');
+  });
+  // An id on an element with a Dialtone class is named by it (its block's element class, d-notice__message, before a
+  // shared one, d-text), the same whatever else a render draws (DtBanner's message with or without a title before it).
+  it('names an id by its element\'s class, the same in every render', () => {
+    const byId = new Map([
+      ['mounted/Banner/base', { id: 'mounted/Banner/base', html: '<div aria-describedby="b-1"><p class="d-text d-notice__message" id="b-1"></p></div>' }],
+      ['mounted/Banner/fill/1', { id: 'mounted/Banner/fill/1', html: '<div aria-labelledby="c-1" aria-describedby="c-2"><p class="x d-text d-notice__title" id="c-1"></p><p class="d-text d-notice__message" id="c-2"></p></div>' }],
+      ['mounted/Banner/fill/2', { id: 'mounted/Banner/fill/2', html: '<p class="d-msg" id="m1"></p><p class="d-msg" id="m2"></p>' }],
+    ]);
+    stableIds(byId);
+    assert.equal(byId.get('mounted/Banner/base').html, '<div aria-describedby="banner-d-notice__message"><p class="d-text d-notice__message" id="banner-d-notice__message"></p></div>');
+    assert.equal(byId.get('mounted/Banner/fill/1').html, '<div aria-labelledby="banner-d-notice__title" aria-describedby="banner-d-notice__message"><p class="x d-text d-notice__title" id="banner-d-notice__title"></p><p class="d-text d-notice__message" id="banner-d-notice__message"></p></div>');
+    assert.equal(byId.get('mounted/Banner/fill/2').html, '<p class="d-msg" id="banner-d-msg"></p><p class="d-msg" id="banner-d-msg-2"></p>');
+  });
+  // The check sees a reference and the id it names as one: a reference to another id differs.
+  it('compares references through the ids they name', () => {
+    const n = (h) => normNodes(parseNodes(h));
+    assert.equal(n('<div aria-describedby="a"></div><p id="a"></p>'), n('<div aria-describedby="z"></div><p id="z"></p>'));
+    assert.notEqual(n('<div aria-describedby="a"></div><p id="b"></p>'), n('<div aria-describedby="z"></div><p id="z"></p>'));
+  });
+  // An icon's own ids (a clip path in DtBanner's critical icon) are numbered after the component's, so an icon that has
+  // them doesn't renumber the component's ids.
+  it('numbers a component\'s ids before its icons\' own', () => {
+    const byId = new Map([
+      ['mounted/Banner/kind/1', { id: 'mounted/Banner/kind/1', html: '<div aria-labelledby="x-2"><svg class="d-icon d-icon--alert"><clipPath id="clip-9"></clipPath><g clip-path="url(#clip-9)"></g></svg><p id="x-2"></p></div>' }],
+      // A reference to an id the render doesn't draw (DtBanner's message, unfilled) comes before them too.
+      ['mounted/Banner/kind/2', { id: 'mounted/Banner/kind/2', html: '<div aria-describedby="gone-1"><svg class="d-icon d-icon--alert"><clipPath id="clip-9"></clipPath></svg></div>' }],
+    ]);
+    stableIds(byId);
+    assert.equal(byId.get('mounted/Banner/kind/1').html, '<div aria-labelledby="banner-1"><svg class="d-icon d-icon--alert"><clipPath id="banner-2"></clipPath><g clip-path="url(#banner-2)"></g></svg><p id="banner-1"></p></div>');
+    assert.equal(byId.get('mounted/Banner/kind/2').html, '<div aria-describedby="banner-1"><svg class="d-icon d-icon--alert"><clipPath id="banner-2"></clipPath></svg></div>');
   });
 });
 

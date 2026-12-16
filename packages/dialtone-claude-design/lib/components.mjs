@@ -88,6 +88,47 @@ const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
 // Docs examples a README leaves out whatever else fits, named in a closing line of their own, apart from what the size
 // cap leaves out: Tabs' four largest, which stay out by decision (coverage.json excuses them) rather than by what fits.
 export const README_LEAVE = { tabs: ['Long menu', 'Icon-only More', 'Vertical'] };
+// Docs examples that don't render here, each named with its reason in a closing line of its own: Dialtone warns on its
+// own docs example, or the example needs a component its docs page defines for itself. The build fails if one renders
+// now or isn't on its page once.
+export const README_UNRENDERED = {
+  radio: { 'With description text': 'its radios each set a name of their own inside a group with none, which Dialtone warns about whatever the group is named' },
+  'progress-bar': { 'Small and nearly complete values': 'it passes -10 and 110 to show they are clamped, which Dialtone warns about' },
+  stack: { 'Profile card': 'it needs ExampleProfileCard, a component the docs page defines for itself' },
+  text: { 'Profile card': 'it needs ExampleProfileCard, a component the docs page defines for itself' },
+};
+export function unrenderedLine (map, page, docsUrl) {
+  const list = Object.entries(map[page] ?? {});
+  return list.length ? `Not rendered here: docs example${list.length === 1 ? '' : 's'} ${list.map(([h, why]) => `"${h}" (${why})`).join('; ')} (${docsUrl}).` : '';
+}
+// docs: [{ name, examples: [{ heading }] }]; byId: render id (<page>/<index>) → { error }.
+export function unrenderedProblems (map, docs, byId) {
+  const out = [];
+  for (const [page, entries] of Object.entries(map)) {
+    const examples = docs.find(d => d.name === page)?.examples ?? [];
+    for (const h of Object.keys(entries)) {
+      const at = examples.flatMap((e, i) => (e.heading === h ? [i] : []));
+      if (at.length !== 1) out.push(`README_UNRENDERED: the ${page} page has no example "${h}" (or has more than one)`);
+      else if (!byId.get(`${page}/${at[0]}`)?.error) out.push(`README_UNRENDERED: the ${page} example "${h}" renders now: drop its entry`);
+    }
+  }
+  return out;
+}
+// The "Mounted" lines a page's README opens with: one per mounted component its page documents (Breadcrumbs and
+// BreadcrumbItem share one), in MOUNTED's order. entries: [page, line].
+export function mountLinesByPage (entries) {
+  const out = {};
+  for (const [page, line] of entries) out[page] = out[page] ? `${out[page]}\n\n${line}` : line;
+  return out;
+}
+// Mounted components no README opens a "Mounted" line for (files: path → text).
+export function missingMountLines (names, files, ns) {
+  const text = Object.entries(files).filter(([p]) => p.endsWith('/README.md')).map(([, t]) => t).join('\n');
+  return names.filter(n => !text.includes(`**Mounted:** on a canvas this is also \`${ns}.${n}\``));
+}
+// A docs example that links with a router destination (start-to, :to): rendered with the stand-in RouterLink, as the
+// docs site has vue-router (render/browser-page.js); without one DtButton warns and draws a link with no destination.
+export const linksWithTo = (template) => /\s:?(?:[a-z]+-)*to="/.test(template);
 
 // The base class a page's README line names, where the first example's root isn't the component (Box's examples
 // wrap their boxes in a d-stack; Checkbox's and Radio's in their group; Motion Text's first demo in a DtText).
@@ -101,6 +142,10 @@ export const COMPONENT_NOTES = {
   card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page.',
   checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier.',
   tooltip: 'On a canvas a tooltip never opens on hover or focus: show it open with its open frame (States), beside the closed one.',
+  // Avatar: a line for Claude, beside the runtime's pick from Full name.
+  avatar: 'Vary Family and Variant across the avatars you place, avatars that show only an icon included: set them on each, so neighbours differ. A mounted Avatar with neither set takes both from its Full name (the same name, the same color); one showing a picture keeps family 1 and variant 0.',
+  // Illustration stays markup: not mounted.
+  illustration: 'Illustration isn\'t a mounted component here: copy an illustration\'s markup from the examples below.',
   // The reveal is CSS, gated by the state class (checked with no scripts); the finished state has no animation.
   'motion-text': 'The examples below show the finished state (`d-motion-text--complete`), which doesn\'t animate. To show the reveal on a canvas, use `d-motion-text--animating` in its place: the words slide and fade in once, when the artboard appears. Looping and replaying need DtMotionText\'s script, which a canvas doesn\'t run.',
 };
@@ -165,6 +210,18 @@ export function prepareTemplate (page, template) {
     t = t.replace(/<dt-avatar\b[^>]*>/g, tag => (imaged(tag) && /\sfull-name="/.test(tag) ? tag.replace(/\s+image-(src|alt)="[^"]*"/g, '') : tag));
     t = t.replace(/^[ \t]*<dt-avatar\b[^>]*\simage-src="\/[^"]*"[^>]*\/>[ \t]*\n?/gm, '').replace(/^[ \t]*<dt-stack\b[^>]*>\s*<\/dt-stack>[ \t]*\n?/gm, '');
   }
+  // A radio or checkbox group with no name whose controls all set one name (Radio's "With validation states") gets
+  // that name: DtRadioGroup and DtCheckboxGroup require one and warn without it. Each control draws its own name, so
+  // the markup is the same.
+  const group = /(<dt-(radio|checkbox)-group)(?=[\s>])([^>]*>)([\s\S]*?<\/dt-\2-group>)/g;
+  t = t.replace(group, (m, open, kind, rest, body) => {
+    if (/\s:?name=/.test(rest)) return m;
+    const names = [...body.matchAll(new RegExp(`<dt-${kind}(?=[\\s/>])[^>]*?\\sname="([^"]*)"`, 'g'))].map(x => x[1]);
+    return names.length && names.every(n => n === names[0]) ? `${open} name="${names[0]}"${rest}${body}` : m;
+  });
+  // TextList's "Ordered" writes start="4", a string where DtTextList takes a Number (Vue warns): bound, as the docs
+  // mean it. The list draws the same start attribute.
+  if (page === 'text-list') t = t.replace(/(<dt-text-list(?=[\s>])[^>]*?\s)start="(\d+)"/g, '$1:start="$2"');
   return t;
 }
 
@@ -567,6 +624,7 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
     ].filter(Boolean);
     const closing = [
+      unrenderedLine(README_UNRENDERED, d.name, docsUrl),
       decided.length && `Left out by decision: docs example${decided.length === 1 ? '' : 's'} ${decided.map(x => x.name).join(', ')} (${docsUrl}).`,
       left && `Left out to keep this file under its size cap: ${leftParts.join('; ')}.`,
     ].filter(Boolean);
