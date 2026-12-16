@@ -69,7 +69,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 
 ### Focus Trapping (Modal Mixin)
 
-DtModal, DtImageViewer, DtPopover and DtBanner trap Tab with the `v-dt-focustrap` directive, which the app registers with `app.use(DtFocustrapDirective)`, not with this mixin. `packages/dialtone-vue/common/mixins/modal.js` keeps the older focus trap methods (DtPopover still uses `_getFocusableElements()` for initial focus, passing `true` to include `tabindex="-1"` elements):
+DtModal, DtImageViewer, DtBanner (when `important`) and DtPopover (when `modal`, the default, or `focustrap`) trap Tab with the `v-dt-focustrap` directive, which the app registers with `app.use(DtFocustrapDirective)`, not with this mixin. `packages/dialtone-vue/common/mixins/modal.js` keeps the older focus trap methods (DtPopover still uses `_getFocusableElements()` for initial focus, passing `true` to include `tabindex="-1"` elements):
 
 - `focusFirstElement()` — moves focus into the trapped region on open
 - `focusTrappedTabPress(event, element)` — intercepts Tab/Shift+Tab to cycle within the region
