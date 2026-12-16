@@ -526,7 +526,7 @@ export default {
       });
     },
 
-    // After the render, so the anchor slot or the element a new selector names is in the DOM.
+    // After the render, so the element a new selector names is in the DOM.
     externalAnchorElement: { handler: 'rebindAnchor', flush: 'post' },
     externalAnchor: { handler: 'rebindAnchor', flush: 'post' },
   },
@@ -582,7 +582,7 @@ export default {
     },
 
     hasVisibleFocus () {
-      return this.anchor.matches(':focus-visible');
+      return Boolean(this.anchor?.matches(':focus-visible'));
     },
 
     // The pointer is moving along the toolbar: another tooltip is waiting out its leave delay, or
@@ -836,7 +836,6 @@ export default {
 
     onHide () {
       this.tip?.unmount();
-      if (this.movingAnchor) return;
       this.$emit('shown', false);
       if (this.open !== null) {
         this.$emit('update:open', false);
@@ -937,31 +936,28 @@ export default {
       this.boundAnchor = null;
     },
 
-    // The element the props now name: the external anchor, else the anchor slot's element when the
-    // slot has content. Read here rather than from the anchor computed, which can't see $refs change.
-    nextAnchor () {
-      if (this.hasExternalAnchor) return this.anchor;
-      return hasSlotContent(this.$slots.anchor) ? getAnchor(this.$refs.anchor) : null;
-    },
-
-    // The props now name another anchor element, or none. An uncontrolled tooltip closes with the
-    // old one. A controlled one keeps its state: open, it moves to the new anchor without telling
-    // its parent it closed.
+    // The external anchor props now name another element, or none. The tooltip closes with the old
+    // one, and a controlled parent hears update:open false.
     rebindAnchor () {
-      const anchor = this.nextAnchor();
+      const anchor = this.hasExternalAnchor ? this.anchor : null;
       if (anchor === this.boundAnchor) return;
       if (this.open === null) this.closeNow();
-      this.movingAnchor = Boolean(anchor) && this.isShowing();
       this.destroyTip();
-      this.movingAnchor = false;
-      // Shown here rather than on create, so the empty-content check runs.
       this.createTip(anchor, false);
       this.addExternalAnchorEventListeners();
-      if (this.tip && this.internalShow) {
-        this.setProps();
-        this.tip.show();
-      }
-      this.toggleAnchorRemovalWatch(this.internalShow);
+      this.toggleAnchorRemovalWatch(false);
+      // Once the parent has had its say: a v-model:open parent has closed it, an open that stays
+      // true shows it on the new anchor.
+      this.$nextTick(this.showOnNewAnchor);
+    },
+
+    // Shown here rather than on create, so the empty-content check runs.
+    showOnNewAnchor () {
+      if (!this.tip || !this.internalShow || this.isAnchorRemoved()) return;
+      this.toggleEscapeListener(true);
+      this.toggleAnchorRemovalWatch(true);
+      this.setProps();
+      this.tip.show();
     },
 
     isAnchorRemoved () {
