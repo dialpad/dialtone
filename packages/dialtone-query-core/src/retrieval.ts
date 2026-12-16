@@ -177,9 +177,11 @@ export function createRetrievalEnvelope(
   return envelope;
 }
 
-// Documentation is always bundled, and its package is never released on its own,
-// so its stamp version identifies nothing a reader can check.
-const DOCUMENTATION_DOMAINS = new Set(['documentation', 'componentDocumentation']);
+/**
+ * Always-bundled reference domains. Their package is never released on its own,
+ * so a stamp version identifies nothing a reader can check.
+ */
+export const DOCUMENTATION_DOMAINS: ReadonlySet<string> = new Set(['documentation', 'componentDocumentation']);
 
 /**
  * One plain line naming the bundled versions behind an answer, or null.
@@ -196,7 +198,7 @@ export function bundledDataLine(domains: Record<string, DomainStamp | undefined>
   return bundled.length ? `Bundled data: ${bundled.join(', ')}. Not checked against your installed Dialtone.` : null;
 }
 
-/** JSON text retains every fact clients can read in structuredContent. `release` is passed to bundledDataLine. */
+/** JSON text retains every fact clients can read in structuredContent. */
 export function formatRetrievalEnvelope(result: RetrievalEnvelope, release?: string): string {
   const qualification =
     `Source: ${result.source.selection} data; installed compatibility not checked. Documentation links are latest references.`;

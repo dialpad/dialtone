@@ -330,8 +330,7 @@ function reply(envelope: RetrievalEnvelope, isError = false) {
   };
 }
 /** A search answer from bundled data leads with the bundled package version. */
-function searchReply(name: string, provenance: BundledProvenance, text: string) {
-  const { domain } = specs[name];
+function searchReply(domain: string, provenance: BundledProvenance, text: string) {
   const lead = bundledDataLine({ [domain]: provenance.domains[domain] }, RELEASE);
   return readableReply(lead ? `${lead}\n\n${text}` : text);
 }
@@ -518,7 +517,7 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
           )
         : `No exact token source name matched "${pageArgs.query}". Use ${callText(name, { query: pageArgs.query, projection: 'summary' })} and select a returned name.`;
       return searchReply(
-        name,
+        spec.domain,
         provenance,
         output +
           searchFooter(name, pageArgs, pagination, provenance, data.warnings),
@@ -553,7 +552,7 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
       output +=
         spec.followUp.heading + page.map(spec.followUp.line).join('\n');
     return searchReply(
-      name,
+      spec.domain,
       provenance,
       output + searchFooter(name, pageArgs, pagination, provenance, data.warnings),
     );
