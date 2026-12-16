@@ -37,12 +37,12 @@
     },
     {
       "class": "d-chip__close--sm",
-      "applies": ".d-chip-close-btn",
+      "applies": ".d-chip__close",
       "description": "Small close button."
     },
     {
       "class": "d-chip__close--xs",
-      "applies": ".d-chip-close-btn",
+      "applies": ".d-chip__close",
       "description": "Extra small close button."
     },
     {

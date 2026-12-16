@@ -241,7 +241,7 @@ Use `as="span"` when you need an inline container.
       <dt-text as="h3" variant="headline-md">Column</dt-text>
       <dt-stack
         :gap="selectedGap"
-        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-quint"
+        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-out-quint"
       >
         <dt-box surface="moderate-opaque" padding="200" border-radius="300">Stack item 1</dt-box>
         <dt-box surface="moderate-opaque" padding="200" border-radius="300">Stack item 2</dt-box>
@@ -253,7 +253,7 @@ Use `as="span"` when you need an inline container.
       <dt-stack
         direction="row"
         :gap="selectedGap"
-        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-quint"
+        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-out-quint"
       >
         <dt-box surface="moderate-opaque" padding="200" border-radius="300" class="d-fl1">Stack item 1</dt-box>
         <dt-box surface="moderate-opaque" padding="200" border-radius="300" class="d-fl1">Stack item 2</dt-box>
