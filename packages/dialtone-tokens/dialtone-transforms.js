@@ -603,6 +603,11 @@ export function registerDialtonePreprocessors (styleDictionary) {
  * sd-transforms's original is single-arg, and SD 4.x infers function arity
  * for some internal invocations. A two-arg form caused transitive resolution
  * of unrelated chart tokens to throw `undefined Lightness in oklch()`.
+ *
+ * The modifier result's oklch lightness is clamped to [0, 1]: colorjs.io's
+ * `lighten` (which sd-transforms uses for `space: oklch`) multiplies L by
+ * `1 + amount` without a bound, so `lighten .8` on L = 0.92 gives L = 1.66.
+ * Browsers clamp L when they parse it, so the clamp doesn't change the colour.
  */
 export function registerRelativeColorWrap (styleDictionary) {
   const original = styleDictionary.hooks.transforms['ts/color/modifiers'];
@@ -615,7 +620,18 @@ export function registerRelativeColorWrap (styleDictionary) {
         const cssVar = `--dt-${ref.replace(/\./g, '-')}`;
         return `oklch(from var(${cssVar}) l c h / ${alpha})`;
       }
-      return original.transform(token);
+      return clampOklchLightness(original.transform(token));
     },
+  });
+}
+
+/** Clamps the lightness of an `oklch(L C H …)` string to [0, 1]; anything else passes through. */
+function clampOklchLightness (value) {
+  if (typeof value !== 'string') return value;
+  return value.replace(/^oklch\(\s*(-?[\d.]+(?:e-?\d+)?)(?=[\s,/])/, (match, lightness) => {
+    const l = Number(lightness);
+    if (l > 1) return 'oklch(1';
+    if (l < 0) return 'oklch(0';
+    return match;
   });
 }
