@@ -1509,6 +1509,24 @@ describe('DtTooltip one open at a time', () => {
     expect(isShown('Hold')).toBe(true);
   });
 
+  it('should hand over at once with no leave delay when both anchors share one render and one mouseout', async () => {
+    render(<>
+      <DtTooltip appendTo={document.body} delay leaveDelay={0} anchor={<button>Mute trigger</button>}>Mute</DtTooltip>
+      <DtTooltip appendTo={document.body} delay anchor={<button>Hold trigger</button>}>Hold</DtTooltip>
+    </>);
+    const [muteAnchor, holdAnchor] = [...document.querySelectorAll<HTMLElement>('[data-qa="dt-tooltip-anchor"]')];
+    mouseEnter(muteAnchor);
+    await advance(TOOLTIP_DELAY_MS);
+    expect(isShown('Mute')).toBe(true);
+
+    // React dispatches A's leave and B's enter from this one native event, before committing either
+    fireEvent.mouseOut(muteAnchor, { relatedTarget: holdAnchor });
+    await advance(0);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
   it('should wait the hover delay for a neighbor when the pointer leaves a tooltip opened by keyboard focus', async () => {
     const mute = mountTooltip('Mute');
     const hold = mountTooltip('Hold');

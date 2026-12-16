@@ -408,12 +408,14 @@ export function DtTooltip ({
 
   function scheduleHide () {
     clearHideTimer();
+    // Marked before the zero-delay return too: React dispatches A's leave and B's enter from one native
+    // mouseout before committing, so B must already see A as leaving to wait for it, as in Vue.
+    markLeaving(closeNow, openedByPointer.current);
     // No timer for 0, so a test that awaits one mouseleave sees the tooltip hidden.
     if (live.current.leaveDelayMs === 0) {
       hideAfterPointerLeft();
       return;
     }
-    markLeaving(closeNow, openedByPointer.current);
     outTimer.current = setTimeout(() => {
       outTimer.current = null;
       hideAfterPointerLeft();
