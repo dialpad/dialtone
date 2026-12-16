@@ -26,8 +26,9 @@ import { normalizeIds, idPrefix, collapseSpace, REF_ATTRS } from '../render/clea
 export const MOUNTED_PREFIX = 'mounted/';
 
 // DtAvatar's initials: Dialtone's extractInitialsFromName (packages/dialtone-vue/components/Avatar/Utils.js), ported
-// as written (only that function). The runtime runs this text; checkInitialsSource
-// stops the build when Dialtone's file says anything else, so the port is redone, not left behind.
+// as written (only that function). The runtime runs this text; checkInitialsSource stops the build when the function
+// in Dialtone's file (source: its text at the ref, or null when it's gone) reads anything else: the port is redone, not
+// left behind. Anything else in the file doesn't count.
 export const INITIALS_SOURCE = String.raw`export const extractInitialsFromName = (fullName) => {
   if (typeof fullName !== 'string' || !fullName.trim()) return '';
 
@@ -44,7 +45,17 @@ export const INITIALS_SOURCE = String.raw`export const extractInitialsFromName =
 };`;
 const INITIALS_FN = INITIALS_SOURCE.replace(/^export const extractInitialsFromName = /, '').replace(/;\s*$/, '');
 const initialsOf = new Function(`return ${INITIALS_FN};`)();
-export const checkInitialsSource = (source) => (source.trim() === INITIALS_SOURCE ? [] : [`mounted: Dialtone's extractInitialsFromName changed (components/Avatar/Utils.js): port it again (INITIALS_SOURCE in lib/mounted.mjs), then rebuild`]);
+const INITIALS_DECLARATION = /^export const extractInitialsFromName = [\s\S]*?^};$/m;
+export const checkInitialsSource = (source) => (INITIALS_DECLARATION.exec(source ?? '')?.[0] === INITIALS_SOURCE ? []
+  : [`mounted: Dialtone's extractInitialsFromName changed (components/Avatar/Utils.js): port it again (INITIALS_SOURCE in lib/mounted.mjs), then rebuild`]);
+
+// A failed fill render is Dialtone refusing that fill only when Dialtone said why: the render raised at least one
+// warning, and none is Vue's own (a prop check, a missing prop, an attribute it didn't take). A timeout, a failure
+// with no warning, or one Vue warned about fails the build instead: the output can't depend on how busy the runner
+// was. Both the flat and the tree model read refusals through this. rec: a render's record ({ error, warnings }).
+const VUE_WARNING = /^(?:error: )?(?:\[Vue warn\]|Invalid prop|Missing required prop|Extraneous non-props attributes)/;
+export const refusedRender = (rec) => Boolean(rec?.error) && (rec.warnings?.length ?? 0) > 0
+  && rec.warnings.every(w => !VUE_WARNING.test(w));
 
 // The renders' ids are renamed per render (render/clean.mjs normalizeIds: mounted-toggle-base-1, …-doc-0-1). Every
 // render of one component gets its ids renamed again under the component's name (toggle-1), in the same order of
@@ -926,12 +937,9 @@ function slotModel (c, byId) {
   for (const bits of [c.baseBits, ...c.masks.map(m => m.bits)]) {
     const r = get(maskId(bits));
     const failed = byId.get(maskId(bits))?.error;
-    // The bare render and the one with everything filled must render (read above); any other may be refused. A refusal
-    // is the component's own: every warning the render raised names it ("DtEmptyState: You should provide…"). Any other
-    // failure (a timeout, a Vue warning, beside its own or not) fails the build, so the output can't depend on how busy
-    // the runner was.
-    const warnings = byId.get(maskId(bits))?.warnings ?? [];
-    const refused = failed && warnings.length && warnings.every(w => w.includes(`${c.component}:`));
+    // The bare render and the one with everything filled must render (read above); any other may be refused, when
+    // Dialtone said why (refusedRender).
+    const refused = refusedRender(byId.get(maskId(bits)));
     if (!r && refused && bits !== c.baseBits && /0/.test(bits)) { out.refused.push({ bits, error: failed.split('\n')[0] }); continue; }
     if (!r) { errors.push(`mounted: ${c.component} render with slots ${bits} failed`); continue; }
     const filled = out.slots.filter(o => o.k !== 'f' && on(o, bits));
@@ -1072,7 +1080,7 @@ function treeModel (c, byId, get, base) {
     // Dialtone refuses the fullest fill without this slot but not every fill (DtSplitButton refuses a start icon with
     // no label, not an empty start button): the slot's run is read from the fullest pair of fills, with it and without,
     // that both render, and found again in the full render.
-    if (!off && byId.get(maskId(bits))?.error) {
+    if (!off && refusedRender(byId.get(maskId(bits)))) {
       const i = c.keys.indexOf(d.key);
       const ones = (b) => [...b].filter(x => x === '1').length;
       const pairs = [c.baseBits, ...c.masks.map(m => m.bits)].filter(b => b[i] === '1' && choiceKeys.every(k => b[c.keys.indexOf(k)] === '0'))
@@ -1089,7 +1097,7 @@ function treeModel (c, byId, get, base) {
     }
     // Dialtone refuses it without this slot (DtCheckbox without a label): the slot is always filled, so its wrappers
     // are part of the markup around it, and its hole is its content alone, found where it is.
-    if (!off && !found && byId.get(maskId(bits))?.error) {
+    if (!off && !found && refusedRender(byId.get(maskId(bits)))) {
       run = findRun(fullNodes, is, prop ? 1 : content.length);
       found = run && { w: [], content: run };
     }
@@ -1144,7 +1152,10 @@ function treeModel (c, byId, get, base) {
   for (const bits of [c.baseBits, ...c.masks.map(m => m.bits)]) {
     const r = get(maskId(bits));
     const failed = byId.get(maskId(bits))?.error;
-    if (!r && failed && bits !== c.baseBits && /0/.test(bits)) { out.refused.push({ bits, error: failed.split('\n')[0] }); continue; }
+    if (!r && refusedRender(byId.get(maskId(bits))) && bits !== c.baseBits && /0/.test(bits)) {
+      out.refused.push({ bits, error: failed.split('\n')[0] });
+      continue;
+    }
     if (!r) { errors.push(`mounted: ${c.component} render with slots ${bits} failed`); continue; }
     const textNames = new Set(textsOn(bits).map(t => t.n));
     const els = partEls(h, textNames, parseNodes(r.inner), holeLength(c, out, bits), picker(c, bits));

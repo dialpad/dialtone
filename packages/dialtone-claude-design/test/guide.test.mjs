@@ -17,6 +17,18 @@ describe('withGuide', () => {
     assert.equal(row('mounted: DtEmptyState has no string prop body-text that lists no values, to draw as text'), 'Dialtone renamed or removed a prop a MOUNTED entry names');
     assert.equal(row('mounted: DtSplitButton has no prop start-icon-position with the value top to leave out'), 'Dialtone renamed or removed a prop a MOUNTED entry names');
     assert.equal(row('mounted: DtProgressBar has no prop value without values to step'), 'Dialtone renamed or removed a prop a MOUNTED entry names');
+    // The keys that name a prop, a slot or a text prop for groups, parts, Avatar's initials and its picks.
+    for (const e of [
+      'mounted: DtSegmentedControl has no prop size to hand its items',
+      'mounted: DtToast has no prop open to set',
+      'mounted: DtAvatar has no prop size its initials depend on',
+      'mounted: DtAvatar has no prop family with values to pick',
+      'mounted: DtAvatar has no text or slot prop image-src to pick unless',
+      'mounted: DtSegmentedControlItem has no text prop value to match SegmentedControl\'s model-value',
+      'mounted: DtCard has no header slot for its Header part',
+      'mounted: DtAvatar picks from full-name, which isn\'t one of its text props',
+    ]) assert.equal(row(e), 'Dialtone renamed or removed a prop a MOUNTED entry names', e);
+    assert.equal(row('no README opens with BreadcrumbItem\'s "Mounted" line'), 'A mounted component\'s README lost its Mounted line');
     assert.equal(row('mounted: Button kind="muted" isn\'t a value the API lists'), 'The data or index.d.ts disagrees with Dialtone\'s API');
     assert.equal(row('mounted: Button\'s leading slot is neither a prop nor left out with a reason'), 'The data or index.d.ts disagrees with Dialtone\'s API');
     assert.equal(row('mounted: Dialtone\'s extractInitialsFromName changed (components/Avatar/Utils.js): port it again'), 'Dialtone changed how it computes initials');

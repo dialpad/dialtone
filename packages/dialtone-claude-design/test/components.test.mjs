@@ -32,8 +32,11 @@ describe('prepareTemplate', () => {
   it('leaves a group alone when its controls name themselves differently or it has a name', () => {
     const differ = '<dt-checkbox-group legend="L"><dt-checkbox name="a" /><dt-checkbox name="b" /></dt-checkbox-group>';
     const named = '<dt-radio-group name="g"><dt-radio name="g" /></dt-radio-group>';
+    // A control with no name of its own would take the group's: its markup would change.
+    const partly = '<dt-radio-group legend="L"><dt-radio name="a" value="1" /><dt-radio value="2" /></dt-radio-group>';
     assert.equal(prepareTemplate('checkbox', differ), differ);
     assert.equal(prepareTemplate('radio', named), named);
+    assert.equal(prepareTemplate('radio', partly), partly);
   });
   // TextList's "Ordered" writes start="4"; DtTextList takes a Number.
   it('binds a TextList start written as a string', () => {

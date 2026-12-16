@@ -669,17 +669,22 @@ describe('the mount-fit rule and the defaults the markup leaves out', () => {
 // extra: with nothing filled, a hint element appears; required: Dialtone refuses it without children (a label);
 // tagged: the icon's wrapper drawn empty without one, and with one the input beside it gets a class (DtInput's
 // d-input-icon--left); toned: size sm also changes the label's own wrapper (DtRadio's label at disabled).
+// failAs: what a refused render records instead of Dialtone's warning (a timeout, or a warning from Vue itself).
 const check = (tpl, {
   bare = false, mark = false, extra = false, required = false, tagged = false, toned = false, titled = false,
-  iconNeedsLabel = false,
+  iconNeedsLabel = false, failAs = null,
 } = {}) => {
   const m = /^<dt-check((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-check>$/.exec(tpl);
   const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(v => [v[1].replace(/^:/, ''), v[2] ?? 'true']));
   let icon = null;
   const kids = m[2].replace(/<template #icon="\{ iconSize \}"><dt-icon-([a-z-]+) :size="iconSize" \/><\/template>/, (v, n) => { icon = n; return ''; }).trim();
   const sz = a.size === 'sm' ? 'sm' : 'md';
-  if (required && !kids) return { error: 'error: [Dialtone] A label is required.' };
-  if (iconNeedsLabel && icon && !kids) return { error: 'error: [Dialtone] An icon needs a label.' };
+  // A refusal as the renderer records it: Dialtone's warning, which is also the error.
+  const refuse = (w) => (failAs === 'timeout' ? { error: 'timed out after 15000 ms', warnings: [] }
+    : failAs === 'vue' ? { error: '[Vue warn]: Invalid prop: type check failed', warnings: ['[Vue warn]: Invalid prop: type check failed'] }
+      : { error: w, warnings: [w] });
+  if (required && !kids) return refuse('error: [Dialtone] A label is required.');
+  if (iconNeedsLabel && icon && !kids) return refuse('error: [Dialtone] An icon needs a label.');
   return { html: `<label class="d-ck-group d-ck-group--${sz}"><div class="d-ck__input d-ck__input--${sz}"><input type="checkbox" class="d-ck${tagged && icon ? ' d-ck--icon' : ''}"${a.checked === 'true' ? ' checked=""' : ''}>${icon ? `<span class="d-ck__icon"><svg class="d-icon d-icon--${icon} d-icon--size-200" aria-hidden="true"></svg></span>` : tagged ? '<span class="d-ck__icon"></span>' : ''}</div>${kids ? (bare ? kids : `<div class="d-ck__label${toned && sz === 'sm' ? ' d-ck__label--sm' : ''}">${kids}</div>`) : ''}<div class="d-ck__messages${mark && !icon && !kids ? ' d-ck__messages--empty' : ''}${titled && kids ? ' d-ck__messages--titled' : ''}"></div>${extra && !icon && !kids ? '<span class="d-ck__hint"></span>' : ''}</label>` };
 };
 const buildCheck = (opts) => {
@@ -862,6 +867,18 @@ describe('slots and children inside markup a component always draws', () => {
     assert.deepEqual(c.refused.map(r => r.bits).sort(), ['00', '10']);
     const bundle = mountedBundle(model, 'DialtoneProduct', ['phone', 'video']);
     assert.deepEqual(checkMounted({ js: ICONS + bundle.js, namespace: 'DialtoneProduct', model, byId: bids, React, server }).errors, []);
+  });
+  // A refusal is a render Dialtone completed and warned about, here as in the flat model: a timeout, or a failure only
+  // Vue warned about, fails the build instead of being left out (the output can't depend on how busy the runner was).
+  it('fails on a fill whose render failed without Dialtone saying why, instead of taking it as refused', () => {
+    for (const failAs of ['timeout', 'vue']) {
+      const without = buildCheck({ required: true, failAs }).model;
+      assert.deepEqual(without.comps[0]?.refused ?? [], [], failAs);
+      assert.match(without.errors.join('\n'), /mounted: DtCheck render (with slots \d+|without its default slot) failed/, failAs);
+      const some = buildCheck({ iconNeedsLabel: true, failAs }).model;
+      assert.deepEqual(some.comps[0]?.refused ?? [], [], failAs);
+      assert.match(some.errors.join('\n'), /mounted: DtCheck render (with slots \d+|without its default slot) failed/, failAs);
+    }
   });
 });
 
@@ -1262,6 +1279,10 @@ describe('one of several contents, text in attributes, and initials', () => {
   // The port of Dialtone's extractInitialsFromName: the build stops when Dialtone's changes.
   it('stops when Dialtone\'s initials function changes', () => {
     assert.deepEqual(checkInitialsSource(INITIALS_SOURCE), []);
+    // Only the function counts: anything else Dialtone adds to the file leaves the port as it is.
+    assert.deepEqual(checkInitialsSource(`import x from 'y';\n\n${INITIALS_SOURCE}\n\nexport const other = 1;\n`), []);
+    // A file that's gone (moved or renamed) is the same guided error.
+    assert.match(checkInitialsSource(null)[0], /^mounted: Dialtone's extractInitialsFromName changed/);
     assert.match(checkInitialsSource(INITIALS_SOURCE.replace('substring(0, 2)', 'substring(0, 3)'))[0], /^mounted: Dialtone's extractInitialsFromName changed/);
   });
 });

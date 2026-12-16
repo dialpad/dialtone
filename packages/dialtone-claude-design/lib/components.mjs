@@ -216,8 +216,9 @@ export function prepareTemplate (page, template) {
   const group = /(<dt-(radio|checkbox)-group)(?=[\s>])([^>]*>)([\s\S]*?<\/dt-\2-group>)/g;
   t = t.replace(group, (m, open, kind, rest, body) => {
     if (/\s:?name=/.test(rest)) return m;
-    const names = [...body.matchAll(new RegExp(`<dt-${kind}(?=[\\s/>])[^>]*?\\sname="([^"]*)"`, 'g'))].map(x => x[1]);
-    return names.length && names.every(n => n === names[0]) ? `${open} name="${names[0]}"${rest}${body}` : m;
+    // Every control's own name: one with none would take the group's, and draw differently.
+    const names = [...body.matchAll(new RegExp(`<dt-${kind}(?=[\\s/>])[^>]*>`, 'g'))].map(x => /\sname="([^"]*)"/.exec(x[0])?.[1]);
+    return names.length && names.every(n => n !== undefined && n === names[0]) ? `${open} name="${names[0]}"${rest}${body}` : m;
   });
   // TextList's "Ordered" writes start="4", a string where DtTextList takes a Number (Vue warns): bound, as the docs
   // mean it. The list draws the same start attribute.

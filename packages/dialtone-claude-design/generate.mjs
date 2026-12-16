@@ -675,7 +675,17 @@ const MOUNTED_BYTES = 192 * 1024;
 const apisWithData = sweepData.components.filter(c => c.api);
 const mountPlan = mountedItems(MOUNTED, apisWithData, docsComponents);
 // The runtime's initials are Dialtone's function as written: the build stops when Dialtone's file changes.
-if (MOUNTED.some(c => c.initials)) report.errors.push(...checkInitialsSource(execFileSync('git', ['-C', REPO, 'show', `${source.sha}:packages/dialtone-vue/components/Avatar/Utils.js`], { encoding: 'utf8' })));
+// A file that's gone at the ref (moved or renamed) is read as null: the same guided error.
+const readAtRef = (p) => {
+  try {
+    return execFileSync('git', ['-C', REPO, 'show', `${source.sha}:${p}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null;
+  }
+};
+if (MOUNTED.some(c => c.initials)) {
+  report.errors.push(...checkInitialsSource(readAtRef('packages/dialtone-vue/components/Avatar/Utils.js')));
+}
 for (const e of mountPlan.errors) report.errors.push(e);
 const mountJob = path.join(workDir, 'mounted-render-job.json');
 const mountOut = path.join(workDir, 'mounted-render-out.json');
