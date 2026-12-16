@@ -1,3 +1,74 @@
+# [4.14.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.13.0...dialtone-vue/v4.14.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **Radio, Checkbox:** DLT-3976 link descriptions, emit radio focus, select numeric radios ([#1846](https://github.com/dialpad/dialtone/issues/1846)) ([0adf5ab](https://github.com/dialpad/dialtone/commit/0adf5ab322804e484baa015d179b708ff4c01333))
+* **Tooltip:** DLT-4038 close the tooltip with Escape wherever focus is ([#1788](https://github.com/dialpad/dialtone/issues/1788)) ([79b4435](https://github.com/dialpad/dialtone/commit/79b4435b043f8cfe72f21eb3c02a24777b328e8c))
+* **Tooltip:** DLT-4040 show the tooltip at once on keyboard focus ([#1790](https://github.com/dialpad/dialtone/issues/1790)) ([0a6c433](https://github.com/dialpad/dialtone/commit/0a6c4333794caf881ffb6b1e55625c9d739dd5bd))
+* **Tooltip:** DLT-4041 drop the fade when the OS asks for reduced motion ([#1791](https://github.com/dialpad/dialtone/issues/1791)) ([ff5c550](https://github.com/dialpad/dialtone/commit/ff5c55019e2f0a021753495c627e9707e7a49d16))
+* **Tooltip:** DLT-4060 keep a hovered tooltip's bubble reachable across a neighbor ([#1830](https://github.com/dialpad/dialtone/issues/1830)) ([a0f5842](https://github.com/dialpad/dialtone/commit/a0f58424dc3a243c36e7ace3fe78d4ce865e6e13))
+* **Vue:** DLT-4042 focus a clicked resizable handle and keep earlier panels fixed when a later handle moves ([#1792](https://github.com/dialpad/dialtone/issues/1792)) ([62df341](https://github.com/dialpad/dialtone/commit/62df341df01dd814e6bc4abd1a1f747dac33a74c))
+* **Vue:** DLT-4043 follow the pointer and arrow keys in right-to-left resizable rows and keep columns top to bottom ([#1793](https://github.com/dialpad/dialtone/issues/1793)) ([c9b2f6b](https://github.com/dialpad/dialtone/commit/c9b2f6bb5c81246786e396e42480abeb77bfa590))
+* **Vue:** DLT-4044 restore saved resizable layouts at the sizes they were saved at ([#1794](https://github.com/dialpad/dialtone/issues/1794)) ([9ee1cd3](https://github.com/dialpad/dialtone/commit/9ee1cd3271c498e0910264b5a8e2fe806bf36493))
+* **Vue:** DLT-4045 pair resizable handles with the panels beside them in the DOM as panels mount and unmount ([#1795](https://github.com/dialpad/dialtone/issues/1795)) ([6d97b03](https://github.com/dialpad/dialtone/commit/6d97b03400ff01568af2b23296a3ed8d2bca8b21))
+* **Vue:** DLT-4046 deprecate the resizable spaceAllocationStrategy prop and document how space is allocated ([#1796](https://github.com/dialpad/dialtone/issues/1796)) ([9c0f4bc](https://github.com/dialpad/dialtone/commit/9c0f4bc7f1623ff60908b3ae319e8632de713664))
+* **Vue:** DLT-4050 trade resizable resizePanel space only with the panel across the handle ([#1800](https://github.com/dialpad/dialtone/issues/1800)) ([1d670a9](https://github.com/dialpad/dialtone/commit/1d670a9a0a4d624d04b8bc0a205f3d55b494aaa9))
+* **Vue:** DLT-4073 open a resizable panel that mounts after a hand resize at its initial size ([#1835](https://github.com/dialpad/dialtone/issues/1835)) ([ab95991](https://github.com/dialpad/dialtone/commit/ab9599159533e4f276d6e9ea9bcd3a6902117a80))
+
+
+### Code Refactoring
+
+* **Tab:** DLT-4069 extract a shared overflow core from DtTabGroup ([#1836](https://github.com/dialpad/dialtone/issues/1836)) ([85c6cde](https://github.com/dialpad/dialtone/commit/85c6cdeec727e8113863f738fb71c2361beaf55b))
+
+
+### Documentation
+
+* **Docs Site, Link, Popover, Tooltip, Image Viewer, Slider:** DLT-4121 backtick raw HTML tags in descriptions ([#1861](https://github.com/dialpad/dialtone/issues/1861)) ([f15dd16](https://github.com/dialpad/dialtone/commit/f15dd169b348a9991d1bcc7b9891d96450a1967c))
+* **Localization:** DLT-3727 clarify setting the locale and cross-tab behavior ([#1801](https://github.com/dialpad/dialtone/issues/1801)) ([867bbbc](https://github.com/dialpad/dialtone/commit/867bbbcf0113e7c7bc1a2f990444344834f50105))
+
+
+### Features
+
+* **Choice Card:** DLT-4002 add choice card ([#1819](https://github.com/dialpad/dialtone/issues/1819)) ([54a2118](https://github.com/dialpad/dialtone/commit/54a21187a9375a14c394d459ab5b0a948c32c2e8))
+* **Dropdown, Popover, Scrollbar:** DLT-4058 show the Dialtone scrollbar in a menu that scrolls ([#1822](https://github.com/dialpad/dialtone/issues/1822)) ([984e8d9](https://github.com/dialpad/dialtone/commit/984e8d9798ea1c05e00bc8bbcc10b9346ba0887b))
+* **Segmented Control:** DLT-4069 add overflow prop ([#1837](https://github.com/dialpad/dialtone/issues/1837)) ([a8b171c](https://github.com/dialpad/dialtone/commit/a8b171c0f3366cf722da767f8ee6921050dc6dc4))
+* **Split Button, Filter Pill:** DLT-4063 show the Dialtone scrollbar in their menus by default ([#1823](https://github.com/dialpad/dialtone/issues/1823)) ([6baa405](https://github.com/dialpad/dialtone/commit/6baa405348d4a925b6e8f893a08d2ddb09ff81c1))
+* **Tab, Segmented Control, Collapsible:** DLT-4079 name accessible-name props after their ARIA attribute ([#1840](https://github.com/dialpad/dialtone/issues/1840)) ([ce0f03f](https://github.com/dialpad/dialtone/commit/ce0f03f2c1021d61639f308129753838b0d730d3))
+* **Tab, Segmented Control:** DLT-4077 add maxVisible to cap the visible items ([#1843](https://github.com/dialpad/dialtone/issues/1843)) ([e17b488](https://github.com/dialpad/dialtone/commit/e17b48841cf44cfb142587ffc504a46d0effa531))
+* **Tab:** DLT-4011 add overflow to DtTabGroup: scroll and a More menu ([#1820](https://github.com/dialpad/dialtone/issues/1820)) ([95202a9](https://github.com/dialpad/dialtone/commit/95202a9a281e60d389f4bf0b22cb3074ca02a8b2))
+* **Tooltip:** DLT-4039 keep the tooltip open while the pointer is on it ([#1789](https://github.com/dialpad/dialtone/issues/1789)) ([0edc4cd](https://github.com/dialpad/dialtone/commit/0edc4cdadab7df36af1e4b5b0b8b64d31b79a2bf))
+* **Tooltip:** DLT-4052 keep only one tooltip open at a time ([#1810](https://github.com/dialpad/dialtone/issues/1810)) ([9738dda](https://github.com/dialpad/dialtone/commit/9738ddaacae849934ef3d628370e828c822b9501))
+* **Tooltip:** DLT-4053 show neighboring tooltips without the hover delay ([#1832](https://github.com/dialpad/dialtone/issues/1832)) ([fad8afc](https://github.com/dialpad/dialtone/commit/fad8afcf1940ca9477a5085eee1cc84a683ac27e))
+* **Vue:** DLT-4047 report every resizable size change with its source and send resize-end sizes after each gesture ([#1797](https://github.com/dialpad/dialtone/issues/1797)) ([94c71ce](https://github.com/dialpad/dialtone/commit/94c71cefa652118bb31a5ec1861960bfd939d7ec))
+* **Vue:** DLT-4048 let collapsePanel expand a resizable panel at a given size ([#1798](https://github.com/dialpad/dialtone/issues/1798)) ([47fbb4f](https://github.com/dialpad/dialtone/commit/47fbb4ffe9c54e0b3c375e622204bc07fc892dcf))
+* **Vue:** DLT-4049 type resizable sizes and fall back on invalid values ([#1799](https://github.com/dialpad/dialtone/issues/1799)) ([e45403d](https://github.com/dialpad/dialtone/commit/e45403db4a25ab0edcf22d005c3a040128682c00))
+
+# [4.13.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.12.0...dialtone-vue/v4.13.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Button, Dialtone Css:** DLT-3998 disabled href/to buttons look disabled and never navigate; fix to without vue-router ([#1787](https://github.com/dialpad/dialtone/issues/1787)) ([4d7f538](https://github.com/dialpad/dialtone/commit/4d7f53876526e478b54d53ef53f39b31ca403061))
+* **Button,split Button:** DLT-3960 move the stories and SplitButton internals to the logical icon slots ([#1755](https://github.com/dialpad/dialtone/issues/1755)) ([c45629c](https://github.com/dialpad/dialtone/commit/c45629caf49dca35cfad0007f7a77a294c340754))
+* **Dialtone Vue,lookup:** DLT-3957 flag the DtButton icon slot as deprecated at the source ([#1752](https://github.com/dialpad/dialtone/issues/1752)) ([599e76a](https://github.com/dialpad/dialtone/commit/599e76a7bb8cc430a24eb733db247e528687f3c1))
+* **Emoji Picker:** DLT-3488 keep each picker's recently used and custom lists ([#1765](https://github.com/dialpad/dialtone/issues/1765)) ([b26b00d](https://github.com/dialpad/dialtone/commit/b26b00d9892c5cf516148855162e5ebe7285329d))
+* **Input:** DLT-3964 keep IME composing text on re-render ([#1761](https://github.com/dialpad/dialtone/issues/1761)) ([5265b4e](https://github.com/dialpad/dialtone/commit/5265b4ecbc7a55050db7055ed608261b4892ead8))
+* **Localization:** DLT-3727 switch the Dialtone locale without throwing ([#1735](https://github.com/dialpad/dialtone/issues/1735)) ([431d975](https://github.com/dialpad/dialtone/commit/431d9757360e177ed098a64c710a7de50f314061))
+
+
+### Documentation
+
+* **Combobox Multi Select:** DLT-3982 restore filtering in demos ([#1773](https://github.com/dialpad/dialtone/issues/1773)) ([b826854](https://github.com/dialpad/dialtone/commit/b826854440f515d16417836020c981ea23c2a399))
+* **Filter Pill:** DLT-3983 explain how a hidden option leaves the selection and test hidden values ([#1775](https://github.com/dialpad/dialtone/issues/1775)) ([1bd92ae](https://github.com/dialpad/dialtone/commit/1bd92aeff5ea5599c160d11b6ac5296ac3548d0f))
+
+
+### Features
+
+* **Filter Pill:** DLT-3910 add a hidden option field for selected values the menu doesn't offer ([#1774](https://github.com/dialpad/dialtone/issues/1774)) ([abbc92c](https://github.com/dialpad/dialtone/commit/abbc92c3b6e57fd55d949062adec7489b6ff33cf))
+* **List Item, Dropdown:** DLT-3991 add href and to links; menuitem rows drop aria-selected; href rows lose underline ([#1786](https://github.com/dialpad/dialtone/issues/1786)) ([0801af4](https://github.com/dialpad/dialtone/commit/0801af4a81771a3d7d0d8bc0c64c95ea36be6819))
+* **Pagination:** DLT-907 emit update:activePage for v-model:active-page ([#1736](https://github.com/dialpad/dialtone/issues/1736)) ([99a74ac](https://github.com/dialpad/dialtone/commit/99a74ac953cee5b37e71c7b154ee3ee4f8906343))
+
 # [4.12.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.11.1...dialtone-vue/v4.12.0) (2026-12-02)
 
 

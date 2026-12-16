@@ -21,6 +21,10 @@ Apply to `packages/dialtone-css/**`, especially `lib/build/less/utilities/**`.
 
 - Keep selectors flat. Reach for `:where()` only for conditions that should add no specificity, and check the compiled CSS for what wins.
 
+## Deprecating A Class
+
+- Put `// @deprecated Use .d-new-class` unindented, on the line directly above an unindented Less rule whose selectors are all plain classes, as `components/input.less` does for `d-input--error` inside its `@layer` block. An indented note inside another rule, or one above a nested `&--x` or a `:hover` selector, is not read. The docs build turns it into lookup metadata, so CLI and MCP lookups show the class as deprecated with the existing classes the note names as replacements. A test fails when a note sits anywhere else or names no replacement class the Less source defines.
+
 ## Token Usage
 
 - Use `var(--dt-*)` custom properties for any value a design token covers: color, spacing, size, radius, shadow and type. For z-index, use the `--zi-*` variables (`var(--zi-base)`) or the `d-zi-*` utilities. Do not hardcode raw values. CSS keywords such as `flex` or `none` stay as they are.

@@ -1,5 +1,5 @@
 ---
-title: For Designers
+title: For designers
 description: Design tokens guide for designers.
 keywords: ["figma tokens","design tokens"]
 ---

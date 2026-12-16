@@ -10,13 +10,13 @@ keywords: ["outer spacing", "gap", "offset", "margin top", "margin right", "marg
 
 Use `d-m-{stop}` to set margin using spacing token stops. The number references the spacing token (`d-m-100` = `--dt-spacing-100` = 8px). Logical property aliases are also available: `d-mbs-{stop}` (margin-block-start, aka top), `d-mbe-{stop}` (margin-block-end, aka bottom), `d-mis-{stop}` (margin-inline-start, aka left), `d-mie-{stop}` (margin-inline-end, aka right).
 
-## Add Margin to All Sides
+## Add margin to all sides
 
 ```vue demo
 <div class="d-bgc-bold d-of-hidden"><dt-stack direction="row" align="center" justify="center" class="d-p-200 d-m-300 d-bgc-moderate d-bar-300 d-code--md">d-m-300</dt-stack></div>
 ```
 
-## Add Margin to a Single Side
+## Add margin to a single side
 
 ```vue demo
 <!-- @wrapper -->
@@ -28,19 +28,19 @@ Use `d-m-{stop}` to set margin using spacing token stops. The number references 
 </dt-stack>
 ```
 
-## Add Horizontal Margins
+## Add horizontal margins
 
 ```vue demo
 <div class="d-as-center d-bar-400 d-bgc-bold d-of-hidden"><dt-stack direction="row" align="center" justify="center" class="d-mx-200 d-p-200 d-bgc-moderate d-code--md">d-mx-200</dt-stack></div>
 ```
 
-## Add Vertical Margins
+## Add vertical margins
 
 ```vue demo
 <div class="d-as-center d-bar-400 d-bgc-bold d-of-hidden"><dt-stack direction="row" align="center" justify="center" class="d-my-200 d-p-200 d-bgc-moderate d-code--sm">d-my-200</dt-stack></div>
 ```
 
-## Negative Margins
+## Negative margins
 
 Use `d-mbs-n{stop}` for negative margins. These use the `--dt-spacing-{stop}-negative` tokens.
 
@@ -52,7 +52,7 @@ Use `d-mbs-n{stop}` for negative margins. These use the `--dt-spacing-{stop}-neg
 </dt-stack>
 ```
 
-## Auto Margins
+## Auto margins
 
 Auto margins allow an element to fill a remaining space within an object. This is especially useful in flex layouts.
 

@@ -66,8 +66,12 @@ const argTypesData = {
   ariaLabel: {
     control: { type: 'text' },
   },
-  ariaLabelledBy: {
+  ariaLabelledby: {
     control: { type: 'text' },
+  },
+  ariaLabelledBy: {
+    table: { category: 'Deprecated' },
+    description: 'Use `ariaLabelledby` (`aria-labelledby`) instead.',
   },
   open: {
     control: { type: 'boolean' },

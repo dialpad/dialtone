@@ -5,7 +5,11 @@ import DtDropdown from './Dropdown.vue';
 import DtDropdownDefaultTemplate from './DropdownDefault.story.vue';
 import DtDropdownControlledArrowsTemplate from './DropdownControlledArrows.story.vue';
 import DtDropdownMenuRolesTemplate from './DropdownMenuRoles.story.vue';
+import DtDropdownLinkRowsTemplate from './DropdownLinkRows.story.vue';
 import DtDropdownVariantsTemplate from './DropdownVariants.story.vue';
+import DtDropdownScrollbarTemplate from './DropdownScrollbar.story.vue';
+import DtDropdownScrollbarChecksTemplate from './DropdownScrollbarChecks.story.vue';
+import { wheelCheck, shrinkCheck, overscrollCheck, modalLockCheck } from './DropdownScrollbarChecks.story';
 import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
 import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
@@ -112,6 +116,16 @@ export const argTypesData = {
       type: 'select',
     },
   },
+  scrollbar: {
+    table: {
+      category: 'props',
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else off)' },
+    },
+    control: {
+      type: 'boolean',
+    },
+  },
 
   // Action Event Handlers
   onOpened: {
@@ -192,6 +206,7 @@ export const Variants = {
     ...Default.parameters,
     options: { showPanel: false },
     controls: { disable: true },
+    // The context-menu example's anchor is a plain div, which takes the popover's aria-expanded.
     a11y: {
       config: {
         rules: [
@@ -221,6 +236,67 @@ export const MenuRoles = {
       },
     },
   },
+};
+
+export const LinkRows = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownLinkRowsTemplate),
+  args: { visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    router: true,
+    docs: {
+      description: {
+        story: 'Menu rows that navigate. `to` renders a router link and `href` an anchor; Enter and a click follow the link once, and modified clicks are left to the browser. A disabled link row has no destination, so no mouse button opens it.',
+      },
+    },
+  },
+};
+
+export const Scrollbar = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarTemplate),
+  args: { scrollbar: true, visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    docs: {
+      description: {
+        story: 'A menu with more items than fit shows the Dialtone scrollbar, so people can see there are more below. It is created just after the menu first opens and fades in, with no wrapper element around the list; creating it can move the menu\'s children out and back, so an `iframe` in the menu can reload once. The app needs `app.use(DtScrollbarDirective)` and the `overlayscrollbars/overlayscrollbars.css` stylesheet. Turn `scrollbar` off to compare with the native scrollbar.',
+      },
+    },
+  },
+};
+
+// Browser checks for the Dialtone scrollbar, played by the Storybook test runner in CI (see
+// DropdownScrollbarChecks.story.js, kept out of the published library like other story files); hidden from the
+// sidebar, the docs page and Percy (their plays open and close menus, so a snapshot would depend on when it's
+// taken). Each is a plain object: Storybook reads `tags` statically, so they can't come from a shared factory.
+const scrollbarCheckRender = (args, { argTypes }) => (
+  createTemplateFromVueFile(args, argTypes, DtDropdownScrollbarChecksTemplate)
+);
+
+export const ScrollbarWheelCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: wheelCheck,
+  parameters: { percy: { skip: true } },
+};
+
+export const ScrollbarShrinkCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: shrinkCheck,
+  parameters: { percy: { skip: true } },
+};
+
+export const ScrollbarOverscrollCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: overscrollCheck,
+  parameters: { percy: { skip: true } },
+};
+
+export const ScrollbarModalLockCheck = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: modalLockCheck,
+  parameters: { percy: { skip: true } },
 };
 
 export const ControlledArrows = {

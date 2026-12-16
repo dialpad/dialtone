@@ -257,14 +257,14 @@ describe('button-nav: idempotency', () => {
   });
 });
 
-describe('button-nav: --only respects transform selection', () => {
-  it('--only=link-nav skips button-nav transform', () => {
+describe('button-nav: respects the transform list', () => {
+  it('only: [link-nav] skips button-nav transform', () => {
     const input = '<a class="d-btn" href="/x">Go</a>';
     const { transformed } = runTransformVerbose(input, { only: ['link-nav'] });
     assert.equal(transformed, input);
   });
 
-  it('--only=button-nav runs only button-nav', () => {
+  it('only: [button-nav] runs only button-nav', () => {
     const input = '<a class="d-btn" href="/x">Go</a>';
     const { transformed } = runTransformVerbose(input, { only: ['button-nav'] });
     assert.equal(transformed, '<dt-button href="/x">Go</dt-button>');

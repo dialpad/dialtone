@@ -4,7 +4,7 @@ description: Utility classes to change an element’s position type.
 keywords: ["relative", "absolute", "fixed", "sticky", "static"]
 ---
 
-> [!WARNING] Use DtBox over CSS Utilities
+> [!WARNING] Use DtBox over CSS utilities
 > Reach for [DtBox's](/components/box.html#positioning) `position` prop before considering positioning utilities.
 
 ## Examples

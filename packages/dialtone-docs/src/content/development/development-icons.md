@@ -54,7 +54,7 @@ Example: `src/svg/icons/general/my-new-icon.svg`
 
 **SVG requirements:**
 - Use `fill` attributes on paths — the build replaces all fill colors (`#000`, `#000000`, `black`, `#0D0C0F`, `#222`, `#222222`) with `fill="currentColor"`. This is what allows icons to inherit the text color from CSS.
-- Do not use hardcoded `id` attributes in clip-paths or gradient elements — the build generates unique IDs at component creation time via `uniqueID` to prevent collisions when multiple instances of the same icon appear on a page.
+- Do not use hardcoded `id` attributes in clip-path, gradient, filter or mask elements — the build generates unique IDs at component creation time via `uniqueID` to prevent collisions when multiple instances of the same icon appear on a page.
 - `width` and `height` attributes on the root `<svg>` will be stripped. Use `viewBox` to preserve proportions.
 - For `brand-full-color` icons: brand colors and gradients are preserved, but the black fills listed above still become `currentColor`, as in `brand-full-color/x-brand.svg`.
 
@@ -97,7 +97,7 @@ The Gulp pipeline transforms each SVG through several stages:
 
 1. **Process SVG** — Strips `width`/`height`, replaces fill colors with `currentColor`, adds accessibility attributes (`aria-hidden="true"`, `focusable="false"`, `role="img"`), adds `class="d-icon d-icon--{name}"` and `data-name="{Title}"`, minifies with svgmin.
 
-2. **Transform to Vue** — The `transformSVGtoVue.cjs` script injects the processed SVG into `IconTemplate.vue`, replacing placeholders with the SVG content and the PascalCase component name. The template also adds reactive props (`size`, `ariaLabel`) and a `uniqueID` for any clip-paths or gradients.
+2. **Transform to Vue** — The `transformSVGtoVue.cjs` script injects the processed SVG into `IconTemplate.vue`, replacing placeholders with the SVG content and the PascalCase component name. The template also adds reactive props (`size`, `ariaLabel`) and a `uniqueID` for any clip-paths, gradients, filters or masks, and for the `url(#…)` references to them (including in `stroke`).
 
 3. **Update keyword index** — The keyword index is rewritten, sorted by icon file. Before writing anything, the build checks every icon: an SVG with no keyword entry, or an entry with no SVG, stops the build with a message naming the file. Illustrations with no entry still get an empty keywords array.
 

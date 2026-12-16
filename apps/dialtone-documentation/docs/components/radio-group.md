@@ -1,5 +1,5 @@
 ---
-title: Radio Group
+title: Radio group
 description: Related radio options for choosing a single value.
 status: ready
 thumb: true
@@ -7,6 +7,26 @@ storybook: https://dialtone.dialpad.com/vue/?path=/story/components-radio-group-
 keywords: ["radio buttons","radio options","form fields","d-radio-group","DtRadioGroup","dt-radio-group"]
 combinator: DtRadioGroup
 ---
+
+## Usage
+
+Use a radio group when people choose one of a few short, self-explanatory options, like a billing period or a notification sound, in a form. All the options stay visible, and the group's legend asks the question.
+
+When each option needs more than a one-line hint, such as a status, a price or an image, before someone can choose, use [choice cards](choice-card.md) (`DtChoiceCardGroup`) instead: the same single choice, with room around each option. For a one-line hint, use DtRadio `description`.
+
+### Choosing a selection control
+
+| The question you're asking | Use |
+| --- | --- |
+| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [DtChoiceCardGroup](choice-card.md) (choice cards) |
+| Pick any of 2 to 8 options that each need explaining | [DtChoiceCardGroup](choice-card.md) with `multiple` |
+| Pick one of 2 to 5 short labels that switch a view right away | [DtSegmentedControl](segmented-control.md) |
+| Pick one of a few short, self-explanatory options in a dense form | [DtRadioGroup](radio-group.md) |
+| Pick one of a few options, each with a one-line hint, in a dense form | [DtRadioGroup](radio-group.md) with DtRadio `description` |
+| Pick any of a few short options in a dense form | [DtCheckboxGroup](checkbox-group.md) |
+| Pick from many options, or keep them out of the way until asked | [DtSelectMenu](select-menu.md), [DtCombobox](combobox.md) or [DtComboboxMultiSelect](combobox-multi-select.md) |
+| Turn one thing on or off | [DtToggle](toggle.md) or [DtCheckbox](checkbox.md) |
+| Narrow a list of results | [DtFilterPill](filter-pill.md) or [DtChip](chip.md) |
 
 ## Variants
 
@@ -24,7 +44,7 @@ combinator: DtRadioGroup
 </dt-radio-group>
 ```
 
-### With Options
+### With options
 
 Passing in Radio components programmatically using an options object.
 
@@ -44,7 +64,7 @@ Passing in Radio components programmatically using an options object.
 </dt-radio-group>
 ```
 
-### Without Legend
+### Without legend
 
 When no legend is provided it is expected that an `aria-label` is passed into the component.
 
@@ -58,7 +78,7 @@ When no legend is provided it is expected that an `aria-label` is passed into th
 </dt-radio-group>
 ```
 
-### With Slotted Legend
+### With slotted legend
 
 The legend can also be passed by slot.
 
@@ -74,7 +94,7 @@ The legend can also be passed by slot.
 </dt-radio-group>
 ```
 
-### With Event Hander
+### With event hander
 
 The event handler is only needed if you need to do additional processing. The v-model is automatically updated.
 
@@ -90,7 +110,7 @@ The event handler is only needed if you need to do additional processing. The v-
 </dt-radio-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <!-- @wrapper -->

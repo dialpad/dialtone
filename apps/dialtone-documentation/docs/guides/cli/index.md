@@ -16,7 +16,7 @@ keywords:
 
 The Dialtone CLI searches components, design tokens, CSS utility classes, icons, and documentation from your terminal. Run it from your project to use available installed package data. Missing data falls back to the CLI's bundled data; documentation always uses bundled content. Check the source line to see which data each lookup uses.
 
-Use the CLI for direct lookups, shell scripts, and compact context for coding agents. Use the [Dialtone MCP Server](/guides/mcp-server/) when you want an AI assistant to search Dialtone through Model Context Protocol (MCP) tools.
+Use the CLI for direct lookups, shell scripts, and compact context for coding agents. Use the [Dialtone MCP server](/guides/mcp-server/) when you want an AI assistant to search Dialtone through Model Context Protocol (MCP) tools.
 
 ## Installation
 
@@ -246,7 +246,7 @@ dialtone utility "display flex"
 dialtone utility "margin auto"
 ```
 
-Search results include the class name and its CSS declaration. General searches filter deprecated utilities; exact legacy names retain their contract and migration metadata in JSON output.
+Search results include the class name and its CSS declaration. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; JSON output has the same metadata.
 
 ### Search documentation
 
@@ -318,6 +318,8 @@ Use JSON when the receiving tool needs structured data:
 dialtone prompt tooltip --format json
 ```
 
+In JSON, `slots` is a list of slot names, and `deprecatedSlots` maps each deprecated slot to its notice, for example `{ "icon": "Use startIcon, endIcon, blockStartIcon or blockEndIcon" }` for DtButton. It is `{}` when no slot is deprecated, and a slot deprecated with no notice maps to `""`.
+
 ## Output formats
 
 Every command accepts `--format`:
@@ -356,7 +358,7 @@ Use `--bundled` when you want to ignore installed packages and query the CLI's b
 dialtone --bundled search "button"
 ```
 
-## CLI or MCP Server
+## CLI or MCP server
 
 The CLI and MCP server use the same Dialtone search engine. Choose the interface that fits the task.
 
@@ -412,7 +414,7 @@ DIALTONE_DEBUG=1 dialtone component stack --prop gap
 
 ## Resources
 
-- [Dialtone MCP Server](/guides/mcp-server/)
+- [Dialtone MCP server](/guides/mcp-server/)
 - [Components](/components/)
 - [Design tokens](/tokens/)
 - [CSS utilities](/utilities/)

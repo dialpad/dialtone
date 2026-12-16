@@ -110,7 +110,7 @@
           v-else
           :id="labelFor() ?? $attrs.id"
           ref="input"
-          :value="modelValue"
+          :value="inputValue()"
           :name="name"
           :type="type"
           :disabled="disabled"
@@ -122,7 +122,7 @@
           :aria-labelledby="labelledBy()"
           :aria-describedby="describedBy()"
           data-qa="dt-input-input"
-          v-bind="nativeAttrs()"
+          v-bind="inputAttrs()"
           v-on="inputListeners"
         >
         <span
@@ -461,7 +461,6 @@ export default {
       isInvalid: false,
       defaultLength: 0,
       hasSlotContent,
-      isComposing: false,
       justEndedComposition: false,
       messagesId: getUniqueString(),
       leadingInputId: getUniqueString('dt-input-'),
@@ -501,12 +500,14 @@ export default {
 
     inputListeners () {
       return {
-        compositionstart: () => {
-          this.isComposing = true;
+        // A non-reactive flag on the element, as Vue's v-model uses: making it reactive would
+        // re-render on compositionend and overwrite the committed text with a stale modelValue.
+        compositionstart: event => {
+          event.target.composing = true;
         },
 
-        compositionend: () => {
-          this.isComposing = false;
+        compositionend: event => {
+          event.target.composing = false;
           this.justEndedComposition = true;
           const val = this.$refs.input.value;
           this.$emit('update:modelValue', val);
@@ -517,7 +518,11 @@ export default {
         },
 
         input: async event => {
-          if (this.isComposing) return;
+          // Chromium cancels a composition without a compositionend when script rewrites the
+          // value or the type changes mid-composition. An input event outside a composition
+          // means it has ended.
+          if (event.isComposing === false) event.target.composing = false;
+          if (event.target.composing) return;
           if (this.justEndedComposition) return;
           let val = event.target.value;
           if (this.type === INPUT_TYPES.FILE) {
@@ -660,6 +665,13 @@ export default {
       this.$emit('update:invalid', val);
     },
 
+    // Changing the type ends any composition, and Chromium does so without a compositionend.
+    // Runs before the render, so inputValue() renders modelValue rather than the old element's
+    // text: on a textarea to input switch the ref still holds the outgoing textarea.
+    type () {
+      if (this.$refs.input) this.$refs.input.composing = false;
+    },
+
     modelValue: {
       immediate: true,
       handler (newValue) {
@@ -673,7 +685,7 @@ export default {
 
         // Set textarea value programmatically to avoid attribute binding
         // Skip during IME composition to avoid interrupting in-progress input
-        if (this.isTextarea && !this.isComposing && this.$refs.input && this.$refs.input.value !== newValue) {
+        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing && this.$refs.input.value !== newValue) {
           this.$refs.input.value = newValue;
         }
       },
@@ -720,6 +732,21 @@ export default {
     nativeAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.id;
+      return attrs;
+    },
+
+    // Vue writes `value` to the element on every render. While composing, render the element's
+    // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still
+    // takes precedence over modelValue, so it's applied here rather than through $attrs.
+    inputValue () {
+      const el = this.$refs.input;
+      if (el?.composing) return el.value;
+      return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
+    },
+
+    inputAttrs () {
+      const attrs = this.nativeAttrs();
+      delete attrs.value;
       return attrs;
     },
 

@@ -297,7 +297,7 @@ describe('DtResizable Tests', () => {
       expect(warnSpy).not.toHaveBeenCalled();
     });
 
-    it('should warn when a panel size prop uses an invalid value', () => {
+    it('should warn when a panel size prop uses an invalid value', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -305,8 +305,11 @@ describe('DtResizable Tests', () => {
         props: { panelProps: { userMinSize: '225' } },
         attachTo: document.body,
       });
+      await wrapper.vm.$nextTick();
 
-      expect(errorSpy).toHaveBeenCalledWith('[DtResizablePanel] Invalid userMinSize: "225".');
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Invalid userMinSize on panel "left": "225"'),
+      );
     });
   });
 

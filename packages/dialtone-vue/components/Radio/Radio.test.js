@@ -1,8 +1,10 @@
 import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { RADIO_INPUT_VALIDATION_CLASSES } from './RadioConstants';
 import DtRadio from './Radio.vue';
 import { DtText } from '@/components/Text';
+import { getUniqueString } from '@/common/utils';
 
 const MOCK_VALUE = 'Value';
 const MOCK_GROUP_NAME = 'radioGroup';
@@ -409,6 +411,24 @@ describe('DtRadio Tests', () => {
 
           expect(wrapper.emitted('update:modelValue')[0][0]).toBe(MOCK_VALUE);
         });
+
+        it('should emit a numeric value as the input reports it, a string', async () => {
+          mockProps = { value: 2 };
+
+          updateWrapper();
+
+          await input.trigger('change');
+
+          expect(wrapper.emitted('update:modelValue')[0][0]).toBe('2');
+        });
+      });
+
+      describe('When the input is focused', () => {
+        it('should emit focus with the focus event', async () => {
+          await input.trigger('focus');
+
+          expect(wrapper.emitted('focus')[0][0]).toBeInstanceOf(FocusEvent);
+        });
       });
     });
 
@@ -528,6 +548,57 @@ describe('DtRadio Tests', () => {
       });
     });
 
+    // The input reports its value as a string, so a group bound to numbers holds strings once someone picks.
+    describe('When the group holds the string form of a numeric value', () => {
+      beforeEach(() => {
+        mockProvide = {
+          groupContext: {
+            name: MOCK_GROUP_NAME,
+            selectedValue: '2',
+            disabled: false,
+            validationState: null,
+          },
+        };
+
+        mockProps = { value: 2 };
+
+        updateWrapper();
+      });
+
+      it('should be checked', () => {
+        expect(input.element.checked).toBe(true);
+      });
+    });
+
+    // Only a numeric radio matches its string form; the reverse stays strict, as before.
+    describe('When the group holds a number and the radio its string form', () => {
+      beforeEach(() => {
+        mockProvide = {
+          groupContext: {
+            name: MOCK_GROUP_NAME,
+            selectedValue: 2,
+            disabled: false,
+            validationState: null,
+          },
+        };
+
+        mockProps = { value: '2' };
+
+        updateWrapper();
+      });
+
+      it('should not be checked', () => {
+        expect(input.element.checked).toBe(false);
+      });
+
+      // The emit guard compares strictly on purpose: '2' isn't the group's 2, so picking the radio still emits.
+      it('should emit the radio\'s value when it is picked', async () => {
+        await input.trigger('change');
+
+        expect(wrapper.emitted('update:modelValue')[0][0]).toBe('2');
+      });
+    });
+
     describe('When the value does not match the Radio', () => {
       beforeEach(() => {
         mockProvide = {
@@ -584,6 +655,134 @@ describe('DtRadio Tests', () => {
         it('should not set aria-describedby on the input', () => {
           expect(input.attributes('aria-describedby')).toBeUndefined();
         });
+      });
+    });
+
+    describe('ARIA description wiring', () => {
+      let description;
+
+      const findDescription = () => wrapper.find('[data-qa="radio-description"]');
+
+      describe('When a description and a validation message are provided', () => {
+        beforeEach(() => {
+          mockProps = {
+            description: 'Description',
+            messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          };
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should point aria-describedby at the description, then the messages', () => {
+          const messagesContainer = wrapper.find('[data-qa="dt-radio-validation-messages"]');
+
+          expect(input.attributes('aria-describedby'))
+            .toBe(`${description.attributes('id')} ${messagesContainer.attributes('id')}`);
+        });
+      });
+
+      describe('When the description child props provide an id', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description', descriptionChildProps: { id: 'my-description' } };
+
+          updateWrapper();
+        });
+
+        it('should render that id and point aria-describedby at it', () => {
+          expect(findDescription().attributes('id')).toBe('my-description');
+          expect(input.attributes('aria-describedby')).toBe('my-description');
+        });
+      });
+
+      // As v-bind does, the description reads descriptionChildProps on each render, including an object the
+      // consumer changed in place.
+      describe('When the description child props object changes in place', () => {
+        it('should pass its current contents to the description on the next render', async () => {
+          const descriptionChildProps = { 'data-help': 'before' };
+          mockProps = { description: 'Description', descriptionChildProps };
+          updateWrapper();
+
+          descriptionChildProps['data-help'] = 'after';
+          await wrapper.setProps({ description: 'Changed description' });
+
+          expect(findDescription().attributes('data-help')).toBe('after');
+        });
+      });
+
+      describe('When aria-describedby is provided as an attribute', () => {
+        beforeEach(() => {
+          mockProps = { description: 'Description' };
+          mockAttrs = { 'aria-describedby': 'my-help' };
+
+          updateWrapper();
+        });
+
+        // Unchanged from before descriptions were linked: the consumer's value replaces the component's.
+        it('should use the provided value', () => {
+          expect(input.attributes('aria-describedby')).toBe('my-help');
+        });
+      });
+
+      describe.each([
+        ['a description is provided', { description: 'Description' }, {}],
+        ['the description is slotted', {}, { description: 'Slotted description' }],
+        ['the description child props are null', { description: 'Description', descriptionChildProps: null }, {}],
+        ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }, {}],
+        ['the description child props set an empty id', { description: 'Description', descriptionChildProps: { id: '' } }, {}],
+        ['the description child props set the id 0', { description: 'Description', descriptionChildProps: { id: 0 } }, {}],
+        ['the messages are hidden', {
+          description: 'Description',
+          messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          showMessages: false,
+        }, {}],
+      ])('When %s', (_, props, slots) => {
+        beforeEach(() => {
+          mockProps = props;
+          mockSlots = slots;
+
+          updateWrapper();
+          description = findDescription();
+        });
+
+        it('should set aria-describedby on the input pointing to the description', () => {
+          expect(description.attributes('id')).toBeTruthy();
+          expect(input.attributes('aria-describedby')).toBe(description.attributes('id'));
+        });
+      });
+    });
+
+    describe('When the description slot appears after mount', () => {
+      it('should render the description and point aria-describedby at it', async () => {
+        const parent = mount({
+          components: { DtRadio },
+          data: () => ({ showDescription: false }),
+          template: `
+            <dt-radio label="Label" value="value">
+              <template v-if="showDescription" #description>Added later</template>
+            </dt-radio>`,
+        });
+
+        parent.vm.showDescription = true;
+        await nextTick();
+
+        const description = parent.find('[data-qa="radio-description"]');
+        expect(description.attributes('id')).toBeTruthy();
+        expect(parent.find('input').attributes('aria-describedby')).toBe(description.attributes('id'));
+      });
+    });
+
+    describe('Generated ids', () => {
+      // A consumer's later generated ids, and their snapshots, depend on how many ids each mount takes.
+      it('should take one id per mount, as before descriptions were linked', () => {
+        const nextId = () => Number(getUniqueString(''));
+        const before = nextId();
+
+        mockProps = { description: 'Description' };
+        updateWrapper();
+
+        // One for the mount, one for this nextId() call.
+        expect(nextId()).toBe(before + 2);
       });
     });
   });

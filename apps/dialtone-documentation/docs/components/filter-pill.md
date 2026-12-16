@@ -1,14 +1,14 @@
 ---
-title: Filter Pill
+title: Filter pill
 description: Filter control with selectable options in a popover.
 status: new
 thumb: true
-# storybook: https://dialtone.dialpad.com/vue/?path=/story/components-filter-pill--default @TODO: Uncomment once it's RFP
+storybook: https://dialtone.dialpad.com/vue/?path=/story/components-filter-pill--default
 keywords: ["filter tag", "filter chip", "search filter", "d-filter-pill", "DtFilterPill", "dt-filter-pill", "removable tag", "dismissible chip"]
 combinator: DtFilterPill
 ---
 
-Controlled selection, trailing slots and `opened` require `@dialpad/dialtone` 10.12.0 or later.
+Controlled selection, trailing slots and `opened` require `@dialpad/dialtone` 10.12.0 or later. The option fields `disabled`, `description` and `group` require 10.14.0 or later, and `hidden` requires 10.19.0 or later; earlier controlled releases list a hidden option.
 
 ```vue demo-only
 <dt-filter-pill
@@ -109,6 +109,10 @@ Your application decides which choices are available and supplies translated des
 
 For `disabled`, `null` or an omitted field means the choice is available. For `description` and `group`, `null`, an omitted field or an empty string means the field is absent. A malformed value is ignored with a development warning and doesn’t disable the pill. Multiple-selection popovers ignore all three fields.
 
+In either selection pattern, `hidden: true` leaves an option out of the menu, but the pill and its accessible name still summarize a selected hidden option by its `shortLabel` or `label`, the same as a listed one. It has no row or checkbox and ignores `disabled`, `description` and `group`. `null` or an omitted field means the option is listed, and a malformed value is ignored with a development warning. Hiding the focused choice while the menu is open moves focus to the nearest remaining choice, the same as removing it.
+
+Use `hidden` for a value your application knows but doesn’t offer right now; leave out a value only when it’s stale or deleted, which the pill shows as “Unavailable”. People can’t pick a hidden option or uncheck it in the menu. In single selection, choosing another option replaces it, and Clear restores `neutral-value`. In multiple selection, a selected hidden option keeps the pill from reading “All”, and of the built-in controls only Clear removes it, along with every other selection, so don’t turn Clear off with `:show-clear="false"` unless a custom `content` slot calls `setSelected` to remove it. To show a choice people can’t pick and say why, use `disabled` with a `description` instead (single selection only).
+
 ```vue demo
 <dt-filter-pill
   v-model:selected="selectedType"
@@ -153,7 +157,7 @@ const selectedType = ref('all');
 
 ### Controlled multiple selection
 
-Use an array of strings for `selected`. Changes apply immediately unless you set `defer-selection`. Apply saves deferred edits; Cancel, Escape and dismissal discard them. Clear resets `selected` to `[]`.
+Use an array of strings for `selected`. Changes apply immediately unless you set `defer-selection`. Apply saves deferred edits; Cancel, Escape and dismissal discard them. Clear resets `selected` to `[]`. A selected hidden option has no checkbox, and of the built-in controls only Clear removes it, so keep Clear on when options can be hidden.
 
 A different `selected` value replaces pending edits. Replacing it with the same selections, or changing the options, preserves them, including selections temporarily missing from the options.
 
@@ -297,7 +301,7 @@ Use `anchorEnd` and `optionEnd` to add counts while keeping the built-in labels 
   </dt-filter-pill>
   <dt-stack direction="row" gap="100">
     <dt-button kind="muted" importance="outlined" :size="200" @click="unreadCount = unreadCount === 12 ? 100 : unreadCount === 100 ? 0 : 12">Change count</dt-button>
-    <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set Mentions externally</dt-button>
+    <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set mentions externally</dt-button>
   </dt-stack>
   <dt-text variant="code-sm">Application commands: {{ messageCommands }}</dt-text>
 </dt-stack>
@@ -351,7 +355,7 @@ function applyMessageFilter (action) {
     </dt-filter-pill>
     <dt-stack direction="row" gap="100">
       <dt-button kind="muted" importance="outlined" :size="200" @click="unreadCount = unreadCount === 12 ? 100 : unreadCount === 100 ? 0 : 12">Change count</dt-button>
-      <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set Mentions externally</dt-button>
+      <dt-button kind="muted" importance="outlined" :size="200" @click="currentMessage = 'mentions'">Set mentions externally</dt-button>
     </dt-stack>
     <dt-text variant="code-sm">Application commands: {{ messageCommands }}</dt-text>
   </dt-stack>
@@ -454,7 +458,7 @@ These examples use `v-model`. Reset updates the items in the existing arrays.
 
 For single selection, the neutral choice keeps the pill inactive. Any other selected value, including a value missing from `options`, makes it active and clearable.
 
-For multiple choices, the summary shows “All” only when every option is selected, more than one option exists and no selected values are unknown. Otherwise, it shows the first matching label in selection order, or “Unavailable” if none match.
+For multiple choices, the summary shows “All” only when every listed option is selected, more than one option is listed and no hidden or unknown values are selected. Otherwise, it shows the first matching label in selection order, hidden options included, or “Unavailable” if none match.
 
 With `v-model`, `active: true` makes an item active.
 
@@ -664,13 +668,15 @@ out of the box — ideal for single-select filter patterns. Use `role="menuitemr
 </dt-filter-pill>
 ```
 
+The dropdown shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) when its items overflow, on by default in apps with the scrollbar set up; set `:dropdown-scrollbar="false"` to keep the native scrollbar.
+
 ## Slots
 
 ### Default
 
 The `default` slot replaces the built-in anchor-label content. Preserve the filter dimension and current selection in its accessible name; the `label` prop alone does not add that context after you replace the content. See [Labelling guidelines](#labelling-guidelines).
 
-#### Example: Count
+#### Example: count
 
 Using the `default` scoped slot, you can display a count of active filters alongside the label.
 
@@ -692,7 +698,7 @@ Using the `default` scoped slot, you can display a count of active filters along
 </dt-stack>
 ```
 
-#### Example: Active filter list
+#### Example: active filter list
 
 `activeFilterList` returns the first active label, or the literal `'All'` when every item in a multi-item list is active. `activeFilterOverflow` returns text such as `'+2'`. Translate text you render through these slots; built-in controlled summaries use Dialtone translations.
 
@@ -717,7 +723,7 @@ Using the `default` scoped slot, you can display a count of active filters along
 </dt-stack>
 ```
 
-#### Example: Radio selection
+#### Example: radio selection
 
 Combining the `default` and `content` slots with a radio group creates a single-select filter.
 The label updates to show the selected option, and a clear button resets to the default.
@@ -784,9 +790,9 @@ In a controlled dropdown, `headerContent` adds a heading. If you replace `conten
 </dt-stack>
 ```
 
-## Content Mode
+## Content mode
 
-Filter Pill popover and dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned Components](/components/mode-island.html#positioned-components) for details.
+Filter Pill popover and dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
 
 ```vue demo
 <dt-filter-pill content-mode="invert" use-dropdown label="Inverted" :model-value="[{ name: 'Orange', active: true }, { name: 'Apple' }]" end-tooltip-text="Remove" />
@@ -822,6 +828,7 @@ The filter pill is built on `DtButton` and `DtPopover`/`DtDropdown`, inheriting 
 - A `description` is the row's accessible description, read after its name, through `aria-describedby`. It isn't repeated in the name.
 - Group headings label their group and aren't focusable. Typeahead matches option labels, not descriptions or headings.
 - Explain unavailability in the `description` rather than a tooltip, so touch, keyboard and screen reader users get it too.
+- A hidden option has no row, so the arrow keys, Home, End and typeahead never reach it. When it’s selected, the pill’s accessible name uses its label, the same as a listed option.
 
 ### Labelling guidelines
 

@@ -130,6 +130,8 @@ interface Metadata {
 
 For a deprecated token, `replacementsByContext` holds one `DeprecationEntry` per context (spacing, layout, border, radius, or `any`): the replacement token, or `token: null` with a `note` for a gap, plus `automated`, `valueChange` and `raw` when they apply. `migration` is the migration id, or `null` when none applies. Read installed data through the resolver, which drops malformed entries, and render the advice with `formatTokenDeprecation` (`src/deprecation-entry.ts`), the one formatter MCP and the CLI share.
 
+Read a prop's or slot's `@deprecated` note with `deprecationNote` (`src/deprecation-note.ts`); component search and the CLI word their notices from it, so don't parse the tag again in a transport.
+
 Use `applySmartFilter` (from `src/utils/filters.ts`) to apply consistent deprecation/replacement behavior. Do NOT add ad-hoc deprecation flags to result `details` — extend `Metadata` if a new signal is needed.
 
 ## Logging Discipline

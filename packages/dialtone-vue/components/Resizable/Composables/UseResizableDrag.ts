@@ -16,6 +16,7 @@ import { reactive, onUnmounted, type ComputedRef, type Ref } from 'vue';
 import type { ResizableDirection, ResizablePanelState } from '../ResizableConstants';
 import { RESIZABLE_HANDLE_CENTER_OFFSET_PX } from '../ResizableConstants';
 import type { ResizeHandler } from './UseResizableCalculations';
+import { isRowReversed } from '../ResizableDirection';
 
 // ============================================================================
 // TYPES
@@ -147,6 +148,10 @@ export function useResizableDrag(options: UseResizableDragOptions) {
   let originalAfterSize = 0;
   let beforePanelLeft = 0;
   let cachedContainerRect: DOMRect | null = null;
+  // Where the pointer went down and the farthest it has been from there.
+  let startPoint: { x: number; y: number } | null = null;
+  let maxTravel = 0;
+  let isReversed = false;
 
   let boundPointerMove: ((e: PointerEvent) => void) | null = null;
   let boundPointerUp: ((e: PointerEvent) => void) | null = null;
@@ -191,6 +196,9 @@ export function useResizableDrag(options: UseResizableDragOptions) {
     originalAfterSize = 0;
     beforePanelLeft = 0;
     cachedContainerRect = null;
+    startPoint = null;
+    maxTravel = 0;
+    isReversed = false;
   }
 
   function locateDragElements(
@@ -222,7 +230,7 @@ export function useResizableDrag(options: UseResizableDragOptions) {
     return { beforePanel, afterPanel, beforeEl, afterEl, handleElement };
   }
 
-  function startDrag(handleId: string): void {
+  function startDrag(handleId: string, pointerStart?: { x: number; y: number }): void {
     const container = containerRef.value;
     if (!container) return;
 
@@ -241,6 +249,9 @@ export function useResizableDrag(options: UseResizableDragOptions) {
 
     beforePanelLeft = parseFloat(beforePanelEl.style.insetInlineStart || '0');
     cachedContainerRect = container.getBoundingClientRect();
+    startPoint = pointerStart ?? null;
+    maxTravel = 0;
+    isReversed = isRowReversed(container, direction.value);
 
     Object.assign(dragState, {
       isActive: true,
@@ -263,7 +274,8 @@ export function useResizableDrag(options: UseResizableDragOptions) {
     dir: ResizableDirection
   ): number {
     const rect = cachedContainerRect!;
-    return dir === 'row' ? event.clientX - rect.left : event.clientY - rect.top;
+    if (dir === 'row') return isReversed ? rect.right - event.clientX : event.clientX - rect.left;
+    return event.clientY - rect.top;
   }
 
   function isDragMoveReady(): boolean {
@@ -282,6 +294,9 @@ export function useResizableDrag(options: UseResizableDragOptions) {
     if (!isDragMoveReady()) return;
 
     const rawCursorPosition = computeDragPosition(event, direction.value);
+    if (startPoint) {
+      maxTravel = Math.max(maxTravel, Math.hypot(event.clientX - startPoint.x, event.clientY - startPoint.y));
+    }
 
     const result = resizeHandler.processResizeMove(
       rawCursorPosition,
@@ -290,7 +305,9 @@ export function useResizableDrag(options: UseResizableDragOptions) {
       containerSize.value,
       dragState.handleId!,
       panels.value,
-      beforePanelLeft
+      beforePanelLeft,
+      // Without a start point (no pointerdown seen) treat the drag as real.
+      startPoint ? maxTravel : Infinity
     );
 
     if (!result.isValidResize) return;

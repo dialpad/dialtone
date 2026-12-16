@@ -5,6 +5,7 @@ import type {
 } from '../ResizableConstants';
 import { MIN_PANEL_SIZE_PX, RESIZABLE_HANDLE_CENTER_OFFSET_PX, buildHandleId } from '../ResizableConstants';
 import { useResizeHandling } from './UseResizableCalculations';
+import { isRowReversed } from '../ResizableDirection';
 
 export interface ResizableKeyboardMessages {
   /**
@@ -41,6 +42,12 @@ export interface ResizableKeyboardOptions {
   beforePanelId: ComputedRef<string>;
   afterPanelId: ComputedRef<string>;
   handleElement: Ref<HTMLElement | null>;
+  /**
+   * Offset of the before panel from the group's inline-start edge, from layout
+   * state. Resize math runs in group coordinates, so a handle that is not the
+   * first one needs it.
+   */
+  beforePanelLeft?: () => number;
   onResize: (
     beforePanelId: string,
     beforeSize: number,
@@ -83,6 +90,7 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
     beforePanelId,
     afterPanelId,
     handleElement,
+    beforePanelLeft,
     onResize,
     onCollapse,
     onReset,
@@ -115,11 +123,13 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
   function getResizeDirection(
     key: string,
     layoutDirection: ResizableDirection,
+    reversed: boolean,
   ): 'increase' | 'decrease' | null {
-    const rowKeyMap: Record<string, 'increase' | 'decrease'> = {
-      ArrowLeft: 'decrease',
-      ArrowRight: 'increase',
-    };
+    // In a right-to-left row the before panel is on the right, so moving the
+    // handle left grows it.
+    const rowKeyMap: Record<string, 'increase' | 'decrease'> = reversed
+      ? { ArrowLeft: 'increase', ArrowRight: 'decrease' }
+      : { ArrowLeft: 'decrease', ArrowRight: 'increase' };
     const columnKeyMap: Record<string, 'increase' | 'decrease'> = {
       ArrowUp: 'decrease',
       ArrowDown: 'increase',
@@ -187,7 +197,7 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
     const roundedAfter = Math.round(newAfterPixels);
 
     // DOM updates for immediate visual feedback
-    const cursorPos = newBeforePixels;
+    const cursorPos = (beforePanelLeft?.() ?? 0) + newBeforePixels;
     const container = handleElement.value?.closest('.d-resizable');
 
     let beforeEl: HTMLElement | null = null;
@@ -236,7 +246,8 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
   ): boolean {
     const delta =
       resizeDirection === 'increase' ? incrementPixels : -incrementPixels;
-    const newCursorPosition = beforePanel.pixelSize + delta;
+    const beforeLeft = beforePanelLeft?.() ?? 0;
+    const newCursorPosition = beforeLeft + beforePanel.pixelSize + delta;
 
     const resizeResult = resizeHandler.processResizeMove(
       newCursorPosition,
@@ -245,10 +256,20 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
       containerSize.value,
       buildHandleId(beforePanelId.value, afterPanelId.value),
       panels.value,
-      0,
+      beforeLeft,
     );
 
     if (!resizeResult.isValidResize) return false;
+
+    // A step at a limit is valid but changes nothing: commit and emit nothing,
+    // but still tell screen reader users the sizes so the key press is not silent.
+    if (
+      Math.round(resizeResult.beforePanelSize) === Math.round(beforePanel.pixelSize) &&
+      Math.round(resizeResult.afterPanelSize) === Math.round(afterPanel.pixelSize)
+    ) {
+      onSizeAnnouncement?.(generateSizeAnnouncement(beforePanel, afterPanel));
+      return false;
+    }
 
     applyResize(
       beforePanel,
@@ -269,7 +290,8 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
   // ─── Key handlers ─────────────────────────────────────────────────
 
   function handleArrowKey(event: KeyboardEvent): void {
-    const resizeDirection = getResizeDirection(event.key, direction.value);
+    const reversed = isRowReversed(handleElement.value?.closest('.d-resizable'), direction.value);
+    const resizeDirection = getResizeDirection(event.key, direction.value, reversed);
     if (!resizeDirection) return;
 
     event.preventDefault();
@@ -308,7 +330,11 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
 
     const targetSize = beforePanel.userMinSizePixels ?? MIN_PANEL_SIZE_PX;
     const delta = targetSize - beforePanel.pixelSize;
-    if (delta === 0) return;
+    if (delta === 0) {
+      // Already at the boundary: nothing changes, but the key press is not silent.
+      onSizeAnnouncement?.(generateSizeAnnouncement(beforePanel, afterPanel));
+      return;
+    }
 
     const dir = delta > 0 ? 'increase' : 'decrease';
     processKeyboardResize(beforePanel, afterPanel, dir, Math.abs(delta));
@@ -325,7 +351,11 @@ export function useResizableKeyboard(options: ResizableKeyboardOptions) {
       ?? (containerSize.value - afterMin);
     const targetSize = Math.min(maxSize, containerSize.value - afterMin);
     const delta = targetSize - beforePanel.pixelSize;
-    if (delta === 0) return;
+    if (delta === 0) {
+      // Already at the boundary: nothing changes, but the key press is not silent.
+      onSizeAnnouncement?.(generateSizeAnnouncement(beforePanel, afterPanel));
+      return;
+    }
 
     const dir = delta > 0 ? 'increase' : 'decrease';
     processKeyboardResize(beforePanel, afterPanel, dir, Math.abs(delta));

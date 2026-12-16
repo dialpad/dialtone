@@ -10,7 +10,7 @@
       />
       <dt-stack
         direction="row"
-        class="d-fw-wrap"
+        wrap
       >
         <dt-button
           v-for="icon in Object.keys(icons).slice(0, $attrs.limit)"

@@ -18,7 +18,7 @@
  *   DLT-3100  rootClass removed — warns with file locations, cannot auto-migrate
  *
  * Usage:
- *   npx dialtone-migrate-props [options]
+ *   npx dialtone-migrate --only component-props [options]
  *
  * Options:
  *   --cwd <path>     Working directory (default: current directory)
@@ -27,9 +27,9 @@
  *   --help           Show help
  *
  * Examples:
- *   npx dialtone-migrate-props
- *   npx dialtone-migrate-props --dry-run
- *   npx dialtone-migrate-props --cwd ./src
+ *   npx dialtone-migrate --only component-props
+ *   npx dialtone-migrate --only component-props --dry-run
+ *   npx dialtone-migrate --only component-props --cwd ./src
  */
 
 import fs from 'fs/promises';
@@ -621,7 +621,7 @@ async function findFiles (dir, extensions, ignore = []) {
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-props [options]
+Usage: npx dialtone-migrate --only component-props [options]
 
 Migrates Dialtone component prop/slot/event breaking changes introduced in
 DLT-3100, DLT-3157, DLT-3159, DLT-3160, DLT-3161, DLT-3282, DLT-3283, DLT-3284.

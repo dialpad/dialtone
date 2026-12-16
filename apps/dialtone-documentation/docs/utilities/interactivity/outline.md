@@ -40,7 +40,7 @@ Use `h:d-ol-{focusring|focusring-outset|none}` to change an element's outline on
 </dt-stack>
 ```
 
-## Focus Visible
+## Focus visible
 
 Use `fv:d-ol-{focusring|focusring-outset|none}` to change an element's outline on `:focus-visible` when focused by keyboard.
 

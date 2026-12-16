@@ -11,6 +11,7 @@ Apply to `packages/dialtone-docs/**` and user-facing documentation.
 ## Examples
 
 - Code examples should be complete enough to be useful.
+- Lay out examples with DtBox (sizing and surfaces), DtStack (direction and gap) and DtText (text), not layout, spacing or width utilities, where a primitive prop expresses it (see [stories](stories.md#layout)).
 - Avoid placeholders and invented APIs.
 - Keep public docs free of private Dialpad context.
 

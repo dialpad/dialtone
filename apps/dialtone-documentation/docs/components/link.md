@@ -26,7 +26,7 @@ combinator: DtLink
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Use useful, actionable, and descriptive text clearly conveying the hyperlink's destination. For example, a generic label like "click here" doesn't convey its target content.
 - Too many links can be overwhelming. Be selective about the number of links in a context.
@@ -38,7 +38,7 @@ combinator: DtLink
 - Users must be able to identify links without relying on color alone.
 - Users must be able to activate hover and focus states with both a mouse and a keyboard.
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 

@@ -10,7 +10,7 @@ import StyleDictionary from 'style-dictionary';
 import { existsSync, promises, readFileSync, writeFileSync, unlinkSync } from 'fs';
 import path from 'path';
 
-import { registerDialtoneTransforms, registerDialtonePreprocessors, registerRelativeColorWrap, isMaterialNamespaceRef } from './dialtone-transforms.js';
+import { registerDialtoneTransforms, registerDialtonePreprocessors, registerRelativeColorWrap, defaultOutputReferences } from './dialtone-transforms.js';
 import { buildDocs } from './build-docs.js';
 import { isMobileExclusiveTheme } from './mobile-theme-utils.js';
 const Root = JSON.parse(readFileSync('./tokens/root.json', 'utf8'));
@@ -20,22 +20,6 @@ register(StyleDictionary);
 registerDialtoneTransforms(StyleDictionary);
 registerDialtonePreprocessors(StyleDictionary);
 registerRelativeColorWrap(StyleDictionary);
-
-/**
- * Default `outputReferences` policy for layered builds: emit `var(--…)` for
- * most token references, but resolve to literals for cases where the var form
- * is wrong or the consumer expects a numeric:
- *   - avatar.anchor.hue: must be a numeric hue, not a var()
- *   - studio-tokens-modified values + boxShadow colors: rgb-encoded, not refable
- *   - {material.*} refs: belong to the runtime material override, not this output
- */
-function defaultLayeredOutputReferences (token) {
-  if (token.path?.join('.') === 'avatar.anchor.hue') return false;
-  if (token.$extensions?.['studio.tokens']?.modify ||
-      (token.$extensions?.['studio.tokens']?.originalType === 'boxShadow' && token.type === 'color')) return false;
-  if (isMaterialNamespaceRef(token)) return false;
-  return true;
-}
 
 // Token filter functions
 const isColorToken = (token) => {
@@ -138,7 +122,7 @@ async function buildLayeredTokensForBrand(brandName, lightThemeConfig, darkTheme
         basePxFontSize: Number.parseFloat(BASE_FONT_SIZE),
         buildPath: 'dist/css/layered/',
         theme: `${brandName}-light`,
-        options: { outputReferences: defaultLayeredOutputReferences },
+        options: { outputReferences: defaultOutputReferences },
         files: [
           {
             destination: `tokens-${brandName}-colors-light.css`,
@@ -173,7 +157,7 @@ async function buildLayeredTokensForBrand(brandName, lightThemeConfig, darkTheme
         basePxFontSize: Number.parseFloat(BASE_FONT_SIZE),
         buildPath: 'dist/css/layered/',
         theme: `${brandName}-dark`,
-        options: { outputReferences: defaultLayeredOutputReferences },
+        options: { outputReferences: defaultOutputReferences },
         files: [
           {
             destination: `tokens-${brandName}-colors-dark.css`,
@@ -290,7 +274,7 @@ export async function runLayeredTokens() {
   for (const theme of highContrastThemes) {
     await runOverrideBuild(theme, $metadata, {
       buildPath: 'dist/css/layered/contrast/',
-      outputReferences: defaultLayeredOutputReferences,
+      outputReferences: defaultOutputReferences,
     });
   }
 

@@ -13,6 +13,8 @@ combinator: DtCheckbox
 
 Checkboxes are an easily understandable way to indicate that users can select one or more answers to a question or items from a list. They visibly show users what's been selected and makes it easy for them to "uncheck" an option, which can be difficult with other selection methods on a form (such as radio buttons or select menus).
 
+To ask one question with several options, use [DtCheckboxGroup](checkbox-group.md). When each option needs explaining, use [choice cards](choice-card.md) with `multiple`.
+
 <dialtone-usage>
 <template #do>
 
@@ -29,7 +31,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Users should be able to tap on or click on either the text `label` or the checkbox element itself to toggle an option, aiding accessibility.
 - Options that are listed vertically are easier to read than those listed horizontally. Horizontal listings can make it difficult to tell which label pertains to which checkbox.
@@ -42,9 +44,9 @@ Checkboxes are an easily understandable way to indicate that users can select on
   - `unchecked`: all children are not checked.
   - `indeterminate`: children are a mix of checked and unchecked.
 
-## Variants and Examples
+## Variants and examples
 
-### Base Styles
+### Base styles
 
 ```vue demo
 <!-- @wrapper -->
@@ -104,7 +106,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 </dt-stack>
 ```
 
-### Stacked Group
+### Stacked group
 
 ```vue demo
 <dt-checkbox-group legend="Call Blocking & Spam Protection" :model-value="[]">
@@ -126,7 +128,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 </dt-checkbox-group>
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <dt-checkbox-group legend="Call Blocking & Spam Protection" :model-value="[]">
@@ -151,7 +153,7 @@ Checkboxes are an easily understandable way to indicate that users can select on
 </dt-checkbox-group>
 ```
 
-### With Validation States
+### With validation states
 
 ```vue demo
 <dt-checkbox-group legend="Call Blocking & Spam Protection" :model-value="[]">
@@ -200,9 +202,8 @@ The best accessibility is semantic HTML. Most screen readers understand how to p
 - All inputs should have an `id` attribute.
 - Associate checkbox labels with their inputs using the `for` attribute. This correlates with the checkbox's `id`.
 - If you have a group of related checkboxes, use a `fieldset` to group them and a `legend` to title the group. For further information, please visit Gov.UK's article, ["Using the fieldset and legend elements"](https://accessibility.blog.gov.uk/2016/07/22/using-the-fieldset-and-legend-elements).
-- Input with description text should have `aria-describedby` with the `id` of the description text.
+- DtCheckbox links its description and any validation messages to the input with `aria-describedby`, description first.
 - If the input is a required field, use the `aria-required` property and use the validation message for input errors.
-- Input with validation errors should have `aria-describedby` with the `id` of the validation message.
 
 ## Vue API
 

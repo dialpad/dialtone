@@ -26,6 +26,14 @@
     border-radius: var(--dt-size-radius-300);
   }
 
+  // A link row (href or to) lays out and reads like any other row, not like inline link text.
+  // Before .d-list-item--disabled, which sets the disabled text color at the same specificity.
+  &--link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
   &-separator {
     margin: var(--dt-spacing-50) var(--dt-spacing-50-negative);
     list-style: none;

@@ -1,13 +1,13 @@
 ---
-title: Columns & Layouts
+title: Columns & layouts
 description: Utilities for flex columns and common flex layouts.
 keywords: ["flexbox","flex columns","flex layout","column layout"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> [!WARNING] Use DtStack in favor of flex CSS utilities
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
-## Creating Flex Columns
+## Creating flex columns
 
 Use `d-fl-col{n}` to create uniformly sized children within an element.
 
@@ -154,7 +154,7 @@ Use `d-fl-col{n}` to create uniformly sized children within an element.
 </dt-stack>
 ```
 
-## Flex Column Gaps
+## Flex column gaps
 
 Use `d-cg{n}` to create uniform gaps between flex columns within an element.
 
@@ -259,14 +259,14 @@ Use `d-cg{n}` to create uniform gaps between flex columns within an element.
 </dt-stack>
 ```
 
-## Centering Objects
+## Centering objects
 
 This used to be accomplished with `d-fl-center`, which is deprecated in favor of using [Stack](/utilities/stack).
 
 By default flexed items align to `flex-start` both horizontally and vertically (effectively top, left). Combine Stack's `align` and `justify` utilities to center-center child items within an element.
 
 ```vue demo
-<dt-stack direction="row" align="center" justify="center" class="d-w100p d-hmn216 d-bgc-moderate">
+<dt-stack direction="row" align="center" justify="center" class="d-w100p d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-size-75 d-m-100 d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-size-100 d-m-100 d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-size-75 d-m-100 d-p-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>

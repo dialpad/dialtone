@@ -150,3 +150,25 @@ describe('FilterPill dropdown-only option fields', () => {
     expect(state.issues).toEqual(['option disabled, description and group are ignored in multiple selection.']);
   });
 });
+
+describe('FilterPill hidden option field', () => {
+  it('gives hidden records no row and ignores their row fields without a warning', () => {
+    const records = [
+      Object.freeze({ value: 'all', label: 'All types' }),
+      Object.freeze({ value: 'blocked', label: 'Blocked', hidden: true, disabled: 'yes', group: 'Other views' }),
+    ];
+    const state = getSelectionState(records, 'blocked', { useDropdown: true });
+    expect(state.rows).toEqual([{ option: records[0], disabled: false, description: null, group: null }]);
+    expect(state.selectedOptions).toEqual([records[1]]);
+    expect(state.issues).toEqual([]);
+    expect(getSelectionState(records, ['blocked'], { useDropdown: false }).issues).toEqual([]);
+  });
+
+  it.each([false, true])('reads a malformed hidden value as absent and reports it (dropdown=%s)', useDropdown => {
+    const record = Object.freeze({ value: 'calls', label: 'Calls', hidden: 'true' });
+    const state = getSelectionState([record], useDropdown ? null : [], { useDropdown });
+    expect(state.valid).toBe(true);
+    expect(state.listedOptions).toEqual([record]);
+    expect(state.issues).toEqual(['option hidden must be a boolean or null; malformed values are ignored.']);
+  });
+});

@@ -1,5 +1,5 @@
 ---
-title: Migrating Base Color Stops
+title: Migrating base color stops
 description: Base color stops have been standardized to a 12-stop scale. Includes migration tools for stop renames and upgrading to semantic color tokens.
 keywords: ["color tokens", "base colors", "semantic colors", "palette", "12-stop scale"]
 ---
@@ -26,7 +26,7 @@ All colors now follow a consistent 12-stop scale:
 
 **Only names changed.** They've just moved to new positions in the scale. For example, the color for `purple-350` is now `purple-500`.
 
-## Examples: Color Stop Renames
+## Examples: color stop renames
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -80,7 +80,7 @@ All colors now follow a consistent 12-stop scale:
 </div>
 </div>
 
-## Color Stop Rename Reference
+## Color stop rename reference
 
 Stops not listed (e.g. `50`, `100`, `200`, `1000`) are unchanged for all colors. Blue, gold, green, and red also keep `300` unchanged. Colors not listed here already use a 12-stop scale and remain unchanged.
 
@@ -157,7 +157,7 @@ Stops not listed (e.g. `50`, `100`, `200`, `1000`) are unchanged for all colors.
 | `700` | `900` |
 | `900` | `950` |
 
-## Migration Tool: Color Stops
+## Migration tool: color stops
 
 `dialtone-migration-helper` scans your files for old color stop references and renames them to the new standard scale. It's included with `@dialpad/dialtone-css`.
 
@@ -174,20 +174,20 @@ npx dialtone-migration-helper --cwd ./src
 # Select "color stops" from the config list
 ```
 
-#### Apply All Changes
+#### Apply all changes
 
 ```bash
 npx dialtone-migration-helper --cwd ./src --force
 # Select "color stops" from the config list
 ```
 
-### File Types Processed
+### File types processed
 
 - **Stylesheets**: CSS, LESS, SCSS, SASS, Stylus
 - **Templates**: HTML, Vue, Markdown
 - **Scripts**: JavaScript, TypeScript, JSX, TSX
 
-## Adopting Semantic Color Tokens
+## Adopting semantic color tokens
 
 After renaming stops, many base color usages have a direct semantic equivalent. For example, `d-fc-red-600` is the same color as `d-fc-critical`. The semantic version is theme-aware, adapting automatically to dark mode, high contrast, and brand variants.
 
@@ -196,7 +196,7 @@ The base-to-semantic migration tool auto-replaces only where the mapping is unam
 - **Utility class prefix** tells the category: `d-fc-*` → foreground, `d-bgc-*` → surface, `d-bc-*` → border
 - **CSS property** tells the category: `color:` → foreground, `background[-color]:` → surface, `border[-*][-color]:` → border
 
-## Examples: Base to Semantic
+## Examples: base to semantic
 
 <div class="d-d-grid d-g-200 d-g-cols1 md:d-g-cols2">
 <div>
@@ -281,7 +281,7 @@ The base-to-semantic migration tool auto-replaces only where the mapping is unam
 
 Notice that the same base color `red-600` maps to **different semantics** depending on which CSS property it's used in: `foreground-critical` for text, `surface-critical-strong` for backgrounds, and `border-critical` for borders.
 
-## Migration Tool: Base to Semantic
+## Migration tool: base to semantic
 
 ```bash
 npx dialtone-migration-helper --cwd ./src
@@ -304,7 +304,7 @@ The tool leaves unmapped base colors unchanged. Dialtone's ESLint rule (`depreca
 - SVG properties (`fill`, `stroke`)
 - HSL decomposed values (`var(--dt-color-red-600-h)`)
 
-## Semantic Color Reference
+## Semantic color reference
 
 ### Foreground
 
@@ -363,7 +363,7 @@ The tool leaves unmapped base colors unchanged. Dialtone's ESLint rule (`depreca
 | `purple-800` | `d-bc-brand-strong` | `var(--dt-color-border-brand-strong)` |
 | `blue-500` | `d-bc-focus` | `var(--dt-color-border-focus)` |
 
-## Breaking Changes
+## Breaking changes
 
 > [!WARNING]
 > Old color stops have been **removed**. Consumers must run the color stops migration tool before upgrading. Base color usage is deprecated. Adopt semantic tokens for theme compatibility.

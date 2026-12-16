@@ -9,7 +9,7 @@ const kindModifiers = Object.keys(CONSTANTS.BUTTON_KIND_MODIFIERS ?? {});
 const importanceModifiers = Object.keys(CONSTANTS.BUTTON_IMPORTANCE_MODIFIERS ?? {});
 
 const importanceDescriptions = {
-  clear: 'Default level of importance. Typically used for secondary or minimally important actions.',
+  clear: 'Lowest level of importance. Typically used for secondary or minimally important actions.',
   outlined: 'Slightly more important than clear, presenting a contrasting border and transparent background.',
   primary: 'Highest level of importance, presenting a solid background color.',
 };
@@ -17,7 +17,7 @@ const kindDescriptions = {
   default: 'Default button colors.',
   critical: 'Potentially destructive or otherwise critical actions.',
   positive: 'Used to communicate positive, confirmatory, or success-related actions.',
-  inverted: 'Use for placement on non-white, dark backgrounds.',
+  inverted: 'Deprecated. Use the v-dt-mode directive instead.',
   muted: 'For non-primary actions and contexts where base style may not work.',
   unstyled: 'Raw button devoid of any style.',
 };

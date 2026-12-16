@@ -7,6 +7,7 @@ import fencedDemoPlugin from '../plugins/markdown-it-fenced-demo.js';
 import codeExampleSourcePlugin from '../plugins/markdown-it-code-example-source.js';
 import noticePlugin from '../plugins/markdown-it-notice.js';
 import { findNavItemByLink } from './utils/findNavItemByLink.js';
+import { getComponentSourceUrl } from './utils/componentSourceUrl.js';
 import { getDirname, path } from 'vuepress/utils';
 
 const __dirname = getDirname(import.meta.url);
@@ -322,6 +323,7 @@ export const dialtoneVuepressTheme = (options) => ({
 
   extendsPage: (page) => {
     page.data.filePathRelative = page.filePathRelative;
+    page.data.componentSourceUrl = getComponentSourceUrl(page.path);
 
     switch (page.path) {
       case '/':

@@ -1,5 +1,6 @@
 <template>
-  <span v-html="markdownToHtml" />
+  <div v-if="block" v-html="markdownToHtml" />
+  <span v-else v-html="markdownToHtml" />
 </template>
 
 <script setup>
@@ -19,6 +20,13 @@ const props = defineProps({
     type: String,
     required: true,
   },
+
+  // Renders a <div> instead of a <span>. The output is block content (paragraphs, lists),
+  // which isn't valid inside a <span>.
+  block: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const markdownToHtml = computed(() => {
@@ -35,7 +43,7 @@ const markdownToHtml = computed(() => {
    * This transforms the above into: <a class="d-link" href="...">
    */
   const normalizedMarkdown = props.markdown.replace(
-    /<(\w+)([^>]*)>/gs,
+    /<(\w[\w-]*)([^>]*)>/gs,
     (match, tagName, attributes) => {
       // Replace all whitespace (spaces, tabs, newlines) with a single space
       const cleanAttributes = attributes.replace(/\s+/g, ' ').trim();

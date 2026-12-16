@@ -105,26 +105,26 @@ pageClass: dialpad-design-home
         <dt-link to="./utilities/" class="d-d-block d-td-none d-fc-primary d-fco75 h:d-fco95">
           <img src="/assets/images/home-system--02.png" alt="" class="d-bar-500 d-w100p d-ba d-bc-subtle h:d-bc-default h:d-bs-card" />
           <dt-box padding-inline="150">
-            <dt-text as="p" kind="body" strength="medium" class="home-type-body">CSS Utilities</dt-text>
+            <dt-text as="p" kind="body" strength="medium" class="home-type-body">CSS utilities</dt-text>
           </dt-box>
         </dt-link>
         <dt-link to="./tokens/" class="d-d-block d-td-none d-fc-primary d-fco75 h:d-fco95">
           <img src="/assets/images/home-system--03.png" alt="" class="d-bar-500 d-w100p d-ba d-bc-subtle h:d-bc-default h:d-bs-card" />
           <dt-box padding-inline="150">
-            <dt-text as="p" kind="body" strength="medium" class="home-type-body">Design Tokens</dt-text>
+            <dt-text as="p" kind="body" strength="medium" class="home-type-body">Design tokens</dt-text>
           </dt-box>
         </dt-link>
         <dt-link to="./ui-kits/" class="d-d-block d-td-none d-fc-primary d-fco75 h:d-fco95">
           <img src="/assets/images/home-system--04.png" alt="" class="d-bar-500 d-w100p d-ba d-bc-subtle h:d-bc-default h:d-bs-card" />
           <dt-box padding-inline="150">
-            <dt-text as="p" kind="body" strength="medium" class="home-type-body">UI Kits</dt-text>
+            <dt-text as="p" kind="body" strength="medium" class="home-type-body">UI kits</dt-text>
           </dt-box>
         </dt-link>
       </dt-stack>
       <dt-stack class="home-section-inline" gap="550" align="center" justify="center">
-        <dt-text as="h2" kind="headline" wrap="balance" strength="semibold" align="center" density="200" class="home-section-title">Design System</dt-text>
+        <dt-text as="h2" kind="headline" wrap="balance" strength="semibold" align="center" density="200" class="home-section-title">Design system</dt-text>
         <dt-box max-inline-size="1200">
-          <dt-text as="p" align="center" wrap="balance" kind="body" strength="medium" class="home-type-lead">Build with Dialtone Components, Design Tokens, CSS Utilities, and more.</dt-text>
+          <dt-text as="p" align="center" wrap="balance" kind="body" strength="medium" class="home-type-lead">Build with Dialtone components, design tokens, CSS utilities, and more.</dt-text>
         </dt-box>
         <dt-button :size="400" class="home-type-button" to="./dialtone/">
           View all Documentation
@@ -144,7 +144,7 @@ pageClass: dialpad-design-home
   >
     <dt-stack gap="700" align="center">
       <dt-stack class="home-section-inline" gap="550" align="center">
-        <dt-text as="h2" kind="headline" wrap="balance" align="center" density="200" strength="semibold" class="home-section-title">What's New</dt-text>
+        <dt-text as="h2" kind="headline" wrap="balance" align="center" density="200" strength="semibold" class="home-section-title">What's new</dt-text>
         <dt-box max-inline-size="1200">
           <dt-text as="p" align="center" wrap="balance" kind="body" strength="medium" class="home-type-lead">The latest from Dialpad Design.</dt-text>
         </dt-box>

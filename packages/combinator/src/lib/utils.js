@@ -148,6 +148,7 @@ const SLOT_CLASS_PROP_DEPENDENCIES = new Map([
   ['leadingClass', 'leading'],
   ['markerClass', 'marker'],
   ['optionEndClass', 'optionEnd'],
+  ['overflowItemClass', 'overflowItem'],
   ['startClass', 'start'],
   ['startIconClass', 'startIcon'],
   ['trailingClass', 'trailing'],

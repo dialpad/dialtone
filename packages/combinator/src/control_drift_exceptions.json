@@ -1,4 +1,18 @@
 {
+  "DtFilterPill": {
+    "dropdownScrollbar": {
+      "default-mismatch": {
+        "undefined->true": "Vue's undefined means the app default, else on. The bank seeds on so the switch reads as the menu behaves, and copied code prints only an explicit false."
+      }
+    }
+  },
+  "DtSplitButton": {
+    "dropdownScrollbar": {
+      "default-mismatch": {
+        "undefined->true": "Vue's undefined means the app default, else on. The bank seeds on so the switch reads as the menu behaves, and copied code prints only an explicit false."
+      }
+    }
+  },
   "DtText": {
     "slide": {
       "missing-value": {

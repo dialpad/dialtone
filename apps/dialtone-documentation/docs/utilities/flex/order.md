@@ -4,8 +4,8 @@ description: Utilities for controlling an element's order within a parent contai
 keywords: ["flexbox","flex order","reorder","sort"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> [!WARNING] Use DtStack in favor of flex CSS utilities
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Example
 

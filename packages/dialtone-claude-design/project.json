@@ -1,0 +1,36 @@
+{
+  "name": "dialtone-claude-design",
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "node generate.mjs"
+      }
+    },
+    "check": {
+      "executor": "nx:run-commands",
+      "dependsOn": [ "generate" ],
+      "cache": false,
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "node checks.mjs"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "pnpm lint"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "pnpm test"
+      }
+    }
+  }
+}
