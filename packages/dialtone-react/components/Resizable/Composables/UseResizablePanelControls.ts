@@ -4,7 +4,7 @@
  * Operations for manipulating panel state: resize, collapse, reset.
  */
 
-import { useEffect, useEffectEvent, useState, type RefObject } from 'react';
+import { useEffectEvent, useLayoutEffect, useState, type RefObject } from 'react';
 import { isDevelopment } from '../../../common/dev';
 import type {
   ResizablePanelState,
@@ -272,7 +272,8 @@ export function useResizablePanelControls (options: ResizablePanelControlsOption
   // Vue's `watch(containerSize, flushPendingOps)`: the container's size as of this render.
   const currentContainerSize = containerSize();
   const onContainerSizeChange = useEffectEvent(() => flushPendingOps());
-  useEffect(() => {
+  // A layout effect, so queued requests apply before the render where the size turned positive paints.
+  useLayoutEffect(() => {
     onContainerSizeChange();
   }, [currentContainerSize]);
 

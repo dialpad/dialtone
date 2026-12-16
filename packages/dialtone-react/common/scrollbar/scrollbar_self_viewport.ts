@@ -92,7 +92,8 @@ function passWheelThrough (el: HTMLElement, bars: HTMLElement[]) {
   const shadow = (event: Event) => {
     if (bars.some(bar => bar.contains(event.target as Node))) shadowAtBars(event as WheelEvent, bars);
   };
-  const ready = (event: Event) => (event.currentTarget as HTMLElement).classList.remove('os-scrollbar-wheel');
+  // OverlayScrollbars adds the class to both bars when a wheel reaches one, so clear it from both.
+  const ready = () => bars.forEach(bar => bar.classList.remove('os-scrollbar-wheel'));
   el.addEventListener('wheel', shadow, { capture: true, passive: true });
   bars.forEach(bar => bar.addEventListener('wheel', ready, { capture: true, passive: true }));
   return () => {

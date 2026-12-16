@@ -3,7 +3,6 @@
 // ScrollbarAdapterContext (Vue's SCROLLBAR_ADAPTER_KEY) is what components read it through.
 export {
   DtScrollbarProvider,
-  scrollbarAdapter,
   useScrollbar,
   type ScrollbarOffset,
   type ScrollbarOffsetLength,
