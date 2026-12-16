@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { foldBack } from '../lib/roles.mjs';
+import { foldBack, stackFit } from '../lib/roles.mjs';
 
 // What Dialtone's Stack classes set (the build reads them from bundle.css), and two spacing stops per prop.
 const stack = {
@@ -82,5 +82,29 @@ describe('foldBack, when a class would render differently', () => {
     assert.deepEqual(found(['d-box', 'd-box--pbl-200'], [decl('padding', '4px 8px')]), [
       'inline padding: 4px 8px on a Box: use d-box--pbl-100 (4px) in place of d-box--pbl-200 and d-box--pi-200 (8px), and drop padding from the style',
     ]);
+  });
+});
+
+// Stack's justify classes set the logical start and end; a reversed flex container packs flex-start and flex-end at the
+// other ends.
+describe('stackFit on a reversed direction', () => {
+  const justified = {
+    ...stack,
+    classes: { ...stack.classes, 'd-stack--justify-start': { 'justify-content': 'start' }, 'd-stack--justify-end': { 'justify-content': 'end' } },
+  };
+  const fit = (justify) => stackFit([
+    { prop: 'display', value: 'flex' },
+    { prop: 'flex-direction', value: 'row-reverse' },
+    { prop: 'align-items', value: 'center' },
+    { prop: 'justify-content', value: justify },
+  ], justified);
+  it('names no Stack for flex-end, start or left', () => {
+    assert.equal(fit('flex-end'), null);
+    assert.equal(fit('start'), null);
+    assert.equal(fit('left'), null);
+  });
+  it('still names the Stack for flex-start and end', () => {
+    assert.deepEqual(fit('flex-start'), ['d-stack', 'd-stack--row-reverse']);
+    assert.deepEqual(fit('end'), ['d-stack', 'd-stack--row-reverse', 'd-stack--justify-end']);
   });
 });

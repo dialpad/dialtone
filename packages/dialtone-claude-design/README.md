@@ -366,7 +366,8 @@ In the markup it also flags:
   can set, with the classes to use (`d-stack d-stack--row d-stack--gap-200`). What each Stack class sets is read from
   `bundle.css` at build (`stackDeclarations` in `lib/primitives.mjs`, into the role data's `stack`): `d-stack--row`
   also centers, so a plain flex row is `d-stack--row d-stack--align-stretch`. Not on controls, components, an element
-  that's already `d-stack`, inline-flex, separate row and column gaps, or a value Stack has no class for;
+  that's already `d-stack`, inline-flex, separate row and column gaps, a reversed direction whose `justify-content` is
+  `flex-end`, `start` or `left` (Stack's classes pack those at the other end there), or a value Stack has no class for;
 - **mounted-props** (an error) and **mounted-style** (a warning): an `x-import` of the system's namespace names a
   mounted component, and each attribute is one of its props at a listed value (an icon slot prop at an icon name, a
   boolean as `{{ true }}` or `{{ false }}`, a number 1 or more; a `{{ }}` hole isn't read; `class`, `class-name` and

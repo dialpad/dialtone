@@ -358,6 +358,8 @@ export function stackFit (style, stack) {
   if (!stack) return null;
   const get = (p) => styleValue(style, p);
   if (get('display') !== 'flex' || style.some(d => FLEX_OTHER.test(d.prop.toLowerCase()))) return null;
+  // Reversed, flex-end packs where Stack's end doesn't, and start or left where its default (flex-start) doesn't.
+  if (/-reverse$/.test(get('flex-direction') ?? '') && /^(flex-end|start|left)$/.test(get('justify-content') ?? '')) return null;
   const want = {
     'flex-direction': get('flex-direction') ?? 'row',
     'align-items': norm('align-items', get('align-items') ?? 'normal'),
