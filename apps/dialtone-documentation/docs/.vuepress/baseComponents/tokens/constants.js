@@ -31,6 +31,7 @@ export const CATEGORY_MAP = {
   layout: ['layout'],
   size: ['size'],
   shadow: ['shadow'],
+  motion: ['motion'],
   component: ['topbar', 'sidebar', 'presence', 'mention', 'avatar', 'badge', 'checkbox', 'icon', 'inputs', 'action'],
 };
 
