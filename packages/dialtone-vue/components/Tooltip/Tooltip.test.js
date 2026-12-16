@@ -1767,3 +1767,166 @@ describe('DtTooltip one open at a time', () => {
     external.remove();
   });
 });
+
+describe('DtTooltip when its external anchor changes', () => {
+  const wrappers = [];
+  let first;
+  let second;
+
+  const mountTooltip = async (props) => {
+    const wrapper = mount(DtTooltip, {
+      // transition off: a fading tooltip waits for transitionend, which jsdom never fires
+      props: { appendTo: document.body, delay: false, transition: false, ...props },
+      slots: { default: 'Mute' },
+      attachTo: document.body,
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+    return wrapper;
+  };
+
+  const hover = async (element) => {
+    element.dispatchEvent(new MouseEvent('mouseenter'));
+    await flushPromises();
+  };
+
+  const tippyRoots = () => document.body.querySelectorAll('[data-tippy-root]').length;
+
+  const describedText = (element) =>
+    document.getElementById(element.getAttribute('aria-describedby'))?.textContent.trim();
+
+  const addButton = (id) => {
+    const button = document.createElement('button');
+    button.id = id;
+    document.body.appendChild(button);
+    return button;
+  };
+
+  beforeAll(() => {
+    global.requestAnimationFrame = vi.fn();
+    global.cancelAnimationFrame = vi.fn();
+  });
+
+  beforeEach(() => {
+    first = addButton('first-anchor');
+    second = addButton('second-anchor');
+  });
+
+  afterEach(() => {
+    wrappers.splice(0).forEach(wrapper => wrapper.unmount());
+    first.remove();
+    second.remove();
+  });
+
+  afterAll(() => {
+    global.requestAnimationFrame = undefined;
+    global.cancelAnimationFrame = undefined;
+  });
+
+  it('should close when its anchor is removed while open', async () => {
+    await mountTooltip({ externalAnchorElement: first });
+    await hover(first);
+
+    first.remove();
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should ask a controlled parent to close when its anchor is removed while open', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
+
+    first.remove();
+    await flushPromises();
+
+    expect(wrapper.emitted('update:open').at(-1)).toEqual([false]);
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should close when its anchor is swapped while open', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first });
+    await hover(first);
+
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should describe the new anchor, not the old one, after a swap while open', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first });
+    await hover(first);
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    await hover(first);
+    await hover(second);
+
+    expect(first.hasAttribute('aria-describedby')).toBe(false);
+    expect(describedText(second)).toBe('Mute');
+  });
+
+  it('should leave nothing behind when unmounted after a swap while open', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    wrappers.splice(wrappers.indexOf(wrapper), 1);
+    wrapper.unmount();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  describe('When it stops watching for its anchor being removed', () => {
+    // Each observer the tooltip starts, and whether it is still observing.
+    let observing;
+
+    beforeEach(() => {
+      observing = new Set();
+      const { observe, disconnect } = MutationObserver.prototype;
+      vi.spyOn(MutationObserver.prototype, 'observe').mockImplementation(function (...args) {
+        observing.add(this);
+        return observe.apply(this, args);
+      });
+      vi.spyOn(MutationObserver.prototype, 'disconnect').mockImplementation(function () {
+        observing.delete(this);
+        return disconnect.call(this);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      ['it closes', async () => first.dispatchEvent(new MouseEvent('mouseleave'))],
+      ['its anchor is swapped', async (wrapper) => wrapper.setProps({ externalAnchorElement: second })],
+      ['it is unmounted', async (wrapper) => {
+        wrappers.splice(wrappers.indexOf(wrapper), 1);
+        wrapper.unmount();
+      }],
+    ])('should observe nothing once %s', async (_, act) => {
+      const wrapper = await mountTooltip({ externalAnchorElement: first, leaveDelay: 0 });
+      await hover(first);
+      expect(observing.size).toBe(1);
+
+      await act(wrapper);
+      await flushPromises();
+
+      expect(observing.size).toBe(0);
+    });
+  });
+
+  it('should move to the element a new externalAnchor selector names', async () => {
+    const wrapper = await mountTooltip({ externalAnchor: '#first-anchor' });
+    await hover(first);
+    await wrapper.setProps({ externalAnchor: '#second-anchor' });
+    await flushPromises();
+
+    await hover(first);
+    await hover(second);
+
+    expect(first.hasAttribute('aria-describedby')).toBe(false);
+    expect(describedText(second)).toBe('Mute');
+  });
+});
