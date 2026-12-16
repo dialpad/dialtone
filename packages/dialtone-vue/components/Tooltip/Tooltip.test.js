@@ -1957,6 +1957,25 @@ describe('DtTooltip when its external anchor changes', () => {
     expect(second._tippy).toBeUndefined();
   });
 
+  it('should not throw when its parent unmounts it while hearing that a swap closed it', async () => {
+    const rejections = [];
+    const onRejection = (reason) => rejections.push(reason);
+    process.on('unhandledRejection', onRejection);
+    const wrapper = await mountTooltip({
+      externalAnchorElement: first,
+      open: true,
+      'onUpdate:open': () => unmountNow(wrapper),
+    });
+
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+    // unhandled rejections are reported after the microtasks that raised them
+    await new Promise(resolve => setTimeout(resolve, 0));
+    process.off('unhandledRejection', onRejection);
+
+    expect(rejections).toEqual([]);
+  });
+
   it('should not show when mounted open on an anchor outside the document', async () => {
     await mountTooltip({ externalAnchorElement: document.createElement('button'), open: true });
 
