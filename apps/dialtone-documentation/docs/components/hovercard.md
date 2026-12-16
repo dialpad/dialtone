@@ -58,6 +58,8 @@ The hovercard will appear upon the mouse entering the anchor, with a delay of 30
 
 When focus moves into an open hovercard, focus is trapped within. The user can Tab between focusable elements inside the card without accidentally leaving. Clicking outside the hovercard or keypress of `esc` will dismiss the card and restore focus to the element that had focus before the card opened.
 
+The focus trap needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves the hovercard, and in development the console says so.
+
 ## Many hovercards
 
 After opening one hovercard, quickly moving to another skips the entrance delay. This is a "warm-up" pattern for faster navigation between targets.

@@ -18,7 +18,7 @@ In addition to the [Button component's](button.md) documentation:
 - The default button supports text or icons, while the secondary action is always an icon.
 - The secondary action selected from its menu replaces the primary action.
 - Ensure that primary and secondary actions are clearly labeled to avoid user confusion.
-- Tooltips (`start-tooltip-text`, `end-tooltip-text`) need `app.use(DtTooltipDirective)` once in your app. Without it they don't show, and in development the console says so.
+- Tooltips (`start-tooltip-text`, `end-tooltip-text`) need `app.use(DtTooltipDirective)`, and a `dropdownList` menu needs `app.use(DtFocustrapDirective)`, once in your app. Without them, tooltips don't show and Tab leaves the menu, and in development the console says so.
 
 <dialtone-usage>
 <template #do>

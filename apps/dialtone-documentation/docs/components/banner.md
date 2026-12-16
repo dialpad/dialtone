@@ -105,7 +105,7 @@ Pins the banner to the top of the window.
 
 When `important` is set, the banner is presented as a modal `alertdialog`: keyboard focus moves to the first focusable element when it appears, stays trapped within the banner while it is shown, and returns to the previously focused element when the banner is dismissed. Reserve `important` for messages that must block the rest of the page until they are addressed.
 
-The focus trap needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves an important banner, and in development the console says so.
+Moving focus in, keeping it inside and returning it all need `app.use(DtFocustrapDirective)` once in your app. Without it, an important banner does none of them, and in development the console says so.
 
 Non-important banners use the `status` role and do **not** trap focus — keyboard users can Tab straight through them.
 

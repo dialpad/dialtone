@@ -29,7 +29,7 @@ If you already use `v-model`, keep the same `{ name, active? }[]` array and upda
 
 Choose the selection API and controlled dropdown/popover pattern when mounting. Use a new `key` to switch either.
 
-Tooltips (`start-tooltip-text`, `end-tooltip-text` and a read-only pill's default) need `app.use(DtTooltipDirective)` once in your app. Without it they don't show, and in development the console says so.
+Tooltips (`start-tooltip-text`, `end-tooltip-text` and a read-only pill's default) need `app.use(DtTooltipDirective)`, and the overlay needs `app.use(DtFocustrapDirective)`, once in your app. Without them, tooltips don't show and Tab leaves the overlay, and in development the console says so.
 
 <dialtone-usage>
 <template #do>
