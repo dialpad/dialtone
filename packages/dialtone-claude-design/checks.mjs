@@ -71,8 +71,9 @@ const steps = [
   ['scrub.mjs', 'out/project', 'out/manifest.json'],
   ['--test', 'test/browser/render.test.mjs'],
 ];
-// The browser test renders with the published packages; generate.mjs fetched them into .work/published.
-process.env.DIALTONE_PUBLISHED_DIR ??= path.join(HERE, '.work', 'published');
+// The browser test renders with the packages generate.mjs fetched for this build, in .work/published, whatever the
+// environment held before.
+process.env.DIALTONE_PUBLISHED_DIR = path.join(HERE, '.work', 'published');
 for (const args of steps) {
   const r = run(args);
   console.log(`${args.join(' ')}: exit ${r.status}`);
