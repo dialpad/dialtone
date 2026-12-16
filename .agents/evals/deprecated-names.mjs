@@ -45,7 +45,8 @@ const selectorFamily = String.raw`(?:${pixelFamily}(?:${familySuffix})?|${groupW
 const digitMatcher = String.raw`(?:\\{1,2}d|\[[0-9-]+\])`;
 const digitQuantifier = String.raw`(?:[?+*]|\{\d+(?:,\d*)?\})?`;
 const numericPattern = String.raw`\d*(?:${digitMatcher}${digitQuantifier}\d*)+`;
-const selectorValue = `(?:${numericPattern}|${groupWithAlternative(String.raw`\d+`)})`;
+const groupedNumericPattern = String.raw`\((?:\?:)?${numericPattern}\)${digitQuantifier}`;
+const selectorValue = `(?:${numericPattern}|${groupedNumericPattern}|${groupWithAlternative(String.raw`\d+`)})`;
 const groupedUtility = groupWithAlternative(String.raw`${pixelFamily}\d+`);
 const PIXEL_SELECTOR_RULE = {
   id: 'pixel-selector',
@@ -345,8 +346,11 @@ function selfTestDocsCli() {
       String.raw`/\.d-w[0-9]{2,3}p$/`,
       String.raw`/\.d-w\d\dp$/`,
       String.raw`/\.d-w(25|50)p$/`,
+      String.raw`/\.d-w(\d+)p$/`,
+      String.raw`/\.d-w(?:\d+)p$/`,
       String.raw`new RegExp('\\.d-w\\d{2}p$')`,
       String.raw`/\.d-p-[0-9]+$/`,
+      String.raw`/\.d-p-(\d+)$/`,
       String.raw`/\.d-m(?:bs|be|is|ie)?-[0-9]+$/`,
     ].join(',\n'));
     assertMissingInput(missingDocs);
@@ -396,6 +400,10 @@ function selfTestDocsCli() {
       String.raw`  /\.d-w(auto|96)$/,`,
       String.raw`  new RegExp('\\.d-p\\d+'),`,
       String.raw`  /\.d-p\d{1,3}$/,`,
+      String.raw`  /\.d-p(\d+)$/,`,
+      String.raw`  /\.d-p(?:\d+)$/,`,
+      String.raw`  new RegExp('\\.d-p(?:\\d+)'),`,
+      String.raw`  /\.d-p([0-9]){1,3}$/,`,
       String.raw`  /\.d-pt16$/,`,
       '];',
     ].join('\n'));
@@ -409,8 +417,8 @@ function selfTestDocsCli() {
       `${currentPage}:14 [pixel-selector]`,
       `${currentPage}:17 [pixel-class]`,
       `${currentDemo}:1 [pixel-class]`,
-      ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((line) => `${postcss}:${line} [pixel-selector]`),
-      `${postcss}:12 [pixel-class]`,
+      ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((line) => `${postcss}:${line} [pixel-selector]`),
+      `${postcss}:16 [pixel-class]`,
     ]);
     assert.ok(violations.stdout.includes(PIXEL_SELECTOR_RULE.why));
     return [];
