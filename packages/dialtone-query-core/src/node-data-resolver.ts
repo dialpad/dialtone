@@ -22,7 +22,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, parse, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import {
   utilityClasses as bundledUtilityClasses,
   tokens as bundledTokens,
@@ -399,7 +399,8 @@ function bundledContext(reason: string, configured: boolean, warning?: string): 
  * dependencies resolve but another repository's never do.
  */
 export function discoverProjectData(cwd: string): ProjectData {
-  for (const dir of ancestors(cwd)) {
+  // A relative path never reaches a filesystem root, so the walk would not end.
+  for (const dir of ancestors(resolve(cwd))) {
     const repository = existsSync(join(dir, '.git'));
     if (declaresDialtone(readManifest(join(dir, 'package.json')))) {
       const lookupRoot = [...ancestors(dir)].find(ancestor => existsSync(join(ancestor, '.git'))) ?? dir;

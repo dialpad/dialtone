@@ -6,6 +6,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { components, bundledProvenance } from '@dialpad/dialtone-query-core';
 import { resolveProjectData } from '@dialpad/dialtone-query-core/node';
 import * as module from '../src/query-tools.ts';
+import serverPackage from '../package.json' with { type: 'json' };
 test('failed project selection keeps bundled discovery and honest exact/no-match recovery', () => {
   const context = resolveProjectData('relative/app');
   const search = module.executeQueryTool('search_components', { query: 'spinner' }, context);
@@ -25,8 +26,10 @@ test('failed project selection keeps bundled discovery and honest exact/no-match
 test('every bundled answer leads with the bundled package version', () => {
   const context = resolveProjectData();
   const lead = domain => {
+    // Documentation names the server release that bundles it, not its never-released package.
+    if (domain === 'documentation') return `Bundled documentation: ${serverPackage.name}@${serverPackage.version}. `;
     const { package: name, version } = bundledProvenance.domains[domain];
-    return `Bundled data: ${name}@${version}`;
+    return `Bundled data: ${name}@${version}. `;
   };
   for (const [name, args, domain] of [
     ['search_components', { query: 'button' }, 'components'],

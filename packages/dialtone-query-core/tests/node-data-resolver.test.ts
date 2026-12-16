@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { createConsumerFixture, sha256 } from '../../../scripts/retrieval/fixtures.mjs';
 import { discoverProjectData, resolveData, resolveProjectData } from '../src/node-data-resolver.js';
 import { getComponentDetail, searchComponents, componentDocumentation } from '../src/index.js';
@@ -135,6 +135,7 @@ test('opted-in discovery selects the nearest declaring app above the working dir
   const nested = join(app.dependencyRoot, 'src/components');
   await mkdir(nested, { recursive: true });
   expect(discoverProjectData(nested).provenance.domains.components).toMatchObject({ selection: 'installed', version: '9.185.0' });
+  expect(discoverProjectData(relative(process.cwd(), nested)).provenance.domains.components.selection).toBe('installed');
   // A repository boundary between the working directory and the app ends the search.
   await mkdir(join(app.dependencyRoot, 'src/.git'));
   const stopped = discoverProjectData(nested);

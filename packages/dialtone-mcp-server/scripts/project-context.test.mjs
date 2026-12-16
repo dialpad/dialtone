@@ -31,10 +31,12 @@ test('installed lookup from the working directory is opt-in; bundled stays the d
     });
     const cwd = join(fixture.dependencyRoot, 'src');
     await mkdir(cwd);
-    for (const [options, selection] of [
-      [{}, 'bundled'],
+    for (const [options, selection, fallbackReason] of [
+      [{}, 'bundled', 'project-root-not-configured'],
       [{ args: ['--installed'] }, 'installed'],
       [{ env: { DIALTONE_DATA: 'installed' } }, 'installed'],
+      // Explicit roots keep their meaning: a lookup root alone still needs a project root.
+      [{ args: ['--installed'], env: { DIALTONE_LOOKUP_ROOT: cwd } }, 'bundled', 'project-root-required'],
     ]) {
       const client = await connect(cwd, options);
       try {
@@ -43,7 +45,7 @@ test('installed lookup from the working directory is opt-in; bundled stays the d
         const label = JSON.stringify(options);
         assert.equal(detail.structuredContent.source.domains.components.selection, selection, label);
         if (selection === 'bundled') {
-          assert.equal(detail.structuredContent.source.domains.components.fallbackReason, 'project-root-not-configured', label);
+          assert.equal(detail.structuredContent.source.domains.components.fallbackReason, fallbackReason, label);
           assert.match(search.content[0].text, /^Bundled data: @dialpad\/dialtone-vue@/, label);
         } else {
           assert.equal(detail.structuredContent.source.domains.components.version, '9.185.0', label);

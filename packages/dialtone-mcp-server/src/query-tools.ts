@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import pkg from '../package.json' with { type: 'json' };
 import type { ProjectData, ResolvedData } from '@dialpad/dialtone-query-core/node';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
@@ -317,10 +318,12 @@ export function queryToolDefinitions() {
     },
   ];
 }
+// Bundled documentation ships with this server release; its own package is never released.
+const RELEASE = `${pkg.name}@${pkg.version}`;
 function reply(envelope: RetrievalEnvelope, isError = false) {
   return {
     content: [
-      { type: 'text' as const, text: formatRetrievalEnvelope(envelope) },
+      { type: 'text' as const, text: formatRetrievalEnvelope(envelope, RELEASE) },
     ],
     structuredContent: envelope as unknown as Record<string, unknown>,
     ...(isError ? { isError: true } : {}),
@@ -328,7 +331,8 @@ function reply(envelope: RetrievalEnvelope, isError = false) {
 }
 /** A search answer from bundled data leads with the bundled package version. */
 function searchReply(name: string, provenance: BundledProvenance, text: string) {
-  const lead = bundledDataLine([provenance.domains[specs[name].domain]]);
+  const { domain } = specs[name];
+  const lead = bundledDataLine({ [domain]: provenance.domains[domain] }, RELEASE);
   return readableReply(lead ? `${lead}\n\n${text}` : text);
 }
 function readableReply(text: string, isError = false) {

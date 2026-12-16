@@ -177,18 +177,30 @@ export function createRetrievalEnvelope(
   return envelope;
 }
 
-/** One plain line naming the bundled package versions behind an answer; null when every stamp is installed. */
-export function bundledDataLine(stamps: DomainStamp[]): string | null {
-  const bundled = [...new Set(stamps.filter(stamp => stamp.selection !== 'installed')
-    .map(stamp => `${stamp.package}@${stamp.version}`))];
+// Documentation is always bundled, and its package is never released on its own,
+// so its stamp version identifies nothing a reader can check.
+const DOCUMENTATION_DOMAINS = new Set(['documentation', 'componentDocumentation']);
+
+/**
+ * One plain line naming the bundled versions behind an answer, or null.
+ * Data answers name each bundled package version once; installed data needs no line.
+ * A documentation-only answer names `release`, the adapter release that bundles it.
+ */
+export function bundledDataLine(domains: Record<string, DomainStamp | undefined>, release?: string): string | null {
+  const entries = Object.entries(domains).filter((entry): entry is [string, DomainStamp] => Boolean(entry[1]));
+  if (entries.length && entries.every(([domain]) => DOCUMENTATION_DOMAINS.has(domain)))
+    return release ? `Bundled documentation: ${release}. Latest reference, not checked against your installed Dialtone.` : null;
+  const bundled = [...new Set(entries
+    .filter(([domain, stamp]) => !DOCUMENTATION_DOMAINS.has(domain) && stamp.selection !== 'installed')
+    .map(([, stamp]) => `${stamp.package}@${stamp.version}`))];
   return bundled.length ? `Bundled data: ${bundled.join(', ')}. Not checked against your installed Dialtone.` : null;
 }
 
-/** JSON text retains every fact clients can read in structuredContent. */
-export function formatRetrievalEnvelope(result: RetrievalEnvelope): string {
+/** JSON text retains every fact clients can read in structuredContent. `release` is passed to bundledDataLine. */
+export function formatRetrievalEnvelope(result: RetrievalEnvelope, release?: string): string {
   const qualification =
     `Source: ${result.source.selection} data; installed compatibility not checked. Documentation links are latest references.`;
   // The version line joins the first line, so the JSON stays on the second.
-  const lead = result.source.selection === 'bundled' ? bundledDataLine(Object.values(result.source.domains)) : null;
+  const lead = bundledDataLine(result.source.domains, release);
   return `${lead ? `${lead} ` : ''}${result.mode === 'detail' ? 'Selected detail' : 'Discovery'}: ${result.match}. ${qualification}\n${JSON.stringify(result)}`;
 }
