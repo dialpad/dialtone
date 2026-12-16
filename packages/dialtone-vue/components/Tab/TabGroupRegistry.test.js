@@ -214,6 +214,39 @@ describe('DtTabGroup tab registry Tests', () => {
       expect([before, stops()]).toEqual([['dt-tab-1'], ['dt-tab-2']]);
     });
 
+    it('removes a navigation tab whose root renders no element', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { state, component } = createOwnTabs(true, show => [show ? tab('1', { to: '/one' }) : null, tab('2')]);
+      mockProps = { navigation: true, selected: 'elsewhere' };
+      mockSlots = { tabs: component };
+      mockGlobal = { components: { RouterLink: { render: () => null } } };
+      updateWrapper();
+      await nextTick();
+
+      state.value = false;
+      await nextTick();
+
+      expect(tabEl('2').attributes('tabindex')).toBe('0');
+    });
+
+    // Only a navigation tab drops its own Tab stop as it leaves; a default tab is left as it was.
+    it('leaves the tabindex of a default tab that is leaving', async () => {
+      const { state, component } = createOwnTabs(true, show => [
+        h(Transition, { name: 'leave' }, () => (show ? tab('1') : null)),
+        tab('2'),
+      ]);
+      mockProps = { selected: 'p1' };
+      mockSlots = { tabs: component };
+      mockGlobal = { stubs: { transition: false } };
+      updateWrapper();
+      await nextTick();
+
+      state.value = false;
+      await nextTick();
+
+      expect(tabEl('1').attributes('tabindex')).toBe('0');
+    });
+
     it('roves in DOM order after a reorder that doesn\'t re-render the group', async () => {
       const { state, component } = createOwnTabs(['1', '2', '3']);
       mockSlots = { tabs: component };

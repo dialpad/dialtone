@@ -443,8 +443,9 @@ export default {
     // Leaving, through a transition or not: the group's Tab stop moves off it now (a navigation group's fallback).
     this.leaving = true;
     // Vue stops patching a tab once it starts to leave, so a navigation tab drops its own Tab stop here: otherwise a
-    // tab leaving through a transition stays a second Tab stop until the leave ends.
-    if (this.isNavigation) {
+    // tab leaving through a transition stays a second Tab stop until the leave ends. A link whose root renders nothing
+    // has no element to change.
+    if (this.isNavigation && this.$el.nodeType === Node.ELEMENT_NODE) {
       this.$el.setAttribute('tabindex', '-1');
     }
   },
