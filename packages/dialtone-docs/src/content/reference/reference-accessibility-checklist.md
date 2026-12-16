@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -69,7 +69,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 
 ### Focus Trapping (Modal Mixin)
 
-`packages/dialtone-vue/common/mixins/modal.js` provides focus trap methods used by DtModal and similar overlays:
+DtModal, DtImageViewer, DtPopover and DtBanner trap Tab with the `v-dt-focustrap` directive, which the app registers with `app.use(DtFocustrapDirective)`, not with this mixin. `packages/dialtone-vue/common/mixins/modal.js` keeps the older focus trap methods (DtPopover still uses `_getFocusableElements()` for initial focus):
 
 - `focusFirstElement()` — moves focus into the trapped region on open
 - `focusTrappedTabPress(event, element)` — intercepts Tab/Shift+Tab to cycle within the region
