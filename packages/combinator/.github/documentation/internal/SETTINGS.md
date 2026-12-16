@@ -47,7 +47,7 @@ The model uses `cachedRef(...)` with these localStorage keys from
 Mounted code currently consumes:
 
 - `settings.root.theme`, used to style the code panel and option-bar settings
-  popover.
+  popover;
 - `settings.code.scheme`, used by code panel syntax color scheme classes;
 - `settings.code.indent`, used by code editor indentation and copied code;
 - `settings.code.verbose`, used by code editor attribute filtering;
