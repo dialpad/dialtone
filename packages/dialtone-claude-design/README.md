@@ -596,6 +596,9 @@ those hits against the source.
   matching `--role-data`.
 - **theme-check fails:** read `out/check/theme.json`. The theme re-scoping in `lib/build-css.mjs` no longer reaches
   the checkbox, the switch or the tokens inside a nested `data-theme`.
+- **test/browser/render.test.mjs fails:** the render page stopped catching a warning, or one of the two kept warnings
+  changed its wording. Read the failing assertion; fix the capture in `render/browser-page.js`, or the pattern in
+  `NOT_FAILURES` (`render/browser-render.mjs`) when Dialtone reworded the warning. Never loosen the test.
 - **A Less import that isn't found:** dialtone-css started inlining another package. Add it to `package.json` at the
   lockfile's version.
 - **Fewer cards than before:** read `report.json` `counts.components` (`examplesFailed`, `presets.failed`). Each
