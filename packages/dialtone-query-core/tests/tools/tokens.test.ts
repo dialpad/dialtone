@@ -25,6 +25,7 @@ const tokens: TokensData = {
   '--dt-layout-50': { light: { value: '32px' } },
   '--dt-layout-75': { light: { value: '48px' } },
   '--dt-layout-8px': { light: { value: '0.8rem', description: '8px' } },
+  '--dt-layout-24px': { light: { value: '2.4rem', description: '24px' } },
   '--dt-color-foreground-muted': { light: { value: '#777' } },
   '--dt-color-foreground-muted-inverted': { light: { value: '#999', description: 'Muted text on inverted surfaces.' } },
 };
@@ -72,29 +73,11 @@ describe('natural phrasing', () => {
   });
 });
 
-describe('closest matches (opt-in)', () => {
-  const closest = (query: string, data = tokens) => searchTokens(query, data, { closestMatches: true });
-
-  test('when no token matches every word, the closest matches return with a note', () => {
-    const { results, notes } = closest('card shadow elevation');
-    expect(results.map(result => result.name)).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
-    expect(notes).toContain('No token matched every word of "card shadow elevation"; the closest tokens match 2 of 3 words.');
-    expect(closest('card shadow').notes).toEqual([]);
-  });
-  test('without the option, a partial match still returns nothing', () => {
-    expect(searchTokens('card shadow elevation', tokens)).toEqual({ results: [], notes: [] });
-  });
-  test('a token name that does not exist returns nothing', () => {
-    expect(closest('--dt-shadow-bogus').results).toEqual([]);
-  });
-  test('the closest matches come from the token text, not from a property family', () => {
-    const withBorder = { ...tokens, '--dt-size-border-100': { light: { value: '0.1rem' } } };
-    expect(closest('border width', withBorder).results.map(result => result.name)).toEqual(['--dt-checkbox-size-width', '--dt-size-border-100']);
-  });
-  test('no note when every closest match is deprecated', () => {
-    const deprecated = { '--dt-shadow-card': { light: { value: 'none' }, metadata: { deprecated: true } } };
-    expect(closest('card shadow elevation', deprecated).notes).not.toContainEqual(expect.stringContaining('No token matched'));
-  });
+describe('token names', () => {
+  test.each(['--dt-layout-width', '--dt-layout-height-24px', 'dt-layout-width', 'var( --dt-layout-width )'])(
+    'a name that does not exist, %s, returns nothing',
+    query => expect(names(query)).toEqual([]),
+  );
 });
 
 test.each([

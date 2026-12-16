@@ -48,15 +48,13 @@ function shadowParts(names: string[]): Set<string> {
 
 /**
  * Search design tokens using simple AND-logic (like Dialtone docs site). A CSS
- * property word also matches its token family, unless `propertyWords` is false.
- * With `closestMatches`, when no token matches every word, the tokens whose own
- * text matches the most words return with a note; a `--` token name never does,
- * so a wrong name stays empty.
+ * property word also matches its token family, unless `propertyWords` is false
+ * or the query is a token name, which matches only its own words.
  */
-export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean; closestMatches?: boolean; propertyWords?: boolean }): { results: SearchResult[]; notes: string[] } {
+export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean; propertyWords?: boolean }): { results: SearchResult[]; notes: string[] } {
   console.error(`\n[TOKEN SEARCH DEBUG] Query: "${query}"`);
   if (!query.trim()) return { results: [], notes: [] };
-  const exactName = query.trim().replace(/^var\(([^)]+)\)$/, '$1').toLowerCase();
+  const exactName = query.trim().replace(/^var\(\s*([^)]*?)\s*\)$/, '$1').toLowerCase();
 
   // Normalize query: lowercase, replace hyphens/slashes with spaces. A minus sign
   // before a number is kept, marked with ~, so -8px stays negative.
@@ -97,18 +95,14 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   console.error(`[TOKEN SEARCH DEBUG] Words:`, words);
 
   // Own keys only: a word such as "constructor" is not a property word. A bare
-  // property word keeps its literal matches, as "width" finds checkbox width.
-  const usesFamilies = options?.propertyWords !== false && words.length > 1;
+  // property word keeps its literal matches, as "width" finds checkbox width,
+  // and a token name never widens, so a wrong name stays empty.
+  const isTokenName = /^(--)?dt-/.test(exactName);
+  const usesFamilies = options?.propertyWords !== false && words.length > 1 && !isTokenName;
   const families = words.map(word => usesFamilies && Object.hasOwn(PROPERTY_FAMILIES, word)
     ? PROPERTY_FAMILIES[word] : undefined);
   const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
-  // Closest matches count only the token's own text, and no single letters,
-  // which match inside almost any name.
-  const countable = words.map(word => word.length > 1);
-  const fallback = options?.closestMatches && !exactName.startsWith('--');
   const results: SearchResult[] = [];
-  let closest: SearchResult[] = [];
-  let most = 0;
 
   // Check each token: ALL words must match somewhere
   for (const [tokenName, themeVariants] of Object.entries(data) as [string, TokenData][]) {
@@ -141,35 +135,22 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
 
     const combinedText = searchableTexts.join(' ');
 
-    const literal = regexArray.map((regex: RegExp) => regex.test(combinedText));
-    const allWordsMatch = literal.every((hit, index) => hit || families[index]?.test(tokenName));
-    let matched = 0;
-    if (!allWordsMatch) {
-      // Closest matches only matter while no token matches every word.
-      if (!fallback || results.length > 0) continue;
-      matched = literal.filter((hit, index) => hit && countable[index]).length;
-      if (matched === 0 || matched < most) continue;
-    }
+    // Check if ALL words match somewhere, a property word also by its family
+    const allWordsMatch = regexArray.every((regex: RegExp, index: number) =>
+      regex.test(combinedText) || families[index]?.test(tokenName));
 
-    const metadata = themeVariants['metadata'] as Metadata | undefined;
-    const result: SearchResult = {
-      type: 'design-token',
-      name: tokenName,
-      details: {
-        allThemes: themeVariants
-      },
-      metadata: metadata || null
-    };
     if (allWordsMatch) {
-      results.push(result);
-    } else {
-      if (matched > most) [most, closest] = [matched, []];
-      closest.push(result);
+      const metadata = themeVariants['metadata'] as Metadata | undefined;
+      results.push({
+        type: 'design-token',
+        name: tokenName,
+        details: {
+          allThemes: themeVariants
+        },
+        metadata: metadata || null
+      });
     }
   }
-
-  const showsClosest = results.length === 0 && closest.length > 0;
-  if (showsClosest) results.push(...closest);
 
   console.error(`[TOKEN SEARCH DEBUG] Found ${results.length} raw matches`);
 
@@ -180,9 +161,6 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const parts = shadowParts(filtered.map(result => result.name));
   sortExactFirst(filtered, exactName, name =>
     (queryFamilies.every(family => family.test(name)) ? 0 : 2) + (parts.has(name) ? 1 : 0));
-  if (showsClosest && filtered.length > 0) {
-    notes.unshift(`No token matched every word of "${query}"; the closest tokens match ${most} of ${words.length} words.`);
-  }
 
   console.error(`[TOKEN SEARCH DEBUG] After filter: ${filtered.length} results\n`);
 

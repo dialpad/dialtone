@@ -91,7 +91,7 @@ const specs: Record<string, SearchSpec> = {
     domain: 'tokens',
     description:
       'Search design tokens with three named theme samples and usage. For all available theme records, use projection themes with an exact returned token name.',
-    search: (text, data) => searchTokens(text, data.tokens, { closestMatches: true }),
+    search: (text, data) => searchTokens(text, data.tokens),
     format: formatTokenResults,
     followUp: {
       heading:
