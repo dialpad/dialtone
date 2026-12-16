@@ -379,6 +379,22 @@ Set `orientation="vertical"` to stack tabs vertically alongside the panel.
 </dt-tab-group>
 ```
 
+## Navigation
+
+For tabs that switch pages or routes, set `navigation`. The group becomes a `<nav>` of links: give each tab `to` or `href`, and no `panel-id`. Set `selected` to the current page's tab `id` from your route. The current tab gets `aria-current="page"`, and the indicator slides when `selected` changes. Use panels (the default) when the tabs switch content in place on one page.
+
+```vue code-only
+<dt-tab-group navigation aria-label="Contacts" :selected="$route.name">
+  <template #tabs>
+    <dt-tab id="contacts-all" :to="{ name: 'contacts-all' }">All</dt-tab>
+    <dt-tab id="contacts-company" :to="{ name: 'contacts-company' }">Company</dt-tab>
+    <dt-tab id="contacts-shared" :to="{ name: 'contacts-shared' }">Shared</dt-tab>
+  </template>
+</dt-tab-group>
+```
+
+The keyboard works as it does for tabs: one Tab stop leads into the strip, the arrow keys move between links, and `Enter` follows the focused link. `overflow` and `max-visible` work the same. A click follows the link and emits no `change` or `before-change`. Guard navigation in your router.
+
 ## Overflow
 
 When the tabs don't fit their container, `overflow` sets what happens. Unset, the group wraps (`wrap`): tabs wrap onto more rows, or onto one row with `spread`, and a vertical column grows. With [`max-visible`](#maximum-visible-tabs) set, unset means `menu`. Set `scroll` or `menu` to keep one row.
@@ -943,7 +959,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu` (or `
 | `Escape` | Menu | Closes the menu and focuses More. |
 | `Tab` | Menu | Closes the menu and moves on. |
 
-A pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. Use one of these to veto a pick: native listeners on the tab's element, such as a capture-phase click listener, don't run for a menu row. With `activation-mode="auto"`, arrow keys in the row, and back from More, select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
+Without `navigation`, a pick from the menu runs as a click on the tab in the row does: the tab's own `@click`, then `before-change`, then `change`. Prevent either and the menu stays open with the selection unchanged. Use one of these to veto a pick: native listeners on the tab's element, such as a capture-phase click listener, don't run for a menu row. Without `navigation`, with `activation-mode="auto"`, arrow keys in the row, and back from More, select as they move, and an arrow or `End` onto More selects nothing; rows in the menu select on `Enter`, `Space` or a click.
 
 ### Tab content in menu rows
 
@@ -970,7 +986,7 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 - **Styling the menu:** the menu renders in the page's body, so styles set on a wrapper around the tabs (CSS variables, fonts, colors) don't reach it beyond direction and color mode. Style it with `overflowMenuProps`' `listClass`, or keep it next to More with `appendTo: 'parent'`.
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.
-- **Route-driven tabs:** with link tabs, set `selected` from the current route, so a deep-linked tab is selected and, with `menu`, pinned in the row.
+- **Route-driven tabs:** use [navigation](#navigation). Its `selected` comes from the route, so a deep-linked tab is current and, with `menu`, pinned in the row.
 - **Replacing a workaround:** if you keep tabs on one row with your own `nowrap` or scroll styles, remove them and set `overflow="scroll"`; the group then keeps the selected tab in view and the fades in step.
 
 ## Advanced usages

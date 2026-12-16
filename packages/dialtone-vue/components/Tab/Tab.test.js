@@ -389,6 +389,33 @@ describe('DtTab Tests', () => {
         });
       });
 
+      // panelId is required except in a navigation group; outside one, leaving it out still warns, as Vue's required
+      // check did: unset, null, or removed later.
+      describe('Missing panelId', () => {
+        let warnSpy;
+
+        beforeEach(() => {
+          warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+          warnSpy.mockRestore();
+        });
+
+        it.each([undefined, null])('warns in development when panelId is %s', panelId => {
+          mockProps = { panelId };
+          updateWrapper();
+
+          expect(warnSpy.mock.calls.some(([text]) => text.includes('panelId'))).toBe(true);
+        });
+
+        it('warns in development when panelId is removed', async () => {
+          await wrapper.setProps({ panelId: undefined });
+
+          expect(warnSpy.mock.calls.some(([text]) => text.includes('panelId'))).toBe(true);
+        });
+      });
+
       it('role should be tab', () => {
         expect(tab.attributes('role')).toBe('tab');
       });

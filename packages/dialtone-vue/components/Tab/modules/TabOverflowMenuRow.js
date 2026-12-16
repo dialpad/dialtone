@@ -19,6 +19,11 @@ export function tabPanelId (tab) {
   return typeof controls === 'string' ? controls.replace(/^dt-panel-/, '') : tab.panelId;
 }
 
+/** What the group's `selected` names a tab by: its panel, or in a navigation group, which has no panels, its id. */
+export function tabKey (tab, navigation) {
+  return navigation ? tab.id : tabPanelId(tab);
+}
+
 /**
  * A tab's accessible name as it renders: its aria-label (ariaLabel), else the deprecated label. '' for a tab named by
  * its text, including one whose aria-label is empty (which clears the name on the tab too).
@@ -46,6 +51,8 @@ export default {
     // menuitem, or menuitemradio when only More shows.
     role: { type: String, default: 'menuitem' },
     checked: { type: Boolean, default: false },
+    // In a navigation group: true for the current page's row, false for the others; unset otherwise.
+    current: { type: Boolean, default: undefined },
     // The group's #overflowItem slot, when given.
     itemSlot: { type: Function, default: null },
     // Classes for #overflowItem's content.
@@ -77,11 +84,17 @@ export default {
       role: this.role,
       navigationType: 'arrow-keys',
       disabled: tabDisabled(tab),
-      selected: this.role === 'menuitemradio' && this.checked,
+      // The check: a choice's (menuitemradio, aria-checked), or in a navigation group the current page's, shown only.
+      selected: this.checked && (this.role === 'menuitemradio' || this.current === true),
       'aria-label': tabName(tab) || undefined,
       'data-qa': 'dt-tab-overflow-item',
       'data-tab-id': tab.id,
       ...destination,
+      // Set, it replaces DtListItem's own aria-current, a router link's exact match: the group decides the current page,
+      // unless the tab is given its own aria-current, as in the row.
+      ...(this.current !== undefined && {
+        'aria-current': attr(tab, 'aria-current', 'ariaCurrent') ?? (this.current ? 'page' : undefined),
+      }),
       onClick: event => this.$emit('select', event),
     }, slots);
   },
