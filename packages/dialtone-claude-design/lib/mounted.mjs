@@ -32,14 +32,15 @@ const MAX_SLOTS = 6;
 const camel = (s) => s.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
-// The root element of rendered markup: tag, attributes (class among them) and what's inside.
+// The root element of rendered markup: tag, attributes (class among them, values decoded: React writes an apostrophe
+// as &#x27;, a browser's render as it is) and what's inside.
 export function parseRoot (html) {
   const m = /^<([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>/.exec(html ?? '');
   if (!m) return null;
   const close = `</${m[1]}>`;
   if (!html.endsWith(close)) return null;
   const attrs = {};
-  for (const a of m[2].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)) attrs[a[1]] = a[2] ?? '';
+  for (const a of m[2].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)) attrs[a[1]] = decode(a[2] ?? '');
   return { tag: m[1].toLowerCase(), attrs, inner: html.slice(m[0].length, html.length - close.length) };
 }
 const classesOf = (root) => (root.attrs.class ?? '').split(/\s+/).filter(Boolean);
@@ -1121,7 +1122,12 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
         }
       }
     }
-    for (const d of c.docs) compare(c, d.id, d.set, `docs "${d.heading || '(untitled)'}" ${JSON.stringify(d.set)}`);
+    for (const d of c.docs) {
+      const r = byId.get(d.id);
+      // mountedModel keeps every docs instance it takes; one whose Dialtone render failed has nothing to compare against.
+      if (!r || r.error) errors.push(`mounted: ${c.name} docs "${d.heading || '(untitled)'}": not checked, Dialtone's render failed (${r?.error ?? 'no render'})`);
+      else compare(c, d.id, d.set, `docs "${d.heading || '(untitled)'}" ${JSON.stringify(d.set)}`);
+    }
   }
   return { errors, checked };
 }

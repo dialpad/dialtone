@@ -83,6 +83,20 @@ describe('the runtime', () => {
     const keep = new Set(['d-stack', 'd-stack--justify-end', 'd-stack--justify-start', 'd-stack--row', 'd-stack--wrap', 'd-text', 'd-text--line-clamp']);
     assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'DialtoneProduct', model, byId: changed, React, server, keep }).errors, []);
   });
+  // React writes an apostrophe in an attribute as &#x27;, the browser's render as it is: the same title. A docs
+  // instance whose Dialtone render failed has nothing to compare against, which is an error, not a pass.
+  it('compares a docs instance\'s attributes decoded, and reports one whose Dialtone render failed', () => {
+    const docs = [
+      { id: 'doc1', heading: 'Titled', set: { title: 'It\'s ready' } },
+      { id: 'doc2', heading: 'Timed out', set: { direction: 'row' } },
+    ];
+    const withDocs = { ...model, comps: [{ ...stack, docs }, model.comps[1]] };
+    const renders = new Map(byId);
+    renders.set('doc1', { id: 'doc1', html: '<div class="d-stack d-stack--justify-start" title="It\'s ready"></div>' });
+    renders.set('doc2', { id: 'doc2', error: 'timed out' });
+    const { errors } = checkMounted({ js: mountedBundle(withDocs, 'DialtoneProduct').js, namespace: 'DialtoneProduct', model: withDocs, byId: renders, React, server });
+    assert.deepEqual(errors, ['mounted: Stack docs "Timed out": not checked, Dialtone\'s render failed (timed out)']);
+  });
   it('renders a number past its samples, and ignores one that is not a whole number from 1', () => {
     const warned = [];
     const window = { React, console: { warn: (m) => warned.push(m) } };
