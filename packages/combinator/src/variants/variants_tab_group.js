@@ -40,6 +40,12 @@ export default {
 
   exclusions: [
     {
+      // Only the route selects in a navigation group: arrow keys never do.
+      when: { navigation: true },
+      disable: { props: ['activationMode'] },
+      clear: { props: ['activationMode'] },
+    },
+    {
       when: { tabsClass: hasValue },
       ...disableAndClearProps(['tabListClass']),
     },
@@ -129,6 +135,25 @@ export default {
     slots: {
       tabs: { initialValue: overflowTabs() },
       default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // Tabs that switch pages: links in a nav, no panels. selected is the current page's tab id.
+  'navigation': {
+    metadata: {
+      copyNotice: 'Set selected from your route (the current page\'s tab id); a click follows the link and doesn\'t ' +
+        'change it. See https://dialtone.dialpad.com/components/tabs.html#navigation.',
+    },
+    props: {
+      navigation: { initialValue: true },
+      ariaLabel: { initialValue: 'Workspace' },
+      selected: { initialValue: 'tab-2' },
+    },
+    slots: {
+      tabs: {
+        initialValue: '<dt-tab id="tab-1" href="#overview">Overview</dt-tab>\n<dt-tab id="tab-2" href="#activity">Activity</dt-tab>\n<dt-tab id="tab-3" href="#reports">Reports</dt-tab>',
+      },
+      default: { initialValue: '' },
     },
   },
 

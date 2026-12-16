@@ -117,6 +117,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     listeners = new AbortController();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    // jsdom has no animate: the indicator test stubs it.
+    delete HTMLElement.prototype.animate;
     mockProps = {};
     mockAttrs = {};
     mockSlots = {};
@@ -2061,6 +2063,133 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       client.unmount();
       container.remove();
       await updateWrapper(); // for afterEach's unmount
+    });
+  });
+
+  // In navigation mode, selected names a tab by its id, and every tab links to its own route.
+  describe('Navigation mode', () => {
+    beforeEach(() => {
+      mockProps = { navigation: true, selected: '9' };
+      mockTabProps = Object.fromEntries(LABELS.map((_, i) => [i + 1, { to: `/view-${i + 1}` }]));
+    });
+
+    it('pins the current tab in the row, with no set positions on the links', async () => {
+      await updateWrapper();
+
+      await resize(390);
+
+      expect([visibleIds(), tabEl('9').getAttribute('aria-posinset'), tabEl('9').getAttribute('aria-setsize')])
+        .toEqual([['1', '2', '3', '9'], null, null]);
+    });
+
+    it('lists the rows as links when only More shows, the current one marked as the page', async () => {
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect([new Set(rows().map(r => r.getAttribute('role'))), row('9').getAttribute('aria-checked'),
+        row('9').getAttribute('aria-current'), rows().filter(r => r.hasAttribute('aria-current')).length])
+        .toEqual([new Set(['menuitem']), null, 'page', 1]);
+    });
+
+    // A row whose link is the current route isn't the current page unless selected names its tab.
+    it('marks no other row as the page, though its link matches the route', async () => {
+      await updateWrapper();
+      await router.push('/view-6');
+      await resize(100);
+      await openMenu();
+
+      expect([row('6').getAttribute('aria-current'), row('9').getAttribute('aria-current')]).toEqual([null, 'page']);
+    });
+
+    // As default tabs' More alone, the current row shows the check; it stays a menuitem, so nothing is checked for ARIA.
+    it('shows the check on the current row when only More shows', async () => {
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      const checked = rows().filter(r => r.querySelector('[data-qa="dt-item-layout-selected-wrapper"]'));
+      expect([checked.map(r => r.dataset.tabId), row('9').getAttribute('aria-checked')]).toEqual([['9'], null]);
+    });
+
+    // As in the row, a tab's own aria-current wins.
+    it('keeps a tab\'s own aria-current on its row', async () => {
+      mockTabProps[9] = { ...mockTabProps[9], 'aria-current': 'location' };
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect(row('9').getAttribute('aria-current')).toBe('location');
+    });
+
+    it('follows a row\'s link without changing the selection or emitting, and focuses More', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const push = vi.spyOn(router, 'push');
+
+      row('6').click();
+      await flushPromises();
+
+      expect([push.mock.calls, visibleIds(), wrapper.emitted('change'), wrapper.emitted('before-change'),
+        document.activeElement]).toEqual([[['/view-6']], ['1', '2', '3', '9'], undefined, undefined, trigger().element]);
+    });
+
+    // As a pick in default tabs: focus goes to the picked tab, here once the route has selected it and it's in the row.
+    it('focuses the picked tab when the route selects it', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      row('6').click();
+      await flushPromises();
+      await wrapper.setProps({ selected: '6' });
+      await resize(390);
+      await flushPromises();
+
+      expect([visibleIds(), document.activeElement]).toEqual([['1', '2', '3', '6'], tabEl('6')]);
+    });
+
+    // The menu reopened while the route was on its way: focus in it stays put. In the group (appendTo: 'parent') the
+    // menu is inside the group, beside the row.
+    it('leaves focus in a reopened menu when the route selects the picked tab', async () => {
+      // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      vi.stubGlobal('CSS', { escape: value => value });
+      mockProps = { ...mockProps, overflowMenuProps: { appendTo: 'parent' } };
+      const onFocus = vi.fn();
+      mockTabProps[6] = { ...mockTabProps[6], onFocus };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      row('6').click();
+      await flushPromises();
+      await openMenu();
+      row('7').focus();
+
+      await wrapper.setProps({ selected: '6' });
+      await resize(390);
+      await flushPromises();
+
+      // The tab's focus event: focus never went there, even for a moment.
+      expect([onFocus.mock.calls.length, document.activeElement]).toEqual([0, row('7')]);
+    });
+
+    // The route changed to a tab in the menu: it joins the row, and the indicator slides there from the old one.
+    it('slides the indicator to a current tab that was in the menu', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        const n = Number(this.id.replace('dt-tab-', '')) || 0;
+        return { left: n * 100, right: n * 100 + 90, top: 0, bottom: 30, width: 90, height: 30 };
+      });
+      const animate = vi.fn(() => ({ cancel: vi.fn() }));
+      HTMLElement.prototype.animate = animate;
+      await updateWrapper();
+      await resize(390);
+
+      await wrapper.setProps({ selected: '6' });
+      await resize(390);
+      await flushPromises();
+
+      expect([visibleIds(), animate.mock.calls.some(([frames]) => frames[0].translate)]).toEqual([['1', '2', '3', '6'], true]);
     });
   });
 });

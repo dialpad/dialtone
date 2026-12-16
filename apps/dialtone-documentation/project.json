@@ -48,7 +48,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "dependsOn": ["test-playground", "test-playground-utils"],
+      "dependsOn": ["dialtone-css:build", "test-playground", "test-playground-utils"],
       "options": {
         "cwd": "{workspaceRoot}",
         "command": "vitest run apps/dialtone-documentation/scripts"

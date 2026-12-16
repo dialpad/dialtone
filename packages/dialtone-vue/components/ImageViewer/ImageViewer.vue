@@ -80,6 +80,7 @@ import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import { DtIconClose } from '@dialpad/dialtone-icons/vue';
 import { DtButton } from '@/components/Button';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { DialtoneLocalization } from '@/localization';
 
 export default {
@@ -167,6 +168,10 @@ export default {
      */
     'update:open',
   ],
+
+  setup () {
+    useDirectiveWarning('DtImageViewer', 'dt-focustrap');
+  },
 
   data () {
     return {
