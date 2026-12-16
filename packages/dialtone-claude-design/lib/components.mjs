@@ -48,31 +48,17 @@ export function cardPicks (ordered, max, title = '') {
 }
 
 // Where a docs page's class table or examples don't match what Dialtone 10's Vue component renders.
-// Tabs: the table names dialtone-css's CSS-only legacy tab (d-tab, kept for the emoji picker); DtTab renders a muted
-// d-btn with d-tablist__item inside DtTabGroup's d-tab-neux wrapper. Avatar: DtAvatar sizes the presence dot with a
-// class the table doesn't list.
-// patch: changes to a row's "Applies to" or description. Chip: its close-size modifiers sit on the close button,
-// `.d-chip__close` (chip.less); `.d-chip-close-btn` has no rule. Button and Tabs: Dialtone 10's docs deprecate the
-// inverted kind and prop for a mode boundary, which the tables don't say.
+// Tabs: the table keeps dialtone-css's CSS-only legacy tab (d-tab, kept for the emoji picker) as legacy rows, which the
+// system leaves out. Avatar: DtAvatar sizes the presence dot with a class the table doesn't list.
+// patch: changes to a row's "Applies to" or description. Button and Tabs: the docs point an inverted component at
+// v-dt-mode or DtModeIsland; on a canvas the boundary is a data-theme attribute.
 const INVERTED = 'Deprecated in Dialtone 10: for inverted styling, put the component in a theme boundary instead, `data-theme="dark"` or `"light"` on a container (Dialtone\'s v-dt-mode).';
 export const CLASS_CORRECTIONS = {
-  chip: {
-    patch: {
-      'd-chip__close--sm': { applies: '.d-chip__close' },
-      'd-chip__close--xs': { applies: '.d-chip__close' },
-    },
-  },
   button: { patch: { 'd-btn--inverted': { description: INVERTED } } },
   tooltip: { patch: { 'd-tooltip--hover': { description: 'CSS-only: shows the tooltip while its trigger is hovered or focused. Not recommended, and not for a canvas: a frame never opens on hover. To show an open tooltip, copy its open frame (States, below).' } } },
   tabs: {
     patch: { 'd-tablist--inverted': { description: INVERTED } },
     drop: ['d-tab', 'd-tab--selected'],
-    add: [
-      { class: 'd-tab-neux', applies: 'Wraps .d-tablist', description: 'DtTabGroup\'s wrapper around the tablist.' },
-      { class: 'd-tablist--horizontal-underline', applies: '.d-tablist', description: 'The underline under a horizontal tablist. DtTabGroup adds it unless the group is outlined or muted.' },
-      { class: 'd-tablist__item', applies: 'Each tab', description: 'Each tab: a muted button, `d-btn d-btn--muted d-tablist__item`, with `role="tab"`, `aria-selected="false"` and `tabindex="-1"`.' },
-      { class: 'd-tab--is-selected', applies: '.d-tablist__item', description: 'The selected tab: `d-btn d-tablist__item d-tab--is-selected`, without `d-btn--muted`, with `aria-selected="true"` and `tabindex="0"`.' },
-    ],
   },
   avatar: {
     add: [
