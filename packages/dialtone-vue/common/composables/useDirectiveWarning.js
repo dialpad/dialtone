@@ -21,6 +21,16 @@ const DIRECTIVES = {
 // app is null.
 const notedByAppContext = new WeakMap();
 
+// Bundlers replace process.env.NODE_ENV with a string, and most don't define process in the browser, so a
+// typeof process check would also silence development builds. With no bundler the read throws: stay silent.
+function isProduction () {
+  try {
+    return process.env.NODE_ENV === 'production';
+  } catch {
+    return true;
+  }
+}
+
 // The names Vue's directive lookup accepts for a kebab-case name.
 function isRegistered (directives, name) {
   const camelName = camelize(name);
@@ -36,7 +46,7 @@ function isRegistered (directives, name) {
  * @param {() => unknown} isUsed - truthy while the component's props make it use the directive
  */
 export function useDirectiveWarning (componentName, directive, isUsed = () => true) {
-  if (process.env.NODE_ENV === 'production') return;
+  if (isProduction()) return;
 
   const { appContext } = getCurrentInstance();
   const needsNote = () => !isRegistered(appContext.directives, directive) &&

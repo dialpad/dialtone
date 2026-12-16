@@ -55,6 +55,7 @@ describe('useDirectiveWarning Tests', () => {
     mockPlugins = [];
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   describe('Validation Tests', () => {
@@ -125,6 +126,17 @@ describe('useDirectiveWarning Tests', () => {
         expect(info).not.toHaveBeenCalled();
       });
     });
+
+    // An ES module page with no bundler has no process global, and nothing replaces process.env.NODE_ENV.
+    describe('When there is no process global', () => {
+      it('renders without noting it', () => {
+        vi.stubGlobal('process', undefined);
+
+        expect(() => updateWrapper()).not.toThrow();
+        expect(wrapper.find('[data-qa="test-host"]').exists()).toBe(true);
+        expect(info).not.toHaveBeenCalled();
+      });
+    });
   });
 });
 
@@ -176,6 +188,15 @@ describe('Components that resolve a directive by name', () => {
     expect(info).toHaveBeenCalledWith(expect.stringMatching(
       new RegExp(`^\\[Dialtone\\] ${name}: this app hasn't registered v-${directive}, .*app\\.use\\(${plugin}\\)`),
     ));
+  });
+
+  // Vue's render() with no app gives a context whose app is null.
+  it('DtBox renders outside an app', () => {
+    const container = document.createElement('div');
+
+    expect(() => render(h(DtBox), container)).not.toThrow();
+    expect(container.querySelector('[data-qa="dt-box"]')).not.toBeNull();
+    render(null, container);
   });
 
   it.each(COMPONENTS.filter(({ notUsing }) => notUsing))('$name does not note its directive while it does not use it', ({
