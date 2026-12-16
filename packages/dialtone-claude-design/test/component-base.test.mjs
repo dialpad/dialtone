@@ -61,8 +61,12 @@ describe('pickBase', () => {
     assert.equal(pickBase('combobox-multi-select', undefined, markup, ctx(markup)), null);
   });
 
-  it('takes the class named for the page, or the class table\'s base, first', () => {
-    assert.equal(pickBase('avatar', undefined, ['d-label', 'd-avatar'], ctx(['d-label', 'd-avatar'])), 'd-avatar');
+  // d-avatar-ring is Avatar's own too (it extends d-avatar), and comes first in the markup.
+  it('takes the class table\'s base first, then the class named for the page, before other markup classes', () => {
+    const markup = ['d-label', 'd-avatar-ring', 'd-avatar'];
+    const c = { ...ctx(markup), componentClasses: new Set([...classSheets.keys(), 'd-avatar-ring']) };
+    assert.equal(pickBase('avatar', undefined, markup, c), 'd-avatar');
+    assert.equal(pickBase('avatar', 'd-avatar-ring', markup, c), 'd-avatar-ring');
   });
 
   // Button group's class lives in button.less and Validation messages' in forms.less: each still starts with its
